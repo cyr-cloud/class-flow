@@ -250,3 +250,10 @@
 - `update public.profiles set roles = roles ∪ {admin}` (id 4a43c9fb…) → roles admin·student
 - 확인: /api/auth/status {signedIn:true, admin:true}, 상단 「관리자」·「마이페이지」, /admin 열림(최유라님), 학생 수업 화면에서 두 링크 target=_blank rel=noopener
 - 구글 운영 로그인 실제 동작 확인됨(v0.9 체크리스트 항목). 네이버는 아직
+
+## 네이버 로그인 서비스 URL 수정 · 2026-11-29
+
+- 증상: 운영에서 네이버 로그인 시 "개발자센터에 등록되지 않은 사이트"(disp_stat=208). 출발 주소(Referer)별 재현: 운영 거절, 127.0.0.1:3311 통과
+- 사용자가 네이버 앱 ymnZAV9mAO_FmPQsZKr0 서비스 URL을 https://class.yuniq-coding.shop 로 변경
+- 다시 검사: class.yuniq-coding.shop·yuniq-coding.shop 통과, 127.0.0.1:3311은 이제 208(로컬 네이버 로그인 안 됨, 로컬은 구글 사용)
+- 남은 것: 실제 네이버 로그인 완료 확인
