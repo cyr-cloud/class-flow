@@ -263,4 +263,4 @@
 - 원인: go()가 응답 전 currentSlide에 +1 → 빠른 클릭이 같은 장을 반복 전송(로컬 재현 2,2,2)
 - lib/live/pendingSlide.ts + client.targetSlide(), TeacherView go()가 목표 장 기준으로 계산
 - 로컬(응답 0.6초 지연) 다음×3, 다음×2+이전, 방향키×3, 전송 실패, 마지막 장, 학생 동기화 확인. 테스트 116·tsc·eslint·build 통과
-- 운영 배포는 사용자 확인 대기
+- 사용자 승인 → master 8b60574 배포(Vercel success). 운영 1uuxkf: 다음×3 20→23장(21·22·23 전송), 발표 모드 다음×3 23→26장, 학생 26장
