@@ -257,3 +257,10 @@
 - 사용자가 네이버 앱 ymnZAV9mAO_FmPQsZKr0 서비스 URL을 https://class.yuniq-coding.shop 로 변경
 - 다시 검사: class.yuniq-coding.shop·yuniq-coding.shop 통과, 127.0.0.1:3311은 이제 208(로컬 네이버 로그인 안 됨, 로컬은 구글 사용)
 - 사용자 네이버 실제 로그인 성공: 운영 DB 계정 custom:naver 생성, 닉네임·동의 3건, roles student
+
+## LIVE-NEXT 슬라이드 빠르게 넘기기 · 2026-11-29 · 노션 기능 페이지 "LIVE-NEXT"
+
+- 원인: go()가 응답 전 currentSlide에 +1 → 빠른 클릭이 같은 장을 반복 전송(로컬 재현 2,2,2)
+- lib/live/pendingSlide.ts + client.targetSlide(), TeacherView go()가 목표 장 기준으로 계산
+- 로컬(응답 0.6초 지연) 다음×3, 다음×2+이전, 방향키×3, 전송 실패, 마지막 장, 학생 동기화 확인. 테스트 116·tsc·eslint·build 통과
+- 운영 배포는 사용자 확인 대기

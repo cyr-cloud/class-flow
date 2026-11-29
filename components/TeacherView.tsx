@@ -321,10 +321,12 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const go = useCallback(
     (delta: number) => {
       const total = state.totalSlides || 1;
-      const next = Math.min(Math.max(1, state.currentSlide + delta), total);
-      if (next !== state.currentSlide) patch({ currentSlide: next, revealAnswer: false });
+      // 응답을 기다리는 이동이 있으면 그 장에서 이어 센다(빠르게 눌러도 누른 만큼 넘어가게)
+      const from = liveClient(sessionId).targetSlide();
+      const next = Math.min(Math.max(1, from + delta), total);
+      if (next !== from) patch({ currentSlide: next, revealAnswer: false });
     },
-    [state.currentSlide, state.totalSlides, patch],
+    [sessionId, state.totalSlides, patch],
   );
 
   useEffect(() => {

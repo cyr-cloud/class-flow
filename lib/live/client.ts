@@ -1,5 +1,6 @@
 "use client";
 import { initialSessionState } from "../sync/types";
+import { createPendingSlide } from "./pendingSlide";
 import type { LiveCommand, LiveState } from "./types";
 
 export interface ClientState extends LiveState { status: string; error: string }
@@ -16,6 +17,7 @@ function createClient(id: string) {
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue = Promise.resolve();
+  const pendingSlide = createPendingSlide();
   const url = `/api/live/${encodeURIComponent(id)}`;
   function headers(create = false): Record<string, string> {
     if (!window.location.pathname.startsWith("/teacher/")) return {};
@@ -64,12 +66,16 @@ function createClient(id: string) {
   }
   return {
     snapshot: () => state,
+    /** 가려던 슬라이드. 보내는 중인 이동이 없으면 지금 슬라이드. */
+    targetSlide: () => pendingSlide.from(state.session.currentSlide),
     subscribe(listener: () => void) {
       listeners.add(listener);
       if (listeners.size === 1 && id) { clearTimeout(timer); void poll(); }
       return () => { listeners.delete(listener); if (!listeners.size) clearTimeout(timer); };
     },
     send(command: LiveCommand): Promise<void> {
+      const slide = command.action === "patch" ? command.partial.currentSlide : undefined;
+      const settle = slide === undefined ? undefined : pendingSlide.start(slide);
       const task = queue.then(async () => {
         try {
           const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers(true) },
@@ -83,6 +89,8 @@ function createClient(id: string) {
           const message = error instanceof Error ? error.message : "전송하지 못했어요. 다시 눌러 주세요.";
           update({ ...state, error: message });
           throw error;
+        } finally {
+          settle?.();
         }
       });
       queue = task.catch(() => {});
