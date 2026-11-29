@@ -223,7 +223,7 @@
 
 - GitHub 권한(YuniqCoding 협업자) 받고 feature/course-gallery 푸시 → 미리보기 Ready. 미리보기에선 실시간 수업이 `ENOENT mkdir /var/task/.classflow` — Upstash Redis 키가 Production 전용이라 파일 저장으로 떨어짐(코드 문제 아님, 브랜치는 lib/live·api/live·강사/학생 화면 변경 0줄)
 - 사용자 결정 "운영에 합치기" → master 빨리감기(f9be9f9..5ac3575), Vercel Production Ready
-- 운영 class.yuniq-coding.shop 강사·학생 두 탭: 샘플 수업 열기(61장), 학생 입장, 슬라이드 따라가기(3·20장), 퀴즈 응답 집계, 판서 동기화, 자동 백업 OK. 처음 11MB PDF 불러올 때 시간 초과·백업 실패 1번 뒤 회복
+- 운영 class.yuniq-coding.shop 강사·학생 두 탭: 샘플 수업 열기(61장), 학생 입장, 슬라이드 따라가기(2·20장. "3장"은 잘못 적은 것 — "다음"을 두 번 눌렀는데 2장에 있었음), 퀴즈 응답 집계, 판서 동기화, 자동 백업 OK. 처음 11MB PDF 불러올 때 시간 초과·백업 실패 1번 뒤 회복
 - 채팅만 연결 실패: Lightsail 채팅 서버 CHAT_ALLOWED_ORIGINS가 옛 주소만 허용(새 주소 403). 사용자 승인 → AWS 로그인(사용자) → 브라우저 SSH로 ~/classflow-chat-source/chat-server/compose.yaml 백업(compose.yaml.bak-20261125) 후 새 주소 추가, chat 컨테이너만 다시 띄움(DB·gateway 그대로). 새·옛 주소 모두 200, 학생 → 강사 메시지 확인
 - 저장소 compose.yaml도 같은 줄로 커밋(21d612e), master·브랜치 푸시, 태그 v0.9
 - 운영 DB 테스트 흔적: 수업 세션 1uuxkf(샘플)·채팅 메시지 1개
@@ -256,4 +256,4 @@
 - 증상: 운영에서 네이버 로그인 시 "개발자센터에 등록되지 않은 사이트"(disp_stat=208). 출발 주소(Referer)별 재현: 운영 거절, 127.0.0.1:3311 통과
 - 사용자가 네이버 앱 ymnZAV9mAO_FmPQsZKr0 서비스 URL을 https://class.yuniq-coding.shop 로 변경
 - 다시 검사: class.yuniq-coding.shop·yuniq-coding.shop 통과, 127.0.0.1:3311은 이제 208(로컬 네이버 로그인 안 됨, 로컬은 구글 사용)
-- 남은 것: 실제 네이버 로그인 완료 확인
+- 사용자 네이버 실제 로그인 성공: 운영 DB 계정 custom:naver 생성, 닉네임·동의 3건, roles student
