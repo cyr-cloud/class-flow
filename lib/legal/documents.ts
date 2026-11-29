@@ -1,8 +1,10 @@
 // 이용약관·개인정보처리방침 판 번호와 가입 동의 규칙 (LEGAL-04·05).
 // 문서를 바꾸면 판 번호를 올린다 → 다음에 올리기·댓글을 하려는 사람에게 다시 동의를 받는다.
 // 지금 판은 초안이다(LEGAL-02·03에서 확정하고 전문가 검토 후 '-draft'를 뗀다).
-export const TERMS_VERSION = '2026-11-20-draft';
-export const PRIVACY_VERSION = '2026-11-20-draft';
+export const TERMS_VERSION = '2026-11-29-draft';
+export const PRIVACY_VERSION = '2026-11-29-draft';
+// 운영자는 유코스토어와 같은 사업자, 주소는 적지 않는다(2026-11-29 사용자 결정. 주소 표기 필요 여부는 전문가 검토 때 확인).
+export const OPERATOR = { company: '유니크코딩', owner: '최유라', businessNo: '401-60-01088' } as const;
 export const MIN_SIGNUP_AGE = 14; // 클래스플로우는 만 14세 이상만 가입(2026-11-20 결정)
 
 export interface ConsentInput { age14: boolean; terms: boolean; privacy: boolean }
