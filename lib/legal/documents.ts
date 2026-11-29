@@ -4,7 +4,7 @@
 export const TERMS_VERSION = '2026-11-29-draft';
 export const PRIVACY_VERSION = '2026-11-29-draft';
 // 운영자는 유코스토어와 같은 사업자, 주소는 적지 않는다(2026-11-29 사용자 결정. 주소 표기 필요 여부는 전문가 검토 때 확인).
-export const OPERATOR = { company: '유니크코딩', owner: '최유라', businessNo: '401-60-01088' } as const;
+export const OPERATOR = { company: '유니크코딩', owner: '최유라', businessNo: '401-60-01088', email: 'rkdldk37@gmail.com' } as const;
 export const MIN_SIGNUP_AGE = 14; // 클래스플로우는 만 14세 이상만 가입(2026-11-20 결정)
 
 export interface ConsentInput { age14: boolean; terms: boolean; privacy: boolean }

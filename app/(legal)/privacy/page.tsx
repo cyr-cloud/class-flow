@@ -44,13 +44,13 @@ export default function PrivacyPage() {
         <p>보관 기간이 끝나거나 탈퇴하면 바로 지워요. 이미지 파일은 매일 한 번 도는 정리 작업이 지워요. 백업에 남은 정보는 <Todo>백업 보관 기간</Todo> 안에 함께 지워져요.</p>
       </Section>
       <Section title="5. 내 정보에 대한 권리">
-        <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <Todo>공개용 이메일</Todo></p>
+        <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="6. 쿠키와 브라우저 저장소">
         <p>로그인을 유지하고 채팅 참여자를 구분하려고 쿠키를 써요. 수업 참여 상태와 참여한 수업 목록은 브라우저 저장소에 둬요. 광고·분석용 쿠키는 쓰지 않아요. <Todo>분석 도구를 붙이면 여기에 추가</Todo></p>
       </Section>
       <Section title="7. 개인정보 보호책임자">
-        <p>{OPERATOR.owner}({OPERATOR.company} 대표) · <Todo>공개용 이메일</Todo></p>
+        <p>{OPERATOR.owner}({OPERATOR.company} 대표) · <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="8. 바뀌면">
         <p>처리방침을 바꾸면 적용 전에 알리고 다시 동의를 받아요. 시행일: <Todo>정식 시행일</Todo></p>
