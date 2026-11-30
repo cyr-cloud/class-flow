@@ -11,7 +11,7 @@
 // 그래서 쓰기는 전부 "읽어둔 값이 그대로일 때만 쓴다"(compare-and-set)로 하고,
 // 실패하면 호출한 쪽이 다시 읽어서 얹는다.
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
 export interface Kv {
@@ -21,6 +21,8 @@ export interface Kv {
    * `prev`가 null이면 "아직 값이 없을 때만" 쓴다. 바뀌어 있으면 false.
    */
   compareAndSet(key: string, prev: string | null, next: string): Promise<boolean>;
+  /** 앞부분이 같은 열쇠 전부. 저장소를 훑으므로 관리자 점검에서만 쓴다 */
+  keys(prefix: string): Promise<string[]>;
 }
 
 // ── 파일 구현 (로컬) ─────────────────────────────────────────────────
@@ -34,6 +36,15 @@ function fileOf(key: string): string {
 }
 
 const fileKv: Kv = {
+  async keys(prefix) {
+    if (!existsSync(folder)) return [];
+    // 파일 이름은 `:`가 `_`로 바뀌어 있다. 백업은 backup_<코드>_<번호>라 마지막 `_`를 되돌린다.
+    const start = prefix.replace(/:/g, "_");
+    return readdirSync(folder).filter((f) => f.startsWith(start) && f.endsWith(".json")).map((f) => {
+      const rest = f.slice(start.length, -".json".length);
+      return prefix + (prefix === "backup:" ? rest.replace(/_(\d+)$/, ":$1") : rest);
+    });
+  },
   async get(key) {
     const file = fileOf(key);
     return existsSync(file) ? readFileSync(file, "utf8") : null;
@@ -95,6 +106,16 @@ function upstash(): Kv | null {
   }
 
   return {
+    async keys(prefix) {
+      const found = new Set<string>();
+      let cursor = "0";
+      do {
+        const [next, batch] = (await call(["SCAN", cursor, "MATCH", `${prefix}*`, "COUNT", "500"])) as [string, string[]];
+        batch.forEach((k) => found.add(k));
+        cursor = String(next);
+      } while (cursor !== "0");
+      return [...found];
+    },
     async get(key) {
       const result = await call(["GET", key]);
       return typeof result === "string" ? result : null;
