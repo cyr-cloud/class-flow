@@ -308,3 +308,4 @@
 - 증상: class-flow-fawn.vercel.app 에서 구글 로그인 시 403 "사이트에서 다시 시도해주세요."
 - 원인: OAuth 출처 검사가 NEXT_PUBLIC_SITE_URL(class.yuniq-coding.shop)만 허용하는데 옛 주소에도 로그인 버튼이 있음
 - 수정: proxy.ts 가 옛 주소의 /login 만 새 주소로 307 이동(next 유지, /teacher 로 돌아가는 next 는 제거). 수업 화면은 강사 권한이 주소별 localStorage 라 옮기지 않음
+- LEGAL-10a 운영 배포: 운영 DB 202611300001 적용, 다른 작업의 master 커밋(bbf0d5b) 합침. 첫 배포에서 점검 화면 504(백업을 하나씩 모두 읽음) → 필요할 때만·12개씩 읽기로 고쳐 2b152ee 재배포. 운영 결과: 수업 168, 만료 0, 처리한 신고 0
