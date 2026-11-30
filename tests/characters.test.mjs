@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PREVIEW_OWNED, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, parseRoster} from '../lib/characters/model.ts';
+import {PREVIEW_OWNED, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, parseRoster, walkPath} from '../lib/characters/model.ts';
 
 const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
 
@@ -24,6 +24,7 @@ test('a broken roster is refused', () => {
   for (const bad of ['x', '[]', '{}', '[null]', JSON.stringify([{...one, col: '없음'}]), JSON.stringify([{...one, story: undefined}])]) assert.equal(parseRoster(bad), null);
   assert.equal(videoPath(11), 'v/011.mp4');
   assert.equal(new Set(VIDEO_IDS).size, VIDEO_IDS.length);
+  assert.equal(walkPath(1), 'w/001.webp');
   assert.equal(heldPath(97), 'h/097.webp');
   assert.equal(imagePath(7), 'c2/007.webp');
 });

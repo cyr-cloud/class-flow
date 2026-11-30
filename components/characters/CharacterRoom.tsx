@@ -21,12 +21,13 @@ interface Props {
   roster: Character[];
   images: Record<number, string>;
   held: Record<number, string>;
+  walks: Record<number, string>;
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
 }
 
-export default function CharacterRoom({ roster, images, held, videos, backgrounds, owned }: Props) {
+export default function CharacterRoom({ roster, images, held, walks, videos, backgrounds, owned }: Props) {
   const has = new Set(owned);
   const [col, setCol] = useState(COLLECTIONS[0].name);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
@@ -74,7 +75,7 @@ export default function CharacterRoom({ roster, images, held, videos, background
         })}
       </div>
 
-      <Stage key={col} people={mine} images={images} held={held} bg={backgrounds[col]} onOpen={setOpenId} />
+      <Stage key={col} people={mine} images={images} held={held} walks={walks} bg={backgrounds[col]} onOpen={setOpenId} />
 
       <div className={styles.bar}>
         <b>{col} {mine.length}/{list.length}</b>
@@ -183,8 +184,8 @@ function Detail({ c, got, isRep, image, video, bg, onRep, onClose }: {
 
 // 여러 명이 동시에 움직이므로 React 상태 대신 DOM을 직접 옮긴다.
 // 짧게 누르면 카드, 누른 채 끌면 집어 든다(GAME-26).
-function Stage({ people, images, held, bg, onOpen }: {
-  people: Character[]; images: Record<number, string>; held: Record<number, string>; bg: string; onOpen: (id: number) => void;
+function Stage({ people, images, held, walks, bg, onOpen }: {
+  people: Character[]; images: Record<number, string>; held: Record<number, string>; walks: Record<number, string>; bg: string; onOpen: (id: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const n = people.length;
@@ -216,6 +217,8 @@ function Stage({ people, images, held, bg, onOpen }: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.stand} src={images[c.id]} alt="" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.walk} src={walks[c.id] ?? images[c.id]} alt="" draggable={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.held} src={held[c.id] ?? images[c.id]} alt="" draggable={false} />
           <em>{c.name}</em>
         </button>
@@ -241,7 +244,7 @@ function bringToLife(el: HTMLElement, stage: HTMLElement, drop: HTMLElement | nu
   function step() {
     const nx = clampX(homeX + Math.random() * 16 - 8);
     const ny = clampY(homeY + Math.random() * 8 - 4);
-    const sec = Math.max(0.8, Math.hypot(nx - x, ny - y) / 5);
+    const sec = Math.max(0.8, Math.hypot(nx - x, ny - y) / 8);
     el.dataset.left = String(nx < x);
     el.dataset.go = "true";
     el.style.transitionDuration = `${sec}s`;
