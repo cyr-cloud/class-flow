@@ -43,6 +43,9 @@ export default async function MePage() {
         {isAdmin && (
           <Link href="/admin" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">관리자 화면</Link>
         )}
+        {isAdmin && (
+          <Link href="/me/characters" className="rounded-full border border-line-strong px-5 py-2.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">내 캐릭터</Link>
+        )}
         <LogoutButton />
       </div>
       <p className="mt-12 border-t border-line pt-4 text-xs text-mute">

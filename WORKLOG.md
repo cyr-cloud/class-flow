@@ -311,3 +311,4 @@
 - LEGAL-10a 운영 배포: 운영 DB 202611300001 적용, 다른 작업의 master 커밋(bbf0d5b) 합침. 첫 배포에서 점검 화면 504(백업을 하나씩 모두 읽음) → 필요할 때만·12개씩 읽기로 고쳐 2b152ee 재배포. 운영 결과: 수업 168, 만료 0, 처리한 신고 0
 - GAME 마이페이지 캐릭터 화면 시안: `generated/characters/mypage/my-characters.html`(git 제외, 사이트 코드 아님), 컬렉션 배경 7종 `generated/characters/style/bg`. PC 1180·휴대폰 375 폭 확인. 확정 그림은 정지 그림이라 통통 튀며 이동하는 것으로 걷기를 대신함
 - GAME-25 마이페이지 캐릭터 화면 구성과 GAME-24 배경 7종 사용자 확정(2026-11-30), `generated/characters/confirmed-mypage-2026-11-30` 보관
+- GAME-25a 내 캐릭터 관리자 미리보기(`app/me/characters`, `components/characters`, `lib/characters`, DB 202611300002): 코드·검증 끝, 운영 적용 전

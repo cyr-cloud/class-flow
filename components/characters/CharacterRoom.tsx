@@ -1,0 +1,219 @@
+"use client";
+
+// 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 포인트·알·대표 저장은 아직 예시다.
+
+import { useEffect, useRef, useState } from "react";
+import { COLLECTIONS, GRADES, type Character } from "@/lib/characters/model";
+import styles from "./CharacterRoom.module.css";
+
+const POINTS = 640;
+const FILTERS = ["전체", "모은 것", "못 모은 것"] as const;
+// 마스터 진행률 예시 (실제 학습 기록 연결 전)
+const GOALS: Record<string, [string, number, number][]> = {
+  아르카: [["AI 인정 강의 완주", 1, 3], ["AI 차시 완료", 14, 30]],
+  에테르: [["한 컬렉션 모으기", 8, 16], ["차시 완료", 31, 40]],
+  크로노: [["학습한 날", 27, 200]],
+};
+const GRADE_CLASS: Record<string, string> = { 희귀: styles.rare, 전설: styles.legend, 마스터: styles.master };
+const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
+
+interface Props {
+  roster: Character[];
+  images: Record<number, string>;
+  backgrounds: Record<string, string>;
+  owned: number[];
+}
+
+export default function CharacterRoom({ roster, images, backgrounds, owned }: Props) {
+  const has = new Set(owned);
+  const [col, setCol] = useState(COLLECTIONS[0].name);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
+  const [rep, setRep] = useState(owned[0]);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+
+  const list = roster.filter((c) => c.col === col);
+  const mine = list.filter((c) => has.has(c.id));
+  const shown = list.filter((c) => filter === "전체" || (filter === "모은 것") === has.has(c.id));
+  const repChar = roster.find((c) => c.id === rep);
+  const opened = roster.find((c) => c.id === openId) ?? null;
+
+  useEffect(() => {
+    const box = tabs.current;
+    const on = box?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (box && on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 16;
+  }, [col]);
+
+  const percent = (n: number, all: number) => `${all ? (n / all) * 100 : 0}%`;
+
+  return (
+    <div className={styles.room}>
+      <div className={styles.head}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <div className={styles.me}>{repChar && <img src={images[repChar.id]} alt={`대표 캐릭터 ${repChar.name}`} />}</div>
+        <div>
+          <h1>내 캐릭터</h1>
+          <p>{roster.length}명 중 {has.size}명을 모았어요</p>
+        </div>
+        <div className={styles.wallet}>
+          <div>포인트<b>{POINTS}</b></div>
+          <div>알<b>2개</b></div>
+        </div>
+      </div>
+
+      <div className={styles.tabs} ref={tabs}>
+        {COLLECTIONS.map(({ name }) => {
+          const all = roster.filter((c) => c.col === name);
+          return (
+            <button key={name} type="button" className={styles.tab} aria-pressed={name === col} onClick={() => { setCol(name); setFilter("전체"); }}>
+              {name}<i>{all.filter((c) => has.has(c.id)).length}/{all.length}</i>
+            </button>
+          );
+        })}
+      </div>
+
+      <Stage key={col} people={mine} images={images} bg={backgrounds[col]} onOpen={setOpenId} />
+
+      <div className={styles.bar}>
+        <b>{col} {mine.length}/{list.length}</b>
+        <div className={styles.prog}><i style={{ width: percent(mine.length, list.length) }} /></div>
+        <div className={styles.filters}>
+          {FILTERS.map((f) => (
+            <button key={f} type="button" aria-pressed={f === filter} onClick={() => setFilter(f)}>{f}</button>
+          ))}
+        </div>
+      </div>
+
+      {shown.length === 0 && <p className={styles.none}>이 조건에 맞는 캐릭터가 없어요.</p>}
+      {GRADES.map((g) => {
+        const group = shown.filter((c) => c.g === g);
+        if (!group.length) return null;
+        const all = list.filter((c) => c.g === g);
+        return (
+          <section key={g}>
+            <h2 className={styles.grade}>{g}<i>{all.filter((c) => has.has(c.id)).length}/{all.length}</i></h2>
+            <div className={styles.grid}>
+              {group.map((c) => {
+                const got = has.has(c.id);
+                return (
+                  <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className={cx(styles.card, got ? GRADE_CLASS[g] : styles.locked, c.id === rep && styles.rep)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={images[c.id]} alt="" loading="lazy" />
+                    <b>{c.name}</b>
+                    <span>{got ? (c.id === rep ? "대표 캐릭터" : c.job) : g === "마스터" ? "목표 달성" : `${c.price} 포인트`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+
+      <p className={styles.foot}>관리자 미리보기예요. 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요.</p>
+
+      {opened && (
+        <Detail
+          key={opened.id}
+          c={opened}
+          got={has.has(opened.id)}
+          isRep={opened.id === rep}
+          image={images[opened.id]}
+          bg={backgrounds[opened.col]}
+          onRep={() => { setRep(opened.id); setOpenId(null); }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Detail({ c, got, isRep, image, bg, onRep, onClose }: {
+  c: Character; got: boolean; isRep: boolean; image: string; bg: string; onRep: () => void; onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  const master = c.g === "마스터";
+  const lack = Number(c.price) - POINTS;
+  return (
+    <dialog ref={ref} className={styles.dialog} aria-label={c.name} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+      <div className={styles.detail}>
+        <div className={cx(styles.pic, !got && styles.picLocked)} style={{ backgroundImage: `url("${bg}")` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image} alt="" />
+        </div>
+        <div className={styles.text}>
+          <button type="button" className={styles.close} aria-label="닫기" onClick={() => ref.current?.close()}>×</button>
+          <div className={styles.meta}>{c.col === c.g ? c.g : `${c.col} · ${c.g}`}</div>
+          <h2>{c.name}</h2>
+          <div className={styles.meta}>{[c.age && `${c.age}세`, c.job, c.mbti].filter(Boolean).join(" · ")}</div>
+          {got ? <><p className={styles.say}>“{c.say}”</p><p>{c.story}</p></> : <p className={styles.meta}>데려오면 이야기가 열려요.</p>}
+          <div className={styles.how}>
+            <b>얻는 방법</b> · {c.how}
+            {!master && <><br />알에서 나올 확률 {c.odds} · 값 {c.price} 포인트</>}
+          </div>
+          {!got && GOALS[c.name] && (
+            <div className={styles.goal}>
+              {GOALS[c.name].map(([t, n, all]) => (
+                <div key={t}><div><span>{t}</span><span>{n}/{all}</span></div><div className={styles.prog}><i style={{ width: `${(n / all) * 100}%` }} /></div></div>
+              ))}
+            </div>
+          )}
+          {got && <button type="button" className={styles.cta} disabled={isRep} onClick={onRep}>{isRep ? "지금 대표 캐릭터예요" : "대표 캐릭터로 정하기"}</button>}
+          {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `${lack} 포인트 더 필요해요` : "포인트로 데려오기 (준비 중)"}</button>}
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+// 여러 명이 동시에 움직이므로 React 상태 대신 DOM을 직접 옮긴다.
+function Stage({ people, images, bg, onOpen }: { people: Character[]; images: Record<number, string>; bg: string; onOpen: (id: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const n = people.length;
+  const perRow = n > 8 ? Math.ceil(n / 3) : n > 4 ? Math.ceil(n / 2) : n;
+  const rows = perRow ? Math.ceil(n / perRow) : 0;
+  const spots = people.map((c, i) => {
+    const row = Math.floor(i / perRow);
+    const count = Math.min(perRow, n - row * perRow);
+    return { c, x: 10 + (80 * ((i % perRow) + 0.5)) / count + (row % 2 ? 3 : -3), y: rows === 1 ? 78 : 64 + (row * 32) / (rows - 1) };
+  });
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const later = (f: () => void, ms: number) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); };
+    for (const el of ref.current?.querySelectorAll<HTMLElement>("[data-x]") ?? []) {
+      const homeX = Number(el.dataset.x), homeY = Number(el.dataset.y);
+      let x = homeX, y = homeY;
+      const step = () => {
+        const nx = Math.max(8, Math.min(92, homeX + Math.random() * 16 - 8));
+        const ny = Math.max(62, Math.min(98, homeY + Math.random() * 8 - 4));
+        const sec = Math.max(0.8, Math.hypot(nx - x, ny - y) / 5);
+        el.dataset.left = String(nx < x);
+        el.dataset.go = "true";
+        el.style.transitionDuration = `${sec}s`;
+        el.style.left = `${nx}%`;
+        el.style.top = `${ny}%`;
+        el.style.zIndex = String(Math.round(ny * 10));
+        x = nx; y = ny;
+        later(() => { el.dataset.go = "false"; later(step, 1200 + Math.random() * 3500); }, sec * 1000);
+      };
+      later(step, 400 + Math.random() * 3500);
+    }
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  return (
+    <div className={styles.stage} ref={ref} style={{ backgroundImage: `url("${bg}")` }}>
+      {n === 0 && <div className={styles.empty}>아직 아무도 오지 않았어요</div>}
+      {spots.map(({ c, x, y }) => (
+        <button key={c.id} type="button" className={styles.walker} data-x={x} data-y={y} aria-label={c.name} onClick={() => onOpen(c.id)} style={{ left: `${x}%`, top: `${y}%`, zIndex: Math.round(y * 10) }}>
+          <span className={styles.shadow} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={images[c.id]} alt="" draggable={false} />
+          <em>{c.name}</em>
+        </button>
+      ))}
+    </div>
+  );
+}

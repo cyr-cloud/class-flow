@@ -1,0 +1,57 @@
+// 캐릭터 컬렉션 (GAME-25). 지금은 관리자 미리보기라 보유 기록은 DB가 아니라 아래 목록이다.
+// 학생에게 여는 v1.1b(GAME-06~08)에서 계정별 보유 기록으로 바꾼다.
+
+export interface Character {
+  id: number;
+  col: string;
+  g: string;
+  name: string;
+  age: string;
+  job: string;
+  mbti: string;
+  say: string;
+  story: string;
+  how: string;
+  odds: string;
+  price: string;
+}
+
+export const COLLECTIONS: { name: string; bg: string }[] = [
+  { name: '오피스', bg: 'office' },
+  { name: '중세 왕국', bg: 'medieval' },
+  { name: '판타지 모험대', bg: 'fantasy' },
+  { name: '크리에이터 스튜디오', bg: 'creator' },
+  { name: '골목 마을', bg: 'village' },
+  { name: '우주 연구소', bg: 'space' },
+  { name: '마스터', bg: 'master' },
+];
+
+export const GRADES = ['마스터', '전설', '희귀', '기본'];
+
+/** 관리자 미리보기에서 모은 것으로 보여 줄 번호. 97은 유코 */
+export const PREVIEW_OWNED = [
+  1, 2, 4, 6, 9, 11, 12, 15, 17, 19, 20, 24, 27, 31, 33, 34, 36, 38, 41, 46, 49, 51, 53, 55, 60, 65, 66, 68, 70, 75, 81, 82, 85, 88, 90, 97,
+];
+
+export const imagePath = (id: number) => `c/${String(id).padStart(3, '0')}.webp`;
+export const bgPath = (bg: string) => `bg/${bg}.webp`;
+
+const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'price'];
+
+/** 우리가 올린 파일이지만, 모양이 다르면 화면이 깨지는 대신 "준비 전"으로 둔다 */
+export function parseRoster(text: string): Character[] | null {
+  try {
+    const list: unknown = JSON.parse(text);
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const names = new Set(COLLECTIONS.map((c) => c.name));
+    const ok = list.every((c) => Number.isInteger(c?.id) && names.has(c.col) && GRADES.includes(c.g) && TEXTS.every((k) => typeof c[k] === 'string'));
+    return ok ? (list as Character[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 얻기 전에는 이야기·말버릇을 브라우저로 보내지 않는다 */
+export function hideLocked(list: Character[], owned: ReadonlySet<number>): Character[] {
+  return list.map((c) => (owned.has(c.id) ? c : { ...c, say: '', story: '' }));
+}

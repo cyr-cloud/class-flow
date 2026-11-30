@@ -1,0 +1,31 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PREVIEW_OWNED, hideLocked, imagePath, parseRoster} from '../lib/characters/model.ts';
+
+const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
+
+test('preview owns Yuko, has no duplicates and is not complete', () => {
+  assert.ok(PREVIEW_OWNED.includes(97));
+  assert.equal(new Set(PREVIEW_OWNED).size, 36);
+  assert.equal(PREVIEW_OWNED.length, 36);
+  assert.ok(PREVIEW_OWNED.every((n) => n >= 1 && n <= 100));
+});
+
+test('story and catchphrase of locked characters stay on the server', () => {
+  const [a, b] = hideLocked([one, {...one, id: 2}], new Set([1]));
+  assert.equal(a.story, '이야기');
+  assert.equal(b.story + b.say, '');
+  assert.equal(b.how, '방법');
+});
+
+test('a broken roster is refused', () => {
+  assert.equal(parseRoster(JSON.stringify([one])).length, 1);
+  for (const bad of ['x', '[]', '{}', '[null]', JSON.stringify([{...one, col: '없음'}]), JSON.stringify([{...one, story: undefined}])]) assert.equal(parseRoster(bad), null);
+  assert.equal(imagePath(7), 'c/007.webp');
+});
+
+test('the page checks admin before reading files', () => {
+  const page = readFileSync(new URL('../app/me/characters/page.tsx', import.meta.url), 'utf8');
+  assert.ok(page.indexOf("access !== 'admin'") > 0 && page.indexOf("access !== 'admin'") < page.indexOf('await readCharacters'));
+});
