@@ -14,7 +14,8 @@
 .tab i { font-style: normal; opacity: 0.65; margin-left: 5px; font-variant-numeric: tabular-nums; }
 .stage { position: relative; isolation: isolate; aspect-ratio: 2.1; border-radius: 20px; overflow: hidden; background-color: var(--color-gardenia); background-size: cover; background-position: 50% 22%; border: 1px solid var(--color-line-strong); }
 .walker { position: absolute; width: 13%; transform: translate(-50%, -96%); transition: left linear, top linear; touch-action: none; user-select: none; }
-.room .walker { cursor: grab; }
+/* 공통 버튼 hover 테두리·어둡게는 캐릭터에 쓰지 않는다 */
+.room .walker { cursor: grab; box-shadow: none; filter: none; }
 .room .walker[data-held="true"] { cursor: grabbing; transform: translate(-50%, 0); transition: none; z-index: 1001 !important; }
 .walker:hover, .walker:focus-visible { z-index: 999 !important; }
 .walker img { pointer-events: none; -webkit-user-drag: none; position: relative; width: 100%; display: block; transform-origin: 50% 100%; }
