@@ -49,6 +49,15 @@ test('image ids carry their upload time', () => {
   assert.equal(imageUploadedAt('0'), null);
 });
 
+test('backups are not read when nothing has expired, and a slow store fails instead of giving half numbers', async () => {
+  const read = [];
+  const store = mem({'session:new': session(2), 'backup:new:1': 'x', 'backup:new:2': 'x', [`img:${img(now - DAY, 'ffffffff')}`]: 'x'});
+  const spy = {...store, async get(k) { read.push(k); return store.get(k); }};
+  assert.equal((await retentionReport(spy, now)).expiredSessions, 0);
+  assert.deepEqual(read, ['session:new']);
+  await assert.rejects(retentionReport(store, now, 365, -1), /오래 걸려요/);
+});
+
 test('this step contains no deletion code', () => {
   for (const f of ['../lib/live/retention.ts', '../app/admin/retention/page.tsx']) {
     const s = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');

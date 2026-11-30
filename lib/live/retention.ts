@@ -62,7 +62,20 @@ export function imageUploadedAt(id: string): number | null {
   return Number.isFinite(at) && at > Date.UTC(2025, 0, 1) && at < Date.UTC(2050, 0, 1) ? at : null;
 }
 
-export async function retentionReport(kv: RetentionKv, now = Date.now(), days = RETENTION_DAYS): Promise<RetentionReport> {
+// 하나씩 기다리면 운영에서 1분을 넘는다. 몇 개씩 같이 읽고, 시간이 다 되면 반쪽 숫자 대신 오류를 낸다.
+const PARALLEL = 12;
+export class RetentionTimeout extends Error {}
+async function each(kv: RetentionKv, keys: string[], deadline: number, visit: (key: string, raw: string | null) => void) {
+  for (let i = 0; i < keys.length; i += PARALLEL) {
+    if (Date.now() > deadline) throw new RetentionTimeout("보관 기간 점검이 너무 오래 걸려요.");
+    const batch = keys.slice(i, i + PARALLEL);
+    const values = await Promise.all(batch.map((k) => kv.get(k)));
+    batch.forEach((k, j) => visit(k, values[j]));
+  }
+}
+
+export async function retentionReport(kv: RetentionKv, now = Date.now(), days = RETENTION_DAYS, budgetMs = 45_000): Promise<RetentionReport> {
+  const deadline = Date.now() + budgetMs;
   const cutoff = now - days * DAY;
   const keys = await kv.keys("session:");
   const kept: string[] = [];
@@ -73,8 +86,7 @@ export async function retentionReport(kv: RetentionKv, now = Date.now(), days = 
   let unknown = 0;
   let oldest: number | null = null;
 
-  for (const key of keys) {
-    const raw = await kv.get(key);
+  await each(kv, keys, deadline, (key, raw) => {
     const at = lastUsed(parse(raw), now);
     const id = key.slice("session:".length);
     if (at !== null && (oldest === null || at < oldest)) oldest = at;
@@ -87,15 +99,21 @@ export async function retentionReport(kv: RetentionKv, now = Date.now(), days = 
       kept.push(id);
       [...found(raw ?? "", IMAGE), ...found(raw ?? "", PDF)].forEach((x) => keptRefs.add(x));
     }
-  }
+  });
 
   // 백업에도 이미지·PDF가 들어 있다. 보관 중인 수업의 백업이 쓰는 것은 남겨야 한다.
   const expiredIds = new Set(expired);
+  // 백업은 크고 많다. 지울 후보(만료된 수업, 1년 지난 이미지)가 있을 때만 읽는다.
+  const oldImages = (await kv.keys("img:")).map((k) => k.slice("img:".length)).filter((id) => {
+    const at = imageUploadedAt(id);
+    return at !== null && at < cutoff;
+  });
+  const needBackups = expired.length > 0 || oldImages.some((id) => !keptRefs.has(id));
   let expiredBackups = 0;
-  for (const key of await kv.keys("backup:")) {
+  await each(kv, needBackups ? await kv.keys("backup:") : [], deadline, (key, value) => {
     // backup:<수업코드>:<번호> — 수업 코드에는 콜론이 들어가지 않는다
     const id = key.split(":")[1];
-    const raw = (await kv.get(key)) ?? "";
+    const raw = value ?? "";
     const refs = [...found(raw, IMAGE), ...found(raw, PDF)];
     if (expiredIds.has(id)) {
       expiredBackups++;
@@ -104,14 +122,9 @@ export async function retentionReport(kv: RetentionKv, now = Date.now(), days = 
     } else {
       refs.forEach((x) => keptRefs.add(x));
     }
-  }
+  });
 
-  let orphan = 0;
-  for (const key of await kv.keys("img:")) {
-    const id = key.slice("img:".length);
-    const at = imageUploadedAt(id);
-    if (!keptRefs.has(id) && !expiredImages.has(id) && at !== null && at < cutoff) orphan++;
-  }
+  const orphan = oldImages.filter((id) => !keptRefs.has(id) && !expiredImages.has(id)).length;
 
   const removable = [...expiredImages].filter((x) => !keptRefs.has(x)).length;
   return {
