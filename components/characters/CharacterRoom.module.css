@@ -64,6 +64,8 @@
 .detail { display: grid; grid-template-columns: 250px 1fr; }
 .pic { background-size: cover; background-position: 50% 90%; display: flex; align-items: flex-end; min-height: 320px; }
 .pic img { width: 100%; }
+.pic { position: relative; }
+.pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .picLocked img { filter: brightness(0); opacity: 0.6; }
 .text { padding: 26px 26px 24px; position: relative; }
 .text h2 { margin: 0; font-size: 24px; font-weight: 700; }
@@ -90,5 +92,7 @@
   .detail { grid-template-columns: 1fr; }
   .pic { min-height: 0; justify-content: center; }
   .pic img { width: 62%; }
+  .pic:has(video) { aspect-ratio: 3 / 4; max-height: 52dvh; }
+  .pic video { object-position: 50% 40%; }
 }
 @media (prefers-reduced-motion: reduce) { .walker img { animation: none !important; } .walker .held { transform: none; } }

@@ -21,11 +21,12 @@ interface Props {
   roster: Character[];
   images: Record<number, string>;
   held: Record<number, string>;
+  videos: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
 }
 
-export default function CharacterRoom({ roster, images, held, backgrounds, owned }: Props) {
+export default function CharacterRoom({ roster, images, held, videos, backgrounds, owned }: Props) {
   const has = new Set(owned);
   const [col, setCol] = useState(COLLECTIONS[0].name);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
@@ -119,6 +120,7 @@ export default function CharacterRoom({ roster, images, held, backgrounds, owned
           got={has.has(opened.id)}
           isRep={opened.id === rep}
           image={images[opened.id]}
+          video={has.has(opened.id) ? videos[opened.id] : undefined}
           bg={backgrounds[opened.col]}
           onRep={() => { setRep(opened.id); setOpenId(null); }}
           onClose={() => setOpenId(null)}
@@ -128,19 +130,31 @@ export default function CharacterRoom({ roster, images, held, backgrounds, owned
   );
 }
 
-function Detail({ c, got, isRep, image, bg, onRep, onClose }: {
-  c: Character; got: boolean; isRep: boolean; image: string; bg: string; onRep: () => void; onClose: () => void;
+function Detail({ c, got, isRep, image, video, bg, onRep, onClose }: {
+  c: Character; got: boolean; isRep: boolean; image: string; video?: string; bg: string; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const clip = useRef<HTMLVideoElement>(null);
+  const [broken, setBroken] = useState(false);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  // 움직임 줄이기 설정이면 저절로 재생하지 않고 재생 단추를 보여 준다
+  useEffect(() => {
+    if (!clip.current) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) clip.current.controls = true;
+    else clip.current.play().catch(() => { if (clip.current) clip.current.controls = true; });
+  }, []);
   const master = c.g === "마스터";
   const lack = Number(c.price) - POINTS;
   return (
     <dialog ref={ref} className={styles.dialog} aria-label={c.name} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div className={styles.detail}>
         <div className={cx(styles.pic, !got && styles.picLocked)} style={{ backgroundImage: `url("${bg}")` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="" />
+          {video && !broken ? (
+            <video ref={clip} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 이야기 영상`} onError={() => setBroken(true)} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image} alt="" />
+          )}
         </div>
         <div className={styles.text}>
           <button type="button" className={styles.close} aria-label="닫기" onClick={() => ref.current?.close()}>×</button>

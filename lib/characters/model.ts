@@ -38,6 +38,9 @@ const number3 = (id: number) => String(id).padStart(3, '0');
 export const imagePath = (id: number) => `c2/${number3(id)}.webp`;
 /** 집어 들었을 때 움직이는 그림(머리 위가 기준) */
 export const heldPath = (id: number) => `h/${number3(id)}.webp`;
+/** 카드 영상이 있는 캐릭터 (GAME-30) */
+export const VIDEO_IDS = [11];
+export const videoPath = (id: number) => `v/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
 const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'price'];
