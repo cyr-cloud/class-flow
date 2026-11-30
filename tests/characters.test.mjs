@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PREVIEW_OWNED, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, parseRoster, walkPath} from '../lib/characters/model.ts';
+import {PREVIEW_OWNED, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, newlyOpened, openCollections, parseRoster, walkPath} from '../lib/characters/model.ts';
 
 const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
 
@@ -27,6 +27,22 @@ test('a broken roster is refused', () => {
   assert.equal(walkPath(1), 'w/001.webp');
   assert.equal(heldPath(97), 'h/097.webp');
   assert.equal(imagePath(7), 'c2/007.webp');
+});
+
+test('collections open only when a character from them arrives', () => {
+  const roster = [one, {...one, id: 2}, {...one, id: 17, col: '중세 왕국'}, {...one, id: 33, col: '판타지 모험대'}];
+  assert.deepEqual(openCollections(roster, []), ['오피스']);
+  assert.deepEqual(openCollections(roster, [33, 1]), ['오피스', '판타지 모험대']);
+  assert.equal(newlyOpened(roster, [], 1), null);
+  assert.equal(newlyOpened(roster, [1], 17), '중세 왕국');
+  assert.equal(newlyOpened(roster, [1, 17], 17), null);
+  assert.equal(newlyOpened(roster, [1], 999), null);
+});
+
+test('opening an egg needs the same site and an admin before the draw', () => {
+  const api = readFileSync(new URL('../app/api/characters/[action]/route.ts', import.meta.url), 'utf8');
+  const order = ["headers.get('origin')", 'await adminApiGuard()', 'if (blocked) return blocked', 'await openEgg('].map((s) => api.indexOf(s));
+  assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])));
 });
 
 test('the page checks admin before reading files', () => {

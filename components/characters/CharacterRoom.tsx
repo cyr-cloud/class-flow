@@ -3,10 +3,13 @@
 // 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 포인트·알·대표 저장은 아직 예시다.
 
 import { useEffect, useRef, useState } from "react";
-import { COLLECTIONS, GRADES, type Character } from "@/lib/characters/model";
+import { useRouter } from "next/navigation";
+import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character } from "@/lib/characters/model";
+import type { EggFiles } from "@/lib/characters/store";
+import EggGift from "./EggGift";
 import styles from "./CharacterRoom.module.css";
 
-const POINTS = 640;
+const PREVIEW_POINTS = 640;
 const FILTERS = ["전체", "모은 것", "못 모은 것"] as const;
 // 마스터 진행률 예시 (실제 학습 기록 연결 전)
 const GOALS: Record<string, [string, number, number][]> = {
@@ -25,13 +28,23 @@ interface Props {
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
+  /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
+  real?: { signupOpened: boolean; egg: EggFiles | null };
 }
 
-export default function CharacterRoom({ roster, images, held, walks, videos, backgrounds, owned }: Props) {
+export default function CharacterRoom({ roster, images, held, walks, videos, backgrounds, owned, real }: Props) {
+  const router = useRouter();
+  const points = real ? 0 : PREVIEW_POINTS;
+  const eggs = real ? (real.signupOpened ? 0 : 1) : 2;
+  const collections = COLLECTIONS.filter(({ name }) => roster.some((c) => c.col === name));
+  const [fresh, setFresh] = useState<string | null>(null);
   const has = new Set(owned);
-  const [col, setCol] = useState(COLLECTIONS[0].name);
+  const [wanted, setCol] = useState(FIRST_COLLECTION);
+  // 방금 열린 컬렉션은 화면을 새로 읽기 전까지 목록에 없다
+  const col = collections.some(({ name }) => name === wanted) ? wanted : FIRST_COLLECTION;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
-  const [rep, setRep] = useState(owned[0]);
+  const [pick, setRep] = useState<number>();
+  const rep = pick !== undefined && has.has(pick) ? pick : owned[0];
   const [openId, setOpenId] = useState<number | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
 
@@ -41,11 +54,20 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
   const repChar = roster.find((c) => c.id === rep);
   const opened = roster.find((c) => c.id === openId) ?? null;
 
+  async function reset() {
+    if (!confirm("내 알과 캐릭터 기록을 지우고 가입 첫날로 되돌릴까요?")) return;
+    const r = await fetch("/api/characters/reset", { method: "POST" }).catch(() => null);
+    if (!r?.ok) { alert("되돌리지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+    setCol(FIRST_COLLECTION);
+    setFresh(null);
+    router.refresh();
+  }
+
   useEffect(() => {
     const box = tabs.current;
     const on = box?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (box && on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 16;
-  }, [col]);
+  }, [col, collections.length]);
 
   const percent = (n: number, all: number) => `${all ? (n / all) * 100 : 0}%`;
 
@@ -56,26 +78,32 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
         <div className={styles.me}>{repChar && <img src={images[repChar.id]} alt={`대표 캐릭터 ${repChar.name}`} />}</div>
         <div>
           <h1>내 캐릭터</h1>
-          <p>{roster.length}명 중 {has.size}명을 모았어요</p>
+          <p>{real ? (has.size ? `${has.size}명을 모았어요` : "아직 모은 캐릭터가 없어요") : `${roster.length}명 중 ${has.size}명을 모았어요`}</p>
         </div>
         <div className={styles.wallet}>
-          <div>포인트<b>{POINTS}</b></div>
-          <div>알<b>2개</b></div>
+          <div>포인트<b>{points}</b></div>
+          <div>알<b>{eggs}개</b></div>
         </div>
       </div>
 
+      {real?.egg && (real.signupOpened ? (
+        <EggGift files={real.egg} kind="test" title="관리자 확인용 알" note="안 모은 캐릭터 중 1명 · 마스터 제외 · 컬렉션 열리는 모습 확인용, 학생에게는 없어요" onSeen={(r) => { setCol(r.character.col); setFilter("전체"); setFresh(r.opened); }} />
+      ) : (
+        <EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" />
+      ))}
+
       <div className={styles.tabs} ref={tabs}>
-        {COLLECTIONS.map(({ name }) => {
+        {collections.map(({ name }) => {
           const all = roster.filter((c) => c.col === name);
           return (
-            <button key={name} type="button" className={styles.tab} aria-pressed={name === col} onClick={() => { setCol(name); setFilter("전체"); }}>
-              {name}<i>{all.filter((c) => has.has(c.id)).length}/{all.length}</i>
+            <button key={name} type="button" className={styles.tab} aria-pressed={name === col} onClick={() => { setCol(name); setFilter("전체"); if (name !== fresh) setFresh(null); }}>
+              {name}<i>{all.filter((c) => has.has(c.id)).length}/{all.length}</i>{name === fresh && <b className={styles.fresh}>NEW</b>}
             </button>
           );
         })}
       </div>
 
-      <Stage key={col} people={mine} images={images} held={held} walks={walks} bg={backgrounds[col]} onOpen={setOpenId} />
+      <Stage key={`${col}-${mine.map((c) => c.id)}`} people={mine} images={images} held={held} walks={walks} bg={backgrounds[col]} onOpen={setOpenId} />
 
       <div className={styles.bar}>
         <b>{col} {mine.length}/{list.length}</b>
@@ -112,13 +140,14 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. 관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요.</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트와 대표 캐릭터 저장은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요."}{real && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {opened && (
         <Detail
           key={opened.id}
           c={opened}
           got={has.has(opened.id)}
+          points={points}
           isRep={opened.id === rep}
           image={images[opened.id]}
           video={has.has(opened.id) ? videos[opened.id] : undefined}
@@ -131,8 +160,8 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
   );
 }
 
-function Detail({ c, got, isRep, image, video, bg, onRep, onClose }: {
-  c: Character; got: boolean; isRep: boolean; image: string; video?: string; bg: string; onRep: () => void; onClose: () => void;
+function Detail({ c, got, points, isRep, image, video, bg, onRep, onClose }: {
+  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
@@ -145,7 +174,7 @@ function Detail({ c, got, isRep, image, video, bg, onRep, onClose }: {
     else clip.current.play().catch(() => { if (clip.current) clip.current.controls = true; });
   }, []);
   const master = c.g === "마스터";
-  const lack = Number(c.price) - POINTS;
+  const lack = Number(c.price) - points;
   return (
     <dialog ref={ref} className={styles.dialog} aria-label={c.name} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div className={styles.detail}>

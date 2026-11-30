@@ -45,6 +45,23 @@ export const VIDEO_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 export const videoPath = (id: number) => `v/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
+/** 가입 첫 알 (GAME-29). 추첨은 DB open_signup_egg가 한다(시작 캐릭터 1~6번, 확률 각 1/6) */
+export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
+/** 처음부터 보이는 컬렉션 */
+export const FIRST_COLLECTION = '오피스';
+
+/** 열린 컬렉션 이름. 첫 컬렉션과, 한 명이라도 모은 컬렉션만 */
+export function openCollections(roster: Character[], owned: readonly number[]): string[] {
+  const open = new Set([FIRST_COLLECTION, ...roster.filter((c) => owned.includes(c.id)).map((c) => c.col)]);
+  return COLLECTIONS.map((c) => c.name).filter((name) => open.has(name));
+}
+
+/** 이번에 얻어서 새로 열린 컬렉션. 없으면 null */
+export function newlyOpened(roster: Character[], before: readonly number[], got: number): string | null {
+  const col = roster.find((c) => c.id === got)?.col;
+  return col && !openCollections(roster, before).includes(col) ? col : null;
+}
+
 const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'price'];
 
 /** 우리가 올린 파일이지만, 모양이 다르면 화면이 깨지는 대신 "준비 전"으로 둔다 */
