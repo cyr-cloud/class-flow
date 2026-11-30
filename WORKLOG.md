@@ -313,3 +313,4 @@
 - GAME-25 마이페이지 캐릭터 화면 구성과 GAME-24 배경 7종 사용자 확정(2026-11-30), `generated/characters/confirmed-mypage-2026-11-30` 보관
 - GAME-25a 내 캐릭터 관리자 미리보기(`app/me/characters`, `components/characters`, `lib/characters`, DB 202611300002): 코드·검증 끝, 운영 적용 전
 - GAME-25a 운영 반영: DB 202611300002, characters 버킷 108개(크기 일치), master 06377ea success. 관리자 계정에서 7개 탭 그림 모두 확인, 비로그인 307 로그인 이동, 공개 주소 400. 일반 회원 로그인 화면은 DB 테스트로만 확인
+- GAME-26 집어 들기 유코 시안: generated/characters/held(시트·GIF·webp·pickup.html·mkheld.py), 실제 끌기 확인, 사이트 미적용
