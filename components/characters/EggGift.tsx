@@ -59,6 +59,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
       const [r, blob] = await Promise.all([fetch(`/api/characters/${kind}`, { method: "POST" }), movie]);
       const data = await r.json();
       if (!r.ok) { setError(data.message); return; }
+      new Image().src = data.image; // 터지는 순간 바로 보이게 미리 받는다
       setResult(data);
       if (blob) { setClip(URL.createObjectURL(blob)); setStep("hatching"); }
       else setStep("done");
