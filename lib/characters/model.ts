@@ -33,7 +33,11 @@ export const PREVIEW_OWNED = [
   1, 2, 4, 6, 9, 11, 12, 15, 17, 19, 20, 24, 27, 31, 33, 34, 36, 38, 41, 46, 49, 51, 53, 55, 60, 65, 66, 68, 70, 75, 81, 82, 85, 88, 90, 97,
 ];
 
-export const imagePath = (id: number) => `c/${String(id).padStart(3, '0')}.webp`;
+const number3 = (id: number) => String(id).padStart(3, '0');
+/** 서 있는 그림(발이 가운데). 그림을 바꾸면 폴더 이름을 바꿔 예전 그림이 남아 보이지 않게 한다 */
+export const imagePath = (id: number) => `c2/${number3(id)}.webp`;
+/** 집어 들었을 때 움직이는 그림(머리 위가 기준) */
+export const heldPath = (id: number) => `h/${number3(id)}.webp`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
 const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'price'];

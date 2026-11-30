@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PREVIEW_OWNED, hideLocked, imagePath, parseRoster} from '../lib/characters/model.ts';
+import {PREVIEW_OWNED, hideLocked, heldPath, imagePath, parseRoster} from '../lib/characters/model.ts';
 
 const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
 
@@ -22,7 +22,8 @@ test('story and catchphrase of locked characters stay on the server', () => {
 test('a broken roster is refused', () => {
   assert.equal(parseRoster(JSON.stringify([one])).length, 1);
   for (const bad of ['x', '[]', '{}', '[null]', JSON.stringify([{...one, col: '없음'}]), JSON.stringify([{...one, story: undefined}])]) assert.equal(parseRoster(bad), null);
-  assert.equal(imagePath(7), 'c/007.webp');
+  assert.equal(heldPath(97), 'h/097.webp');
+  assert.equal(imagePath(7), 'c2/007.webp');
 });
 
 test('the page checks admin before reading files', () => {

@@ -20,11 +20,12 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
 interface Props {
   roster: Character[];
   images: Record<number, string>;
+  held: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
 }
 
-export default function CharacterRoom({ roster, images, backgrounds, owned }: Props) {
+export default function CharacterRoom({ roster, images, held, backgrounds, owned }: Props) {
   const has = new Set(owned);
   const [col, setCol] = useState(COLLECTIONS[0].name);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
@@ -72,7 +73,7 @@ export default function CharacterRoom({ roster, images, backgrounds, owned }: Pr
         })}
       </div>
 
-      <Stage key={col} people={mine} images={images} bg={backgrounds[col]} onOpen={setOpenId} />
+      <Stage key={col} people={mine} images={images} held={held} bg={backgrounds[col]} onOpen={setOpenId} />
 
       <div className={styles.bar}>
         <b>{col} {mine.length}/{list.length}</b>
@@ -109,7 +110,7 @@ export default function CharacterRoom({ roster, images, backgrounds, owned }: Pr
         );
       })}
 
-      <p className={styles.foot}>관리자 미리보기예요. 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요.</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. 관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요.</p>
 
       {opened && (
         <Detail
@@ -167,7 +168,10 @@ function Detail({ c, got, isRep, image, bg, onRep, onClose }: {
 }
 
 // 여러 명이 동시에 움직이므로 React 상태 대신 DOM을 직접 옮긴다.
-function Stage({ people, images, bg, onOpen }: { people: Character[]; images: Record<number, string>; bg: string; onOpen: (id: number) => void }) {
+// 짧게 누르면 카드, 누른 채 끌면 집어 든다(GAME-26).
+function Stage({ people, images, held, bg, onOpen }: {
+  people: Character[]; images: Record<number, string>; held: Record<number, string>; bg: string; onOpen: (id: number) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const n = people.length;
   const perRow = n > 8 ? Math.ceil(n / 3) : n > 4 ? Math.ceil(n / 2) : n;
@@ -179,41 +183,125 @@ function Stage({ people, images, bg, onOpen }: { people: Character[]; images: Re
   });
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    const later = (f: () => void, ms: number) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); };
-    for (const el of ref.current?.querySelectorAll<HTMLElement>("[data-x]") ?? []) {
-      const homeX = Number(el.dataset.x), homeY = Number(el.dataset.y);
-      let x = homeX, y = homeY;
-      const step = () => {
-        const nx = Math.max(8, Math.min(92, homeX + Math.random() * 16 - 8));
-        const ny = Math.max(62, Math.min(98, homeY + Math.random() * 8 - 4));
-        const sec = Math.max(0.8, Math.hypot(nx - x, ny - y) / 5);
-        el.dataset.left = String(nx < x);
-        el.dataset.go = "true";
-        el.style.transitionDuration = `${sec}s`;
-        el.style.left = `${nx}%`;
-        el.style.top = `${ny}%`;
-        el.style.zIndex = String(Math.round(ny * 10));
-        x = nx; y = ny;
-        later(() => { el.dataset.go = "false"; later(step, 1200 + Math.random() * 3500); }, sec * 1000);
-      };
-      later(step, 400 + Math.random() * 3500);
-    }
-    return () => timers.forEach(clearTimeout);
+    const stage = ref.current;
+    if (!stage) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const drop = stage.querySelector<HTMLElement>("[data-drop]");
+    const stops: (() => void)[] = [];
+    for (const el of stage.querySelectorAll<HTMLElement>("[data-x]")) stops.push(bringToLife(el, stage, drop, still));
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   return (
     <div className={styles.stage} ref={ref} style={{ backgroundImage: `url("${bg}")` }}>
       {n === 0 && <div className={styles.empty}>아직 아무도 오지 않았어요</div>}
+      <span className={styles.drop} data-drop aria-hidden="true" />
       {spots.map(({ c, x, y }) => (
-        <button key={c.id} type="button" className={styles.walker} data-x={x} data-y={y} aria-label={c.name} onClick={() => onOpen(c.id)} style={{ left: `${x}%`, top: `${y}%`, zIndex: Math.round(y * 10) }}>
+        <button key={c.id} type="button" className={styles.walker} data-x={x} data-y={y} aria-label={c.name} onClick={(e) => { if (e.currentTarget.dataset.dragged !== "true") onOpen(c.id); }} style={{ left: `${x}%`, top: `${y}%`, zIndex: Math.round(y * 10) }}>
           <span className={styles.shadow} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[c.id]} alt="" draggable={false} />
+          <img className={styles.stand} src={images[c.id]} alt="" draggable={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.held} src={held[c.id] ?? images[c.id]} alt="" draggable={false} />
           <em>{c.name}</em>
         </button>
       ))}
     </div>
   );
+}
+
+const clampX = (v: number) => Math.max(8, Math.min(92, v));
+const clampY = (v: number) => Math.max(62, Math.min(98, v));
+
+/** 걷기와 집어 들기. 정리 함수를 돌려준다 */
+function bringToLife(el: HTMLElement, stage: HTMLElement, drop: HTMLElement | null, still: boolean): () => void {
+  let homeX = Number(el.dataset.x), homeY = Number(el.dataset.y);
+  let x = homeX, y = homeY;
+  let walk: ReturnType<typeof setTimeout> | undefined;
+  let calm: ReturnType<typeof setTimeout> | undefined;
+  let landed: ReturnType<typeof setTimeout> | undefined;
+  let grab: { id: number; x: number; y: number; lastX: number; at: number; on: boolean } | null = null;
+
+  const put = (px: number, py: number) => { el.style.left = `${px}%`; el.style.top = `${py}%`; };
+  const rest = (ms: number) => { clearTimeout(walk); if (!still) walk = setTimeout(step, ms); };
+  function step() {
+    const nx = clampX(homeX + Math.random() * 16 - 8);
+    const ny = clampY(homeY + Math.random() * 8 - 4);
+    const sec = Math.max(0.8, Math.hypot(nx - x, ny - y) / 5);
+    el.dataset.left = String(nx < x);
+    el.dataset.go = "true";
+    el.style.transitionDuration = `${sec}s`;
+    put(nx, ny);
+    el.style.zIndex = String(Math.round(ny * 10));
+    x = nx; y = ny;
+    walk = setTimeout(() => { el.dataset.go = "false"; rest(1200 + Math.random() * 3500); }, sec * 1000);
+  }
+
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 || grab) return;
+    el.dataset.dragged = "false";
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, at: e.timeStamp, on: false };
+    el.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    if (!grab || grab.id !== e.pointerId) return;
+    if (!grab.on && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 7) return;
+    if (!grab.on) {
+      grab.on = true;
+      clearTimeout(walk);
+      clearTimeout(landed);
+      el.dataset.go = "false";
+      el.dataset.land = "false";
+      el.dataset.held = "true";
+      el.dataset.dragged = "true";
+    }
+    const r = stage.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * 100;
+    const py = ((e.clientY - r.top) / r.height) * 100;
+    const speed = (e.clientX - grab.lastX) / Math.max(16, e.timeStamp - grab.at);
+    grab.lastX = e.clientX;
+    grab.at = e.timeStamp;
+    el.style.setProperty("--tilt", `${Math.max(-24, Math.min(24, speed * 16))}deg`);
+    clearTimeout(calm);
+    calm = setTimeout(() => el.style.setProperty("--tilt", "0deg"), 90);
+    put(clampX(px), Math.max(1, Math.min(88, py)));
+    x = clampX(px);
+    y = clampY(py + (el.offsetWidth / r.height) * 100);
+    if (drop) { drop.dataset.on = "true"; drop.style.left = `${x}%`; drop.style.top = `${y}%`; }
+  };
+  const up = (e: PointerEvent) => {
+    if (!grab || grab.id !== e.pointerId) return;
+    const carried = grab.on;
+    grab = null;
+    if (!carried) return;
+    clearTimeout(calm);
+    if (drop) drop.dataset.on = "false";
+    el.style.setProperty("--tilt", "0deg");
+    el.style.transitionDuration = "0s";
+    el.dataset.held = "false";
+    el.dataset.land = "true";
+    el.style.zIndex = String(Math.round(y * 10));
+    put(x, y);
+    homeX = x;
+    homeY = y;
+    landed = setTimeout(() => { el.dataset.land = "false"; }, 360);
+    rest(2500 + Math.random() * 2000);
+  };
+  // 키보드로 누른 것은 끌기와 상관없이 카드를 연다
+  const key = () => { el.dataset.dragged = "false"; };
+
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+  el.addEventListener("keydown", key);
+  rest(400 + Math.random() * 3500);
+  return () => {
+    [walk, calm, landed].forEach(clearTimeout);
+    el.removeEventListener("pointerdown", down);
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerup", up);
+    el.removeEventListener("pointercancel", up);
+    el.removeEventListener("keydown", key);
+  };
 }
