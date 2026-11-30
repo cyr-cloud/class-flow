@@ -310,3 +310,4 @@
 - 수정: proxy.ts 가 옛 주소의 /login 만 새 주소로 307 이동(next 유지, /teacher 로 돌아가는 next 는 제거). 수업 화면은 강사 권한이 주소별 localStorage 라 옮기지 않음
 - LEGAL-10a 운영 배포: 운영 DB 202611300001 적용, 다른 작업의 master 커밋(bbf0d5b) 합침. 첫 배포에서 점검 화면 504(백업을 하나씩 모두 읽음) → 필요할 때만·12개씩 읽기로 고쳐 2b152ee 재배포. 운영 결과: 수업 168, 만료 0, 처리한 신고 0
 - GAME 마이페이지 캐릭터 화면 시안: `generated/characters/mypage/my-characters.html`(git 제외, 사이트 코드 아님), 컬렉션 배경 7종 `generated/characters/style/bg`. PC 1180·휴대폰 375 폭 확인. 확정 그림은 정지 그림이라 통통 튀며 이동하는 것으로 걷기를 대신함
+- GAME-25 마이페이지 캐릭터 화면 구성과 GAME-24 배경 7종 사용자 확정(2026-11-30), `generated/characters/confirmed-mypage-2026-11-30` 보관
