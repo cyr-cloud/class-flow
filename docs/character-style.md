@@ -2,7 +2,7 @@
 
 **기준 그림과 똑같이만 그린다. 비율·선·명암을 마음대로 바꾸지 않는다.**
 
-- 기준 그림: `generated/characters/style/STYLE.png`(시작 6명 전체), `STYLE-close.png`(사용자가 고른 코디·루미)
+- **최종 기준: `generated/characters/style/STYLE-short.png`** (2026-11-30 사용자 확정). 그림체 원본은 `STYLE.png`·`STYLE-close.png`
 - 비율: **다리는 `LEGS.png`(크리스마스 시밀러룩)만큼 짧게**(2026-11-30 사용자 결정). 머리 크기와 상체·그림체는 STYLE.png 그대로. 전체 약 2등신
 - 선: 굵기가 있는 또렷한 진갈색 외곽선
 - 머리카락: 큰 덩어리와 가는 결, 부드러운 하이라이트
