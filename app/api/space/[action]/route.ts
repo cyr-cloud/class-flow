@@ -1,4 +1,5 @@
 import { checkGame } from '@/lib/auth/game';
+import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { isStep } from '@/lib/space/npcs';
@@ -19,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
   const me = await checkGame({ readOnly: false });
   if (me.access === 'anonymous') return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
-  if (!me.open || !me.userId) return Response.json({ message: '아직 준비 중이에요.' }, { status: 403 });
+  if (!me.open || !me.userId) return Response.json({ message: gameMessage(me.state) }, { status: 403 });
 
   let body: Record<string, unknown> | null = null;
   try {

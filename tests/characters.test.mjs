@@ -50,7 +50,7 @@ test('the page checks the switch before reading files, and members only see thei
   assert.ok(page.indexOf('if (!open) notFound()') > 0 && page.indexOf('if (!open) notFound()') < page.indexOf('await readCharacters'));
   assert.ok(page.includes("const start = !admin ||"));
   const game = readFileSync(new URL('../lib/auth/game.ts', import.meta.url), 'utf8');
-  assert.ok(game.includes("rpc('game_open_for_me')") && game.includes('!error && data === true'));
+  assert.ok(game.includes("rpc('game_state_for_me')") && game.includes("error ? 'hidden' : gameState(data)"));
 });
 
 test('소개 영상 자막: 모든 영상에 있고 순서대로이며 10초 안에 시작한다', async () => {
@@ -62,4 +62,12 @@ test('소개 영상 자막: 모든 영상에 있고 순서대로이며 10초 안
   }
   assert.equal(lineAt([[1, 'a'], [2, 'b']], 0.5), '');
   assert.equal(lineAt([[1, 'a'], [2, 'b']], 2.5), 'b');
+});
+
+test('상태를 모르면 닫힌 것으로 보고, 막을 때마다 알맞게 안내한다', async () => {
+  const {gameState, gameMessage, GAME_NOTICE} = await import('../lib/auth/gameState.ts');
+  for (const bad of [null, undefined, true, 'OPEN', 'x', 1]) assert.equal(gameState(bad), 'hidden', String(bad));
+  for (const ok of ['open', 'paused', 'banned', 'setup', 'hidden']) assert.equal(gameState(ok), ok);
+  assert.match(gameMessage('paused'), /점검 중/); assert.match(gameMessage('banned'), /정지/); assert.match(gameMessage('hidden'), /준비 중/);
+  assert.match(GAME_NOTICE.paused.text, /그대로/);
 });

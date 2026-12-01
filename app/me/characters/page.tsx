@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CharacterRoom from '@/components/characters/CharacterRoom';
+import GameClosed from '@/components/characters/GameClosed';
 import { requireGamePage } from '@/lib/auth/game';
 import { characterFiles } from '@/lib/characters/files';
 import { PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
@@ -13,7 +14,8 @@ export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots
 // 내 캐릭터 (GAME-25). 열어 둔 사람만(GAME-46).
 // 기본은 모은 모습 미리보기(100명과 의상 모두), ?view=start는 실제 기록으로 가입 첫날부터 해 보기(GAME-29).
 export default async function MyCharactersPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const { open, access } = await requireGamePage('/me/characters');
+  const { open, access, state } = await requireGamePage('/me/characters');
+  if (state === 'paused' || state === 'banned' || state === 'setup') return <GameClosed state={state} next="/me/characters" />;
   if (!open) notFound();
   const admin = access === 'admin';
   // 학생은 언제나 실제 기록, 관리자는 미리보기가 기본

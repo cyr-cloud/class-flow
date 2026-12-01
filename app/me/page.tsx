@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { nicknameSetupPath } from '@/lib/profile/nickname';
 import { checkGame } from '@/lib/auth/game';
+import { GAME_NOTICE } from '@/lib/auth/gameState';
 import EggGift from '@/components/characters/EggGift';
 import { readEgg, readHoldings } from '@/lib/characters/store';
 import { readNickname } from '@/lib/profile/store';
@@ -21,7 +22,7 @@ export default async function MePage() {
   const nickname = await readNickname(await createUserClient({ readOnly: true }), user.id);
   // 닉네임 없이 이미 로그인해 있던 사람도 한 번은 정하게 한다(조회 실패 undefined는 넘어간다).
   if (nickname === null) redirect(nicknameSetupPath('/me'));
-  const { access, open } = await checkGame();
+  const { access, open, state } = await checkGame();
   const isAdmin = access === 'admin';
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
@@ -42,6 +43,12 @@ export default async function MePage() {
 
       {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" href="/me/characters?view=start" />}
 
+      {(state === 'paused' || state === 'banned') && (
+        <section aria-label="캐릭터와 마을" className="mt-6 flex items-center gap-4 rounded-2xl border border-line-strong bg-gardenia px-5 py-4">
+          <span aria-hidden="true" className="text-2xl">{GAME_NOTICE[state].icon}</span>
+          <p className="text-sm leading-relaxed text-ink-soft"><b className="block text-[15px] text-ink">캐릭터 · 마을 — {GAME_NOTICE[state].title}</b>{GAME_NOTICE[state].text}</p>
+        </section>
+      )}
       {open && (
         <section aria-label="발자국" className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
           {/* 쌓이는 활동은 GAME-38이 확정되면 잇는다. 지금은 모두 0 */}

@@ -7,7 +7,7 @@ export default function GameSwitch({ open }: { open: boolean }) {
   const [message, setMessage] = useState('');
   const [busy, start] = useTransition();
   function flip() {
-    if (!now && !confirm('회원 모두에게 캐릭터와 마을을 열까요?')) return;
+    if (!confirm(now ? '닫을까요? 회원에게는 점검 중으로 보여요. 모은 캐릭터와 의상은 그대로 있어요.' : '회원 모두에게 캐릭터와 마을을 열까요?')) return;
     start(async () => {
       const r = await setGameOpen(!now);
       if (r.ok) setNow(!now);
