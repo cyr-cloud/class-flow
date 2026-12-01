@@ -302,3 +302,9 @@
 @keyframes glow { from { box-shadow: 0 0 0 0 #ffc83d00; } to { box-shadow: 0 0 22px 4px #ffc83db3; } }
 @media (max-width: 640px) { .appear { top: 94px; padding: 5px 14px; font-size: 13px; } .appear span { display: none; } .village[data-bot="true"] .status, .village[data-bot="true"] .note { top: 138px; } .village[data-bot="true"] .quest { top: 138px; } }
 @media (prefers-reduced-motion: reduce) { .appear, .grab { animation: none; } }
+.music { display: flex; align-items: center; gap: 4px; }
+.music button { padding: 9px 10px; border-radius: 14px; font-size: 16px; }
+.tools .music input { width: 76px; padding: 0; border: 0; background: none; accent-color: var(--color-mocha); cursor: pointer; }
+.tools .music input:disabled { opacity: 0.35; background: none; }
+@media (max-width: 900px) { .tools .music input { width: 56px; } }
+@media (max-width: 640px) { .tools .music input { display: none; } }

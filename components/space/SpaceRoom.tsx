@@ -13,7 +13,7 @@ import LessonDialog from "./LessonDialog";
 import DuelDialog, { DuelInvite } from "./DuelDialog";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
-import Billboard from "./Billboard";
+import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
 import GiftDialog, { giftPost } from "./GiftDialog";
@@ -124,9 +124,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [mapOpen, setMapOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 640);
   // 꼬마 AI(GAME-56). 자리는 DOM을 직접 옮긴다
   const [botOn, setBotOn] = useState(false);
-  // 전광판(GAME-60). 같이 듣기를 한 번 누르면 이번 방문 동안 켜 둔다
+  // 전광판(GAME-60). 노래는 처음부터 흐르고 아래에서 끄거나 소리를 줄인다
   const [screen, setScreen] = useState<{ state: ScreenState; at: number } | null>(null);
-  const [screenOn, setScreenOn] = useState(false);
+  const [music, setMusicState] = useState(readMusic);
+  const setMusic = (m: { on: boolean; volume: number }) => { setMusicState(m); saveMusic(m); };
+  const screenSlot = useRef<HTMLDivElement>(null);
   const [screenOpen, setScreenOpen] = useState(false);
   const [nearScreen, setNearScreen] = useState(false);
   // 화면 가운데 알림: 꼬마 AI를 잡은 사람 또는 관리자 공지
@@ -721,8 +723,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
           </div>
         ))}
-        <Billboard screen={screen?.state ?? null} at={screen?.at ?? 0} on={screenOn} onOn={setScreenOn} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}
-          onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} />
+        <Billboard screen={screen?.state ?? null} on={music.on} slot={screenSlot} onOn={(on) => setMusic({ ...music, on })} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }} />
         {botOn && (
           <button ref={botEl} type="button" className={styles.bot} tabIndex={-1} aria-label="꼬마 AI 잡기" onPointerDown={(e) => { e.stopPropagation(); void grab(); }}>
             {/* 움직이는 것을 누르면 떼기 전에 달아나 클릭이 안 된다. 누르는 순간 잡는다 */}
@@ -742,9 +743,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
       </div>
 
-      {/* 눈이 재생 화면을 가리지 않게 전광판을 켜고 보는 동안은 멈춘다 */}
-      {CHRISTMAS && !(screenOn && nearScreen) && <div className={styles.snow} aria-hidden="true" />}
+      {CHRISTMAS && <div className={styles.snow} aria-hidden="true" />}
 
+      {music.on && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} />}
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
@@ -873,6 +874,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={(quiet || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
               placeholder={admin && shout ? "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : "Enter를 누르고 말해 보세요"} />
           </form>
+          <div className={styles.music} role="group" aria-label="마을 노래">
+            <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>
+            <input type="range" min={0} max={100} step={5} value={music.volume} disabled={!music.on} aria-label="노래 소리 크기" onChange={(e) => setMusic({ ...music, volume: e.target.valueAsNumber })} onPointerUp={(e) => e.currentTarget.blur()} />
+          </div>
           <div className={styles.reacts} role="group" aria-label="감정 표현">
             {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}</button>)}
           </div>

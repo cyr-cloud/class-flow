@@ -25,3 +25,6 @@
 .form button { padding: 0 18px; border-radius: 14px; background: var(--color-ink); color: #fff; font-weight: 700; cursor: pointer; }
 .form button:disabled { opacity: 0.5; }
 .hint { margin: 10px 0 0; font-size: 13px; color: var(--color-ink-soft); }
+.player { position: absolute; z-index: 3; overflow: hidden; border-radius: 4px; background: #000; }
+.player[data-corner="true"] { right: 70px; bottom: 84px; width: 300px; height: 200px; border-radius: 14px; border: 3px solid #33261d; box-shadow: 0 0 0 2px #ffcf6b, 0 6px 22px #0005; }
+@media (max-width: 640px) { .player[data-corner="true"] { right: auto; left: 12px; bottom: auto; top: 96px; width: 220px; } }
