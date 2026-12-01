@@ -4,6 +4,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { tellProfileChanged } from "@/lib/characters/mine";
 import type { EggFiles, EggResult } from "@/lib/characters/store";
 import Letter, { NOTICES_CHANGED } from "@/components/notices/Letter";
 import styles from "./EggGift.module.css";
@@ -93,6 +94,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
     onClose();
     if (!result) return;
     onSeen?.(result);
+    tellProfileChanged(); // 첫 캐릭터가 헤더 프로필에도 바로 보이게
     if (href) router.push(href);
     else router.refresh();
   };
