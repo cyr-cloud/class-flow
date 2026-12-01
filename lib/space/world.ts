@@ -130,6 +130,9 @@ export const PROPS: Prop[] = PLACED.map((p) => {
   return { kind, x, y, w, h, block: bw ? { left: x - bw / 2, right: x + bw / 2, top: y - bh, bottom: y } : null };
 });
 export const SEAT_SPOTS: Spot[] = PROPS.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ x: p.x + s.x, y: p.y + s.y })));
+const BENCH_SPOTS: Spot[] = PROPS.filter((p) => p.kind === 'bench').flatMap((p) => (SEATS.bench ?? []).map((s) => ({ x: p.x + s.x, y: p.y + s.y })));
+/** 벤치에 앉은 자리인가. 벤치는 앉는 높이만큼 올려 그린다 */
+export const onBench = (p: Spot): boolean => BENCH_SPOTS.some((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6);
 const BLOCKS = PROPS.flatMap((p) => (p.block ? [p.block] : []));
 
 /** 발이 닿을 수 있는 자리인가(발 폭을 조금 둔다) */

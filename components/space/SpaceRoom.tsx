@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, onBench, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
@@ -127,6 +127,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const world = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
   const stick = useRef<Spot | null>(null);
+  /** 앉으려는 자리. 걸으면 지운다 */
+  const seatGoal = useRef<(Spot & { tries: number }) | null>(null);
   // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
   const zoom = useRef({ want: 1, now: 1 });
   const target = useRef<Spot | null>(null);
@@ -228,7 +230,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.tx = x; p.ty = y; p.left = left === 1; p.go = go === 1;
       }
     });
-    s.on("place", ({ x, y }: Spot) => { const p = all.get(me.current); if (p) Object.assign(p, { x, y, tx: x, ty: y }); });
+    s.on("place", ({ x, y }: Spot) => {
+      const p = all.get(me.current), want = seatGoal.current;
+      if (!p) return;
+      // 앉을 자리까지 한 번에 못 가면(서버가 걸음 거리만큼만 옮긴다) 닿을 때까지 이어서 보낸다
+      if (want && !p.go && want.tries-- > 0) {
+        setTimeout(() => { if (seatGoal.current === want && !p.go) s.emit("move", { x: want.x, y: want.y, left: p.left, go: false }); }, 140);
+        return;
+      }
+      seatGoal.current = null;
+      Object.assign(p, { x, y, tx: x, ty: y });
+    });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -273,6 +285,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         const size = Math.hypot(dx, dy);
         mine.go = size > 0.15;
         if (mine.go) {
+          seatGoal.current = null;
           const next = stepTo(mine, (dx / size) * SPEED * dt, (dy / size) * SPEED * dt);
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           mine.x = mine.tx = next.x;
@@ -316,6 +329,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(Math.round(p.y));
         p.el.dataset.go = String(p.go);
+        p.el.dataset.bench = String(!!p.focus && onBench(p));
         p.el.dataset.left = String(p.left);
         p.el.dataset.face = p.face;
       }
@@ -380,6 +394,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (spot) {
       target.current = null;
       Object.assign(mine, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y, go: false });
+      seatGoal.current = { x: spot.x, y: spot.y, tries: 8 };
       socket.current?.emit("move", { x: spot.x, y: spot.y, left: mine.left, go: false });
     }
     setFocusOpen(true);

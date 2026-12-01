@@ -61,7 +61,7 @@ export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID];
 export const XMAS = 'xmas2026';
 /** 직업 의상 (GAME-35). 아직 학생에게 주지 않는다. 동작 그림이 없으면 서 있는 그림을 쓴다 */
 export const JOB = 'job';
-export const JOB_IDS = VIDEO_IDS;
+export const JOB_IDS = [...VIDEO_IDS, STAFF_ID, 98, 99, 100];
 export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' = 'stand') => `job/${motion}/${number3(id)}.webp`;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {

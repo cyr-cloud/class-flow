@@ -31,7 +31,7 @@ async function load(): Promise<Files | null> {
       ...FRONT_BACK_IDS.flatMap((id) => [frontPath(id), backPath(id)]),
       ...XMAS_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit'] as const).map((m) => costumePath(id, m))),
       ...SIT_IDS.map(sitPath),
-      ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
+      ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
       ...VILLAGE_FILES.map((n) => `space/${n}.webp`),
     ];
     const [file, { data }] = await Promise.all([bucket.download('roster.json'), bucket.createSignedUrls(paths, TTL)]);

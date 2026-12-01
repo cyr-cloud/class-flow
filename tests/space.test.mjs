@@ -77,3 +77,9 @@ test('확대와 축소는 범위 안에서만, 위로 굴리면 커지고 원래
   assert.ok(wheelZoom(1, -100) > 1); assert.ok(wheelZoom(1, 100) < 1); assert.equal(wheelZoom(1, -9999), wheelZoom(1, -120)); assert.ok(wheelZoom(1, -3, 1) > 1);
   let z = 1; for (let i = 0; i < 50; i++) z = wheelZoom(z, 100); assert.equal(z, ZOOM.min); for (let i = 0; i < 80; i++) z = wheelZoom(z, -100); assert.equal(z, ZOOM.max);
 });
+
+test('벤치 자리만 앉는 높이만큼 올려 그린다', async () => {
+  const w = await import('../lib/space/world.ts');
+  const bench = w.PROPS.find((p) => p.kind === 'bench'), desk = w.PROPS.find((p) => p.kind === 'desk');
+  assert.equal(w.onBench({x: bench.x + 34, y: bench.y + 2}), true); assert.equal(w.onBench({x: bench.x + 34, y: bench.y + 40}), false); assert.equal(w.onBench({x: desk.x + 52, y: desk.y + 8}), false);
+});
