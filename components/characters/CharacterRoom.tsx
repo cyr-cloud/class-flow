@@ -159,7 +159,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         <div className={styles.wallet}>
           <div>포인트<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
-          {(real || closet.length > 0) && <button type="button" className={styles.closet} data-coach={stepKey === "closet"} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.length}벌</b></button>}
+          {(real || closet.length > 0) && <button type="button" className={styles.closet} data-coach={stepKey === "closet"} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.filter((c) => !c.locked).length}벌</b></button>}
         </div>
       </div>
 

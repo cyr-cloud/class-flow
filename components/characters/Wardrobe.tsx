@@ -68,12 +68,12 @@ export default function Wardrobe({ costumes, roster, bases, focus, onWear, onClo
             </div>
             {more.right && <button type="button" className={styles.arrow} data-next="true" aria-label="다음 캐릭터" onClick={() => slide(1)}>›</button>}
             </div>
-            <h3 className={styles.grade}>{who.name}의 의상<i>{mine.length + 1}벌</i></h3>
+            <h3 className={styles.grade}>{who.name}의 의상<i>{mine.filter((c) => !c.locked).length + 1}벌{mine.some((c) => c.locked) ? ` / 모두 ${mine.length + 1}벌` : ""}</i></h3>
             {mine.some((c) => c.preview) && <p className={styles.previewNote}>관리자 미리보기예요. 받지 않은 옷은 입어 봐도 저장되지 않아요.</p>}
             <div className={styles.grid}>
               <Outfit image={bases[who.id]} name="기본 의상" worn={!on} onClick={() => on && onWear(on, false)} />
               {mine.map((c) => (
-                <Outfit key={c.costume} image={c.image} name={`${COSTUMES[c.costume]?.icon ?? ""} ${COSTUMES[c.costume]?.name ?? "의상"}`} worn={c.wearing} preview={c.preview} onClick={() => !c.wearing && onWear(c, true)} />
+                <Outfit key={c.costume} image={c.image} name={`${COSTUMES[c.costume]?.icon ?? ""} ${COSTUMES[c.costume]?.name ?? "의상"}`} worn={c.wearing} preview={c.preview} locked={c.locked ? COSTUMES[c.costume]?.how ?? "" : undefined} onClick={() => !c.wearing && onWear(c, true)} />
               ))}
             </div>
           </>
@@ -83,7 +83,15 @@ export default function Wardrobe({ costumes, roster, bases, focus, onWear, onClo
   );
 }
 
-function Outfit({ image, name, worn, preview, onClick }: { image: string; name: string; worn: boolean; preview?: boolean; onClick: () => void }) {
+function Outfit({ image, name, worn, preview, locked, onClick }: { image: string; name: string; worn: boolean; preview?: boolean; /** 얻지 못한 옷이면 얻는 방법 */ locked?: string; onClick: () => void }) {
+  if (locked !== undefined) return (
+    <div className={`${styles.card} ${styles.locked}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt="아직 얻지 못한 의상" />
+      <b>{name}</b>
+      <span>🔒 {locked}</span>
+    </div>
+  );
   return (
     <button type="button" aria-pressed={worn} className={styles.card} data-worn={worn} onClick={onClick}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

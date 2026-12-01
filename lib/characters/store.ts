@@ -117,13 +117,14 @@ export function onlyOpened(files: CharacterFiles, owned: number[]): CharacterFil
 
 // 비공개 버킷이라 그림은 기한이 있는 주소로 준다. 볼 수 있는 사람인지 확인한 뒤에 부른다.
 // 걷는 그림, 집는 그림, 카드 영상은 모은 캐릭터 것만 준다.
-// everyCostume: 관리자 미리보기. 받지 않은 의상도 모두 걸어 본다.
+// everyCostume: 관리자 미리보기. 받지 않은 의상도 모두 걸어 본다. 아니면 얻지 못한 의상은 그림자(locked)로만 걸린다.
 export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false): Promise<CharacterFiles | null> {
   const files = await characterFiles();
   if (!files) return null;
   const { roster, url } = files;
   const must = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.map((c) => bgPath(c.bg))];
   if (must.some((p) => !url.has(p))) return null;
+  const unowned = { preview: everyCostume, locked: !everyCostume };
   const pick = (ids: number[], path: (id: number) => string) => Object.fromEntries(ids.map((id) => [id, url.get(path(id))!]));
   return {
     roster,
@@ -132,14 +133,14 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
     walks: pick(owned, walkPath),
     // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
     costumes: [
-      ...[...costumes.map((c) => ({ ...c, preview: false })), ...(everyCostume ? XMAS_IDS.filter((id) => !costumes.some((c) => c.id === id)).map((id) => ({ id, wearing: false, preview: true })) : [])]
-        .filter((c) => owned.includes(c.id)).flatMap(({ id, wearing, preview }) => {
+      ...[...costumes.map((c) => ({ ...c, preview: false, locked: false })), ...XMAS_IDS.filter((id) => !costumes.some((c) => c.id === id)).map((id) => ({ id, wearing: false, ...unowned }))]
+        .filter((c) => owned.includes(c.id)).flatMap(({ id, wearing, preview, locked }) => {
           const image = url.get(costumePath(id, 'stand'));
-          return image ? [{ id, costume: XMAS, wearing, image, walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')), preview }] : [];
+          return image ? [{ id, costume: XMAS, wearing, image, ...(locked ? {} : { walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }), preview, locked }] : [];
         }),
-      ...(everyCostume ? JOB_IDS : []).filter((id) => owned.includes(id)).flatMap((id) => {
+      ...JOB_IDS.filter((id) => owned.includes(id)).flatMap((id) => {
         const image = url.get(jobPath(id));
-        return image ? [{ id, costume: JOB, wearing: false, image, preview: true }] : [];
+        return image ? [{ id, costume: JOB, wearing: false, image, ...unowned }] : [];
       }),
     ],
     // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
