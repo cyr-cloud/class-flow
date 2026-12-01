@@ -6,6 +6,7 @@
 - 완료 기준: `docs/development-checklist.md` · 요구사항: `docs/functional-spec.md`
 - 사용자 할 일: `USER_ACTIONS.md` (공개까지 순서)
 - 노션 프로젝트: https://www.notion.so/419abd06af53811cab24d024700dbecd
+- 노션 백로그 표: https://app.notion.com/p/429abd06af53812cbdf1d90025875021
 - 노션 상위 허브: https://www.notion.so/0a4b232864bb467186f1a4086ca3eaac (YuniqCoding)
 - 날짜 페이지
   - 2026-11-15: https://www.notion.so/419abd06af5381f6a785ed349ffda58e

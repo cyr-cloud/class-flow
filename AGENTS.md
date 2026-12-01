@@ -19,5 +19,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `project-workflow-log` 스킬을 따른다. `PROJECT.md`의 노션 프로젝트 페이지를 재사용한다.
 - 기획·아이디어·개발 기록을 모두 프로젝트 페이지 아래에 둔다. **기능 하나 = 페이지 하나**, 제목 `<ID> 기능 이름 (날짜)`. 여러 기능을 한 페이지에 덧붙이지 않는다(2026-12-01 사용자 요청).
+- 노션 「클래스플로우 백로그」(https://app.notion.com/p/429abd06af53812cbdf1d90025875021) 표의 상태를 체크리스트와 함께 고친다. 새 기능은 표에도 한 줄 넣고 기능 페이지를 연결한다.
 - 양식: 처리한 날짜 · 상태 → 무엇을·왜 → 정한 것 → 만든 것·자료(번호순 따라 하기 · 실제 캡처) → 확인 → 남은 일.
 - 캡처 원본은 `generated/worklog/YYYY-MM-DD/<작업ID>/`(git 제외). 비밀 키·개인정보는 가린다. 기능 완료와 기록 미완료를 구별한다.
