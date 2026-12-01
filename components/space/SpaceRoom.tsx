@@ -139,6 +139,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, []);
   const [shout, setShout] = useState(false);
   const [botWon, setBotWon] = useState<string | null>(null);
+  const [nearBot, setNearBot] = useState(false);
+  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {});
   const bot = useRef<(Spot & { left: boolean; tx: number; ty: number }) | null>(null);
   const botEl = useRef<HTMLButtonElement>(null);
   // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
@@ -342,7 +344,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       }
       if (bot.current) Object.assign(bot.current, { tx: b.x, ty: b.y, left: b.left });
       else { bot.current = { x: b.x, y: b.y, tx: b.x, ty: b.y, left: b.left }; setBotOn(true); }
-      if (b.start && !all.get(me.current)?.focus) tell("꼬마 AI가 나타났어요! 먼저 잡으면 발자국 10 🐾");
     });
     s.on("notice", ({ text, name }: { text: string; name: string }) => {
       show({ kind: "notice", text, by: name });
@@ -443,12 +444,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
       }
       const ai = bot.current;
+      const close2 = !!ai && !!mine && Math.hypot(ai.x - mine.x, ai.y - mine.y) < 170;
+      if (close2 !== nearBotRef.current) { nearBotRef.current = close2; setNearBot(close2); }
       if (ai && botEl.current) {
         const f = Math.min(1, dt * 9);
         ai.x += (ai.tx - ai.x) * f;
         ai.y += (ai.ty - ai.y) * f;
         botEl.current.style.transform = `translate3d(${ai.x}px, ${ai.y}px, 0)`;
-        botEl.current.style.zIndex = String(Math.round(ai.y));
+        // 떠다니므로 나무와 지붕 위에 보인다
+        botEl.current.style.zIndex = "90000";
         botEl.current.dataset.left = String(ai.left);
       }
       for (const p of live.current.values()) {
@@ -564,6 +568,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       const name = NAMES[e.code];
       if (name === "run") { keys.current.add(name); return; }
       if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
+      // 꼬마 AI가 가까우면 E·스페이스로 잡는다
+      if ((e.code === "KeyE" || e.code === "Space") && nearBotRef.current) { e.preventDefault(); grabRef.current(); return; }
       if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
       if (e.code === "Escape") { setTalk(null); return; }
       if (e.target instanceof HTMLButtonElement) return;
@@ -635,18 +641,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }
   const mine = people.find((p) => p.pid === meId);
   const grab = async () => {
+    if (Date.now() - grabAt.current < 200) return;
+    grabAt.current = Date.now();
     const r: { ok: boolean; error?: string; code?: string } = await socket.current?.timeout(6000).emitWithAck("catch").catch(() => ({ ok: false, error: "다시 눌러 주세요." })) ?? { ok: false };
     if (!r.ok) {
-      tell(r.error ?? "다시 눌러 주세요.");
-      // 멀면 그쪽으로 다가간다
+      tell(r.error?.includes("가까이") ? "조금 더 가까이! Shift를 누르고 달려서 쫓아가 보세요." : r.error ?? "다시 눌러 주세요.");
+      // 멀면 그쪽으로 다가간다(방향키로 쫓는 중에는 그대로)
       const b = bot.current;
-      if (b && r.error?.includes("가까이")) target.current = { x: b.x, y: b.y };
+      if (b && r.error?.includes("가까이") && !keys.current.size) target.current = { x: b.x, y: b.y };
       return;
     }
     const res = await fetch("/api/space/catch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: r.code }) }).then(async (x) => ({ ok: x.ok, d: await x.json() })).catch(() => null);
     // 잡은 것은 가운데 알림이 말한다. 받지 못했을 때만 따로 알린다
     if (!res?.ok) { setBotWon(res?.d?.message ?? "연결하지 못했어요. 발자국을 받지 못했어요."); setTimeout(() => setBotWon(null), 8000); }
   };
+  useEffect(() => { grabRef.current = () => void grab(); });
   const fighter = (pid: string, name: string) => { const p = people.find((x) => x.pid === pid); return { pid, name: p?.name ?? name, face: p && looks[lookOf(p)]?.stand }; };
   const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string; draw?: boolean }): Promise<{ ok: boolean; error?: string }> => {
     try { return await socket.current!.timeout(6000).emitWithAck("duel", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
@@ -659,7 +668,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const quiet = myPlace === "조용한 도서관" || myPlace === "집중 자습관";
 
   return (
-    <div className={styles.village} data-log={logOpen && !talker} ref={view} onPointerDown={walkTo}>
+    <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
       <div ref={world} className={styles.world} style={{ width: WORLD.width, height: WORLD.height, backgroundImage: `url("${village["ground-grass"]}")` }}>
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
@@ -715,7 +724,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <Billboard screen={screen?.state ?? null} at={screen?.at ?? 0} on={screenOn} onOn={setScreenOn} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}
           onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} />
         {botOn && (
-          <button ref={botEl} type="button" className={styles.bot} tabIndex={-1} aria-label="꼬마 AI 잡기" onPointerDown={(e) => e.stopPropagation()} onClick={() => void grab()}>
+          <button ref={botEl} type="button" className={styles.bot} tabIndex={-1} aria-label="꼬마 AI 잡기" onPointerDown={(e) => { e.stopPropagation(); void grab(); }}>
+            {/* 움직이는 것을 누르면 떼기 전에 달아나 클릭이 안 된다. 누르는 순간 잡는다 */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={village.bot} alt="" draggable={false} />
           </button>
@@ -763,6 +773,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </section>
         )}
       </div>
+      {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
       {quest && current && (
@@ -808,11 +819,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         </div>
       )}
-      {closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => meet(closeNpc)}><kbd>E</kbd> {closeNpc.name}에게 말 걸기</button>}
-      {nearScreen && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
+      {closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => meet(closeNpc)}><kbd>E</kbd> {closeNpc.name}에게 말 걸기</button>}
+      {botOn && nearBot && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); void grab(); }}><kbd>E</kbd> 꼬마 AI 잡기!</button>}
+      {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      {seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉아서 집중하기</button>}
+      {seat && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉아서 집중하기</button>}
 
       {chosen && (
         <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>

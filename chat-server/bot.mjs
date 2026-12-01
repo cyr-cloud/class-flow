@@ -6,8 +6,8 @@ export const SLOT = 4 * 3600 * 1000;
 export const BASE = Date.UTC(2026, 11, 1); // DB의 village_bot.base와 같다
 export const LENGTH = 20000;
 export const STAY = 10 * 60 * 1000;
-export const CATCH = 90;
-export const FLEE = 440; // 걷기(300)보다 빠르고 달리기(510)보다 느리다
+export const CATCH = 140; // 걸음 전달이 0.1초쯤 늦는 것을 감안한 거리
+export const FLEE = 420; // 걷기(300)보다 빠르고 달리기(510)보다 느리다
 
 const sha = (b) => createHash('sha256').update(b).digest();
 /** k번째 판의 값. 여기에 sha256을 k번 하면 chainEnd가 된다 */
