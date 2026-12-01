@@ -45,12 +45,21 @@ export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
 /** 가입 첫 알 (GAME-29). 추첨은 DB open_signup_egg가 한다(시작 캐릭터 1~6번, 확률 각 1/6) */
 export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
+/** 앞·뒤로 걷는 그림이 있는 캐릭터(오피스 16명, 유코). 없으면 옆으로 걷는다 */
+export const FRONT_BACK_IDS = [...VIDEO_IDS, 97];
+export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
+export const backPath = (id: number) => `wb/${number3(id)}.webp`;
+/** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
+export const STAFF_ID = 97;
+/** 크리스마스 의상이 있는 캐릭터 */
+export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID];
+
 /** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
 export const XMAS = 'xmas2026';
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string }> = { [XMAS]: { name: '크리스마스', icon: '🎄' } };
 export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string }
-export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held') => `${XMAS}/${motion}/${number3(id)}.webp`;
+export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back') => `${XMAS}/${motion}/${number3(id)}.webp`;
 
 /** 처음부터 보이는 컬렉션 */
 export const FIRST_COLLECTION = '오피스';

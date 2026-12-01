@@ -1,0 +1,46 @@
+import 'server-only';
+import { createUserClient } from '@/lib/supabase/server';
+import { COLLECTIONS, EGG_FILES, FRONT_BACK_IDS, VIDEO_IDS, XMAS_IDS, backPath, bgPath, costumePath, frontPath, heldPath, imagePath, parseRoster, videoPath, walkPath, type Character } from './model';
+
+const BUCKET = 'characters';
+const TTL = 60 * 60 * 6;
+const KEEP = 60 * 60 * 2 * 1000;
+export const VILLAGE_FILES = ['library', 'cafe', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'ground-stone', 'ground-grass', 'ground-deck'];
+
+export interface Files { roster: Character[]; url: Map<string, string> }
+let saved: { at: number; files: Promise<Files | null> } | null = null;
+
+// 명단과 그림 주소는 모두에게 같으므로 서버가 2시간 동안 들고 쓴다(화면마다 DB를 여러 번 오가지 않게).
+// 반드시 볼 수 있는 사람인지 확인한 뒤에 부른다. 무엇을 브라우저로 보낼지는 부르는 쪽이 고른다.
+export function characterFiles(): Promise<Files | null> {
+  if (saved && Date.now() - saved.at < KEEP) return saved.files;
+  const files = load();
+  const entry = { at: Date.now(), files };
+  saved = entry;
+  // 실패는 기억하지 않는다
+  files.then((f) => { if (!f && saved === entry) saved = null; });
+  return files;
+}
+
+async function load(): Promise<Files | null> {
+  try {
+    const bucket = (await createUserClient({ readOnly: true })).storage.from(BUCKET);
+    const all = Array.from({ length: 100 }, (_, i) => i + 1);
+    const paths = [
+      ...all.flatMap((id) => [imagePath(id), heldPath(id), walkPath(id)]),
+      ...FRONT_BACK_IDS.flatMap((id) => [frontPath(id), backPath(id)]),
+      ...XMAS_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back'] as const).map((m) => costumePath(id, m))),
+      ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
+      ...VILLAGE_FILES.map((n) => `space/${n}.webp`),
+    ];
+    const [file, { data }] = await Promise.all([bucket.download('roster.json'), bucket.createSignedUrls(paths, TTL)]);
+    const roster = file.data && parseRoster(await file.data.text());
+    if (!roster) return null;
+    const url = new Map<string, string>();
+    for (const d of data ?? []) if (d.path && d.signedUrl) url.set(d.path, d.signedUrl);
+    return url.size ? { roster, url } : null;
+  } catch (e) {
+    console.error('[characters]', e);
+    return null;
+  }
+}

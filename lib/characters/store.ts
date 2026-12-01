@@ -1,9 +1,8 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import { COLLECTIONS, EGG_FILES, VIDEO_IDS, XMAS, bgPath, costumePath, heldPath, imagePath, newlyOpened, openCollections, parseRoster, videoPath, walkPath, type Character, type CostumeFile } from './model';
+import { characterFiles } from './files';
+import { COLLECTIONS, EGG_FILES, VIDEO_IDS, XMAS, bgPath, costumePath, heldPath, imagePath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
-const BUCKET = 'characters';
-const TTL = 60 * 60 * 6;
 
 export interface CharacterFiles {
   roster: Character[];
@@ -21,20 +20,23 @@ export interface EggFiles { egg: string; hatch: string }
 export interface EggResult { character: Character; image: string; opened: string | null; letter: boolean }
 export interface LetterResult { id: number; name: string; image: string }
 export interface Costume { id: number; wearing: boolean }
-export interface Holdings { owned: number[]; signupOpened: boolean; costumes: Costume[] }
+export interface Holdings { owned: number[]; signupOpened: boolean; costumes: Costume[]; avatar: number | null; staff: number[] }
 
 /** 실제 보유 기록(RLS: 본인 것만). 읽지 못하면 null */
 export async function readHoldings(): Promise<Holdings | null> {
   try {
     const client = await createUserClient({ readOnly: true });
-    const [{ data, error }, worn] = await Promise.all([
+    const [{ data, error }, worn, avatar] = await Promise.all([
       client.from('user_characters').select('character_id, source').order('obtained_at'),
       client.from('user_costumes').select('character_id, wearing').eq('costume', XMAS),
+      client.from('user_avatars').select('character_id').maybeSingle(),
     ]);
     if (error) return null;
     return {
       owned: data.map((r) => r.character_id as number),
       signupOpened: data.some((r) => r.source === 'signup'),
+      staff: data.filter((r) => r.source === 'staff').map((r) => r.character_id as number),
+      avatar: (avatar.data?.character_id as number | undefined) ?? null,
       costumes: (worn.data ?? []).map((r) => ({ id: r.character_id as number, wearing: r.wearing as boolean })),
     };
   } catch {
@@ -44,60 +46,54 @@ export async function readHoldings(): Promise<Holdings | null> {
 
 /** 알 그림과 열리는 그림. 준비되지 않았으면 null */
 export async function readEgg(): Promise<EggFiles | null> {
-  try {
-    const bucket = (await createUserClient({ readOnly: true })).storage.from(BUCKET);
-    const { data } = await bucket.createSignedUrls([EGG_FILES.egg, EGG_FILES.hatch], TTL);
-    const [egg, hatch] = data ?? [];
-    return egg?.signedUrl && hatch?.signedUrl ? { egg: egg.signedUrl, hatch: hatch.signedUrl } : null;
-  } catch {
-    return null;
-  }
+  const url = (await characterFiles())?.url;
+  const egg = url?.get(EGG_FILES.egg), hatch = url?.get(EGG_FILES.hatch);
+  return egg && hatch ? { egg, hatch } : null;
 }
 
 /** 알을 연다. 무엇이 나올지는 DB 함수가 정하고 기록한다. 더 나올 캐릭터가 없으면 null */
 export async function openEgg(kind: 'signup' | 'test'): Promise<EggResult | null> {
   const client = await createUserClient();
-  const bucket = client.storage.from(BUCKET);
   // 알을 쓰기 전에 명단부터 읽는다. 못 읽으면 알이 그대로 남는다.
-  const file = await bucket.download('roster.json');
-  const roster = file.data && parseRoster(await file.data.text());
-  if (!roster) throw new Error('roster');
+  const files = await characterFiles();
+  if (!files) throw new Error('roster');
+  const { roster, url } = files;
   const { data, error } = await client.rpc(kind === 'signup' ? 'open_signup_egg' : 'open_test_egg');
   if (error) throw error;
   if (data === null) return null;
   const got = data as number;
-  const [{ data: rows, error: rowsError }, { data: signed }] = await Promise.all([
-    client.from('user_characters').select('character_id'),
-    bucket.createSignedUrl(imagePath(got), TTL),
-  ]);
-  const character = roster.find((c) => c.id === got);
-  if (!character || rowsError || !signed) throw new Error('result');
+  const { data: rows, error: rowsError } = await client.from('user_characters').select('character_id');
+  const character = roster.find((c) => c.id === got), image = url.get(imagePath(got));
+  if (!character || rowsError || !image) throw new Error('result');
   const before = rows.map((r) => r.character_id as number).filter((id) => id !== got);
   // 첫 알 뒤에 오는 쪽지. 못 읽어도 알림에서 다시 볼 수 있다.
   const notices = kind === 'signup' ? (await client.rpc('my_notices')).data : null;
   const letter = ((notices ?? []) as { key: string; read_at: string | null }[]).some((n) => n.key === XMAS && !n.read_at);
-  return { character, image: signed.signedUrl, opened: newlyOpened(roster, before, got), letter };
+  return { character, image, opened: newlyOpened(roster, before, got), letter };
 }
 
 /** 쪽지를 연다. 선물(첫 알 캐릭터의 크리스마스 의상)은 DB 함수가 준다 */
 export async function openLetter(): Promise<LetterResult> {
-  const client = await createUserClient();
-  const bucket = client.storage.from(BUCKET);
-  const file = await bucket.download('roster.json');
-  const roster = file.data && parseRoster(await file.data.text());
-  if (!roster) throw new Error('roster');
-  const { data, error } = await client.rpc('open_xmas_letter');
+  const files = await characterFiles();
+  if (!files) throw new Error('roster');
+  const { data, error } = await (await createUserClient()).rpc('open_xmas_letter');
   if (error) throw error;
   const id = data as number;
-  const { data: signed } = await bucket.createSignedUrl(costumePath(id, 'stand'), TTL);
-  const name = roster.find((c) => c.id === id)?.name;
-  if (!signed || !name) throw new Error('letter');
-  return { id, name, image: signed.signedUrl };
+  const image = files.url.get(costumePath(id, 'stand')), name = files.roster.find((c) => c.id === id)?.name;
+  if (!image || !name) throw new Error('letter');
+  return { id, name, image };
 }
 
 /** 갈아입기. 받은 의상이 아니면 false */
 export async function wearCostume(id: number, on: boolean): Promise<boolean> {
   const { data, error } = await (await createUserClient()).rpc('wear_costume', { p_character: id, p_costume: XMAS, p_on: on });
+  if (error) throw error;
+  return data === true;
+}
+
+/** 대표 캐릭터 정하기. 가진 캐릭터가 아니면 false */
+export async function setAvatar(id: number): Promise<boolean> {
+  const { data, error } = await (await createUserClient()).rpc('set_avatar', { p_character: id });
   if (error) throw error;
   return data === true;
 }
@@ -119,37 +115,27 @@ export function onlyOpened(files: CharacterFiles, owned: number[]): CharacterFil
   };
 }
 
-// 비공개 버킷이라 사용자 세션(RLS: 관리자만)으로 읽고, 그림은 기한이 있는 주소로 준다.
+// 비공개 버킷이라 그림은 기한이 있는 주소로 준다. 볼 수 있는 사람인지 확인한 뒤에 부른다.
 // 걷는 그림, 집는 그림, 카드 영상은 모은 캐릭터 것만 준다.
 export async function readCharacters(owned: number[], costumes: Costume[] = []): Promise<CharacterFiles | null> {
-  try {
-    const bucket = (await createUserClient({ readOnly: true })).storage.from(BUCKET);
-    const file = await bucket.download('roster.json');
-    const roster = file.data && parseRoster(await file.data.text());
-    if (!roster) return null;
-    const paths = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.map((c) => bgPath(c.bg))];
-    const videos = VIDEO_IDS.filter((id) => owned.includes(id));
-    const extra = costumes.flatMap(({ id }) => [costumePath(id, 'stand'), costumePath(id, 'walk'), costumePath(id, 'held')]);
-    const { data } = await bucket.createSignedUrls([...paths, ...videos.map(videoPath), ...extra], TTL);
-    const url = new Map<string, string>();
-    for (const d of data ?? []) if (d.path && d.signedUrl) url.set(d.path, d.signedUrl);
-    if (paths.some((p) => !url.has(p))) return null;
-    return {
-      roster,
-      images: Object.fromEntries(roster.map((c) => [c.id, url.get(imagePath(c.id))!])),
-      held: Object.fromEntries(owned.map((id) => [id, url.get(heldPath(id))!])),
-      walks: Object.fromEntries(owned.map((id) => [id, url.get(walkPath(id))!])),
-      // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
-      costumes: costumes.flatMap(({ id, wearing }) => {
-        const image = url.get(costumePath(id, 'stand'));
-        return image ? [{ id, costume: XMAS, wearing, image, walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }] : [];
-      }),
-      // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
-      videos: Object.fromEntries(videos.filter((id) => url.has(videoPath(id))).map((id) => [id, url.get(videoPath(id))!])),
-      backgrounds: Object.fromEntries(COLLECTIONS.map((c) => [c.name, url.get(bgPath(c.bg))!])),
-    };
-  } catch (e) {
-    console.error('[characters]', e);
-    return null;
-  }
+  const files = await characterFiles();
+  if (!files) return null;
+  const { roster, url } = files;
+  const must = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.map((c) => bgPath(c.bg))];
+  if (must.some((p) => !url.has(p))) return null;
+  const pick = (ids: number[], path: (id: number) => string) => Object.fromEntries(ids.map((id) => [id, url.get(path(id))!]));
+  return {
+    roster,
+    images: pick(roster.map((c) => c.id), imagePath),
+    held: pick(owned, heldPath),
+    walks: pick(owned, walkPath),
+    // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
+    costumes: costumes.filter((c) => owned.includes(c.id)).flatMap(({ id, wearing }) => {
+      const image = url.get(costumePath(id, 'stand'));
+      return image ? [{ id, costume: XMAS, wearing, image, walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }] : [];
+    }),
+    // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
+    videos: pick(VIDEO_IDS.filter((id) => owned.includes(id) && url.has(videoPath(id))), videoPath),
+    backgrounds: Object.fromEntries(COLLECTIONS.map((c) => [c.name, url.get(bgPath(c.bg))!])),
+  };
 }

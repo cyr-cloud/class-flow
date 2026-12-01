@@ -49,6 +49,7 @@ const KINDS = {
   tree: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
   lamp: [60, 222, 34, 22], bench: [150, 110, 0, 0], table: [190, 152, 90, 40], kiosk: [230, 216, 220, 60],
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
+  xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
   desk: [230, 202, 200, 90], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
@@ -74,9 +75,15 @@ const col = (kind: Kind, x: number, from: number, to: number, step: number) => {
   return out;
 };
 
+/** 12월(한국 시간)에는 광장 가운데에 트리가 서고 분수는 정원으로 옮긴다 */
+export const CHRISTMAS = new Date(Date.now() + 9 * 3600 * 1000).getUTCMonth() === 11;
+const center = CHRISTMAS
+  ? [...at('xmastree', [2100, 1440]), ...at('fountain', [2100, 2540]), ...at('snowman', [1740, 1560], [2470, 1900]), ...at('gifts', [1960, 1480], [2260, 1490], [3180, 2140])]
+  : at('fountain', [2100, 1420]);
+
 const PLACED = [
   // 중앙 광장
-  ...at('fountain', [2100, 1420]),
+  ...center,
   ...at('bench', [1780, 1260], [2420, 1260], [1780, 1720], [2420, 1720]),
   ...at('lamp', [1540, 1060], [2660, 1060], [1540, 1920], [2660, 1920]),
   ...at('flowers', [1620, 1480], [2580, 1480]),
@@ -117,7 +124,8 @@ const PLACED = [
   ...col('tree', 40, 420, 2700, 330), ...col('tree', 4165, 420, 2700, 330),
 ];
 
-export const PROPS: Prop[] = PLACED.map(({ kind, x, y }) => {
+export const PROPS: Prop[] = PLACED.map((p) => {
+  const { x, y } = p, kind: Kind = CHRISTMAS && p.kind === 'lamp' ? 'xmaslamp' : p.kind;
   const [w, h, bw, bh] = KINDS[kind];
   return { kind, x, y, w, h, block: bw ? { left: x - bw / 2, right: x + bw / 2, top: y - bh, bottom: y } : null };
 });

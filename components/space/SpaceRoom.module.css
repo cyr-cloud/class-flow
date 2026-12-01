@@ -1,12 +1,8 @@
 .lobby { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; color: var(--color-ink); }
 .lobby h1 { margin: 12px 0 6px; font-size: 28px; font-weight: 800; }
 .lobby p { color: var(--color-ink-soft); line-height: 1.6; }
-.back { font-size: 14px; color: var(--color-mute); }
-.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; max-height: 46dvh; overflow-y: auto; margin: 22px 0 6px; padding: 4px; }
-.choices button { cursor: pointer; border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-paper); padding: 6px; }
-.choices button[aria-pressed="true"] { border-color: var(--color-mocha); background: var(--color-mocha-tint); }
-.choices img { width: 100%; aspect-ratio: 1; display: block; }
-.alert { min-height: 1.6em; color: var(--color-mocha-deep) !important; font-size: 14px; }
+.doors { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 22px; }
+.back { font-size: 15px; color: var(--color-mocha-deep); text-decoration: underline; text-underline-offset: 4px; }
 .enter { cursor: pointer; padding: 14px 30px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; }
 .enter:disabled { opacity: 0.5; cursor: default; }
 
@@ -23,10 +19,27 @@
 .village .body { position: absolute; left: -62px; bottom: -6px; width: 124px; padding: 0; box-shadow: none; filter: none; }
 .body img { display: block; width: 100%; position: relative; pointer-events: none; }
 .shadow { position: absolute; left: 27%; right: 27%; bottom: 0; height: 12px; border-radius: 50%; background: #3b2a1d3d; }
-.body .walk { display: none; margin-top: -6.667%; }
-.person[data-go="true"] .walk { display: block; }
+.body .walk, .body .front, .body .backward { display: none; margin-top: -6.667%; }
+.person[data-go="true"][data-face="side"] .walk, .person[data-go="true"][data-face="front"] .front, .person[data-go="true"][data-face="back"] .backward { display: block; }
 .person[data-go="true"] .stand { display: none; }
 .person[data-left="true"] .walk { transform: scaleX(-1); }
+/* 크리스마스: 트리 불빛, 흔들리는 나무, 눈 */
+.prop[data-kind="tree"], .prop[data-kind="poplar"] { transform-origin: 50% 96%; animation: sway 5.5s ease-in-out infinite alternate; }
+.prop[data-kind="poplar"] { animation-duration: 4.3s; }
+.prop:nth-of-type(3n) { animation-delay: -2s !important; }
+@keyframes sway { from { transform: rotate(-0.9deg); } to { transform: rotate(0.9deg); } }
+.prop[data-kind="fountain"], .prop[data-kind="pond"] { animation: ripple 2.4s ease-in-out infinite alternate; }
+@keyframes ripple { to { filter: brightness(1.07) saturate(1.12); } }
+.prop[data-kind="lamp"], .prop[data-kind="xmaslamp"] { animation: lamp 3s ease-in-out infinite alternate; }
+@keyframes lamp { from { filter: drop-shadow(0 0 3px #ffd98a66); } to { filter: drop-shadow(0 0 15px #ffd98acc); } }
+.lights { position: absolute; pointer-events: none; }
+.lights b { position: absolute; inset: -8% -12% 4%; border-radius: 50%; background: radial-gradient(closest-side, #ffe9a855, #ffe9a800); animation: breathe 2.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 0.45; } to { opacity: 1; } }
+.lights i { position: absolute; width: 13px; height: 13px; margin: -6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 12px 5px currentColor; animation: blink 1.2s ease-in-out infinite alternate; }
+.lights i:nth-child(2) { width: 30px; height: 30px; margin: -15px; box-shadow: 0 0 34px 16px currentColor; opacity: 0.8; }
+@keyframes blink { from { opacity: 0.12; transform: scale(0.6); } to { opacity: 0.95; transform: scale(1.05); } }
+.snow { position: absolute; inset: -220px 0 0 -60px; pointer-events: none; background-image: radial-gradient(circle at 20px 30px, #fff 2.5px, #fff0 3.5px), radial-gradient(circle at 130px 90px, #ffffffd9 3.5px, #fff0 4.5px), radial-gradient(circle at 70px 170px, #ffffffb3 2px, #fff0 3px), radial-gradient(circle at 190px 200px, #fff 2px, #fff0 3px); background-size: 220px 220px; animation: snow 9s linear infinite; opacity: 0.85; }
+@keyframes snow { to { transform: translate3d(60px, 220px, 0); } }
 .name { position: absolute; top: 8px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; padding: 1px 9px; border-radius: 99px; background: #ffffffe6; }
 .tag { z-index: 100000; pointer-events: none; }
 .tag[data-me="true"] { z-index: 100001; }
@@ -84,4 +97,4 @@
   .sit { bottom: 128px; }
   .stick { bottom: 132px; }
 }
-@media (prefers-reduced-motion: reduce) { .bubble, .pop { animation-duration: 0.01s; } .pop { animation: none; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .prop, .lights b, .lights i { animation: none !important; } .snow { display: none; } .bubble, .pop { animation-duration: 0.01s; } .pop { animation: none; transform: translateX(-50%); } }

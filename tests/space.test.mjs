@@ -29,7 +29,7 @@ test('people start on open ground and every seat and quiet desk can be reached',
 });
 
 test('walls stop walking, sliding along them works, and nobody leaves the map', () => {
-  const f = world.PROPS.find((p) => p.kind === 'fountain').block;
+  const f = world.PROPS.find((p) => p.kind === (world.CHRISTMAS ? 'xmastree' : 'fountain')).block;
   const below = {x: (f.left + f.right) / 2, y: f.bottom + 20};
   assert.deepEqual(world.stepTo(below, 0, -20), below);
   assert.notEqual(world.stepTo(below, 10, -20).x, below.x);

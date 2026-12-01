@@ -4,6 +4,7 @@ import { noticeList, type NoticeRow } from '@/lib/notices/model';
 import { createUserClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
+export const preferredRegion = 'icn1';
 
 // 헤더 알림 (GAME-32). 공개 전이라 관리자만(LEGAL-12). 내 알림만 DB 함수로 읽는다.
 export async function GET() {

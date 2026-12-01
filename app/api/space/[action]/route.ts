@@ -1,13 +1,13 @@
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
-import { readHoldings } from '@/lib/characters/store';
-import { readLooks, spaceTicket, wornCostume } from '@/lib/space/store';
+import { readLooks, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const preferredRegion = 'icn1';
 
 // 같이 공부하기 마을 (GAME-31). 공개 전이라 관리자만(LEGAL-12).
-// join: 입장권 { character } · looks: 다른 사람 모습 그림 { keys }
+// join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys }
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
   if (action !== 'join' && action !== 'looks') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
@@ -36,12 +36,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
-  const char = body.character;
-  if (typeof char !== 'number' || !Number.isInteger(char) || char < 1 || char > 100) return Response.json({ message: '캐릭터를 골라 주세요.' }, { status: 400 });
-  // 관리자는 100명 모두, 그 밖에는 모은 캐릭터만
-  const admin = me.access === 'admin';
-  if (!admin && !(await readHoldings())?.owned.includes(char)) return Response.json({ message: '모은 캐릭터만 고를 수 있어요.' }, { status: 403 });
+  const look = await spaceCharacter();
+  if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, char, costume: await wornCostume(char), admin });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, admin: me.access === 'admin' });
   return Response.json({ ticket, url }, { headers });
 }

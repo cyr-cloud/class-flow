@@ -1,40 +1,38 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
-import { COSTUMES, XMAS, costumePath, imagePath, walkPath } from '@/lib/characters/model';
-import { createUserClient } from '@/lib/supabase/server';
-
-const BUCKET = 'characters';
-const TTL = 60 * 60 * 6;
+import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
+import { XMAS, backPath, costumePath, frontPath, imagePath, walkPath } from '@/lib/characters/model';
+import { readHoldings } from '@/lib/characters/store';
 
 /** 모습 하나: "4" 또는 "4x"(크리스마스 의상) */
 export const lookKey = (char: number, costume: string) => (costume === XMAS ? `${char}x` : String(char));
-export interface Look { stand: string; walk: string }
+export interface Look { stand: string; walk: string; front?: string; back?: string }
 
-/** 여러 모습의 그림 주소 */
+/** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다 */
 export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
-  const list = [...new Set(keys)].map((key) => ({ key, id: Number.parseInt(key, 10), dressed: key.endsWith('x') }));
-  if (!list.length) return {};
-  const paths = list.flatMap(({ id, dressed }) => (dressed ? [costumePath(id, 'stand'), costumePath(id, 'walk')] : [imagePath(id), walkPath(id)]));
-  const { data } = await (await createUserClient({ readOnly: true })).storage.from(BUCKET).createSignedUrls(paths, TTL);
-  const url = new Map((data ?? []).flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl] as const] : [])));
-  return Object.fromEntries(list.flatMap(({ key }, i) => {
-    const stand = url.get(paths[i * 2]), walk = url.get(paths[i * 2 + 1]);
-    return stand ? [[key, { stand, walk: walk ?? stand }]] : [];
+  const url = (await characterFiles())?.url;
+  if (!url) return {};
+  return Object.fromEntries([...new Set(keys)].flatMap((key) => {
+    const id = Number.parseInt(key, 10), dressed = key.endsWith('x');
+    const at = (m: 'stand' | 'walk' | 'front' | 'back', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : base(id));
+    const stand = at('stand', imagePath);
+    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath) }]] : [];
   }));
 }
 
 /** 마을 부품 그림 주소 */
-export async function readVillage(names: string[]): Promise<Record<string, string> | null> {
-  const { data } = await (await createUserClient({ readOnly: true })).storage.from(BUCKET).createSignedUrls(names.map((n) => `space/${n}.webp`), TTL);
-  const out = Object.fromEntries((data ?? []).flatMap((d) => (d.path && d.signedUrl ? [[d.path.slice(6, -5), d.signedUrl]] : [])));
-  return names.every((n) => out[n]) ? out : null;
+export async function readVillage(): Promise<Record<string, string> | null> {
+  const url = (await characterFiles())?.url;
+  const out = Object.fromEntries(VILLAGE_FILES.flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  return VILLAGE_FILES.every((n) => out[n]) ? out : null;
 }
 
-/** 그 캐릭터가 지금 입은 의상. 없으면 빈 글자 */
-export async function wornCostume(char: number): Promise<string> {
-  const { data } = await (await createUserClient({ readOnly: true })).from('user_costumes').select('costume').eq('character_id', char).eq('wearing', true).limit(1);
-  const costume = data?.[0]?.costume;
-  return typeof costume === 'string' && COSTUMES[costume] ? costume : '';
+/** 마을에 들어갈 캐릭터: 정해 둔 대표, 없으면 처음 모은 캐릭터 */
+export async function spaceCharacter(): Promise<{ char: number; costume: string } | null> {
+  const h = await readHoldings();
+  if (!h) return null;
+  const char = h.avatar ?? h.staff[0] ?? h.owned[0];
+  return char ? { char, costume: h.costumes.some((c) => c.id === char && c.wearing) ? XMAS : '' } : null;
 }
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */

@@ -3,6 +3,7 @@
 // 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 포인트·알·대표 저장은 아직 예시다.
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character, type CostumeFile } from "@/lib/characters/model";
 import type { EggFiles } from "@/lib/characters/store";
@@ -31,13 +32,15 @@ interface Props {
   backgrounds: Record<string, string>;
   owned: number[];
   costumes?: CostumeFile[];
+  /** 저장해 둔 대표 캐릭터 */
+  avatar?: number;
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
   real?: { signupOpened: boolean; egg: EggFiles | null };
 }
 
 const NO_COSTUMES: CostumeFile[] = [];
 
-export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, real }: Props) {
+export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, real }: Props) {
   const [worn, setWorn] = useState<Record<string, boolean>>({});
   const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
   const closet = costumes.map((c) => ({ ...c, wearing: worn[`${c.id}-${c.costume}`] ?? c.wearing }));
@@ -61,7 +64,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   const col = collections.some(({ name }) => name === wanted) ? wanted : FIRST_COLLECTION;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
   const [pick, setRep] = useState<number>();
-  const rep = pick !== undefined && has.has(pick) ? pick : owned[0];
+  const rep = [pick, avatar, owned[0]].find((id) => id !== undefined && has.has(id));
   const [openId, setOpenId] = useState<number | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
 
@@ -81,6 +84,17 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     alert("갈아입지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
 
+  // 마을에도 이 캐릭터로 들어간다. 저장에 실패하면 되돌린다.
+  async function choose(id: number) {
+    const before = rep;
+    setRep(id);
+    setOpenId(null);
+    const r = await fetch("/api/characters/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
+    if (r?.ok) return;
+    setRep(before);
+    alert("대표 캐릭터를 정하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  }
+
   async function reset() {
     if (!confirm("내 알과 캐릭터 기록을 지우고 가입 첫날로 되돌릴까요?")) return;
     const r = await fetch("/api/characters/reset", { method: "POST" }).catch(() => null);
@@ -88,6 +102,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     setCol(FIRST_COLLECTION);
     setFresh(null);
     setWorn({});
+    setRep(undefined);
     window.dispatchEvent(new Event(NOTICES_CHANGED));
     router.refresh();
   }
@@ -112,9 +127,16 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         <div className={styles.wallet}>
           <div>포인트<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
-          {real && <button type="button" className={styles.closet} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.length}벌</b></button>}
+          {(real || closet.length > 0) && <button type="button" className={styles.closet} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.length}벌</b></button>}
         </div>
       </div>
+
+      <Link href="/space" className={styles.village}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {repChar && <img src={images[repChar.id]} alt="" />}
+        <span><b>같이 공부하기</b>{repChar ? `${repChar.name}(으)로 마을에 들어가 함께 공부하는 사람들을 만나요` : "마을에 들어가 함께 공부하는 사람들을 만나요"}</span>
+        <i aria-hidden="true">마을로 들어가기 →</i>
+      </Link>
 
       {real?.egg && (real.signupOpened ? (
         <EggGift files={real.egg} kind="test" title="관리자 확인용 알" note="안 모은 캐릭터 중 1명 · 마스터 제외 · 컬렉션 열리는 모습 확인용, 학생에게는 없어요" onSeen={(r) => { setCol(r.character.col); setFilter("전체"); setFresh(r.opened); }} />
@@ -170,7 +192,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트와 대표 캐릭터 저장은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요."}{real && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onClose={() => setWardrobe(null)} />}
 
@@ -185,7 +207,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           video={has.has(opened.id) && !dressed.has(opened.id) ? videos[opened.id] : undefined}
           onWardrobe={closet.some((c) => c.id === opened.id) ? () => { setOpenId(null); setWardrobe({ focus: opened.id }); } : undefined}
           bg={backgrounds[opened.col]}
-          onRep={() => { setRep(opened.id); setOpenId(null); }}
+          onRep={() => void choose(opened.id)}
           onClose={() => setOpenId(null)}
         />
       )}

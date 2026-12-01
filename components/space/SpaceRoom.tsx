@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import type { Look } from "@/lib/space/store";
 import styles from "./SpaceRoom.module.css";
 
@@ -14,67 +14,70 @@ interface Person { pid: string; name: string; char: number; costume: string; x: 
 interface Stats { people: number; focusing: number; minutes: number }
 interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats }
 interface Line { id: number; pid: string; name: string; text: string }
-interface Choice { id: number; look: string }
 
+/** 트리 불빛 자리(그림 기준 %)와 색 */
+const BULBS: [number, number, string][] = [
+  [50, 5, "#fff3b0"], [47, 18, "#ffd45e"], [56, 21, "#ff7a6b"], [42, 27, "#8fe3ff"], [58, 31, "#ffd45e"], [50, 34, "#ff9ad5"], [36, 38, "#ffd45e"], [64, 41, "#9dff9a"],
+  [45, 45, "#fff3b0"], [57, 48, "#8fe3ff"], [30, 50, "#ff7a6b"], [70, 53, "#ffd45e"], [40, 57, "#9dff9a"], [52, 58, "#ff9ad5"], [63, 61, "#fff3b0"], [24, 63, "#ffd45e"], [77, 66, "#8fe3ff"],
+  [34, 68, "#ff9ad5"], [47, 69, "#ffd45e"], [58, 71, "#ff7a6b"], [18, 73, "#9dff9a"], [84, 73, "#ffd45e"], [68, 74, "#fff3b0"], [28, 75, "#8fe3ff"],
+];
 const lookOf = (p: { char: number; costume: string }) => (p.costume === "xmas2026" ? `${p.char}x` : String(p.char));
-const PICK_KEY = "classflow:space-character";
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
-export default function SpaceRoom({ choices, firstLooks, village }: { choices: Choice[]; firstLooks: Record<string, Look>; village: Record<string, string> }) {
-  const [pick, setPick] = useState(choices[0]?.id);
+export default function SpaceRoom({ firstLooks, village }: { firstLooks: Record<string, Look>; village: Record<string, string> }) {
   const [session, setSession] = useState<{ ticket: string; url: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
+  const started = useRef(false);
 
-  // 지난번에 고른 캐릭터. 없거나 막혀 있으면 첫 캐릭터
-  useEffect(() => {
-    try {
-      const saved = Number(localStorage.getItem(PICK_KEY));
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (choices.some((c) => c.id === saved)) setPick(saved);
-    } catch { /* 저장을 못 읽어도 고르면 된다 */ }
-  }, [choices]);
-
-  async function enter() {
+  const enter = useCallback(async () => {
     setBusy(true);
     setMessage("");
     try {
-      const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ character: pick }) });
+      const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = await r.json();
       if (!r.ok) { setMessage(data.message); return; }
-      try { localStorage.setItem(PICK_KEY, String(pick)); } catch { /* 다음에 다시 고르면 된다 */ }
       setSession(data);
     } catch {
       setMessage("연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
+  // 프로필에 정해 둔 대표 캐릭터로 바로 들어간다
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void enter();
+  }, [enter]);
 
   if (session) {
     return <Village {...session} firstLooks={firstLooks} village={village} onLeave={(why) => { setSession(null); setMessage(why); }} />;
   }
   return (
     <main className={styles.lobby}>
-      <Link href="/me/characters" className={styles.back}>← 내 캐릭터</Link>
       <h1>같이 공부하기</h1>
-      <p>어떤 캐릭터로 들어갈까요? 말을 걸지 않아도 괜찮아요. 함께 앉아 있는 것만으로 충분해요.</p>
-      <div className={styles.choices} role="group" aria-label="캐릭터 고르기">
-        {choices.map((c) => (
-          <button key={c.id} type="button" aria-pressed={c.id === pick} aria-label={`${c.id}번 캐릭터`} onClick={() => setPick(c.id)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={firstLooks[c.look].stand} alt="" loading="lazy" />
-          </button>
-        ))}
-      </div>
-      <p role="alert" className={styles.alert}>{message}</p>
-      <button type="button" className={styles.enter} disabled={busy || !pick} onClick={() => void enter()}>{busy ? "들어가는 중…" : "마을로 들어가기"}</button>
+      <p role={message ? "alert" : "status"}>{message || (busy ? "마을로 들어가는 중이에요…" : "마을에서 나왔어요. 말을 걸지 않아도 괜찮아요. 함께 앉아 있는 것만으로 충분해요.")}</p>
+      {!busy && (
+        <div className={styles.doors}>
+          <button type="button" className={styles.enter} onClick={() => void enter()}>다시 들어가기</button>
+          <Link href="/me/characters" className={styles.back}>내 캐릭터에서 대표 바꾸기</Link>
+        </div>
+      )}
     </main>
   );
 }
 
 /** 화면에 그리는 한 사람. 움직임은 React를 거치지 않고 DOM을 직접 옮긴다 */
-interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null }
+interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face }
+type Face = "side" | "front" | "back";
+/** 위아래로 더 많이 움직이면 앞·뒤. 비슷하면 보던 쪽을 유지해 깜빡이지 않게 한다 */
+function facing(dx: number, dy: number, now: Face): Face {
+  const x = Math.abs(dx), y = Math.abs(dy);
+  if (y > x * 1.25) return dy < 0 ? "back" : "front";
+  if (x > y * 1.25) return "side";
+  return now === "side" ? now : dy < 0 ? "back" : "front";
+}
 
 function Village({ ticket, url, firstLooks, village, onLeave }: {
   ticket: string; url: string; firstLooks: Record<string, Look>; village: Record<string, string>; onLeave: (why: string) => void;
@@ -151,7 +154,7 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
     socket.current = s;
     const all = live.current;
     const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus }) => ({ pid, name, char, costume, x, y, left, go, focus })));
-    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null });
+    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side" });
     s.on("welcome", (w: Welcome) => {
       all.clear();
       w.people.forEach(add);
@@ -223,6 +226,7 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
           if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
+          mine.face = facing(dx, dy, mine.face);
         }
         if ((mine.go && t - sentAt.current > 95) || (!mine.go && !still)) send(mine);
         still = !mine.go;
@@ -241,6 +245,8 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
       for (const p of live.current.values()) {
         if (p !== mine) {
           const f = Math.min(1, dt * 11);
+          // 남의 방향은 움직인 쪽으로 안다
+          if (p.go && Math.hypot(p.tx - p.x, p.ty - p.y) > 6) p.face = facing(p.tx - p.x, p.ty - p.y, p.face);
           p.x += (p.tx - p.x) * f;
           p.y += (p.ty - p.y) * f;
         }
@@ -250,6 +256,7 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
         p.el.style.zIndex = String(Math.round(p.y));
         p.el.dataset.go = String(p.go);
         p.el.dataset.left = String(p.left);
+        p.el.dataset.face = p.face;
       }
     };
     frame = requestAnimationFrame(loop);
@@ -326,7 +333,13 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
         {PROPS.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className={styles.prop} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }} />
+          <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }} />
+        ))}
+        {PROPS.filter((p) => p.kind === "xmastree").map((p, i) => (
+          <div key={`lights${i}`} className={styles.lights} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
+            <b />
+            {BULBS.map(([x, y, color], k) => <i key={k} style={{ left: `${x}%`, top: `${y}%`, color, animationDelay: `${-(k * 0.37) % 2.4}s` }} />)}
+          </div>
         ))}
         {people.map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
@@ -337,6 +350,10 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.walk} src={looks[lookOf(p)].walk} alt="" draggable={false} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={styles.front} src={looks[lookOf(p)].front ?? looks[lookOf(p)].walk} alt="" draggable={false} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={styles.backward} src={looks[lookOf(p)].back ?? looks[lookOf(p)].walk} alt="" draggable={false} />
               </>}
             </button>
           </div>
@@ -351,6 +368,8 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
           </div>
         ))}
       </div>
+
+      {CHRISTMAS && <div className={styles.snow} aria-hidden="true" />}
 
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>

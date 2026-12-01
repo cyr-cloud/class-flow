@@ -7,6 +7,7 @@ import { PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
+export const preferredRegion = 'icn1';
 export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
 
 // 내 캐릭터 (GAME-25). 공개 전이라 관리자에게만 연다(LEGAL-12).
@@ -15,19 +16,19 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const start = (await searchParams).view === 'start';
   const { access } = await requireAdminPage('/me/characters');
   if (access !== 'admin') notFound();
-  const [holdings, egg] = start ? await Promise.all([readHoldings(), readEgg()]) : [null, null];
-  const owned = start ? (holdings?.owned ?? []) : PREVIEW_OWNED;
+  const [holdings, egg] = await Promise.all([readHoldings(), start ? readEgg() : null]);
+  // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
+  const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : PREVIEW_OWNED;
   const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes);
   const files = all && start ? onlyOpened(all, owned) : all;
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
       <div className="flex flex-wrap justify-between gap-3 text-sm text-mute">
         <Link href="/me" className="hover:text-mocha">← 마이페이지</Link>
-        <Link href="/space" className="font-medium text-mocha-deep hover:text-mocha">같이 공부하기 →</Link>
         <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} real={holdings ? { signupOpened: holdings.signupOpened, egg } : undefined} />
+        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} avatar={holdings?.avatar ?? undefined} real={start && holdings ? { signupOpened: holdings.signupOpened, egg } : undefined} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

@@ -10,6 +10,7 @@ import { createUserClient, currentUser } from '@/lib/supabase/server';
 import LogoutButton from './LogoutButton';
 
 export const dynamic = 'force-dynamic';
+export const preferredRegion = 'icn1';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
 
 // 마이페이지. 내 결과물은 GAL 작업에서 채운다.
@@ -29,28 +30,42 @@ export default async function MePage() {
   const email = user.email || (typeof meta.email === 'string' ? meta.email : '');
   const providers = ((user.app_metadata?.providers as string[] | undefined) ?? [])
     .map((p) => PROVIDER_LABEL[p] ?? p);
+  const rows: { label: string; value: string; action?: { href: string; text: string } }[] = [
+    { label: '닉네임', value: nickname ?? '불러오지 못했어요', action: { href: '/me/nickname', text: '바꾸기' } },
+    { label: '이메일', value: email || '이메일 없음' },
+    ...(providers.length ? [{ label: '로그인 방법', value: providers.join(' · ') }] : []),
+  ];
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-20">
+    <main className="mx-auto w-full max-w-xl px-6 py-16">
       <p className="eyebrow">MY PAGE</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">{nickname ? `${nickname}님` : '로그인되어 있어요'}</h1>
+
       {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" href="/me/characters?view=start" />}
-      <p className="mt-4 text-sm text-ink-soft">
-        닉네임 <span className="text-ink">{nickname ?? '불러오지 못했어요'}</span>
-        <Link href="/me/nickname" className="ml-3 text-mocha underline-offset-4 hover:underline">바꾸기</Link>
-      </p>
-      <p className="mt-1 text-sm text-ink-soft">
-        계정 <span className="font-mono text-ink">{email || '이메일 없음'}</span>
-      </p>
-      {providers.length > 0 && (
-        <p className="mt-1 text-sm text-ink-soft">로그인 방법 <span className="text-ink">{providers.join(' · ')}</span></p>
+
+      {isAdmin && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
+          <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />
+        </div>
       )}
-      <p className="mt-2 text-xs text-mute">내가 올린 결과물은 곧 이곳에 생겨요.</p>
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+
+      <section aria-labelledby="account" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+        <h2 id="account" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">계정 정보</h2>
+        <dl className="divide-y divide-line">
+          {rows.map((r) => (
+            <div key={r.label} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
+              <dt className="w-24 shrink-0 text-sm text-mute">{r.label}</dt>
+              <dd className="min-w-0 flex-1 break-all text-[15px] font-semibold text-ink">{r.value}</dd>
+              {r.action && <dd><Link href={r.action.href} className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">{r.action.text}</Link></dd>}
+            </div>
+          ))}
+        </dl>
+      </section>
+      <p className="mt-3 text-xs text-mute">내가 올린 결과물은 곧 이곳에 생겨요.</p>
+
+      <div className="mt-7 flex flex-wrap items-center gap-3">
         {isAdmin && (
           <Link href="/admin" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">관리자 화면</Link>
-        )}
-        {isAdmin && (
-          <Link href="/me/characters" className="rounded-full border border-line-strong px-5 py-2.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">내 캐릭터</Link>
         )}
         <LogoutButton />
       </div>
@@ -58,5 +73,14 @@ export default async function MePage() {
         <Link href="/me/delete" className="hover:text-mocha hover:underline">탈퇴하기</Link>
       </p>
     </main>
+  );
+}
+
+function MenuLink({ href, title, text, strong }: { href: string; title: string; text: string; strong?: boolean }) {
+  return (
+    <Link href={href} className={`rounded-2xl border px-5 py-4 transition-colors ${strong ? 'border-mocha bg-mocha text-white hover:bg-mocha-deep' : 'border-line-strong bg-paper text-ink hover:border-mocha'}`}>
+      <span className="block text-[17px] font-bold">{title} →</span>
+      <span className={`mt-1 block text-sm ${strong ? 'text-white/85' : 'text-ink-soft'}`}>{text}</span>
+    </Link>
   );
 }
