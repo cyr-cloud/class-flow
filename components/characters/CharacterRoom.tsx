@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character, type CostumeFile } from "@/lib/characters/model";
+import { tellProfileChanged } from "@/lib/characters/mine";
 import { guideSteps, guideStore, withRo } from "@/lib/characters/guide";
 import type { EggFiles } from "@/lib/characters/store";
 import { NOTICES_CHANGED } from "@/components/notices/Letter";
@@ -107,7 +108,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     const key = `${c.id}-${c.costume}`;
     setWorn((w) => ({ ...w, [key]: on }));
     const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, on }) }).catch(() => null);
-    if (r?.ok) return;
+    if (r?.ok) { if (c.id === rep) tellProfileChanged(); return; }
     setWorn((w) => ({ ...w, [key]: !on }));
     alert("갈아입지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
@@ -118,7 +119,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     setRep(id);
     setOpenId(null);
     const r = await fetch("/api/characters/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
-    if (r?.ok) return;
+    if (r?.ok) { tellProfileChanged(); return; }
     setRep(before);
     alert("대표 캐릭터를 정하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }

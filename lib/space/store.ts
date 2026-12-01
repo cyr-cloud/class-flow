@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { XMAS, backPath, costumePath, frontPath, imagePath, walkPath } from '@/lib/characters/model';
+import { XMAS, backPath, costumePath, frontPath, heldPath, imagePath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -34,6 +34,16 @@ export async function spaceCharacter(): Promise<{ char: number; costume: string 
   if (!h) return null;
   const char = h.avatar ?? h.staff[0] ?? h.owned[0];
   return char ? { char, costume: h.costumes.some((c) => c.id === char && c.wearing) ? XMAS : '' } : null;
+}
+
+/** 수업 화면 아래를 걷는 내 캐릭터(대표, 입은 의상 그대로). 없으면 null */
+export async function readStroll(): Promise<{ name: string; stand: string; walk: string; held: string } | null> {
+  const [me, files] = await Promise.all([spaceCharacter(), characterFiles()]);
+  const name = files?.roster.find((c) => c.id === me?.char)?.name;
+  if (!me || !name) return null;
+  const key = lookKey(me.char, me.costume), look = (await readLooks([key]))[key];
+  const held = files?.url.get(me.costume === XMAS ? costumePath(me.char, 'held') : heldPath(me.char));
+  return look ? { name, stand: look.stand, walk: look.walk, held: held ?? look.stand } : null;
 }
 
 /** 마을에서 고를 수 있는 내 캐릭터 하나. xmas: 받은 크리스마스 의상 그림 */

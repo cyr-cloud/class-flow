@@ -1,0 +1,11 @@
+// 상단 바가 이미 물어본 로그인 상태를 다른 화면도 같이 쓴다(같은 질문을 두 번 보내지 않게).
+export interface AccountStatus { enabled: boolean; signedIn: boolean; admin: boolean; nickname?: string | null }
+
+let now: AccountStatus | null = null;
+const listeners = new Set<() => void>();
+export const accountStatus = {
+  subscribe(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; },
+  read: () => now,
+  server: (): AccountStatus | null => null,
+  write(v: AccountStatus | null) { if (v === now) return; now = v; listeners.forEach((f) => f()); },
+};

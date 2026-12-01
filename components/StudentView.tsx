@@ -14,6 +14,7 @@ import LabBoardButton from "./lecture/LabBoardButton";
 import { useSync } from "@/lib/sync/useSync";
 import { useCurrentSlide, useDeckState, useLabSlides } from "@/lib/lecture/useDeck";
 import LiveStatus from "./lecture/LiveStatus";
+import StrollCharacter from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
@@ -124,6 +125,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
             />
           </div>
         )}
+
+        <StrollCharacter slide={slide} started={!!state.pdfKey && !presenting} />
 
         <SlideActivities
           sessionId={sessionId}

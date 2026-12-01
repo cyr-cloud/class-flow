@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS, XMAS } from "@/lib/characters/model";
+import { tellProfileChanged } from "@/lib/characters/mine";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import styles from "./SpaceRoom.module.css";
@@ -61,6 +62,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
       if (char !== mine.char) await post("/api/characters/avatar", { id: char });
       if (picked.xmas && wears(picked) !== picked.wearing) await post("/api/characters/wear", { id: char, on: wears(picked) });
       const { ticket } = await post("/api/space/join", {});
+      tellProfileChanged();
       await onSaved(ticket as string);
       ref.current?.close();
     } catch (e) {
