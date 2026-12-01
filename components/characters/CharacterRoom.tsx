@@ -1,6 +1,6 @@
 "use client";
 
-// 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 포인트·알·대표 저장은 아직 예시다.
+// 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 레벨·발자국·알·대표 저장은 아직 예시다.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -17,7 +17,7 @@ import { LINES, lineAt } from "@/lib/characters/lines";
 import styles from "./CharacterRoom.module.css";
 
 const PREVIEW_POINTS = 640;
-const PREVIEW_STEPS = 320;
+const PREVIEW_LEVEL = 12;
 const FILTERS = ["전체", "모은 것", "못 모은 것"] as const;
 // 마스터 진행률 예시 (실제 학습 기록 연결 전)
 const GOALS: Record<string, [string, number, number][]> = {
@@ -160,8 +160,8 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           <p>{real ? (has.size ? `${has.size}명을 모았어요` : "아직 모은 캐릭터가 없어요") : `${roster.length}명 중 ${has.size}명을 모았어요`}</p>
         </div>
         <div className={styles.wallet}>
-          <div>🐾 발자국<b>{real ? 0 : PREVIEW_STEPS}</b></div>
-          <div>포인트<b>{points}</b></div>
+          <div>레벨<b>Lv.{real ? 1 : PREVIEW_LEVEL}</b></div>
+          <div>🐾 발자국<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
           {(real || closet.length > 0) && <button type="button" className={styles.closet} data-coach={stepKey === "closet"} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.filter((c) => !c.locked).length}벌</b></button>}
         </div>
@@ -220,7 +220,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[c.id]} alt="" loading="lazy" />
                     <b>{c.name}</b>
-                    <span>{got ? (c.id === rep ? "대표 캐릭터" : c.job) : g === "마스터" ? "목표 달성" : `${c.price} 포인트`}</span>
+                    <span>{got ? (c.id === rep ? "대표 캐릭터" : c.job) : g === "마스터" ? "목표 달성" : `발자국 ${c.price}`}</span>
                   </button>
                 );
               })}
@@ -229,7 +229,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국과 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·발자국·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 레벨과 발자국은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
 
@@ -347,7 +347,7 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
           <div className={styles.how} data-coach={!!coach}>
             {coach && <p className={styles.coachHere}><b>👇 {coach.title}</b>{coach.text}</p>}
             <b>얻는 방법</b> · {c.how}
-            {!master && <><br />알에서 나올 확률 {c.odds} · 값 {c.price} 포인트</>}
+            {!master && <><br />알에서 나올 확률 {c.odds} · 값 발자국 {c.price}</>}
           </div>
           {!got && GOALS[c.name] && (
             <div className={styles.goal}>
@@ -358,7 +358,7 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
           )}
           <div className={styles.actions}>
             {got && <button type="button" className={styles.cta} disabled={isRep} onClick={onRep}>{isRep ? "지금 대표 캐릭터예요" : "대표 캐릭터로 정하기"}</button>}
-            {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `${lack} 포인트 더 필요해요` : "포인트로 데려오기 (준비 중)"}</button>}
+            {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `발자국 ${lack} 더 필요해요` : "발자국으로 데려오기 (준비 중)"}</button>}
             {onWardrobe && <button type="button" className={cx(styles.cta, styles.ghost)} onClick={onWardrobe}>👗 옷장 열기</button>}
           </div>
         </div>

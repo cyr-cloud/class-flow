@@ -63,11 +63,11 @@ export default async function MePage() {
         </section>
       )}
       {open && (
-        <section aria-label="발자국" className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+        <section aria-label="레벨과 발자국" className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
           {/* 쌓이는 활동은 GAME-38이 확정되면 잇는다. 지금은 모두 0 */}
           <span aria-hidden="true" className="text-2xl">🐾</span>
-          <p className="text-ink"><span className="text-sm text-mute">발자국</span> <b className="text-xl tabular-nums">0</b></p>
-          <p className="min-w-0 flex-1 text-sm text-ink-soft">강의 차시를 마치거나 결과물을 올리면 쌓일 거예요. 쌓일수록 새 캐릭터를 만나요. (준비 중)</p>
+          <p className="flex items-baseline gap-4 text-ink"><b className="text-xl tabular-nums">Lv.1</b><span><span className="text-sm text-mute">발자국</span> <b className="text-xl tabular-nums">0</b></span></p>
+          <p className="min-w-0 flex-1 basis-56 text-sm text-ink-soft">공부하면 레벨이 오르고 발자국이 쌓일 거예요. 발자국은 의상과 캐릭터에 쓰고, 써도 레벨은 내려가지 않아요. (준비 중)</p>
         </section>
       )}
       {open && (

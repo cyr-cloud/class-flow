@@ -68,7 +68,7 @@ export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' 
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '크리스마스 선물' },
-  [JOB]: { name: '직업 의상', icon: '💼', how: '100포인트 · 준비 중' },
+  [JOB]: { name: '직업 의상', icon: '💼', how: '발자국 100 · 준비 중' },
 };
 export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean; /** 아직 얻지 못한 옷: 그림자로만 보인다 */ locked?: boolean }
 export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor') => `${XMAS}/${motion}/${number3(id)}.webp`;
