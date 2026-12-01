@@ -49,6 +49,9 @@ export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 export const FRONT_BACK_IDS = [...VIDEO_IDS, 97];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
+/** 앉은 그림(눈 깜빡임)이 있는 캐릭터 (GAME-44). 없으면 서 있는 그림을 쓴다 */
+export const SIT_IDS = FRONT_BACK_IDS;
+export const sitPath = (id: number) => `sit/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;
 /** 크리스마스 의상이 있는 캐릭터 */
@@ -56,17 +59,17 @@ export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID];
 
 /** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
 export const XMAS = 'xmas2026';
-/** 직업 의상 (GAME-35). 아직 서 있는 그림만 있고 학생에게 주지 않는다 */
+/** 직업 의상 (GAME-35). 아직 학생에게 주지 않는다. 동작 그림이 없으면 서 있는 그림을 쓴다 */
 export const JOB = 'job';
 export const JOB_IDS = VIDEO_IDS;
-export const jobPath = (id: number) => `job/stand/${number3(id)}.webp`;
+export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' = 'stand') => `job/${motion}/${number3(id)}.webp`;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '크리스마스 선물' },
   [JOB]: { name: '직업 의상', icon: '💼', how: '100포인트 · 준비 중' },
 };
 export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean; /** 아직 얻지 못한 옷: 그림자로만 보인다 */ locked?: boolean }
-export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back') => `${XMAS}/${motion}/${number3(id)}.webp`;
+export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit') => `${XMAS}/${motion}/${number3(id)}.webp`;
 
 /** 처음부터 보이는 컬렉션 */
 export const FIRST_COLLECTION = '오피스';

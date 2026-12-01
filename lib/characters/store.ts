@@ -140,7 +140,7 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
         }),
       ...JOB_IDS.filter((id) => owned.includes(id)).flatMap((id) => {
         const image = url.get(jobPath(id));
-        return image ? [{ id, costume: JOB, wearing: false, image, ...unowned }] : [];
+        return image ? [{ id, costume: JOB, wearing: false, image, ...(unowned.locked ? {} : { walk: url.get(jobPath(id, 'walk')), held: url.get(jobPath(id, 'held')) }), ...unowned }] : [];
       }),
     ],
     // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다

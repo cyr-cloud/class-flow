@@ -1,13 +1,13 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { XMAS, backPath, costumePath, frontPath, heldPath, imagePath, walkPath } from '@/lib/characters/model';
+import { XMAS, backPath, costumePath, frontPath, heldPath, imagePath, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { createUserClient } from '@/lib/supabase/server';
 
 /** 모습 하나: "4" 또는 "4x"(크리스마스 의상) */
 export const lookKey = (char: number, costume: string) => (costume === XMAS ? `${char}x` : String(char));
-export interface Look { stand: string; walk: string; front?: string; back?: string }
+export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string }
 
 /** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다 */
 export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
@@ -15,9 +15,9 @@ export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
   if (!url) return {};
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
     const id = Number.parseInt(key, 10), dressed = key.endsWith('x');
-    const at = (m: 'stand' | 'walk' | 'front' | 'back', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : base(id));
+    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : base(id));
     const stand = at('stand', imagePath);
-    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath) }]] : [];
+    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), sit: at('sit', sitPath) }]] : [];
   }));
 }
 
