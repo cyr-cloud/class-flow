@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CharacterRoom from '@/components/characters/CharacterRoom';
 import { requireAdminPage } from '@/lib/auth/admin';
+import { characterFiles } from '@/lib/characters/files';
 import { PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
 
@@ -15,7 +16,8 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const start = (await searchParams).view === 'start';
   const { access } = await requireAdminPage('/me/characters');
   if (access !== 'admin') notFound();
-  const [holdings, egg] = await Promise.all([readHoldings(), start ? readEgg() : null]);
+  const [holdings, egg, shared] = await Promise.all([readHoldings(), start ? readEgg() : null, characterFiles()]);
+  const guide = shared?.url.get('space/npc-wood.webp');
   // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
   const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : PREVIEW_OWNED;
   const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes);
@@ -27,7 +29,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg } : undefined} />
+        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg } : undefined} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

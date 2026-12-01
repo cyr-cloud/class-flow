@@ -2,10 +2,11 @@
 
 // 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 포인트·알·대표 저장은 아직 예시다.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character, type CostumeFile } from "@/lib/characters/model";
+import { guideSteps, guideStore, withRo } from "@/lib/characters/guide";
 import type { EggFiles } from "@/lib/characters/store";
 import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
@@ -34,13 +35,15 @@ interface Props {
   costumes?: CostumeFile[];
   /** 저장해 둔 대표 캐릭터 */
   avatar?: number;
+  /** 첫 안내를 해 주는 우드 그림 */
+  guide?: string;
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
   real?: { signupOpened: boolean; egg: EggFiles | null };
 }
 
 const NO_COSTUMES: CostumeFile[] = [];
 
-export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, real }: Props) {
+export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real }: Props) {
   const [worn, setWorn] = useState<Record<string, boolean>>({});
   const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
   const closet = costumes.map((c) => ({ ...c, wearing: worn[`${c.id}-${c.costume}`] ?? c.wearing }));
@@ -73,6 +76,31 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   const shown = list.filter((c) => filter === "전체" || (filter === "모은 것") === has.has(c.id));
   const repChar = roster.find((c) => c.id === rep);
   const opened = roster.find((c) => c.id === openId) ?? null;
+
+  // 첫 안내: 지금 할 일 하나만 알려 주고, 직접 해 보면 다음으로 넘어간다
+  const finished = useSyncExternalStore(guideStore.subscribe, guideStore.read, guideStore.server) === "done";
+  const [at, setAt] = useState(0);
+  const room = useRef<HTMLDivElement>(null);
+  const steps = guideSteps({ egg: !!real && !real.signupOpened, people: mine.length > 0, locked: shown.some((c) => !has.has(c.id)), tabs: collections.length > 0, closet: !!real || closet.length > 0 });
+  const step = finished ? undefined : steps[Math.min(at, steps.length - 1)];
+  const nextStep = () => { if (at + 1 < steps.length) setAt(at + 1); else { guideStore.write("done"); setAt(0); } };
+  function open(id: number) {
+    setOpenId(id);
+    if (step?.key === "scene") setAt(at + 1);
+  }
+  function close() {
+    setOpenId(null);
+    if (step?.key === "how") nextStep();
+  }
+  const stepKey = step?.key;
+  useEffect(() => {
+    if (!stepKey || stepKey === "how") return;
+    const el = room.current?.querySelector("[data-coach=true]");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // 이미 보이면 움직이지 않는다(아래 안내 상자에 가려지는 곳은 빼고)
+    if (r.top < 60 || r.bottom > innerHeight - 190) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [stepKey]);
 
   // 누르는 즉시 바꾸고, 저장에 실패하면 되돌린다
   async function wear(c: CostumeFile, on: boolean) {
@@ -116,7 +144,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   const percent = (n: number, all: number) => `${all ? (n / all) * 100 : 0}%`;
 
   return (
-    <div className={styles.room}>
+    <div className={styles.room} ref={room}>
       <div className={styles.head}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <div className={styles.me}>{repChar && <img src={images[repChar.id]} alt={`대표 캐릭터 ${repChar.name}`} />}</div>
@@ -127,24 +155,24 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         <div className={styles.wallet}>
           <div>포인트<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
-          {(real || closet.length > 0) && <button type="button" className={styles.closet} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.length}벌</b></button>}
+          {(real || closet.length > 0) && <button type="button" className={styles.closet} data-coach={stepKey === "closet"} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.length}벌</b></button>}
         </div>
       </div>
 
-      <Link href="/space" className={styles.village}>
+      <Link href="/space" className={styles.village} data-coach={stepKey === "village"} onClick={() => { if (stepKey === "village") guideStore.write("done"); }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {repChar && <img src={images[repChar.id]} alt="" />}
-        <span><b>같이 공부하기</b>{repChar ? `${repChar.name}(으)로 마을에 들어가 함께 공부하는 사람들을 만나요` : "마을에 들어가 함께 공부하는 사람들을 만나요"}</span>
+        <span><b>같이 공부하기</b>{repChar ? `${withRo(repChar.name)} 마을에 들어가 함께 공부하는 사람들을 만나요` : "마을에 들어가 함께 공부하는 사람들을 만나요"}</span>
         <i aria-hidden="true">마을로 들어가기 →</i>
       </Link>
 
       {real?.egg && (real.signupOpened ? (
         <EggGift files={real.egg} kind="test" title="관리자 확인용 알" note="안 모은 캐릭터 중 1명 · 마스터 제외 · 컬렉션 열리는 모습 확인용, 학생에게는 없어요" onSeen={(r) => { setCol(r.character.col); setFilter("전체"); setFresh(r.opened); }} />
       ) : (
-        <EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" />
+        <div className={styles.coached} data-coach={stepKey === "egg"}><EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" /></div>
       ))}
 
-      <div className={styles.tabs} ref={tabs}>
+      <div className={styles.tabs} ref={tabs} data-coach={stepKey === "tabs"}>
         {collections.map(({ name }) => {
           const all = roster.filter((c) => c.col === name);
           return (
@@ -155,7 +183,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         })}
       </div>
 
-      <Stage key={`${col}-${mine.map((c) => c.id)}`} people={mine} images={images} held={held} walks={walks} bg={backgrounds[col]} onOpen={setOpenId} />
+      <Stage key={`${col}-${mine.map((c) => c.id)}`} people={mine} images={images} held={held} walks={walks} bg={backgrounds[col]} coach={stepKey === "scene"} onOpen={open} />
 
       <div className={styles.bar}>
         <b>{col} {mine.length}/{list.length}</b>
@@ -172,6 +200,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         const group = shown.filter((c) => c.g === g);
         if (!group.length) return null;
         const all = list.filter((c) => c.g === g);
+        const firstLocked = shown.find((c) => !has.has(c.id))?.id;
         return (
           <section key={g}>
             <h2 className={styles.grade}>{g}<i>{all.filter((c) => has.has(c.id)).length}/{all.length}</i></h2>
@@ -179,7 +208,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
               {group.map((c) => {
                 const got = has.has(c.id);
                 return (
-                  <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className={cx(styles.card, got ? GRADE_CLASS[g] : styles.locked, c.id === rep && styles.rep)}>
+                  <button key={c.id} type="button" onClick={() => open(c.id)} data-coach={stepKey === "locked" && c.id === firstLocked} className={cx(styles.card, got ? GRADE_CLASS[g] : styles.locked, c.id === rep && styles.rep)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[c.id]} alt="" loading="lazy" />
                     <b>{c.name}</b>
@@ -194,6 +223,24 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
 
       <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
+      {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
+
+      {step && step.key !== "how" && !opened && !wardrobe && (
+        <div className={styles.coach} role="status">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {guide && <img src={guide} alt="안내하는 강아지 우드" />}
+          <div>
+            <b>{step.title}</b>
+            <p>{step.text}</p>
+          </div>
+          <div className={styles.coachEnd}>
+            {steps.length > 1 && <small>{Math.min(at, steps.length - 1) + 1} / {steps.length}</small>}
+            {!step.act && <button type="button" className={styles.coachNext} onClick={nextStep}>{at + 1 < steps.length ? "다음" : "알겠어요"}</button>}
+            <button type="button" className={styles.coachSkip} onClick={() => { guideStore.write("done"); setAt(0); }}>건너뛰기</button>
+          </div>
+        </div>
+      )}
+
       {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onClose={() => setWardrobe(null)} />}
 
       {opened && (
@@ -207,16 +254,17 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           video={has.has(opened.id) && !dressed.has(opened.id) ? videos[opened.id] : undefined}
           onWardrobe={closet.some((c) => c.id === opened.id) ? () => { setOpenId(null); setWardrobe({ focus: opened.id }); } : undefined}
           bg={backgrounds[opened.col]}
+          coach={step?.key === "how" ? { title: step.title, text: step.text } : undefined}
           onRep={() => void choose(opened.id)}
-          onClose={() => setOpenId(null)}
+          onClose={close}
         />
       )}
     </div>
   );
 }
 
-function Detail({ c, got, points, isRep, image, video, bg, onWardrobe, onRep, onClose }: {
-  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
+function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, onRep, onClose }: {
+  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; coach?: { title: string; text: string }; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
@@ -248,7 +296,8 @@ function Detail({ c, got, points, isRep, image, video, bg, onWardrobe, onRep, on
           <h2>{c.name}</h2>
           <div className={styles.meta}>{[c.age && `${c.age}세`, c.job, c.mbti].filter(Boolean).join(" · ")}</div>
           {got ? <><p className={styles.say}>“{c.say}”</p><p>{c.story}</p></> : <p className={styles.meta}>데려오면 이야기가 열려요.</p>}
-          <div className={styles.how}>
+          <div className={styles.how} data-coach={!!coach}>
+            {coach && <p className={styles.coachHere}><b>👇 {coach.title}</b>{coach.text}</p>}
             <b>얻는 방법</b> · {c.how}
             {!master && <><br />알에서 나올 확률 {c.odds} · 값 {c.price} 포인트</>}
           </div>
@@ -272,8 +321,8 @@ function Detail({ c, got, points, isRep, image, video, bg, onWardrobe, onRep, on
 
 // 여러 명이 동시에 움직이므로 React 상태 대신 DOM을 직접 옮긴다.
 // 짧게 누르면 카드, 누른 채 끌면 집어 든다(GAME-26).
-function Stage({ people, images, held, walks, bg, onOpen }: {
-  people: Character[]; images: Record<number, string>; held: Record<number, string>; walks: Record<number, string>; bg: string; onOpen: (id: number) => void;
+function Stage({ people, images, held, walks, bg, coach, onOpen }: {
+  people: Character[]; images: Record<number, string>; held: Record<number, string>; walks: Record<number, string>; bg: string; coach?: boolean; onOpen: (id: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const n = people.length;
@@ -296,10 +345,10 @@ function Stage({ people, images, held, walks, bg, onOpen }: {
   }, []);
 
   return (
-    <div className={styles.stage} ref={ref} style={{ backgroundImage: `url("${bg}")` }}>
+    <div className={styles.stage} ref={ref} data-coach={coach} style={{ backgroundImage: `url("${bg}")` }}>
       {n === 0 && <div className={styles.empty}>아직 아무도 오지 않았어요</div>}
       <span className={styles.drop} data-drop aria-hidden="true" />
-      {spots.map(({ c, x, y }) => (
+      {spots.map(({ c, x, y }, i) => (
         <button key={c.id} type="button" className={styles.walker} data-x={x} data-y={y} aria-label={c.name} onClick={(e) => { if (e.currentTarget.dataset.dragged !== "true") onOpen(c.id); }} style={{ left: `${x}%`, top: `${y}%`, zIndex: Math.round(y * 10) }}>
           <span className={styles.shadow} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -309,6 +358,7 @@ function Stage({ people, images, held, walks, bg, onOpen }: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.held} src={held[c.id] ?? images[c.id]} alt="" draggable={false} />
           <em>{c.name}</em>
+          {coach && i === Math.floor(n / 2) && <i className={styles.tap} aria-hidden="true">눌러 보세요</i>}
         </button>
       ))}
     </div>
