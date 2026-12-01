@@ -8,6 +8,7 @@ import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
+import LookDialog from "./LookDialog";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
@@ -95,6 +96,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [place, setPlace] = useState("");
   const [seat, setSeat] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
@@ -202,6 +204,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     s.on("stats", setStats);
+    s.on("profile", ({ pid, name, char, costume }: Pick<Person, "pid" | "name" | "char" | "costume">) => {
+      const p = all.get(pid);
+      if (!p) return;
+      Object.assign(p, { name, char, costume });
+      need([p]);
+      sync();
+    });
     s.on("moves", (list: [string, number, number, number, number][]) => {
       for (const [pid, x, y, left, go] of list) {
         const p = all.get(pid);
@@ -381,6 +390,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (!text) { input.current?.blur(); return; }
     socket.current?.emit("say", text, (r: { ok: boolean; error?: string }) => { if (r.ok) setDraft(""); else tell(r.error ?? "보내지 못했어요."); });
   }
+  function openLook() {
+    keys.current.clear();
+    target.current = null;
+    setMenu(null);
+    setLookOpen(true);
+  }
+  // 새 입장권을 실시간 서버에 보여 주면 나가지 않고 모두에게 바뀐 모습이 보인다
+  async function applyLook(fresh: string) {
+    const s = socket.current;
+    if (!s) throw Error("마을과 연결이 끊겼어요. 다시 들어와 주세요.");
+    s.auth = { ticket: fresh };
+    const r: { ok: boolean; error?: string } | null = await s.timeout(5000).emitWithAck("profile", fresh).catch(() => null);
+    if (!r?.ok) throw Error(r?.error ?? "저장은 됐어요. 마을에 다시 들어오면 바뀐 모습이 보여요.");
+    tell("바꿨어요! 새 모습 멋져요 ✨");
+  }
   function startFocus(topic: number, minutes: number) {
     setFocusOpen(false);
     socket.current?.emit("focus", { topic, minutes });
@@ -410,7 +434,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
         {people.map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
-            <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => setMenu(p.pid === meId || menu === p.pid ? null : p.pid)}>
+            <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
               {looks[lookOf(p)] && <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -468,7 +492,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <p>{quest.hint}</p>
           <div className={styles.dots} aria-hidden="true">{STEPS.map((s) => <i key={s} data-on={(replay ?? done ?? []).includes(s)} data-now={s === current} />)}</div>
           <div className={styles.questEnd}>
-            {current === "avatar" && <Link href="/me/characters" onClick={() => finish("avatar")}>내 캐릭터 보러 가기</Link>}
+            {current === "avatar" && <button type="button" className={styles.questGo} onClick={openLook}>내 모습 열기</button>}
             <button type="button" onClick={() => finish(current === "avatar" ? "avatar" : "skip")}>{current === "avatar" ? "안내 마치기" : "건너뛰기"}</button>
           </div>
         </section>
@@ -511,6 +535,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         )}
         <div className={styles.tools}>
           <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label="지난 대화 보기">💬</button>
+          <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
           <form onSubmit={speak}>
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={quiet || !!mine?.focus} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
               placeholder={mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : "Enter를 누르고 말해 보세요"} />
@@ -523,6 +548,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
         </div>
       </div>
+      {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>
   );

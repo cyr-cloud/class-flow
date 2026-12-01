@@ -164,3 +164,24 @@ test(`full village: ${ROOM_SIZE} people all walking and talking, one more is ref
     assert.ok(batches >= 20 && worst < 1500);
   } finally { await t.stop(); }
 });
+
+test('change look inside: only my own, newest ticket; everyone sees it and place stays', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
+    const seen = once(b.s, 'profile');
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('a', { name: '새이름', char: 5, costume: 'xmas2026', exp: Date.now() + 90000 }))), { ok: true });
+    assert.deepEqual(await seen, { pid: a.me, name: '새이름', char: 5, costume: 'xmas2026' });
+    // 남의 입장권, 예전 입장권, 엉뚱한 값은 안 된다
+    for (const bad of [sign(actor('b', { exp: Date.now() + 99000 })), sign(actor('a', { exp: Date.now() + 60000 })), sign(actor('a', { exp: Date.now() + 99000 }), 'x'.repeat(40)), null, { name: 'x' }]) {
+      assert.equal((await a.s.emitWithAck('profile', bad)).ok, false);
+    }
+    const c = await t.enter(actor('c'));
+    const p = c.people.find((x) => x.pid === a.me), old = a.people.find((x) => x.pid === a.me);
+    assert.deepEqual([p.name, p.char, p.costume, p.x, p.y], ['새이름', 5, 'xmas2026', old.x, old.y]);
+    // 1분에 10번까지
+    const tries = [];
+    for (let i = 0; i < 11; i++) tries.push((await a.s.emitWithAck('profile', sign(actor('a', { exp: Date.now() + 99000 + i * 1000 })))).ok);
+    assert.equal(tries.filter(Boolean).length, 9);
+  } finally { await t.stop(); }
+});

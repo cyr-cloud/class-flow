@@ -90,7 +90,8 @@
   .chip:last-child { margin-left: 0; }
   .tools { flex-wrap: wrap; justify-content: center; }
   .tools { gap: 5px; }
-  .tools form { flex: 1 1 70%; }
+  .tools form { flex: 1 1 50%; }
+  .lookOpen span { display: none; }
   .reacts button { padding: 5px 4px; font-size: 18px; }
   .tools .main { font-size: 13.5px; padding: 9px 11px; }
   .tools input { width: 100%; }
@@ -115,7 +116,7 @@
 .dots i[data-on="true"] { background: var(--color-tendril); }
 .dots i[data-now="true"] { background: var(--color-mocha); }
 .questEnd { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: 13px; }
-.questEnd a { padding: 7px 14px; border-radius: 99px; background: var(--color-mocha-deep); color: #fff; font-weight: 700; }
+.village .questGo { text-decoration: none; padding: 7px 14px; border-radius: 99px; background: var(--color-mocha-deep); color: #fff; font-weight: 700; }
 .questEnd button { padding: 4px 2px; color: var(--color-ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .talk { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); display: flex; gap: 16px; align-items: flex-end; padding: 16px 18px; border-radius: 22px; background: #fffffffa; border: 2px solid var(--color-mocha); box-shadow: 0 8px 28px #0003; z-index: 2; }
 .talk > img { width: 92px; height: 104px; object-fit: contain; flex: none; }
@@ -139,3 +140,49 @@
   .sit { left: auto; right: 14px; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .village .npc, .mark { animation: none; } }
+/* 내 모습 바꾸기: 아래에서 올라오는 창 */
+.lookOpen { white-space: nowrap; font-weight: 700; }
+.village .lookOpen { font-size: 14.5px; }
+.look { position: fixed; inset: auto 0 0; margin: 0 auto; border: 0; border-radius: 24px 24px 0 0; padding: 0; width: min(760px, 100vw); max-width: 100vw; max-height: 86dvh; overflow: hidden auto; background: var(--color-paper); color: var(--color-ink); animation: look 0.24s ease-out; touch-action: pan-y; }
+.look::backdrop { background: #26262673; }
+@keyframes look { from { transform: translateY(60px); opacity: 0; } }
+.look form { padding: 20px 24px max(20px, env(safe-area-inset-bottom)); }
+.lookTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.lookTop h2 { margin: 0; font-size: 21px; font-weight: 800; }
+.lookTop button { width: 40px; height: 40px; border-radius: 50%; font-size: 17px; cursor: pointer; }
+.lookTop button:hover { background: var(--color-gardenia); }
+.lookBody { display: grid; grid-template-columns: 190px 1fr; gap: 22px; }
+.lookMe { display: grid; gap: 8px; justify-items: center; align-content: start; }
+.lookStage { width: 100%; height: 190px; padding: 12px; border-radius: 20px; background: radial-gradient(ellipse 60% 12% at 50% 91%, #0000001c, transparent), #dff1e0; }
+.lookStage img { width: 100%; height: 100%; object-fit: contain; }
+.lookMe b { font-size: 16px; }
+.lookWear, .lookCols { display: flex; gap: 6px; flex-wrap: wrap; }
+.lookWear { justify-content: center; }
+.lookWear button, .lookCols button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+.lookWear button[aria-pressed="true"], .lookCols button[aria-pressed="true"] { background: var(--color-mocha-deep); border-color: var(--color-mocha-deep); color: #fff; }
+.lookPick { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.lookPick label { display: grid; gap: 5px; font-size: 14px; font-weight: 700; }
+.lookPick input { padding: 10px 14px; border-radius: 14px; border: 1px solid var(--color-line-strong); background: #fff; font-size: 16px; font-weight: 400; min-width: 0; user-select: text; }
+.lookPick small { font-size: 12.5px; font-weight: 400; color: var(--color-ink-soft); }
+.lookGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); grid-auto-rows: max-content; gap: 8px; height: 216px; overflow-y: auto; padding: 3px; }
+.lookGrid p { grid-column: 1 / -1; font-size: 14px; color: var(--color-ink-soft); }
+.lookGrid button { position: relative; display: grid; gap: 2px; justify-items: center; padding: 8px 4px 6px; border-radius: 16px; background: var(--color-cream); border: 2px solid transparent; cursor: pointer; }
+.lookGrid button:hover { background: var(--color-gardenia); }
+.lookGrid button[aria-pressed="true"] { border-color: var(--color-mocha-deep); background: var(--color-mocha-tint); }
+.lookGrid img { width: 62px; height: 66px; object-fit: contain; }
+.lookGrid span { font-size: 13px; }
+.lookGrid i { position: absolute; top: 5px; left: 5px; padding: 1px 7px; border-radius: 99px; background: var(--color-mocha-deep); color: #fff; font-size: 11px; font-style: normal; }
+.lookEnd { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-top: 16px; }
+.lookEnd p { margin: 0; flex: 1; font-size: 14px; color: var(--color-mocha-deep); }
+.lookEnd button { padding: 12px 24px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.lookEnd button:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 640px) {
+  .look form { padding: 14px 16px max(16px, env(safe-area-inset-bottom)); }
+  .lookBody { grid-template-columns: 1fr; gap: 12px; }
+  .lookMe { grid-template-columns: 112px 1fr; justify-items: start; align-items: center; gap: 4px 14px; }
+  .lookStage { grid-row: span 2; height: 112px; padding: 8px; }
+  .lookMe b { align-self: end; }
+  .lookWear { justify-content: flex-start; align-self: start; }
+  .lookGrid { height: 190px; }
+}
+@media (prefers-reduced-motion: reduce) { .look { animation: none; } }

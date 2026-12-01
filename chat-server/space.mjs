@@ -86,7 +86,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, focus: null, since: 0,
-      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [],
+      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [],
     };
     room.people.set(a.id, me);
     socket.join(room.key);
@@ -156,6 +156,23 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     });
     // 감정 표현(번호)
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
+    // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다
+    let fresh = a.exp;
+    socket.on('profile', (ticket, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 바꿔 주세요.' });
+      const t = now();
+      me.changes = me.changes.filter((s) => t - s < 60000);
+      if (me.changes.length >= 10) return ack({ ok: false, error: '조금 뒤에 다시 바꿔 주세요.' });
+      let n;
+      try { n = verifySpaceTicket(ticket, secret); } catch (e) { return ack({ ok: false, error: e.message }); }
+      if (n.id !== a.id || n.exp < fresh) return ack({ ok: false, error: '입장 인증이 올바르지 않아요.' });
+      me.changes.push(t);
+      fresh = n.exp;
+      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume });
+      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume });
+      ack({ ok: true });
+    });
     // 관리자: 내보내기(10분 동안 다시 못 들어옴)
     socket.on('kick', (pid, ack) => {
       const target = a.admin && [...room.people.values()].find((p) => p.pid === pid && p !== me);

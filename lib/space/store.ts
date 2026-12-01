@@ -36,6 +36,22 @@ export async function spaceCharacter(): Promise<{ char: number; costume: string 
   return char ? { char, costume: h.costumes.some((c) => c.id === char && c.wearing) ? XMAS : '' } : null;
 }
 
+/** 마을에서 고를 수 있는 내 캐릭터 하나. xmas: 받은 크리스마스 의상 그림 */
+export interface ClosetItem { id: number; name: string; col: string; image: string; xmas?: string; wearing: boolean }
+
+/** 내가 모은 캐릭터와 받은 의상만(안 모은 것은 보내지 않는다). 읽지 못하면 null */
+export async function readCloset(): Promise<ClosetItem[] | null> {
+  const [h, files] = await Promise.all([readHoldings(), characterFiles()]);
+  if (!h || !files) return null;
+  return files.roster.flatMap((c) => {
+    const image = files.url.get(imagePath(c.id));
+    if (!image || !h.owned.includes(c.id)) return [];
+    const got = h.costumes.find((x) => x.id === c.id);
+    const xmas = got && files.url.get(costumePath(c.id, 'stand'));
+    return [{ id: c.id, name: c.name, col: c.col, image, ...(xmas ? { xmas } : {}), wearing: !!xmas && got.wearing }];
+  });
+}
+
 /** 마친 안내(RLS: 본인 것만). 읽지 못하면 null — 이때는 안내를 띄우지 않는다 */
 export async function readSteps(): Promise<string[] | null> {
   try {
