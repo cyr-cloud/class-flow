@@ -128,9 +128,9 @@
 @media (prefers-reduced-motion: reduce) { .walker img { animation: none !important; } .walker .held { transform: none; } }
 /* 첫 안내 */
 .coached { border-radius: 22px; }
-.room [data-coach="true"], .dialog [data-coach="true"] { outline: 4px solid #e5342a; outline-offset: 4px; animation: coach 1.3s ease-in-out infinite alternate; }
+.room [data-coach="true"], .dialog [data-coach="true"] { outline: 7px solid #e5342a; outline-offset: 3px; animation: coach 1.3s ease-in-out infinite alternate; }
 .dialog .how[data-coach="true"] { border-top: 0; border-radius: 12px; padding: 12px 14px; outline-offset: 0; }
-@keyframes coach { to { outline-color: #e5342a73; } }
+@keyframes coach { to { outline-color: #e5342ab8; } }
 .coach { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; width: min(620px, calc(100vw - 24px)); display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-radius: 22px; background: var(--color-paper); border: 2px solid var(--color-mocha); box-shadow: 0 10px 34px #0003; }
 .coach img { width: 62px; height: 70px; object-fit: contain; flex: none; }
 .coach > div:not(.coachEnd) { flex: 1; min-width: 0; }
