@@ -10,6 +10,7 @@ import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc,
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
+import VisitStamp from "./VisitStamp";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
@@ -103,6 +104,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [focusOpen, setFocusOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
+  const [stampOpen, setStampOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const lastLesson = useLastSession();
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
@@ -578,10 +581,30 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
+        <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}</div>
-        <div className={styles.chip} aria-live="off">
-          <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span>
-        </div>
+        <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
+          <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
+        </button>
+        {listOpen && (
+          <section className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
+            <header><b>지금 함께 {people.length}명</b><button type="button" aria-label="목록 닫기" onClick={() => setListOpen(false)}>✕</button></header>
+            <ul>
+              {[...people].sort((a, b) => Number(b.pid === meId) - Number(a.pid === meId) || a.name.localeCompare(b.name, "ko")).map((p) => (
+                <li key={p.pid}>
+                  <button type="button" onClick={() => { if (p.pid === meId) openLook(); else setMenu(p.pid); setListOpen(false); }}>
+                    <span className={styles.face}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {looks[lookOf(p)] && <img src={looks[lookOf(p)].stand} alt="" draggable={false} />}
+                    </span>
+                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}
+                    {p.focus && <small data-tick={minute}>📖 {TOPICS[p.focus.topic]}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
@@ -659,6 +682,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
       {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
+      <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />
       {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>

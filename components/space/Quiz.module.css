@@ -27,3 +27,30 @@
 .end button { padding: 10px 22px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
 .end .plain { background: var(--color-gardenia); color: var(--color-ink); }
 @media (max-width: 640px) { .quiz { padding: 16px 16px 14px; } .question { font-size: 16.5px; margin: 12px 0; } .options button { padding: 11px 13px; font-size: 15px; } .top img { width: 50px; height: 56px; } }
+.stamp { margin: auto; border: 0; border-radius: 24px; padding: 20px 22px 18px; width: min(420px, calc(100vw - 24px)); max-height: 92dvh; overflow: auto; background: var(--color-paper); color: var(--color-ink); line-height: 1.5; }
+.stamp[open] { animation: drop 0.35s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.stamp::backdrop { background: #26262680; }
+.stampTop { display: flex; align-items: center; gap: 10px; }
+.stampTop h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.stampTop b { padding: 3px 12px; border-radius: 99px; background: var(--color-mocha-tint); font-size: 14.5px; }
+.stampTop button { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.week, .month, .gifts { margin: 0; padding: 0; list-style: none; }
+.week, .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week { margin: 12px 0 4px; text-align: center; font-size: 12.5px; color: var(--color-ink-soft); }
+.month li { position: relative; aspect-ratio: 1; max-height: 48px; width: 100%; border: 1.5px solid var(--color-line); border-radius: 12px; background: #fff; }
+.month span { position: absolute; left: 6px; top: 3px; font-size: 11.5px; line-height: 1.3; color: var(--color-ink-soft); }
+.month i { position: absolute; inset: 9px 0 0; display: grid; place-items: center; font-style: normal; font-size: 20px; }
+.month li[data-past="true"]:not([data-on="true"]) { background: transparent; border-style: dashed; }
+.month li[data-on="true"] { border-color: var(--color-mocha); background: var(--color-mocha-tint); }
+.month li[data-today="true"] { outline: 2px solid var(--color-mocha-deep); outline-offset: 1px; }
+.month li[data-today="true"] span { color: var(--color-ink); font-weight: 800; }
+.month li[data-new="true"] i { animation: press 0.5s 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+.stampWin { margin: 12px 0 0; text-align: center; font-weight: 800; font-size: 16px; }
+.gifts { margin-top: 12px; padding: 8px 14px; border-radius: 14px; background: var(--color-gardenia); font-size: 14px; }
+.gifts li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.gifts li[data-off="true"] { color: var(--color-mute); }
+.stampOk { display: block; width: 100%; margin-top: 12px; padding: 11px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+@keyframes drop { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes press { from { transform: scale(2); opacity: 0; } }
+@media (max-width: 640px) { .stamp { padding: 14px 14px 12px; } .month li { max-height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .stamp[open], .month li i { animation: none; } }

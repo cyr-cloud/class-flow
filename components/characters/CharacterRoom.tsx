@@ -229,7 +229,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국은 마을 강아지의 퀴즈로 모아요. 사는 것은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국은 마을 출석과 강아지 퀴즈로 모아요. 사는 것은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
 

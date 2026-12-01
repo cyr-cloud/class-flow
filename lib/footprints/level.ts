@@ -7,6 +7,8 @@ export const LEVEL_STEPS = [
   1985, 1995, 2035, 2150, 2210, 2295,
 ];
 
+/** 이번 달 마을 출석(GAME-51). bonus: 도장 7개 선물 · full: 개근 선물 · size: 그달의 날 수 · days: 찍힌 날 */
+export interface Visit { first: boolean; gained: number; bonus: number; full: number; today: string; size: number; days: number[] }
 export interface Footprints { earned: number; balance: number }
 export interface Level { level: number; /** 다음 레벨까지 남은 발자국. 끝이면 0 */ left: number; /** 지금 칸에서 온 만큼 0~1 */ progress: number }
 
