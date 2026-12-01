@@ -37,6 +37,7 @@ const BULBS: [number, number, string][] = [
   [34, 68, "#ff9ad5"], [47, 69, "#ffd45e"], [58, 71, "#ff7a6b"], [18, 73, "#9dff9a"], [84, 73, "#ffd45e"], [68, 74, "#fff3b0"], [28, 75, "#8fe3ff"],
 ];
 const lookOf = (p: { char: number; costume: string }) => lookKey(p.char, p.costume);
+const RAN = "classflow-village-ran";
 const BLOCKED = "classflow-village-blocked";
 function readBlocked(): Set<string> {
   try { const v: unknown = JSON.parse(localStorage.getItem(BLOCKED) ?? "[]"); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []); } catch { return new Set(); }
@@ -141,6 +142,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, []);
   const [shout, setShout] = useState(false);
   const [botWon, setBotWon] = useState<string | null>(null);
+  const runTip = useRef({ ran: true, told: false, far: 0 });
+  useEffect(() => { try { runTip.current.ran = localStorage.getItem(RAN) === "1"; } catch { runTip.current.ran = false; } }, []);
   const [nearBot, setNearBot] = useState(false);
   const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {});
   const bot = useRef<(Spot & { left: boolean; tx: number; ty: number }) | null>(null);
@@ -415,6 +418,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
           walked.current += speed * dt;
+          // 걷기만 하면 달리는 법을 알려 준다. 들어올 때마다 한 번, 달려 본 사람에게는 더 안 알린다
+          if (speed === RUN) { if (!runTip.current.ran) { runTip.current.ran = true; try { localStorage.setItem(RAN, "1"); } catch { /* 이번에만 */ } } }
+          else if (!runTip.current.ran && !runTip.current.told && (runTip.current.far += speed * dt) > 700) {
+            runTip.current.told = true;
+            tell(stick.current ? "조이스틱을 끝까지 밀면 달려요! 🏃" : "Shift를 누르고 움직이면 달려요! 🏃");
+          }
           if (walked.current > 500) { walked.current = -1e9; finishRef.current("walk"); }
           if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
           mine.face = facing(dx, dy, mine.face);
@@ -485,7 +494,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const hide = () => { if (document.hidden) { keys.current.clear(); stick.current = null; target.current = null; const p = live.current.get(me.current); if (p?.go) { p.go = false; send(p); } } };
     document.addEventListener("visibilitychange", hide);
     return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", hide); };
-  }, []);
+  }, [tell]);
 
   // 확대·축소: 스크롤, 두 손가락. 창이나 대화 목록 위에서는 그것만 움직인다
   useEffect(() => {
