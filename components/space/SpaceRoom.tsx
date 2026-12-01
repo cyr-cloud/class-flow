@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, onBench, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
@@ -329,7 +329,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(Math.round(p.y));
         p.el.dataset.go = String(p.go);
-        p.el.dataset.bench = String(!!p.focus && onBench(p));
+        const lift = p.focus ? chairLift(p) : null;
+        p.el.dataset.chair = String(lift !== null);
+        p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
         p.el.dataset.left = String(p.left);
         p.el.dataset.face = p.face;
       }

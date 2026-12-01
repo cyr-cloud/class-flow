@@ -26,10 +26,10 @@
 .person[data-go="true"][data-face="side"] .walk, .person[data-go="true"][data-face="front"] .front, .person[data-go="true"][data-face="back"] .backward { display: block; }
 .person[data-go="true"] .stand { display: none; }
 .person[data-left="true"] .walk { transform: scaleX(-1); }
-.person[data-sit="true"] .stand, .person[data-sit="true"][data-go="true"] .sitting, .body .sitting { display: none; }
-.person[data-sit="true"]:not([data-go="true"]) .sitting { display: block; }
-.person[data-bench="true"] .sitting { transform: translateY(-20px); }
-.person[data-bench="true"][data-sit="true"] .shadow { opacity: 0.5; }
+.person[data-sit="true"][data-chair="true"] .stand, .person[data-sit="true"][data-go="true"] .sitting, .body .sitting { display: none; }
+.person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .sitting { display: block; }
+.person[data-chair="true"] .sitting { transform: translateY(var(--lift, 0)); }
+.person[data-chair="true"][data-sit="true"] .shadow { opacity: 0.5; }
 /* 크리스마스: 트리 불빛, 흔들리는 나무, 눈 */
 .prop[data-kind="tree"], .prop[data-kind="poplar"] { transform-origin: 50% 96%; animation: sway 5.5s ease-in-out infinite alternate; }
 .prop[data-kind="poplar"] { animation-duration: 4.3s; }
