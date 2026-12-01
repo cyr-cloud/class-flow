@@ -4,10 +4,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character } from "@/lib/characters/model";
+import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character, type CostumeFile } from "@/lib/characters/model";
 import type { EggFiles } from "@/lib/characters/store";
 import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
+import Wardrobe from "./Wardrobe";
 import styles from "./CharacterRoom.module.css";
 
 const PREVIEW_POINTS = 640;
@@ -29,12 +30,26 @@ interface Props {
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
-  costumes?: Record<number, { wearing: boolean }>;
+  costumes?: CostumeFile[];
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
   real?: { signupOpened: boolean; egg: EggFiles | null };
 }
 
-export default function CharacterRoom({ roster, images, held, walks, videos, backgrounds, owned, costumes = {}, real }: Props) {
+const NO_COSTUMES: CostumeFile[] = [];
+
+export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, real }: Props) {
+  const [worn, setWorn] = useState<Record<string, boolean>>({});
+  const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
+  const closet = costumes.map((c) => ({ ...c, wearing: worn[`${c.id}-${c.costume}`] ?? c.wearing }));
+  const dressed = new Map(closet.filter((c) => c.wearing).map((c) => [c.id, c]));
+  const dress = (base: Record<number, string>, pick: (c: CostumeFile) => string | undefined) => {
+    const out = { ...base };
+    for (const [id, c] of dressed) { const src = pick(c); if (src) out[id] = src; else delete out[id]; }
+    return out;
+  };
+  const images = dress(baseImages, (c) => c.image);
+  const held = dress(baseHeld, (c) => c.held);
+  const walks = dress(baseWalks, (c) => c.walk);
   const router = useRouter();
   const points = real ? 0 : PREVIEW_POINTS;
   const eggs = real ? (real.signupOpened ? 0 : 1) : 2;
@@ -56,10 +71,14 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
   const repChar = roster.find((c) => c.id === rep);
   const opened = roster.find((c) => c.id === openId) ?? null;
 
-  async function wear(id: number, on: boolean) {
-    const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, on }) }).catch(() => null);
-    if (!r?.ok) { alert("갈아입지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
-    router.refresh();
+  // 누르는 즉시 바꾸고, 저장에 실패하면 되돌린다
+  async function wear(c: CostumeFile, on: boolean) {
+    const key = `${c.id}-${c.costume}`;
+    setWorn((w) => ({ ...w, [key]: on }));
+    const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, on }) }).catch(() => null);
+    if (r?.ok) return;
+    setWorn((w) => ({ ...w, [key]: !on }));
+    alert("갈아입지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
 
   async function reset() {
@@ -68,6 +87,7 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
     if (!r?.ok) { alert("되돌리지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
     setCol(FIRST_COLLECTION);
     setFresh(null);
+    setWorn({});
     window.dispatchEvent(new Event(NOTICES_CHANGED));
     router.refresh();
   }
@@ -92,6 +112,7 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
         <div className={styles.wallet}>
           <div>포인트<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
+          {real && <button type="button" className={styles.closet} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.length}벌</b></button>}
         </div>
       </div>
 
@@ -151,6 +172,8 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
 
       <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트와 대표 캐릭터 저장은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시이고, 고른 대표 캐릭터는 저장되지 않아요."}{real && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
+      {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onClose={() => setWardrobe(null)} />}
+
       {opened && (
         <Detail
           key={opened.id}
@@ -159,9 +182,8 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
           points={points}
           isRep={opened.id === rep}
           image={images[opened.id]}
-          video={has.has(opened.id) && !costumes[opened.id]?.wearing ? videos[opened.id] : undefined}
-          wearing={costumes[opened.id]?.wearing}
-          onWear={(on) => wear(opened.id, on)}
+          video={has.has(opened.id) && !dressed.has(opened.id) ? videos[opened.id] : undefined}
+          onWardrobe={closet.some((c) => c.id === opened.id) ? () => { setOpenId(null); setWardrobe({ focus: opened.id }); } : undefined}
           bg={backgrounds[opened.col]}
           onRep={() => { setRep(opened.id); setOpenId(null); }}
           onClose={() => setOpenId(null)}
@@ -171,14 +193,13 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
   );
 }
 
-function Detail({ c, got, points, isRep, image, video, wearing, bg, onWear, onRep, onClose }: {
-  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; wearing?: boolean; bg: string; onWear: (on: boolean) => Promise<void>; onRep: () => void; onClose: () => void;
+function Detail({ c, got, points, isRep, image, video, bg, onWardrobe, onRep, onClose }: {
+  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(false);
-  const [changing, setChanging] = useState(false);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   // 움직임 줄이기 설정이면 저절로 재생하지 않고 재생 단추를 보여 준다
   useEffect(() => {
@@ -216,13 +237,7 @@ function Detail({ c, got, points, isRep, image, video, wearing, bg, onWear, onRe
               ))}
             </div>
           )}
-          {wearing !== undefined && (
-            <div className={styles.outfit} role="group" aria-label="의상 고르기">
-              {[false, true].map((on) => (
-                <button key={String(on)} type="button" aria-pressed={wearing === on} disabled={changing} onClick={async () => { if (wearing === on) return; setChanging(true); await onWear(on); setChanging(false); }}>{on ? "🎄 크리스마스 의상" : "기본 의상"}</button>
-              ))}
-            </div>
-          )}
+          {onWardrobe && <button type="button" className={styles.again} onClick={onWardrobe}>👗 옷장 열기</button>}
           {got && <button type="button" className={styles.cta} disabled={isRep} onClick={onRep}>{isRep ? "지금 대표 캐릭터예요" : "대표 캐릭터로 정하기"}</button>}
           {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `${lack} 포인트 더 필요해요` : "포인트로 데려오기 (준비 중)"}</button>}
         </div>

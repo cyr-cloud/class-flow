@@ -1,6 +1,6 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import { COLLECTIONS, EGG_FILES, VIDEO_IDS, XMAS, bgPath, costumePath, heldPath, imagePath, newlyOpened, openCollections, parseRoster, videoPath, walkPath, type Character } from './model';
+import { COLLECTIONS, EGG_FILES, VIDEO_IDS, XMAS, bgPath, costumePath, heldPath, imagePath, newlyOpened, openCollections, parseRoster, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
 const BUCKET = 'characters';
 const TTL = 60 * 60 * 6;
@@ -12,8 +12,8 @@ export interface CharacterFiles {
   walks: Record<number, string>;
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
-  /** 받은 크리스마스 의상. 입고 있으면 위 그림들이 의상 그림으로 바뀐다 */
-  costumes: Record<number, { wearing: boolean }>;
+  /** 가진 의상. 입은 모습으로 바꾸는 것은 화면이 한다 */
+  costumes: CostumeFile[];
 }
 
 export interface EggFiles { egg: string; hatch: string }
@@ -129,23 +129,21 @@ export async function readCharacters(owned: number[], costumes: Costume[] = []):
     if (!roster) return null;
     const paths = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.map((c) => bgPath(c.bg))];
     const videos = VIDEO_IDS.filter((id) => owned.includes(id));
-    const worn = costumes.filter((c) => c.wearing).map((c) => c.id);
-    const extra = worn.flatMap((id) => [costumePath(id, 'stand'), costumePath(id, 'walk'), costumePath(id, 'held')]);
+    const extra = costumes.flatMap(({ id }) => [costumePath(id, 'stand'), costumePath(id, 'walk'), costumePath(id, 'held')]);
     const { data } = await bucket.createSignedUrls([...paths, ...videos.map(videoPath), ...extra], TTL);
     const url = new Map<string, string>();
     for (const d of data ?? []) if (d.path && d.signedUrl) url.set(d.path, d.signedUrl);
     if (paths.some((p) => !url.has(p))) return null;
-    // 의상 그림이 있는 캐릭터만 갈아입은 모습으로 보인다
-    const dressed = new Map(worn.filter((id) => url.has(costumePath(id, 'stand'))).map((id) => [id, url.get(costumePath(id, 'stand'))!]));
-    const motion = (kind: 'walk' | 'held', base: (id: number) => string) => Object.fromEntries(
-      owned.map((id) => [id, url.get(dressed.has(id) ? costumePath(id, kind) : base(id))]).filter(([, src]) => src),
-    ) as Record<number, string>;
     return {
       roster,
-      images: Object.fromEntries(roster.map((c) => [c.id, dressed.get(c.id) ?? url.get(imagePath(c.id))!])),
-      held: motion('held', heldPath),
-      walks: motion('walk', walkPath),
-      costumes: Object.fromEntries(costumes.map((c) => [c.id, { wearing: dressed.has(c.id) }])),
+      images: Object.fromEntries(roster.map((c) => [c.id, url.get(imagePath(c.id))!])),
+      held: Object.fromEntries(owned.map((id) => [id, url.get(heldPath(id))!])),
+      walks: Object.fromEntries(owned.map((id) => [id, url.get(walkPath(id))!])),
+      // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
+      costumes: costumes.flatMap(({ id, wearing }) => {
+        const image = url.get(costumePath(id, 'stand'));
+        return image ? [{ id, costume: XMAS, wearing, image, walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }] : [];
+      }),
       // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
       videos: Object.fromEntries(videos.filter((id) => url.has(videoPath(id))).map((id) => [id, url.get(videoPath(id))!])),
       backgrounds: Object.fromEntries(COLLECTIONS.map((c) => [c.name, url.get(bgPath(c.bg))!])),

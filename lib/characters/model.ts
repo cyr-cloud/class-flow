@@ -49,6 +49,9 @@ export const bgPath = (bg: string) => `bg/${bg}.webp`;
 export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 /** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
 export const XMAS = 'xmas2026';
+/** 옷장에 보일 의상 묶음 (GAME-33) */
+export const COSTUMES: Record<string, { name: string; icon: string }> = { [XMAS]: { name: '크리스마스 2026', icon: '🎄' } };
+export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string }
 export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held') => `${XMAS}/${motion}/${number3(id)}.webp`;
 
 /** 처음부터 보이는 컬렉션 */

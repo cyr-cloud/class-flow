@@ -8,6 +8,11 @@
 .me img { width: 130%; max-width: none; margin: 2% 0 0 -15%; }
 .wallet { margin-left: auto; display: flex; gap: 28px; font-size: 13px; color: var(--color-mute); }
 .wallet b { display: block; font-size: 22px; color: var(--color-ink); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.closet { padding: 4px 14px; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--color-paper); text-align: left; color: var(--color-mute); }
+.wardrobe { position: relative; padding: 26px; min-height: 260px; }
+.wardrobe h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.wardrobe [data-worn="true"] { border-color: #b03a35; background: #fbeeec; }
+.wardrobe [data-worn="true"] span { color: #b03a35; font-weight: 700; }
 .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px 3px 10px; margin: 0 -3px; }
 .tab { flex: none; padding: 8px 14px; border: 1px solid var(--color-line-strong); border-radius: 999px; background: var(--color-paper); font-size: 14px; white-space: nowrap; }
 .tab[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
@@ -71,9 +76,6 @@
 .pic { position: relative; }
 .pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s; }
 .pic video[data-ready="true"] { opacity: 1; }
-.outfit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.outfit button { padding: 7px 14px; border: 1px solid var(--color-line-strong); border-radius: 99px; font-size: 14px; }
-.outfit [aria-pressed="true"] { background: #b03a35; border-color: #b03a35; color: #fff; }
 .picLocked img { filter: brightness(0); opacity: 0.6; }
 .text { padding: 26px 26px 24px; position: relative; }
 .text h2 { margin: 0; font-size: 24px; font-weight: 700; }

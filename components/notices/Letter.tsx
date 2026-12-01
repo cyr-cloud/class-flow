@@ -64,7 +64,7 @@ export default function Letter({ onDone, onLater }: { onDone: () => void; onLate
         <img src={gift.image} alt={`크리스마스 의상을 입은 ${gift.name}`} />
       </div>
       <h2>크리스마스 의상 깜짝 선물!</h2>
-      <p>{gift.name} 캐릭터의 크리스마스 의상이에요.<br />카드에서 언제든 갈아입을 수 있어요.</p>
+      <p>{gift.name} 캐릭터의 크리스마스 의상이에요.<br />옷장에서 언제든 갈아입을 수 있어요.</p>
       <button type="button" className={styles.main} autoFocus onClick={onDone}>입은 모습 보러 가기</button>
     </div>
   );
