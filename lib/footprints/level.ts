@@ -16,3 +16,13 @@ export function levelOf(earned: number): Level {
   const n = LEVEL_STEPS.filter((s) => s <= earned).length, next = LEVEL_STEPS[n], before = n ? LEVEL_STEPS[n - 1] : 0;
   return { level: n + 1, left: next === undefined ? 0 : next - earned, progress: next === undefined ? 1 : (earned - before) / (next - before) };
 }
+
+/** 발자국 내역에 보일 이름 */
+const LABELS: Record<string, [string, string, string?]> = {
+  quiz: ['🐶', '강아지 퀴즈 정답'], visit: ['📅', '마을 출석'], visit7: ['🎁', '출석 도장 7개 선물'], visit_month: ['🏅', '한 달 개근 선물'],
+  duel: ['⚔️', '퀴즈 대결 승리', '퀴즈 대결 패배'], catch: ['✨', '꼬마 AI 잡기'], gift: ['💝', '선물 받음', '선물 보냄'],
+};
+export function footprintLabel(kind: string, amount: number): { icon: string; name: string } {
+  const [icon, plus, minus] = LABELS[kind] ?? ['🐾', '발자국 받음', '발자국 사용'];
+  return { icon, name: amount < 0 ? minus ?? '발자국 사용' : plus };
+}

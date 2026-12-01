@@ -162,12 +162,13 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
       </>}
       {duel?.state === "ask" && !duel.quit && <form onSubmit={answer}>
         <div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / 30) * 100)}%` }} /></div>
+        {duel.youQuit && <p className={styles.quitNote} role="alert">🏳️ {you.name}님이 기권했어요! 맞히면 이기고, 나도 기권하면 무승부예요.</p>}
         <p className={styles.question}>{duel.question}</p>
         <div className={styles.line} key={miss} data-miss={miss > 0}>
           <input ref={input} value={text} maxLength={60} autoFocus autoComplete="off" spellCheck={false} aria-label="정답" placeholder="정답을 쓰고 Enter" onChange={(e) => setText(e.target.value)} />
           <button type="submit" disabled={!text.trim()}>정답!</button>
         </div>
-        <p className={styles.hint} role="status">{message || (duel.youQuit ? `${you.name}님이 기권했어요! 맞히면 이겨요. ${clock}초` : `${clock}초 남았어요. 틀려도 다시 쓸 수 있어요.`)}</p>
+        <p className={styles.hint} role="status">{message || `${clock}초 남았어요. 틀려도 다시 쓸 수 있어요.`}</p>
         {quit
           ? <div className={styles.quit}><span>기권하면 더 답할 수 없어요. {you.name}님이 맞히면 져요.</span><button type="button" disabled={busy} onClick={() => void giveUp()}>기권</button><button type="button" onClick={() => { setQuit(false); input.current?.focus(); }}>계속하기</button></div>
           : <button type="button" className={styles.giveup} onClick={() => setQuit(true)}>🏳️ 기권하기</button>}
