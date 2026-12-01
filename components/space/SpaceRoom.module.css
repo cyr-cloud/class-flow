@@ -51,7 +51,7 @@
 .tag { z-index: 100000; pointer-events: none; }
 .tag[data-me="true"] { z-index: 100001; }
 .tag[data-me="true"] .name { background: var(--color-ink); color: #fff; }
-.focus { position: absolute; bottom: 136px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; font-weight: 700; padding: 4px 11px; border-radius: 99px; background: #fff3d4; border: 1.5px solid #e4cf93; }
+.focus { position: absolute; bottom: 136px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: #fff3d4; border: 1.5px solid #e4cf93; }
 .bubble { position: absolute; bottom: 128px; left: 0; transform: translateX(-50%); width: max-content; max-width: 220px; padding: 7px 12px; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px #0003; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; animation: pop 0.2s ease-out; }
 .bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: #fff; transform: rotate(45deg); }
 @keyframes pop { from { opacity: 0; transform: translateX(-50%) scale(0.7); } }

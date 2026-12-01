@@ -542,7 +542,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             <span className={styles.name}>{p.name}</span>
-            {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} · {left(p.focus)}</span>}
+            {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {bubbles[p.pid] && <span className={styles.bubble}>{bubbles[p.pid].text}</span>}
             {pops.filter((x) => x.pid === p.pid).map((x) => <span key={x.id} className={styles.pop} aria-hidden="true">{x.mark}</span>)}
           </div>

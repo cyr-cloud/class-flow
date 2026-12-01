@@ -57,16 +57,16 @@ export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Re
 
 /** 앉아서 집중할 수 있는 부품. 앉는 자리는 부품 기준 */
 const SEATS: Partial<Record<Kind, Spot[]>> = {
-  desk2: [{ x: -54, y: -50 }, { x: 54, y: -50 }],
+  desk2: [{ x: -54, y: -32 }, { x: 54, y: -32 }],
   bench: [{ x: -34, y: 2 }, { x: 34, y: 2 }],
-  table2: [{ x: -70, y: -6 }, { x: 70, y: -6 }],
+  table2: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
   mat: [{ x: -46, y: -18 }, { x: 46, y: -18 }],
 };
 
 const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
 // 의자는 앞을 보고, 사람 뒤에 그려진다. 책상은 사람 앞에 그려져 상반신이 보인다(2026-12-01 사용자 결정 A)
-const desks = (...spots: [number, number][]) => [...at('chair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 52], [x + 54, y - 52]])), ...at('desk2', ...spots)];
-const tables = (...spots: [number, number][]) => [...at('cafechair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 70, y - 8], [x + 70, y - 8]])), ...at('table2', ...spots)];
+const desks = (...spots: [number, number][]) => [...at('chair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 34], [x + 54, y - 34]])), ...at('desk2', ...spots)];
+const tables = (...spots: [number, number][]) => [...at('cafechair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 82, y - 8], [x + 82, y - 8]])), ...at('table2', ...spots)];
 const row = (kind: Kind, y: number, from: number, to: number, step: number) => {
   const out: { kind: Kind; x: number; y: number }[] = [];
   for (let x = from; x <= to; x += step) out.push({ kind, x, y });
@@ -137,7 +137,7 @@ const SEAT_KINDS = PROPS.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ kind
 /** 앉은 자리의 높이(px): 의자가 있으면 앉는 판 높이, 돗자리나 자리가 없는 바닥은 null(의자에 앉은 그림을 쓰지 않는다) */
 export function chairLift(p: Spot): number | null {
   const kind = SEAT_KINDS.find((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6)?.kind;
-  return kind === 'bench' ? 20 : kind === 'desk2' ? 16 : kind === 'table2' ? 14 : null;
+  return kind === 'bench' ? 20 : kind === 'desk2' ? 25 : kind === 'table2' ? 22 : null;
 }
 const BLOCKS = PROPS.flatMap((p) => (p.block ? [p.block] : []));
 
