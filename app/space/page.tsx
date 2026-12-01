@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SpaceRoom from '@/components/space/SpaceRoom';
 import { requireAdminPage } from '@/lib/auth/admin';
-import { lookKey, readLooks, readVillage, spaceCharacter } from '@/lib/space/store';
+import { lookKey, readLooks, readSteps, readVillage, spaceCharacter } from '@/lib/space/store';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '같이 공부하기 — ClassFlow', robots: { index: false } };
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: '같이 공부하기 — ClassFlow', 
 export default async function SpacePage() {
   const { access } = await requireAdminPage('/space');
   if (access !== 'admin') notFound();
-  const [me, village] = await Promise.all([spaceCharacter(), readVillage()]);
+  const [me, village, steps] = await Promise.all([spaceCharacter(), readVillage(), readSteps()]);
   if (!village) return <main className="mx-auto max-w-md px-6 py-20 text-sm text-mocha-deep" role="alert">마을 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</main>;
-  return <SpaceRoom firstLooks={me ? await readLooks([lookKey(me.char, me.costume)]) : {}} village={village} />;
+  return <SpaceRoom firstLooks={me ? await readLooks([lookKey(me.char, me.costume)]) : {}} village={village} steps={steps} />;
 }

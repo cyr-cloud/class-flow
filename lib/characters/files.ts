@@ -5,7 +5,7 @@ import { COLLECTIONS, EGG_FILES, FRONT_BACK_IDS, VIDEO_IDS, XMAS_IDS, backPath, 
 const BUCKET = 'characters';
 const TTL = 60 * 60 * 6;
 const KEEP = 60 * 60 * 2 * 1000;
-export const VILLAGE_FILES = ['library', 'cafe', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'ground-stone', 'ground-grass', 'ground-deck'];
+export const VILLAGE_FILES = ['library', 'cafe', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'npc-wood', 'npc-pudding', 'npc-chageun', 'npc-latte', 'npc-bibi', 'npc-sikppang', 'ground-stone', 'ground-grass', 'ground-deck'];
 
 export interface Files { roster: Character[]; url: Map<string, string> }
 let saved: { at: number; files: Promise<Files | null> } | null = null;

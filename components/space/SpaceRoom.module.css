@@ -98,3 +98,44 @@
   .stick { bottom: 132px; }
 }
 @media (prefers-reduced-motion: reduce) { .prop, .lights b, .lights i { animation: none !important; } .snow { display: none; } .bubble, .pop { animation-duration: 0.01s; } .pop { animation: none; transform: translateX(-50%); } }
+/* 강아지 NPC와 처음 온 사람 안내 */
+.village .npc { position: absolute; padding: 0; transform: translate(-50%, -100%); transform-origin: 50% 100%; animation: npc 2.6s ease-in-out infinite; }
+.npc img { height: 100%; width: auto; max-width: none; display: block; position: relative; }
+.npc .shadow { left: 18%; right: 18%; bottom: -4px; }
+@keyframes npc { 0%, 100% { transform: translate(-50%, -100%) scaleY(1); } 50% { transform: translate(-50%, -100%) scaleY(0.965); } }
+.name[data-npc="true"] { background: var(--color-mocha-deep); color: #fff; }
+.mark { position: absolute; left: 0; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: #ffcf4d; color: var(--color-ink); font-weight: 900; font-size: 19px; line-height: 30px; text-align: center; box-shadow: 0 2px 8px #0004; animation: mark 0.9s ease-in-out infinite alternate; }
+@keyframes mark { to { transform: translateY(-8px); } }
+.quest { position: absolute; left: 12px; top: 62px; width: 258px; padding: 13px 15px 11px; border-radius: 18px; background: #fffffff5; border: 1px solid var(--color-line-strong); box-shadow: 0 4px 16px #0000001f; }
+.questTop { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--color-mocha-deep); font-weight: 700; }
+.quest strong { display: block; margin-top: 5px; font-size: 17px; }
+.quest p { margin: 2px 0 9px; font-size: 13.5px; line-height: 1.45; color: var(--color-ink-soft); }
+.dots { display: flex; gap: 5px; }
+.dots i { flex: 1; height: 6px; border-radius: 6px; background: var(--color-line); }
+.dots i[data-on="true"] { background: var(--color-tendril); }
+.dots i[data-now="true"] { background: var(--color-mocha); }
+.questEnd { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: 13px; }
+.questEnd a { padding: 7px 14px; border-radius: 99px; background: var(--color-mocha-deep); color: #fff; font-weight: 700; }
+.questEnd button { padding: 4px 2px; color: var(--color-ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.talk { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); display: flex; gap: 16px; align-items: flex-end; padding: 16px 18px; border-radius: 22px; background: #fffffffa; border: 2px solid var(--color-mocha); box-shadow: 0 8px 28px #0003; z-index: 2; }
+.talk > img { width: 92px; height: 104px; object-fit: contain; flex: none; }
+.talk > div { flex: 1; min-width: 0; }
+.talk b { font-size: 16px; }
+.talk small { font-size: 12.5px; font-weight: 400; color: var(--color-ink-soft); }
+.talk p { margin: 4px 0 10px; font-size: 16px; line-height: 1.5; min-height: 48px; }
+.talkEnd { display: flex; justify-content: flex-end; gap: 8px; }
+.talkEnd button { padding: 8px 18px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; font-size: 14px; }
+.village .talkEnd .plain { background: var(--color-gardenia); color: var(--color-ink); }
+.party { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); display: grid; gap: 4px; text-align: center; padding: 20px 30px; border-radius: 22px; background: #fff; box-shadow: 0 10px 40px #0004; animation: pop 0.35s ease-out; width: max-content; max-width: calc(100vw - 32px); }
+.party b { font-size: 20px; }
+.party span { color: var(--color-ink-soft); }
+@media (max-width: 640px) {
+  .quest { width: auto; right: 12px; top: 112px; padding: 9px 13px 8px; }
+  .quest strong { font-size: 15.5px; }
+  .quest p { margin-bottom: 6px; font-size: 13px; }
+  .talk { bottom: 128px; padding: 12px 14px; gap: 10px; }
+  .talk > img { width: 68px; height: 78px; }
+  .talk p { font-size: 15px; }
+  .sit { left: auto; right: 14px; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .village .npc, .mark { animation: none; } }

@@ -1,15 +1,16 @@
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
-import { readLooks, spaceCharacter, spaceTicket } from '@/lib/space/store';
+import { isStep } from '@/lib/space/npcs';
+import { finishStep, readLooks, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // 같이 공부하기 마을 (GAME-31). 공개 전이라 관리자만(LEGAL-12).
-// join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys }
+// join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys } · step: 첫 안내에서 마친 일 { step }
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -31,6 +32,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const keys = Array.isArray(body.keys) ? body.keys : [];
     if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|100)x?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     return Response.json({ looks: await readLooks(keys as string[]) }, { headers });
+  }
+
+  if (action === 'step') {
+    if (!isStep(body.step)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const ok = await finishStep(body.step);
+    return Response.json({ ok }, { status: ok ? 200 : 503, headers });
   }
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;

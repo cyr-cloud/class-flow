@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as world from '../lib/space/world.ts';
+import {GUIDE, NPCS, STEPS, isStep, nearNpc, nextStep} from '../lib/space/npcs.ts';
 
 const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
 const same = (name) => { const m = server.match(new RegExp(`export const ${name} = (.+);`)); return m && Function(`return (${m[1]})`)(); };
@@ -44,4 +45,28 @@ test('joining and pictures need the same site and an admin', () => {
   const api = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
   const order = ["headers.get('origin')", 'await checkAdmin(', "me.access !== 'admin'", 'readLooks(keys', 'spaceTicket(secret'].map((s) => api.indexOf(s));
   assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), order.join());
+});
+
+test('every dog stands on open ground with room to walk up and talk', () => {
+  assert.equal(new Set(NPCS.map((n) => n.id)).size, 6);
+  assert.ok(NPCS.some((n) => n.id === GUIDE));
+  for (const n of NPCS) {
+    assert.ok(world.walkable(n), n.name);
+    assert.ok([-60, 0, 60].some((d) => world.walkable({x: n.x + d, y: n.y + 40})), n.name);
+    assert.equal(nearNpc({x: n.x, y: n.y + 60}).id, n.id);
+    for (const s of world.SEAT_SPOTS) assert.ok(Math.hypot(s.x - n.x, s.y - n.y) > 50, `${n.name} sits on a seat`);
+    for (const m of NPCS) if (m !== n) assert.ok(Math.hypot(m.x - n.x, m.y - n.y) > 400);
+  }
+  assert.equal(nearNpc({x: 2100, y: 2000}), null);
+});
+
+test('the guide shows one step at a time and can be skipped', () => {
+  assert.equal(nextStep([]), 'walk');
+  assert.equal(nextStep(['walk', 'react']), 'talk');
+  assert.equal(nextStep([...STEPS]), null);
+  assert.equal(nextStep(['walk', 'skip']), null);
+  for (const bad of ['', 'gold', null, {}, ['walk']]) assert.equal(isStep(bad), false);
+  const api = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
+  assert.ok(api.indexOf("me.access !== 'admin'") < api.indexOf('finishStep(body.step)'));
+  assert.ok(api.indexOf('isStep(body.step)') < api.indexOf('finishStep(body.step)'));
 });

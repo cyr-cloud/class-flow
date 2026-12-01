@@ -3,6 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { XMAS, backPath, costumePath, frontPath, imagePath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
+import { createUserClient } from '@/lib/supabase/server';
 
 /** 모습 하나: "4" 또는 "4x"(크리스마스 의상) */
 export const lookKey = (char: number, costume: string) => (costume === XMAS ? `${char}x` : String(char));
@@ -33,6 +34,21 @@ export async function spaceCharacter(): Promise<{ char: number; costume: string 
   if (!h) return null;
   const char = h.avatar ?? h.staff[0] ?? h.owned[0];
   return char ? { char, costume: h.costumes.some((c) => c.id === char && c.wearing) ? XMAS : '' } : null;
+}
+
+/** 마친 안내(RLS: 본인 것만). 읽지 못하면 null — 이때는 안내를 띄우지 않는다 */
+export async function readSteps(): Promise<string[] | null> {
+  try {
+    const { data, error } = await (await createUserClient({ readOnly: true })).from('user_space_steps').select('step');
+    return error ? null : data.map((r) => r.step as string);
+  } catch {
+    return null;
+  }
+}
+
+export async function finishStep(step: string): Promise<boolean> {
+  const { data, error } = await (await createUserClient()).rpc('finish_space_step', { p_step: step });
+  return !error && data === true;
 }
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */

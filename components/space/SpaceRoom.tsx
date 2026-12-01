@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import styles from "./SpaceRoom.module.css";
 
@@ -24,11 +25,13 @@ const BULBS: [number, number, string][] = [
 const lookOf = (p: { char: number; costume: string }) => (p.costume === "xmas2026" ? `${p.char}x` : String(p.char));
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
-export default function SpaceRoom({ firstLooks, village }: { firstLooks: Record<string, Look>; village: Record<string, string> }) {
+export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: Record<string, Look>; village: Record<string, string>; steps: string[] | null }) {
   const [session, setSession] = useState<{ ticket: string; url: string } | null>(null);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const started = useRef(false);
+  // 나갔다 다시 들어와도 이어지게 바깥에 둔다
+  const [done, setDone] = useState(steps);
 
   const enter = useCallback(async () => {
     setBusy(true);
@@ -52,7 +55,7 @@ export default function SpaceRoom({ firstLooks, village }: { firstLooks: Record<
   }, [enter]);
 
   if (session) {
-    return <Village {...session} firstLooks={firstLooks} village={village} onLeave={(why) => { setSession(null); setMessage(why); }} />;
+    return <Village {...session} firstLooks={firstLooks} village={village} done={done} onDone={(s) => setDone((d) => (d && !d.includes(s) ? [...d, s] : d))} onLeave={(why) => { setSession(null); setMessage(why); }} />;
   }
   return (
     <main className={styles.lobby}>
@@ -79,8 +82,8 @@ function facing(dx: number, dy: number, now: Face): Face {
   return now === "side" ? now : dy < 0 ? "back" : "front";
 }
 
-function Village({ ticket, url, firstLooks, village, onLeave }: {
-  ticket: string; url: string; firstLooks: Record<string, Look>; village: Record<string, string>; onLeave: (why: string) => void;
+function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
+  ticket: string; url: string; firstLooks: Record<string, Look>; village: Record<string, string>; done: string[] | null; onDone: (step: string) => void; onLeave: (why: string) => void;
 }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [looks, setLooks] = useState(firstLooks);
@@ -101,6 +104,11 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [minute, setMinute] = useState(0);
+  const [close, setClose] = useState<string | null>(null);
+  const [talk, setTalk] = useState<{ id: string; n: number } | null>(null);
+  const [mutter, setMutter] = useState<{ id: string; text: string } | null>(null);
+  const [party, setParty] = useState(false);
+  const [replay, setReplay] = useState<Step[] | null>(null);
 
   const socket = useRef<Socket | null>(null);
   const live = useRef(new Map<string, Live>());
@@ -116,6 +124,10 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
   const leaveRef = useRef(onLeave);
   const input = useRef<HTMLInputElement>(null);
   const mutedRef = useRef(muted);
+  const walked = useRef(0);
+  const goal = useRef<string | null>(null);
+  const finishRef = useRef<(step: Step | "skip") => void>(() => {});
+  const meetRef = useRef<(npc: Npc) => void>(() => {});
   useEffect(() => { leaveRef.current = onLeave; mutedRef.current = muted; });
 
   // 처음 보는 모습의 그림 주소를 받아 온다
@@ -148,6 +160,26 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
     setTimeout(() => { if (noteId.current === id) setNote(""); }, 3200);
   }, []);
   const noteId = useRef(0);
+
+  // 처음 온 사람 안내: 다음 할 일 하나만 보여 준다. 다시 보기는 저장하지 않는다
+  const current: Step | null = replay ? (STEPS.find((s) => !replay.includes(s)) ?? null) : done ? nextStep(done) : null;
+  const finish = (step: Step | "skip") => {
+    if (step === "skip" ? !current : step !== current) return;
+    if (replay) setReplay(step === "skip" || step === "avatar" ? null : [...replay, step]);
+    else {
+      onDone(step);
+      fetch("/api/space/step", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step }), keepalive: true }).catch(() => { /* 다음에 다시 안내한다 */ });
+    }
+    if (step === "skip") return;
+    if (step === "avatar") { setParty(true); setTimeout(() => setParty(false), 5000); } else tell(`잘했어요! 「${QUESTS[step].title}」 완료 ✓`);
+  };
+  const meet = (npc: Npc) => {
+    setMenu(null);
+    if (talk?.id === npc.id) { setTalk(talk.n + 1 < npc.talk.length ? { id: npc.id, n: talk.n + 1 } : null); return; }
+    if (npc.id === GUIDE) finish("talk");
+    setTalk({ id: npc.id, n: 0 });
+  };
+  useEffect(() => { finishRef.current = finish; meetRef.current = meet; });
 
   useEffect(() => {
     const s = io(`${url}/space`, { auth: { ticket }, transports: ["websocket"], reconnectionDelayMax: 5000 });
@@ -182,6 +214,7 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
       const p = all.get(pid);
       if (!p) return;
       if (pid === me.current && p.focus && !focus) tell("집중을 마쳤어요. 수고했어요! 🎉");
+      if (pid === me.current && focus) finishRef.current("focus");
       // 남은 시간은 내 시계로 센다(서버 시계와 어긋나도 맞게)
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
       sync();
@@ -225,6 +258,8 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
+          walked.current += SPEED * dt;
+          if (walked.current > 500) { walked.current = -1e9; finishRef.current("walk"); }
           if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
           mine.face = facing(dx, dy, mine.face);
         }
@@ -234,6 +269,11 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
           sinceCheck = t;
           setPlace(placeOf(mine));
           setSeat(!mine.focus && !!nearSeat(mine));
+          const npc = nearNpc(mine);
+          setClose(npc?.id ?? null);
+          // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
+          if (npc && npc.id === goal.current) { goal.current = null; target.current = null; meetRef.current(npc); }
+          setTalk((now) => (now && nearNpc(mine, 300)?.id !== now.id ? null : now));
         }
         const box = view.current, map = world.current;
         if (box && map) {
@@ -280,7 +320,21 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
     }
     setFocusOpen(true);
   }, []);
-  const react = useCallback((n: number) => socket.current?.emit("react", n), []);
+  const react = useCallback((n: number) => { if (!socket.current) return; socket.current.emit("react", n); finishRef.current("react"); }, []);
+
+  // 가까이 지나가면 강아지가 혼잣말을 한다
+  useEffect(() => {
+    let off: ReturnType<typeof setTimeout>;
+    const t = setInterval(() => {
+      const mine = live.current.get(me.current);
+      const npc = mine && nearNpc(mine, 460);
+      if (!npc) return;
+      setMutter({ id: npc.id, text: npc.idle[Math.floor(Math.random() * npc.idle.length)] });
+      clearTimeout(off);
+      off = setTimeout(() => setMutter(null), 4200);
+    }, 9000);
+    return () => { clearInterval(t); clearTimeout(off); };
+  }, []);
 
   useEffect(() => {
     const NAMES: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right" };
@@ -288,7 +342,9 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
     const down = (e: KeyboardEvent) => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const name = NAMES[e.code];
-      if (name) { e.preventDefault(); keys.current.add(name); setMenu(null); return; }
+      if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
+      if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
+      if (e.code === "Escape") { setTalk(null); return; }
       if (e.target instanceof HTMLButtonElement) return;
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) sit(); }
@@ -305,11 +361,19 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
   function walkTo(e: React.PointerEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
     setMenu(null);
+    goal.current = null;
     input.current?.blur();
     const map = world.current;
     if (!map) return;
     const r = map.getBoundingClientRect(), z = r.width / WORLD.width;
     target.current = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+  }
+  function visit(npc: Npc) {
+    const p = live.current.get(me.current);
+    if (!p) return;
+    if (Math.hypot(npc.x - p.x, npc.y - p.y) < TALK_DISTANCE) { meet(npc); return; }
+    goal.current = npc.id;
+    target.current = { x: npc.x, y: npc.y + 40 };
   }
   function speak(e: React.FormEvent) {
     e.preventDefault();
@@ -324,6 +388,9 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
   const mine = people.find((p) => p.pid === meId);
   const chosen = people.find((p) => p.pid === menu);
   const myPlace = mine ? place : "";
+  const talker = NPCS.find((n) => n.id === talk?.id);
+  const closeNpc = NPCS.find((n) => n.id === close);
+  const quest = current && QUESTS[current];
   const quiet = myPlace === "조용한 도서관" || myPlace === "집중 자습관";
 
   return (
@@ -358,6 +425,20 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
             </button>
           </div>
         ))}
+        {NPCS.map((n, i) => (
+          <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
+            <span className={styles.shadow} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={village[`npc-${n.id}`]} alt="" draggable={false} />
+          </button>
+        ))}
+        {NPCS.map((n) => (
+          <div key={n.id} className={styles.tag} style={{ left: n.x, top: n.y }}>
+            <span className={styles.name} data-npc="true">{n.name}</span>
+            {n.id === GUIDE && current === "talk" && !talk && <span className={styles.mark} style={{ bottom: n.h + 4 }} aria-hidden="true">!</span>}
+            {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
+          </div>
+        ))}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
@@ -380,7 +461,35 @@ function Village({ ticket, url, firstLooks, village, onLeave }: {
       </div>
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
-      {seat && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉아서 집중하기</button>}
+      {quest && current && (
+        <section className={styles.quest} aria-label="마을 안내" onPointerDown={(e) => e.stopPropagation()}>
+          <div className={styles.questTop}><span>처음 온 친구 안내</span><b>{STEPS.indexOf(current) + 1} / {STEPS.length}</b></div>
+          <strong>{quest.title}</strong>
+          <p>{quest.hint}</p>
+          <div className={styles.dots} aria-hidden="true">{STEPS.map((s) => <i key={s} data-on={(replay ?? done ?? []).includes(s)} data-now={s === current} />)}</div>
+          <div className={styles.questEnd}>
+            {current === "avatar" && <Link href="/me/characters" onClick={() => finish("avatar")}>내 캐릭터 보러 가기</Link>}
+            <button type="button" onClick={() => finish(current === "avatar" ? "avatar" : "skip")}>{current === "avatar" ? "안내 마치기" : "건너뛰기"}</button>
+          </div>
+        </section>
+      )}
+      {party && <div className={styles.party} role="status"><b>🎉 마을 안내를 모두 마쳤어요!</b><span>언제든 놀러 와!</span></div>}
+      {talker && talk && (
+        <div className={styles.talk} role="dialog" aria-label={`${talker.name} 대화`} onPointerDown={(e) => e.stopPropagation()}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={village[`npc-${talker.id}`]} alt="" draggable={false} />
+          <div>
+            <b>{talker.name} <small>{talker.breed}</small></b>
+            <p aria-live="polite">{talker.id === GUIDE && quest && talk.n === 0 ? quest.say : talker.talk[talk.n]}</p>
+            <div className={styles.talkEnd}>
+              {talker.id === GUIDE && !current && <button type="button" className={styles.plain} onClick={() => { walked.current = 0; setReplay([]); setTalk(null); }}>안내 다시 보기</button>}
+              <button type="button" onClick={() => meet(talker)}>{talk.n + 1 < talker.talk.length ? "다음" : "또 올게"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => meet(closeNpc)}><kbd>E</kbd> {closeNpc.name}에게 말 걸기</button>}
+      {seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉아서 집중하기</button>}
 
       {chosen && (
         <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
