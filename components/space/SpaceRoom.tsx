@@ -440,7 +440,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           sinceCheck = t;
           setPlace(placeOf(mine));
           setSeat(!mine.focus && !mine.sit && !!nearSeat(mine));
-          setNearMail(Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 105);
+          setNearMail(Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearScreen(Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           const npc = nearNpc(mine);
           setClose(npc?.id ?? null);
@@ -590,7 +590,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
       // 꼬마 AI가 가까우면 E·스페이스로 잡는다
       if ((e.code === "KeyE" || e.code === "Space") && nearBotRef.current) { e.preventDefault(); grabRef.current(); return; }
-      if (e.code === "KeyE" && mailRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
+      if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 })) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
       if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
       if (e.code === "Escape") { setTalk(null); return; }
       if (e.target instanceof HTMLButtonElement) return;
@@ -845,8 +845,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      {seat && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
-      {nearMail && !closeNpc && !seat && !(botOn && nearBot) && !talk && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
+      {seat && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
+      {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
 
       {chosen && (
