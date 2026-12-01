@@ -1,3 +1,80 @@
 {
-  "crons": [{ "path": "/api/cron/gallery-cleanup", "schedule": "0 18 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/gallery-cleanup",
+      "schedule": "0 18 * * *"
+    }
+  ],
+  "functions": {
+    "app/me/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/space/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/login/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/admin/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/admin/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/courses/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/p/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/auth/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/auth/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/profile/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/notices/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/characters/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/space/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/gallery/**": {
+      "regions": [
+        "icn1"
+      ]
+    }
+  }
 }

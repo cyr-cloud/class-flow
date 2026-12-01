@@ -3,7 +3,6 @@ import { authConfig } from '@/lib/auth/config';
 import { openEgg, openLetter, resetMyCharacters, setAvatar, wearCostume } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
-export const preferredRegion = 'icn1';
 
 // 알 열기 (GAME-29). 공개 전이라 관리자만. 추첨과 "계정당 한 번"은 DB 함수가 지킨다.
 // avatar: 대표 캐릭터 정하기 { id }

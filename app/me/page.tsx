@@ -10,7 +10,6 @@ import { createUserClient, currentUser } from '@/lib/supabase/server';
 import LogoutButton from './LogoutButton';
 
 export const dynamic = 'force-dynamic';
-export const preferredRegion = 'icn1';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
 
 // 마이페이지. 내 결과물은 GAL 작업에서 채운다.

@@ -5,7 +5,6 @@ import { requireAdminPage } from '@/lib/auth/admin';
 import { lookKey, readLooks, readVillage, spaceCharacter } from '@/lib/space/store';
 
 export const dynamic = 'force-dynamic';
-export const preferredRegion = 'icn1';
 export const metadata: Metadata = { title: '같이 공부하기 — ClassFlow', robots: { index: false } };
 
 // 같이 공부하기 마을 (GAME-31). 공개 전이라 관리자만. 프로필에 정해 둔 대표 캐릭터로 바로 들어간다.

@@ -7,7 +7,6 @@ import { PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
-export const preferredRegion = 'icn1';
 export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
 
 // 내 캐릭터 (GAME-25). 공개 전이라 관리자에게만 연다(LEGAL-12).

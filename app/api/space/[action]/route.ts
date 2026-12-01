@@ -4,7 +4,6 @@ import { readLooks, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const preferredRegion = 'icn1';
 
 // 같이 공부하기 마을 (GAME-31). 공개 전이라 관리자만(LEGAL-12).
 // join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys }
