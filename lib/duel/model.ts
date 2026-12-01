@@ -7,8 +7,8 @@ export const isDuelId = (v: unknown): v is string => typeof v === 'string' && /^
 interface Base { category: QuizTopic; stake: number; balance: number }
 export type DuelState = Base & (
   | { state: 'open' | 'ready'; left: number }
-  | { state: 'ask'; question: string; left: number }
-  | { state: 'done'; question: string; answer: string; why: string; result: 'win' | 'lose' | 'draw'; moved: number; /** 기권한 사람 */ gave: 'me' | 'you' | null; mine: string[]; yours: string[] }
+  | { state: 'ask'; question: string; left: number; /** 기권함 */ quit: boolean; youQuit: boolean }
+  | { state: 'done'; question: string; answer: string; why: string; result: 'win' | 'lose' | 'draw'; moved: number; /** 기권한 사람 */ gave: 'me' | 'you' | 'both' | null; mine: string[]; yours: string[] }
   | { state: 'closed' });
 /** 마을 서버가 전해 주는 알림 */
 export interface DuelNotice { from: string; id: string; what: 'ask' | 'yes' | 'no' | /** 발자국이 모자라 받을 수 없음 */ 'poor' | 'end' }

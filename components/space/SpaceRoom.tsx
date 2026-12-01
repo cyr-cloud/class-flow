@@ -608,7 +608,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     setTimeout(() => setBotWon(null), 6000);
   };
   const fighter = (pid: string, name: string) => { const p = people.find((x) => x.pid === pid); return { pid, name: p?.name ?? name, face: p && looks[lookOf(p)]?.stand }; };
-  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string; draw?: boolean; lost?: boolean }): Promise<{ ok: boolean; error?: string }> => {
+  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string; draw?: boolean }): Promise<{ ok: boolean; error?: string }> => {
     try { return await socket.current!.timeout(6000).emitWithAck("duel", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
   };
   const chosen = people.find((p) => p.pid === menu);

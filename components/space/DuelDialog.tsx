@@ -15,7 +15,7 @@ export async function duelPost<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export interface Fighter { pid: string; name: string; face?: string }
-type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boolean; lost?: boolean }) => Promise<{ ok: boolean; error?: string }>;
+type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boolean }) => Promise<{ ok: boolean; error?: string }>;
 
 /** id가 없으면 분야 고르기부터, 있으면 그 대결을 보여 준다 */
 export default function DuelDialog({ id: first, me, you, hideYours, notice, send, onClose }: {
@@ -106,8 +106,7 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
     if (busy || !id) return;
     setBusy(true);
     try {
-      const gone = await duelPost<boolean>({ do: "giveup", id });
-      if (gone) void send({ to: you.pid, id, what: "end", lost: true });
+      await duelPost<boolean>({ do: "giveup", id });
       await load();
     } catch (x) { setMessage(x instanceof Error ? x.message : "다시 눌러 주세요."); } finally { setBusy(false); }
   }
@@ -129,10 +128,10 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
   );
   const playing = state === "ready" || state === "ask";
   return (
-    <dialog ref={ref} className={styles.duel} aria-label="퀴즈 대결" onClose={closed} onCancel={(e) => { if (playing) e.preventDefault(); }} onPointerDown={(e) => e.stopPropagation()}>
+    <dialog ref={ref} className={styles.duel} aria-label="퀴즈 대결" onClose={closed} onCancel={(e) => { if (playing && !(duel?.state === "ask" && duel.quit)) e.preventDefault(); }} onPointerDown={(e) => e.stopPropagation()}>
       <div className={styles.head}>
         <h2>⚔️ 퀴즈 대결</h2>
-        {!playing && <button type="button" aria-label="닫기" onClick={() => ref.current?.close()}>✕</button>}
+        {(!playing || (duel?.state === "ask" && duel.quit)) && <button type="button" aria-label="닫기" onClick={() => ref.current?.close()}>✕</button>}
       </div>
       <div className={styles.vs}>{face(me)}<em>VS</em>{face(you)}</div>
 
@@ -155,24 +154,30 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
         <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>신청 취소</button>
       </>}
       {state === "ready" && <p className={styles.count} aria-live="assertive">{Math.max(1, clock)}</p>}
-      {duel?.state === "ask" && <form onSubmit={answer}>
+      {duel?.state === "ask" && duel.quit && <>
+        <div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / 30) * 100)}%` }} /></div>
+        <p className={styles.question}>{duel.question}</p>
+        <p className={styles.big}>🏳️ 기권했어요. {you.name}님이 푸는 중… {clock}초</p>
+        <p className={styles.hint}>{you.name}님이 맞히면 지고, 못 맞히거나 기권하면 무승부예요.</p>
+      </>}
+      {duel?.state === "ask" && !duel.quit && <form onSubmit={answer}>
         <div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / 30) * 100)}%` }} /></div>
         <p className={styles.question}>{duel.question}</p>
         <div className={styles.line} key={miss} data-miss={miss > 0}>
           <input ref={input} value={text} maxLength={60} autoFocus autoComplete="off" spellCheck={false} aria-label="정답" placeholder="정답을 쓰고 Enter" onChange={(e) => setText(e.target.value)} />
           <button type="submit" disabled={!text.trim()}>정답!</button>
         </div>
-        <p className={styles.hint} role="status">{message || `${clock}초 남았어요. 틀려도 다시 쓸 수 있어요.`}</p>
+        <p className={styles.hint} role="status">{message || (duel.youQuit ? `${you.name}님이 기권했어요! 맞히면 이겨요. ${clock}초` : `${clock}초 남았어요. 틀려도 다시 쓸 수 있어요.`)}</p>
         {quit
-          ? <div className={styles.quit}><span>기권하면 발자국 {duel.stake}을 {you.name}님에게 줘요.</span><button type="button" disabled={busy} onClick={() => void giveUp()}>기권</button><button type="button" onClick={() => { setQuit(false); input.current?.focus(); }}>계속하기</button></div>
+          ? <div className={styles.quit}><span>기권하면 더 답할 수 없어요. {you.name}님이 맞히면 져요.</span><button type="button" disabled={busy} onClick={() => void giveUp()}>기권</button><button type="button" onClick={() => { setQuit(false); input.current?.focus(); }}>계속하기</button></div>
           : <button type="button" className={styles.giveup} onClick={() => setQuit(true)}>🏳️ 기권하기</button>}
       </form>}
       {duel?.state === "done" && <div className={styles.end} data-result={duel.result} role="status">
-        <p className={styles.big}>{duel.gave === "me" ? `🏳️ 기권했어요. 발자국 -${duel.moved}` : duel.gave === "you" ? `🎉 ${you.name}님이 기권했어요! 발자국 +${duel.moved}` : duel.result === "win" ? `🎉 이겼어요! 발자국 +${duel.moved}` : duel.result === "lose" ? `${you.name}님이 먼저 맞혔어요. 발자국 -${duel.moved}` : "⏰ 아무도 못 맞혔어요. 무승부!"}</p>
+        <p className={styles.big}>{duel.gave === "both" ? "🏳️ 둘 다 기권했어요. 무승부!" : duel.result === "win" ? `🎉 이겼어요! 발자국 +${duel.moved}` : duel.result === "lose" ? `${you.name}님이 먼저 맞혔어요. 발자국 -${duel.moved}` : duel.gave === "me" ? `⏰ ${you.name}님도 못 맞혔어요. 무승부!` : duel.gave === "you" ? `⏰ ${you.name}님은 기권했고 나도 못 맞혔어요. 무승부!` : "⏰ 아무도 못 맞혔어요. 무승부!"}</p>
         <p className={styles.question}>{duel.question}</p>
         <p>정답 <b>{duel.answer}</b> {duel.why}</p>
         <div className={styles.tries}>
-          {[{ who: "내가 쓴 답", list: duel.mine, won: duel.result === "win" && !duel.gave }, { who: `${you.name}님이 쓴 답`, list: hideYours ? null : duel.yours, won: duel.result === "lose" && !duel.gave }].map(({ who, list, won }) => (
+          {[{ who: "내가 쓴 답", list: duel.mine, won: duel.result === "win" }, { who: `${you.name}님이 쓴 답`, list: hideYours ? null : duel.yours, won: duel.result === "lose" }].map(({ who, list, won }) => (
             <div key={who}><b>{who}</b>
               {list === null ? <p>차단한 사람이라 보여 주지 않아요.</p> : list.length === 0 ? <p>하나도 안 썼어요.</p>
                 : <ol>{list.map((x, i) => <li key={i} data-right={won && i === list.length - 1}>{x}</li>)}</ol>}
