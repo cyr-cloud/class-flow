@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { verifyTicket, validateCommand } from './auth.mjs';
+import { attachSpace } from './space.mjs';
 
-export function createChatServer(store, { secret, origins }) {
+export function createChatServer(store, { secret, origins, space: spaceOptions }) {
   if (!secret || secret.length < 32 || !origins.length) throw Error('Chat secret/origins are required');
   const http = createServer((req, res) => { res.writeHead(req.url === '/health' ? 200 : 404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: req.url === '/health' })); });
   const io = new Server(http, { cors: { origin: origins }, maxHttpBufferSize: 16384,
@@ -56,5 +57,6 @@ export function createChatServer(store, { secret, origins }) {
     });
     socket.on('disconnect', () => clearTimeout(expiry));
   });
-  return { http, io, close: () => { clearInterval(cleanup); return new Promise(resolve => io.close(resolve)); } };
+  const space = attachSpace(io, { secret, ...spaceOptions });
+  return { http, io, space, close: () => { clearInterval(cleanup); space.close(); return new Promise(resolve => io.close(resolve)); } };
 }

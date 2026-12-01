@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, createHmac } from 'node:crypto';
+import { io } from 'socket.io-client';
+import { createChatServer } from './server.mjs';
+import { AREA, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
+
+const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
+const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
+const sign = (a, key = secret) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', key).update(`space:${d}`).digest('base64url')}`; };
+const once = (s, e, ok = () => true) => new Promise((res, rej) => { const t = setTimeout(() => rej(Error(`${e} timeout`)), 6000); const h = (d) => { if (!ok(d)) return; clearTimeout(t); s.off(e, h); res(d); }; s.on(e, h); });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function start(space) {
+  const server = createChatServer({ join: async () => {}, snapshot: async () => ({}), command: async () => {} }, { secret, origins: [origin], space });
+  await new Promise((r) => server.http.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.http.address().port}/space`, sockets = [];
+  const open = (ticket, from = origin) => { const s = io(url, { auth: { ticket }, transports: ['websocket'], extraHeaders: { Origin: from }, autoConnect: false, reconnection: false, forceNew: true }); sockets.push(s); return s; };
+  const enter = async (a) => { const s = open(sign(a)); const w = once(s, 'welcome'); s.connect(); return { s, ...(await w) }; };
+  return { open, enter, server, stop: async () => { sockets.forEach((s) => s.disconnect()); await server.close(); } };
+}
+async function refuse(s) { const r = once(s, 'connect_error'); s.connect(); return (await r).message; }
+
+test('ticket: only a fresh, well formed space ticket with the right key', () => {
+  assert.equal(verifySpaceTicket(sign(actor(1)), secret).char, 4);
+  const chatStyle = (a) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', secret).update(d).digest('base64url')}`; };
+  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 101 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
+    assert.throws(() => verifySpaceTicket(bad, secret));
+  }
+});
+
+test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a'));
+    const joined = once(a.s, 'join');
+    const b = await t.enter(actor('b', { char: 97, costume: 'xmas2026', name: '토리' }));
+    const j = await joined;
+    assert.deepEqual([j.name, j.char, j.costume], ['토리', 97, 'xmas2026']);
+    assert.deepEqual([b.people.length, b.stats.people, b.room], [2, 2, 1]);
+    assert.deepEqual(Object.keys(j).sort(), ['char', 'costume', 'focus', 'go', 'left', 'name', 'pid', 'x', 'y']);
+    await wait(400);
+    const from = a.people.find((p) => p.pid === a.me);
+    const moved = once(b.s, 'moves', (m) => m.some((x) => x[0] === a.me));
+    a.s.emit('move', { x: from.x + 40, y: from.y, go: true, left: false });
+    const m = (await moved).find((x) => x[0] === a.me);
+    assert.ok(Math.abs(m[1] - (from.x + 40)) < 3 && m[4] === 1);
+    const heard = once(b.s, 'say');
+    assert.equal((await a.s.emitWithAck('say', '  안녕\n하세요 ')).ok, true);
+    assert.deepEqual(await heard, { pid: a.me, text: '안녕 하세요' });
+    const cheered = once(a.s, 'cheer');
+    b.s.emit('cheer', 'nobody'); b.s.emit('cheer', b.me); b.s.emit('cheer', a.me);
+    assert.deepEqual(await cheered, { from: b.me, to: a.me });
+    const left = once(b.s, 'leave');
+    a.s.disconnect();
+    assert.equal(await left, a.me);
+  } finally { await t.stop(); }
+});
+
+test('focus: shown to everyone, quiet while focusing, ends on walking, counts together', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
+    for (const bad of [{ topic: 99, minutes: 25 }, { topic: 1, minutes: 5 }, 'x', {}]) a.s.emit('focus', bad);
+    const seen = once(b.s, 'focus', (f) => f.focus), count = once(b.s, 'stats', (s) => s.focusing === 1);
+    a.s.emit('focus', { topic: 2, minutes: 25 });
+    const f = await seen;
+    assert.deepEqual([f.pid, f.focus.topic, f.focus.minutes], [a.me, 2, 25]);
+    await count;
+    assert.match((await a.s.emitWithAck('say', '안녕')).error, /집중/);
+    const person = [...t.server.space.rooms[0].people.values()].find((p) => p.pid === a.me);
+    person.since -= 10 * 60 * 1000;
+    const ended = once(b.s, 'focus', (x) => x.focus === null), total = once(b.s, 'stats', (s) => s.focusing === 0);
+    a.s.emit('move', { x: person.x + 5, y: person.y, go: true, left: false });
+    await ended;
+    assert.equal((await total).minutes, 10);
+  } finally { await t.stop(); }
+});
+
+test('no teleporting, no leaving the village, no talking in the quiet places', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a'));
+    const from = a.people[0], place = once(a.s, 'place');
+    a.s.emit('move', { x: from.x + 5000, y: from.y, go: true });
+    assert.ok((await place).x - from.x < 420);
+    for (const bad of [null, {}, { x: 'a', y: 1 }, { x: NaN, y: 0 }]) a.s.emit('move', bad);
+    const p = [...t.server.space.rooms[0].people.values()][0];
+    Object.assign(p, { x: AREA.right - 30, y: AREA.top + 30 });
+    for (let i = 0; i < 4; i++) { await wait(150); a.s.emit('move', { x: 99999, y: -99999, go: true }); }
+    await wait(200);
+    assert.deepEqual([p.x, p.y], [AREA.right, AREA.top]);
+    Object.assign(p, { x: QUIET[0].left + 10, y: QUIET[0].top + 10 });
+    assert.ok(isQuiet(p));
+    assert.match((await a.s.emitWithAck('say', '안녕')).error, /조용히/);
+  } finally { await t.stop(); }
+});
+
+test('talking is limited and checked', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a'));
+    for (const bad of ['', '   ', '​', 'x'.repeat(101), 3, null]) assert.equal((await a.s.emitWithAck('say', bad)).ok, false);
+    const r = [];
+    for (let i = 0; i < 7; i++) r.push((await a.s.emitWithAck('say', `말 ${i}`)).ok);
+    assert.equal(r.filter(Boolean).length, 5);
+  } finally { await t.stop(); }
+});
+
+test('one place per account, only an admin can remove someone', async () => {
+  const t = await start();
+  try {
+    const a1 = await t.enter(actor('a')), bye = once(a1.s, 'bye');
+    const a2 = await t.enter(actor('a'));
+    await bye;
+    assert.equal(a2.people.length, 1);
+    const b = await t.enter(actor('b'));
+    assert.equal((await b.s.emitWithAck('kick', a2.me)).ok, false);
+    const boss = await t.enter(actor('boss', { admin: true })), gone = once(b.s, 'bye');
+    assert.equal((await boss.s.emitWithAck('kick', b.me)).ok, true);
+    await gone;
+    assert.match(await refuse(t.open(sign(actor('b')))), /잠시/);
+  } finally { await t.stop(); }
+});
+
+test('other sites and bad tickets cannot enter', async () => {
+  const t = await start();
+  try { for (const s of [t.open(sign(actor('a')), 'https://evil.example'), t.open('nope')]) await refuse(s); } finally { await t.stop(); }
+});
+
+test('a full village opens the next one, and people only see their own village', async () => {
+  const t = await start({ rooms: 2, roomSize: 2 });
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c')), d = await t.enter(actor('d'));
+    assert.deepEqual([a.room, b.room, c.room, d.room], [1, 1, 2, 2]);
+    assert.equal(c.people.length, 1);
+    assert.match(await refuse(t.open(sign(actor('e')))), /가득/);
+    let leak = false;
+    c.s.on('say', () => { leak = true; });
+    await a.s.emitWithAck('say', '1번 마을');
+    await wait(200);
+    assert.equal(leak, false);
+  } finally { await t.stop(); }
+});
+
+test(`full village: ${ROOM_SIZE} people all walking and talking, one more is refused`, async () => {
+  const t = await start();
+  try {
+    const all = await Promise.all(Array.from({ length: ROOM_SIZE }, (_, i) => t.enter(actor(`p${i}`))));
+    assert.match(await refuse(t.open(sign(actor('extra')))), /가득/);
+    let batches = 0, said = 0, worst = 0, sent = 0;
+    all[0].s.on('moves', () => batches++);
+    all[0].s.on('say', () => { said++; worst = Math.max(worst, Date.now() - sent); });
+    const cpu = process.cpuUsage(), from = Date.now();
+    for (let i = 0; i < 30; i++) {
+      all.forEach((p, k) => p.s.emit('move', { x: 1700 + k * 8 + i * 10, y: 1500 + (k % 9) * 20, go: true, left: false }));
+      if (i % 10 === 0) { sent = Date.now(); all.forEach((p) => p.s.emit('say', `안녕 ${i}`, () => {})); }
+      await wait(100);
+    }
+    await wait(500);
+    const used = process.cpuUsage(cpu);
+    console.log(`${ROOM_SIZE}명 3초: 묶음 ${batches}, 말 ${said}, 가장 늦은 말 ${worst}ms, CPU ${Math.round((used.user + used.system) / 1000 / (Date.now() - from) * 100)}% (시험 클라이언트 포함)`);
+    assert.equal(said, ROOM_SIZE * 3);
+    assert.ok(batches >= 20 && worst < 1500);
+  } finally { await t.stop(); }
+});

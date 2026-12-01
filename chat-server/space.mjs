@@ -1,0 +1,189 @@
+// 같이 공부하기 마을 (GAME-31). 위치·말·집중은 메모리에만 있고 저장하지 않는다.
+// 한 마을에 100명. 꽉 차면 SPACE_ROOMS를 늘려 마을을 더 연다(2026-12-01 사용자 결정).
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+
+// 화면(lib/space/world.ts)과 같은 값이어야 한다.
+export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
+export const START = { x: 2100, y: 1640 };
+export const SPEED = 300;
+export const ROOM_SIZE = 100;
+export const MAX_TEXT = 100;
+export const TOPICS = 8;
+/** 말하지 않는 곳(도서관 앞, 자습관 앞) */
+export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
+export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
+
+export function verifySpaceTicket(ticket, secret) {
+  if (typeof ticket !== 'string' || ticket.length > 2048) throw Error('입장 인증이 필요해요.');
+  const [data, signature, extra] = ticket.split('.');
+  const expected = createHmac('sha256', secret).update(`space:${data || ''}`).digest('base64url');
+  if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
+  const a = JSON.parse(Buffer.from(data, 'base64url').toString());
+  if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 100 ||
+    !/^[a-z0-9]{0,20}$/.test(a.costume) || typeof a.admin !== 'boolean' || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
+  return a;
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus });
+
+export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now }) {
+  const space = io.of('/space');
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), day: '', minutes: 0 }));
+  const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
+  const roomOf = (id) => rooms.find((r) => r.people.has(id));
+  const free = () => rooms.find((r) => r.people.size < roomSize);
+  const today = () => new Date(now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+
+  function stats(room) {
+    if (room.day !== today()) { room.day = today(); room.minutes = 0; }
+    const list = [...room.people.values()];
+    const t = now();
+    const running = list.reduce((sum, p) => sum + (p.focus ? Math.min(p.focus.minutes * 60000, t - p.since) / 60000 : 0), 0);
+    return { people: list.length, focusing: list.filter((p) => p.focus).length, minutes: Math.floor(room.minutes + running) };
+  }
+  const tellStats = (room) => space.to(room.key).emit('stats', stats(room));
+
+  function endFocus(room, p) {
+    if (!p.focus) return;
+    stats(room); // 날짜가 바뀌었으면 먼저 0으로
+    const minutes = Math.min(p.focus.minutes, (now() - p.since) / 60000);
+    if (minutes >= 1) room.minutes += minutes;
+    p.focus = null;
+    space.to(room.key).emit('focus', { pid: p.pid, focus: null });
+    tellStats(room);
+  }
+  function leave(room, p) {
+    endFocus(room, p);
+    room.people.delete(p.id);
+    room.dirty.delete(p);
+    space.to(room.key).emit('leave', p.pid);
+    tellStats(room);
+  }
+
+  space.use((socket, next) => {
+    try {
+      const a = verifySpaceTicket(socket.handshake.auth?.ticket, secret);
+      if ((banned.get(a.id) ?? 0) > now()) throw Error('잠시 들어올 수 없어요. 나중에 다시 와 주세요.');
+      if (!roomOf(a.id) && !free()) throw Error('마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.');
+      socket.data.actor = a;
+      next();
+    } catch (e) { next(Error(e instanceof Error ? e.message : '들어오지 못했어요.')); }
+  });
+
+  space.on('connection', (socket) => {
+    const a = socket.data.actor;
+    // 같은 계정이 다른 탭에서 들어오면 먼저 있던 쪽을 내보낸다
+    const before = roomOf(a.id);
+    if (before) {
+      const old = before.people.get(a.id);
+      leave(before, old);
+      old.socket.emit('bye', '다른 창에서 들어와서 여기는 나갔어요.');
+      old.socket.disconnect(true);
+    }
+    const room = free();
+    if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
+    const me = {
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
+      x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, focus: null, since: 0,
+      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [],
+    };
+    room.people.set(a.id, me);
+    socket.join(room.key);
+    const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room) });
+    socket.to(room.key).emit('join', view(me));
+    tellStats(room);
+
+    // 1초에 20번까지
+    const allowed = () => {
+      const t = now();
+      me.budget = Math.min(40, me.budget + ((t - me.budgetAt) / 1000) * 20);
+      me.budgetAt = t;
+      return me.budget >= 1 && --me.budget >= 0;
+    };
+    socket.on('move', (m) => {
+      if (!allowed() || !m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+      const t = now(), dx = m.x - me.x, dy = m.y - me.y, far = Math.hypot(dx, dy);
+      // 순간 이동을 막는다: 걸을 수 있는 거리까지만 움직인다
+      const reach = SPEED * 1.3 * Math.min(1.5, (t - me.at) / 1000) + 12;
+      const k = far > reach ? reach / far : 1;
+      me.at = t;
+      me.x = clamp(me.x + dx * k, AREA.left, AREA.right);
+      me.y = clamp(me.y + dy * k, AREA.top, AREA.bottom);
+      me.left = m.left === true;
+      me.go = m.go === true;
+      room.dirty.add(me);
+      if (me.go) endFocus(room, me);
+      if (k < 1) socket.emit('place', { x: me.x, y: me.y });
+    });
+    socket.on('say', (text, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 말해 주세요.' });
+      if (me.focus) return ack({ ok: false, error: '집중 중에는 말하지 않아요.' });
+      if (isQuiet(me)) return ack({ ok: false, error: '여기는 조용히 공부하는 곳이에요. 광장에서 이야기해 주세요.' });
+      // eslint-disable-next-line no-control-regex
+      const clean = typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
+      if (!clean || clean.length > MAX_TEXT) return ack({ ok: false, error: `1~${MAX_TEXT}자로 말해 주세요.` });
+      const t = now();
+      me.says = me.says.filter((s) => t - s < 8000);
+      if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
+      me.says.push(t);
+      space.to(room.key).emit('say', { pid: me.pid, text: clean });
+      ack({ ok: true });
+    });
+    // 집중: 무엇을(topic 번호), 몇 분. 걸으면 끝난다.
+    socket.on('focus', (f) => {
+      if (!allowed()) return;
+      if (f === null) return endFocus(room, me);
+      if (!f || !Number.isInteger(f.topic) || f.topic < 0 || f.topic >= TOPICS || ![25, 50].includes(f.minutes)) return;
+      endFocus(room, me);
+      me.since = now();
+      me.go = false;
+      me.focus = { topic: f.topic, minutes: f.minutes, since: me.since };
+      room.dirty.add(me);
+      space.to(room.key).emit('focus', { pid: me.pid, focus: me.focus });
+      tellStats(room);
+    });
+    // 말 없는 응원
+    socket.on('cheer', (pid) => {
+      if (!allowed() || typeof pid !== 'string' || pid === me.pid) return;
+      const t = now();
+      me.cheers = me.cheers.filter((s) => t - s < 10000);
+      if (me.cheers.length >= 5 || ![...room.people.values()].some((p) => p.pid === pid)) return;
+      me.cheers.push(t);
+      space.to(room.key).emit('cheer', { from: me.pid, to: pid });
+    });
+    // 감정 표현(번호)
+    socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
+    // 관리자: 내보내기(10분 동안 다시 못 들어옴)
+    socket.on('kick', (pid, ack) => {
+      const target = a.admin && [...room.people.values()].find((p) => p.pid === pid && p !== me);
+      if (typeof ack === 'function') ack({ ok: !!target });
+      if (!target) return;
+      banned.set(target.id, now() + 10 * 60 * 1000);
+      target.socket.emit('bye', '관리자가 마을에서 내보냈어요.');
+      target.socket.disconnect(true);
+    });
+    socket.on('disconnect', () => { clearTimeout(expiry); if (room.people.get(a.id) === me) leave(room, me); });
+  });
+
+  // 움직인 사람만 0.1초마다 묶어서 보낸다. 집중이 끝난 사람도 여기서 정리한다.
+  let turn = 0;
+  const tick = setInterval(() => {
+    const t = now();
+    for (const room of rooms) {
+      if (room.dirty.size) space.to(room.key).emit('moves', [...room.dirty].map((p) => [p.pid, Math.round(p.x), Math.round(p.y), p.left ? 1 : 0, p.go ? 1 : 0]));
+      room.dirty.clear();
+    }
+    if (++turn % 100 === 0) {
+      for (const room of rooms) {
+        for (const p of room.people.values()) if (p.focus && t - p.since >= p.focus.minutes * 60000) endFocus(room, p);
+        if (room.people.size) tellStats(room);
+      }
+      for (const [id, until] of banned) if (until <= t) banned.delete(id);
+    }
+  }, 100);
+  tick.unref();
+  return { rooms, close: () => clearInterval(tick) };
+}

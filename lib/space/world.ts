@@ -1,0 +1,153 @@
+// 같이 공부하기 마을 지도 (GAME-31). 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
+
+export const WORLD = { width: 4200, height: 2800 };
+export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
+export const START = { x: 2100, y: 1640 };
+export const SPEED = 300;
+export const MAX_TEXT = 100;
+export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
+export const TOPICS = ['코딩', '강의 듣기', '자격증', '과제', '독서', '외국어', '업무', '기타'];
+export const REACTIONS = ['👏', '❤️', '😂', '👍', '🔥'];
+
+export interface Spot { x: number; y: number }
+interface Rect { left: number; right: number; top: number; bottom: number }
+export const isQuiet = (p: Spot) => QUIET.some((q) => inside(p, q));
+const inside = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+
+/** 지금 있는 곳 이름 */
+export const PLACES: (Rect & { name: string })[] = [
+  { name: '조용한 도서관', ...QUIET[0] },
+  { name: '집중 자습관', ...QUIET[1] },
+  { name: '카페 거리', left: 200, right: 1400, top: 1680, bottom: 2800 },
+  { name: '발표 무대', left: 2800, right: 4000, top: 1680, bottom: 2800 },
+  { name: '연못 정원', left: 1500, right: 2700, top: 2080, bottom: 2800 },
+  { name: '중앙 광장', left: 1400, right: 2800, top: 900, bottom: 2080 },
+];
+export const placeOf = (p: Spot) => PLACES.find((r) => inside(p, r))?.name ?? '산책길';
+
+/** 바닥 */
+export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
+  { kind: 'stone', left: 1480, right: 2720, top: 980, bottom: 1960 },
+  { kind: 'stone', left: 280, right: 1320, top: 480, bottom: 1080 },
+  { kind: 'stone', left: 2880, right: 3920, top: 480, bottom: 1080 },
+  { kind: 'deck', left: 260, right: 1340, top: 1980, bottom: 2600 },
+  { kind: 'deck', left: 2860, right: 3940, top: 1960, bottom: 2640 },
+  // 길
+  { kind: 'stone', left: 1960, right: 2240, top: 300, bottom: 1080 },
+  { kind: 'stone', left: 1960, right: 2240, top: 1860, bottom: 2660 },
+  { kind: 'stone', left: 1220, right: 2980, top: 620, bottom: 840 },
+  { kind: 'stone', left: 720, right: 940, top: 980, bottom: 2060 },
+  { kind: 'stone', left: 3260, right: 3480, top: 980, bottom: 2060 },
+  { kind: 'stone', left: 840, right: 1580, top: 1360, bottom: 1580 },
+  { kind: 'stone', left: 2620, right: 3360, top: 1360, bottom: 1580 },
+  { kind: 'stone', left: 1240, right: 2960, top: 2200, bottom: 2400 },
+];
+
+/** 부품 크기(가로, 세로)와 막히는 밑동(가로, 세로). 밑동이 없으면 지나갈 수 있다 */
+const KINDS = {
+  library: [620, 558, 560, 120], cafe: [560, 538, 520, 110], hall: [620, 621, 540, 130], stage: [640, 622, 600, 120],
+  tree: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
+  lamp: [60, 222, 34, 22], bench: [150, 110, 0, 0], table: [190, 152, 90, 40], kiosk: [230, 216, 220, 60],
+  fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
+  desk: [230, 202, 200, 90], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
+} satisfies Record<string, [number, number, number, number]>;
+export type Kind = keyof typeof KINDS;
+export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }
+
+/** 앉아서 집중할 수 있는 부품. 앉는 자리는 부품 기준 */
+const SEATS: Partial<Record<Kind, Spot[]>> = {
+  desk: [{ x: -52, y: 8 }, { x: 52, y: 8 }],
+  bench: [{ x: -34, y: 2 }, { x: 34, y: 2 }],
+  table: [{ x: -66, y: 4 }, { x: 66, y: 4 }],
+  mat: [{ x: -46, y: -18 }, { x: 46, y: -18 }],
+};
+
+const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
+const row = (kind: Kind, y: number, from: number, to: number, step: number) => {
+  const out: { kind: Kind; x: number; y: number }[] = [];
+  for (let x = from; x <= to; x += step) out.push({ kind, x, y });
+  return out;
+};
+const col = (kind: Kind, x: number, from: number, to: number, step: number) => {
+  const out: { kind: Kind; x: number; y: number }[] = [];
+  for (let y = from; y <= to; y += step) out.push({ kind, x, y });
+  return out;
+};
+
+const PLACED = [
+  // 중앙 광장
+  ...at('fountain', [2100, 1420]),
+  ...at('bench', [1780, 1260], [2420, 1260], [1780, 1720], [2420, 1720]),
+  ...at('lamp', [1540, 1060], [2660, 1060], [1540, 1920], [2660, 1920]),
+  ...at('flowers', [1620, 1480], [2580, 1480]),
+  ...at('board', [1700, 1080]), ...at('kiosk', [2480, 1090]),
+  ...at('sign', [2290, 1030]),
+  ...at('planter', [1900, 1040], [2310, 1900], [1890, 1900]),
+  ...at('arch', [2100, 990], [2100, 2010]),
+  // 도서관(조용)
+  ...at('library', [800, 500]),
+  ...at('desk', [460, 760], [800, 760], [1140, 760], [460, 1000], [800, 1000], [1140, 1000]),
+  ...at('lamp', [300, 620], [1300, 620]), ...at('kiosk', [380, 500], [1220, 500]),
+  ...at('tree', [180, 420], [1380, 420]), ...at('planter', [560, 560], [1040, 560]),
+  // 자습관(조용)
+  ...at('hall', [3400, 520]),
+  ...at('desk', [3060, 760], [3400, 800], [3740, 760], [3060, 1000], [3400, 1030], [3740, 1000]),
+  ...at('lamp', [2900, 620], [3900, 620]), ...at('tree', [2800, 420], [4000, 420]), ...at('kiosk', [2980, 500], [3820, 500]),
+  // 카페
+  ...at('cafe', [800, 2060]),
+  ...at('table', [440, 2260], [800, 2320], [1160, 2260], [440, 2500], [800, 2540], [1160, 2500]),
+  ...at('planter', [310, 2040], [1290, 2040]), ...at('lamp', [290, 2380], [1310, 2380]), ...at('tree', [160, 2040], [1430, 2080]),
+  // 발표 무대
+  ...at('stage', [3400, 2100]),
+  ...at('mat', [3080, 2360], [3400, 2400], [3720, 2360], [3080, 2570], [3400, 2600], [3720, 2570]),
+  ...at('lamp', [2890, 2080], [3910, 2080]), ...at('tree', [2780, 2060], [4020, 2060]),
+  // 연못 정원
+  ...at('pond', [1680, 2640], [2520, 2640]),
+  ...at('bench', [1680, 2280], [2520, 2280]), ...at('mat', [1880, 2560], [2330, 2560]),
+  ...at('tree', [1480, 2560], [2740, 2560]), ...at('flowers', [1920, 2180], [2290, 2180]), ...at('poplar', [1560, 2180], [2650, 2180]),
+  // 산책길
+  ...at('tree', [1480, 420], [2640, 380], [1180, 1260], [420, 1420], [3000, 1240], [3760, 1420], [1200, 1780], [2960, 1800], [240, 1700], [3960, 1700]),
+  ...at('poplar', [1700, 480], [2460, 500], [560, 1240], [3640, 1240], [1100, 1660], [3100, 1680]),
+  ...at('bench', [620, 1480], [3580, 1480], [1700, 900], [2500, 900]),
+  ...at('flowers', [1060, 1240], [3140, 1240], [500, 1720], [3700, 1720]),
+  ...at('lamp', [690, 1300], [970, 1700], [3230, 1300], [3510, 1700], [1930, 560], [2270, 560]),
+  ...at('sign', [1000, 1340], [3200, 1340]),
+  // 울타리
+  ...row('hedge', 140, 120, 4100, 226), ...row('hedge', 2790, 120, 1900, 226), ...row('hedge', 2790, 2340, 4120, 226),
+  ...col('tree', 40, 420, 2700, 330), ...col('tree', 4165, 420, 2700, 330),
+];
+
+export const PROPS: Prop[] = PLACED.map(({ kind, x, y }) => {
+  const [w, h, bw, bh] = KINDS[kind];
+  return { kind, x, y, w, h, block: bw ? { left: x - bw / 2, right: x + bw / 2, top: y - bh, bottom: y } : null };
+});
+export const SEAT_SPOTS: Spot[] = PROPS.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ x: p.x + s.x, y: p.y + s.y })));
+const BLOCKS = PROPS.flatMap((p) => (p.block ? [p.block] : []));
+
+/** 발이 닿을 수 있는 자리인가(발 폭을 조금 둔다) */
+export function walkable(p: Spot): boolean {
+  if (p.x < AREA.left || p.x > AREA.right || p.y < AREA.top || p.y > AREA.bottom) return false;
+  return !BLOCKS.some((b) => p.x > b.left - 18 && p.x < b.right + 18 && p.y > b.top && p.y < b.bottom + 8);
+}
+
+/** 한 걸음. 막히면 옆으로 미끄러지고, 이미 막힌 자리에 있으면(앉은 자리) 빠져나갈 수 있게 둔다 */
+export function stepTo(from: Spot, dx: number, dy: number): Spot {
+  const inArea = (p: Spot) => ({ x: Math.max(AREA.left, Math.min(AREA.right, p.x)), y: Math.max(AREA.top, Math.min(AREA.bottom, p.y)) });
+  const both = inArea({ x: from.x + dx, y: from.y + dy });
+  if (!walkable(from) || walkable(both)) return both;
+  const onlyX = inArea({ x: from.x + dx, y: from.y });
+  if (dx && walkable(onlyX)) return onlyX;
+  const onlyY = inArea({ x: from.x, y: from.y + dy });
+  if (dy && walkable(onlyY)) return onlyY;
+  return from;
+}
+
+/** 가까운 앉을 자리 */
+export function nearSeat(p: Spot, taken: Spot[] = []): Spot | null {
+  let best: Spot | null = null, far = 110;
+  for (const s of SEAT_SPOTS) {
+    const d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < far && !taken.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < 30)) { best = s; far = d; }
+  }
+  return best;
+}

@@ -1,0 +1,447 @@
+"use client";
+
+// 같이 공부하기 마을 (GAME-31). 캐릭터를 고르고 들어가 방향키로 걷고, 말풍선으로 이야기하고, 앉아서 집중한다.
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { io, type Socket } from "socket.io-client";
+import { GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import type { Look } from "@/lib/space/store";
+import styles from "./SpaceRoom.module.css";
+
+interface Focus { topic: number; minutes: number; since: number }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null }
+interface Stats { people: number; focusing: number; minutes: number }
+interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats }
+interface Line { id: number; pid: string; name: string; text: string }
+interface Choice { id: number; look: string }
+
+const lookOf = (p: { char: number; costume: string }) => (p.costume === "xmas2026" ? `${p.char}x` : String(p.char));
+const PICK_KEY = "classflow:space-character";
+const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
+
+export default function SpaceRoom({ choices, firstLooks, village }: { choices: Choice[]; firstLooks: Record<string, Look>; village: Record<string, string> }) {
+  const [pick, setPick] = useState(choices[0]?.id);
+  const [session, setSession] = useState<{ ticket: string; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  // 지난번에 고른 캐릭터. 없거나 막혀 있으면 첫 캐릭터
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(PICK_KEY));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (choices.some((c) => c.id === saved)) setPick(saved);
+    } catch { /* 저장을 못 읽어도 고르면 된다 */ }
+  }, [choices]);
+
+  async function enter() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ character: pick }) });
+      const data = await r.json();
+      if (!r.ok) { setMessage(data.message); return; }
+      try { localStorage.setItem(PICK_KEY, String(pick)); } catch { /* 다음에 다시 고르면 된다 */ }
+      setSession(data);
+    } catch {
+      setMessage("연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (session) {
+    return <Village {...session} firstLooks={firstLooks} village={village} onLeave={(why) => { setSession(null); setMessage(why); }} />;
+  }
+  return (
+    <main className={styles.lobby}>
+      <Link href="/me/characters" className={styles.back}>← 내 캐릭터</Link>
+      <h1>같이 공부하기</h1>
+      <p>어떤 캐릭터로 들어갈까요? 말을 걸지 않아도 괜찮아요. 함께 앉아 있는 것만으로 충분해요.</p>
+      <div className={styles.choices} role="group" aria-label="캐릭터 고르기">
+        {choices.map((c) => (
+          <button key={c.id} type="button" aria-pressed={c.id === pick} aria-label={`${c.id}번 캐릭터`} onClick={() => setPick(c.id)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={firstLooks[c.look].stand} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      <p role="alert" className={styles.alert}>{message}</p>
+      <button type="button" className={styles.enter} disabled={busy || !pick} onClick={() => void enter()}>{busy ? "들어가는 중…" : "마을로 들어가기"}</button>
+    </main>
+  );
+}
+
+/** 화면에 그리는 한 사람. 움직임은 React를 거치지 않고 DOM을 직접 옮긴다 */
+interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null }
+
+function Village({ ticket, url, firstLooks, village, onLeave }: {
+  ticket: string; url: string; firstLooks: Record<string, Look>; village: Record<string, string>; onLeave: (why: string) => void;
+}) {
+  const [people, setPeople] = useState<Person[]>([]);
+  const [looks, setLooks] = useState(firstLooks);
+  const [meId, setMeId] = useState("");
+  const [admin, setAdmin] = useState(false);
+  const [room, setRoom] = useState(1);
+  const [stats, setStats] = useState<Stats>({ people: 1, focusing: 0, minutes: 0 });
+  const [status, setStatus] = useState("마을에 들어가는 중…");
+  const [place, setPlace] = useState("");
+  const [seat, setSeat] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
+  const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
+  const [muted, setMuted] = useState<Set<string>>(new Set());
+  const [menu, setMenu] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("");
+  const [minute, setMinute] = useState(0);
+
+  const socket = useRef<Socket | null>(null);
+  const live = useRef(new Map<string, Live>());
+  const me = useRef("");
+  const view = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const keys = useRef(new Set<string>());
+  const stick = useRef<Spot | null>(null);
+  const target = useRef<Spot | null>(null);
+  const sentAt = useRef(0);
+  const counter = useRef(0);
+  const asked = useRef(new Set(Object.keys(firstLooks)));
+  const leaveRef = useRef(onLeave);
+  const input = useRef<HTMLInputElement>(null);
+  const mutedRef = useRef(muted);
+  useEffect(() => { leaveRef.current = onLeave; mutedRef.current = muted; });
+
+  // 처음 보는 모습의 그림 주소를 받아 온다
+  const need = useCallback((list: Person[]) => {
+    const keysToAsk = [...new Set(list.map(lookOf))].filter((k) => !asked.current.has(k));
+    if (!keysToAsk.length) return;
+    keysToAsk.forEach((k) => asked.current.add(k));
+    fetch("/api/space/looks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: keysToAsk }) })
+      .then((r) => r.json())
+      .then((d) => { if (d.looks) setLooks((old) => ({ ...old, ...d.looks })); })
+      .catch(() => keysToAsk.forEach((k) => asked.current.delete(k)));
+  }, []);
+
+  const say = useCallback((pid: string, text: string) => {
+    const id = ++counter.current;
+    const name = live.current.get(pid)?.name ?? "";
+    setBubbles((b) => ({ ...b, [pid]: { text, id } }));
+    setLines((l) => [...l.slice(-49), { id, pid, name, text }]);
+    setTimeout(() => setBubbles((b) => { if (b[pid]?.id !== id) return b; const next = { ...b }; delete next[pid]; return next; }), 5000 + text.length * 60);
+  }, []);
+  const pop = useCallback((pid: string, mark: string) => {
+    const id = ++counter.current;
+    setPops((p) => [...p.slice(-30), { id, pid, mark }]);
+    setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 2200);
+  }, []);
+  const tell = useCallback((text: string) => {
+    setNote(text);
+    const id = ++counter.current;
+    noteId.current = id;
+    setTimeout(() => { if (noteId.current === id) setNote(""); }, 3200);
+  }, []);
+  const noteId = useRef(0);
+
+  useEffect(() => {
+    const s = io(`${url}/space`, { auth: { ticket }, transports: ["websocket"], reconnectionDelayMax: 5000 });
+    socket.current = s;
+    const all = live.current;
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus }) => ({ pid, name, char, costume, x, y, left, go, focus })));
+    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null });
+    s.on("welcome", (w: Welcome) => {
+      all.clear();
+      w.people.forEach(add);
+      me.current = w.me;
+      setMeId(w.me);
+      setAdmin(w.admin);
+      setRoom(w.room);
+      setStats(w.stats);
+      setStatus("");
+      need(w.people);
+      sync();
+    });
+    s.on("join", (p: Person) => { add(p); need([p]); sync(); });
+    s.on("leave", (pid: string) => { all.delete(pid); sync(); });
+    s.on("stats", setStats);
+    s.on("moves", (list: [string, number, number, number, number][]) => {
+      for (const [pid, x, y, left, go] of list) {
+        const p = all.get(pid);
+        if (!p || pid === me.current) continue;
+        p.tx = x; p.ty = y; p.left = left === 1; p.go = go === 1;
+      }
+    });
+    s.on("place", ({ x, y }: Spot) => { const p = all.get(me.current); if (p) Object.assign(p, { x, y, tx: x, ty: y }); });
+    s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
+      const p = all.get(pid);
+      if (!p) return;
+      if (pid === me.current && p.focus && !focus) tell("집중을 마쳤어요. 수고했어요! 🎉");
+      // 남은 시간은 내 시계로 센다(서버 시계와 어긋나도 맞게)
+      p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
+      sync();
+    });
+    s.on("say", ({ pid, text }: { pid: string; text: string }) => { if (!mutedRef.current.has(pid)) say(pid, text); });
+    s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !mutedRef.current.has(pid)) pop(pid, REACTIONS[n]); });
+    s.on("cheer", ({ from, to }: { from: string; to: string }) => {
+      if (mutedRef.current.has(from)) return;
+      pop(to, "📣");
+      if (to === me.current) tell(`${all.get(from)?.name ?? "누군가"}님이 응원해 줬어요 📣`);
+    });
+    s.on("bye", (why: string) => { s.disconnect(); leaveRef.current(why); });
+    s.on("disconnect", (why) => { if (why !== "io client disconnect") setStatus("연결이 끊겼어요. 다시 잇는 중…"); });
+    s.on("connect_error", (e) => { if (!s.active) leaveRef.current(e.message); else setStatus("연결하지 못했어요. 다시 잇는 중…"); });
+    return () => { s.disconnect(); socket.current = null; };
+  }, [ticket, url, need, say, pop, tell]);
+
+  // 걷기와 카메라
+  useEffect(() => {
+    let frame = 0, last = performance.now(), still = true, sinceCheck = 0;
+    const send = (p: Live) => { sentAt.current = performance.now(); socket.current?.emit("move", { x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go }); };
+    const loop = (t: number) => {
+      frame = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      const mine = live.current.get(me.current);
+      if (mine) {
+        const k = keys.current;
+        let dx = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0), dy = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0);
+        if (stick.current) { dx = stick.current.x; dy = stick.current.y; }
+        if (dx || dy) target.current = null;
+        else if (target.current) {
+          dx = target.current.x - mine.x;
+          dy = target.current.y - mine.y;
+          if (Math.hypot(dx, dy) < 8) { target.current = null; dx = dy = 0; }
+        }
+        const size = Math.hypot(dx, dy);
+        mine.go = size > 0.15;
+        if (mine.go) {
+          const next = stepTo(mine, (dx / size) * SPEED * dt, (dy / size) * SPEED * dt);
+          if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
+          mine.x = mine.tx = next.x;
+          mine.y = mine.ty = next.y;
+          if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
+        }
+        if ((mine.go && t - sentAt.current > 95) || (!mine.go && !still)) send(mine);
+        still = !mine.go;
+        if (t - sinceCheck > 250) {
+          sinceCheck = t;
+          setPlace(placeOf(mine));
+          setSeat(!mine.focus && !!nearSeat(mine));
+        }
+        const box = view.current, map = world.current;
+        if (box && map) {
+          const z = box.clientWidth < 640 ? 0.78 : 1;
+          const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
+          map.style.transform = `translate3d(${-cam(mine.x, WORLD.width, box.clientWidth)}px, ${-cam(mine.y - 60, WORLD.height, box.clientHeight)}px, 0) scale(${z})`;
+        }
+      }
+      for (const p of live.current.values()) {
+        if (p !== mine) {
+          const f = Math.min(1, dt * 11);
+          p.x += (p.tx - p.x) * f;
+          p.y += (p.ty - p.y) * f;
+        }
+        if (!p.el) continue;
+        p.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+        if (p.tag) p.tag.style.transform = p.el.style.transform;
+        p.el.style.zIndex = String(Math.round(p.y));
+        p.el.dataset.go = String(p.go);
+        p.el.dataset.left = String(p.left);
+      }
+    };
+    frame = requestAnimationFrame(loop);
+    const hide = () => { if (document.hidden) { keys.current.clear(); stick.current = null; target.current = null; const p = live.current.get(me.current); if (p?.go) { p.go = false; send(p); } } };
+    document.addEventListener("visibilitychange", hide);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", hide); };
+  }, []);
+
+  // 집중 남은 시간 글자를 30초마다 새로 그린다
+  useEffect(() => { const t = setInterval(() => setMinute((m) => m + 1), 30000); return () => clearInterval(t); }, []);
+
+  const sit = useCallback(() => {
+    const mine = live.current.get(me.current);
+    if (!mine) return;
+    const taken = [...live.current.values()].filter((p) => p !== mine);
+    const spot = nearSeat(mine, taken);
+    if (spot) {
+      target.current = null;
+      Object.assign(mine, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y, go: false });
+      socket.current?.emit("move", { x: spot.x, y: spot.y, left: mine.left, go: false });
+    }
+    setFocusOpen(true);
+  }, []);
+  const react = useCallback((n: number) => socket.current?.emit("react", n), []);
+
+  useEffect(() => {
+    const NAMES: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right" };
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !!document.querySelector("dialog[open]");
+    const down = (e: KeyboardEvent) => {
+      if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const name = NAMES[e.code];
+      if (name) { e.preventDefault(); keys.current.add(name); setMenu(null); return; }
+      if (e.target instanceof HTMLButtonElement) return;
+      if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
+      if (e.code === "Space") { e.preventDefault(); if (!e.repeat) sit(); }
+      if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
+    };
+    const up = (e: KeyboardEvent) => { const name = NAMES[e.code]; if (name) keys.current.delete(name); };
+    const blur = () => keys.current.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
+  }, [sit, react]);
+
+  function walkTo(e: React.PointerEvent) {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    setMenu(null);
+    input.current?.blur();
+    const map = world.current;
+    if (!map) return;
+    const r = map.getBoundingClientRect(), z = r.width / WORLD.width;
+    target.current = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+  }
+  function speak(e: React.FormEvent) {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text) { input.current?.blur(); return; }
+    socket.current?.emit("say", text, (r: { ok: boolean; error?: string }) => { if (r.ok) setDraft(""); else tell(r.error ?? "보내지 못했어요."); });
+  }
+  function startFocus(topic: number, minutes: number) {
+    setFocusOpen(false);
+    socket.current?.emit("focus", { topic, minutes });
+  }
+  const mine = people.find((p) => p.pid === meId);
+  const chosen = people.find((p) => p.pid === menu);
+  const myPlace = mine ? place : "";
+  const quiet = myPlace === "조용한 도서관" || myPlace === "집중 자습관";
+
+  return (
+    <div className={styles.village} ref={view} onPointerDown={walkTo}>
+      <div ref={world} className={styles.world} style={{ width: WORLD.width, height: WORLD.height, backgroundImage: `url("${village["ground-grass"]}")` }}>
+        {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
+        {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
+        {PROPS.map((p, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} className={styles.prop} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }} />
+        ))}
+        {people.map((p) => (
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => setMenu(p.pid === meId || menu === p.pid ? null : p.pid)}>
+              <span className={styles.shadow} />
+              {looks[lookOf(p)] && <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={styles.walk} src={looks[lookOf(p)].walk} alt="" draggable={false} />
+              </>}
+            </button>
+          </div>
+        ))}
+        {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
+        {people.map((p) => (
+          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
+            <span className={styles.name}>{p.name}</span>
+            {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} · {left(p.focus)}</span>}
+            {bubbles[p.pid] && <span className={styles.bubble}>{bubbles[p.pid].text}</span>}
+            {pops.filter((x) => x.pid === p.pid).map((x) => <span key={x.id} className={styles.pop} aria-hidden="true">{x.mark}</span>)}
+          </div>
+        ))}
+      </div>
+
+      <div className={styles.top}>
+        <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
+        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}</div>
+        <div className={styles.chip} aria-live="off">
+          <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span>
+        </div>
+      </div>
+      {status && <p className={styles.status} role="status">{status}</p>}
+      {note && <p className={styles.note} role="status">{note}</p>}
+      {seat && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉아서 집중하기</button>}
+
+      {chosen && (
+        <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
+          <b>{chosen.name}</b>
+          <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
+          <button type="button" onClick={() => { setMuted((m) => { const n = new Set(m); if (!n.delete(chosen.pid)) n.add(chosen.pid); return n; }); setMenu(null); }}>{muted.has(chosen.pid) ? "다시 보기" : "말 가리기"}</button>
+          {admin && <button type="button" onClick={() => { if (confirm(`${chosen.name}님을 10분 동안 내보낼까요?`)) socket.current?.emit("kick", chosen.pid, () => {}); setMenu(null); }}>내보내기</button>}
+        </div>
+      )}
+
+      <Stick onMove={(v) => { stick.current = v; }} />
+
+      <div className={styles.bottom}>
+        {logOpen && (
+          <ol className={styles.log} aria-label="지난 대화">
+            {lines.length === 0 && <li>아직 오간 말이 없어요.</li>}
+            {lines.filter((l) => !muted.has(l.pid)).map((l) => <li key={l.id}><b>{l.name}</b> {l.text}</li>)}
+          </ol>
+        )}
+        <div className={styles.tools}>
+          <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label="지난 대화 보기">💬</button>
+          <form onSubmit={speak}>
+            <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={quiet || !!mine?.focus} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
+              placeholder={mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : "Enter를 누르고 말해 보세요"} />
+          </form>
+          <div className={styles.reacts} role="group" aria-label="감정 표현">
+            {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}</button>)}
+          </div>
+          {mine?.focus
+            ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
+            : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
+        </div>
+      </div>
+      {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
+    </div>
+  );
+}
+
+function left(f: Focus): string {
+  const m = Math.ceil((f.since + f.minutes * 60000 - Date.now()) / 60000);
+  return m > 0 ? `${Math.min(m, f.minutes)}분 남음` : "곧 끝나요";
+}
+
+function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: number) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [topic, setTopic] = useState(0);
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} className={styles.dialog} aria-label="집중하기" onClose={onClose} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
+      <h2>무엇을 공부할까요?</h2>
+      <div className={styles.topics} role="group" aria-label="공부할 것">
+        {TOPICS.map((t, i) => <button key={t} type="button" aria-pressed={i === topic} onClick={() => setTopic(i)}>{t}</button>)}
+      </div>
+      <p>집중하는 동안 머리 위에 남은 시간이 보여요. 걸으면 끝나요.</p>
+      <div className={styles.starts}>
+        <button type="button" onClick={() => onStart(topic, 25)}>25분 시작</button>
+        <button type="button" onClick={() => onStart(topic, 50)}>50분 시작</button>
+        <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>나중에</button>
+      </div>
+    </dialog>
+  );
+}
+
+/** 손가락으로 움직이는 조이스틱(터치 기기에서만 보인다) */
+function Stick({ onMove }: { onMove: (v: Spot | null) => void }) {
+  const knob = useRef<HTMLSpanElement>(null);
+  const put = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect(), max = r.width / 2 - 20;
+    let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    const far = Math.hypot(x, y);
+    if (far > max) { x *= max / far; y *= max / far; }
+    if (knob.current) knob.current.style.transform = `translate(${x}px, ${y}px)`;
+    onMove(far < 10 ? null : { x: x / max, y: y / max });
+  };
+  const end = (e: React.PointerEvent) => { e.stopPropagation(); if (knob.current) knob.current.style.transform = ""; onMove(null); };
+  return (
+    <div className={styles.stick} aria-hidden="true"
+      onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); put(e); }}
+      onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) put(e); }}
+      onPointerUp={end} onPointerCancel={end}><span ref={knob} /></div>
+  );
+}
+

@@ -23,6 +23,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
       <div className="flex flex-wrap justify-between gap-3 text-sm text-mute">
         <Link href="/me" className="hover:text-mocha">← 마이페이지</Link>
+        <Link href="/space" className="font-medium text-mocha-deep hover:text-mocha">같이 공부하기 →</Link>
         <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>
       </div>
       {files ? (
