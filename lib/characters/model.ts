@@ -28,10 +28,8 @@ export const COLLECTIONS: { name: string; bg: string }[] = [
 
 export const GRADES = ['마스터', '전설', '희귀', '기본'];
 
-/** 관리자 미리보기에서 모은 것으로 보여 줄 번호. 97은 유코 */
-export const PREVIEW_OWNED = [
-  1, 2, 4, 6, 9, 11, 12, 15, 17, 19, 20, 24, 27, 31, 33, 34, 36, 38, 41, 46, 49, 51, 53, 55, 60, 65, 66, 68, 70, 75, 81, 82, 85, 88, 90, 97,
-];
+/** 관리자 미리보기는 100명 모두 보여 준다(2026-12-01 사용자 요청) */
+export const PREVIEW_OWNED = Array.from({ length: 100 }, (_, i) => i + 1);
 
 const number3 = (id: number) => String(id).padStart(3, '0');
 /** 서 있는 그림(발이 가운데). 그림을 바꾸면 폴더 이름을 바꿔 예전 그림이 남아 보이지 않게 한다 */

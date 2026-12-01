@@ -5,10 +5,10 @@ import {PREVIEW_OWNED, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, ne
 
 const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
 
-test('preview owns Yuko, has no duplicates and is not complete', () => {
+test('preview owns all 100 characters, Yuko included', () => {
   assert.ok(PREVIEW_OWNED.includes(97));
-  assert.equal(new Set(PREVIEW_OWNED).size, 36);
-  assert.equal(PREVIEW_OWNED.length, 36);
+  assert.equal(new Set(PREVIEW_OWNED).size, 100);
+  assert.equal(PREVIEW_OWNED.length, 100);
   assert.ok(PREVIEW_OWNED.every((n) => n >= 1 && n <= 100));
 });
 

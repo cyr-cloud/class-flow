@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
 
 // 내 캐릭터 (GAME-25). 공개 전이라 관리자에게만 연다(LEGAL-12).
-// 기본은 모은 모습 미리보기(예시 36명), ?view=start는 실제 기록으로 가입 첫날부터 해 보기(GAME-29).
+// 기본은 모은 모습 미리보기(100명 모두), ?view=start는 실제 기록으로 가입 첫날부터 해 보기(GAME-29).
 export default async function MyCharactersPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const start = (await searchParams).view === 'start';
   const { access } = await requireAdminPage('/me/characters');
