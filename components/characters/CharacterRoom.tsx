@@ -320,9 +320,11 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
     <dialog ref={ref} className={styles.dialog} aria-label={c.name} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div className={styles.detail}>
         <div className={cx(styles.pic, !got && styles.picLocked)} style={{ backgroundImage: `url("${bg}")` }}>
-          {/* 영상이 준비될 때까지 그림을 보여 준다 */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="" />
+          {/* 영상이 있으면 준비될 때까지 불러오는 중을 보여 준다(다른 옷의 그림이 잠깐 비치지 않게). 영상이 없거나 못 열면 그림 */}
+          {video && !broken ? !ready && <p className={styles.loading} role="status"><i aria-hidden="true" />불러오는 중</p> : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image} alt="" />
+          )}
           {video && !broken && (
             <video ref={clip} data-ready={ready} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 소개 영상`} onTimeUpdate={follow} onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />
           )}
