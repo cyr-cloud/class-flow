@@ -11,6 +11,12 @@
 .closet { padding: 4px 14px; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--color-paper); text-align: left; color: var(--color-mute); }
 .wardrobe { position: relative; padding: 26px; min-height: 260px; }
 .wardrobe h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.people { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 14px 3px 6px; }
+.people button { flex: none; width: 68px; font-size: 13px; text-align: center; color: var(--color-mute); }
+.people i { display: block; width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 50%; overflow: hidden; background: var(--color-mocha-tint); border: 2px solid var(--color-line); }
+.people img { width: 130%; max-width: none; margin: 2% 0 0 -15%; }
+.people [aria-pressed="true"] { color: var(--color-ink); font-weight: 700; }
+.people [aria-pressed="true"] i { border-color: var(--color-mocha); }
 .wardrobe [data-worn="true"] { border-color: #b03a35; background: #fbeeec; }
 .wardrobe [data-worn="true"] span { color: #b03a35; font-weight: 700; }
 .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px 3px 10px; margin: 0 -3px; }
