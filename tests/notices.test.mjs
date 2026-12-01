@@ -22,9 +22,9 @@ test('events show only in their period and keep their read mark', () => {
   assert.deepEqual(noticeList([row('unknown', '2026-12-02')], dec).map((n) => n.key), ['event-xmas2026']);
 });
 
-test('notices are read only after the admin check, and the bell stays out of lessons', () => {
+test('notices are read only after the switch check, and the bell stays out of lessons', () => {
   const api = readFileSync(new URL('../app/api/notices/route.ts', import.meta.url), 'utf8');
-  assert.equal(api.split('await adminApiGuard()').length, 3);
-  assert.ok(api.indexOf('await adminApiGuard()') < api.indexOf("rpc('my_notices')"));
+  assert.equal(api.split('await gameApiGuard()').length, 3);
+  assert.ok(api.indexOf('await gameApiGuard()') < api.indexOf("rpc('my_notices')"));
   assert.match(readFileSync(new URL('../components/notices/HeaderBell.tsx', import.meta.url), 'utf8'), /teacher\|student/);
 });

@@ -35,7 +35,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   const { responses, posts } = useDeckState(sessionId);
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const hasLabs = useLabSlides(sessionId).length > 0;
-  // 마을은 공개 전이라 관리자만 (LEGAL-12)
+  // 마을을 쓸 수 있는 사람만 (GAME-46)
   const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [presenting, setPresenting] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -77,7 +77,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
               finally { setExporting(false); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">{exporting ? "PDF 만드는 중…" : "수업 PDF 다운로드"}</button>}
             {/* 같은 탭에서 오간다 — 새 탭이면 한 학생이 두 명으로 세어진다 */}
-            {account?.admin && <Link href="/space" className="rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-mocha hover:text-mocha">마을 가기</Link>}
+            {account?.game && <Link href="/space" className="rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-mocha hover:text-mocha">마을 가기</Link>}
             <button
               type="button"
               onClick={() => setOnboardingOpen(true)}

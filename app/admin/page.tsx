@@ -12,6 +12,7 @@ const SECTIONS = [
   { id: 'ADM-02', title: '신고 처리', body: '결과물·댓글 숨김·복구·삭제, 글쓴이 업로드 정지', href: '/admin/reports' },
   { id: 'SHARE', title: '링크 · QR 공유', body: '차시 짧은 링크(/p/코드)와 QR 이미지 내려받기', href: '/admin/share' },
   { id: 'ADM-03', title: '현황', body: '새 가입자(날짜별)와 차시별 결과물 수', href: '/admin/stats' },
+  { id: 'GAME-46', title: '캐릭터 · 마을 열기', body: '회원에게 여는 스위치(지금은 관리자만)', href: '/admin/game' },
   { id: 'LEGAL-10', title: '보관 기간 점검', body: '1년 지난 수업 기록과 신고를 세기(지우지 않음)', href: '/admin/retention' },
 ];
 

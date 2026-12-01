@@ -41,9 +41,9 @@ test('walls stop walking, sliding along them works, and nobody leaves the map', 
   assert.notDeepEqual(world.nearSeat(world.SEAT_SPOTS[0], [world.SEAT_SPOTS[0]]), world.SEAT_SPOTS[0]);
 });
 
-test('joining and pictures need the same site and an admin', () => {
+test('joining and pictures need the same site and an open game', () => {
   const api = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
-  const order = ["headers.get('origin')", 'await checkAdmin(', "me.access !== 'admin'", 'readLooks(keys', 'spaceTicket(secret'].map((s) => api.indexOf(s));
+  const order = ["headers.get('origin')", 'await checkGame(', '!me.open', 'readLooks(keys', 'spaceTicket(secret'].map((s) => api.indexOf(s));
   assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), order.join());
 });
 

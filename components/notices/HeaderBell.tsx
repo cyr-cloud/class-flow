@@ -1,6 +1,6 @@
 "use client";
 
-// 헤더 알림 (GAME-32). 가입 축하·쪽지·이벤트. 공개 전이라 관리자에게만 보인다.
+// 헤더 알림 (GAME-32). 가입 축하·쪽지·이벤트. 캐릭터를 쓸 수 있는 사람에게만 보인다.
 // 수업 화면(강사·학생)에서는 화면을 가리지 않게 띄우지 않는다.
 
 import { usePathname, useRouter } from "next/navigation";

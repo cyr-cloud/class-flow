@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { nicknameSetupPath } from '@/lib/profile/nickname';
-import { checkAdmin } from '@/lib/auth/admin';
+import { checkGame } from '@/lib/auth/game';
 import EggGift from '@/components/characters/EggGift';
 import { readEgg, readHoldings } from '@/lib/characters/store';
 import { readNickname } from '@/lib/profile/store';
@@ -21,9 +21,10 @@ export default async function MePage() {
   const nickname = await readNickname(await createUserClient({ readOnly: true }), user.id);
   // 닉네임 없이 이미 로그인해 있던 사람도 한 번은 정하게 한다(조회 실패 undefined는 넘어간다).
   if (nickname === null) redirect(nicknameSetupPath('/me'));
-  const isAdmin = (await checkAdmin()).access === 'admin';
-  // 가입 첫 알 (GAME-29). 공개 전이라 관리자에게만 보인다(LEGAL-12).
-  const holdings = isAdmin ? await readHoldings() : null;
+  const { access, open } = await checkGame();
+  const isAdmin = access === 'admin';
+  // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
+  const holdings = open ? await readHoldings() : null;
   const egg = holdings && !holdings.signupOpened ? await readEgg() : null;
   const meta = user.user_metadata ?? {};
   const email = user.email || (typeof meta.email === 'string' ? meta.email : '');
@@ -41,7 +42,7 @@ export default async function MePage() {
 
       {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" href="/me/characters?view=start" />}
 
-      {isAdmin && (
+      {open && (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
           <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />

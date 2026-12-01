@@ -1,10 +1,11 @@
 import { adminApiGuard } from '@/lib/auth/admin';
+import { gameApiGuard } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
 import { openEgg, openLetter, resetMyCharacters, setAvatar, wearCostume } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
 
-// 알 열기 (GAME-29). 공개 전이라 관리자만. 추첨과 "계정당 한 번"은 DB 함수가 지킨다.
+// 알 열기 (GAME-29). 캐릭터를 열어 둔 사람만, 확인용(test·reset)은 관리자만. 추첨과 "계정당 한 번"은 DB 함수가 지킨다.
 // avatar: 대표 캐릭터 정하기 { id }
 // letter: 유코 강사의 쪽지 열기 · wear: 크리스마스 의상 갈아입기 { id, on }
 // signup: 가입 첫 알 · test: 관리자 확인용 알 · reset: 관리자 본인 기록 처음으로
@@ -18,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
   }
   if (!authConfig()) return Response.json({ message: '로그인 서비스를 준비 중입니다.' }, { status: 503 });
-  const blocked = await adminApiGuard();
+  const blocked = await (action === 'test' || action === 'reset' ? adminApiGuard() : gameApiGuard());
   if (blocked) return blocked;
   try {
     if (action === 'reset') {

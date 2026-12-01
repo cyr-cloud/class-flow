@@ -1,4 +1,4 @@
-import { checkAdmin } from '@/lib/auth/admin';
+import { checkGame } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { isStep } from '@/lib/space/npcs';
@@ -7,7 +7,7 @@ import { finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTic
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 같이 공부하기 마을 (GAME-31). 공개 전이라 관리자만(LEGAL-12).
+// 같이 공부하기 마을 (GAME-31). 열어 둔 사람만(GAME-46).
 // join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys } · step: 첫 안내에서 마친 일 { step } · closet: 고를 수 있는 내 캐릭터 · me: 수업 화면에서 걷는 내 캐릭터 · lessons: 지금 하는 강의
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
@@ -17,9 +17,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
   }
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
-  const me = await checkAdmin({ readOnly: false });
+  const me = await checkGame({ readOnly: false });
   if (me.access === 'anonymous') return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
-  if (me.access !== 'admin' || !me.userId) return Response.json({ message: '아직 준비 중이에요.' }, { status: 403 });
+  if (!me.open || !me.userId) return Response.json({ message: '아직 준비 중이에요.' }, { status: 403 });
 
   let body: Record<string, unknown> | null = null;
   try {

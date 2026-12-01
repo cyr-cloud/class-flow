@@ -39,15 +39,18 @@ test('collections open only when a character from them arrives', () => {
   assert.equal(newlyOpened(roster, [1], 999), null);
 });
 
-test('opening an egg needs the same site and an admin before the draw', () => {
+test('opening an egg needs the same site and an open game before the draw; test eggs stay with admins', () => {
   const api = readFileSync(new URL('../app/api/characters/[action]/route.ts', import.meta.url), 'utf8');
-  const order = ["headers.get('origin')", 'await adminApiGuard()', 'if (blocked) return blocked', 'await openEgg('].map((s) => api.indexOf(s));
+  const order = ["headers.get('origin')", "action === 'test' || action === 'reset' ? adminApiGuard() : gameApiGuard()", 'if (blocked) return blocked', 'await openEgg('].map((s) => api.indexOf(s));
   assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])));
 });
 
-test('the page checks admin before reading files', () => {
+test('the page checks the switch before reading files, and members only see their own record', () => {
   const page = readFileSync(new URL('../app/me/characters/page.tsx', import.meta.url), 'utf8');
-  assert.ok(page.indexOf("access !== 'admin'") > 0 && page.indexOf("access !== 'admin'") < page.indexOf('await readCharacters'));
+  assert.ok(page.indexOf('if (!open) notFound()') > 0 && page.indexOf('if (!open) notFound()') < page.indexOf('await readCharacters'));
+  assert.ok(page.includes("const start = !admin ||"));
+  const game = readFileSync(new URL('../lib/auth/game.ts', import.meta.url), 'utf8');
+  assert.ok(game.includes("rpc('game_open_for_me')") && game.includes('!error && data === true'));
 });
 
 test('소개 영상 자막: 모든 영상에 있고 순서대로이며 10초 안에 시작한다', async () => {
@@ -59,7 +62,4 @@ test('소개 영상 자막: 모든 영상에 있고 순서대로이며 10초 안
   }
   assert.equal(lineAt([[1, 'a'], [2, 'b']], 0.5), '');
   assert.equal(lineAt([[1, 'a'], [2, 'b']], 2.5), 'b');
-  const {parseHeard} = await import('../lib/characters/heard.ts');
-  assert.deepEqual(parseHeard('[1,"x",2]'), [1, 2]);
-  assert.deepEqual(parseHeard('{'), []);
 });

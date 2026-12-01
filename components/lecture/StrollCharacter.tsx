@@ -1,7 +1,7 @@
 "use client";
 
 // 수업 화면에서 슬라이드 아래를 걷는 내 캐릭터 (GAME-39). 내 화면에만 보이고 강사 화면에는 없다.
-// 캐릭터는 공개 전이라 관리자만 받아 온다. 로그인 전 학생은 서버에 아무것도 묻지 않는다.
+// 캐릭터를 쓸 수 있는 사람만 받아 온다(GAME-46). 로그인 전 학생은 서버에 아무것도 묻지 않는다.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { accountStatus } from "@/lib/auth/statusStore";
@@ -15,7 +15,7 @@ export default function StrollCharacter({ slide, started, over = false }: { slid
   const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const off = useSyncExternalStore(strollStore.subscribe, strollStore.read, strollStore.server) === "off";
   const me = useSyncExternalStore(myCharacter.subscribe, myCharacter.read, myCharacter.server);
-  const ready = !!status?.admin && started;
+  const ready = !!status?.game && started;
 
   useEffect(() => { if (ready && !off) void myCharacter.load(); }, [ready, off]);
 

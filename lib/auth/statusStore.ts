@@ -1,5 +1,5 @@
 // 상단 바가 이미 물어본 로그인 상태를 다른 화면도 같이 쓴다(같은 질문을 두 번 보내지 않게).
-export interface AccountStatus { enabled: boolean; signedIn: boolean; admin: boolean; nickname?: string | null }
+export interface AccountStatus { enabled: boolean; signedIn: boolean; admin: boolean; /** 캐릭터·마을을 쓸 수 있는가 */ game?: boolean; nickname?: string | null }
 
 let now: AccountStatus | null = null;
 const listeners = new Set<() => void>();

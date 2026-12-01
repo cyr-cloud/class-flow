@@ -12,7 +12,7 @@ import type { EggFiles } from "@/lib/characters/store";
 import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
 import Wardrobe from "./Wardrobe";
-import { hasHeard, markHeard } from "@/lib/characters/heard";
+import { saveVoice, voiceOn } from "@/lib/characters/voicePref";
 import { LINES, lineAt } from "@/lib/characters/lines";
 import styles from "./CharacterRoom.module.css";
 
@@ -41,7 +41,7 @@ interface Props {
   /** 첫 안내를 해 주는 우드 그림 */
   guide?: string;
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
-  real?: { signupOpened: boolean; egg: EggFiles | null };
+  real?: { signupOpened: boolean; egg: EggFiles | null; admin: boolean };
 }
 
 const NO_COSTUMES: CostumeFile[] = [];
@@ -172,7 +172,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         <i aria-hidden="true">마을로 들어가기 →</i>
       </Link>
 
-      {real?.egg && (real.signupOpened ? (
+      {real?.egg && (real.signupOpened ? real.admin && (
         <EggGift files={real.egg} kind="test" title="관리자 확인용 알" note="안 모은 캐릭터 중 1명 · 마스터 제외 · 컬렉션 열리는 모습 확인용, 학생에게는 없어요" onSeen={(r) => { setCol(r.character.col); setFilter("전체"); setFresh(r.opened); }} />
       ) : (
         <div className={styles.coached} data-coach={stepKey === "egg"}><EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" /></div>
@@ -227,7 +227,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
 
@@ -281,7 +281,7 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
   const heardTo = useRef(0);
   const lines = LINES[c.id] ?? [];
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
-  // 처음 여는 카드는 소리와 함께 한 번, 그다음부터는 소리 없이 되풀이한다.
+  // 카드를 열면 소리와 함께 한 번, 그다음부터는 소리 없이 되풀이한다. 소리를 꺼 두었으면 처음부터 소리 없이.
   // 움직임 줄이기 설정이면 저절로 재생하지 않고 재생 단추를 보여 준다
   useEffect(() => {
     const v = clip.current;
@@ -289,22 +289,23 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
     let alive = true;
     const quiet = () => { if (!alive) return; v.muted = true; setSound(false); v.play().catch(() => { if (alive) v.controls = true; }); };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) v.controls = true;
-    else if (hasHeard(c.id)) quiet();
+    else if (!voiceOn()) quiet();
     else {
       v.muted = false;
       // 브라우저가 소리를 막으면 소리 없이 보여 준다
-      v.play().then(() => { if (alive) { markHeard(c.id); setSound(true); } }, quiet);
+      v.play().then(() => { if (alive) setSound(true); }, quiet);
     }
     return () => { alive = false; v.pause(); };
-  }, [c.id]);
+  }, []);
   function toggleSound() {
     const v = clip.current;
     if (!v) return;
-    if (sound) { v.muted = true; setSound(false); setLine(""); return; }
+    if (sound) { saveVoice(false); v.muted = true; setSound(false); setLine(""); return; }
+    saveVoice(true);
     v.currentTime = 0;
     heardTo.current = 0;
     v.muted = false;
-    v.play().then(() => { markHeard(c.id); setSound(true); }, () => { v.muted = true; });
+    v.play().then(() => setSound(true), () => { v.muted = true; });
   }
   // 말은 한 번만 한다. 영상이 처음으로 돌아가면 소리를 끈다
   function follow() {

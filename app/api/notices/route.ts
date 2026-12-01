@@ -1,14 +1,14 @@
-import { adminApiGuard } from '@/lib/auth/admin';
+import { gameApiGuard } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
 import { noticeList, type NoticeRow } from '@/lib/notices/model';
 import { createUserClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-// 헤더 알림 (GAME-32). 공개 전이라 관리자만(LEGAL-12). 내 알림만 DB 함수로 읽는다.
+// 헤더 알림 (GAME-32). 캐릭터를 열어 둔 사람만(GAME-46). 내 알림만 DB 함수로 읽는다.
 export async function GET() {
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
-  const blocked = await adminApiGuard();
+  const blocked = await gameApiGuard();
   if (blocked) return blocked;
   const { data, error } = await (await createUserClient()).rpc('my_notices');
   if (error) return Response.json({ message: '알림을 불러오지 못했어요.' }, { status: 503 });
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
   }
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
-  const blocked = await adminApiGuard();
+  const blocked = await gameApiGuard();
   if (blocked) return blocked;
   const raw = await request.text();
   let key: unknown;
