@@ -1,9 +1,24 @@
 import type { NextConfig } from "next";
 
+// 모든 응답에 붙이는 보안 헤더. 스크립트 CSP는 두지 않고 다른 사이트가 화면을 끼워 넣는 것만 막는다.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+];
+
 const nextConfig: NextConfig = {
   // Link-preview crawlers must receive lesson metadata in the initial head.
   htmlLimitedBots: /.*/,
   distDir: process.env.CHAT_LOCAL_DATA ? '.next-chat' : '.next',
+  // 이미지 최적화는 우리 정적 그림만. 학생이 올린 이미지(/api/image)는 최적화기에 넣지 않는다.
+  images: { localPatterns: ["/illustrations/**", "/onboarding/**", "/media/**"].map((pathname) => ({ pathname, search: "" })) },
+  async headers() {
+    return [{ source: "/(.*)", headers: securityHeaders }];
+  },
   // 로컬 변환의 동적 파일 경로가 시험 자료/환경 파일을 배포 번들로 끌어들이지 않게 한다.
   outputFileTracingExcludes: {
     "/*": ["./.classflow/**", "./.env*", "./output/**", "./convert-server/**", "./chat-server/**", "./tests/**", "./scripts/**", "./*.pptx"],

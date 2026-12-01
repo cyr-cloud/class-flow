@@ -1,6 +1,7 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isTeacher, readSession, validId } from "@/lib/live/server";
 import { PDF_UPLOAD_MAX_BYTES } from "@/lib/lecture/uploadLimits";
+import { limitPerHour } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 // PDF bytes go directly to Blob; only the small authorization request passes through Vercel.
 export async function POST(request: Request) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return Response.json({ error: "공유 PDF 저장소가 설정되지 않았어요. BLOB_READ_WRITE_TOKEN을 연결해 주세요." }, { status: 503 });
+  const limited = await limitPerHour(request, "slides", "SLIDES_RATE_PER_HOUR", 60);
+  if (limited) return limited;
   try {
     const body = await request.json() as HandleUploadBody;
     const result = await handleUpload({ request, body,

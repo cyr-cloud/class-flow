@@ -20,6 +20,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   return new Response(Buffer.from(stored.slice(at + 1), "base64"), {
     headers: {
       "Content-Type": type,
+      "X-Content-Type-Options": "nosniff",
       // 한 번 올린 이미지는 바뀌지 않는다 — 주소가 곧 내용이다
       "Cache-Control": "public, max-age=31536000, immutable",
     },

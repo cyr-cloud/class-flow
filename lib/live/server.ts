@@ -4,6 +4,7 @@
 // 쓰기는 "읽어둔 값이 그대로일 때만" 이뤄지고, 실패하면 다시 읽어서 얹는다.
 // 학생 스무 명이 같은 순간에 응답을 눌러도 서로의 표를 지우지 않게 하기 위한 것이다.
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { initialSessionState } from "../sync/types";
@@ -17,9 +18,17 @@ import { cleanSurvey, cleanSurveyResponse } from "../lecture/survey";
 import { cleanJournalDraft } from "../lecture/studentStats";
 import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
+import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
 const STUDENT_ACTIONS: ReadonlySet<LiveCommand["action"]> = new Set(["respond", "addPost", "removePost", "likePost", "react", "wordRespond", "surveyRespond", "identify"]);
+
+/** 문항 하나에 답할 수 있는 사람, 결과물 하나에 달 수 있는 좋아요 */
+const MAX_PER_ITEM = 500;
+/** 학생 명령으로 커질 수 있는 수업 크기. 배포 응답 한도(4.5MB)를 넘기면 모두의 화면이 멈춘다 */
+const MAX_STATE_BYTES = 3 * 1024 * 1024;
+/** 교안·응답을 지우거나 바꾸는 강사 명령 — 직전 상태를 남겨 둔다 */
+const DESTRUCTIVE: ReadonlySet<LiveCommand["action"]> = new Set(["sample", "replaceMaterial", "deck", "reset", "removeItem", "removePost", "guide"]);
 
 interface Stored extends LiveState { teacherToken: string; backupAt?: number; backupRevision?: number }
 
@@ -46,6 +55,20 @@ function cleanStroke(stroke: Stroke): Stroke {
   };
   return { id: stroke.id, tool: stroke.tool, color: stroke.color, width: stroke.width,
     points: points.map(p => [round(p?.[0]), round(p?.[1])] as [number, number]) };
+}
+
+/** 화면으로 내려가는 크기. 판서는 한 장씩만 내려가므로 뺀다 */
+function stateBytes(state: Stored) { return Buffer.byteLength(JSON.stringify({ ...state, ink: undefined }), "utf8"); }
+
+/** 명령을 보낸 사람의 식별자 */
+function actorOf(command: LiveCommand): unknown {
+  const c = command as { responderId?: unknown; ownerId?: unknown; senderId?: unknown };
+  // 행동마다 실제로 쓰는 칸을 본다 — 다른 칸을 끼워 넣어 검사를 비켜 가지 못하게
+  switch (command.action) {
+    case "addPost": case "removePost": case "likePost": return c.ownerId;
+    case "react": return c.senderId;
+    default: return c.responderId;
+  }
 }
 
 /** 지금 화면에 걸린 슬라이드의 PDF 쪽 번호 — 판서는 이 번호로 묶인다 */
@@ -109,30 +132,43 @@ function forget(id: string) {
   cachedReads.delete(id);
 }
 
+/** 다른 API·페이지가 읽는 수업. 참여자 식별자는 강사용 가명으로 바뀌어 있다 (원본은 이 파일 밖으로 나가지 않는다) */
 export async function readSession(id: string, fresh = false): Promise<Stored | null> {
   if (!validId(id)) return null;
-  return parse(await (fresh ? kv().get(key(id)) : readRaw(id)));
+  const state = parse(await (fresh ? kv().get(key(id)) : readRaw(id)));
+  return state && { ...state, ...hideIds(state, state.teacherToken, true) };
+}
+
+/** 화면이 폴링하는 수업. viewerId(본인 식별자)만 그대로, 나머지는 가명 */
+export async function readPublicState(id: string, token: string, viewerId: string): Promise<LiveState | null> {
+  if (!validId(id)) return null;
+  const state = parse(await readRaw(id));
+  return state && publicState(state, isTeacher(state, token), viewerId);
 }
 
 export function isTeacher(state: Stored, token: string) {
-  return !!token && state.teacherToken === token;
+  if (!token || typeof state.teacherToken !== "string" || !state.teacherToken) return false;
+  // 길이가 달라도 같은 시간에 비교하도록 해시끼리 맞춰 본다
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(state.teacherToken), digest(token));
 }
 
-export function publicState(state: Stored, teacher: boolean): LiveState {
+export function publicState(state: Stored, teacher: boolean, viewerId = ""): LiveState {
+  const safe = hideIds(state, state.teacherToken, teacher, viewerId);
   // 샘플 강의로 열린 수업이면 실습 안내문을 파일에서 붙여 준다.
   // 저장된 덱에 넣어두지 않기 때문에, 안내문을 고치면 이미 열려 있는 수업에도 바로 반영된다.
   const sample = state.session.pdfKey === SAMPLE.pdf;
 
   return {
-    session: state.session, revision: state.revision, responses: state.responses,
-    posts: state.posts ?? [],
-    surveyResponses: state.surveyResponses ?? [],
-    wordResponses: state.wordResponses ?? [],
-    reactions: (state.reactions ?? []).filter(r => Date.now() - r.createdAt < 5000),
+    session: state.session, revision: state.revision, responses: safe.responses,
+    posts: safe.posts,
+    surveyResponses: safe.surveyResponses,
+    wordResponses: safe.wordResponses,
+    reactions: (safe.reactions ?? []).filter(r => Date.now() - r.createdAt < 5000),
     // 판서는 쌓이면 커진다 — 모두가 보고 있는 한 장 것만 내려준다
     ink: (() => { const page = currentInkPage(state); const strokes = state.ink?.[page]; return strokes?.length ? { [page]: strokes } : {}; })(),
     // 학생 이름과 AI 일지는 강사 화면에서만 본다
-    ...(teacher ? { roster: state.roster ?? {}, studentReport: state.studentReport ?? null } : {}),
+    ...(teacher ? { roster: safe.roster ?? {}, studentReport: safe.studentReport ?? null } : {}),
     deck: state.deck && { ...state.deck, slides: state.deck.slides.map(slide => ({
       guide: sample && slide.kind === "lab" && slide.labNo !== null ? guideFor(slide.labNo) : slide.guide ?? null,
       // 파서를 고치기 전에 저장된 수업에는 퀴즈가 아닌 슬라이드에도 문항이 남아 있다.
@@ -295,7 +331,23 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       break;
     }
     case "patch": {
-      const p = command.partial;
+      const raw = command.partial;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("바꿀 내용을 확인해 주세요.");
+      // 아는 칸만 꺼낸다 — 모르는 칸은 저장하지 않는다
+      const p: Partial<typeof state.session> = {};
+      if (raw.currentSlide !== undefined) p.currentSlide = raw.currentSlide;
+      if (raw.totalSlides !== undefined) p.totalSlides = raw.totalSlides;
+      if (raw.title !== undefined) p.title = raw.title;
+      if (raw.revealAnswer !== undefined) {
+        if (typeof raw.revealAnswer !== "boolean") throw new Error("정답 공개 값을 확인해 주세요.");
+        p.revealAnswer = raw.revealAnswer;
+      }
+      for (const [field, max] of [["pdfKey", 2000], ["pdfName", 300], ["activeActivityId", 200]] as const) {
+        const value = raw[field];
+        if (value === undefined) continue;
+        if (value !== null && (typeof value !== "string" || value.length > max)) throw new Error("수업 정보를 확인해 주세요.");
+        p[field] = value;
+      }
       if (p.currentSlide !== undefined && (!Number.isInteger(p.currentSlide) || p.currentSlide < 1 ||
         (state.session.totalSlides > 0 && p.currentSlide > state.session.totalSlides))) throw new Error("슬라이드 번호를 확인해 주세요.");
       if (p.totalSlides !== undefined && (!Number.isInteger(p.totalSlides) || p.totalSlides < 0)) throw new Error("슬라이드 수를 확인해 주세요.");
@@ -327,6 +379,8 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         new Set(choices).size !== choices.length || (item.answers.length <= 1 && choices.length > 1) ||
         !/^[a-zA-Z0-9_-]{1,100}$/.test(command.responderId)) throw new Error("응답을 확인해 주세요.");
       state.responses = state.responses.filter(r => !(r.itemId === item.id && r.responderId === command.responderId));
+      if (choices.length && state.responses.filter(r => r.itemId === item.id).length >= MAX_PER_ITEM)
+        throw new Error(`이 문항에는 ${MAX_PER_ITEM}명까지 답할 수 있어요.`);
       if (choices.length) state.responses.push({ itemId: item.id, responderId: command.responderId, choiceIndex: choices[0], choiceIndices: choices, createdAt: Date.now() });
       break;
     }
@@ -453,6 +507,8 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       if (!post) throw new Error("결과물을 찾지 못했어요.");
       if (!/^[a-zA-Z0-9_-]{1,100}$/.test(command.ownerId)) throw new Error("누가 눌렀는지 확인하지 못했어요.");
       const likes = post.likes ?? [];
+      if (!likes.includes(command.ownerId) && likes.length >= MAX_PER_ITEM)
+        throw new Error(`좋아요는 ${MAX_PER_ITEM}개까지 누를 수 있어요.`);
       // 다시 누르면 취소 — 한 사람이 여러 번 눌러도 하나로 센다
       post.likes = likes.includes(command.ownerId)
         ? likes.filter(l => l !== command.ownerId)
@@ -492,12 +548,12 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       const r = command.report;
       if (!r || !Array.isArray(r.journals) || r.journals.length > 500 || typeof r.overview !== "string") throw new Error("리포트를 확인해 주세요.");
       // 다시 분석해도 강사가 적은 관찰 메모는 남긴다
-      const notes = new Map((state.studentReport?.journals ?? []).filter(j => j.teacherNote).map(j => [j.key, j.teacherNote!]));
+      const notes = new Map((state.studentReport?.journals ?? []).filter(j => j.teacherNote).map(j => [maskJournalKey(state.teacherToken, j.key), j.teacherNote!]));
       state.studentReport = { ...r, journals: r.journals.map(j => (notes.has(j.key) ? { ...j, teacherNote: notes.get(j.key) } : j)) };
       break;
     }
     case "updateJournal": {
-      const journal = state.studentReport?.journals.find(j => j.key === command.key);
+      const journal = state.studentReport?.journals.find(j => maskJournalKey(state.teacherToken, j.key) === command.key);
       if (!state.studentReport || !journal) throw new Error("일지를 찾지 못했어요. 먼저 «학생 성향 분석»을 눌러 주세요.");
       const draft = cleanJournalDraft(command.draft);
       if (!draft.summary) throw new Error("요약은 비워 둘 수 없어요.");
@@ -508,7 +564,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
   }
 }
 
-export async function execute(id: string, token: string, command: LiveCommand): Promise<LiveState> {
+export async function execute(id: string, token: string, command: LiveCommand, viewerId = ""): Promise<LiveState> {
   if (!validId(id)) throw new Error("올바르지 않은 세션 코드입니다.");
 
   // 다른 응답이 먼저 저장되면 우리 쓰기가 거절된다 — 최신 상태를 다시 읽어 얹고 재시도한다.
@@ -521,20 +577,36 @@ export async function execute(id: string, token: string, command: LiveCommand): 
     })();
     // 이 수업이 열리기 전 형식으로 저장돼 있을 수 있다
     state.posts ??= [];
+    const before = structuredClone(state);
 
     const teacher = isTeacher(state, token);
     if (!STUDENT_ACTIONS.has(command.action) && !teacher)
       throw new Error("이 수업을 연 강사 화면에서만 변경할 수 있습니다.");
 
-    const destructive = ["sample", "replaceMaterial", "deck", "reset", "removeItem", "removePost", "guide"].includes(command.action);
-    if (command.action === "backup" && (!state.deck || state.backupRevision === state.revision)) return publicState(state, teacher);
-    if (state.deck && (destructive || command.action === "backup" || Date.now() - (state.backupAt ?? 0) >= BACKUP_INTERVAL)) {
-      // Await durable storage BEFORE any reset. A failed backup blocks the reset.
-      await saveBackup(id, state, destructive ? `변경 전: ${command.action}` : "자동 저장");
+    // 강사 예시나 남의 가명을 자기 식별자인 것처럼 보내지 못하게
+    const actor = actorOf(command);
+    if (!teacher && (!validResponder(actor) || reservedResponder(actor))) throw new Error("참여자 정보를 확인해 주세요.");
+    const viewer = viewerId || (typeof actor === "string" ? actor : "");
+
+    if (command.action === "backup" && (!state.deck || state.backupRevision === state.revision)) return publicState(state, teacher, viewer);
+    // 먼저 메모리에서만 적용해 본다 — 틀린 명령은 여기서 던져지고, 백업도 남지 않는다
+    apply(id, state, command, teacher);
+    const changed = JSON.stringify(state) !== JSON.stringify(before);
+    if (!teacher) {
+      // 바꾼 게 없으면(없는 글 지우기 등) 저장하지 않는다
+      if (!changed) return publicState(state, teacher, viewer);
+      // 줄이는 명령(지우기·취소)은 가득 찬 뒤에도 된다
+      const size = stateBytes(state);
+      if (size > MAX_STATE_BYTES && size > stateBytes(before)) throw new Error("이 수업에 모인 내용이 가득 찼어요. 강사님께 알려 주세요.");
+    }
+    // 학생은 올리고 지우기를 반복할 수 있으므로, 지우기 직전 백업은 강사 명령에만 남긴다 (학생 몫은 5분 자동 저장)
+    const destructive = teacher && changed && DESTRUCTIVE.has(command.action);
+    if (before.deck && (destructive || command.action === "backup" || Date.now() - (before.backupAt ?? 0) >= BACKUP_INTERVAL)) {
+      // Await durable storage BEFORE the change is stored. A failed backup blocks the reset.
+      await saveBackup(id, before, destructive ? `변경 전: ${command.action}` : "자동 저장");
       state.backupAt = Date.now();
       state.backupRevision = command.action === "backup" ? state.revision + 1 : state.revision;
     }
-    apply(id, state, command, teacher);
     state.revision += 1;
     state.session.updatedAt = Date.now();
 
@@ -542,7 +614,7 @@ export async function execute(id: string, token: string, command: LiveCommand): 
     if (await kv().compareAndSet(key(id), raw, next)) {
       // 방금 쓴 값을 그대로 기억해 둔다 — 바로 뒤에 오는 폴링이 저장소를 또 열지 않게
       cachedReads.set(id, { at: Date.now(), raw: next });
-      return publicState(state, teacher);
+      return publicState(state, teacher, viewer);
     }
     forget(id);
   }

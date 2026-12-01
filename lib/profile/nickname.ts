@@ -5,7 +5,7 @@ export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 20;
 
 // 운영자·강사로 오해할 수 있는 이름은 막는다(대소문자·공백 무시, 포함 여부로 판단).
-const RESERVED = ['관리자', '운영자', '운영팀', 'admin', 'administrator', '유니크코딩', 'yuniqcoding', 'classflow', '클래스플로우'];
+const RESERVED = ['관리자', '운영자', '운영팀', 'admin', 'administrator', '유니크코딩', 'yuniqcoding', 'classflow', '클래스플로우', '강사', '유코'];
 
 export type NicknameResult = { ok: true; value: string } | { ok: false; message: string };
 
@@ -25,6 +25,13 @@ export function checkNickname(raw: unknown): NicknameResult {
   const squashed = value.toLowerCase().replace(/[\s._-]/g, '');
   if (RESERVED.some((word) => squashed.includes(word))) return { ok: false, message: '운영자로 오해할 수 있는 이름은 쓸 수 없어요.' };
   return { ok: true, value };
+}
+
+// 수업 채팅에서 학생이 강사인 척하는 이름인지. 로그인 없이 쓰는 이름이라 닉네임 규칙보다 느슨하게,
+// 띄어쓰기·기호를 빼고 남은 글자가 통째로 강사 호칭일 때만 막는다('강사랑' 같은 실제 이름은 통과).
+export function isReservedChatName(raw: string): boolean {
+  const squashed = raw.normalize('NFKC').replace(/[^가-힣ㄱ-ㆎa-zA-Z0-9]/g, '');
+  return /^(?:(?:강사|선생|관리자|운영자|유코)(?:님|쌤)?)+$/.test(squashed);
 }
 
 // 소셜 로그인이 준 별명·이름으로 입력칸을 미리 채운다. 규칙에 안 맞으면 빈칸.

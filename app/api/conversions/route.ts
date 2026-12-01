@@ -3,6 +3,7 @@ import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { z } from "zod";
 import { ConversionQueue, conversionEnabled, INPUT_LIMIT, publicJob } from "@/lib/conversion/queue";
 import { readSession, isTeacher } from "@/lib/live/server";
+import { checkAdmin } from "@/lib/auth/admin";
 import networking from "@/data/events/networking-20260923.json";
 import { reconcileConversionStorage } from "@/lib/conversion/maintenance";
 
@@ -42,9 +43,10 @@ export async function GET(request: Request) {
   const state = await readSession(sessionId, true);
   if (!state || !isTeacher(state, request.headers.get("x-teacher-token") ?? "")) return Response.json({ error: "강사 권한이 필요합니다." }, { status: 403 });
   const queue = new ConversionQueue();
-  // The event preset reuses one converted PPT. Only an authenticated owner of a
-  // lesson using that exact preset PDF can retrieve its original and notes.
+  // 행사 자료는 원본 수업 하나의 PPT를 함께 쓴다. pdfKey는 학생에게도 공개되는 주소라
+  // 그것만으로는 원본을 줄 수 없다 — 관리자로 로그인한 강사만 받는다.
   const materialSession = params.get("material") === "1" && state.session.pdfKey === networking.pdfKey
+    && (await checkAdmin({ readOnly: false })).access === "admin"
     ? networking.sourceSession : sessionId;
   const job = params.get("material") === "1" ? await queue.material(materialSession, state.session.pdfKey ?? "") : await queue.get(params.get("id") ?? "");
   if (!job || job.sessionId !== materialSession) return Response.json({ error: "자료를 찾지 못했어요." }, { status: 404 });

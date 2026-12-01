@@ -9,7 +9,7 @@ const clients = new Map<string, ReturnType<typeof createClient>>();
 export function responderId() {
   if (typeof window === "undefined") return "";
   let id = sessionStorage.getItem("classflow:responderId");
-  if (!id) { id = `r_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`; sessionStorage.setItem("classflow:responderId", id); }
+  if (!id) { id = `r_${Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")}`; sessionStorage.setItem("classflow:responderId", id); }
   return id;
 }
 function createClient(id: string) {
@@ -20,7 +20,9 @@ function createClient(id: string) {
   const pendingSlide = createPendingSlide();
   const url = `/api/live/${encodeURIComponent(id)}`;
   function headers(create = false): Record<string, string> {
-    if (!window.location.pathname.startsWith("/teacher/")) return {};
+    // 서버는 남의 식별자를 가명으로 바꿔 준다 — 내 것만 알아보도록 내 식별자를 함께 보낸다
+    const mine = { "x-responder-id": responderId() };
+    if (!window.location.pathname.startsWith("/teacher/")) return mine;
     const key = `classflow:teacher:${id}`;
     let token = localStorage.getItem(key);
     if (!token && create) {
@@ -28,7 +30,7 @@ function createClient(id: string) {
       token = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
       localStorage.setItem(key, token);
     }
-    return token ? { "x-teacher-token": token } : {};
+    return token ? { ...mine, "x-teacher-token": token } : mine;
   }
   function update(next: ClientState) { state = next; listeners.forEach(l => l()); }
   function accept(next: LiveState, saved = false) {

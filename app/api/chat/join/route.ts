@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isTeacher, readSession, validId } from "@/lib/live/server";
+import { isReservedChatName } from "@/lib/profile/nickname";
 
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
@@ -17,6 +18,7 @@ export async function POST(request: NextRequest) {
     const { sessionId, name, role } = await request.json();
     if (typeof sessionId !== 'string' || !validId(sessionId) || !['teacher', 'student'].includes(role)) throw Error('수업을 확인해 주세요.');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 30 || /[\u0000-\u001f]/.test(name)) throw Error('이름 또는 닉네임을 1~30자로 입력해 주세요.');
+    if (role === 'student' && isReservedChatName(name)) throw Error('강사로 오해할 수 있는 이름은 쓸 수 없어요. 다른 이름을 입력해 주세요.');
     const session = await readSession(sessionId);
     if (!session) return NextResponse.json({ error: '수업을 찾을 수 없어요.' }, { status: 404 });
     if (role === 'teacher' && !isTeacher(session, request.headers.get('x-teacher-token') || '')) return NextResponse.json({ error: '수업을 연 강사만 강사로 채팅할 수 있어요.' }, { status: 403 });

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {checkNickname, suggestNickname, nicknameSetupPath, normalizeNickname} from '../lib/profile/nickname.ts';
+import {checkNickname, isReservedChatName, suggestNickname, nicknameSetupPath, normalizeNickname} from '../lib/profile/nickname.ts';
 import {verifyCode} from '../lib/auth/service.ts';
 
 test('accepts Korean/English/number nicknames and tidies spaces', () => {
@@ -21,9 +21,16 @@ test('counts Korean characters by code point (20 Korean letters allowed)', () =>
 });
 
 test('blocks names that look like staff, ignoring case and separators', () => {
-  for (const bad of ['관리자', '운영자님', 'Admin', 'a.d.m.i.n', '유니크 코딩', 'YuniqCoding팀']) {
+  for (const bad of ['관리자', '운영자님', 'Admin', 'a.d.m.i.n', '유니크 코딩', 'YuniqCoding팀', '강사', '유 코 쌤']) {
     assert.equal(checkNickname(bad).ok, false, bad);
   }
+});
+
+test('blocks teacher-like chat names including spacing and invisible characters', () => {
+  for (const bad of ['강사', ' 강 사 ', '강사님', '선생님', '선생 님', '관리자', '운.영.자', '유코', '유코 강사님', '강\u200b사', '강사✅'])
+    assert.equal(isReservedChatName(bad), true, bad);
+  for (const ok of ['강사랑', '김유코딩', '하윤', '3조 민수', '🐻'])
+    assert.equal(isReservedChatName(ok), false, ok);
 });
 
 test('normalizes decomposed Hangul to NFC', () => {

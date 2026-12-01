@@ -14,6 +14,11 @@ export interface SlideNote {
   text: string;
 }
 
+// 작은 zip이 풀면 수 GB가 되는 파일(zip 폭탄)을 막는다 — 노트에 필요한 XML만, 이 크기까지만 푼다
+const NEEDED = /^ppt\/(?:presentation\.xml|_rels\/presentation\.xml\.rels|slides\/_rels\/[^/]+\.rels|notesSlides\/[^/]+\.xml)$/;
+const MAX_ENTRY_BYTES = 5 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+
 /** XML 속성 하나 꺼내기 */
 function attr(tag: string, name: string): string {
   return new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1] ?? "";
@@ -33,7 +38,7 @@ function relsPathFor(path: string): string {
 /** 관계 파일에서 Id → Target 맵 (Target은 같은 폴더 기준 상대경로) */
 function relations(xml: string, baseDir: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const tag of xml.match(/<Relationship\b[^>]*>/g) ?? []) {
+  for (const tag of xml.match(/<Relationship\b[^<>]*>/g) ?? []) {
     const target = attr(tag, "Target").replace(/^\.\//, "");
     // "../notesSlides/notesSlide1.xml" 같은 상대경로를 정규화한다
     const parts = `${baseDir}/${target}`.split("/");
@@ -67,7 +72,15 @@ function noteText(xml: string): string {
  * 노트가 없는 슬라이드는 결과에서 빠진다.
  */
 export function extractNotes(pptx: ArrayBuffer): SlideNote[] {
-  const files = unzipSync(new Uint8Array(pptx));
+  let total = 0;
+  const files = unzipSync(new Uint8Array(pptx), {
+    filter: ({ name, originalSize }) => {
+      if (!NEEDED.test(name)) return false;
+      total += originalSize;
+      if (originalSize > MAX_ENTRY_BYTES || total > MAX_TOTAL_BYTES) throw new Error("PPT 안의 발표자 노트가 너무 커요.");
+      return true;
+    },
+  });
 
   const presentation = read(files, "ppt/presentation.xml");
   const presentationRels = read(files, "ppt/_rels/presentation.xml.rels");
@@ -75,7 +88,7 @@ export function extractNotes(pptx: ArrayBuffer): SlideNote[] {
 
   const byId = relations(presentationRels, "ppt");
   // 발표 순서는 sldIdLst에 적힌 순서다 (파일 이름 순서가 아니다)
-  const slidePaths = (presentation.match(/<p:sldId\b[^>]*>/g) ?? [])
+  const slidePaths = (presentation.match(/<p:sldId\b[^<>]*>/g) ?? [])
     .map((tag) => byId.get(attr(tag, "r:id")))
     .filter((p): p is string => Boolean(p));
 

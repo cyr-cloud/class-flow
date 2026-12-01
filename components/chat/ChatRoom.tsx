@@ -233,7 +233,7 @@ function ChatMessage({ message: m, grouped, pinned, teacher, actorId, run }: { m
   return <article tabIndex={0} aria-label={`${m.role === 'teacher' ? '강사' : m.name}의 메시지`} title={new Date(m.createdAt).toLocaleString("ko-KR")} className={`${styles.message} px-1 pb-1 ${grouped ? "pt-0.5" : "mt-4 pt-2 first:mt-0"} outline-offset-2`} onKeyDown={e => { if (e.key === 'Escape' && expanded) { e.stopPropagation(); setExpanded(false); } }}>
     <div className={grouped ? 'sr-only' : 'flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft'}>
       <strong className="break-all text-sm text-ink">{m.name}</strong>
-      {m.role === 'teacher' && m.name !== '강사' && <span className="rounded bg-mocha-tint px-1.5 py-0.5 text-[11px] font-medium text-mocha-deep">강사</span>}
+      {m.role === 'teacher' && <span className="rounded bg-mocha-tint px-1.5 py-0.5 text-[11px] font-medium text-mocha-deep">강사</span>}
       <time dateTime={m.createdAt} className="shrink-0">{new Date(m.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</time>
     </div>
     {/* 오른쪽 끝 도구: 핀(강사 화면만 · 고정돼 있으면 항상, 아니면 마우스를 올렸을 때) + 복사(강사 메시지) */}

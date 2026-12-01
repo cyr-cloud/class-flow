@@ -22,7 +22,9 @@ export function safeReturnPath(value: unknown): string {
       url.pathname.startsWith('/login') ||
       url.pathname.startsWith('/auth/')
     ) return DEFAULT_RETURN_PATH;
-    return url.pathname + url.search + url.hash;
+    const path = url.pathname + url.search + url.hash;
+    // '/.//evil.com'처럼 정리한 뒤에 '//'로 시작하면 다른 사이트 주소가 된다.
+    return path.startsWith('//') ? DEFAULT_RETURN_PATH : path;
   } catch {
     return DEFAULT_RETURN_PATH;
   }

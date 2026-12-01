@@ -10,7 +10,7 @@ async function post(command, teacher = true, expected = 200) {
   assert.equal(response.status, expected);
   return response.json();
 }
-async function student() { return (await fetch(url)).json(); }
+async function student(me = "") { return (await fetch(url, { headers: me ? { "x-responder-id": me } : {} })).json(); }
 let state = await post({ action: "sample" });
 assert.equal(state.deck.slides.length, 41);
 assert.equal(state.deck.slides.reduce((n, s) => n + s.items.length, 0), 41);
@@ -43,7 +43,8 @@ state = await student();
 const multi = state.deck.slides.find(s => s.slideNo === 26).items[0];
 assert.equal(multi.multiple, true);
 await post({ action: "respond", itemId: multi.id, responderId: "multi", choiceIndex: 0, choiceIndices: [0, 2] }, false);
-assert.deepEqual((await student()).responses.find(r => r.responderId === "multi").choiceIndices, [0, 2]);
+assert.ok(!(await student()).responses.some(r => r.responderId === "multi"), "Raw ids never reach other viewers");
+assert.deepEqual((await student("multi")).responses.find(r => r.responderId === "multi").choiceIndices, [0, 2]);
 await post({ action: "respond", itemId: multi.id, responderId: "multi", choiceIndex: 0, choiceIndices: [] }, false);
 assert.equal((await student()).responses.length, 0);
 assert.equal((await fetch(`${base}/api/live/missing-${randomUUID()}`)).status, 404);

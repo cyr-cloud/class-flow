@@ -12,6 +12,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { extractNotes, type SlideNote } from "@/lib/lecture/pptxNotes";
+import { limitAi, rejectCrossSite } from "@/lib/rateLimit";
 import { ExtractedQuiz, systemForMode, QuizHistory, validateAiQuizzes } from "@/lib/lecture/aiQuizRules";
 
 // 샘플 강의의 발표자 노트. 원본 PPT는 45MB라 저장소에 넣지 않고 노트만 뽑아 두었다
@@ -25,8 +26,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const MAX_BYTES = 80 * 1024 * 1024;
+// AI에 보내는 대본 한 장의 한도 — 길수록 비용이 커진다
+const MAX_NOTE_CHARS = 30_000;
 
 export async function POST(request: Request) {
+  const crossSite = rejectCrossSite(request);
+  if (crossSite) return crossSite;
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     return Response.json(
       { error: "AI 기능을 쓰려면 서버에 ANTHROPIC_API_KEY가 있어야 해요. .env.local 에 넣고 개발 서버를 다시 켜주세요." },
@@ -35,6 +40,8 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 1024 * 1024)
+      return Response.json({ error: "80MB 이하 파일만 읽을 수 있어요." }, { status: 413 });
     const form = await request.formData();
     const modeResult = z.enum(["quiz", "experience", "level", "ox"]).safeParse(form.get("mode") ?? "quiz");
     if (!modeResult.success) return Response.json({ error: "질문 종류를 확인해 주세요." }, { status: 400 });
@@ -64,12 +71,16 @@ export async function POST(request: Request) {
       if (file.size > MAX_BYTES) return Response.json({ error: "80MB 이하 파일만 읽을 수 있어요." }, { status: 413 });
     }
 
+    const tooLong = (name: string, max: number) => { const raw = form.get(name); return typeof raw === "string" && raw.length > max; };
+    if (tooLong("titles", 100000) || tooLong("slideNos", 10000))
+      return Response.json({ error: "슬라이드 정보가 너무 길어요." }, { status: 413 });
+
     const titles = (() => {
       const raw = form.get("titles");
       if (typeof raw !== "string") return [] as string[];
       try {
         const parsed: unknown = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed.map(String) : [];
+        return Array.isArray(parsed) ? parsed.map((t) => String(t).slice(0, 300)) : [];
       } catch {
         return [] as string[];
       }
@@ -107,6 +118,11 @@ export async function POST(request: Request) {
 
     const note = notes[0];
     const title = titles[note.slideNo - 1]?.trim();
+
+    if (note.text.length > MAX_NOTE_CHARS) return Response.json({ error: "대본이 너무 길어요." }, { status: 413 });
+
+    const limited = await limitAi(request, "extract-quiz", 60);
+    if (limited) return limited;
 
     const client = new Anthropic({ maxRetries: 0, timeout: 25000 });
     const context = JSON.stringify(history);

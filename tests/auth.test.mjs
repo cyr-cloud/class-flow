@@ -10,7 +10,8 @@ test('safeReturnPath keeps same-site lesson paths', () => {
 
 test('safeReturnPath rejects external, protocol-relative and encoded tricks', () => {
   for (const bad of [undefined, null, 42, '', 'https://evil.example', '//evil.example', '/\\evil.example',
-    '/%2f%2fevil.example', '/%5cevil', '/a%0d%0aSet-Cookie:x', 'javascript:alert(1)', '/api/auth/logout', '/login?next=/me', '/auth/callback']) {
+    '/%2f%2fevil.example', '/%5cevil', '/a%0d%0aSet-Cookie:x', 'javascript:alert(1)', '/api/auth/logout', '/login?next=/me', '/auth/callback',
+    '/.//evil.com', '/x/..//evil.com', '/./..//evil.com', '/%2e//evil.com', '/x/%2e%2e//evil.com']) {
     assert.equal(safeReturnPath(bad), DEFAULT_RETURN_PATH, String(bad));
   }
 });
