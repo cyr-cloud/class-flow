@@ -18,6 +18,7 @@ import { cleanSurvey, cleanSurveyResponse } from "../lecture/survey";
 import { cleanJournalDraft } from "../lecture/studentStats";
 import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
+import { ringBell } from "./bell";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
@@ -113,10 +114,10 @@ function parse(raw: string | null): Stored | null {
 const CACHE_MS = 500;
 const cachedReads = new Map<string, { at: number; raw: string | null }>();
 
-async function readRaw(id: string): Promise<string | null> {
+async function readRaw(id: string, maxAge = CACHE_MS): Promise<string | null> {
   const hit = cachedReads.get(id);
   const now = Date.now();
-  if (hit && now - hit.at < CACHE_MS) return hit.raw;
+  if (hit && now - hit.at < maxAge) return hit.raw;
 
   const raw = await kv().get(key(id));
   cachedReads.set(id, { at: now, raw });
@@ -139,10 +140,14 @@ export async function readSession(id: string, fresh = false): Promise<Stored | n
   return state && { ...state, ...hideIds(state, state.teacherToken, true) };
 }
 
-/** 화면이 폴링하는 수업. viewerId(본인 식별자)만 그대로, 나머지는 가명 */
-export async function readPublicState(id: string, token: string, viewerId: string): Promise<LiveState | null> {
+/**
+ * 화면이 폴링하는 수업. viewerId(본인 식별자)만 그대로, 나머지는 가명.
+ * want: 알림으로 들은 번호. 기억해 둔 답이 그보다 옛것이면 저장소를 다시 연다(0.1초에 한 번까지만).
+ */
+export async function readPublicState(id: string, token: string, viewerId: string, want = 0): Promise<LiveState | null> {
   if (!validId(id)) return null;
-  const state = parse(await readRaw(id));
+  let state = parse(await readRaw(id));
+  if (state && state.revision < want) state = parse(await readRaw(id, 100));
   return state && publicState(state, isTeacher(state, token), viewerId);
 }
 
@@ -614,6 +619,7 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     if (await kv().compareAndSet(key(id), raw, next)) {
       // 방금 쓴 값을 그대로 기억해 둔다 — 바로 뒤에 오는 폴링이 저장소를 또 열지 않게
       cachedReads.set(id, { at: Date.now(), raw: next });
+      await ringBell(id, state.revision, teacher);
       return publicState(state, teacher, viewer);
     }
     forget(id);

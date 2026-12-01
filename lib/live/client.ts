@@ -1,6 +1,8 @@
 "use client";
 import { initialSessionState } from "../sync/types";
+import type { Socket } from "socket.io-client";
 import { createPendingSlide } from "./pendingSlide";
+import { ABSENT_WAIT, BROKEN_FOR, MAX_WAIT, MIN_WAIT, pollWait, ringWait } from "./pace";
 import type { LiveCommand, LiveState } from "./types";
 
 export interface ClientState extends LiveState { status: string; error: string }
@@ -45,26 +47,83 @@ function createClient(id: string) {
    * 늘어난 동안에도 넘김이 늦게 보이지는 않는다 — 넘긴 쪽이 응답으로 최신 상태를 받고,
    * 보는 쪽은 최대 MAX_WAIT 안에 따라잡는다.
    *
-   * MAX_WAIT을 더 늘리지 않는 이유: 이모지 반응이 5초만 살아 있다.
-   * 그보다 느리게 물어보면 반응이 뜨기도 전에 사라져서 «아무도 안 누르네»처럼 보인다.
+   * 실시간 서버에 이어지면 바뀔 때만 알림(ring)을 받아 묻고, 스스로는 가끔만 확인한다.
+   * 이어지지 않거나 알림을 놓친 것을 알게 되면 예전처럼 계속 묻는다. 시간은 pace.ts에 있다.
    */
-  const MIN_WAIT = 700;
-  const MAX_WAIT = 2000;
   let wait = MIN_WAIT;
+  let socket: Socket | null = null, bell = "", opening = false, closing: ReturnType<typeof setTimeout> | undefined;
+  let heard = 0, brokenUntil = 0, askedAt = 0, asking = false, again = false, missed = false, dueAt = Infinity;
+  let asTeacher = "", tries = 0;
+  const teacherPage = () => window.location.pathname.startsWith("/teacher/");
+  const ringing = () => !!socket?.connected && Date.now() >= brokenUntil;
+
+  function next(ms: number) {
+    clearTimeout(timer);
+    dueAt = Date.now() + ms;
+    if (listeners.size) timer = setTimeout(poll, ms);
+  }
+  /** 더 일찍 물을 일이 생겼을 때만 당긴다 */
+  function sooner(ms: number) { if (asking) again = true; else if (Date.now() + ms < dueAt) next(ms); }
+
+  function openBell(to: string) {
+    if (socket || opening || !to) return;
+    opening = true;
+    bell = to;
+    import("socket.io-client").then(({ io }) => {
+      if (!listeners.size || bell !== to) return;
+      const s = io(`${to}/live`, { auth: { room: id }, transports: ["websocket"], reconnectionDelayMax: 5000 });
+      socket = s;
+      // 이어지기 전에 바뀐 것이 있을 수 있다
+      s.on("connect", () => sooner(Math.random() * 400));
+      s.on("disconnect", () => sooner(Math.random() * MIN_WAIT));
+      s.on("ring", ({ r, k }: { r: number; k: "t" | "s" }) => {
+        if (!Number.isSafeInteger(r)) return;
+        heard = Math.max(heard, r);
+        if (r <= state.revision) return;
+        // 다른 탭을 보는 학생은 돌아왔을 때 받는다
+        if (document.hidden && !teacherPage()) { missed = true; return; }
+        sooner(ringWait(k, teacherPage(), Date.now() - askedAt, Math.random()));
+      });
+    }).catch(() => {}).finally(() => { opening = false; });
+  }
+  function closeBell() { socket?.disconnect(); socket = null; bell = ""; }
+  const back = () => { if (!document.hidden && missed) { missed = false; sooner(0); } };
 
   async function poll() {
+    if (asking) { again = true; return; }
+    clearTimeout(timer);
+    dueAt = Infinity;
+    asking = true;
+    again = false;
+    askedAt = Date.now();
     try {
-      const res = await fetch(url, { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(8000) });
-      if (res.ok) {
-        const next = await res.json() as LiveState;
-        // 바뀌었으면 다시 바짝 붙고, 그대로면 한 박자씩 느슨하게
-        wait = next.revision !== state.revision ? MIN_WAIT : Math.min(wait + 700, MAX_WAIT);
-        accept(next);
+      const want = heard > state.revision ? heard : 0;
+      const auth = headers();
+      // 강사 열쇠가 새로 생기면 강사에게만 보이는 것까지 처음부터 받는다
+      const rev = asTeacher === (auth["x-teacher-token"] ?? "") ? state.revision : -1;
+      asTeacher = auth["x-teacher-token"] ?? "";
+      const res = await fetch(`${url}?rev=${rev}${want ? `&want=${want}` : ""}`, { headers: auth, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      const to = res.headers.get("x-live-bell") ?? "";
+      if (to) openBell(to);
+      if (res.status === 204 || res.ok) {
+        const fresh = res.status === 204 ? null : await res.json() as LiveState;
+        const changed = !!fresh && fresh.revision !== state.revision;
+        // 이어져 있는데 알림 없이 바뀌었다면, 잠깐 기다려도 안 오는지 보고 예전 방식으로 돌아간다
+        if (changed && state.revision >= 0 && fresh.revision > heard && ringing()) {
+          const seen = fresh.revision;
+          setTimeout(() => { if (heard < seen && socket?.connected) { brokenUntil = Date.now() + BROKEN_FOR; sooner(MIN_WAIT); } }, 2500);
+        }
+        if (fresh) accept(fresh);
+        else if (state.status !== "실시간 연결됨") update({ ...state, status: "실시간 연결됨" });
+        wait = pollWait({ ring: ringing(), changed, last: wait });
+        // 알림보다 옛것을 받았으면 곧 다시
+        if (heard <= state.revision) tries = 0;
+        else if (ringing()) { if (++tries < 6) wait = 500; else { heard = state.revision; tries = 0; } }
       }
-      else if (res.status === 404) { wait = MAX_WAIT; update({ ...state, status: "수업 준비 대기", error: "" }); }
+      else if (res.status === 404) { wait = ABSENT_WAIT; update({ ...state, status: "수업 준비 대기", error: "" }); }
       else throw new Error();
     } catch { wait = MAX_WAIT; update({ ...state, status: "연결 끊김 · 다시 연결 중…" }); }
-    finally { if (listeners.size) timer = setTimeout(poll, wait); }
+    finally { asking = false; next(again ? Math.min(wait, MIN_WAIT) : wait); }
   }
   return {
     snapshot: () => state,
@@ -72,8 +131,16 @@ function createClient(id: string) {
     targetSlide: () => pendingSlide.from(state.session.currentSlide),
     subscribe(listener: () => void) {
       listeners.add(listener);
-      if (listeners.size === 1 && id) { clearTimeout(timer); void poll(); }
-      return () => { listeners.delete(listener); if (!listeners.size) clearTimeout(timer); };
+      clearTimeout(closing);
+      if (listeners.size === 1 && id) { document.addEventListener("visibilitychange", back); void poll(); }
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size) return;
+        clearTimeout(timer);
+        document.removeEventListener("visibilitychange", back);
+        // 화면이 잠깐 바뀌는 사이에 끊었다 잇지 않게
+        closing = setTimeout(closeBell, 3000);
+      };
     },
     send(command: LiveCommand): Promise<void> {
       const slide = command.action === "patch" ? command.partial.currentSlide : undefined;
@@ -86,7 +153,7 @@ function createClient(id: string) {
           if (!res.ok) throw new Error(body.error ?? "저장하지 못했어요.");
           accept(body, true);
           // 내가 방금 바꿨으니 남들도 곧 따라온다 — 느슨해져 있었다면 다시 당긴다
-          wait = MIN_WAIT;
+          if (!ringing()) sooner(MIN_WAIT);
         } catch (error) {
           const message = error instanceof Error ? error.message : "전송하지 못했어요. 다시 눌러 주세요.";
           update({ ...state, error: message });
