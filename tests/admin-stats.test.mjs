@@ -50,3 +50,13 @@ test('visits group by course and lesson with per-source totals', async () => {
   assert.deepEqual(c.lessons.map((l) => [l.number, l.total]), [[1, 5], [2, 1]]);
   assert.equal(c.lessons[0].bySource.qr, 2);
 });
+
+test('가입자 목록: 주소 값을 다듬고 로그인 방법과 역할을 한글로 보인다', async () => {
+  const {pageNumber, searchText, memberLink, providerText, roleText} = await import('../lib/admin/members.ts');
+  for (const bad of [undefined, '0', '-1', 'x', '99999', ['2']]) assert.equal(pageNumber(bad), 1, String(bad));
+  assert.equal(pageNumber('3'), 3);
+  assert.equal(searchText('  코딩  '), '코딩'); assert.equal(searchText(['a']), ''); assert.equal(searchText('a'.repeat(99)).length, 60);
+  assert.equal(memberLink('', 1), '/admin/members?'); assert.equal(memberLink('가', 2), '/admin/members?q=%EA%B0%80&page=2');
+  assert.equal(providerText(['google', 'custom:naver']), '구글 · 네이버'); assert.equal(providerText([]), '알 수 없음');
+  assert.deepEqual(roleText(['student', 'admin']), ['관리자']);
+});

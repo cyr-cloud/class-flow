@@ -1,0 +1,22 @@
+// 관리자 가입자 목록 (ADM-04). DB 함수 admin_members가 준 줄을 화면용으로 바꾼다.
+
+export interface MemberRow {
+  nickname: string | null; email: string | null; providers: string[]; joined_at: string | null; account_at: string; last_seen_at: string | null;
+  roles: string[]; posts: number; characters: number; banned: boolean; total: number;
+}
+
+export const MEMBER_PAGE = 30;
+const PROVIDERS: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
+const ROLES: Record<string, string> = { admin: '관리자', instructor: '강사', operator: '운영' };
+
+export const providerText = (list: string[]) => list.map((p) => PROVIDERS[p] ?? p).join(' · ') || '알 수 없음';
+/** 학생은 기본이라 적지 않는다 */
+export const roleText = (list: string[]) => list.flatMap((r) => (ROLES[r] ? [ROLES[r]] : []));
+
+/** 주소의 ?page. 이상하면 1쪽 */
+export function pageNumber(raw: unknown): number {
+  const n = typeof raw === 'string' && /^[0-9]{1,4}$/.test(raw) ? Number(raw) : 1;
+  return Math.max(1, n);
+}
+export const searchText = (raw: unknown) => (typeof raw === 'string' ? raw.trim().slice(0, 60) : '');
+export const memberLink = (q: string, page: number) => '/admin/members?' + new URLSearchParams({ ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
