@@ -257,7 +257,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           points={points}
           isRep={opened.id === rep}
           image={images[opened.id]}
-          video={has.has(opened.id) && !dressed.has(opened.id) ? videos[opened.id] : undefined}
+          video={has.has(opened.id) ? videos[opened.id] : undefined}
           onWardrobe={closet.some((c) => c.id === opened.id) ? () => { setOpenId(null); setWardrobe({ focus: opened.id }); } : undefined}
           bg={backgrounds[opened.col]}
           coach={step?.key === "how" ? { title: step.title, text: step.text } : undefined}
