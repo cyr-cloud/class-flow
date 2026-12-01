@@ -56,9 +56,13 @@ export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID];
 
 /** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
 export const XMAS = 'xmas2026';
+/** 직업 의상 (GAME-35). 아직 서 있는 그림만 있고 학생에게 주지 않는다 */
+export const JOB = 'job';
+export const JOB_IDS = VIDEO_IDS;
+export const jobPath = (id: number) => `job/stand/${number3(id)}.webp`;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
-export const COSTUMES: Record<string, { name: string; icon: string }> = { [XMAS]: { name: '크리스마스', icon: '🎄' } };
-export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string }
+export const COSTUMES: Record<string, { name: string; icon: string }> = { [XMAS]: { name: '크리스마스', icon: '🎄' }, [JOB]: { name: '직업 의상', icon: '💼' } };
+export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean }
 export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back') => `${XMAS}/${motion}/${number3(id)}.webp`;
 
 /** 처음부터 보이는 컬렉션 */

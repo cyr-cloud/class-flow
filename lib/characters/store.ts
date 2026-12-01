@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { characterFiles } from './files';
-import { COLLECTIONS, EGG_FILES, VIDEO_IDS, XMAS, bgPath, costumePath, heldPath, imagePath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
+import { COLLECTIONS, EGG_FILES, JOB, JOB_IDS, VIDEO_IDS, XMAS, XMAS_IDS, bgPath, costumePath, heldPath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
 
 export interface CharacterFiles {
@@ -117,7 +117,8 @@ export function onlyOpened(files: CharacterFiles, owned: number[]): CharacterFil
 
 // 비공개 버킷이라 그림은 기한이 있는 주소로 준다. 볼 수 있는 사람인지 확인한 뒤에 부른다.
 // 걷는 그림, 집는 그림, 카드 영상은 모은 캐릭터 것만 준다.
-export async function readCharacters(owned: number[], costumes: Costume[] = []): Promise<CharacterFiles | null> {
+// everyCostume: 관리자 미리보기. 받지 않은 의상도 모두 걸어 본다.
+export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false): Promise<CharacterFiles | null> {
   const files = await characterFiles();
   if (!files) return null;
   const { roster, url } = files;
@@ -130,10 +131,17 @@ export async function readCharacters(owned: number[], costumes: Costume[] = []):
     held: pick(owned, heldPath),
     walks: pick(owned, walkPath),
     // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
-    costumes: costumes.filter((c) => owned.includes(c.id)).flatMap(({ id, wearing }) => {
-      const image = url.get(costumePath(id, 'stand'));
-      return image ? [{ id, costume: XMAS, wearing, image, walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }] : [];
-    }),
+    costumes: [
+      ...[...costumes.map((c) => ({ ...c, preview: false })), ...(everyCostume ? XMAS_IDS.filter((id) => !costumes.some((c) => c.id === id)).map((id) => ({ id, wearing: false, preview: true })) : [])]
+        .filter((c) => owned.includes(c.id)).flatMap(({ id, wearing, preview }) => {
+          const image = url.get(costumePath(id, 'stand'));
+          return image ? [{ id, costume: XMAS, wearing, image, walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')), preview }] : [];
+        }),
+      ...(everyCostume ? JOB_IDS : []).filter((id) => owned.includes(id)).flatMap((id) => {
+        const image = url.get(jobPath(id));
+        return image ? [{ id, costume: JOB, wearing: false, image, preview: true }] : [];
+      }),
+    ],
     // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
     videos: pick(VIDEO_IDS.filter((id) => owned.includes(id) && url.has(videoPath(id))), videoPath),
     backgrounds: Object.fromEntries(COLLECTIONS.map((c) => [c.name, url.get(bgPath(c.bg))!])),

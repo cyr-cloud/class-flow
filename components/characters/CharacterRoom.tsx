@@ -106,7 +106,10 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   // 누르는 즉시 바꾸고, 저장에 실패하면 되돌린다
   async function wear(c: CostumeFile, on: boolean) {
     const key = `${c.id}-${c.costume}`;
-    setWorn((w) => ({ ...w, [key]: on }));
+    // 옷은 한 번에 한 벌
+    const others = on ? Object.fromEntries(costumes.filter((x) => x.id === c.id && x.costume !== c.costume).map((x) => [`${x.id}-${x.costume}`, false])) : {};
+    setWorn((w) => ({ ...w, ...others, [key]: on }));
+    if (c.preview) return;
     const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, on }) }).catch(() => null);
     if (r?.ok) { if (c.id === rep) tellProfileChanged(); return; }
     setWorn((w) => ({ ...w, [key]: !on }));

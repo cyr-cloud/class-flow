@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
 
 // 내 캐릭터 (GAME-25). 공개 전이라 관리자에게만 연다(LEGAL-12).
-// 기본은 모은 모습 미리보기(100명 모두), ?view=start는 실제 기록으로 가입 첫날부터 해 보기(GAME-29).
+// 기본은 모은 모습 미리보기(100명과 의상 모두), ?view=start는 실제 기록으로 가입 첫날부터 해 보기(GAME-29).
 export default async function MyCharactersPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const start = (await searchParams).view === 'start';
   const { access } = await requireAdminPage('/me/characters');
@@ -20,7 +20,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const guide = shared?.url.get('space/npc-wood.webp');
   // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
   const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : PREVIEW_OWNED;
-  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes);
+  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start);
   const files = all && start ? onlyOpened(all, owned) : all;
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
