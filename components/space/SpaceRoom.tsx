@@ -12,6 +12,7 @@ import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
+import { lookKey } from "@/lib/characters/model";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
@@ -26,7 +27,7 @@ const BULBS: [number, number, string][] = [
   [45, 45, "#fff3b0"], [57, 48, "#8fe3ff"], [30, 50, "#ff7a6b"], [70, 53, "#ffd45e"], [40, 57, "#9dff9a"], [52, 58, "#ff9ad5"], [63, 61, "#fff3b0"], [24, 63, "#ffd45e"], [77, 66, "#8fe3ff"],
   [34, 68, "#ff9ad5"], [47, 69, "#ffd45e"], [58, 71, "#ff7a6b"], [18, 73, "#9dff9a"], [84, 73, "#ffd45e"], [68, 74, "#fff3b0"], [28, 75, "#8fe3ff"],
 ];
-const lookOf = (p: { char: number; costume: string }) => (p.costume === "xmas2026" ? `${p.char}x` : String(p.char));
+const lookOf = (p: { char: number; costume: string }) => lookKey(p.char, p.costume);
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
 export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: Record<string, Look>; village: Record<string, string>; steps: string[] | null }) {

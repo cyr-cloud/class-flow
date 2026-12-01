@@ -65,6 +65,8 @@ export const XMAS = 'xmas2026';
 export const JOB = 'job';
 export const JOB_IDS = [...VIDEO_IDS, STAFF_ID, 98, 99, 100];
 export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor' = 'stand') => `job/${motion}/${number3(id)}.webp`;
+/** 마을에서 모습 하나를 가리키는 값: "4" 기본, "4x" 크리스마스, "4j" 직업 의상 */
+export const lookKey = (char: number, costume: string) => `${char}${costume === XMAS ? 'x' : costume === JOB && JOB_IDS.includes(char) ? 'j' : ''}`;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '크리스마스 선물' },

@@ -179,6 +179,8 @@
 .lookMe b { font-size: 16px; }
 .lookWear, .lookCols { display: flex; gap: 6px; flex-wrap: wrap; }
 .lookWear { justify-content: center; }
+.lookWear button:disabled { opacity: 0.6; cursor: default; }
+.lookWear small { display: block; font-size: 11.5px; }
 .lookWear button, .lookCols button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); font-size: 13.5px; white-space: nowrap; cursor: pointer; }
 .lookWear button[aria-pressed="true"], .lookCols button[aria-pressed="true"] { background: var(--color-mocha-deep); border-color: var(--color-mocha-deep); color: #fff; }
 .lookPick { display: grid; gap: 12px; align-content: start; min-width: 0; }

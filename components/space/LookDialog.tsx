@@ -3,7 +3,7 @@
 // 마을 안에서 내 모습 바꾸기 (GAME-40). 아래에서 올라오는 창에서 닉네임·캐릭터·의상을 고른다.
 
 import { useEffect, useRef, useState } from "react";
-import { COLLECTIONS, XMAS } from "@/lib/characters/model";
+import { COLLECTIONS } from "@/lib/characters/model";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { accountStatus } from "@/lib/auth/statusStore";
 import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
@@ -30,7 +30,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
   const [items, setItems] = useState<ClosetItem[] | null>(null);
   const [name, setName] = useState(mine.name);
   const [char, setChar] = useState(mine.char);
-  const [on, setOn] = useState<Record<number, boolean>>({});
+  const [on, setOn] = useState<Record<number, string>>({});
   const [col, setCol] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -54,8 +54,9 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
 
   const cols = COLLECTIONS.map((c) => c.name).filter((n) => items?.some((c) => c.col === n));
   const picked = items?.find((c) => c.id === char);
-  const wears = (c: ClosetItem) => !!c.xmas && (on[c.id] ?? c.wearing);
-  const costume = picked && wears(picked) ? XMAS : "";
+  const wears = (c: ClosetItem) => on[c.id] ?? c.wearing;
+  const pictureOf = (c: ClosetItem) => c.outfits.find((o) => o.costume === wears(c))?.image ?? c.image;
+  const costume = picked ? wears(picked) : "";
   const changed = name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume);
 
   async function save() {
@@ -67,7 +68,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
     try {
       // 이미 쓰던 값은 다시 저장하지 않는다. 닉네임을 저장하지 못해도 캐릭터와 옷은 바뀌게 닉네임은 나중에 한다
       if (char !== mine.char) await post("/api/characters/avatar", { id: char });
-      if (picked.xmas && wears(picked) !== picked.wearing) await post("/api/characters/wear", { id: char, on: wears(picked) });
+      if (costume !== picked.wearing) await post("/api/characters/wear", costume ? { id: char, on: true, costume } : { id: char, on: false, costume: picked.wearing });
       let consent = false;
       if (checked?.ok) {
         try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
@@ -100,13 +101,15 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
           <div className={styles.lookMe}>
             <div className={styles.lookStage}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {picked && <img src={wears(picked) ? picked.xmas : picked.image} alt={`${picked.name} 모습`} draggable={false} />}
+              {picked && <img src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
-            {picked?.xmas && (
+            {!!picked?.outfits.length && (
               <div className={styles.lookWear} role="group" aria-label="입을 옷">
-                <button type="button" aria-pressed={!wears(picked)} onClick={() => setOn((o) => ({ ...o, [picked.id]: false }))}>기본 옷</button>
-                <button type="button" aria-pressed={wears(picked)} onClick={() => setOn((o) => ({ ...o, [picked.id]: true }))}>🎄 크리스마스</button>
+                <button type="button" aria-pressed={costume === ""} onClick={() => setOn((w) => ({ ...w, [picked.id]: "" }))}>기본 옷</button>
+                {picked.outfits.map((o) => o.image
+                  ? <button key={o.costume} type="button" aria-pressed={costume === o.costume} onClick={() => setOn((w) => ({ ...w, [picked.id]: o.costume }))}>{o.name}</button>
+                  : <button key={o.costume} type="button" disabled>🔒 {o.name}<small>{o.how}</small></button>)}
               </div>
             )}
           </div>
@@ -125,7 +128,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
               {items?.filter((c) => c.col === col).map((c) => (
                 <button key={c.id} ref={c.id === char ? now : undefined} type="button" aria-pressed={c.id === char} disabled={busy} onClick={() => setChar(c.id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={wears(c) ? c.xmas : c.image} alt="" loading="lazy" draggable={false} />
+                  <img src={pictureOf(c)} alt="" loading="lazy" draggable={false} />
                   <span>{c.name}</span>
                   {c.id === mine.char && <i>지금</i>}
                 </button>

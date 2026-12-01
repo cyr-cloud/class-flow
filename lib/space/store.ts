@@ -1,12 +1,10 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { XMAS, backPath, costumePath, floorPath, frontPath, heldPath, imagePath, sitPath, walkPath } from '@/lib/characters/model';
+import { COSTUMES, JOB, JOB_IDS, XMAS, XMAS_IDS, backPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { createUserClient } from '@/lib/supabase/server';
 
-/** 모습 하나: "4" 또는 "4x"(크리스마스 의상) */
-export const lookKey = (char: number, costume: string) => (costume === XMAS ? `${char}x` : String(char));
 export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string }
 
 /** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다 */
@@ -14,8 +12,8 @@ export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
   const url = (await characterFiles())?.url;
   if (!url) return {};
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
-    const id = Number.parseInt(key, 10), dressed = key.endsWith('x');
-    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : base(id));
+    const id = Number.parseInt(key, 10), dressed = key.endsWith('x'), job = key.endsWith('j');
+    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
     return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), sit: at('sit', sitPath), floor: at('floor', floorPath) }]] : [];
   }));
@@ -33,7 +31,7 @@ export async function spaceCharacter(): Promise<{ char: number; costume: string 
   const h = await readHoldings();
   if (!h) return null;
   const char = h.avatar ?? h.staff[0] ?? h.owned[0];
-  return char ? { char, costume: h.costumes.some((c) => c.id === char && c.wearing) ? XMAS : '' } : null;
+  return char ? { char, costume: h.costumes.find((c) => c.id === char && c.wearing)?.costume ?? '' } : null;
 }
 
 /** 첫 알을 아직 열지 않았는가. 기록을 읽지 못하면 false */
@@ -48,23 +46,33 @@ export async function readStroll(): Promise<{ name: string; stand: string; walk:
   const name = files?.roster.find((c) => c.id === me?.char)?.name;
   if (!me || !name) return null;
   const key = lookKey(me.char, me.costume), look = (await readLooks([key]))[key];
-  const held = files?.url.get(me.costume === XMAS ? costumePath(me.char, 'held') : heldPath(me.char));
+  const held = files?.url.get(me.costume === XMAS ? costumePath(me.char, 'held') : me.costume === JOB ? jobPath(me.char, 'held') : heldPath(me.char));
   return look ? { name, stand: look.stand, walk: look.walk, held: held ?? look.stand } : null;
 }
 
-/** 마을에서 고를 수 있는 내 캐릭터 하나. xmas: 받은 크리스마스 의상 그림 */
-export interface ClosetItem { id: number; name: string; col: string; image: string; xmas?: string; wearing: boolean }
+/** 의상 한 벌. 아직 얻지 못했으면 그림 없이 얻는 방법(how)만 */
+export interface ClosetOutfit { costume: string; name: string; image?: string; how?: string }
+/** 마을에서 고를 수 있는 내 캐릭터 하나. wearing: 지금 입은 의상(없으면 '') */
+export interface ClosetItem { id: number; name: string; col: string; image: string; outfits: ClosetOutfit[]; wearing: string }
 
-/** 내가 모은 캐릭터와 받은 의상만(안 모은 것은 보내지 않는다). 읽지 못하면 null */
-export async function readCloset(): Promise<ClosetItem[] | null> {
+/** 내가 모은 캐릭터와 의상(안 모은 캐릭터는 보내지 않는다). 직업 의상은 관리자가 바로 입는다. 읽지 못하면 null */
+export async function readCloset(admin: boolean): Promise<ClosetItem[] | null> {
   const [h, files] = await Promise.all([readHoldings(), characterFiles()]);
   if (!h || !files) return null;
   return files.roster.flatMap((c) => {
     const image = files.url.get(imagePath(c.id));
     if (!image || !h.owned.includes(c.id)) return [];
-    const got = h.costumes.find((x) => x.id === c.id);
-    const xmas = got && files.url.get(costumePath(c.id, 'stand'));
-    return [{ id: c.id, name: c.name, col: c.col, image, ...(xmas ? { xmas } : {}), wearing: !!xmas && got.wearing }];
+    const outfits: ClosetOutfit[] = [
+      { costume: XMAS, ids: XMAS_IDS, path: costumePath(c.id, 'stand') },
+      { costume: JOB, ids: JOB_IDS, path: jobPath(c.id) },
+    ].flatMap(({ costume, ids, path }) => {
+      const picture = files.url.get(path), { name, icon, how } = COSTUMES[costume];
+      if (!ids.includes(c.id) || !picture) return [];
+      const got = h.costumes.some((x) => x.id === c.id && x.costume === costume) || (admin && costume === JOB);
+      return [{ costume, name: `${icon} ${name}`, ...(got ? { image: picture } : { how }) }];
+    });
+    const worn = h.costumes.find((x) => x.id === c.id && x.wearing)?.costume ?? '';
+    return [{ id: c.id, name: c.name, col: c.col, image, outfits, wearing: outfits.some((o) => o.image && o.costume === worn) ? worn : '' }];
   });
 }
 

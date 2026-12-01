@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import SpaceRoom from '@/components/space/SpaceRoom';
 import GameClosed from '@/components/characters/GameClosed';
 import { requireGamePage } from '@/lib/auth/game';
-import { lookKey, readLooks, readSteps, readVillage, spaceCharacter } from '@/lib/space/store';
+import { lookKey } from "@/lib/characters/model";
+import { readLooks, readSteps, readVillage, spaceCharacter } from '@/lib/space/store';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '같이 공부하기 — ClassFlow', robots: { index: false } };

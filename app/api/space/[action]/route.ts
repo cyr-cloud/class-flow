@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   if (action === 'looks') {
     const keys = Array.isArray(body.keys) ? body.keys : [];
-    if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|100)x?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|100)[xj]?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     return Response.json({ looks: await readLooks(keys as string[]) }, { headers });
   }
 
@@ -50,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
 
   if (action === 'closet') {
-    const items = await readCloset();
+    const items = await readCloset(me.access === 'admin');
     return items ? Response.json({ items }, { headers }) : Response.json({ message: '내 캐릭터를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
   }
 

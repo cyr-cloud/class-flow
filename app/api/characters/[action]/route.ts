@@ -1,13 +1,14 @@
 import { adminApiGuard } from '@/lib/auth/admin';
 import { gameApiGuard } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
+import { COSTUMES, JOB, JOB_IDS, XMAS } from '@/lib/characters/model';
 import { openEgg, openLetter, resetMyCharacters, setAvatar, wearCostume } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
 
 // 알 열기 (GAME-29). 캐릭터를 열어 둔 사람만, 확인용(test·reset)은 관리자만. 추첨과 "계정당 한 번"은 DB 함수가 지킨다.
 // avatar: 대표 캐릭터 정하기 { id }
-// letter: 유코 강사의 쪽지 열기 · wear: 크리스마스 의상 갈아입기 { id, on }
+// letter: 유코 강사의 쪽지 열기 · wear: 의상 갈아입기 { id, on, costume }
 // signup: 가입 첫 알 · test: 관리자 확인용 알 · reset: 관리자 본인 기록 처음으로
 const ACTIONS = ['signup', 'test', 'reset', 'letter', 'wear', 'avatar'] as const;
 
@@ -35,7 +36,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         const ok = await setAvatar(body.id);
         return Response.json({ message: ok ? '대표 캐릭터로 정했어요.' : '모은 캐릭터만 고를 수 있어요.' }, { status: ok ? 200 : 403 });
       }
-      const done = await wearCostume(body.id, body.on);
+      const costume = body.costume ?? XMAS;
+      if (typeof costume !== 'string' || !Object.hasOwn(COSTUMES, costume) || (costume === JOB && !JOB_IDS.includes(body.id))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const done = await wearCostume(body.id, body.on, costume);
       return Response.json({ message: done ? '갈아입었어요.' : '받은 의상이 아니에요.' }, { status: done ? 200 : 404 });
     }
     const result = await openEgg(action === 'signup' ? 'signup' : 'test');

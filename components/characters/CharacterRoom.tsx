@@ -113,7 +113,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     const others = on ? Object.fromEntries(costumes.filter((x) => x.id === c.id && x.costume !== c.costume).map((x) => [`${x.id}-${x.costume}`, false])) : {};
     setWorn((w) => ({ ...w, ...others, [key]: on }));
     if (c.preview) return;
-    const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, on }) }).catch(() => null);
+    const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, on, costume: c.costume }) }).catch(() => null);
     if (r?.ok) { if (c.id === rep) tellProfileChanged(); return; }
     setWorn((w) => ({ ...w, [key]: !on }));
     alert("갈아입지 못했어요. 잠시 뒤 다시 해 주세요.");

@@ -24,7 +24,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const guide = shared?.url.get('space/npc-wood.webp');
   // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
   const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : PREVIEW_OWNED;
-  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start);
+  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start, admin ? holdings?.owned : []);
   const files = all && start ? onlyOpened(all, owned) : all;
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">

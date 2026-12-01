@@ -71,3 +71,9 @@ test('상태를 모르면 닫힌 것으로 보고, 막을 때마다 알맞게 �
   assert.match(gameMessage('paused'), /점검 중/); assert.match(gameMessage('banned'), /정지/); assert.match(gameMessage('hidden'), /준비 중/);
   assert.match(GAME_NOTICE.paused.text, /그대로/);
 });
+
+test('마을 모습 값: 기본·크리스마스·직업 의상, 그림이 없는 직업 의상은 기본으로', async () => {
+  const {lookKey, JOB_IDS} = await import('../lib/characters/model.ts');
+  assert.equal(lookKey(4, ''), '4'); assert.equal(lookKey(4, 'xmas2026'), '4x'); assert.equal(lookKey(97, 'job'), '97j'); assert.equal(lookKey(4, 'nope'), '4');
+  const none = Array.from({length: 100}, (_, i) => i + 1).find((id) => !JOB_IDS.includes(id)); if (none) assert.equal(lookKey(none, 'job'), String(none));
+});

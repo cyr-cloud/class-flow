@@ -19,7 +19,7 @@ export interface EggFiles { egg: string; hatch: string }
 /** letter: 아직 안 연 유코 강사의 쪽지가 있는가 */
 export interface EggResult { character: Character; image: string; opened: string | null; letter: boolean }
 export interface LetterResult { id: number; name: string; image: string }
-export interface Costume { id: number; wearing: boolean }
+export interface Costume { id: number; costume: string; wearing: boolean }
 export interface Holdings { owned: number[]; signupOpened: boolean; costumes: Costume[]; avatar: number | null; staff: number[] }
 
 /** 실제 보유 기록(RLS: 본인 것만). 읽지 못하면 null */
@@ -28,7 +28,7 @@ export async function readHoldings(): Promise<Holdings | null> {
     const client = await createUserClient({ readOnly: true });
     const [{ data, error }, worn, avatar] = await Promise.all([
       client.from('user_characters').select('character_id, source').order('obtained_at'),
-      client.from('user_costumes').select('character_id, wearing').eq('costume', XMAS),
+      client.from('user_costumes').select('character_id, costume, wearing'),
       client.from('user_avatars').select('character_id').maybeSingle(),
     ]);
     if (error) return null;
@@ -37,7 +37,7 @@ export async function readHoldings(): Promise<Holdings | null> {
       signupOpened: data.some((r) => r.source === 'signup'),
       staff: data.filter((r) => r.source === 'staff').map((r) => r.character_id as number),
       avatar: (avatar.data?.character_id as number | undefined) ?? null,
-      costumes: (worn.data ?? []).map((r) => ({ id: r.character_id as number, wearing: r.wearing as boolean })),
+      costumes: (worn.data ?? []).map((r) => ({ id: r.character_id as number, costume: r.costume as string, wearing: r.wearing as boolean })),
     };
   } catch {
     return null;
@@ -85,8 +85,8 @@ export async function openLetter(): Promise<LetterResult> {
 }
 
 /** 갈아입기. 받은 의상이 아니면 false */
-export async function wearCostume(id: number, on: boolean): Promise<boolean> {
-  const { data, error } = await (await createUserClient()).rpc('wear_costume', { p_character: id, p_costume: XMAS, p_on: on });
+export async function wearCostume(id: number, on: boolean, costume: string = XMAS): Promise<boolean> {
+  const { data, error } = await (await createUserClient()).rpc('wear_costume', { p_character: id, p_costume: costume, p_on: on });
   if (error) throw error;
   return data === true;
 }
@@ -117,8 +117,9 @@ export function onlyOpened(files: CharacterFiles, owned: number[]): CharacterFil
 
 // 비공개 버킷이라 그림은 기한이 있는 주소로 준다. 볼 수 있는 사람인지 확인한 뒤에 부른다.
 // 걷는 그림, 집는 그림, 카드 영상은 모은 캐릭터 것만 준다.
+// jobFor: 직업 의상을 바로 입을 수 있는 캐릭터(관리자가 가진 것). 저장된다.
 // everyCostume: 관리자 미리보기. 받지 않은 의상도 모두 걸어 본다. 아니면 얻지 못한 의상은 그림자(locked)로만 걸린다.
-export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false): Promise<CharacterFiles | null> {
+export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false, jobFor: number[] = []): Promise<CharacterFiles | null> {
   const files = await characterFiles();
   if (!files) return null;
   const { roster, url } = files;
@@ -133,14 +134,15 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
     walks: pick(owned, walkPath),
     // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
     costumes: [
-      ...[...costumes.map((c) => ({ ...c, preview: false, locked: false })), ...XMAS_IDS.filter((id) => !costumes.some((c) => c.id === id)).map((id) => ({ id, wearing: false, ...unowned }))]
+      ...[...costumes.filter((c) => c.costume === XMAS).map((c) => ({ ...c, preview: false, locked: false })), ...XMAS_IDS.filter((id) => !costumes.some((c) => c.id === id && c.costume === XMAS)).map((id) => ({ id, wearing: false, ...unowned }))]
         .filter((c) => owned.includes(c.id)).flatMap(({ id, wearing, preview, locked }) => {
           const image = url.get(costumePath(id, 'stand'));
           return image ? [{ id, costume: XMAS, wearing, image, ...(locked ? {} : { walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }), preview, locked }] : [];
         }),
       ...JOB_IDS.filter((id) => owned.includes(id)).flatMap((id) => {
-        const image = url.get(jobPath(id));
-        return image ? [{ id, costume: JOB, wearing: false, image, ...(unowned.locked ? {} : { walk: url.get(jobPath(id, 'walk')), held: url.get(jobPath(id, 'held')) }), ...unowned }] : [];
+        const image = url.get(jobPath(id)), got = costumes.find((c) => c.id === id && c.costume === JOB);
+        const mine = got || jobFor.includes(id) ? { preview: false, locked: false } : unowned;
+        return image ? [{ id, costume: JOB, wearing: got?.wearing ?? false, image, ...(mine.locked ? {} : { walk: url.get(jobPath(id, 'walk')), held: url.get(jobPath(id, 'held')) }), ...mine }] : [];
       }),
     ],
     // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
