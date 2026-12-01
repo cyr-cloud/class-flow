@@ -20,6 +20,7 @@ import { extractTitles } from "@/lib/lecture/pdfTitles";
 import { useCurrentSlide, useDeckState, useLabSlides } from "@/lib/lecture/useDeck";
 import { QuizItem } from "@/lib/types";
 import { liveClient } from "@/lib/live/client";
+import { accountStatus } from "@/lib/auth/statusStore";
 import LiveStatus from "./lecture/LiveStatus";
 import OnboardingModal from "./lecture/OnboardingModal";
 import type { GenerationMode } from "@/lib/lecture/aiQuizRules";
@@ -60,6 +61,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const [insertAt, setInsertAt] = useState<{ page: number; side: "before" | "after" } | null>(null);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   useEffect(() => () => { if (exportUrl) URL.revokeObjectURL(exportUrl); }, [exportUrl]);
+  const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -375,6 +377,17 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             >
               사용법
             </button>
+            {account?.admin && state.pdfKey && (
+              <button
+                type="button"
+                aria-pressed={!state.unlisted}
+                title="강의 화면을 열어 두면 마을의 «지금 하는 강의»에 보여요. 누르면 켜고 꺼요."
+                onClick={() => patch({ unlisted: !state.unlisted })}
+                className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
+              >
+                마을에 {state.unlisted ? "숨김" : "보임"}
+              </button>
+            )}
             <button
               onClick={loadSample}
               disabled={busy !== ""}

@@ -140,6 +140,13 @@ export async function readSession(id: string, fresh = false): Promise<Stored | n
   return state && { ...state, ...hideIds(state, state.teacherToken, true) };
 }
 
+/** 이 열쇠를 가진 사람이 수업을 연 강사인가 */
+export async function isTeacherOf(id: string, token: string): Promise<boolean> {
+  if (!validId(id) || !token) return false;
+  const state = parse(await readRaw(id, 20_000));
+  return !!state && isTeacher(state, token);
+}
+
 /**
  * 화면이 폴링하는 수업. viewerId(본인 식별자)만 그대로, 나머지는 가명.
  * want: 알림으로 들은 번호. 기억해 둔 답이 그보다 옛것이면 저장소를 다시 연다(0.1초에 한 번까지만).
@@ -346,6 +353,10 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       if (raw.revealAnswer !== undefined) {
         if (typeof raw.revealAnswer !== "boolean") throw new Error("정답 공개 값을 확인해 주세요.");
         p.revealAnswer = raw.revealAnswer;
+      }
+      if (raw.unlisted !== undefined) {
+        if (typeof raw.unlisted !== "boolean") throw new Error("마을에 보이기 값을 확인해 주세요.");
+        p.unlisted = raw.unlisted;
       }
       for (const [field, max] of [["pdfKey", 2000], ["pdfName", 300], ["activeActivityId", 200]] as const) {
         const value = raw[field];
@@ -596,6 +607,8 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     if (command.action === "backup" && (!state.deck || state.backupRevision === state.revision)) return publicState(state, teacher, viewer);
     // 먼저 메모리에서만 적용해 본다 — 틀린 명령은 여기서 던져지고, 백업도 남지 않는다
     apply(id, state, command, teacher);
+    // 자료를 바꿔도 «마을에서 숨기기»는 그대로 둔다
+    if (before.session.unlisted && state.session.unlisted === undefined) state.session.unlisted = true;
     const changed = JSON.stringify(state) !== JSON.stringify(before);
     if (!teacher) {
       // 바꾼 게 없으면(없는 글 지우기 등) 저장하지 않는다

@@ -6,7 +6,8 @@ import { ChatToggle } from "./chat/ChatRoom";
 // 실습 슬라이드에서는 그 실습의 게시판으로 바로 넘어갈 수 있다.
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { accountStatus } from "@/lib/auth/statusStore";
 import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
@@ -34,6 +35,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   const { responses, posts } = useDeckState(sessionId);
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const hasLabs = useLabSlides(sessionId).length > 0;
+  // 마을은 공개 전이라 관리자만 (LEGAL-12)
+  const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [presenting, setPresenting] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -73,6 +76,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
               } catch (error) { setDownloadNotice(error instanceof Error ? error.message : "PDF를 내려받지 못했어요."); }
               finally { setExporting(false); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">{exporting ? "PDF 만드는 중…" : "수업 PDF 다운로드"}</button>}
+            {/* 같은 탭에서 오간다 — 새 탭이면 한 학생이 두 명으로 세어진다 */}
+            {account?.admin && <Link href="/space" className="rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-mocha hover:text-mocha">마을 가기</Link>}
             <button
               type="button"
               onClick={() => setOnboardingOpen(true)}

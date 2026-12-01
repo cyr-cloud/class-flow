@@ -1,5 +1,6 @@
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
+import { readLiveLessons } from '@/lib/live/village';
 import { isStep } from '@/lib/space/npcs';
 import { finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
@@ -7,10 +8,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // 같이 공부하기 마을 (GAME-31). 공개 전이라 관리자만(LEGAL-12).
-// join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys } · step: 첫 안내에서 마친 일 { step } · closet: 고를 수 있는 내 캐릭터 · me: 수업 화면에서 걷는 내 캐릭터
+// join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys } · step: 첫 안내에서 마친 일 { step } · closet: 고를 수 있는 내 캐릭터 · me: 수업 화면에서 걷는 내 캐릭터 · lessons: 지금 하는 강의
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -35,6 +36,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
 
   if (action === 'me') return Response.json({ me: await readStroll() }, { headers });
+
+  if (action === 'lessons') {
+    try {
+      return Response.json({ lessons: await readLiveLessons() }, { headers });
+    } catch {
+      return Response.json({ message: '강의 목록을 불러오지 못했어요.' }, { status: 503 });
+    }
+  }
 
   if (action === 'closet') {
     const items = await readCloset();

@@ -8,6 +8,8 @@ import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
+import { useLastSession } from "@/lib/lastSession";
+import LessonDialog from "./LessonDialog";
 import LookDialog from "./LookDialog";
 import styles from "./SpaceRoom.module.css";
 
@@ -97,6 +99,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [seat, setSeat] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
+  const [lessonOpen, setLessonOpen] = useState(false);
+  const lastLesson = useLastSession();
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
@@ -478,6 +482,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
+        <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}</div>
         <div className={styles.chip} aria-live="off">
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span>
@@ -549,6 +554,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       </div>
       {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
+      {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>
   );

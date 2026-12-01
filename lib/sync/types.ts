@@ -14,6 +14,8 @@ export interface SessionState {
   activeActivityId: string | null;
   /** 강사가 정답을 공개했는지 */
   revealAnswer: boolean;
+  /** 강사가 마을의 「지금 하는 강의」에서 숨겼는지 */
+  unlisted?: boolean;
   updatedAt: number;
 }
 
