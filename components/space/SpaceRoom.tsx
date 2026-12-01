@@ -119,16 +119,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [close, setClose] = useState<string | null>(null);
   const [talk, setTalk] = useState<{ id: string; n: number } | null>(null);
   const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
-  // 오늘 풀 퀴즈가 남았으면 강아지 머리 위에 말풍선을 띄운다. 자정이 지나면 다시 뜬다
-  const [quizLeft, setQuizLeft] = useState(false);
+  // 오늘 아직 안 푼 강아지 머리 위에 말풍선을 띄운다. 자정이 지나면 다시 뜬다
+  const [quizLeft, setQuizLeft] = useState<string[]>([]);
   useEffect(() => {
     if (quizNpc) return;
     let alive = true;
     const ask = () => {
       if (document.hidden) return;
-      fetch("/api/space/quiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+      fetch("/api/space/quizleft", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (alive && d?.quiz) setQuizLeft(d.quiz.state === "ask"); })
+        .then((d) => { if (alive && Array.isArray(d?.left)) setQuizLeft(d.left); })
         .catch(() => { /* 다음에 다시 본다 */ });
     };
     ask();
@@ -558,7 +558,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <div key={n.id} className={styles.tag} style={{ left: n.x, top: n.y }}>
             <span className={styles.name} data-npc="true">{n.name}</span>
             {n.id === GUIDE && current === "talk" && !talk && <span className={styles.mark} style={{ bottom: n.h + 4 }} aria-hidden="true">!</span>}
-            {quizLeft && talk?.id !== n.id && mutter?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.quizMark} style={{ bottom: n.h + 8 }} aria-hidden="true">퀴즈 <b>?</b></span>}
+            {quizLeft.includes(n.id) && talk?.id !== n.id && mutter?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.quizMark} style={{ bottom: n.h + 8 }} aria-hidden="true">퀴즈 <b>?</b></span>}
             {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
           </div>
         ))}
@@ -659,7 +659,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
       {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
-      {quizNpc && <QuizDialog npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
+      {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>
   );

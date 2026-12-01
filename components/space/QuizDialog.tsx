@@ -1,6 +1,6 @@
 "use client";
 
-// 강아지가 내는 퀴즈 (GAME-49). 하루 다섯 문제까지, 한 번 틀리면 그날은 끝. 채점은 서버가 한다.
+// 강아지가 내는 퀴즈 (GAME-49). 한 마리당 하루 한 문제, 한 번 틀리면 그날은 끝. 채점은 서버가 한다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Footprints } from "@/lib/footprints/level";
@@ -16,7 +16,7 @@ async function post<T>(action: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-export default function QuizDialog({ npc, image, onClose }: { npc: string; image: string; onClose: () => void }) {
+export default function QuizDialog({ id, npc, image, onClose }: { id: string; npc: string; image: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [quiz, setQuiz] = useState<QuizState | null>(null);
   const [mine, setMine] = useState<Footprints | null>(null);
@@ -30,11 +30,11 @@ export default function QuizDialog({ npc, image, onClose }: { npc: string; image
     setResult(null);
     setPicked(null);
     try {
-      const d = await post<{ quiz: QuizState; footprints: Footprints | null }>("quiz", {});
+      const d = await post<{ quiz: QuizState; footprints: Footprints | null }>("quiz", { npc: id });
       setQuiz(d.quiz);
       setMine(d.footprints);
     } catch (e) { setMessage(e instanceof Error ? e.message : "문제를 불러오지 못했어요."); }
-  }, []);
+  }, [id]);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 열자마자 문제를 받아 온다
   useEffect(() => { void load(); }, [load]);
@@ -45,7 +45,7 @@ export default function QuizDialog({ npc, image, onClose }: { npc: string; image
     setPicked(n);
     setMessage("");
     try {
-      const d = await post<{ result: QuizResult; footprints: Footprints | null }>("answer", { id: quiz.id, choice: n });
+      const d = await post<{ result: QuizResult; footprints: Footprints | null }>("answer", { id: quiz.id, choice: n, npc: id });
       setResult(d.result);
       if (d.footprints) setMine(d.footprints);
     } catch (e) {
@@ -54,8 +54,7 @@ export default function QuizDialog({ npc, image, onClose }: { npc: string; image
     } finally { setBusy(false); }
   }
 
-  const right = result?.right ?? quiz?.right ?? 0, limit = quiz?.limit ?? 5;
-  const more = !!result?.correct && right < limit;
+  const right = result?.right ?? quiz?.right ?? 0, limit = quiz?.limit ?? 6;
   const level = mine && levelOf(mine.earned);
 
   return (
@@ -90,17 +89,17 @@ export default function QuizDialog({ npc, image, onClose }: { npc: string; image
       <div className={styles.result} role="status" aria-live="polite">
         {!quiz && !message && <p>문제를 고르고 있어요…</p>}
         {message && <p>{message} <button type="button" className={styles.again} onClick={() => void load()}>다시</button></p>}
-        {quiz?.state === "wrong" && <p><b>오늘 기회는 끝났어요.</b> 내일 다시 만나면 새 문제를 낼게!</p>}
-        {quiz?.state === "full" && <p><b>오늘 {limit}문제를 모두 맞혔어요!</b> 내일 또 놀러 와!</p>}
-        {quiz?.state === "empty" && <p><b>준비한 문제를 다 풀었어요.</b> 새 문제를 준비하고 있을게!</p>}
+        {quiz?.state === "wrong" && <p><b>오늘 기회는 끝났어.</b> 내일 다시 만나면 새 문제를 낼게!</p>}
+        {quiz?.state === "done" && <p><b>나는 오늘 문제를 다 냈어!</b> 다른 강아지에게도 가 볼래?</p>}
+        {quiz?.state === "full" && <p><b>오늘 여섯 문제를 모두 맞혔어!</b> 내일 또 놀러 와!</p>}
+        {quiz?.state === "empty" && <p><b>준비한 문제를 다 풀었어.</b> 새 문제를 준비하고 있을게!</p>}
         {result && (
-          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 오늘은 여기까지야."}</b> {result.why}{!result.correct && " 내일 다시 도전하자!"}</p>
+          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 오늘은 여기까지야."}</b> {result.why}{result.correct ? (right < limit ? " 다른 강아지에게도 가 봐!" : " 오늘 여섯 문제를 모두 맞혔어!") : " 내일 다시 도전하자!"}</p>
         )}
       </div>
       <div className={styles.end}>
         {level && <p>Lv.{level.level} · 🐾 발자국 {mine.balance}{level.left > 0 && <small> 다음 레벨까지 {level.left}</small>}</p>}
-        {more && <button type="button" autoFocus onClick={() => void load()}>다음 문제</button>}
-        {(!!result || (quiz && quiz.state !== "ask")) && <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>닫기</button>}
+        {(!!result || (quiz && quiz.state !== "ask")) && <button type="button" autoFocus onClick={() => ref.current?.close()}>닫기</button>}
       </div>
     </dialog>
   );
