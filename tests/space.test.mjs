@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as world from '../lib/space/world.ts';
+import {NEAR, SPOT, videoId} from '../lib/space/screen.ts';
+import * as screen from '../chat-server/screen.mjs';
 import {GUIDE, NPCS, STEPS, isStep, nearNpc, nextStep} from '../lib/space/npcs.ts';
 
 const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
@@ -83,4 +85,11 @@ test('의자 자리에서만 앉은 그림을 쓰고 앉는 높이만큼 올린�
   const at = (kind, x, y) => { const p = w.PROPS.find((q) => q.kind === kind); return {x: p.x + x, y: p.y + y}; };
   assert.equal(w.chairLift(at('bench', 34, 2)), 20); assert.equal(w.chairLift(at('desk2', 54, -32)), 25); assert.equal(w.chairLift(at('table2', -82, -6)), 22);
   assert.equal(w.chairLift(at('mat', 46, -18)), null); assert.equal(w.chairLift({x: 2059, y: 1578}), null);
+});
+
+test('screen: spot matches the server and only YouTube videos are read from a link', () => {
+  assert.deepEqual([SPOT, NEAR], [screen.SPOT, screen.NEAR]);
+  const id = 'v3J99bdwdgU';
+  for (const ok of [`https://www.youtube.com/watch?v=${id}&t=10s`, `youtu.be/${id}?si=x`, `https://m.youtube.com/watch?v=${id}`, `https://youtube.com/shorts/${id}`, `https://music.youtube.com/watch?v=${id}`, ` https://www.youtube.com/live/${id} `]) assert.equal(videoId(ok), id, ok);
+  for (const bad of ['', 'hello', `https://evil.com/watch?v=${id}`, `https://youtube.com.evil.com/watch?v=${id}`, `https://notyoutube.com/watch?v=${id}`, 'https://youtube.com/watch?v=short', 'https://youtube.com/@channel', 'javascript:alert(1)', `https://youtube.com/watch?v=${id}x`]) assert.equal(videoId(bad), null, bad);
 });

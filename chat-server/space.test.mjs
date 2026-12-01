@@ -237,6 +237,57 @@ test('little AI: appears to everyone, first one close catches it once a day and 
   } finally { await t.stop(); }
 });
 
+test('screen: checked songs queue in front of the board, half of the listeners skip, admin removes for good', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c')), boss = await t.enter(actor('boss', { admin: true }));
+    const video = (who, v, more = {}, key = secret) => { const d = Buffer.from(JSON.stringify({ id: actor(who).id, v, title: `곡 ${v}`, exp: Date.now() + 60000, ...more })).toString('base64url'); return `${d}.${createHmac('sha256', key).update(`video:${d}`).digest('base64url')}`; };
+    const add = (p, ticket) => p.s.emitWithAck('screen:add', ticket);
+    const put = (p) => Object.assign([...t.server.space.rooms[0].people.values()].find((x) => x.pid === p.me), { x: 3400, y: 2300 });
+    assert.match((await add(a, video('a', 'aaaaaaaaaaa'))).error, /전광판 앞/);
+    [a, b, c, boss].forEach(put);
+    for (const bad of [null, 'x', video('b', 'aaaaaaaaaaa'), video('a', 'short'), video('a', 'aaaaaaaaaaa', { exp: 1 }), video('a', 'aaaaaaaaaaa', {}, 'y'.repeat(40)), sign(actor('a'))]) assert.equal((await add(a, bad)).ok, false);
+    const on = once(c.s, 'screen', (v) => v.now?.v === 'aaaaaaaaaaa');
+    assert.equal((await add(a, video('a', 'aaaaaaaaaaa'))).ok, true);
+    const v = await on;
+    assert.deepEqual([v.now.title, v.now.by, v.queue.length], ['곡 aaaaaaaaaaa', '학생a', 0]);
+    assert.equal(JSON.stringify(v).includes(actor('a').id), false);
+    assert.match((await add(a, video('a', 'bbbbbbbbbbb'))).error, /조금 뒤/);
+    assert.equal((await add(b, video('b', 'bbbbbbbbbbb'))).ok, true);
+    assert.match((await add(c, video('c', 'bbbbbbbbbbb'))).error, /이미/);
+    assert.equal((await add(c, video('c', 'ccccccccccc'))).ok, true);
+    assert.match((await b.s.emitWithAck('screen:skip')).error, /듣는 사람/);
+    [a, b, c, boss].forEach((p) => p.s.emit('screen:watch', true));
+    await wait(50);
+    assert.equal((await b.s.emitWithAck('screen:skip')).ok, true);
+    assert.equal(t.server.space.rooms[0].screen.view().now.v, 'aaaaaaaaaaa');
+    const moved = once(a.s, 'screen', (x) => x.now?.v === 'bbbbbbbbbbb');
+    await c.s.emitWithAck('screen:skip');
+    const now = await moved;
+    assert.equal((await a.s.emitWithAck('screen:remove', now.queue[0].n)).ok, false);
+    assert.equal((await boss.s.emitWithAck('screen:remove', now.queue[0].n)).ok, true);
+    assert.match((await add(boss, video('boss', 'ccccccccccc'))).error, /내린 영상/);
+    a.s.emit('screen:end', now.now.n); b.s.emit('screen:end', now.now.n);
+    await wait(50);
+    assert.equal(t.server.space.rooms[0].screen.view().now.v, 'bbbbbbbbbbb');
+    assert.equal((await b.s.emitWithAck('screen:skip')).ok, true);
+    const after = t.server.space.rooms[0].screen.view().now;
+    assert.ok(new Date(Date.now() + 9 * 3600000).getUTCMonth() === 11 ? after.by === null : after === null);
+  } finally { await t.stop(); }
+});
+
+test('notice: only an admin, to everyone, cleaned', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), boss = await t.enter(actor('boss', { admin: true, name: '강사' }));
+    assert.equal((await a.s.emitWithAck('notice', '가짜')).ok, false);
+    for (const bad of ['', '  ', 'x'.repeat(101), 3, null]) assert.equal((await boss.s.emitWithAck('notice', bad)).ok, false);
+    const got = once(a.s, 'notice');
+    assert.equal((await boss.s.emitWithAck('notice', ' 3시에\n특강! ')).ok, true);
+    assert.deepEqual(await got, { text: '3시에 특강!', name: '강사' });
+  } finally { await t.stop(); }
+});
+
 test('talking is limited and checked', async () => {
   const t = await start();
   try {

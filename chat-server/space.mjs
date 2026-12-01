@@ -1,6 +1,7 @@
 // 같이 공부하기 마을 (GAME-31). 위치·말·집중은 메모리에만 있고 저장하지 않는다.
 // 한 마을에 100명. 꽉 차면 SPACE_ROOMS를 늘려 마을을 더 연다(2026-12-01 사용자 결정).
 import { CATCH, SPOTS, STAY, appearAt, chainCode, drift, slotOf } from './bot.mjs';
+import { NEAR, SPOT, createScreen, verifyVideo } from './screen.mjs';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
@@ -26,6 +27,8 @@ export function verifySpaceTicket(ticket, secret) {
   return a;
 }
 
+/** 보이지 않는 글자를 뺀 말 */
+const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus });
 
@@ -69,6 +72,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     space.to(room.key).emit('fight', { ...fightView(f), on: false, win });
   }
 
+  const december = () => new Date(now() + 9 * 3600 * 1000).getUTCMonth() === 11;
+  for (const r of rooms) r.screen = createScreen({ now, december, send: (v) => space.to(r.key).emit('screen', v) });
+
   const roomOf = (id) => rooms.find((r) => r.people.has(id));
   const free = () => rooms.find((r) => r.people.size < roomSize);
   const today = () => new Date(now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -94,6 +100,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   function leave(room, p) {
     endFocus(room, p);
     room.people.delete(p.id);
+    room.screen.leave(p.id);
     for (const [id, f] of room.fights) if (f.a === p.pid || f.b === p.pid) endFight(room, id);
     room.dirty.delete(p);
     space.to(room.key).emit('leave', p.pid);
@@ -129,8 +136,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     };
     room.people.set(a.id, me);
     socket.join(room.key);
+    room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), fights: [...room.fights.values()].map(fightView) });
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), fights: [...room.fights.values()].map(fightView), screen: room.screen.view() });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -161,8 +169,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 말해 주세요.' });
       if (me.focus) return ack({ ok: false, error: '집중 중에는 말하지 않아요.' });
       if (isQuiet(me)) return ack({ ok: false, error: '여기는 조용히 공부하는 곳이에요. 광장에서 이야기해 주세요.' });
-      // eslint-disable-next-line no-control-regex
-      const clean = typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
+      const clean = tidy(text);
       if (!clean || clean.length > MAX_TEXT) return ack({ ok: false, error: `1~${MAX_TEXT}자로 말해 주세요.` });
       const t = now();
       me.says = me.says.filter((s) => t - s < 8000);
@@ -232,6 +239,28 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       you.socket.emit('gift', { from: me.pid, name: me.name, id: m.id });
       ack({ ok: true });
     });
+    // 전광판(GAME-60): 신청곡은 전광판 앞에서만, 사이트가 유튜브에 확인해 준 표로만
+    const screenAck = (ack, why) => { if (typeof ack === 'function') ack(why ? { ok: false, error: why } : { ok: true }); };
+    socket.on('screen:add', (ticket, ack) => {
+      if (!allowed()) return screenAck(ack, '잠시 뒤 다시 해 주세요.');
+      if (Math.hypot(me.x - SPOT.x, me.y - SPOT.y) > NEAR) return screenAck(ack, '발표 무대 전광판 앞에서 신청해 주세요.');
+      let video;
+      try { video = verifyVideo(ticket, secret, a.id, now()); } catch (e) { return screenAck(ack, e.message); }
+      screenAck(ack, room.screen.add(a.id, me.name, video));
+    });
+    socket.on('screen:skip', (ack) => { if (allowed()) screenAck(ack, room.screen.skip(a.id, a.admin)); });
+    socket.on('screen:remove', (n, ack) => { if (allowed()) screenAck(ack, room.screen.remove(a.id, a.admin, n)); });
+    socket.on('screen:end', (n) => { if (allowed()) room.screen.end(a.id, n); });
+    socket.on('screen:watch', (on) => { if (allowed()) room.screen.watch(a.id, on === true); });
+    // 관리자 공지: 모든 마을의 화면 가운데에 띄운다(집중 중이거나 조용한 곳이어도)
+    socket.on('notice', (text, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!a.admin) return ack({ ok: false, error: '관리자만 할 수 있어요.' });
+      const clean = tidy(text);
+      if (!allowed() || !clean || clean.length > MAX_TEXT) return ack({ ok: false, error: `1~${MAX_TEXT}자로 써 주세요.` });
+      for (const r of rooms) space.to(r.key).emit('notice', { text: clean, name: me.name });
+      ack({ ok: true });
+    });
     // 꼬마 AI 잡기: 가까이에 있어야 하고 하루 한 번. 값은 잡은 사람에게만 준다
     socket.on('catch', (ack) => {
       if (typeof ack !== 'function') return;
@@ -284,6 +313,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       room.dirty.clear();
     }
     if (++turn % 100 === 0) {
+      for (const room of rooms) if (room.people.size) room.screen.tick();
       for (const room of rooms) {
         for (const [id, a] of room.asks) if (t - a.at > 60000) room.asks.delete(id);
         for (const [id, f] of room.fights) if (t > f.until) endFight(room, id);

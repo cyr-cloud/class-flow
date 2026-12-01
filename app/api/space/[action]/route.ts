@@ -5,6 +5,8 @@ import { readLiveLessons } from '@/lib/live/village';
 import { readFootprints } from '@/lib/footprints/store';
 import { createUserClient } from '@/lib/supabase/server';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
+import { videoId } from '@/lib/space/screen';
+import { checkVideo, videoTicket } from '@/lib/space/video';
 import { isQuizTopic } from '@/lib/quiz/topics';
 import { NPCS, isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
@@ -17,7 +19,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'video') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -49,6 +51,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'visit') {
     const { data, error } = await (await createUserClient()).rpc('village_visit');
     return error ? Response.json({ message: '출석을 확인하지 못했어요.' }, { status: 503 }) : Response.json({ visit: data }, { headers });
+  }
+
+  // 전광판 신청곡 (GAME-60): 유튜브에 있고 다른 곳에서 틀 수 있는 영상만 표를 준다
+  if (action === 'video') {
+    const v = typeof body.link === 'string' && body.link.length < 300 ? videoId(body.link) : null;
+    if (!v) return Response.json({ message: '유튜브 영상 링크를 넣어 주세요.' }, { status: 400 });
+    const key = process.env.CHAT_TOKEN_SECRET;
+    if (!key || key.length < 32) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
+    const found = await checkVideo(v);
+    if (!found) return Response.json({ message: '없는 영상이거나 다른 사이트에서 재생할 수 없는 영상이에요.' }, { status: 409 });
+    return Response.json({ ticket: videoTicket(key, { userId: me.userId, v, title: found.title }), title: found.title }, { headers });
   }
 
   if (action === 'footprints') return Response.json({ footprints: await readFootprints() }, { headers });
