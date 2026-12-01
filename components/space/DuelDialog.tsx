@@ -3,7 +3,8 @@
 // 마을 퀴즈 대결 (GAME-34). 분야와 걸 발자국을 골라 신청하고, 단답형 한 문제를 먼저 맞히면 이긴다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DUEL_CATEGORIES, DUEL_STAKES, type DuelCategory, type DuelNotice, type DuelState } from "@/lib/duel/model";
+import { DUEL_STAKES, type DuelNotice, type DuelState } from "@/lib/duel/model";
+import { QUIZ_TOPICS, type QuizTopic } from "@/lib/quiz/topics";
 import styles from "./Duel.module.css";
 
 export async function duelPost<T>(body: Record<string, unknown>): Promise<T> {
@@ -22,7 +23,7 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
 }) {
   const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
   const [id, setId] = useState(first);
-  const [category, setCategory] = useState<DuelCategory>("ai");
+  const [category, setCategory] = useState<QuizTopic>("ai-basic");
   const [stake, setStake] = useState<number>(1);
   const [duel, setDuel] = useState<DuelState | null>(null);
   const [until, setUntil] = useState(0);
@@ -124,7 +125,7 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
       {!id && <>
         <p className={styles.label}>퀴즈 분야</p>
         <div className={styles.picks} role="group" aria-label="퀴즈 분야">
-          {(Object.keys(DUEL_CATEGORIES) as DuelCategory[]).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{DUEL_CATEGORIES[c]}</button>)}
+          {(Object.keys(QUIZ_TOPICS) as QuizTopic[]).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{QUIZ_TOPICS[c]}</button>)}
         </div>
         <p className={styles.label}>걸 발자국</p>
         <div className={styles.picks} role="group" aria-label="걸 발자국">
@@ -134,7 +135,7 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
         <button type="button" className={styles.go} disabled={busy} onClick={() => void ask()}>{busy ? "신청하는 중…" : "대결 신청"}</button>
       </>}
 
-      {duel && id && <p className={styles.terms}>{DUEL_CATEGORIES[duel.category]} · 발자국 {duel.stake}</p>}
+      {duel && id && <p className={styles.terms}>{QUIZ_TOPICS[duel.category]} · 발자국 {duel.stake}</p>}
       {id && (state === "open" || !state) && <>
         <p className={styles.big}>{you.name}님의 답을 기다려요… {clock > 0 && `${clock}초`}</p>
         <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>신청 취소</button>
@@ -194,7 +195,7 @@ export function DuelInvite({ id, you, send, onAccept, onClose }: { id: string; y
       </span>
       <div>
         <b>{you.name}님의 퀴즈 대결 신청</b>
-        <p>{DUEL_CATEGORIES[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾 (내 발자국 {duel.balance})</p>
+        <p>{QUIZ_TOPICS[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾 (내 발자국 {duel.balance})</p>
         {message && <p role="alert">{message}</p>}
         <div className={styles.answer}>
           <button type="button" disabled={busy} onClick={() => void yes()}>받아들이기</button>

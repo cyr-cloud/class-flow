@@ -4,7 +4,8 @@ import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { readFootprints } from '@/lib/footprints/store';
 import { createUserClient } from '@/lib/supabase/server';
-import { DUEL_STAKES, isCategory, isDuelId } from '@/lib/duel/model';
+import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
+import { isQuizTopic } from '@/lib/quiz/topics';
 import { NPCS, isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
@@ -52,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   if (action === 'duel') {
     const client = await createUserClient(), id = body.id, what = body.do;
-    if (what === 'create' ? !isCategory(body.category) || !DUEL_STAKES.some((n) => n === body.stake) : !isDuelId(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (what === 'create' ? !isQuizTopic(body.category) || !DUEL_STAKES.some((n) => n === body.stake) : !isDuelId(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     if (what === 'answer' && (typeof body.text !== 'string' || body.text.length > 60)) return Response.json({ message: '답은 60자까지 쓸 수 있어요.' }, { status: 400 });
     const call = what === 'create' ? client.rpc('duel_create', { p_category: body.category, p_stake: body.stake })
       : what === 'state' ? client.rpc('duel_state', { p_id: id })
