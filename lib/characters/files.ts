@@ -1,6 +1,6 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import { COLLECTIONS, EGG_FILES, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, XMAS_IDS, backPath, bgPath, costumePath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
+import { COLLECTIONS, EGG_FILES, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, XMAS_IDS, backPath, bgPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
 
 const BUCKET = 'characters';
 const TTL = 60 * 60 * 6;
@@ -29,9 +29,9 @@ async function load(): Promise<Files | null> {
     const paths = [
       ...all.flatMap((id) => [imagePath(id), heldPath(id), walkPath(id)]),
       ...FRONT_BACK_IDS.flatMap((id) => [frontPath(id), backPath(id)]),
-      ...XMAS_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit'] as const).map((m) => costumePath(id, m))),
-      ...SIT_IDS.map(sitPath),
-      ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
+      ...XMAS_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => costumePath(id, m))),
+      ...SIT_IDS.map(sitPath), ...SIT_IDS.map(floorPath),
+      ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
       ...VILLAGE_FILES.map((n) => `space/${n}.webp`),
     ];
     const [file, { data }] = await Promise.all([bucket.download('roster.json'), bucket.createSignedUrls(paths, TTL)]);

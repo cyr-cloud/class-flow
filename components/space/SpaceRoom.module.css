@@ -28,6 +28,9 @@
 .person[data-left="true"] .walk { transform: scaleX(-1); }
 .person[data-sit="true"][data-chair="true"] .stand, .person[data-sit="true"][data-go="true"] .sitting, .body .sitting { display: none; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .sitting { display: block; }
+.body .onFloor { display: none; }
+.person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .stand { display: none; }
+.person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .onFloor { display: block; }
 .person[data-chair="true"] .sitting { transform: translateY(var(--lift, 0)); }
 .person[data-chair="true"][data-sit="true"] .shadow { opacity: 0.5; }
 /* 크리스마스: 트리 불빛, 흔들리는 나무, 눈 */

@@ -505,7 +505,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ))}
         {people.map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!p.focus && !!looks[lookOf(p)]?.sit} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!p.focus && !!looks[lookOf(p)]?.sit} data-floor={!!p.focus && !!looks[lookOf(p)]?.floor} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
               {looks[lookOf(p)] && <>
@@ -520,6 +520,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {/* 앉아서 집중하는 모습 (GAME-44). 앉은 사람 것만 받아 온다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.focus && looks[lookOf(p)].sit && <img className={styles.sitting} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
+                {/* 의자가 없는 곳(돗자리·바닥)에서는 바닥에 앉는다 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.focus && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
               </>}
             </button>
           </div>
