@@ -355,7 +355,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         p.revealAnswer = raw.revealAnswer;
       }
       if (raw.unlisted !== undefined) {
-        if (typeof raw.unlisted !== "boolean") throw new Error("마을에 보이기 값을 확인해 주세요.");
+        if (typeof raw.unlisted !== "boolean") throw new Error("공개 강의 값을 확인해 주세요.");
         p.unlisted = raw.unlisted;
       }
       for (const [field, max] of [["pdfKey", 2000], ["pdfName", 300], ["activeActivityId", 200]] as const) {

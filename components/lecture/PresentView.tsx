@@ -12,6 +12,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
 import SlideStage from "./SlideStage";
 import SlideActivities from "./SlideActivities";
+import StrollCharacter from "./StrollCharacter";
 import { ChatToggle, ChatPanel, useChat } from "../chat/ChatRoom";
 
 const noSubscribe = () => () => {};
@@ -120,7 +121,7 @@ export default function PresentView({
           min-w-0이 없으면 패널을 접어 커진 캔버스 폭이 이 칸의 최소 폭이 되어,
           패널을 다시 열어도 칸이 줄지 않고 패널이 화면 오른쪽 밖으로 밀려난다. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 p-3">
+        <div className="relative min-h-0 flex-1 p-3">
           <SlideStage
             sessionId={sessionId}
             pdfKey={pdfKey}
@@ -129,6 +130,7 @@ export default function PresentView({
             canDraw={isTeacher}
             className="h-full w-full"
           />
+          {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}
         </div>
 
         {/* 조작 바 */}

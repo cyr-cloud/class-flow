@@ -122,7 +122,7 @@
   .detail { grid-template-columns: 1fr; }
   .pic { min-height: 0; justify-content: center; }
   .pic img { width: 62%; }
-  .pic:has(video) { aspect-ratio: 3 / 4; max-height: 52dvh; }
+  .pic:has(video) { width: 100%; aspect-ratio: 3 / 4; max-height: 52dvh; }
   .pic video { object-position: 50% 40%; }
 }
 @media (prefers-reduced-motion: reduce) { .walker img { animation: none !important; } .walker .held { transform: none; } }
@@ -148,3 +148,5 @@
 @media (max-width: 640px) { .coach { padding: 11px 13px; gap: 10px; bottom: 12px; } .coach img { width: 46px; height: 54px; } .coach b { font-size: 15.5px; } .coach p { font-size: 13px; } .coachNext { padding: 7px 14px; } }
 @media (prefers-reduced-motion: reduce) { .room [data-coach="true"], .dialog [data-coach="true"], .tap { animation: none; } }
 .previewNote { margin: 2px 0 12px; font-size: 14px; color: var(--color-mocha-deep); }
+.caption { position: absolute; left: 8px; right: 8px; bottom: 52px; margin: 0; padding: 7px 10px; border-radius: 12px; background: #262626d9; color: #fff; font-size: 13.5px; line-height: 1.45; text-align: center; word-break: keep-all; }
+.sound { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 6px 14px; border-radius: 99px; background: #fffffff0; border: 1px solid var(--color-line-strong); font-size: 13px; font-weight: 700; color: var(--color-ink); white-space: nowrap; }

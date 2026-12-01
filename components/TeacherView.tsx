@@ -381,11 +381,11 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               <button
                 type="button"
                 aria-pressed={!state.unlisted}
-                title="강의 화면을 열어 두면 마을의 «지금 하는 강의»에 보여요. 누르면 켜고 꺼요."
+                title={state.unlisted ? "마을의 «지금 하는 강의»에 보이지 않아요. 누르면 공개로 바꿔요." : "이 화면을 열어 두면 마을의 «지금 하는 강의»에 보여요. 누르면 비공개로 바꿔요."}
                 onClick={() => patch({ unlisted: !state.unlisted })}
                 className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
               >
-                마을에 {state.unlisted ? "숨김" : "보임"}
+                {state.unlisted ? "🔒 비공개 강의" : "🌐 공개 강의"}
               </button>
             )}
             <button

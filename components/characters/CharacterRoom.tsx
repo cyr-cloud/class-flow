@@ -12,6 +12,8 @@ import type { EggFiles } from "@/lib/characters/store";
 import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
 import Wardrobe from "./Wardrobe";
+import { hasHeard, markHeard } from "@/lib/characters/heard";
+import { LINES, lineAt } from "@/lib/characters/lines";
 import styles from "./CharacterRoom.module.css";
 
 const PREVIEW_POINTS = 640;
@@ -274,13 +276,44 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
   const clip = useRef<HTMLVideoElement>(null);
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [line, setLine] = useState("");
+  const heardTo = useRef(0);
+  const lines = LINES[c.id] ?? [];
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  // 처음 여는 카드는 소리와 함께 한 번, 그다음부터는 소리 없이 되풀이한다.
   // 움직임 줄이기 설정이면 저절로 재생하지 않고 재생 단추를 보여 준다
   useEffect(() => {
-    if (!clip.current) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) clip.current.controls = true;
-    else clip.current.play().catch(() => { if (clip.current) clip.current.controls = true; });
-  }, []);
+    const v = clip.current;
+    if (!v) return;
+    let alive = true;
+    const quiet = () => { if (!alive) return; v.muted = true; setSound(false); v.play().catch(() => { if (alive) v.controls = true; }); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) v.controls = true;
+    else if (hasHeard(c.id)) quiet();
+    else {
+      v.muted = false;
+      // 브라우저가 소리를 막으면 소리 없이 보여 준다
+      v.play().then(() => { if (alive) { markHeard(c.id); setSound(true); } }, quiet);
+    }
+    return () => { alive = false; v.pause(); };
+  }, [c.id]);
+  function toggleSound() {
+    const v = clip.current;
+    if (!v) return;
+    if (sound) { v.muted = true; setSound(false); setLine(""); return; }
+    v.currentTime = 0;
+    heardTo.current = 0;
+    v.muted = false;
+    v.play().then(() => { markHeard(c.id); setSound(true); }, () => { v.muted = true; });
+  }
+  // 말은 한 번만 한다. 영상이 처음으로 돌아가면 소리를 끈다
+  function follow() {
+    const v = clip.current;
+    if (!v || v.muted) return;
+    if (v.currentTime + 1 < heardTo.current) { v.muted = true; heardTo.current = 0; setSound(false); setLine(""); return; }
+    heardTo.current = v.currentTime;
+    setLine(lineAt(lines, v.currentTime));
+  }
   const master = c.g === "마스터";
   const lack = Number(c.price) - points;
   return (
@@ -291,7 +324,13 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={image} alt="" />
           {video && !broken && (
-            <video ref={clip} data-ready={ready} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 이야기 영상`} onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />
+            <video ref={clip} data-ready={ready} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 소개 영상`} onTimeUpdate={follow} onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />
+          )}
+          {video && !broken && ready && (
+            <>
+              {sound && line && <p className={styles.caption}>{line}</p>}
+              <button type="button" className={styles.sound} aria-pressed={sound} title="AI로 만든 목소리예요" onClick={toggleSound}>{sound ? "🔇 소리 끄기" : "🔊 목소리 듣기"}</button>
+            </>
           )}
         </div>
         <div className={styles.text}>

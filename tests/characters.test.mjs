@@ -22,7 +22,7 @@ test('story and catchphrase of locked characters stay on the server', () => {
 test('a broken roster is refused', () => {
   assert.equal(parseRoster(JSON.stringify([one])).length, 1);
   for (const bad of ['x', '[]', '{}', '[null]', JSON.stringify([{...one, col: '없음'}]), JSON.stringify([{...one, story: undefined}])]) assert.equal(parseRoster(bad), null);
-  assert.equal(videoPath(11), 'v/011.mp4');
+  assert.equal(videoPath(11), 'v2/011.mp4');
   assert.equal(new Set(VIDEO_IDS).size, VIDEO_IDS.length);
   assert.equal(walkPath(1), 'w/001.webp');
   assert.equal(heldPath(97), 'h/097.webp');
@@ -48,4 +48,18 @@ test('opening an egg needs the same site and an admin before the draw', () => {
 test('the page checks admin before reading files', () => {
   const page = readFileSync(new URL('../app/me/characters/page.tsx', import.meta.url), 'utf8');
   assert.ok(page.indexOf("access !== 'admin'") > 0 && page.indexOf("access !== 'admin'") < page.indexOf('await readCharacters'));
+});
+
+test('소개 영상 자막: 모든 영상에 있고 순서대로이며 10초 안에 시작한다', async () => {
+  const {LINES, lineAt} = await import('../lib/characters/lines.ts');
+  for (const id of VIDEO_IDS) {
+    const at = LINES[id].map((l) => l[0]);
+    assert.deepEqual(at, [...at].sort((a, b) => a - b));
+    assert.ok(at.at(-1) < 10);
+  }
+  assert.equal(lineAt([[1, 'a'], [2, 'b']], 0.5), '');
+  assert.equal(lineAt([[1, 'a'], [2, 'b']], 2.5), 'b');
+  const {parseHeard} = await import('../lib/characters/heard.ts');
+  assert.deepEqual(parseHeard('[1,"x",2]'), [1, 2]);
+  assert.deepEqual(parseHeard('{'), []);
 });

@@ -40,7 +40,7 @@ export const heldPath = (id: number) => `h/${number3(id)}.webp`;
 export const walkPath = (id: number) => `w/${number3(id)}.webp`;
 /** 카드 영상이 있는 캐릭터 (GAME-30) */
 export const VIDEO_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-export const videoPath = (id: number) => `v/${number3(id)}.mp4`;
+export const videoPath = (id: number) => `v2/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
 /** 가입 첫 알 (GAME-29). 추첨은 DB open_signup_egg가 한다(시작 캐릭터 1~6번, 확률 각 1/6) */

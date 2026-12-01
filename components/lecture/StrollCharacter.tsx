@@ -10,7 +10,8 @@ import { myCharacter, type MyCharacter } from "@/lib/characters/mine";
 import type { DeckSlide } from "@/lib/types";
 import styles from "./StrollCharacter.module.css";
 
-export default function StrollCharacter({ slide, started }: { slide: DeckSlide | null; started: boolean }) {
+/** over: 전체 화면처럼 슬라이드 위 아래쪽을 걷는다 */
+export default function StrollCharacter({ slide, started, over = false }: { slide: DeckSlide | null; started: boolean; over?: boolean }) {
   const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const off = useSyncExternalStore(strollStore.subscribe, strollStore.read, strollStore.server) === "off";
   const me = useSyncExternalStore(myCharacter.subscribe, myCharacter.read, myCharacter.server);
@@ -19,11 +20,11 @@ export default function StrollCharacter({ slide, started }: { slide: DeckSlide |
   useEffect(() => { if (ready && !off) void myCharacter.load(); }, [ready, off]);
 
   if (!ready || !mayStroll(slide, started)) return null;
-  if (off) return <p className={styles.back}><button type="button" onClick={() => strollStore.write("")}>🐾 내 캐릭터 보기</button></p>;
-  return me ? <Lane me={me} onLost={() => myCharacter.clear()} /> : null;
+  if (off) return <p className={styles.back} data-over={over}><button type="button" onClick={() => strollStore.write("")}>🐾 내 캐릭터 보기</button></p>;
+  return me ? <Lane me={me} over={over} onLost={() => myCharacter.clear()} /> : null;
 }
 
-function Lane({ me, onLost }: { me: MyCharacter; onLost: () => void }) {
+function Lane({ me, over, onLost }: { me: MyCharacter; over: boolean; onLost: () => void }) {
   const lane = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const [talk, setTalk] = useState("");
@@ -44,7 +45,7 @@ function Lane({ me, onLost }: { me: MyCharacter; onLost: () => void }) {
   }
 
   return (
-    <div className={styles.lane} ref={lane}>
+    <div className={styles.lane} data-over={over} ref={lane}>
       <button ref={body} type="button" className={styles.body} title="누르면 인사하고, 끌면 집을 수 있어요" aria-label={`내 캐릭터 ${me.name}`} onClick={cheer}>
         {talk && <span className={styles.talk} role="status">{talk}</span>}
         <span key={hop} className={hop ? styles.hop : undefined}>

@@ -19,6 +19,10 @@
 .hop { animation: hop 0.5s ease-out; }
 @keyframes hop { 40% { transform: translateY(-14px); } }
 .body > .talk { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 5px 12px; border-radius: 14px; background: var(--color-ink); color: #fff; font-size: 13.5px; white-space: nowrap; z-index: 1; }
+/* 전체 화면: 슬라이드 맨 아래를 걷는다 */
+.lane[data-over="true"] { position: absolute; left: 12px; right: 12px; bottom: 0; margin: 0; }
+.back[data-over="true"] { position: absolute; right: 12px; bottom: 6px; margin: 0; }
+.back[data-over="true"] button { border-radius: 99px; background: var(--color-paper); border: 1px solid var(--color-line-strong); }
 .hide { position: absolute; right: 0; bottom: 8px; padding: 5px 12px; border-radius: 99px; background: var(--color-paper); border: 1px solid var(--color-line-strong); font-size: 13px; color: var(--color-ink-soft); cursor: pointer; }
 .hide:hover, .back button:hover { color: var(--color-mocha-deep); text-decoration: underline; text-underline-offset: 3px; }
 .back { margin-top: 10px; text-align: right; }
