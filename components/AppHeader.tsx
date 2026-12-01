@@ -39,7 +39,7 @@ export default function AppHeader() {
   };
 
   const roleButton = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha ${
+    `rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha ${
       active ? "bg-white text-ink" : "text-white/60 hover:text-white"
     }`;
 

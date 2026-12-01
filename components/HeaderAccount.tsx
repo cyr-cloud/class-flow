@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import HeaderBell from "./notices/HeaderBell";
 
 type Status = { enabled: boolean; signedIn: boolean; admin: boolean };
 
@@ -53,6 +54,8 @@ export default function HeaderAccount() {
   const newTab = opensInNewTab(pathname) ? { target: "_blank", rel: "noopener" } : {};
   return (
     <div className="flex items-center gap-1">
+      {/* 알림은 공개 전이라 관리자만 (GAME-32) */}
+      {status.admin && <HeaderBell />}
       {/* 휴대폰 폭에서는 자리가 모자라 「관리자」는 마이페이지 안의 버튼으로 간다 */}
       {status.admin && <Link href="/admin" {...newTab} className={`${linkClass} hidden sm:inline-flex`}>관리자</Link>}
       <Link href="/me" {...newTab} className={linkClass}>마이페이지</Link>

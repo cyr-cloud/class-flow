@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character } from "@/lib/characters/model";
 import type { EggFiles } from "@/lib/characters/store";
+import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
 import styles from "./CharacterRoom.module.css";
 
@@ -28,11 +29,12 @@ interface Props {
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
+  costumes?: Record<number, { wearing: boolean }>;
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
   real?: { signupOpened: boolean; egg: EggFiles | null };
 }
 
-export default function CharacterRoom({ roster, images, held, walks, videos, backgrounds, owned, real }: Props) {
+export default function CharacterRoom({ roster, images, held, walks, videos, backgrounds, owned, costumes = {}, real }: Props) {
   const router = useRouter();
   const points = real ? 0 : PREVIEW_POINTS;
   const eggs = real ? (real.signupOpened ? 0 : 1) : 2;
@@ -54,12 +56,19 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
   const repChar = roster.find((c) => c.id === rep);
   const opened = roster.find((c) => c.id === openId) ?? null;
 
+  async function wear(id: number, on: boolean) {
+    const r = await fetch("/api/characters/wear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, on }) }).catch(() => null);
+    if (!r?.ok) { alert("갈아입지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+    router.refresh();
+  }
+
   async function reset() {
     if (!confirm("내 알과 캐릭터 기록을 지우고 가입 첫날로 되돌릴까요?")) return;
     const r = await fetch("/api/characters/reset", { method: "POST" }).catch(() => null);
     if (!r?.ok) { alert("되돌리지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
     setCol(FIRST_COLLECTION);
     setFresh(null);
+    window.dispatchEvent(new Event(NOTICES_CHANGED));
     router.refresh();
   }
 
@@ -150,7 +159,9 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
           points={points}
           isRep={opened.id === rep}
           image={images[opened.id]}
-          video={has.has(opened.id) ? videos[opened.id] : undefined}
+          video={has.has(opened.id) && !costumes[opened.id]?.wearing ? videos[opened.id] : undefined}
+          wearing={costumes[opened.id]?.wearing}
+          onWear={(on) => wear(opened.id, on)}
           bg={backgrounds[opened.col]}
           onRep={() => { setRep(opened.id); setOpenId(null); }}
           onClose={() => setOpenId(null)}
@@ -160,12 +171,14 @@ export default function CharacterRoom({ roster, images, held, walks, videos, bac
   );
 }
 
-function Detail({ c, got, points, isRep, image, video, bg, onRep, onClose }: {
-  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; onRep: () => void; onClose: () => void;
+function Detail({ c, got, points, isRep, image, video, wearing, bg, onWear, onRep, onClose }: {
+  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; wearing?: boolean; bg: string; onWear: (on: boolean) => Promise<void>; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
   const [broken, setBroken] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [changing, setChanging] = useState(false);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   // 움직임 줄이기 설정이면 저절로 재생하지 않고 재생 단추를 보여 준다
   useEffect(() => {
@@ -179,11 +192,11 @@ function Detail({ c, got, points, isRep, image, video, bg, onRep, onClose }: {
     <dialog ref={ref} className={styles.dialog} aria-label={c.name} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div className={styles.detail}>
         <div className={cx(styles.pic, !got && styles.picLocked)} style={{ backgroundImage: `url("${bg}")` }}>
-          {video && !broken ? (
-            <video ref={clip} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 이야기 영상`} onError={() => setBroken(true)} />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" />
+          {/* 영상이 준비될 때까지 그림을 보여 준다 */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image} alt="" />
+          {video && !broken && (
+            <video ref={clip} data-ready={ready} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 이야기 영상`} onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />
           )}
         </div>
         <div className={styles.text}>
@@ -200,6 +213,13 @@ function Detail({ c, got, points, isRep, image, video, bg, onRep, onClose }: {
             <div className={styles.goal}>
               {GOALS[c.name].map(([t, n, all]) => (
                 <div key={t}><div><span>{t}</span><span>{n}/{all}</span></div><div className={styles.prog}><i style={{ width: `${(n / all) * 100}%` }} /></div></div>
+              ))}
+            </div>
+          )}
+          {wearing !== undefined && (
+            <div className={styles.outfit} role="group" aria-label="의상 고르기">
+              {[false, true].map((on) => (
+                <button key={String(on)} type="button" aria-pressed={wearing === on} disabled={changing} onClick={async () => { if (wearing === on) return; setChanging(true); await onWear(on); setChanging(false); }}>{on ? "🎄 크리스마스 의상" : "기본 의상"}</button>
               ))}
             </div>
           )}
@@ -246,7 +266,7 @@ function Stage({ people, images, held, walks, bg, onOpen }: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.stand} src={images[c.id]} alt="" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.walk} src={walks[c.id] ?? images[c.id]} alt="" draggable={false} />
+          <img className={cx(styles.walk, !walks[c.id] && styles.still)} src={walks[c.id] ?? images[c.id]} alt="" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.held} src={held[c.id] ?? images[c.id]} alt="" draggable={false} />
           <em>{c.name}</em>

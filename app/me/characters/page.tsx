@@ -17,7 +17,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   if (access !== 'admin') notFound();
   const [holdings, egg] = start ? await Promise.all([readHoldings(), readEgg()]) : [null, null];
   const owned = start ? (holdings?.owned ?? []) : PREVIEW_OWNED;
-  const all = start && !holdings ? null : await readCharacters(owned);
+  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes);
   const files = all && start ? onlyOpened(all, owned) : all;
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
@@ -26,7 +26,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} real={holdings ? { signupOpened: holdings.signupOpened, egg } : undefined} />
+        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} real={holdings ? { signupOpened: holdings.signupOpened, egg } : undefined} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

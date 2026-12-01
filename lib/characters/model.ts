@@ -47,6 +47,10 @@ export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
 /** 가입 첫 알 (GAME-29). 추첨은 DB open_signup_egg가 한다(시작 캐릭터 1~6번, 확률 각 1/6) */
 export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
+/** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
+export const XMAS = 'xmas2026';
+export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held') => `${XMAS}/${motion}/${number3(id)}.webp`;
+
 /** 처음부터 보이는 컬렉션 */
 export const FIRST_COLLECTION = '오피스';
 

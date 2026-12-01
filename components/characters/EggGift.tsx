@@ -5,6 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { EggFiles, EggResult } from "@/lib/characters/store";
+import Letter, { NOTICES_CHANGED } from "@/components/notices/Letter";
 import styles from "./EggGift.module.css";
 
 /** 열리는 그림에서 껍질이 터지는 때와 끝(ms) */
@@ -49,6 +50,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
   const [clip, setClip] = useState<string | null>(null);
   const [result, setResult] = useState<EggResult | null>(null);
   const [error, setError] = useState("");
+  const [letter, setLetter] = useState(false);
 
   async function start() {
     setError("");
@@ -61,6 +63,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
       if (!r.ok) { setError(data.message); return; }
       new Image().src = data.image; // 터지는 순간 바로 보이게 미리 받는다
       setResult(data);
+      window.dispatchEvent(new Event(NOTICES_CHANGED));
       if (blob) { setClip(URL.createObjectURL(blob)); setStep("hatching"); }
       else setStep("done");
     } catch {
@@ -96,6 +99,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
 
   return (
     <dialog ref={ref} className={styles.hatch} data-step={step} aria-label="캐릭터 알 열기" onClose={closed}>
+      {letter ? <Letter onDone={finish} onLater={finish} /> : <>
       <div className={styles.scene}>
         {step === "waiting" && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -127,7 +131,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
             <p>“{shown.character.say}”</p>
             {shown.opened && <strong className={styles.opened}>{shown.opened} 컬렉션이 열렸습니다!</strong>}
             <div className={styles.row}>
-              <button type="button" className={styles.main} autoFocus onClick={finish}>{shown.opened ? `${shown.opened} 보러 가기` : "내 캐릭터 보러 가기"}</button>
+              <button type="button" className={styles.main} autoFocus onClick={shown.letter ? () => setLetter(true) : finish}>{shown.letter ? "함께 시작하기" : shown.opened ? `${shown.opened} 보러 가기` : "내 캐릭터 보러 가기"}</button>
             </div>
           </>
         ) : (
@@ -137,6 +141,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
           </>
         )}
       </div>
+      </>}
     </dialog>
   );
 }
