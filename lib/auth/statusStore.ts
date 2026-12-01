@@ -8,4 +8,14 @@ export const accountStatus = {
   read: () => now,
   server: (): AccountStatus | null => null,
   write(v: AccountStatus | null) { if (v === now) return; now = v; listeners.forEach((f) => f()); },
+  /** 상단 바가 물어본 답을 기다린다. 늦으면 모르는 것으로 본다 */
+  wait(ms: number): Promise<AccountStatus | null> {
+    if (now) return Promise.resolve(now);
+    return new Promise((done) => {
+      const end = () => { clearTimeout(timer); listeners.delete(check); done(now); };
+      const check = () => { if (now) end(); };
+      const timer = setTimeout(end, ms);
+      listeners.add(check);
+    });
+  },
 };

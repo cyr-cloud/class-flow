@@ -1,3 +1,4 @@
+import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
 import { safeReturnPath } from '@/lib/auth/input';
 import { checkNickname } from '@/lib/profile/nickname';
@@ -26,7 +27,9 @@ export async function POST(request: Request) {
     return Response.json({ message: '입력을 확인해주세요.' }, { status: 400 });
   }
 
-  const checked = checkNickname(body.nickname);
+  // 관리자가 아니면 운영자 이름을 막는다. 일반 이름이면 역할을 묻지 않는다.
+  let checked = checkNickname(body.nickname);
+  if (!checked.ok && checkNickname(body.nickname, true).ok && (await checkAdmin({ readOnly: false })).access === 'admin') checked = checkNickname(body.nickname, true);
   if (!checked.ok) return Response.json({ message: checked.message }, { status: 400 });
 
   try {
@@ -37,7 +40,7 @@ export async function POST(request: Request) {
     if (rows === undefined) return Response.json({ message: '저장하지 못했어요. 잠시 후 다시 시도해주세요.' }, { status: 503 });
     if (!hasCurrentConsent(rows)) {
       const consent = checkConsents(body.consents);
-      if (!consent.ok) return Response.json({ message: consent.message }, { status: 400 });
+      if (!consent.ok) return Response.json({ message: consent.message, needConsent: true }, { status: 400 });
       if (!(await recordConsents(client, TERMS_VERSION, PRIVACY_VERSION))) {
         return Response.json({ message: '동의를 저장하지 못했어요. 잠시 후 다시 시도해주세요.' }, { status: 503 });
       }

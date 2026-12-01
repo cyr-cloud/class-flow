@@ -4,7 +4,7 @@ import { checkConsents, MIN_SIGNUP_AGE } from '@/lib/legal/documents';
 import { checkNickname, NICKNAME_MAX } from '@/lib/profile/nickname';
 
 // needConsent: 지금 판 약관·처리방침·만 14세 확인이 없을 때 체크란을 보여 준다(LEGAL-04·05). 미리 체크해 두지 않는다.
-export default function NicknameForm({ initial, next, first, needConsent }: { initial: string; next: string; first: boolean; needConsent: boolean }) {
+export default function NicknameForm({ initial, next, first, needConsent, staff }: { initial: string; next: string; first: boolean; needConsent: boolean; staff: boolean }) {
   const [nickname, setNickname] = useState(initial);
   const [consents, setConsents] = useState({ age14: false, terms: false, privacy: false });
   const allChecked = consents.age14 && consents.terms && consents.privacy;
@@ -12,7 +12,7 @@ export default function NicknameForm({ initial, next, first, needConsent }: { in
   const [message, setMessage] = useState('');
 
   async function save() {
-    const checked = checkNickname(nickname);
+    const checked = checkNickname(nickname, staff);
     if (!checked.ok) { setMessage(checked.message); return; }
     if (needConsent) {
       const consent = checkConsents(consents);

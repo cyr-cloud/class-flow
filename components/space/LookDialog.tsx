@@ -5,15 +5,21 @@
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS, XMAS } from "@/lib/characters/model";
 import { tellProfileChanged } from "@/lib/characters/mine";
+import { accountStatus } from "@/lib/auth/statusStore";
+import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import styles from "./SpaceRoom.module.css";
+
+/** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
+class NeedConsent extends Error {}
 
 export interface Mine { name: string; char: number; costume: string }
 
 async function post(path: string, body: unknown): Promise<Record<string, unknown>> {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const data = await r?.json().catch(() => null);
+  if (data?.needConsent) throw new NeedConsent();
   if (!r?.ok) throw Error(typeof data?.message === "string" ? data.message : "연결하지 못했어요. 잠시 뒤 다시 해 주세요.");
   return data ?? {};
 }
@@ -28,6 +34,8 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
   const [col, setCol] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [needConsent, setNeedConsent] = useState(false);
+  const [consents, setConsents] = useState({ age14: false, terms: false, privacy: false });
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -52,18 +60,28 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
 
   async function save() {
     if (!picked || busy) return;
-    const checked = name.trim() === mine.name ? null : checkNickname(name);
+    const checked = name.trim() === mine.name ? null : checkNickname(name, accountStatus.read()?.admin);
     if (checked && !checked.ok) { setMessage(checked.message); return; }
     setBusy(true);
     setMessage("");
     try {
-      // 이미 쓰던 값은 다시 저장하지 않는다
-      if (checked?.ok) await post("/api/profile/nickname", { nickname: checked.value });
+      // 이미 쓰던 값은 다시 저장하지 않는다. 닉네임을 저장하지 못해도 캐릭터와 옷은 바뀌게 닉네임은 나중에 한다
       if (char !== mine.char) await post("/api/characters/avatar", { id: char });
       if (picked.xmas && wears(picked) !== picked.wearing) await post("/api/characters/wear", { id: char, on: wears(picked) });
+      let consent = false;
+      if (checked?.ok) {
+        try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
+        catch (e) { if (!(e instanceof NeedConsent)) throw e; consent = true; }
+      }
       const { ticket } = await post("/api/space/join", {});
       tellProfileChanged();
       await onSaved(ticket as string);
+      if (consent) {
+        setNeedConsent(true);
+        setMessage("닉네임을 바꾸려면 아래 세 가지를 확인해 주세요. 한 번만 하면 돼요.");
+        setBusy(false);
+        return;
+      }
       ref.current?.close();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "바꾸지 못했어요.");
@@ -115,9 +133,17 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
             </div>
           </div>
         </div>
+        {needConsent && (
+          <fieldset className={styles.lookConsent} disabled={busy}>
+            <legend>가입 확인 (모두 필수)</legend>
+            <label><input type="checkbox" checked={consents.age14} onChange={(e) => setConsents((c) => ({ ...c, age14: e.target.checked }))} /><span>만 {MIN_SIGNUP_AGE}세 이상이에요.</span></label>
+            <label><input type="checkbox" checked={consents.terms} onChange={(e) => setConsents((c) => ({ ...c, terms: e.target.checked }))} /><span><a href="/terms" target="_blank" rel="noopener">이용약관</a>에 동의해요.</span></label>
+            <label><input type="checkbox" checked={consents.privacy} onChange={(e) => setConsents((c) => ({ ...c, privacy: e.target.checked }))} /><span><a href="/privacy" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의해요. (이메일·닉네임·올린 결과물 등, 탈퇴할 때까지 보관)</span></label>
+          </fieldset>
+        )}
         <div className={styles.lookEnd}>
           <p role="status" aria-live="polite">{message}</p>
-          <button type="submit" disabled={busy || !picked || !changed}>{busy ? "바꾸는 중…" : "이 모습으로 바꾸기"}</button>
+          <button type="submit" disabled={busy || !picked || !changed || (needConsent && !(consents.age14 && consents.terms && consents.privacy))}>{busy ? "바꾸는 중…" : "이 모습으로 바꾸기"}</button>
         </div>
       </form>
     </dialog>

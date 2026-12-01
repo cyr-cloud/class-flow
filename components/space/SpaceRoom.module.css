@@ -9,6 +9,9 @@
 .village { position: fixed; inset: 56px 0 0; overflow: hidden; background: #a9b956; touch-action: none; user-select: none; z-index: 30; color: var(--color-ink); }
 .village button { cursor: pointer; }
 .village button:focus-visible, .village input:focus-visible { outline: 3px solid var(--color-mocha); outline-offset: 2px; }
+/* 키보드로 고르는 버튼이 아니라서 캐릭터·NPC에는 테두리를 두르지 않는다 */
+.village .body:focus-visible, .village .npc:focus-visible, .village .look:focus-visible { outline: none; }
+.village .npc, .village .npc:hover, .village .npc:active { box-shadow: none; filter: none; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: 640px; will-change: transform; }
 .ground, .edge { position: absolute; background-size: 640px; border-radius: 34px; }
 .edge { box-shadow: 0 0 0 6px #b49a77; }
@@ -197,3 +200,8 @@
 .lessons a { flex: none; padding: 10px 18px; border-radius: 99px; background: var(--color-ink); color: #fff; font-size: 14px; font-weight: 700; }
 .onAir { flex: none; padding: 4px 10px; border-radius: 99px; background: #c0392b; color: #fff; font-size: 12.5px; font-weight: 700; }
 @media (max-width: 640px) { .lessons { padding: 14px 16px max(18px, env(safe-area-inset-bottom)); } .lessons li { flex-wrap: wrap; gap: 8px 10px; } .lessons li > div { flex-basis: 60%; } .lessons a { width: 100%; text-align: center; } }
+.lookConsent { margin: 14px 0 0; padding: 10px 16px 12px; border: 1px solid var(--color-line-strong); border-radius: 16px; display: grid; gap: 8px; font-size: 14px; }
+.lookConsent legend { padding: 0 6px; font-weight: 700; }
+.lookConsent label { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
+.lookConsent input { width: 16px; height: 16px; margin-top: 3px; accent-color: var(--color-mocha); flex: none; }
+.lookConsent a { color: var(--color-mocha-deep); text-decoration: underline; text-underline-offset: 2px; }

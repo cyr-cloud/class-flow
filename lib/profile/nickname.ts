@@ -14,7 +14,8 @@ export function normalizeNickname(raw: unknown): string {
   return raw.normalize('NFC').replace(/\s+/g, ' ').trim();
 }
 
-export function checkNickname(raw: unknown): NicknameResult {
+/** staff: 관리자 본인은 «유코» 같은 운영자 이름도 쓸 수 있다(DB 규칙과 같음) */
+export function checkNickname(raw: unknown, staff = false): NicknameResult {
   const value = normalizeNickname(raw);
   const length = [...value].length;
   if (length < NICKNAME_MIN) return { ok: false, message: `닉네임은 ${NICKNAME_MIN}자 이상으로 적어주세요.` };
@@ -23,7 +24,7 @@ export function checkNickname(raw: unknown): NicknameResult {
   if (!/^[가-힣ㄱ-ㆎa-zA-Z0-9 ._-]+$/.test(value)) return { ok: false, message: '한글·영문·숫자와 공백, 점(.), 밑줄(_), 하이픈(-)만 쓸 수 있어요.' };
   if (!/[가-힣ㄱ-ㆎa-zA-Z0-9]/.test(value)) return { ok: false, message: '글자나 숫자를 하나 이상 넣어주세요.' };
   const squashed = value.toLowerCase().replace(/[\s._-]/g, '');
-  if (RESERVED.some((word) => squashed.includes(word))) return { ok: false, message: '운영자로 오해할 수 있는 이름은 쓸 수 없어요.' };
+  if (!staff && RESERVED.some((word) => squashed.includes(word))) return { ok: false, message: '운영자로 오해할 수 있는 이름은 쓸 수 없어요.' };
   return { ok: true, value };
 }
 

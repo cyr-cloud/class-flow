@@ -65,3 +65,9 @@ test('returning user with a nickname goes straight to next', async () => {
   const r = await verifyCode(okProvider(true), {email: 'a@b.co', token: '123456', next: '/c/x'});
   assert.equal(r.body.next, '/c/x');
 });
+
+test('관리자는 운영자 이름을 쓸 수 있지만 글자 규칙은 같다', () => {
+  assert.equal(checkNickname('유코').ok, false);
+  assert.deepEqual(checkNickname('유코', true), {ok: true, value: '유코'});
+  assert.equal(checkNickname('<b>', true).ok, false);
+});

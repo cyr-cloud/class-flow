@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { checkAdmin } from '@/lib/auth/admin';
 import { safeReturnPath } from '@/lib/auth/input';
 import { suggestNickname } from '@/lib/profile/nickname';
 import { signupState } from '@/lib/profile/setup';
@@ -32,7 +33,7 @@ export default async function NicknamePage({ searchParams }: { searchParams: Pro
       {!first && needConsent && (
         <p className="mt-3 rounded-xl bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">결과물·댓글을 올리려면 아래 내용을 확인하고 동의해 주세요. 한 번만 하면 돼요.</p>
       )}
-      <NicknameForm initial={initial} next={next} first={first} needConsent={needConsent} />
+      <NicknameForm initial={initial} next={next} first={first} needConsent={needConsent} staff={(await checkAdmin()).access === 'admin'} />
     </main>
   );
 }

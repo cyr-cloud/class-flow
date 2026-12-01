@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { accountStatus } from '@/lib/auth/statusStore';
 import { liveClient, emptyLive, responderId, sendLive } from '@/lib/live/client';
 import styles from './ChatMessage.module.css';
 import { ONBOARDING_CLOSED } from '../lecture/OnboardingModal';
@@ -27,6 +28,7 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
   const client = liveClient(sessionId);
   const live = useSyncExternalStore(enabled ? client.subscribe : noSubscribe, client.snapshot, serverLive);
   const roomReady = live.revision >= 0;
+  const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [open, setOpen] = useState(false), [fullscreen, setFullscreen] = useState(false);
   const [name, setName] = useState(''), [id, setId] = useState(''), [status, setStatus] = useState('연결 준비 중');
   const [error, setError] = useState(''), [data, setData] = useState<Snapshot>(EMPTY), [unread, setUnread] = useState(0);
@@ -70,9 +72,10 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
   useEffect(() => {
     if (!enabled || !roomReady) return;
     let active = true;
-    void Promise.resolve().then(() => {
+    void (role === 'teacher' ? Promise.resolve(null) : accountStatus.wait(2500)).then((account) => {
       if (!active) return;
-      const saved = role === 'teacher' ? '강사' : localStorage.getItem(key);
+      // 로그인했으면 프로필 닉네임으로 들어간다. 이 수업에서 이름을 따로 바꿨으면 그 이름
+      const saved = role === 'teacher' ? '강사' : localStorage.getItem(`${key}:own`) ?? ((account?.signedIn && account.nickname) || localStorage.getItem(key));
       if (saved) { void join(saved); return; }
       // 첫 방문이면 사용법 창이 먼저 떠 있다 — 두 창이 겹치지 않게 닫힌 뒤에 이름을 묻는다
       const ask = () => { if (active && !dialog.current?.open) dialog.current?.showModal(); };
@@ -119,9 +122,16 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
     <div className={enabled && open && !fullscreen ? 'lg:pr-96' : ''}>{children}</div>
     {enabled && open && !fullscreen && <div className="fixed bottom-0 right-0 z-40 h-[65dvh] w-full lg:top-14 lg:h-auto lg:w-96"><ChatPanel /></div>}
     {enabled && <dialog ref={dialog} aria-label="채팅 참여 이름" className="m-auto w-[min(92vw,420px)] rounded-2xl bg-paper p-6 shadow-xl backdrop:bg-black/50">
-      <form onSubmit={e => { e.preventDefault(); void join(role === 'teacher' ? '강사' : nameDraft); }}>
+      <form onSubmit={e => {
+        e.preventDefault();
+        if (role === 'teacher') { void join('강사'); return; }
+        // 프로필 닉네임과 다른 이름을 적었을 때만 이 수업의 이름으로 기억한다
+        const mine = account?.signedIn ? account.nickname : null;
+        if (mine && nameDraft.trim() !== mine) localStorage.setItem(`${key}:own`, nameDraft.trim()); else localStorage.removeItem(`${key}:own`);
+        void join(nameDraft);
+      }}>
         <h2 className="text-xl font-bold">수업에서 사용할 이름</h2>
-        <p className="my-3 text-sm text-ink-soft">채팅과 이모지 반응에 표시돼요. 같은 브라우저에서는 기억합니다.</p>
+        <p className="my-3 text-sm text-ink-soft">채팅과 이모지 반응에 표시돼요. 같은 브라우저에서는 기억합니다.{role === 'student' && account?.signedIn && account.nickname ? ` 여기서 바꾸면 프로필 닉네임(${account.nickname})은 그대로이고 이 수업에서만 달라져요.` : ''}</p>
         {role === 'student' && <input aria-label="이름 또는 닉네임" autoFocus required maxLength={30} value={nameDraft} onChange={e => setNameDraft(e.target.value)} className="w-full rounded-lg border border-line p-3" placeholder="이름 또는 닉네임" />}
         {error && <p role="alert" className="mt-2 text-sm text-rosetan-deep">{error}</p>}
         <div className="mt-4 flex gap-2"><button disabled={joining} className="min-h-12 flex-1 rounded-full bg-ink px-6 py-3 text-white">{joining ? '연결 중…' : '채팅 입장'}</button><button type="button" onClick={() => dialog.current?.close()} className="px-3">나중에</button></div>
@@ -180,7 +190,12 @@ export function ChatPanel() {
       try { await chat.sendDraft(); nearBottom.current = true; }
       catch { setError('전송을 확인하지 못했어요. 다시 보내도 같은 메시지는 중복 저장되지 않습니다.'); }
     }}>
-      <div className="flex gap-2"><textarea aria-label="채팅 메시지" value={draft} onChange={e => setDraft(e.target.value)} maxLength={2000} rows={2} placeholder="메시지를 입력하세요" className="min-w-0 flex-1 resize-none rounded-lg border border-mocha/40 bg-paper p-2 text-base sm:text-sm" /><button disabled={busy || !draft.trim()} className="rounded-lg bg-mocha-deep px-3 text-sm text-white disabled:opacity-40">보내기</button></div>
+      <div className="flex gap-2"><textarea aria-label="채팅 메시지" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => {
+        // 엔터로 보내고 Shift+엔터로 줄을 바꾼다. 한글을 조합하는 중의 엔터는 보내지 않는다
+        if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        e.currentTarget.form?.requestSubmit();
+      }} maxLength={2000} rows={2} placeholder="메시지를 입력하세요 (Shift+Enter 줄바꿈)" className="min-w-0 flex-1 resize-none rounded-lg border border-mocha/40 bg-paper p-2 text-base sm:text-sm" /><button disabled={busy || !draft.trim()} className="rounded-lg bg-mocha-deep px-3 text-sm text-white disabled:opacity-40">보내기</button></div>
     </form>
   </aside>;
 }
