@@ -58,7 +58,7 @@ export function createChatServer(store, { secret, origins, space: spaceOptions }
     });
     socket.on('disconnect', () => clearTimeout(expiry));
   });
-  const space = attachSpace(io, { secret, ...spaceOptions });
+  const space = attachSpace(io, { secret, store, ...spaceOptions });
   const live = attachLive(io, { secret });
   return { http, io, space, close: () => { clearInterval(cleanup); space.close(); live.close(); return new Promise(resolve => io.close(resolve)); } };
 }

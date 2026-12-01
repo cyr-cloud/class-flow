@@ -52,6 +52,7 @@ const KINDS = {
   lamp: [60, 222, 34, 22], bench: [150, 110, 0, 0], table2: [120, 133, 90, 40], kiosk: [230, 216, 220, 60],
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
   xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
+  mailbox: [92, 148, 56, 24],
   desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 0, 0], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
@@ -96,6 +97,8 @@ const PLACED = [
   ...at('sign', [2290, 1030]),
   ...at('planter', [1900, 1040], [2310, 1900], [1890, 1900]),
   ...at('arch', [2100, 990], [2100, 2010]),
+  // 우편함(GAME-62): 들어오는 자리 바로 왼쪽 아래
+  ...at('mailbox', [1905, 1800]),
   // 도서관(조용)
   ...at('library', [800, 500]),
   ...desks([460, 760], [800, 760], [1140, 760], [460, 1000], [800, 1000], [1140, 1000]),
@@ -128,6 +131,8 @@ const PLACED = [
   ...row('hedge', 140, 120, 4100, 226), ...row('hedge', 2790, 120, 1900, 226), ...row('hedge', 2790, 2340, 4120, 226),
   ...col('tree', 40, 420, 2700, 330), ...col('tree', 4165, 420, 2700, 330),
 ];
+
+export const MAILBOX: Spot = { x: 1905, y: 1800 };
 
 export const PROPS: Prop[] = PLACED.map((p) => {
   const { x, y } = p, kind: Kind = CHRISTMAS && p.kind === 'lamp' ? 'xmaslamp' : p.kind;

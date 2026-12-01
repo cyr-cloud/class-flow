@@ -3,7 +3,7 @@
 // 마을 미니맵 (GAME-54). 내 자리·다른 사람·강아지·꼬마 AI를 점으로 보여 주고, 누르면 그쪽으로 걸어간다.
 
 import { useEffect, useRef } from "react";
-import { CHRISTMAS, GROUND, PLACES, WORLD, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, GROUND, MAILBOX, PLACES, WORLD, type Spot } from "@/lib/space/world";
 import { NPCS } from "@/lib/space/npcs";
 import styles from "./MiniMap.module.css";
 
@@ -37,6 +37,7 @@ export default function MiniMap({ read, onGo }: { read: () => { me: Spot | null;
         {GROUND.map((r, i) => <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} rx="40" fill={r.kind === "deck" ? "#c99a63" : "#eedcc0"} />)}
         {[1680, 2520].map((x) => <ellipse key={x} cx={x} cy="2540" rx="200" ry="120" fill="#8fc6d8" />)}
         {CHRISTMAS ? <path d="M2100 1120 L2250 1440 L1950 1440 Z" fill="#5f8a4a" /> : <circle cx="2100" cy="1330" r="130" fill="#8fc6d8" />}
+        <rect x={MAILBOX.x - 50} y={MAILBOX.y - 90} width="100" height="100" rx="24" fill="#e2542f" stroke="#fff" strokeWidth="16" />
         {NPCS.map((n) => <circle key={n.id} cx={n.x} cy={n.y - 20} r="46" fill="#8a5a3c" stroke="#fff" strokeWidth="16" />)}
         {PLACES.map((p) => <text key={p.name} x={(p.left + p.right) / 2} y={p.name === "중앙 광장" ? 1720 : p.name === "연못 정원" ? 2420 : (p.top + p.bottom) / 2 + 40}>{SHORT[p.name] ?? p.name}</text>)}
         <g ref={dots} className={styles.people} />

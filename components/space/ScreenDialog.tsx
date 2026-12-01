@@ -36,12 +36,14 @@ export default function ScreenDialog({ screen, admin, name, near, send, onClose 
       <div className={styles.head}><h2>📺 전광판 신청곡</h2><button type="button" aria-label="닫기" onClick={() => ref.current?.close()}>✕</button></div>
       <div className={styles.now}>
         <div><b>{now ? `♪ ${now.title}` : "재생 중인 곡이 없어요"}</b><small>{now ? now.by ? `${now.by}님의 신청곡` : "12월의 캐롤" : "첫 곡을 신청해 보세요"}</small></div>
-        {now && <button type="button" className={styles.pill} onClick={() => void act("screen:skip")}>{admin ? "바로 내리기" : now.by === name ? "다음 곡" : `다음 곡 ${screen!.votes}/${screen!.need}`}</button>}
+        {now && admin && <button type="button" className={styles.pill} onClick={() => void act("screen:pass")}>다음 곡</button>}
+        {now && <button type="button" className={styles.pill} onClick={() => void act("screen:skip")}>{admin ? "내리기" : now.by === name ? "다음 곡" : `다음 곡 ${screen!.votes}/${screen!.need}`}</button>}
       </div>
+      {!!screen?.queue.length && <p className={styles.hint}>신청곡 목록 {screen.queue.length}/10 · 끝없이 돌려 틀어요</p>}
       {!!screen?.queue.length && (
-        <ol className={styles.queue} aria-label="기다리는 곡">
+        <ol className={styles.queue} aria-label="신청곡 목록">
           {screen.queue.map((q) => (
-            <li key={q.n}><div><b>{q.title}</b><small>{q.by}님</small></div>{(admin || q.by === name) && <button type="button" className={styles.pill} onClick={() => void act("screen:remove", q.n)}>지우기</button>}</li>
+            <li key={q.n} data-on={q.on}><div><b>{q.on ? "▶ " : ""}{q.title}</b><small>{q.by}님</small></div>{(admin || q.by === name) && <button type="button" className={styles.pill} onClick={() => void act("screen:remove", q.n)}>지우기</button>}</li>
           ))}
         </ol>
       )}
@@ -49,7 +51,7 @@ export default function ScreenDialog({ screen, admin, name, near, send, onClose 
         <input value={link} onChange={(e) => setLink(e.target.value)} maxLength={290} inputMode="url" autoComplete="off" aria-label="유튜브 링크" placeholder={near ? "유튜브 링크 붙여넣기" : "전광판 앞에서 신청할 수 있어요"} disabled={!near} />
         <button type="submit" disabled={busy || !near || !link.trim()}>{busy ? "확인 중" : "신청"}</button>
       </form>
-      <p className={styles.hint} role="status">{message || "함께 듣기 좋은 영상만 신청해 주세요. 신청곡은 같은 마을의 모두에게 보여요. 기다리는 곡이 있으면 한 곡은 10분까지예요."}</p>
+      <p className={styles.hint} role="status">{message || "함께 듣기 좋은 영상만 신청해 주세요. 목록은 열 곡까지 저장되고, 가득 차면 가장 오래된 곡이 빠져요. 한 사람 세 곡까지, 한 곡은 10분까지예요."}</p>
     </dialog>
   );
 }

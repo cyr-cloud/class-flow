@@ -15,6 +15,7 @@ const SECTIONS = [
   { id: 'ADM-03', title: '현황', body: '새 가입자(날짜별)와 차시별 결과물 수', href: '/admin/stats' },
   { id: 'GAME-46', title: '캐릭터 · 마을 열기', body: '회원에게 여는 스위치(지금은 관리자만)', href: '/admin/game' },
   { id: 'GAME-49', title: '강아지 퀴즈', body: '마을 퀴즈 문제 넣기, 확인하고 켜기·내리기', href: '/admin/quiz' },
+  { id: 'GAME-62', title: '우편함', body: '회원이 보낸 버그 신고와 의견 읽기, 처리 표시', href: '/admin/feedback' },
   { id: 'LEGAL-10', title: '보관 기간 점검', body: '1년 지난 수업 기록과 신고를 세기(지우지 않음)', href: '/admin/retention' },
 ];
 

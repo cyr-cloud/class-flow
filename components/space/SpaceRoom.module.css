@@ -308,3 +308,5 @@
 .tools .music input:disabled { opacity: 0.35; background: none; }
 @media (max-width: 900px) { .tools .music input { width: 56px; } }
 @media (max-width: 640px) { .tools .music input { display: none; } }
+.village .mailLabel { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; }
+@media (max-width: 640px) { .tools > button[title="스페이스"] { font-size: 13px; padding: 9px 8px; } }

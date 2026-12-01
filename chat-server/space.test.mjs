@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { io } from 'socket.io-client';
 import { createChatServer } from './server.mjs';
+import { createScreen } from './screen.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
 import { AREA, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
@@ -40,7 +41,7 @@ test('people meet, move, talk, cheer and leave; account ids stay on the server',
     const j = await joined;
     assert.deepEqual([j.name, j.char, j.costume], ['토리', 97, 'xmas2026']);
     assert.deepEqual([b.people.length, b.stats.people, b.room], [2, 2, 1]);
-    assert.deepEqual(Object.keys(j).sort(), ['char', 'costume', 'focus', 'go', 'left', 'name', 'pid', 'x', 'y']);
+    assert.deepEqual(Object.keys(j).sort(), ['char', 'costume', 'focus', 'go', 'left', 'name', 'pid', 'sit', 'x', 'y']);
     await wait(400);
     const from = a.people.find((p) => p.pid === a.me);
     const moved = once(b.s, 'moves', (m) => m.some((x) => x[0] === a.me));
@@ -250,28 +251,39 @@ test('screen: checked songs queue in front of the board, half of the listeners s
     const on = once(c.s, 'screen', (v) => v.now?.v === 'aaaaaaaaaaa');
     assert.equal((await add(a, video('a', 'aaaaaaaaaaa'))).ok, true);
     const v = await on;
-    assert.deepEqual([v.now.title, v.now.by, v.queue.length], ['곡 aaaaaaaaaaa', '학생a', 0]);
+    assert.deepEqual([v.now.title, v.now.by, v.queue.length], ['곡 aaaaaaaaaaa', '학생a', 1]);
     assert.equal(JSON.stringify(v).includes(actor('a').id), false);
     assert.match((await add(a, video('a', 'bbbbbbbbbbb'))).error, /조금 뒤/);
     assert.equal((await add(b, video('b', 'bbbbbbbbbbb'))).ok, true);
     assert.match((await add(c, video('c', 'bbbbbbbbbbb'))).error, /이미/);
     assert.equal((await add(c, video('c', 'ccccccccccc'))).ok, true);
-    assert.match((await b.s.emitWithAck('screen:skip')).error, /듣는 사람/);
+    assert.match((await b.s.emitWithAck('screen:skip')).error, /켠 사람/);
     [a, b, c, boss].forEach((p) => p.s.emit('screen:watch', true));
     await wait(50);
+    const at = () => t.server.space.rooms[0].screen.view();
     assert.equal((await b.s.emitWithAck('screen:skip')).ok, true);
-    assert.equal(t.server.space.rooms[0].screen.view().now.v, 'aaaaaaaaaaa');
+    assert.equal(at().now.v, 'aaaaaaaaaaa');
     const moved = once(a.s, 'screen', (x) => x.now?.v === 'bbbbbbbbbbb');
     await c.s.emitWithAck('screen:skip');
     const now = await moved;
-    assert.equal((await a.s.emitWithAck('screen:remove', now.queue[0].n)).ok, false);
-    assert.equal((await boss.s.emitWithAck('screen:remove', now.queue[0].n)).ok, true);
-    assert.match((await add(boss, video('boss', 'ccccccccccc'))).error, /내린 영상/);
-    a.s.emit('screen:end', now.now.n); b.s.emit('screen:end', now.now.n);
-    await wait(50);
-    assert.equal(t.server.space.rooms[0].screen.view().now.v, 'bbbbbbbbbbb');
+    assert.deepEqual(now.queue.map((q) => q.on), [false, true, false]);
     assert.equal((await b.s.emitWithAck('screen:skip')).ok, true);
-    const after = t.server.space.rooms[0].screen.view().now;
+    assert.equal(at().now.v, 'ccccccccccc');
+    // 끝까지 가면 처음으로 돌아간다
+    assert.equal((await a.s.emitWithAck('screen:pass')).ok, false);
+    assert.equal((await boss.s.emitWithAck('screen:pass')).ok, true);
+    assert.equal(at().now.v, 'aaaaaaaaaaa');
+    assert.equal((await a.s.emitWithAck('screen:remove', now.queue[2].n)).ok, false);
+    assert.equal((await boss.s.emitWithAck('screen:remove', now.queue[2].n)).ok, true);
+    assert.match((await add(boss, video('boss', 'ccccccccccc'))).error, /내린 영상/);
+    // 지금 곡을 내리면 다음 곡으로, 목록에서도 빠진다
+    assert.equal((await boss.s.emitWithAck('screen:skip')).ok, true);
+    assert.deepEqual([at().now.v, at().queue.length], ['bbbbbbbbbbb', 1]);
+    b.s.emit('screen:end', at().now.n);
+    await wait(50);
+    assert.equal(at().now.v, 'bbbbbbbbbbb');
+    assert.equal((await b.s.emitWithAck('screen:remove', at().queue[0].n)).ok, true);
+    const after = at().now;
     assert.ok(new Date(Date.now() + 9 * 3600000).getUTCMonth() === 11 ? after.by === null : after === null);
   } finally { await t.stop(); }
 });
@@ -303,12 +315,60 @@ test('little AI: an admin can call it, once in ten minutes, and the catcher gets
     let r = { ok: false };
     for (let i = 0; i < 40 && !r.ok; i++) { const p = await once(a.s, 'bot'); Object.assign(me, { x: p.x, y: p.y }); r = await a.s.emitWithAck('catch'); }
     assert.equal(r.code, callCode(secret, callOf(t0)));
-    assert.match((await boss.s.emitWithAck('bot:call')).error, /10분/);
-    clock += 600000;
+    // 바로 다시 불러도 새 번호
     assert.equal((await boss.s.emitWithAck('bot:call')).ok, true);
     let h = Buffer.from(callCode(secret, callOf(t0) + 1), 'hex');
     h = hash('sha256').update(h).digest();
     assert.equal(h.toString('hex'), r.code);
+  } finally { await t.stop(); }
+});
+
+test('screen list: ten songs loop forever, the oldest played one makes room, and it survives a restart', () => {
+  let t = 0, saved = null;
+  const make = () => createScreen({ now: () => t, send: () => {}, december: () => false, save: (v) => { saved = JSON.parse(JSON.stringify(v)); } });
+  const s1 = make(), id = (n) => `song${String(n).padStart(7, '0')}`;
+  for (let i = 0; i < 10; i++) { t += 20000; assert.equal(s1.add(`u${i % 4}`, `이름${i % 4}`, { v: id(i), title: `곡${i}` }), null, String(i)); }
+  assert.equal(s1.view().queue.length, 10);
+  assert.equal(s1.view().now.v, id(0));
+  t += 20000;
+  assert.match(s1.add('u0', '이름0', { v: id(50), title: '곡' }), /3곡/);
+  const order = [];
+  for (let i = 0; i < 21; i++) { order.push(s1.view().now.v); s1.pass(true); }
+  assert.deepEqual(order.slice(0, 10), Array.from({ length: 10 }, (_, i) => id(i)));
+  assert.equal(order[10], id(0));
+  assert.equal(order[20], id(0));
+  t += 20000;
+  assert.equal(s1.view().now.v, id(1));
+  assert.equal(s1.add('u9', '새사람', { v: id(99), title: '새 곡' }), null);
+  assert.equal(s1.view().queue.length, 10);
+  assert.equal(s1.view().queue.some((q) => q.title === '곡0'), false);
+  s1.pass(true);
+  assert.equal(s1.view().now.v, id(99), '새 신청곡이 다음 차례');
+  const s2 = make();
+  s2.restore(saved);
+  assert.deepEqual(s2.view().queue.map((q) => q.title), s1.view().queue.map((q) => q.title));
+  assert.ok(s2.view().now.by);
+  // 한 곡뿐이면 10분이 지나도 다시 틀지 않고, 여러 곡이면 넘어간다
+  const before = s2.view().now.v;
+  t += 11 * 60000; s2.tick();
+  assert.notEqual(s2.view().now.v, before);
+  s2.restore({ list: [{ v: 'bad' }, null, { v: id(3), title: 3 }], banned: ['x'] });
+  assert.equal(s2.view().queue.length, 10);
+});
+
+test('sitting without focusing: everyone sees it, talking is fine, walking stands up', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
+    const down = once(b.s, 'sit');
+    a.s.emit('sit', true);
+    assert.deepEqual(await down, { pid: a.me, sit: true });
+    assert.equal((await a.s.emitWithAck('say', '앉아서 수다')).ok, true);
+    const c = await t.enter(actor('c'));
+    assert.equal(c.people.find((p) => p.pid === a.me).sit, true);
+    const p = [...t.server.space.rooms[0].people.values()].find((x) => x.pid === a.me), up = once(b.s, 'sit');
+    a.s.emit('move', { x: p.x + 3, y: p.y, go: true, left: false });
+    assert.deepEqual(await up, { pid: a.me, sit: false });
   } finally { await t.stop(); }
 });
 

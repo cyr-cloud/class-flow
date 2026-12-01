@@ -2,6 +2,7 @@ export const schema = `
 CREATE TABLE IF NOT EXISTS chat_rooms (id text PRIMARY KEY, revision bigint NOT NULL DEFAULT 0, pinned bigint);
 CREATE TABLE IF NOT EXISTS chat_people (room text REFERENCES chat_rooms(id), id text, name text NOT NULL, role text NOT NULL, joined_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(room,id));
 CREATE TABLE IF NOT EXISTS chat_messages (id bigserial PRIMARY KEY, room text REFERENCES chat_rooms(id), actor text NOT NULL, client_id text NOT NULL, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(room,actor,client_id));
+CREATE TABLE IF NOT EXISTS village_memory (key text PRIMARY KEY, value jsonb NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_messages_room_id ON chat_messages(room,id);
 CREATE TABLE IF NOT EXISTS chat_reactions (message bigint REFERENCES chat_messages(id), actor text NOT NULL, emoji text NOT NULL, PRIMARY KEY(message,actor,emoji));
 `;
@@ -9,6 +10,9 @@ CREATE TABLE IF NOT EXISTS chat_reactions (message bigint REFERENCES chat_messag
 export class ChatStore {
   constructor(db) { this.db = db; }
   async init() { await this.db.query(schema); }
+  /** 마을이 기억하는 것(전광판 목록) */
+  async recall(key) { return (await this.db.query('SELECT value FROM village_memory WHERE key=$1', [key])).rows[0]?.value ?? null; }
+  async remember(key, value) { await this.db.query('INSERT INTO village_memory(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value', [key, JSON.stringify(value)]); }
   async transaction(room, fn) {
     const db = await this.db.connect();
     try {

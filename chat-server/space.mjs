@@ -30,9 +30,9 @@ export function verifySpaceTicket(ticket, secret) {
 /** 보이지 않는 글자를 뺀 말 */
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus });
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit });
 
-export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now }) {
+export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0 }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
@@ -74,7 +74,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   }
 
   const december = () => new Date(now() + 9 * 3600 * 1000).getUTCMonth() === 11;
-  for (const r of rooms) r.screen = createScreen({ now, december, send: (v) => space.to(r.key).emit('screen', v) });
+  for (const r of rooms) r.screen = createScreen({ now, december, send: (v) => space.to(r.key).emit('screen', v), save: (v) => { store?.remember?.(`screen:${r.key}`, v).catch((e) => console.error('screen save', e.message)); } });
+  for (const r of rooms) store?.recall?.(`screen:${r.key}`).then((v) => { if (v) r.screen.restore(v); }).catch((e) => console.error('screen load', e.message));
 
   const roomOf = (id) => rooms.find((r) => r.people.has(id));
   const free = () => rooms.find((r) => r.people.size < roomSize);
@@ -132,7 +133,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
-      x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, focus: null, since: 0,
+      x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
     room.people.set(a.id, me);
@@ -162,7 +163,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.left = m.left === true;
       me.go = m.go === true;
       room.dirty.add(me);
-      if (me.go) endFocus(room, me);
+      if (me.go) { endFocus(room, me); stand(); }
       if (k < 1) socket.emit('place', { x: me.x, y: me.y });
     });
     socket.on('say', (text, ack) => {
@@ -178,6 +179,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.says.push(t);
       space.to(room.key).emit('say', { pid: me.pid, text: clean });
       ack({ ok: true });
+    });
+    // 그냥 앉기(집중하지 않아도). 걸으면 일어난다
+    function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } }
+    socket.on('sit', (on) => {
+      if (!allowed()) return;
+      if (on !== true) return stand();
+      if (me.sit) return;
+      me.sit = true;
+      me.go = false;
+      room.dirty.add(me);
+      space.to(room.key).emit('sit', { pid: me.pid, sit: true });
     });
     // 집중: 무엇을(topic 번호), 몇 분. 걸으면 끝난다.
     socket.on('focus', (f) => {
@@ -250,6 +262,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       screenAck(ack, room.screen.add(a.id, me.name, video));
     });
     socket.on('screen:skip', (ack) => { if (allowed()) screenAck(ack, room.screen.skip(a.id, a.admin)); });
+    socket.on('screen:pass', (ack) => { if (allowed()) screenAck(ack, room.screen.pass(a.admin)); });
     socket.on('screen:remove', (n, ack) => { if (allowed()) screenAck(ack, room.screen.remove(a.id, a.admin, n)); });
     socket.on('screen:end', (n) => { if (allowed()) room.screen.end(a.id, n); });
     socket.on('screen:watch', (on) => { if (allowed()) room.screen.watch(a.id, on === true); });
@@ -262,13 +275,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       for (const r of rooms) space.to(r.key).emit('notice', { text: clean, name: me.name });
       ack({ ok: true });
     });
-    // 관리자가 꼬마 AI 부르기(10분에 한 번)
+    // 관리자가 꼬마 AI 부르기. 잡히거나 돌아간 뒤에는 언제든 다시
     socket.on('bot:call', (ack) => {
       if (typeof ack !== 'function') return;
       if (!a.admin || !allowed()) return ack({ ok: false, error: '관리자만 할 수 있어요.' });
-      const n = callOf(now());
+      const n = Math.max(lastCall + 1, callOf(now()));
       if (active) return ack({ ok: false, error: '꼬마 AI가 이미 나와 있어요.' });
-      if (n <= lastCall) return ack({ ok: false, error: '10분에 한 번 부를 수 있어요.' });
       lastCall = n;
       active = { kind: 'call', n, until: now() + STAY };
       ack({ ok: true });

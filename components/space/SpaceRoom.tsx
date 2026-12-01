@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, RUN, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, GROUND, MAILBOX, MAX_TEXT, PROPS, REACTIONS, RUN, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
@@ -17,6 +17,7 @@ import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
 import GiftDialog, { giftPost } from "./GiftDialog";
+import MailDialog from "./MailDialog";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
@@ -25,7 +26,7 @@ import { lookKey } from "@/lib/characters/model";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean }
 interface Stats { people: number; focusing: number; minutes: number }
 interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; fights?: { a: string; b: string }[]; screen?: ScreenState }
 interface Line { id: number; pid: string; name: string; text: string }
@@ -142,6 +143,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, []);
   const [shout, setShout] = useState(false);
   const [botWon, setBotWon] = useState<string | null>(null);
+  const [nearMail, setNearMail] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
+  const mailRef = useRef(false);
+  useEffect(() => { mailRef.current = nearMail; }, [nearMail]);
   const runTip = useRef({ ran: true, told: false, far: 0 });
   useEffect(() => { try { runTip.current.ran = localStorage.getItem(RAN) === "1"; } catch { runTip.current.ran = false; } }, []);
   const [nearBot, setNearBot] = useState(false);
@@ -276,7 +281,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus }) => ({ pid, name, char, costume, x, y, left, go, focus })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit }) => ({ pid, name, char, costume, x, y, left, go, focus, sit })));
     const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       all.clear();
@@ -322,6 +327,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       seatGoal.current = null;
       Object.assign(p, { x, y, tx: x, ty: y });
     });
+    s.on("sit", ({ pid, sit }: { pid: string; sit: boolean }) => { const p = all.get(pid); if (p) { p.sit = sit; sync(); } });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -433,7 +439,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           setPlace(placeOf(mine));
-          setSeat(!mine.focus && !!nearSeat(mine));
+          setSeat(!mine.focus && !mine.sit && !!nearSeat(mine));
+          setNearMail(Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 105);
           setNearScreen(Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           const npc = nearNpc(mine);
           setClose(npc?.id ?? null);
@@ -483,7 +490,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.px = p.x;
         p.py = p.y;
         p.el.dataset.run = String(p.go && p.v > 390);
-        const lift = p.focus ? chairLift(p) : null;
+        const lift = p.focus || p.sit ? chairLift(p) : null;
         p.el.dataset.chair = String(lift !== null);
         p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
         p.el.dataset.left = String(p.left);
@@ -553,8 +560,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       seatGoal.current = { x: spot.x, y: spot.y, tries: 8 };
       socket.current?.emit("move", { x: spot.x, y: spot.y, left: mine.left, go: false });
     }
-    setFocusOpen(true);
+    // 먼저 그냥 앉는다. 집중은 앉은 뒤에 고른다(2026-12-02 사용자 의견)
+    socket.current?.emit("sit", true);
   }, []);
+  const stand = useCallback(() => socket.current?.emit("sit", false), []);
   const react = useCallback((n: number) => { if (!socket.current) return; socket.current.emit("react", n); finishRef.current("react"); }, []);
 
   // 가까이 지나가면 강아지가 혼잣말을 한다
@@ -581,11 +590,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
       // 꼬마 AI가 가까우면 E·스페이스로 잡는다
       if ((e.code === "KeyE" || e.code === "Space") && nearBotRef.current) { e.preventDefault(); grabRef.current(); return; }
+      if (e.code === "KeyE" && mailRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
       if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
       if (e.code === "Escape") { setTalk(null); return; }
       if (e.target instanceof HTMLButtonElement) return;
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
-      if (e.code === "Space") { e.preventDefault(); if (!e.repeat) sit(); }
+      if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { const p = live.current.get(me.current); if (p?.sit) stand(); else if (!p?.focus) sit(); } }
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
     };
     const up = (e: KeyboardEvent) => { const name = NAMES[e.code]; if (name) keys.current.delete(name); };
@@ -594,7 +604,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
-  }, [sit, react]);
+  }, [sit, react, stand]);
 
   function walkTo(e: React.PointerEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
@@ -694,7 +704,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ))}
         {people.map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!p.focus && !!looks[lookOf(p)]?.sit} data-floor={!!p.focus && !!looks[lookOf(p)]?.floor} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
@@ -709,10 +719,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 <img className={styles.backward} src={looks[lookOf(p)].back ?? looks[lookOf(p)].walk} alt="" draggable={false} />
                 {/* 앉아서 집중하는 모습 (GAME-44). 앉은 사람 것만 받아 온다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.focus && looks[lookOf(p)].sit && <img className={styles.sitting} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
+                {(p.focus || p.sit) && looks[lookOf(p)].sit && <img className={styles.sitting} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
                 {/* 의자가 없는 곳(돗자리·바닥)에서는 바닥에 앉는다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.focus && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
+                {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
               </>}
             </button>
           </div>
@@ -740,6 +750,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <img src={village.bot} alt="" draggable={false} />
           </button>
         )}
+        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
@@ -834,7 +845,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      {seat && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉아서 집중하기</button>}
+      {seat && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
+      {nearMail && !closeNpc && !seat && !(botOn && nearBot) && !talk && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
+      {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
 
       {chosen && (
         <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
@@ -890,6 +903,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <div className={styles.reacts} role="group" aria-label="감정 표현">
             {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}</button>)}
           </div>
+          {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
