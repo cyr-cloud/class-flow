@@ -4,12 +4,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { compressImage } from "@/lib/board/image";
+import { useTouch } from "./touch";
 import styles from "./Mail.module.css";
 
 const KINDS = [{ id: "bug", name: "🐞 버그 신고", hint: "무엇을 했을 때 어떻게 됐는지 적어 주세요. 예) 광장에서 대결 신청을 눌렀는데 창이 안 떠요." }, { id: "idea", name: "💡 의견 · 바라는 점", hint: "이런 기능이 있으면 좋겠어요, 이건 불편해요 같은 이야기를 들려주세요." }, { id: "etc", name: "✉️ 기타", hint: "하고 싶은 말을 적어 주세요." }];
 
 export default function MailDialog({ image, onClose }: { image: string; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const touch = useTouch(), ref = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState("bug");
   const [text, setText] = useState("");
   const [device, setDevice] = useState(true);
@@ -79,7 +80,7 @@ export default function MailDialog({ image, onClose }: { image: string; onClose:
                 <button type="button" aria-label="사진 빼기" onClick={() => setPics((l) => l.filter((x) => x.id !== p.id))}>✕</button>
               </span>
             ))}
-            {pics.length < 3 && <label>📷 화면 캡처를 <b>Ctrl+V</b>로 붙이거나 눌러서 고르기 ({pics.length}/3)<input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(e) => { void put([...(e.target.files ?? [])]); e.target.value = ""; }} /></label>}
+            {pics.length < 3 && <label>{touch ? "📷 눌러서 사진 고르기" : <>📷 화면 캡처를 <b>Ctrl+V</b>로 붙이거나 눌러서 고르기</>} ({pics.length}/3)<input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(e) => { void put([...(e.target.files ?? [])]); e.target.value = ""; }} /></label>}
           </div>
           <div className={styles.foot}>
             <label><input type="checkbox" checked={device} onChange={(e) => setDevice(e.target.checked)} /> 브라우저 종류와 화면 크기도 함께 보내기</label>

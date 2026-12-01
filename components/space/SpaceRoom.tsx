@@ -13,6 +13,7 @@ import LessonDialog from "./LessonDialog";
 import DuelDialog, { DuelInvite } from "./DuelDialog";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
+import { isTouch, useTouch } from "./touch";
 import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
@@ -147,6 +148,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [mailOpen, setMailOpen] = useState(false);
   const mailRef = useRef(false);
   useEffect(() => { mailRef.current = nearMail; }, [nearMail]);
+  const touch = useTouch();
   const runTip = useRef({ ran: true, told: false, far: 0 });
   useEffect(() => { try { runTip.current.ran = localStorage.getItem(RAN) === "1"; } catch { runTip.current.ran = false; } }, []);
   const [nearBot, setNearBot] = useState(false);
@@ -428,7 +430,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           if (speed === RUN) { if (!runTip.current.ran) { runTip.current.ran = true; try { localStorage.setItem(RAN, "1"); } catch { /* 이번에만 */ } } }
           else if (!runTip.current.ran && !runTip.current.told && (runTip.current.far += speed * dt) > 700) {
             runTip.current.told = true;
-            tell(stick.current ? "조이스틱을 끝까지 밀면 달려요! 🏃" : "Shift를 누르고 움직이면 달려요! 🏃");
+            tell(isTouch() ? "조이스틱을 끝까지 밀면 달려요! 🏃" : "Shift를 누르고 움직이면 달려요! 🏃");
           }
           if (walked.current > 500) { walked.current = -1e9; finishRef.current("walk"); }
           if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
@@ -666,7 +668,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     grabAt.current = Date.now();
     const r: { ok: boolean; error?: string; code?: string } = await socket.current?.timeout(6000).emitWithAck("catch").catch(() => ({ ok: false, error: "다시 눌러 주세요." })) ?? { ok: false };
     if (!r.ok) {
-      tell(r.error?.includes("가까이") ? "조금 더 가까이! Shift를 누르고 달려서 쫓아가 보세요." : r.error ?? "다시 눌러 주세요.");
+      tell(r.error?.includes("가까이") ? `조금 더 가까이! ${isTouch() ? "조이스틱을 끝까지 밀어" : "Shift를 누르고"} 달려서 쫓아가 보세요.` : r.error ?? "다시 눌러 주세요.");
       // 멀면 그쪽으로 다가간다(방향키로 쫓는 중에는 그대로)
       const b = bot.current;
       if (b && r.error?.includes("가까이") && !keys.current.size) target.current = { x: b.x, y: b.y };
@@ -765,7 +767,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       {CHRISTMAS && <div className={styles.snow} aria-hidden="true" />}
 
-      {music.on && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} />}
+      {music.on && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} />}
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
@@ -894,7 +896,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
           <form onSubmit={speak}>
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={(quiet || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={admin && shout ? "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : "Enter를 누르고 말해 보세요"} />
+              placeholder={admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>

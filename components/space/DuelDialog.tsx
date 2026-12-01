@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DUEL_STAKES, type DuelNotice, type DuelState } from "@/lib/duel/model";
+import { useTouch } from "./touch";
 import { QUIZ_TOPICS, type QuizTopic } from "@/lib/quiz/topics";
 import styles from "./Duel.module.css";
 
@@ -21,7 +22,7 @@ type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boole
 export default function DuelDialog({ id: first, me, you, hideYours, notice, send, onClose }: {
   id: string | null; me: Fighter; hideYours: boolean; you: Fighter; notice: DuelNotice | null; send: Send; onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
+  const touch = useTouch(), ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
   const [id, setId] = useState(first);
   const [category, setCategory] = useState<QuizTopic>("ai-basic");
   const [stake, setStake] = useState<number>(1);
@@ -165,7 +166,7 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
         {duel.youQuit && <p className={styles.quitNote} role="alert">🏳️ {you.name}님이 기권했어요! 맞히면 이기고, 나도 기권하면 무승부예요.</p>}
         <p className={styles.question}>{duel.question}</p>
         <div className={styles.line} key={miss} data-miss={miss > 0}>
-          <input ref={input} value={text} maxLength={60} autoFocus autoComplete="off" spellCheck={false} aria-label="정답" placeholder="정답을 쓰고 Enter" onChange={(e) => setText(e.target.value)} />
+          <input ref={input} value={text} maxLength={60} autoFocus autoComplete="off" spellCheck={false} aria-label="정답" placeholder={touch ? "정답을 써 주세요" : "정답을 쓰고 Enter"} onChange={(e) => setText(e.target.value)} />
           <button type="submit" disabled={!text.trim()}>정답!</button>
         </div>
         <p className={styles.hint} role="status">{message || `${clock}초 남았어요. 틀려도 다시 쓸 수 있어요.`}</p>

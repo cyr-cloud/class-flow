@@ -49,6 +49,7 @@ export default function Billboard({ screen, on, slot, onOn, onAsk }: {
       </div>
       <div className={styles.caption}>
         <p title={now?.title}>{now ? `♪ ${now.title}` : "전광판 앞에서 유튜브 링크를 신청해 보세요"}</p>
+        {on && now && <button type="button" tabIndex={-1} onClick={() => onOn(false)}>✕ 끄기</button>}
         <button type="button" tabIndex={-1} onClick={onAsk}>신청곡{screen?.queue.length ? ` ${screen.queue.length}` : ""}</button>
       </div>
     </div>
@@ -56,8 +57,8 @@ export default function Billboard({ screen, on, slot, onOn, onAsk }: {
 }
 
 /** 재생기. 화면에 하나뿐이고 자리만 옮긴다(옮길 때 끊기지 않는다) */
-export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch }: {
-  screen: ScreenState | null; /** 이 상태를 받은 때(performance.now) */ at: number; volume: number; slot: React.RefObject<HTMLDivElement | null>; onEnd: (n: number) => void; onWatch: (v: boolean) => void;
+export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch, onClose }: {
+  screen: ScreenState | null; /** 이 상태를 받은 때(performance.now) */ at: number; volume: number; slot: React.RefObject<HTMLDivElement | null>; onEnd: (n: number) => void; onWatch: (v: boolean) => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null), inside = useRef<HTMLDivElement>(null), player = useRef<Player | null>(null);
   // 브라우저는 사람이 한 번 누르거나 친 뒤에야 소리를 허락한다
@@ -129,5 +130,9 @@ export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch }: {
     return () => el?.removeEventListener("mouseleave", back);
   }, [playing]);
   if (!playing) return null;
-  return <div ref={box} className={styles.player} data-corner="true" aria-label={`재생 중: ${now?.title ?? ""}`} role="region" onPointerDown={(e) => e.stopPropagation()}><div ref={inside} className={styles.slot} /></div>;
+  return <div ref={box} className={styles.player} data-corner="true" aria-label={`재생 중: ${now?.title ?? ""}`} role="region" onPointerDown={(e) => e.stopPropagation()}>
+    {/* 재생 화면 위를 덮지 않게 머리줄에 닫기를 둔다 */}
+    <div className={styles.bar}><p title={now?.title}>♪ {now?.title}</p><button type="button" aria-label="노래 끄고 화면 닫기" title="노래 끄고 닫기" onClick={onClose}>✕</button></div>
+    <div ref={inside} className={styles.slot} />
+  </div>;
 }
