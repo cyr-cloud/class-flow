@@ -36,6 +36,12 @@ export async function spaceCharacter(): Promise<{ char: number; costume: string 
   return char ? { char, costume: h.costumes.some((c) => c.id === char && c.wearing) ? XMAS : '' } : null;
 }
 
+/** 첫 알을 아직 열지 않았는가. 기록을 읽지 못하면 false */
+export async function eggWaiting(): Promise<boolean> {
+  const h = await readHoldings();
+  return !!h && !h.signupOpened && h.owned.length === 0;
+}
+
 /** 수업 화면 아래를 걷는 내 캐릭터(대표, 입은 의상 그대로). 없으면 null */
 export async function readStroll(): Promise<{ name: string; stand: string; walk: string; held: string } | null> {
   const [me, files] = await Promise.all([spaceCharacter(), characterFiles()]);

@@ -105,7 +105,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
-  const [logOpen, setLogOpen] = useState(false);
+  // 대화창은 들어올 때마다 열려 있다(2026-12-01 사용자 요청)
+  const [logOpen, setLogOpen] = useState(true);
+  const logList = useRef<HTMLOListElement>(null);
+  useEffect(() => { const l = logList.current; if (l) l.scrollTop = l.scrollHeight; }, [lines, logOpen]);
   const [muted, setMuted] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -470,7 +473,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const quiet = myPlace === "조용한 도서관" || myPlace === "집중 자습관";
 
   return (
-    <div className={styles.village} ref={view} onPointerDown={walkTo}>
+    <div className={styles.village} data-log={logOpen && !talker} ref={view} onPointerDown={walkTo}>
       <div ref={world} className={styles.world} style={{ width: WORLD.width, height: WORLD.height, backgroundImage: `url("${village["ground-grass"]}")` }}>
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
@@ -588,14 +591,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <Stick onMove={(v) => { stick.current = v; }} />
 
       <div className={styles.bottom}>
-        {logOpen && (
-          <ol className={styles.log} aria-label="지난 대화">
-            {lines.length === 0 && <li>아직 오간 말이 없어요.</li>}
-            {lines.filter((l) => !muted.has(l.pid)).map((l) => <li key={l.id}><b>{l.name}</b> {l.text}</li>)}
-          </ol>
+        {logOpen && !talker && (
+          <section className={styles.log} aria-label="마을 대화" onPointerDown={(e) => e.stopPropagation()}>
+            <header><b>💬 대화</b><button type="button" aria-label="대화창 닫기" title="닫기" onClick={() => setLogOpen(false)}>✕</button></header>
+            <ol ref={logList}>
+              {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
+              {lines.filter((l) => !muted.has(l.pid)).map((l) => <li key={l.id}><b>{l.name}</b> {l.text}</li>)}
+            </ol>
+          </section>
         )}
         <div className={styles.tools}>
-          <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label="지난 대화 보기">💬</button>
+          <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
           <form onSubmit={speak}>
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={quiet || !!mine?.focus} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}

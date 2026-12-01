@@ -77,7 +77,18 @@
 .reacts button { padding: 6px 7px; font-size: 19px; border-radius: 10px; }
 .reacts button:hover { background: var(--color-gardenia); }
 .village .main { background: var(--color-ink); color: #fff; font-weight: 700; white-space: nowrap; }
-.log { width: min(460px, 100%); max-height: 190px; overflow-y: auto; margin: 0; padding: 12px 16px; list-style: none; border-radius: 18px; background: #fffffff2; border: 1px solid var(--color-line-strong); font-size: 14px; line-height: 1.6; touch-action: pan-y; }
+/* 대화창: PC는 왼쪽 아래, 휴대폰은 도구 위 */
+.log { position: absolute; left: 0; bottom: 78px; width: 290px; display: flex; flex-direction: column; border-radius: 18px; background: #fffffff2; border: 1px solid var(--color-line-strong); overflow: hidden; }
+.log header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 14px; border-bottom: 1px solid var(--color-line); }
+.log header button { width: 34px; height: 34px; border-radius: 50%; font-size: 14px; color: var(--color-ink-soft); }
+.log ol { height: 170px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 10px 16px; list-style: none; font-size: 14px; line-height: 1.6; touch-action: pan-y; overflow-wrap: anywhere; user-select: text; }
+.log .quiet { color: var(--color-mute); }
+@media (hover: none) and (pointer: coarse) and (min-width: 641px) { .log { left: 140px; } }
+@media (max-width: 640px) {
+  .log { position: static; width: 100%; }
+  .log header { padding: 3px 4px 2px 14px; font-size: 13px; }
+  .log ol { height: 72px; padding: 6px 14px; font-size: 13.5px; }
+}
 .dialog { margin: auto; border: 0; border-radius: 22px; padding: 26px; width: min(420px, calc(100vw - 32px)); background: var(--color-paper); color: var(--color-ink); }
 .dialog::backdrop { background: #262626a6; }
 .dialog h2 { margin: 0 0 14px; font-size: 21px; font-weight: 800; }
@@ -214,3 +225,4 @@
 .village .zoom button:hover { box-shadow: none; background: var(--color-mocha-tint); }
 .village .zoom button:focus-visible { outline-offset: -3px; }
 @media (max-width: 640px) { .zoom { right: 10px; top: 40%; } .zoom button { width: 38px; height: 38px; } }
+@media (max-width: 640px) { .village[data-log="true"] .sit { bottom: 254px; } .village[data-log="true"] .stick { bottom: 256px; } .village[data-log="true"] .zoom { top: 34%; } }

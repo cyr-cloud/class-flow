@@ -41,6 +41,19 @@ export default async function MePage() {
       <p className="eyebrow">MY PAGE</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">{nickname ? `${nickname}님` : '로그인되어 있어요'}</h1>
 
+      {egg && (
+        <section aria-labelledby="start" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
+          <h2 id="start" className="text-[17px] font-bold text-ink">환영해요! 여기서부터 시작해요</h2>
+          <ol className="mt-3 grid gap-2 sm:grid-cols-3">
+            {['아래 알을 눌러 내 캐릭터 만나기', '내 캐릭터에서 이야기와 옷장 보기', '마을에서 함께 공부하기'].map((text, i) => (
+              <li key={text} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm sm:flex-col sm:items-start sm:gap-2 ${i === 0 ? 'bg-mocha-tint font-bold text-ink' : 'bg-gardenia text-ink-soft'}`}>
+                <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${i === 0 ? 'bg-mocha text-white' : 'border border-line-strong bg-paper text-mute'}`}>{i + 1}</span>
+                {text}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" href="/me/characters?view=start" />}
 
       {(state === 'paused' || state === 'banned') && (

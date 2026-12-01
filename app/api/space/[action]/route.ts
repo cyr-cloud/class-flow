@@ -3,7 +3,7 @@ import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { isStep } from '@/lib/space/npcs';
-import { finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
+import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json({ looks: await readLooks(keys as string[]) }, { headers });
   }
 
-  if (action === 'me') return Response.json({ me: await readStroll() }, { headers });
+  if (action === 'me') {
+    const mine = await readStroll();
+    return Response.json({ me: mine, egg: mine ? false : await eggWaiting() }, { headers });
+  }
 
   if (action === 'lessons') {
     try {
