@@ -207,3 +207,10 @@
 .lookConsent label { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
 .lookConsent input { width: 16px; height: 16px; margin-top: 3px; accent-color: var(--color-mocha); flex: none; }
 .lookConsent a { color: var(--color-mocha-deep); text-decoration: underline; text-underline-offset: 2px; }
+.zoom { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: grid; border-radius: 16px; overflow: hidden; background: #fffffff0; border: 1px solid var(--color-line-strong); }
+.zoom button { width: 42px; height: 42px; font-size: 18px; font-weight: 700; color: var(--color-ink); }
+.zoom button + button { border-top: 1px solid var(--color-line); }
+.zoom button:nth-child(2) { font-size: 13px; }
+.village .zoom button:hover { box-shadow: none; background: var(--color-mocha-tint); }
+.village .zoom button:focus-visible { outline-offset: -3px; }
+@media (max-width: 640px) { .zoom { right: 10px; top: 40%; } .zoom button { width: 38px; height: 38px; } }

@@ -11,6 +11,7 @@ import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
 import LookDialog from "./LookDialog";
+import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
@@ -123,6 +124,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const world = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
   const stick = useRef<Spot | null>(null);
+  // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
+  const zoom = useRef({ want: 1, now: 1 });
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
   const counter = useRef(0);
@@ -290,7 +293,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         const box = view.current, map = world.current;
         if (box && map) {
-          const z = box.clientWidth < 640 ? 0.78 : 1;
+          const zm = zoom.current;
+          zm.now = Math.abs(zm.want - zm.now) < 0.002 ? zm.want : zm.now + (zm.want - zm.now) * Math.min(1, dt * 12);
+          const z = (box.clientWidth < 640 ? 0.78 : 1) * zm.now;
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
           map.style.transform = `translate3d(${-cam(mine.x, WORLD.width, box.clientWidth)}px, ${-cam(mine.y - 60, WORLD.height, box.clientHeight)}px, 0) scale(${z})`;
         }
@@ -317,6 +322,49 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     document.addEventListener("visibilitychange", hide);
     return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", hide); };
   }, []);
+
+  // 확대·축소: 스크롤, 두 손가락. 창이나 대화 목록 위에서는 그것만 움직인다
+  useEffect(() => {
+    const box = view.current;
+    if (!box) return;
+    zoom.current.want = zoom.current.now = readZoom();
+    let later: ReturnType<typeof setTimeout>;
+    const set = (z: number) => { zoom.current.want = z; clearTimeout(later); later = setTimeout(() => saveZoom(z), 400); };
+    const onMap = (t: EventTarget | null) => t === box || (t instanceof Node && !!world.current?.contains(t));
+    const wheel = (e: WheelEvent) => { if (!onMap(e.target)) return; e.preventDefault(); set(wheelZoom(zoom.current.want, e.deltaY, e.deltaMode)); };
+    const fingers = new Map<number, Spot>();
+    let from: { gap: number; zoom: number } | null = null;
+    const gap = () => { const [a, b] = [...fingers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || !onMap(e.target)) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) { target.current = null; from = { gap: gap(), zoom: zoom.current.want }; }
+    };
+    const move = (e: PointerEvent) => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (from && fingers.size === 2) set(clampZoom(from.zoom * gap() / from.gap));
+    };
+    const up = (e: PointerEvent) => { fingers.delete(e.pointerId); if (fingers.size < 2) from = null; };
+    box.addEventListener("wheel", wheel, { passive: false });
+    box.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      clearTimeout(later);
+      box.removeEventListener("wheel", wheel);
+      box.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
+  function zoomBy(step: number) {
+    const z = step === 0 ? 1 : clampZoom(zoom.current.want + step);
+    zoom.current.want = z;
+    saveZoom(z);
+  }
 
   // 집중 남은 시간 글자를 30초마다 새로 그린다
   useEffect(() => { const t = setInterval(() => setMinute((m) => m + 1), 30000); return () => clearInterval(t); }, []);
@@ -532,6 +580,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       )}
 
+      <div className={styles.zoom} role="group" aria-label="확대와 축소" onPointerDown={(e) => e.stopPropagation()}>
+        <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
+        <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
+        <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
+      </div>
       <Stick onMove={(v) => { stick.current = v; }} />
 
       <div className={styles.bottom}>

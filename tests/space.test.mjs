@@ -70,3 +70,10 @@ test('the guide shows one step at a time and can be skipped', () => {
   assert.ok(api.indexOf("me.access !== 'admin'") < api.indexOf('finishStep(body.step)'));
   assert.ok(api.indexOf('isStep(body.step)') < api.indexOf('finishStep(body.step)'));
 });
+
+test('확대와 축소는 범위 안에서만, 위로 굴리면 커지고 원래 크기로 돌아오기 쉽다', async () => {
+  const {ZOOM, clampZoom, wheelZoom} = await import('../lib/space/zoom.ts');
+  assert.equal(clampZoom(9), ZOOM.max); assert.equal(clampZoom(0), ZOOM.min); assert.equal(clampZoom(NaN), 1); assert.equal(clampZoom(1.02), 1);
+  assert.ok(wheelZoom(1, -100) > 1); assert.ok(wheelZoom(1, 100) < 1); assert.equal(wheelZoom(1, -9999), wheelZoom(1, -120)); assert.ok(wheelZoom(1, -3, 1) > 1);
+  let z = 1; for (let i = 0; i < 50; i++) z = wheelZoom(z, 100); assert.equal(z, ZOOM.min); for (let i = 0; i < 80; i++) z = wheelZoom(z, -100); assert.equal(z, ZOOM.max);
+});
