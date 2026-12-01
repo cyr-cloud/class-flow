@@ -47,23 +47,26 @@ export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
 const KINDS = {
   library: [620, 558, 560, 120], cafe: [560, 538, 520, 110], hall: [620, 621, 540, 130], stage: [640, 622, 600, 120],
   tree: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
-  lamp: [60, 222, 34, 22], bench: [150, 110, 0, 0], table: [190, 152, 90, 40], kiosk: [230, 216, 220, 60],
+  lamp: [60, 222, 34, 22], bench: [150, 110, 0, 0], table2: [120, 133, 90, 40], kiosk: [230, 216, 220, 60],
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
   xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
-  desk: [230, 202, 200, 90], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
+  desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 0, 0], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }
 
 /** 앉아서 집중할 수 있는 부품. 앉는 자리는 부품 기준 */
 const SEATS: Partial<Record<Kind, Spot[]>> = {
-  desk: [{ x: -52, y: 8 }, { x: 52, y: 8 }],
+  desk2: [{ x: -54, y: -50 }, { x: 54, y: -50 }],
   bench: [{ x: -34, y: 2 }, { x: 34, y: 2 }],
-  table: [{ x: -66, y: 4 }, { x: 66, y: 4 }],
+  table2: [{ x: -70, y: -6 }, { x: 70, y: -6 }],
   mat: [{ x: -46, y: -18 }, { x: 46, y: -18 }],
 };
 
 const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
+// 의자는 앞을 보고, 사람 뒤에 그려진다. 책상은 사람 앞에 그려져 상반신이 보인다(2026-12-01 사용자 결정 A)
+const desks = (...spots: [number, number][]) => [...at('chair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 52], [x + 54, y - 52]])), ...at('desk2', ...spots)];
+const tables = (...spots: [number, number][]) => [...at('cafechair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 70, y - 8], [x + 70, y - 8]])), ...at('table2', ...spots)];
 const row = (kind: Kind, y: number, from: number, to: number, step: number) => {
   const out: { kind: Kind; x: number; y: number }[] = [];
   for (let x = from; x <= to; x += step) out.push({ kind, x, y });
@@ -93,16 +96,16 @@ const PLACED = [
   ...at('arch', [2100, 990], [2100, 2010]),
   // 도서관(조용)
   ...at('library', [800, 500]),
-  ...at('desk', [460, 760], [800, 760], [1140, 760], [460, 1000], [800, 1000], [1140, 1000]),
+  ...desks([460, 760], [800, 760], [1140, 760], [460, 1000], [800, 1000], [1140, 1000]),
   ...at('lamp', [300, 620], [1300, 620]), ...at('kiosk', [380, 500], [1220, 500]),
   ...at('tree', [180, 420], [1380, 420]), ...at('planter', [560, 560], [1040, 560]),
   // 자습관(조용)
   ...at('hall', [3400, 520]),
-  ...at('desk', [3060, 760], [3400, 800], [3740, 760], [3060, 1000], [3400, 1030], [3740, 1000]),
+  ...desks([3060, 760], [3400, 800], [3740, 760], [3060, 1000], [3400, 1030], [3740, 1000]),
   ...at('lamp', [2900, 620], [3900, 620]), ...at('tree', [2800, 420], [4000, 420]), ...at('kiosk', [2980, 500], [3820, 500]),
   // 카페
   ...at('cafe', [800, 2060]),
-  ...at('table', [440, 2260], [800, 2320], [1160, 2260], [440, 2500], [800, 2540], [1160, 2500]),
+  ...tables([440, 2260], [800, 2320], [1160, 2260], [440, 2500], [800, 2540], [1160, 2500]),
   ...at('planter', [310, 2040], [1290, 2040]), ...at('lamp', [290, 2380], [1310, 2380]), ...at('tree', [160, 2040], [1430, 2080]),
   // 발표 무대
   ...at('stage', [3400, 2100]),
@@ -134,7 +137,7 @@ const SEAT_KINDS = PROPS.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ kind
 /** 앉은 자리의 높이(px): 의자가 있으면 앉는 판 높이, 돗자리나 자리가 없는 바닥은 null(의자에 앉은 그림을 쓰지 않는다) */
 export function chairLift(p: Spot): number | null {
   const kind = SEAT_KINDS.find((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6)?.kind;
-  return kind === 'bench' ? 20 : kind === 'desk' || kind === 'table' ? 12 : null;
+  return kind === 'bench' ? 20 : kind === 'desk2' ? 16 : kind === 'table2' ? 14 : null;
 }
 const BLOCKS = PROPS.flatMap((p) => (p.block ? [p.block] : []));
 

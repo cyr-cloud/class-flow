@@ -81,6 +81,6 @@ test('확대와 축소는 범위 안에서만, 위로 굴리면 커지고 원래
 test('의자 자리에서만 앉은 그림을 쓰고 앉는 높이만큼 올린다', async () => {
   const w = await import('../lib/space/world.ts');
   const at = (kind, x, y) => { const p = w.PROPS.find((q) => q.kind === kind); return {x: p.x + x, y: p.y + y}; };
-  assert.equal(w.chairLift(at('bench', 34, 2)), 20); assert.equal(w.chairLift(at('desk', 52, 8)), 12); assert.equal(w.chairLift(at('table', -66, 4)), 12);
+  assert.equal(w.chairLift(at('bench', 34, 2)), 20); assert.equal(w.chairLift(at('desk2', 54, -50)), 16); assert.equal(w.chairLift(at('table2', -70, -6)), 14);
   assert.equal(w.chairLift(at('mat', 46, -18)), null); assert.equal(w.chairLift({x: 2059, y: 1578}), null);
 });
