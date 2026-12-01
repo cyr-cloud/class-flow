@@ -6,6 +6,11 @@
     }
   ],
   "functions": {
+    "app/page.tsx": {
+      "regions": [
+        "icn1"
+      ]
+    },
     "app/me/**": {
       "regions": [
         "icn1"
