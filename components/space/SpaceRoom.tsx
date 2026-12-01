@@ -10,6 +10,7 @@ import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc,
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
+import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
@@ -117,6 +118,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [minute, setMinute] = useState(0);
   const [close, setClose] = useState<string | null>(null);
   const [talk, setTalk] = useState<{ id: string; n: number } | null>(null);
+  const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
   const [mutter, setMutter] = useState<{ id: string; text: string } | null>(null);
   const [party, setParty] = useState(false);
   const [replay, setReplay] = useState<Step[] | null>(null);
@@ -587,6 +589,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <p aria-live="polite">{talker.id === GUIDE && quest && talk.n === 0 ? quest.say : talker.talk[talk.n]}</p>
             <div className={styles.talkEnd}>
               {talker.id === GUIDE && !current && <button type="button" className={styles.plain} onClick={() => { walked.current = 0; setReplay([]); setTalk(null); }}>안내 다시 보기</button>}
+              <button type="button" className={styles.plain} onClick={() => { keys.current.clear(); target.current = null; setQuizNpc(talker); setTalk(null); }}>🐾 퀴즈</button>
               <button type="button" onClick={() => meet(talker)}>{talk.n + 1 < talker.talk.length ? "다음" : "또 올게"}</button>
             </div>
           </div>
@@ -638,6 +641,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
       {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
+      {quizNpc && <QuizDialog npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>
   );

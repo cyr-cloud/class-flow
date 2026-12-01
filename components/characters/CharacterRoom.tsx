@@ -42,7 +42,7 @@ interface Props {
   /** 첫 안내를 해 주는 우드 그림 */
   guide?: string;
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
-  real?: { signupOpened: boolean; egg: EggFiles | null; admin: boolean };
+  real?: { signupOpened: boolean; egg: EggFiles | null; admin: boolean; level: number; footprints: number };
 }
 
 const NO_COSTUMES: CostumeFile[] = [];
@@ -61,7 +61,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   const held = dress(baseHeld, (c) => c.held);
   const walks = dress(baseWalks, (c) => c.walk);
   const router = useRouter();
-  const points = real ? 0 : PREVIEW_POINTS;
+  const points = real ? real.footprints : PREVIEW_POINTS;
   const eggs = real ? (real.signupOpened ? 0 : 1) : 2;
   const collections = COLLECTIONS.filter(({ name }) => roster.some((c) => c.col === name));
   const [fresh, setFresh] = useState<string | null>(null);
@@ -160,7 +160,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           <p>{real ? (has.size ? `${has.size}명을 모았어요` : "아직 모은 캐릭터가 없어요") : `${roster.length}명 중 ${has.size}명을 모았어요`}</p>
         </div>
         <div className={styles.wallet}>
-          <div>레벨<b>Lv.{real ? 1 : PREVIEW_LEVEL}</b></div>
+          <div>레벨<b>Lv.{real ? real.level : PREVIEW_LEVEL}</b></div>
           <div>🐾 발자국<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
           {(real || closet.length > 0) && <button type="button" className={styles.closet} data-coach={stepKey === "closet"} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.filter((c) => !c.locked).length}벌</b></button>}
@@ -229,7 +229,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 레벨과 발자국은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국은 마을 강아지의 퀴즈로 모아요. 사는 것은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
 

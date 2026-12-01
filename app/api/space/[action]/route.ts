@@ -2,6 +2,8 @@ import { checkGame } from '@/lib/auth/game';
 import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
+import { readFootprints } from '@/lib/footprints/store';
+import { createUserClient } from '@/lib/supabase/server';
 import { isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
@@ -10,9 +12,10 @@ export const dynamic = 'force-dynamic';
 
 // 같이 공부하기 마을 (GAME-31). 열어 둔 사람만(GAME-46).
 // join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys } · step: 첫 안내에서 마친 일 { step } · closet: 고를 수 있는 내 캐릭터 · me: 수업 화면에서 걷는 내 캐릭터 · lessons: 지금 하는 강의
+// quiz: 오늘의 강아지 퀴즈 · answer: 퀴즈 답 { id, choice } — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -39,6 +42,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'me') {
     const mine = await readStroll();
     return Response.json({ me: mine, egg: mine ? false : await eggWaiting() }, { headers });
+  }
+
+  if (action === 'quiz' || action === 'answer') {
+    const client = await createUserClient();
+    if (action === 'answer' && (typeof body.id !== 'string' || !/^[A-Z][A-Z0-9-]{1,19}$/.test(body.id) || !Number.isInteger(body.choice) || (body.choice as number) < 1 || (body.choice as number) > 4)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = action === 'quiz' ? await client.rpc('my_quiz') : await client.rpc('answer_quiz', { p_id: body.id, p_choice: body.choice });
+    if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : 503 });
+    const footprints = await readFootprints();
+    return Response.json(action === 'quiz' ? { quiz: data, footprints } : { result: data, footprints }, { headers });
   }
 
   if (action === 'lessons') {

@@ -1,0 +1,107 @@
+"use client";
+
+// 강아지가 내는 퀴즈 (GAME-49). 하루 다섯 문제까지, 한 번 틀리면 그날은 끝. 채점은 서버가 한다.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { levelOf, type Footprints } from "@/lib/footprints/level";
+import type { QuizResult, QuizState } from "@/lib/quiz/model";
+import styles from "./Quiz.module.css";
+
+const NUMBERS = ["①", "②", "③", "④"];
+
+async function post<T>(action: string, body: unknown): Promise<T> {
+  const r = await fetch(`/api/space/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  const data = await r?.json().catch(() => null);
+  if (!r?.ok) throw Error(typeof data?.message === "string" ? data.message : "연결하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  return data as T;
+}
+
+export default function QuizDialog({ npc, image, onClose }: { npc: string; image: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [quiz, setQuiz] = useState<QuizState | null>(null);
+  const [mine, setMine] = useState<Footprints | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const load = useCallback(async () => {
+    setMessage("");
+    setResult(null);
+    setPicked(null);
+    try {
+      const d = await post<{ quiz: QuizState; footprints: Footprints | null }>("quiz", {});
+      setQuiz(d.quiz);
+      setMine(d.footprints);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "문제를 불러오지 못했어요."); }
+  }, []);
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 열자마자 문제를 받아 온다
+  useEffect(() => { void load(); }, [load]);
+
+  async function answer(n: number) {
+    if (quiz?.state !== "ask" || busy || result) return;
+    setBusy(true);
+    setPicked(n);
+    setMessage("");
+    try {
+      const d = await post<{ result: QuizResult; footprints: Footprints | null }>("answer", { id: quiz.id, choice: n });
+      setResult(d.result);
+      if (d.footprints) setMine(d.footprints);
+    } catch (e) {
+      setPicked(null);
+      setMessage(e instanceof Error ? e.message : "채점하지 못했어요.");
+    } finally { setBusy(false); }
+  }
+
+  const right = result?.right ?? quiz?.right ?? 0, limit = quiz?.limit ?? 5;
+  const more = !!result?.correct && right < limit;
+  const level = mine && levelOf(mine.earned);
+
+  return (
+    <dialog ref={ref} className={styles.quiz} aria-label={`${npc}의 퀴즈`} onClose={onClose} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
+      <div className={styles.top}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={image} alt="" draggable={false} />
+        <div>
+          <h2>{npc}의 퀴즈</h2>
+          <p className={styles.dots} aria-label={`오늘 ${limit}문제 중 ${right}문제 맞힘`}>{Array.from({ length: limit }, (_, i) => <i key={i} data-on={i < right}>🐾</i>)}</p>
+        </div>
+        <button type="button" aria-label="닫기" onClick={() => ref.current?.close()}>✕</button>
+      </div>
+
+      {quiz?.state === "ask" && (
+        <>
+          <p className={styles.question}>{quiz.question}</p>
+          <ol className={styles.options}>
+            {quiz.options.map((o, i) => (
+              <li key={o}>
+                <button type="button" disabled={busy || !!result} aria-pressed={picked === i + 1}
+                  data-mark={result ? (result.answer === i + 1 ? "right" : picked === i + 1 ? "wrong" : undefined) : undefined}
+                  onClick={() => void answer(i + 1)}>
+                  <b aria-hidden="true">{NUMBERS[i]}</b><span>{o}</span>
+                  {result && result.answer === i + 1 && <em>정답</em>}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <div className={styles.result} role="status" aria-live="polite">
+        {!quiz && !message && <p>문제를 고르고 있어요…</p>}
+        {message && <p>{message} <button type="button" className={styles.again} onClick={() => void load()}>다시</button></p>}
+        {quiz?.state === "wrong" && <p><b>오늘 기회는 끝났어요.</b> 내일 다시 만나면 새 문제를 낼게!</p>}
+        {quiz?.state === "full" && <p><b>오늘 {limit}문제를 모두 맞혔어요!</b> 내일 또 놀러 와!</p>}
+        {quiz?.state === "empty" && <p><b>준비한 문제를 다 풀었어요.</b> 새 문제를 준비하고 있을게!</p>}
+        {result && (
+          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 오늘은 여기까지야."}</b> {result.why}{!result.correct && " 내일 다시 도전하자!"}</p>
+        )}
+      </div>
+      <div className={styles.end}>
+        {level && <p>Lv.{level.level} · 🐾 발자국 {mine.balance}{level.left > 0 && <small> 다음 레벨까지 {level.left}</small>}</p>}
+        {more && <button type="button" autoFocus onClick={() => void load()}>다음 문제</button>}
+        {(!!result || (quiz && quiz.state !== "ask")) && <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>닫기</button>}
+      </div>
+    </dialog>
+  );
+}
