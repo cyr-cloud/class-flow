@@ -1,8 +1,8 @@
-// 마을 꼬마 AI (GAME-56). 6시간마다 나타나 10분 동안 떠다니고, 가까이에서 먼저 누른 사람이 잡는다.
+// 마을 꼬마 AI (GAME-56). 4시간마다 나타나 10분 동안 떠다니고, 가까이에서 먼저 누른 사람이 잡는다.
 // 잡은 사람에게만 그 판의 값(해시 사슬의 다음 칸)을 준다. 사이트 DB는 사슬의 끝만 알고 맞춰 본다.
 import { createHash, createHmac } from 'node:crypto';
 
-export const SLOT = 6 * 3600 * 1000;
+export const SLOT = 4 * 3600 * 1000;
 export const BASE = Date.UTC(2026, 11, 1); // DB의 village_bot.base와 같다
 export const LENGTH = 20000;
 export const STAY = 10 * 60 * 1000;
@@ -17,6 +17,15 @@ export function chainCode(secret, k) {
   return h.toString('hex');
 }
 export const chainEnd = (secret) => chainCode(secret, 0);
+/** 관리자가 부른 것(10분에 하나). DB의 call_last·call_index와 짝이다 */
+export const CALL = 600 * 1000;
+export const CALLS = 100000;
+export const callOf = (t) => Math.floor((t - BASE) / CALL);
+export function callCode(secret, n) {
+  let h = createHmac('sha256', secret).update('village-bot-call').digest();
+  for (let i = CALLS; i > n; i--) h = sha(h);
+  return h.toString('hex');
+}
 export const slotOf = (t) => Math.floor((t - BASE) / SLOT);
 /** 그 판에 나타나는 때. 처음 30분 안에서 정해지고 다시 켜도 같다 */
 export function appearAt(secret, k) {

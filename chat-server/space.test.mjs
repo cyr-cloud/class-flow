@@ -4,7 +4,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { io } from 'socket.io-client';
 import { createChatServer } from './server.mjs';
 import { createHash as hash } from 'node:crypto';
-import { BASE, SLOT, STAY, appearAt, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
+import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
 import { AREA, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
@@ -198,7 +198,7 @@ test('little AI: wanders, runs from people, stays out of quiet places and off th
 });
 
 test('little AI: appears to everyone, first one close catches it once a day and alone gets the code', async () => {
-  let t0 = appearAt(secret, 9) + 1000;
+  let t0 = appearAt(secret, 7) + 1000;
   const t = await start({ now: () => t0 });
   try {
     const exp = { exp: Date.now() + 60000 + (t0 - Date.now()) };
@@ -220,19 +220,19 @@ test('little AI: appears to everyone, first one close catches it once a day and 
       if (r.ok) break;
     }
     assert.equal(r.ok, true);
-    assert.equal(r.code, chainCode(secret, 9));
+    assert.equal(r.code, chainCode(secret, 7));
     assert.ok(pos);
     assert.deepEqual(await gone, { gone: true, by: a.me, name: '학생a' });
     assert.match((await ask(b.s)).error, /돌아갔어요/);
     await wait(300);
     const c = await enter('c');
     assert.equal(c.bot, null);
-    t0 = appearAt(secret, 10) + 1000;
+    t0 = appearAt(secret, 8) + 1000;
     const back = await once(a.s, 'bot', (x) => x.x);
     Object.assign(me, { x: back.x, y: back.y });
     const again = await ask(a.s);
-    if (Math.floor((appearAt(secret, 9) + 9 * 3600000) / 86400000) === Math.floor((t0 + 9 * 3600000) / 86400000)) assert.match(again.error, /이미|가까이/);
-    t0 = appearAt(secret, 10) + STAY + 1000;
+    if (Math.floor((appearAt(secret, 7) + 9 * 3600000) / 86400000) === Math.floor((t0 + 9 * 3600000) / 86400000)) assert.match(again.error, /이미|가까이/);
+    t0 = appearAt(secret, 8) + STAY + 1000;
     await once(a.s, 'bot', (x) => x.gone);
   } finally { await t.stop(); }
 });
@@ -285,6 +285,30 @@ test('notice: only an admin, to everyone, cleaned', async () => {
     const got = once(a.s, 'notice');
     assert.equal((await boss.s.emitWithAck('notice', ' 3시에\n특강! ')).ok, true);
     assert.deepEqual(await got, { text: '3시에 특강!', name: '강사' });
+  } finally { await t.stop(); }
+});
+
+test('little AI: an admin can call it, once in ten minutes, and the catcher gets that call\'s code', async () => {
+  const t0 = appearAt(secret, 9) + STAY + 60000;
+  let clock = t0;
+  const t = await start({ now: () => clock });
+  try {
+    const exp = Math.max(Date.now(), t0) + 3600000, a = await t.enter(actor('a', { exp })), boss = await t.enter(actor('boss', { admin: true, exp }));
+    assert.equal((await a.s.emitWithAck('bot:call')).ok, false);
+    const seen = once(a.s, 'bot', (x) => x.start);
+    assert.equal((await boss.s.emitWithAck('bot:call')).ok, true);
+    await seen;
+    assert.match((await boss.s.emitWithAck('bot:call')).error, /이미/);
+    const me = [...t.server.space.rooms[0].people.values()].find((p) => p.pid === a.me);
+    let r = { ok: false };
+    for (let i = 0; i < 40 && !r.ok; i++) { const p = await once(a.s, 'bot'); Object.assign(me, { x: p.x, y: p.y }); r = await a.s.emitWithAck('catch'); }
+    assert.equal(r.code, callCode(secret, callOf(t0)));
+    assert.match((await boss.s.emitWithAck('bot:call')).error, /10분/);
+    clock += 600000;
+    assert.equal((await boss.s.emitWithAck('bot:call')).ok, true);
+    let h = Buffer.from(callCode(secret, callOf(t0) + 1), 'hex');
+    h = hash('sha256').update(h).digest();
+    assert.equal(h.toString('hex'), r.code);
   } finally { await t.stop(); }
 });
 

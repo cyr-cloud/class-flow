@@ -602,6 +602,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     e.preventDefault();
     const text = draft.trim();
     if (!text) { input.current?.blur(); return; }
+    if (admin && /^\/(꼬마\s*ai|봇)$/i.test(text)) { setDraft(""); callBot(); return; }
     // 관리자: 📢를 켜거나 「/공지 내용」으로 쓰면 모두의 화면 가운데에 뜬다
     const notice = admin && (shout ? text : /^\/공지\s+([\s\S]+)/.exec(text)?.[1]);
     if (notice) {
@@ -609,6 +610,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       return;
     }
     socket.current?.emit("say", text, (r: { ok: boolean; error?: string }) => { if (r.ok) setDraft(""); else tell(r.error ?? "보내지 못했어요."); });
+  }
+  function callBot() {
+    socket.current?.emit("bot:call", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "부르지 못했어요."); });
   }
   function openLook() {
     keys.current.clear();
@@ -852,6 +856,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
           {admin && <button type="button" aria-pressed={shout} aria-label="공지로 보내기" title="켜고 보내면 모두의 화면 가운데에 떠요" onClick={() => { setShout((v) => !v); input.current?.focus(); }}>📢</button>}
+          {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
           <form onSubmit={speak}>
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={(quiet || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
               placeholder={admin && shout ? "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : "Enter를 누르고 말해 보세요"} />

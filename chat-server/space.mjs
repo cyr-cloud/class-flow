@@ -1,6 +1,6 @@
 // 같이 공부하기 마을 (GAME-31). 위치·말·집중은 메모리에만 있고 저장하지 않는다.
 // 한 마을에 100명. 꽉 차면 SPACE_ROOMS를 늘려 마을을 더 연다(2026-12-01 사용자 결정).
-import { CATCH, SPOTS, STAY, appearAt, chainCode, drift, slotOf } from './bot.mjs';
+import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyVideo } from './screen.mjs';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
@@ -37,18 +37,19 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0 }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
-  let botSlot = -1, botDone = false;
+  let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n, until }
   const bots = new Map(), caught = new Map(); // 마을 → 자리 · 계정 → 잡은 날
   const botView = (room) => { const b = bots.get(room.key); return b ? { x: Math.round(b.x), y: Math.round(b.y), left: b.left } : null; };
   function botGone(by = null) {
-    botDone = true;
+    active = null;
     for (const r of rooms) if (bots.delete(r.key)) space.to(r.key).emit('bot', { gone: true, by: by?.pid ?? null, name: by?.name ?? null });
   }
   function botTick(t) {
     const k = slotOf(t), from = appearAt(secret, k);
     if (k !== botSlot) { botSlot = k; botDone = t > from + STAY; }
-    if (botDone || t < from) return;
-    if (t > from + STAY) return botGone();
+    if (!active && !botDone && t >= from && t <= from + STAY) { active = { kind: 'slot', n: k, until: from + STAY }; botDone = true; }
+    if (!active) return;
+    if (t > active.until) return botGone();
     for (const r of rooms) {
       let b = bots.get(r.key);
       if (!b) {
@@ -261,16 +262,27 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       for (const r of rooms) space.to(r.key).emit('notice', { text: clean, name: me.name });
       ack({ ok: true });
     });
+    // 관리자가 꼬마 AI 부르기(10분에 한 번)
+    socket.on('bot:call', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!a.admin || !allowed()) return ack({ ok: false, error: '관리자만 할 수 있어요.' });
+      const n = callOf(now());
+      if (active) return ack({ ok: false, error: '꼬마 AI가 이미 나와 있어요.' });
+      if (n <= lastCall) return ack({ ok: false, error: '10분에 한 번 부를 수 있어요.' });
+      lastCall = n;
+      active = { kind: 'call', n, until: now() + STAY };
+      ack({ ok: true });
+    });
     // 꼬마 AI 잡기: 가까이에 있어야 하고 하루 한 번. 값은 잡은 사람에게만 준다
     socket.on('catch', (ack) => {
       if (typeof ack !== 'function') return;
-      const b = bots.get(room.key);
-      if (!allowed() || !b) return ack({ ok: false, error: '꼬마 AI가 이미 돌아갔어요.' });
+      const b = bots.get(room.key), it = active;
+      if (!allowed() || !b || !it) return ack({ ok: false, error: '꼬마 AI가 이미 돌아갔어요.' });
       if (caught.get(a.id) === today()) return ack({ ok: false, error: '오늘은 이미 잡았어요. 다른 친구에게 양보해 주세요!' });
       if (Math.hypot(b.x - me.x, b.y - me.y) > CATCH) return ack({ ok: false, error: '조금 더 가까이 가야 해요!' });
       caught.set(a.id, today());
       botGone(me);
-      ack({ ok: true, code: chainCode(secret, botSlot) });
+      ack({ ok: true, code: it.kind === 'slot' ? chainCode(secret, it.n) : callCode(secret, it.n) });
     });
     // 감정 표현(번호)
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
