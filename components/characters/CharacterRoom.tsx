@@ -237,9 +237,11 @@ function Detail({ c, got, points, isRep, image, video, bg, onWardrobe, onRep, on
               ))}
             </div>
           )}
-          {onWardrobe && <button type="button" className={styles.again} onClick={onWardrobe}>👗 옷장 열기</button>}
-          {got && <button type="button" className={styles.cta} disabled={isRep} onClick={onRep}>{isRep ? "지금 대표 캐릭터예요" : "대표 캐릭터로 정하기"}</button>}
-          {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `${lack} 포인트 더 필요해요` : "포인트로 데려오기 (준비 중)"}</button>}
+          <div className={styles.actions}>
+            {got && <button type="button" className={styles.cta} disabled={isRep} onClick={onRep}>{isRep ? "지금 대표 캐릭터예요" : "대표 캐릭터로 정하기"}</button>}
+            {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `${lack} 포인트 더 필요해요` : "포인트로 데려오기 (준비 중)"}</button>}
+            {onWardrobe && <button type="button" className={cx(styles.cta, styles.ghost)} onClick={onWardrobe}>👗 옷장 열기</button>}
+          </div>
         </div>
       </div>
     </dialog>

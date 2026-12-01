@@ -611,7 +611,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         </div>
 
         {state.pdfKey && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
-          page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content}
+          page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
 
 

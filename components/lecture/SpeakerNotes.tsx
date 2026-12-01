@@ -1,17 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { SlideNote } from "@/lib/lecture/pptxNotes";
 
-export default function SpeakerNotes({ sessionId, page, added, source }: {
-  sessionId: string; page: number; added: boolean; source: "sample" | "cloud" | "local" | "pdf";
+const SIZE_KEY = "classflow:notes-size";
+const SIZES = [16, 18, 21, 24, 28, 33];
+
+// 강의 대본. 화면을 공유해도 보이지 않게 별도 창으로 떼어낼 수 있다.
+export default function SpeakerNotes({ sessionId, page, slideNo, total, added, source, onStep }: {
+  sessionId: string; page: number; slideNo: number; total: number; added: boolean; source: "sample" | "cloud" | "local" | "pdf"; onStep: (delta: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<SlideNote[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [popup, setPopup] = useState<Window | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [size, setSize] = useState(2);
+  const step = useRef(onStep);
+  useEffect(() => { step.current = onStep; });
+
   useEffect(() => {
-    if (!open || notes || source === "pdf") return;
+    if ((!open && !popup) || notes || source === "pdf") return;
     let active = true;
     async function load() {
       try {
@@ -34,20 +45,93 @@ export default function SpeakerNotes({ sessionId, page, added, source }: {
     }
     void load();
     return () => { active = false; };
-  }, [open, notes, source, sessionId, attempt]);
+  }, [open, popup, notes, source, sessionId, attempt]);
+
+  // 강사 화면을 닫거나 자료를 바꾸면 대본 창도 닫는다
+  useEffect(() => {
+    if (!popup) return;
+    const gone = () => setPopup(null);
+    const close = () => popup.close();
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); step.current(1); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); step.current(-1); }
+    };
+    popup.addEventListener("pagehide", gone);
+    popup.addEventListener("keydown", key);
+    window.addEventListener("pagehide", close);
+    // 닫힘 신호를 놓쳐도 강사 화면이 "떼어낸 상태"에 갇히지 않게 한다
+    const watch = setInterval(() => { if (popup.closed) gone(); }, 1000);
+    return () => {
+      clearInterval(watch);
+      popup.removeEventListener("pagehide", gone);
+      popup.removeEventListener("keydown", key);
+      window.removeEventListener("pagehide", close);
+      popup.close();
+    };
+  }, [popup]);
+
+  const detach = useCallback(() => {
+    const win = window.open("", "", "popup=yes,width=560,height=720");
+    if (!win) { setBlocked(true); return; }
+    setBlocked(false);
+    try { const saved = localStorage.getItem(SIZE_KEY); if (saved !== null && SIZES[Number(saved)]) setSize(Number(saved)); } catch { /* 기본 크기로 둔다 */ }
+    win.document.title = "강의 대본 — 공유하지 않는 창";
+    win.document.documentElement.lang = "ko";
+    Object.assign(win.document.body.style, { margin: "0", background: "#262626", color: "#f6f1ea", fontFamily: getComputedStyle(document.body).fontFamily });
+    setPopup(win);
+    setOpen(false);
+  }, []);
+  const resize = (delta: number) => setSize((s) => {
+    const next = Math.max(0, Math.min(SIZES.length - 1, s + delta));
+    try { localStorage.setItem(SIZE_KEY, String(next)); } catch { /* 이번만 쓴다 */ }
+    return next;
+  });
+
   const text = notes?.find(note => note.slideNo === page)?.text.trim();
+  const retry = () => { setError(""); setAttempt(a => a + 1); };
+  const state = added ? "추가한 참여형·이미지 페이지에는 발표자 노트가 없어요."
+    : source === "pdf" ? "PDF에는 발표자 노트가 없어요. 대본이 포함된 PPTX를 올려 주세요."
+    : error ? error
+    : !notes ? "PPT에서 강의 대본을 불러오는 중이에요…"
+    : text ? "" : "이 슬라이드에는 발표자 노트가 없어요.";
 
   return <section className="mt-4 rounded-2xl border border-line bg-paper">
-    <button type="button" aria-expanded={open} aria-controls="speaker-notes" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-semibold text-ink">
-      <span>강의 대본 <span className="ml-2 text-xs font-normal text-mute">강사 화면 전용</span></span><span>{open ? "접기 ▴" : "펼치기 ▾"}</span>
-    </button>
-    {open && <div id="speaker-notes" className="border-t border-line px-5 py-5">
-      <p className="mb-3 text-xs text-mute">슬라이드를 넘기면 대본도 바뀝니다. 이 화면 자체를 화면 공유하면 대본도 보일 수 있어요.</p>
-      {added ? <p className="text-ink-soft">추가한 참여형·이미지 페이지에는 발표자 노트가 없어요.</p>
-        : source === "pdf" ? <p className="text-ink-soft">PDF에는 발표자 노트가 없어요. 대본이 포함된 PPTX를 올려 주세요.</p>
-        : error ? <p role="alert">{error} <button className="ml-2 underline" onClick={() => { setError(""); setAttempt(a => a + 1); }}>다시 불러오기</button></p>
-        : !notes ? <p role="status">PPT에서 강의 대본을 불러오는 중이에요…</p>
-        : <p className="whitespace-pre-wrap break-words text-lg leading-loose text-ink">{text || "이 슬라이드에는 발표자 노트가 없어요."}</p>}
+    <div className="flex items-center gap-2 pr-4">
+      <button type="button" aria-expanded={open} aria-controls="speaker-notes" onClick={() => setOpen(!open)} disabled={!!popup} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-5 py-4 text-left font-semibold text-ink disabled:cursor-default">
+        <span>강의 대본 <span className="ml-2 text-xs font-normal text-mute">{popup ? "별도 창에서 보는 중" : "강사 화면 전용"}</span></span>{!popup && <span>{open ? "접기 ▴" : "펼치기 ▾"}</span>}
+      </button>
+      {popup
+        ? <button type="button" onClick={() => { popup.close(); setPopup(null); }} className="shrink-0 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">창 닫기</button>
+        : <button type="button" onClick={detach} className="shrink-0 rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">별도 창으로 떼기 ↗</button>}
+    </div>
+    {blocked && <p role="alert" className="px-5 pb-4 text-sm text-mocha-deep">브라우저가 새 창을 막았어요. 주소창의 팝업 차단을 이 사이트에서 허용한 뒤 다시 눌러 주세요.</p>}
+    {popup && <p className="border-t border-line px-5 py-4 text-sm text-ink-soft">화면을 공유할 때는 <b className="text-ink">전체 화면이 아니라 이 탭이나 이 창만</b> 골라 주세요. 전체 화면을 공유하면 대본 창도 보여요.</p>}
+    {open && !popup && <div id="speaker-notes" className="border-t border-line px-5 py-5">
+      <p className="mb-3 text-xs text-mute">슬라이드를 넘기면 대본도 바뀝니다. 화면을 공유할 때는 별도 창으로 떼어 두세요.</p>
+      {state
+        ? <p role={error ? "alert" : "status"} className="text-ink-soft">{state}{error && !added && <button className="ml-2 underline" onClick={retry}>다시 불러오기</button>}</p>
+        : <p className="whitespace-pre-wrap break-words text-lg leading-loose text-ink">{text}</p>}
     </div>}
+    {popup && createPortal(
+      <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", background: "#3a322d", fontSize: 14 }}>
+          <b style={{ marginRight: "auto" }}>{slideNo} / {total}</b>
+          <PopButton label="이전 슬라이드" onClick={() => onStep(-1)}>◀ 이전</PopButton>
+          <PopButton label="다음 슬라이드" onClick={() => onStep(1)}>다음 ▶</PopButton>
+          <PopButton label="글자 작게" onClick={() => resize(-1)}>가−</PopButton>
+          <PopButton label="글자 크게" onClick={() => resize(1)}>가＋</PopButton>
+        </div>
+        <div key={slideNo} style={{ flex: 1, overflowY: "auto", padding: "22px 24px 60px", fontSize: SIZES[size], lineHeight: 1.85, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {state ? <span role={error ? "alert" : "status"} style={{ opacity: 0.75 }}>{state} {error && !added && <PopButton label="다시 불러오기" onClick={retry}>다시 불러오기</PopButton>}</span> : text}
+        </div>
+      </div>,
+      popup.document.body,
+    )}
   </section>;
+}
+
+// 새 창에는 사이트 스타일이 없어서 여기서 직접 꾸민다
+function PopButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return <button type="button" aria-label={label} onClick={onClick} style={{ cursor: "pointer", border: "1px solid #7a6a5e", borderRadius: 99, padding: "6px 13px", background: "transparent", color: "inherit", font: "inherit", fontSize: 14 }}>{children}</button>;
 }
