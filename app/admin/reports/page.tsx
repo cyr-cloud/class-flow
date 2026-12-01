@@ -87,7 +87,7 @@ export default async function AdminReportsPage() {
       </section>
 
       <section aria-labelledby="bans" className="mt-12">
-        <h2 id="bans" className="font-semibold text-ink">업로드 정지된 사용자 {bans.length > 0 ? bans.length : ''}</h2>
+        <h2 id="bans" className="font-semibold text-ink">이용 정지된 사용자 {bans.length > 0 ? bans.length : ''}</h2>
         {bans.length === 0 ? (
           <p className="mt-3 text-sm text-mute">정지된 사용자가 없어요.</p>
         ) : (

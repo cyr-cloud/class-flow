@@ -1,8 +1,9 @@
 // 관리자 가입자 목록 (ADM-04). DB 함수 admin_members가 준 줄을 화면용으로 바꾼다.
 
 export interface MemberRow {
-  nickname: string | null; email: string | null; providers: string[]; joined_at: string | null; account_at: string; last_seen_at: string | null;
-  roles: string[]; posts: number; characters: number; banned: boolean; total: number;
+  id: string; nickname: string | null; email: string | null; providers: string[]; joined_at: string | null; account_at: string; last_seen_at: string | null;
+  roles: string[]; posts: number; characters: number; open_reports: number; reports: number;
+  banned: boolean; banned_until: string | null; ban_reason: string | null; total: number;
 }
 
 export const MEMBER_PAGE = 30;
@@ -18,5 +19,11 @@ export function pageNumber(raw: unknown): number {
   const n = typeof raw === 'string' && /^[0-9]{1,4}$/.test(raw) ? Number(raw) : 1;
   return Math.max(1, n);
 }
+export const MEMBER_FILTERS = [['all', '전체'], ['reported', '신고된 사람'], ['banned', '정지 중']] as const;
+export type MemberFilter = (typeof MEMBER_FILTERS)[number][0];
+export const memberFilter = (raw: unknown): MemberFilter => MEMBER_FILTERS.find(([key]) => key === raw)?.[0] ?? 'all';
 export const searchText = (raw: unknown) => (typeof raw === 'string' ? raw.trim().slice(0, 60) : '');
-export const memberLink = (q: string, page: number) => '/admin/members?' + new URLSearchParams({ ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
+export function memberLink(q: string, page: number, filter: MemberFilter = 'all'): string {
+  const params = new URLSearchParams({ ...(q ? { q } : {}), ...(filter !== 'all' ? { filter } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
+  return '/admin/members' + (params && `?${params}`);
+}

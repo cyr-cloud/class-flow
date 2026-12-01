@@ -16,7 +16,7 @@ async function adminClient() {
   return { client: await createUserClient(), userId: check.userId };
 }
 
-function refresh() { revalidatePath('/admin'); revalidatePath('/admin/reports'); }
+function refresh() { revalidatePath('/admin'); revalidatePath('/admin/reports'); revalidatePath('/admin/members'); }
 
 export async function moderate(input: { action: ModerationAction; target: 'post' | 'comment'; targetId: string }): Promise<ModerationResult> {
   if (!['hide', 'restore', 'dismiss', 'delete'].includes(input.action) || !['post', 'comment'].includes(input.target) || !isPostId(input.targetId)) {
@@ -52,5 +52,5 @@ export async function setUploadBan(input: { userId: string; days: number | null;
   const { error } = await admin.client.rpc('admin_set_upload_ban', { p_user: input.userId, p_days: days, p_reason: reason });
   if (error) return { ok: false, message: '처리하지 못했어요. 잠시 후 다시 시도해주세요.' };
   refresh();
-  return { ok: true, message: days === 0 ? '업로드 정지를 풀었어요.' : days === null ? '풀 때까지 업로드를 정지했어요.' : `${days}일 동안 업로드를 정지했어요.` };
+  return { ok: true, message: days === 0 ? '이용 정지를 풀었어요.' : days === null ? '풀 때까지 이용을 정지했어요.' : `${days}일 동안 이용을 정지했어요.` };
 }

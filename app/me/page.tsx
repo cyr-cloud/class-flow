@@ -43,7 +43,15 @@ export default async function MePage() {
       {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" href="/me/characters?view=start" />}
 
       {open && (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <section aria-label="발자국" className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+          {/* 쌓이는 활동은 GAME-38이 확정되면 잇는다. 지금은 모두 0 */}
+          <span aria-hidden="true" className="text-2xl">🐾</span>
+          <p className="text-ink"><span className="text-sm text-mute">발자국</span> <b className="text-xl tabular-nums">0</b></p>
+          <p className="min-w-0 flex-1 text-sm text-ink-soft">강의 차시를 마치거나 결과물을 올리면 쌓일 거예요. 쌓일수록 새 캐릭터를 만나요. (준비 중)</p>
+        </section>
+      )}
+      {open && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
           <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />
         </div>

@@ -48,14 +48,14 @@ export function ModerationButtons({ target, targetId, status }: { target: 'post'
   );
 }
 
-export function BanControls({ userId, nickname, banned }: { userId: string; nickname: string; banned: boolean }) {
+export function BanControls({ userId, nickname, banned, compact = false }: { userId: string; nickname: string; banned: boolean; /** 표 안에서는 앞말을 뺀다 */ compact?: boolean }) {
   const router = useRouter();
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
 
   const run = (days: number | null) => {
-    const label = days === 0 ? '업로드 정지를 풀까요?' : days === null ? '풀 때까지 업로드를 정지할까요?' : `${days}일 동안 업로드를 정지할까요?`;
-    if (!window.confirm(`${nickname}님 — ${label}\n정지되면 결과물·댓글·이미지를 올릴 수 없어요. 좋아요·보기는 그대로예요.`)) return;
+    const label = days === 0 ? '이용 정지를 풀까요?' : days === null ? '풀 때까지 이용을 정지할까요?' : `${days}일 동안 이용을 정지할까요?`;
+    if (!window.confirm(`${nickname}님 — ${label}\n정지되면 결과물·댓글·이미지를 올릴 수 없고 캐릭터와 마을도 쓸 수 없어요. 좋아요·보기·수업 참여는 그대로예요.`)) return;
     const reason = days === 0 ? '' : (window.prompt('정지 사유를 적어 주세요(관리자만 봐요, 선택).') ?? '');
     setMessage('');
     startTransition(async () => {
@@ -68,7 +68,7 @@ export function BanControls({ userId, nickname, banned }: { userId: string; nick
   if (banned) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-white">업로드 정지 중</span>
+        <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-white">이용 정지 중</span>
         <button type="button" disabled={pending} onClick={() => run(0)} className={`${buttonClass} border-line-strong text-ink-soft hover:border-mocha`}>정지 풀기</button>
         {message && <span role="status" className="text-xs text-mute">{message}</span>}
       </div>
@@ -76,7 +76,7 @@ export function BanControls({ userId, nickname, banned }: { userId: string; nick
   }
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
-      <span>글쓴이 업로드 정지:</span>
+      {!compact && <span>글쓴이 이용 정지:</span>}
       {[7, 30].map((d) => (
         <button key={d} type="button" disabled={pending} onClick={() => run(d)} className={`${buttonClass} border-line-strong text-ink-soft hover:border-mocha`}>{d}일</button>
       ))}

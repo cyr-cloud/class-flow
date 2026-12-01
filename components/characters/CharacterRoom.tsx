@@ -17,6 +17,7 @@ import { LINES, lineAt } from "@/lib/characters/lines";
 import styles from "./CharacterRoom.module.css";
 
 const PREVIEW_POINTS = 640;
+const PREVIEW_STEPS = 320;
 const FILTERS = ["전체", "모은 것", "못 모은 것"] as const;
 // 마스터 진행률 예시 (실제 학습 기록 연결 전)
 const GOALS: Record<string, [string, number, number][]> = {
@@ -159,6 +160,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           <p>{real ? (has.size ? `${has.size}명을 모았어요` : "아직 모은 캐릭터가 없어요") : `${roster.length}명 중 ${has.size}명을 모았어요`}</p>
         </div>
         <div className={styles.wallet}>
+          <div>🐾 발자국<b>{real ? 0 : PREVIEW_STEPS}</b></div>
           <div>포인트<b>{points}</b></div>
           <div>알<b>{eggs}개</b></div>
           {(real || closet.length > 0) && <button type="button" className={styles.closet} data-coach={stepKey === "closet"} onClick={() => setWardrobe({ focus: null })}><span aria-hidden="true">👗</span> 옷장<b>{closet.filter((c) => !c.locked).length}벌</b></button>}
@@ -227,7 +229,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         );
       })}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국과 포인트는 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·발자국·포인트·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
 
