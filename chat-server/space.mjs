@@ -6,6 +6,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
 export const START = { x: 2100, y: 1640 };
 export const SPEED = 300;
+export const RUN = 510;
 export const ROOM_SIZE = 100;
 export const MAX_TEXT = 100;
 export const TOPICS = 8;
@@ -86,7 +87,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, focus: null, since: 0,
-      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [],
+      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [],
     };
     room.people.set(a.id, me);
     socket.join(room.key);
@@ -106,7 +107,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed() || !m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const t = now(), dx = m.x - me.x, dy = m.y - me.y, far = Math.hypot(dx, dy);
       // 순간 이동을 막는다: 걸을 수 있는 거리까지만 움직인다
-      const reach = SPEED * 1.3 * Math.min(1.5, (t - me.at) / 1000) + 12;
+      const reach = RUN * 1.3 * Math.min(1.5, (t - me.at) / 1000) + 12;
       const k = far > reach ? reach / far : 1;
       me.at = t;
       me.x = clamp(me.x + dx * k, AREA.left, AREA.right);
@@ -153,6 +154,22 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.cheers.length >= 5 || ![...room.people.values()].some((p) => p.pid === pid)) return;
       me.cheers.push(t);
       space.to(room.key).emit('cheer', { from: me.pid, to: pid });
+    });
+    // 퀴즈 대결(GAME-34) 알림만 전한다. 문제·채점·발자국은 사이트 DB가 정한다
+    socket.on('duel', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !m || typeof m.to !== 'string' || m.to === me.pid || !['ask', 'yes', 'no', 'end'].includes(m.what) || typeof m.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id)) return ack({ ok: false, error: '신청하지 못했어요.' });
+      const you = [...room.people.values()].find((p) => p.pid === m.to);
+      if (!you) return ack({ ok: false, error: '상대가 마을에서 나갔어요.' });
+      if (m.what === 'ask') {
+        if (you.focus) return ack({ ok: false, error: '집중하고 있는 사람에게는 신청할 수 없어요.' });
+        const t = now();
+        me.asks = me.asks.filter((s) => t - s < 60000);
+        if (me.asks.length >= 4) return ack({ ok: false, error: '조금 뒤에 다시 신청해 주세요.' });
+        me.asks.push(t);
+      }
+      you.socket.emit('duel', { from: me.pid, id: m.id, what: m.what });
+      ack({ ok: true });
     });
     // 감정 표현(번호)
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });

@@ -4,6 +4,8 @@ export const WORLD = { width: 4200, height: 2800 };
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
 export const START = { x: 2100, y: 1640 };
 export const SPEED = 300;
+/** Shift를 누르고 움직일 때 */
+export const RUN = 510;
 export const MAX_TEXT = 100;
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const TOPICS = ['코딩', '강의 듣기', '자격증', '과제', '독서', '외국어', '업무', '기타'];

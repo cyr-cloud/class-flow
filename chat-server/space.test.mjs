@@ -83,7 +83,7 @@ test('no teleporting, no leaving the village, no talking in the quiet places', a
     const a = await t.enter(actor('a'));
     const from = a.people[0], place = once(a.s, 'place');
     a.s.emit('move', { x: from.x + 5000, y: from.y, go: true });
-    assert.ok((await place).x - from.x < 420);
+    assert.ok((await place).x - from.x < 700);
     for (const bad of [null, {}, { x: 'a', y: 1 }, { x: NaN, y: 0 }]) a.s.emit('move', bad);
     const p = [...t.server.space.rooms[0].people.values()][0];
     Object.assign(p, { x: AREA.right - 30, y: AREA.top + 30 });
@@ -93,6 +93,31 @@ test('no teleporting, no leaving the village, no talking in the quiet places', a
     Object.assign(p, { x: QUIET[0].left + 10, y: QUIET[0].top + 10 });
     assert.ok(isQuiet(p));
     assert.match((await a.s.emitWithAck('say', '안녕')).error, /조용히/);
+  } finally { await t.stop(); }
+});
+
+test('quiz duel: only a short notice goes to that one person, not while focusing, not too often', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c'));
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e', ask = (m) => a.s.emitWithAck('duel', m);
+    let leaked = false;
+    c.s.on('duel', () => { leaked = true; });
+    const got = once(b.s, 'duel');
+    assert.equal((await ask({ to: b.me, id, what: 'ask', question: '몰래' })).ok, true);
+    assert.deepEqual(await got, { from: a.me, id, what: 'ask' });
+    for (const bad of [null, {}, { to: b.me, id: 'x', what: 'ask' }, { to: a.me, id, what: 'ask' }, { to: b.me, id, what: 'win' }]) assert.equal((await ask(bad)).ok, false);
+    assert.match((await ask({ to: 'nobody', id, what: 'ask' })).error, /나갔어요/);
+    const seen = once(a.s, 'focus');
+    b.s.emit('focus', { topic: 1, minutes: 25 });
+    await seen;
+    assert.match((await ask({ to: b.me, id, what: 'ask' })).error, /집중/);
+    for (let i = 0; i < 3; i++) assert.equal((await ask({ to: c.me, id, what: 'ask' })).ok, true);
+    assert.match((await ask({ to: c.me, id, what: 'ask' })).error, /조금 뒤/);
+    assert.equal((await ask({ to: b.me, id, what: 'end' })).ok, true);
+    leaked = false;
+    await wait(100);
+    assert.equal(leaked, false);
   } finally { await t.stop(); }
 });
 

@@ -8,7 +8,7 @@ const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url)
 const same = (name) => { const m = server.match(new RegExp(`export const ${name} = (.+);`)); return m && Function(`return (${m[1]})`)(); };
 
 test('the map and the live server agree', () => {
-  for (const name of ['AREA', 'START', 'SPEED', 'MAX_TEXT', 'QUIET']) assert.deepEqual(same(name), world[name], name);
+  for (const name of ['AREA', 'START', 'SPEED', 'RUN', 'MAX_TEXT', 'QUIET']) assert.deepEqual(same(name), world[name], name);
   assert.equal(same('TOPICS'), world.TOPICS.length);
 });
 

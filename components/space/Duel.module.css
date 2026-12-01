@@ -1,0 +1,45 @@
+.duel { margin: auto; border: 0; border-radius: 24px; padding: 20px 24px 22px; width: min(480px, calc(100vw - 24px)); max-height: 92dvh; overflow: auto; background: var(--color-paper); color: var(--color-ink); line-height: 1.6; }
+.duel::backdrop { background: #262626a6; }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 38px; }
+.head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.head button { width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 8px 0 12px; }
+.vs em { font-style: normal; font-weight: 900; font-size: 22px; color: var(--color-mocha-deep); }
+.fighter { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.fighter i { display: block; width: 74px; height: 74px; border-radius: 50%; overflow: hidden; background: var(--color-gardenia); border: 2px solid var(--color-line-strong); }
+.fighter img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.75); transform-origin: 50% 6%; }
+.fighter b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.label { margin: 10px 0 6px; font-size: 13.5px; font-weight: 700; color: var(--color-ink-soft); }
+.picks { display: flex; flex-wrap: wrap; gap: 7px; }
+.picks button { padding: 8px 15px; border: 1.5px solid var(--color-line-strong); border-radius: 99px; font-size: 14.5px; cursor: pointer; }
+.picks button[aria-pressed="true"] { background: var(--color-mocha); border-color: var(--color-mocha); color: #fff; }
+.hint { margin: 10px 0 0; font-size: 13.5px; color: var(--color-ink-soft); }
+.go { display: block; width: 100%; margin-top: 14px; padding: 12px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+.go:disabled { opacity: 0.6; }
+.plain { padding: 9px 18px; border-radius: 99px; background: var(--color-gardenia); font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.terms { margin: 0; text-align: center; font-size: 14px; font-weight: 700; color: var(--color-mocha-deep); }
+.big { margin: 12px 0; text-align: center; font-size: 18px; font-weight: 800; }
+.big + .plain { display: block; margin: 0 auto; }
+.count { margin: 8px 0; text-align: center; font-size: 84px; line-height: 1.2; font-weight: 900; color: var(--color-mocha-deep); }
+.bar { height: 8px; margin: 10px 0 0; border-radius: 99px; background: var(--color-gardenia); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--color-mocha); transition: width 0.3s linear; }
+.question { margin: 14px 0 12px; text-align: center; font-size: 20px; font-weight: 800; overflow-wrap: anywhere; word-break: keep-all; }
+.line { display: flex; gap: 8px; }
+.line input { flex: 1; min-width: 0; padding: 12px 16px; border: 2px solid var(--color-line-strong); border-radius: 14px; font-size: 18px; background: #fff; }
+.line input:focus { outline: none; border-color: var(--color-mocha); }
+.line button { padding: 0 20px; border-radius: 14px; background: var(--color-mocha); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; }
+.line button:disabled { opacity: 0.5; }
+.line[data-miss="true"] { animation: shake 0.3s; }
+.end { text-align: center; }
+.end > p { margin-top: 8px; }
+.end[data-result="win"] .big { font-size: 22px; color: #55703f; }
+.invite { position: absolute; left: 50%; top: 64px; z-index: 30; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; width: min(420px, calc(100vw - 24px)); padding: 14px 18px; border-radius: 20px; background: #fff; border: 2px solid var(--color-mocha); box-shadow: 0 10px 34px #0004; animation: in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.invite > div { flex: 1; min-width: 0; }
+.invite p { margin: 2px 0 0; font-size: 13.5px; color: var(--color-ink-soft); }
+.answer { display: flex; gap: 8px; margin-top: 9px; }
+.answer button { padding: 8px 18px; border-radius: 99px; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.answer button:first-child { background: var(--color-ink); color: #fff; }
+@keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes in { from { opacity: 0; transform: translate(-50%, -20px); } }
+@media (max-width: 640px) { .duel { padding: 14px 16px 16px; margin-top: 10px; } .fighter i { width: 56px; height: 56px; } .question { font-size: 18px; } .count { font-size: 64px; } }
+@media (prefers-reduced-motion: reduce) { .line[data-miss="true"], .invite { animation: none; } }

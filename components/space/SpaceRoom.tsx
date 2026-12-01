@@ -5,11 +5,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, GROUND, MAX_TEXT, PROPS, REACTIONS, RUN, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
+import DuelDialog, { DuelInvite } from "./DuelDialog";
+import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
@@ -106,6 +108,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lessonOpen, setLessonOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
+  const [duel, setDuel] = useState<{ with: string; name: string; id: string | null } | null>(null);
+  const [invite, setInvite] = useState<{ from: string; name: string; id: string } | null>(null);
+  const [duelNotice, setDuelNotice] = useState<DuelNotice | null>(null);
+  const duelOn = useRef(false);
+  useEffect(() => { duelOn.current = !!duel; }, [duel]);
   const lastLesson = useLastSession();
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
@@ -280,6 +288,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       pop(to, "📣");
       if (to === me.current) tell(`${all.get(from)?.name ?? "누군가"}님이 응원해 줬어요 📣`);
     });
+    s.on("duel", (n: DuelNotice) => {
+      const who = all.get(n.from);
+      if (n.what !== "ask") { setDuelNotice(n); setInvite((v) => (v?.id === n.id ? null : v)); return; }
+      // 말을 가린 사람의 신청은 안 보이고, 겨루는 중에는 바로 거절한다
+      if (!who || mutedRef.current.has(n.from)) return;
+      if (duelOn.current) { s.emit("duel", { to: n.from, id: n.id, what: "no" }, () => {}); return; }
+      setInvite({ from: n.from, name: who.name, id: n.id });
+    });
     s.on("bye", (why: string) => { s.disconnect(); leaveRef.current(why); });
     s.on("disconnect", (why) => { if (why !== "io client disconnect") setStatus("연결이 끊겼어요. 다시 잇는 중…"); });
     s.on("connect_error", (e) => { if (!s.active) leaveRef.current(e.message); else setStatus("연결하지 못했어요. 다시 잇는 중…"); });
@@ -309,11 +325,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         mine.go = size > 0.15;
         if (mine.go) {
           seatGoal.current = null;
-          const next = stepTo(mine, (dx / size) * SPEED * dt, (dy / size) * SPEED * dt);
+          const speed = k.has("run") ? RUN : SPEED;
+          const next = stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
-          walked.current += SPEED * dt;
+          walked.current += speed * dt;
           if (walked.current > 500) { walked.current = -1e9; finishRef.current("walk"); }
           if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
           mine.face = facing(dx, dy, mine.face);
@@ -441,11 +458,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, []);
 
   useEffect(() => {
-    const NAMES: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right" };
+    const NAMES: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right", ShiftLeft: "run", ShiftRight: "run" };
     const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !!document.querySelector("dialog[open]");
     const down = (e: KeyboardEvent) => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const name = NAMES[e.code];
+      if (name === "run") { keys.current.add(name); return; }
       if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
       if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
       if (e.code === "Escape") { setTalk(null); return; }
@@ -505,6 +523,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current?.emit("focus", { topic, minutes });
   }
   const mine = people.find((p) => p.pid === meId);
+  const fighter = (pid: string, name: string) => { const p = people.find((x) => x.pid === pid); return { pid, name: p?.name ?? name, face: p && looks[lookOf(p)]?.stand }; };
+  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string }): Promise<{ ok: boolean; error?: string }> => {
+    try { return await socket.current!.timeout(6000).emitWithAck("duel", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
+  };
   const chosen = people.find((p) => p.pid === menu);
   const myPlace = mine ? place : "";
   const talker = NPCS.find((n) => n.id === talk?.id);
@@ -643,6 +665,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
           <b>{chosen.name}</b>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
+          <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 퀴즈 대결</button>
           <button type="button" onClick={() => { setMuted((m) => { const n = new Set(m); if (!n.delete(chosen.pid)) n.add(chosen.pid); return n; }); setMenu(null); }}>{muted.has(chosen.pid) ? "다시 보기" : "말 가리기"}</button>
           {admin && <button type="button" onClick={() => { if (confirm(`${chosen.name}님을 10분 동안 내보낼까요?`)) socket.current?.emit("kick", chosen.pid, () => {}); setMenu(null); }}>내보내기</button>}
         </div>
@@ -682,6 +705,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
       {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
+      {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
+        onAccept={() => { keys.current.clear(); target.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
+      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} notice={duelNotice} send={sendDuel} onClose={() => setDuel(null)} />}
       <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />
       {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}

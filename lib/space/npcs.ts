@@ -42,7 +42,7 @@ export type Step = (typeof STEPS)[number];
 export const isStep = (v: unknown): v is Step | 'skip' => v === 'skip' || STEPS.includes(v as Step);
 
 export const QUESTS: Record<Step, { title: string; hint: string; say: string }> = {
-  walk: { title: '마을을 걸어 보기', hint: '방향키나 화면을 눌러 걸어요', say: '먼저 이리저리 걸어 볼래? 방향키를 누르거나 가고 싶은 곳을 눌러 봐!' },
+  walk: { title: '마을을 걸어 보기', hint: '방향키나 화면을 눌러 걸어요. Shift를 함께 누르면 달려요', say: '먼저 이리저리 걸어 볼래? 방향키를 누르거나 가고 싶은 곳을 눌러 봐!' },
   talk: { title: '우드에게 말 걸기', hint: '광장의 우드 옆에서 E를 누르거나 우드를 눌러요', say: '나를 찾았구나! 앞으로 할 일을 하나씩 알려 줄게.' },
   focus: { title: '앉아서 집중하기', hint: '벤치나 책상 옆에서 스페이스, 또는 「집중하기」를 눌러요', say: '이제 벤치나 책상 옆에서 스페이스를 눌러 봐. 25분만 같이 집중하자! 언제든 그만둬도 돼.' },
   react: { title: '감정 표현 보내기', hint: '아래 👏 ❤️ 😂 👍 🔥 중 하나를 눌러요', say: '말하지 않아도 마음은 보낼 수 있어. 아래 표정 중 하나를 눌러 봐!' },

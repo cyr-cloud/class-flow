@@ -4,6 +4,7 @@ import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { readFootprints } from '@/lib/footprints/store';
 import { createUserClient } from '@/lib/supabase/server';
+import { DUEL_STAKES, isCategory, isDuelId } from '@/lib/duel/model';
 import { NPCS, isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
@@ -12,10 +13,10 @@ export const dynamic = 'force-dynamic';
 
 // 같이 공부하기 마을 (GAME-31). 열어 둔 사람만(GAME-46).
 // join: 입장권(프로필의 대표 캐릭터) · looks: 다른 사람 모습 그림 { keys } · step: 첫 안내에서 마친 일 { step } · closet: 고를 수 있는 내 캐릭터 · me: 수업 화면에서 걷는 내 캐릭터 · lessons: 지금 하는 강의
-// quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
+// quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -47,6 +48,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'visit') {
     const { data, error } = await (await createUserClient()).rpc('village_visit');
     return error ? Response.json({ message: '출석을 확인하지 못했어요.' }, { status: 503 }) : Response.json({ visit: data }, { headers });
+  }
+
+  if (action === 'duel') {
+    const client = await createUserClient(), id = body.id, what = body.do;
+    if (what === 'create' ? !isCategory(body.category) || !DUEL_STAKES.some((n) => n === body.stake) : !isDuelId(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (what === 'answer' && (typeof body.text !== 'string' || body.text.length > 60)) return Response.json({ message: '답은 60자까지 쓸 수 있어요.' }, { status: 400 });
+    const call = what === 'create' ? client.rpc('duel_create', { p_category: body.category, p_stake: body.stake })
+      : what === 'state' ? client.rpc('duel_state', { p_id: id })
+      : what === 'accept' ? client.rpc('duel_accept', { p_id: id })
+      : what === 'close' ? client.rpc('duel_close', { p_id: id })
+      : what === 'answer' ? client.rpc('duel_answer', { p_id: id, p_text: body.text }) : null;
+    if (!call) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await call;
+    // P0001은 사람에게 보여 줄 글을 DB가 정해 둔 것이다
+    if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '대결을 이어 가지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
+    return Response.json({ duel: data }, { headers });
   }
 
   if (action === 'quizleft') {
