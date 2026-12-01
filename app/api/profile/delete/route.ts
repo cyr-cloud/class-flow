@@ -1,3 +1,4 @@
+import { FEEDBACK_BUCKET } from '@/lib/feedback';
 import { authConfig } from '@/lib/auth/config';
 import { GALLERY_BUCKET } from '@/lib/gallery/model';
 import { deleteMyAccount } from '@/lib/profile/store';
@@ -32,6 +33,12 @@ export async function POST(request: Request) {
       const { data: files } = await client.storage.from(GALLERY_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(GALLERY_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
+      if (files.length < 100) break;
+    }
+    for (let round = 0; round < 5; round++) {
+      const { data: files } = await client.storage.from(FEEDBACK_BUCKET).list(folder, { limit: 100 });
+      if (!files?.length) break;
+      await client.storage.from(FEEDBACK_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     const result = await deleteMyAccount(client);

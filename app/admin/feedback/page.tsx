@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminPage } from '@/lib/auth/admin';
-import { FEEDBACK_KIND, FEEDBACK_STATUS, type Feedback, type FeedbackStatus } from '@/lib/feedback';
+import { FEEDBACK_BUCKET, FEEDBACK_KIND, FEEDBACK_STATUS, type Feedback, type FeedbackStatus } from '@/lib/feedback';
 import { createUserClient } from '@/lib/supabase/server';
 import { setFeedback } from './actions';
 
@@ -18,6 +18,9 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
   const client = await createUserClient({ readOnly: true });
   const [{ data, error }, { data: counts }] = await Promise.all([client.rpc('admin_feedback', { p_status: show }), client.rpc('admin_feedback_counts')]);
   const list = (data ?? []) as Feedback[];
+  const paths = list.flatMap((f) => f.images);
+  const signed = paths.length ? (await client.storage.from(FEEDBACK_BUCKET).createSignedUrls(paths, 3600)).data ?? [] : [];
+  const url = new Map(signed.flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])));
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
@@ -33,6 +36,19 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
           <li key={f.id} className="rounded-2xl border border-line-strong bg-paper px-5 py-4">
             <p className="flex flex-wrap items-baseline gap-x-3 text-sm"><b className="text-ink">{FEEDBACK_KIND[f.kind] ?? f.kind}</b><span className="font-semibold text-ink-soft">{f.nickname ?? '닉네임 없음'}</span><span className="text-xs text-mute">{TIME.format(new Date(f.created_at))}</span></p>
             <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">{f.body}</p>
+            {f.images.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {f.images.map((p, i) => {
+                  const src = url.get(p);
+                  return src ? (
+                    <a key={p} href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line-strong">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={`붙인 사진 ${i + 1}`} className="h-36 w-auto max-w-full object-contain" />
+                    </a>
+                  ) : <span key={p} className="text-xs text-mute">사진을 열지 못했어요</span>;
+                })}
+              </div>
+            )}
             {f.device && <p className="mt-2 break-all text-xs text-mute">{f.device}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {STATUSES.filter((s) => s !== f.status).map((s) => (

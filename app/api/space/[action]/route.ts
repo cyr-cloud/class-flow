@@ -7,6 +7,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { videoId } from '@/lib/space/screen';
 import { checkVideo, videoTicket } from '@/lib/space/video';
+import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
 import { NPCS, isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
@@ -55,8 +56,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   // 우편함 (GAME-62): 버그 신고·의견
   if (action === 'feedback') {
-    if (typeof body.kind !== 'string' || typeof body.text !== 'string' || body.text.length > 1200 || (body.device !== undefined && typeof body.device !== 'string')) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    const { error } = await (await createUserClient()).rpc('send_feedback', { p_kind: body.kind, p_body: body.text, p_device: String(body.device ?? '').slice(0, 200) });
+    if (typeof body.kind !== 'string' || typeof body.text !== 'string' || body.text.length > 1200 || (body.device !== undefined && typeof body.device !== 'string') || (body.images !== undefined && !(Array.isArray(body.images) && body.images.length <= 3 && body.images.every((p) => isOwnImagePath(p, me.userId!))))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { error } = await (await createUserClient()).rpc('send_feedback', { p_kind: body.kind, p_body: body.text, p_device: String(body.device ?? '').slice(0, 200), p_images: body.images ?? [] });
     return error ? Response.json({ message: error.code === 'P0001' ? error.message : '보내지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 }) : Response.json({ ok: true }, { headers });
   }
 
