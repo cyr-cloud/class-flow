@@ -1,5 +1,6 @@
 // 같이 공부하기 마을 (GAME-31). 위치·말·집중은 메모리에만 있고 저장하지 않는다.
 // 한 마을에 100명. 꽉 차면 SPACE_ROOMS를 늘려 마을을 더 연다(2026-12-01 사용자 결정).
+import { CATCH, SPOTS, STAY, appearAt, chainCode, drift, slotOf } from './bot.mjs';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
@@ -30,8 +31,44 @@ const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costum
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now }) {
   const space = io.of('/space');
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), day: '', minutes: 0 }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0 }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
+  // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
+  let botSlot = -1, botDone = false;
+  const bots = new Map(), caught = new Map(); // 마을 → 자리 · 계정 → 잡은 날
+  const botView = (room) => { const b = bots.get(room.key); return b ? { x: Math.round(b.x), y: Math.round(b.y), left: b.left } : null; };
+  function botGone(by = null) {
+    botDone = true;
+    for (const r of rooms) if (bots.delete(r.key)) space.to(r.key).emit('bot', { gone: true, by: by?.pid ?? null, name: by?.name ?? null });
+  }
+  function botTick(t) {
+    const k = slotOf(t), from = appearAt(secret, k);
+    if (k !== botSlot) { botSlot = k; botDone = t > from + STAY; }
+    if (botDone || t < from) return;
+    if (t > from + STAY) return botGone();
+    for (const r of rooms) {
+      let b = bots.get(r.key);
+      if (!b) {
+        const [x, y] = SPOTS[Math.floor(Math.random() * SPOTS.length)];
+        b = { x, y, left: false, speed: 210, dir: 0 };
+        bots.set(r.key, b);
+        space.to(r.key).emit('bot', { ...botView(r), start: true });
+      } else if (r.people.size) {
+        drift(b, r.people.values(), 0.1, AREA, QUIET);
+        space.to(r.key).emit('bot', botView(r));
+      }
+    }
+  }
+
+  // 대결 중인 두 사람(GAME-34). 머리 위 표시에만 쓴다. 승부는 사이트 DB가 정한다
+  const fightView = (f) => ({ a: f.a, b: f.b });
+  function endFight(room, id, win = null) {
+    const f = room.fights.get(id);
+    if (!f) return;
+    room.fights.delete(id);
+    space.to(room.key).emit('fight', { ...fightView(f), on: false, win });
+  }
+
   const roomOf = (id) => rooms.find((r) => r.people.has(id));
   const free = () => rooms.find((r) => r.people.size < roomSize);
   const today = () => new Date(now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -57,6 +94,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   function leave(room, p) {
     endFocus(room, p);
     room.people.delete(p.id);
+    for (const [id, f] of room.fights) if (f.a === p.pid || f.b === p.pid) endFight(room, id);
     room.dirty.delete(p);
     space.to(room.key).emit('leave', p.pid);
     tellStats(room);
@@ -87,12 +125,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, focus: null, since: 0,
-      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [],
+      at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
     room.people.set(a.id, me);
     socket.join(room.key);
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room) });
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), fights: [...room.fights.values()].map(fightView) });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -158,7 +196,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 퀴즈 대결(GAME-34) 알림만 전한다. 문제·채점·발자국은 사이트 DB가 정한다
     socket.on('duel', (m, ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || !m || typeof m.to !== 'string' || m.to === me.pid || !['ask', 'yes', 'no', 'end'].includes(m.what) || typeof m.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id)) return ack({ ok: false, error: '신청하지 못했어요.' });
+      if (!allowed() || !m || typeof m.to !== 'string' || m.to === me.pid || !['ask', 'yes', 'no', 'poor', 'end'].includes(m.what) || typeof m.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id)) return ack({ ok: false, error: '신청하지 못했어요.' });
       const you = [...room.people.values()].find((p) => p.pid === m.to);
       if (!you) return ack({ ok: false, error: '상대가 마을에서 나갔어요.' });
       if (m.what === 'ask') {
@@ -167,9 +205,43 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         me.asks = me.asks.filter((s) => t - s < 60000);
         if (me.asks.length >= 4) return ack({ ok: false, error: '조금 뒤에 다시 신청해 주세요.' });
         me.asks.push(t);
+        room.asks.set(m.id, { from: me.pid, to: you.pid, at: t });
       }
+      const asked = room.asks.get(m.id), f = room.fights.get(m.id);
+      // 신청받은 사람이 받아들였을 때만 겨루는 표시를 켠다
+      if (m.what === 'yes' && asked?.to === me.pid && asked.from === you.pid) {
+        room.asks.delete(m.id);
+        room.fights.set(m.id, { a: you.pid, b: me.pid, until: now() + 45000 });
+        space.to(room.key).emit('fight', { a: you.pid, b: me.pid, on: true });
+      }
+      if (m.what === 'no' || m.what === 'poor') room.asks.delete(m.id);
+      if (m.what === 'end' && f && [f.a, f.b].includes(me.pid)) endFight(room, m.id, m.draw === true ? null : m.lost === true ? (f.a === me.pid ? f.b : f.a) : me.pid);
       you.socket.emit('duel', { from: me.pid, id: m.id, what: m.what });
       ack({ ok: true });
+    });
+    // 발자국 선물(GAME-57): 번호만 그 사람에게 전한다. 금액과 옮기기는 사이트 DB가 정한다
+    socket.on('gift', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !m || typeof m.to !== 'string' || m.to === me.pid || typeof m.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id)) return ack({ ok: false, error: '보내지 못했어요.' });
+      const you = [...room.people.values()].find((p) => p.pid === m.to);
+      if (!you) return ack({ ok: false, error: '상대가 마을에서 나갔어요.' });
+      const t = now();
+      me.gifts = me.gifts.filter((s) => t - s < 60000);
+      if (me.gifts.length >= 12) return ack({ ok: false, error: '조금 뒤에 다시 보내 주세요.' });
+      me.gifts.push(t);
+      you.socket.emit('gift', { from: me.pid, name: me.name, id: m.id });
+      ack({ ok: true });
+    });
+    // 꼬마 AI 잡기: 가까이에 있어야 하고 하루 한 번. 값은 잡은 사람에게만 준다
+    socket.on('catch', (ack) => {
+      if (typeof ack !== 'function') return;
+      const b = bots.get(room.key);
+      if (!allowed() || !b) return ack({ ok: false, error: '꼬마 AI가 이미 돌아갔어요.' });
+      if (caught.get(a.id) === today()) return ack({ ok: false, error: '오늘은 이미 잡았어요. 다른 친구에게 양보해 주세요!' });
+      if (Math.hypot(b.x - me.x, b.y - me.y) > CATCH) return ack({ ok: false, error: '조금 더 가까이 가야 해요!' });
+      caught.set(a.id, today());
+      botGone(me);
+      ack({ ok: true, code: chainCode(secret, botSlot) });
     });
     // 감정 표현(번호)
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
@@ -206,15 +278,21 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   let turn = 0;
   const tick = setInterval(() => {
     const t = now();
+    botTick(t);
     for (const room of rooms) {
       if (room.dirty.size) space.to(room.key).emit('moves', [...room.dirty].map((p) => [p.pid, Math.round(p.x), Math.round(p.y), p.left ? 1 : 0, p.go ? 1 : 0]));
       room.dirty.clear();
     }
     if (++turn % 100 === 0) {
       for (const room of rooms) {
+        for (const [id, a] of room.asks) if (t - a.at > 60000) room.asks.delete(id);
+        for (const [id, f] of room.fights) if (t > f.until) endFight(room, id);
+      }
+      for (const room of rooms) {
         for (const p of room.people.values()) if (p.focus && t - p.since >= p.focus.minutes * 60000) endFocus(room, p);
         if (room.people.size) tellStats(room);
       }
+      for (const [id, day] of caught) if (day !== today()) caught.delete(id);
       for (const [id, until] of banned) if (until <= t) banned.delete(id);
     }
   }, 100);

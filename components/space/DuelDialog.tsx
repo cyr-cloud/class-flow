@@ -15,11 +15,11 @@ export async function duelPost<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export interface Fighter { pid: string; name: string; face?: string }
-type Send = (m: { to: string; id: string; what: DuelNotice["what"] }) => Promise<{ ok: boolean; error?: string }>;
+type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boolean; lost?: boolean }) => Promise<{ ok: boolean; error?: string }>;
 
 /** id가 없으면 분야 고르기부터, 있으면 그 대결을 보여 준다 */
-export default function DuelDialog({ id: first, me, you, notice, send, onClose }: {
-  id: string | null; me: Fighter; you: Fighter; notice: DuelNotice | null; send: Send; onClose: () => void;
+export default function DuelDialog({ id: first, me, you, hideYours, notice, send, onClose }: {
+  id: string | null; me: Fighter; hideYours: boolean; you: Fighter; notice: DuelNotice | null; send: Send; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
   const [id, setId] = useState(first);
@@ -32,6 +32,7 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
   const [message, setMessage] = useState("");
   const [text, setText] = useState("");
   const [miss, setMiss] = useState(0);
+  const [quit, setQuit] = useState(false);
   const told = useRef(false);
 
   const load = useCallback(async () => {
@@ -68,6 +69,10 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
     return () => clearInterval(t);
   }, [state, until, load]);
   useEffect(() => { if (state === "ask") input.current?.focus(); }, [state]);
+  // 무승부면 머리 위 VS를 내린다(이겼을 때는 답을 낼 때 알린다)
+  const tie = duel?.state === "done" && duel.result === "draw", tell = useRef(send);
+  useEffect(() => { tell.current = send; });
+  useEffect(() => { if (tie && id) void tell.current({ to: you.pid, id, what: "end", draw: true }); }, [tie, id, you.pid]);
 
   async function ask() {
     if (busy) return;
@@ -96,6 +101,15 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
       setBusy(false);
       input.current?.focus();
     }
+  }
+  async function giveUp() {
+    if (busy || !id) return;
+    setBusy(true);
+    try {
+      const gone = await duelPost<boolean>({ do: "giveup", id });
+      if (gone) void send({ to: you.pid, id, what: "end", lost: true });
+      await load();
+    } catch (x) { setMessage(x instanceof Error ? x.message : "다시 눌러 주세요."); } finally { setBusy(false); }
   }
   // 답이 나가면 입력 칸이 잠기지 않게 하되, 신청만 해 두고 닫으면 거둔다
   function closed() {
@@ -149,15 +163,26 @@ export default function DuelDialog({ id: first, me, you, notice, send, onClose }
           <button type="submit" disabled={!text.trim()}>정답!</button>
         </div>
         <p className={styles.hint} role="status">{message || `${clock}초 남았어요. 틀려도 다시 쓸 수 있어요.`}</p>
+        {quit
+          ? <div className={styles.quit}><span>기권하면 발자국 {duel.stake}을 {you.name}님에게 줘요.</span><button type="button" disabled={busy} onClick={() => void giveUp()}>기권</button><button type="button" onClick={() => { setQuit(false); input.current?.focus(); }}>계속하기</button></div>
+          : <button type="button" className={styles.giveup} onClick={() => setQuit(true)}>🏳️ 기권하기</button>}
       </form>}
       {duel?.state === "done" && <div className={styles.end} data-result={duel.result} role="status">
-        <p className={styles.big}>{duel.result === "win" ? `🎉 이겼어요! 발자국 +${duel.moved}` : duel.result === "lose" ? `${you.name}님이 먼저 맞혔어요. 발자국 -${duel.moved}` : "⏰ 아무도 못 맞혔어요. 무승부!"}</p>
+        <p className={styles.big}>{duel.gave === "me" ? `🏳️ 기권했어요. 발자국 -${duel.moved}` : duel.gave === "you" ? `🎉 ${you.name}님이 기권했어요! 발자국 +${duel.moved}` : duel.result === "win" ? `🎉 이겼어요! 발자국 +${duel.moved}` : duel.result === "lose" ? `${you.name}님이 먼저 맞혔어요. 발자국 -${duel.moved}` : "⏰ 아무도 못 맞혔어요. 무승부!"}</p>
         <p className={styles.question}>{duel.question}</p>
         <p>정답 <b>{duel.answer}</b> {duel.why}</p>
+        <div className={styles.tries}>
+          {[{ who: "내가 쓴 답", list: duel.mine, won: duel.result === "win" && !duel.gave }, { who: `${you.name}님이 쓴 답`, list: hideYours ? null : duel.yours, won: duel.result === "lose" && !duel.gave }].map(({ who, list, won }) => (
+            <div key={who}><b>{who}</b>
+              {list === null ? <p>차단한 사람이라 보여 주지 않아요.</p> : list.length === 0 ? <p>하나도 안 썼어요.</p>
+                : <ol>{list.map((x, i) => <li key={i} data-right={won && i === list.length - 1}>{x}</li>)}</ol>}
+            </div>
+          ))}
+        </div>
         <p className={styles.hint}>🐾 내 발자국 {duel.balance}</p>
         <button type="button" className={styles.go} autoFocus onClick={() => ref.current?.close()}>닫기</button>
       </div>}
-      {state === "closed" && <><p className={styles.big}>대결이 시작되지 않았어요.</p><p className={styles.hint}>상대가 거절했거나 시간이 지났어요.</p><button type="button" className={styles.go} onClick={() => ref.current?.close()}>닫기</button></>}
+      {state === "closed" && <><p className={styles.big}>대결이 시작되지 않았어요.</p><p className={styles.hint}>{notice?.id === id && notice?.what === "poor" ? `${you.name}님의 발자국이 ${duel?.stake}보다 적어서 대결할 수 없어요.` : "상대가 거절했거나 시간이 지났어요."}</p><button type="button" className={styles.go} onClick={() => ref.current?.close()}>닫기</button></>}
       {message && (!id || state === "open") && <p className={styles.hint} role="alert">{message}</p>}
     </dialog>
   );
@@ -169,17 +194,25 @@ export function DuelInvite({ id, you, send, onAccept, onClose }: { id: string; y
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
+  const reply = useRef(send), from = you.pid;
+  useEffect(() => { close.current = onClose; reply.current = send; });
   useEffect(() => {
     let alive = true, timer: ReturnType<typeof setTimeout>;
     duelPost<DuelState>({ do: "state", id }).then((d) => {
       if (!alive) return;
       if (d.state !== "open") { close.current(); return; }
+      // 걸 발자국이 없으면 카드를 띄우지 않고 신청한 사람에게 바로 알린다
+      if (d.balance < d.stake) {
+        void duelPost({ do: "close", id }).catch(() => {});
+        void reply.current({ to: from, id, what: "poor" });
+        close.current();
+        return;
+      }
       setDuel(d);
       timer = setTimeout(() => close.current(), d.left);
     }).catch(() => close.current());
     return () => { alive = false; clearTimeout(timer); };
-  }, [id]);
+  }, [id, from]);
   if (!duel) return null;
   const yes = async () => {
     setBusy(true);

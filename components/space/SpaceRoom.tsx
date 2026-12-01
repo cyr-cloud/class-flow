@@ -13,6 +13,8 @@ import LessonDialog from "./LessonDialog";
 import DuelDialog, { DuelInvite } from "./DuelDialog";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
+import GiftDialog, { giftPost } from "./GiftDialog";
+import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
@@ -22,7 +24,7 @@ import styles from "./SpaceRoom.module.css";
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null }
 interface Stats { people: number; focusing: number; minutes: number }
-interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats }
+interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; fights?: { a: string; b: string }[] }
 interface Line { id: number; pid: string; name: string; text: string }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
@@ -32,6 +34,13 @@ const BULBS: [number, number, string][] = [
   [34, 68, "#ff9ad5"], [47, 69, "#ffd45e"], [58, 71, "#ff7a6b"], [18, 73, "#9dff9a"], [84, 73, "#ffd45e"], [68, 74, "#fff3b0"], [28, 75, "#8fe3ff"],
 ];
 const lookOf = (p: { char: number; costume: string }) => lookKey(p.char, p.costume);
+const BLOCKED = "classflow-village-blocked";
+function readBlocked(): Set<string> {
+  try { const v: unknown = JSON.parse(localStorage.getItem(BLOCKED) ?? "[]"); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []); } catch { return new Set(); }
+}
+function saveBlocked(names: Set<string>) {
+  try { localStorage.setItem(BLOCKED, JSON.stringify([...names].slice(-200))); } catch { /* 기억하지 못해도 이번에는 가려진다 */ }
+}
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
 export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: Record<string, Look>; village: Record<string, string>; steps: string[] | null }) {
@@ -81,7 +90,7 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
 }
 
 /** 화면에 그리는 한 사람. 움직임은 React를 거치지 않고 DOM을 직접 옮긴다 */
-interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face }
+interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face; /** 지금 빠르기와 앞자리(달리면 먼지) */ v: number; px: number; py: number }
 type Face = "side" | "front" | "back";
 /** 위아래로 더 많이 움직이면 앞·뒤. 비슷하면 보던 쪽을 유지해 깜빡이지 않게 한다 */
 function facing(dx: number, dy: number, now: Face): Face {
@@ -108,9 +117,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lessonOpen, setLessonOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  // 미니맵은 넓은 화면에서 처음부터 열려 있다
+  const [mapOpen, setMapOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 640);
+  // 꼬마 AI(GAME-56). 자리는 DOM을 직접 옮긴다
+  const [botOn, setBotOn] = useState(false);
+  const [botWon, setBotWon] = useState<string | null>(null);
+  const bot = useRef<(Spot & { left: boolean; tx: number; ty: number }) | null>(null);
+  const botEl = useRef<HTMLButtonElement>(null);
   // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
   const [duel, setDuel] = useState<{ with: string; name: string; id: string | null } | null>(null);
   const [invite, setInvite] = useState<{ from: string; name: string; id: string } | null>(null);
+  // 머리 위 표시: 겨루는 중 VS, 끝나면 잠깐 WIN·LOSE
+  const [fights, setFights] = useState<Record<string, "vs" | "win" | "lose">>({});
+  const [gift, setGift] = useState<{ pid: string; name: string } | null>(null);
+  const [present, setPresent] = useState<string | null>(null);
   const [duelNotice, setDuelNotice] = useState<DuelNotice | null>(null);
   const duelOn = useRef(false);
   useEffect(() => { duelOn.current = !!duel; }, [duel]);
@@ -122,7 +142,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [logOpen, setLogOpen] = useState(true);
   const logList = useRef<HTMLOListElement>(null);
   useEffect(() => { const l = logList.current; if (l) l.scrollTop = l.scrollHeight; }, [lines, logOpen]);
-  const [muted, setMuted] = useState<Set<string>>(new Set());
+  // 차단: 이 브라우저에 닉네임으로 기억한다(상대는 모른다)
+  const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
@@ -230,8 +251,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const s = io(`${url}/space`, { auth: { ticket }, transports: ["websocket"], reconnectionDelayMax: 5000 });
     socket.current = s;
     const all = live.current;
+    const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
     const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus }) => ({ pid, name, char, costume, x, y, left, go, focus })));
-    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side" });
+    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       all.clear();
       w.people.forEach(add);
@@ -241,6 +263,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setRoom(w.room);
       setStats(w.stats);
       setStatus("");
+      bot.current = w.bot ? { ...w.bot, tx: w.bot.x, ty: w.bot.y } : null;
+      setBotOn(!!w.bot);
+      setFights(Object.fromEntries((w.fights ?? []).flatMap((f) => [[f.a, "vs" as const], [f.b, "vs" as const]])));
       need(w.people);
       sync();
     });
@@ -281,18 +306,47 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
       sync();
     });
-    s.on("say", ({ pid, text }: { pid: string; text: string }) => { if (!mutedRef.current.has(pid)) say(pid, text); });
-    s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !mutedRef.current.has(pid)) pop(pid, REACTIONS[n]); });
+    s.on("say", ({ pid, text }: { pid: string; text: string }) => { if (!blocked(pid)) say(pid, text); });
+    s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });
     s.on("cheer", ({ from, to }: { from: string; to: string }) => {
-      if (mutedRef.current.has(from)) return;
+      if (blocked(from)) return;
       pop(to, "📣");
       if (to === me.current) tell(`${all.get(from)?.name ?? "누군가"}님이 응원해 줬어요 📣`);
+    });
+    s.on("bot", (b: { x: number; y: number; left: boolean; start?: boolean; gone?: boolean; by?: string | null; name?: string | null }) => {
+      if (b.gone) {
+        bot.current = null;
+        setBotOn(false);
+        if (b.by !== me.current && !all.get(me.current)?.focus) tell(b.name ? `${b.name}님이 꼬마 AI를 잡았어요! 다음에 또 만나요 ✨` : "꼬마 AI가 돌아갔어요. 다음에 또 만나요!");
+        return;
+      }
+      if (bot.current) Object.assign(bot.current, { tx: b.x, ty: b.y, left: b.left });
+      else { bot.current = { x: b.x, y: b.y, tx: b.x, ty: b.y, left: b.left }; setBotOn(true); }
+      if (b.start && !all.get(me.current)?.focus) tell("꼬마 AI가 나타났어요! 먼저 잡으면 발자국 10 🐾");
+    });
+    s.on("gift", ({ name, id }: { name: string; id: string }) => {
+      giftPost<{ amount?: number }>({ do: "take", id }).then((g) => {
+        if (!g.amount || mutedRef.current.has(name)) return;
+        setPresent(`${name}님이 발자국 ${g.amount}을 선물했어요!`);
+        pop(me.current, "🐾");
+        setTimeout(() => setPresent(null), 7000);
+      }).catch(() => { /* 사라진 선물 */ });
+    });
+    s.on("fight", ({ a, b, on, win }: { a: string; b: string; on: boolean; win?: string | null }) => {
+      const clear = (mark?: "win" | "lose") => setFights((v) => { const n = { ...v }; for (const p of [a, b]) if (!mark || n[p] !== "vs") delete n[p]; return n; });
+      if (on) setFights((v) => ({ ...v, [a]: "vs", [b]: "vs" }));
+      else if (!win) clear();
+      else {
+        setFights((v) => ({ ...v, [win]: "win", [win === a ? b : a]: "lose" }));
+        // 그사이 새 대결을 시작했으면 VS는 남긴다
+        setTimeout(() => clear("win"), 6000);
+      }
     });
     s.on("duel", (n: DuelNotice) => {
       const who = all.get(n.from);
       if (n.what !== "ask") { setDuelNotice(n); setInvite((v) => (v?.id === n.id ? null : v)); return; }
-      // 말을 가린 사람의 신청은 안 보이고, 겨루는 중에는 바로 거절한다
-      if (!who || mutedRef.current.has(n.from)) return;
+      // 차단한 사람의 신청은 안 보이고, 겨루는 중에는 바로 거절한다
+      if (!who || mutedRef.current.has(who.name)) return;
       if (duelOn.current) { s.emit("duel", { to: n.from, id: n.id, what: "no" }, () => {}); return; }
       setInvite({ from: n.from, name: who.name, id: n.id });
     });
@@ -325,7 +379,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         mine.go = size > 0.15;
         if (mine.go) {
           seatGoal.current = null;
-          const speed = k.has("run") ? RUN : SPEED;
+          // 휴대폰은 조이스틱을 끝까지 밀면 달린다
+          const speed = k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED;
           const next = stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           mine.x = mine.tx = next.x;
@@ -356,6 +411,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           map.style.transform = `translate3d(${-cam(mine.x, WORLD.width, box.clientWidth)}px, ${-cam(mine.y - 60, WORLD.height, box.clientHeight)}px, 0) scale(${z})`;
         }
       }
+      const ai = bot.current;
+      if (ai && botEl.current) {
+        const f = Math.min(1, dt * 9);
+        ai.x += (ai.tx - ai.x) * f;
+        ai.y += (ai.ty - ai.y) * f;
+        botEl.current.style.transform = `translate3d(${ai.x}px, ${ai.y}px, 0)`;
+        botEl.current.style.zIndex = String(Math.round(ai.y));
+        botEl.current.dataset.left = String(ai.left);
+      }
       for (const p of live.current.values()) {
         if (p !== mine) {
           const f = Math.min(1, dt * 11);
@@ -369,6 +433,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(Math.round(p.y));
         p.el.dataset.go = String(p.go);
+        p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
+        p.px = p.x;
+        p.py = p.y;
+        p.el.dataset.run = String(p.go && p.v > 390);
         const lift = p.focus ? chairLift(p) : null;
         p.el.dataset.chair = String(lift !== null);
         p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
@@ -482,6 +550,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
   function walkTo(e: React.PointerEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    // 땅을 눌렀을 때만 걷는다. 채팅 칸·위쪽 표시·창을 누르면 움직이지 않는다(2026-12-01)
+    if (e.target !== view.current && !world.current?.contains(e.target as Node)) return;
     setMenu(null);
     goal.current = null;
     input.current?.blur();
@@ -523,8 +593,22 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current?.emit("focus", { topic, minutes });
   }
   const mine = people.find((p) => p.pid === meId);
+  const grab = async () => {
+    const r: { ok: boolean; error?: string; code?: string } = await socket.current?.timeout(6000).emitWithAck("catch").catch(() => ({ ok: false, error: "다시 눌러 주세요." })) ?? { ok: false };
+    if (!r.ok) {
+      tell(r.error ?? "다시 눌러 주세요.");
+      // 멀면 그쪽으로 다가간다
+      const b = bot.current;
+      if (b && r.error?.includes("가까이")) target.current = { x: b.x, y: b.y };
+      return;
+    }
+    setBotWon("발자국을 받는 중…");
+    const res = await fetch("/api/space/catch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: r.code }) }).then(async (x) => ({ ok: x.ok, d: await x.json() })).catch(() => null);
+    setBotWon(res?.ok ? `꼬마 AI를 잡았어요! 발자국 +${res.d.catch.gained} 🐾` : res?.d?.message ?? "연결하지 못했어요. 발자국을 받지 못했어요.");
+    setTimeout(() => setBotWon(null), 6000);
+  };
   const fighter = (pid: string, name: string) => { const p = people.find((x) => x.pid === pid); return { pid, name: p?.name ?? name, face: p && looks[lookOf(p)]?.stand }; };
-  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string }): Promise<{ ok: boolean; error?: string }> => {
+  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string; draw?: boolean; lost?: boolean }): Promise<{ ok: boolean; error?: string }> => {
     try { return await socket.current!.timeout(6000).emitWithAck("duel", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
   };
   const chosen = people.find((p) => p.pid === menu);
@@ -551,6 +635,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
         {people.map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!p.focus && !!looks[lookOf(p)]?.sit} data-floor={!!p.focus && !!looks[lookOf(p)]?.floor} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
               {looks[lookOf(p)] && <>
@@ -587,11 +672,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
           </div>
         ))}
+        {botOn && (
+          <button ref={botEl} type="button" className={styles.bot} tabIndex={-1} aria-label="꼬마 AI 잡기" onPointerDown={(e) => e.stopPropagation()} onClick={() => void grab()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={village.bot} alt="" draggable={false} />
+          </button>
+        )}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             <span className={styles.name}>{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
+            {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={styles.bubble}>{bubbles[p.pid].text}</span>}
             {pops.filter((x) => x.pid === p.pid).map((x) => <span key={x.id} className={styles.pop} aria-hidden="true">{x.mark}</span>)}
           </div>
@@ -619,7 +711,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {looks[lookOf(p)] && <img src={looks[lookOf(p)].stand} alt="" draggable={false} />}
                     </span>
-                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}
+                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}{muted.has(p.name) && <small>차단함</small>}
                     {p.focus && <small data-tick={minute}>📖 {TOPICS[p.focus.topic]}</small>}
                   </button>
                 </li>
@@ -641,6 +733,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <button type="button" onClick={() => finish(current === "avatar" ? "avatar" : "skip")}>{current === "avatar" ? "안내 마치기" : "건너뛰기"}</button>
           </div>
         </section>
+      )}
+      {present && <div className={styles.botWon} role="status"><span className={styles.present} aria-hidden="true">🎁</span><b>{present}</b></div>}
+      {botWon && (
+        <div className={styles.botWon} role="status">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={village["bot-caught"]} alt="" draggable={false} /><b>{botWon}</b>
+        </div>
       )}
       {party && <div className={styles.party} role="status"><b>🎉 마을 안내를 모두 마쳤어요!</b><span>언제든 놀러 와!</span></div>}
       {talker && talk && (
@@ -666,15 +765,26 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <b>{chosen.name}</b>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 퀴즈 대결</button>
-          <button type="button" onClick={() => { setMuted((m) => { const n = new Set(m); if (!n.delete(chosen.pid)) n.add(chosen.pid); return n; }); setMenu(null); }}>{muted.has(chosen.pid) ? "다시 보기" : "말 가리기"}</button>
+          <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
+          <button type="button" onClick={() => {
+            const n = new Set(muted), off = n.delete(chosen.name);
+            if (!off) n.add(chosen.name);
+            saveBlocked(n);
+            setMuted(n);
+            setMenu(null);
+            tell(off ? `${chosen.name}님 차단을 풀었어요.` : `${chosen.name}님을 차단했어요. 말·응원·선물 알림·대결 신청이 보이지 않아요.`);
+          }}>{muted.has(chosen.name) ? "차단 풀기" : "차단"}</button>
           {admin && <button type="button" onClick={() => { if (confirm(`${chosen.name}님을 10분 동안 내보낼까요?`)) socket.current?.emit("kick", chosen.pid, () => {}); setMenu(null); }}>내보내기</button>}
         </div>
       )}
 
-      <div className={styles.zoom} role="group" aria-label="확대와 축소" onPointerDown={(e) => e.stopPropagation()}>
+      {mapOpen && <MiniMap read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
+        onGo={(p) => { goal.current = null; target.current = p; }} />}
+      <div className={styles.zoom} role="group" aria-label="지도와 확대·축소" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
         <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
         <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
+        <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
       </div>
       <Stick onMove={(v) => { stick.current = v; }} />
 
@@ -684,7 +794,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <header><b>💬 대화</b><button type="button" aria-label="대화창 닫기" title="닫기" onClick={() => setLogOpen(false)}>✕</button></header>
             <ol ref={logList}>
               {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
-              {lines.filter((l) => !muted.has(l.pid)).map((l) => <li key={l.id}><b>{l.name}</b> {l.text}</li>)}
+              {lines.filter((l) => !muted.has(l.name)).map((l) => <li key={l.id}><b>{l.name}</b> {l.text}</li>)}
             </ol>
           </section>
         )}
@@ -707,7 +817,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
         onAccept={() => { keys.current.clear(); target.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
-      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} notice={duelNotice} send={sendDuel} onClose={() => setDuel(null)} />}
+      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} send={sendDuel} onClose={() => setDuel(null)} />}
+      {gift && <GiftDialog key={gift.pid} you={fighter(gift.pid, gift.name)} onClose={() => setGift(null)}
+        balance={async () => { const r = await fetch("/api/space/footprints", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); return r.ok ? (await r.json()).footprints?.balance ?? null : null; }}
+        send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("gift", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />
       {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}

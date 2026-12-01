@@ -1,0 +1,10 @@
+.map { position: absolute; right: 12px; top: 62px; width: 204px; border-radius: 16px; overflow: hidden; background: #fffffff0; border: 2px solid #fff; outline: 1px solid var(--color-line-strong); box-shadow: 0 4px 16px #0000002b; }
+.map svg { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+.map text { font-size: 168px; font-weight: 800; text-anchor: middle; fill: #4d3a2b; paint-order: stroke; stroke: #ffffffd9; stroke-width: 44px; stroke-linejoin: round; pointer-events: none; }
+.people { fill: #4f7fc4; stroke: #fff; stroke-width: 16px; }
+.me { fill: #e0392b; stroke: #fff; stroke-width: 22px; }
+.ring { fill: #e0392b33; stroke: none; transform-origin: center; animation: pulse 1.6s ease-out infinite; }
+.bot { fill: #ffc83d; stroke: #7a4b1e; stroke-width: 20px; }
+@keyframes pulse { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+@media (max-width: 640px) { .map { top: 92px; right: 56px; width: 150px; } }
+@media (prefers-reduced-motion: reduce) { .ring { animation: none; } }

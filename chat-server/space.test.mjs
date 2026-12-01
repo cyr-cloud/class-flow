@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { io } from 'socket.io-client';
 import { createChatServer } from './server.mjs';
+import { createHash as hash } from 'node:crypto';
+import { BASE, SLOT, STAY, appearAt, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
 import { AREA, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
@@ -114,10 +116,124 @@ test('quiz duel: only a short notice goes to that one person, not while focusing
     assert.match((await ask({ to: b.me, id, what: 'ask' })).error, /집중/);
     for (let i = 0; i < 3; i++) assert.equal((await ask({ to: c.me, id, what: 'ask' })).ok, true);
     assert.match((await ask({ to: c.me, id, what: 'ask' })).error, /조금 뒤/);
-    assert.equal((await ask({ to: b.me, id, what: 'end' })).ok, true);
     leaked = false;
+    assert.equal((await ask({ to: b.me, id, what: 'end' })).ok, true);
     await wait(100);
     assert.equal(leaked, false);
+  } finally { await t.stop(); }
+});
+
+test('quiz duel: everyone sees who is fighting only after the asked person accepts, then who won', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c'));
+    const id = '1f8fad5b-d9cb-469f-a165-70867728950e', say = (p, m) => p.s.emitWithAck('duel', { id, ...m });
+    const seen = [];
+    c.s.on('fight', (f) => seen.push(f));
+    await say(a, { to: b.me, what: 'yes' });
+    await say(a, { to: b.me, what: 'ask' });
+    await say(c, { to: a.me, what: 'yes' });
+    await say(a, { to: b.me, what: 'yes' });
+    await wait(60);
+    assert.deepEqual(seen, []);
+    await say(b, { to: a.me, what: 'yes' });
+    await wait(60);
+    assert.deepEqual(seen, [{ a: a.me, b: b.me, on: true }]);
+    const late = await t.enter(actor('d'));
+    assert.deepEqual(late.fights, [{ a: a.me, b: b.me }]);
+    await say(c, { to: a.me, what: 'end' });
+    await say(a, { to: b.me, what: 'end' });
+    await say(b, { to: a.me, what: 'end' });
+    await wait(60);
+    assert.deepEqual(seen.slice(1), [{ a: a.me, b: b.me, on: false, win: a.me }]);
+    const id3 = '3f8fad5b-d9cb-469f-a165-70867728950e', gave = once(c.s, 'fight', (f) => !f.on);
+    await a.s.emitWithAck('duel', { to: b.me, id: id3, what: 'ask' });
+    await b.s.emitWithAck('duel', { to: a.me, id: id3, what: 'yes' });
+    await a.s.emitWithAck('duel', { to: b.me, id: id3, what: 'end', lost: true });
+    assert.equal((await gave).win, b.me);
+    const id2 = '2f8fad5b-d9cb-469f-a165-70867728950e';
+    await a.s.emitWithAck('duel', { to: c.me, id: id2, what: 'ask' });
+    await c.s.emitWithAck('duel', { to: a.me, id: id2, what: 'yes' });
+    const off = once(b.s, 'fight', (f) => !f.on);
+    c.s.disconnect();
+    assert.equal((await off).win, null);
+  } finally { await t.stop(); }
+});
+
+test('footprint gift: only its number goes to that one person', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c'));
+    const id = '4f8fad5b-d9cb-469f-a165-70867728950e', give = (m) => a.s.emitWithAck('gift', m);
+    let leaked = false;
+    c.s.on('gift', () => { leaked = true; });
+    const got = once(b.s, 'gift');
+    assert.equal((await give({ to: b.me, id, amount: 999 })).ok, true);
+    assert.deepEqual(await got, { from: a.me, name: '학생a', id });
+    for (const bad of [null, {}, { to: b.me, id: 1 }, { to: a.me, id }, { to: 'x', id }]) assert.equal((await give(bad)).ok, false);
+    for (let i = 0; i < 11; i++) assert.equal((await give({ to: b.me, id })).ok, true);
+    assert.match((await give({ to: b.me, id })).error, /조금 뒤/);
+    assert.equal(leaked, false);
+  } finally { await t.stop(); }
+});
+
+test('little AI: the code chain only opens forward and the time is fixed', () => {
+  const k = 37;
+  let h = Buffer.from(chainCode(secret, k), 'hex');
+  for (let i = 0; i < k; i++) h = hash('sha256').update(h).digest();
+  assert.equal(h.toString('hex'), chainEnd(secret));
+  assert.notEqual(chainCode(secret, k), chainCode(secret, k + 1));
+  for (let i = 1; i < 60; i++) { const t = appearAt(secret, i); assert.equal(slotOf(t), i); assert.ok(t - BASE - i * SLOT < 29 * 60000); }
+});
+
+test('little AI: wanders, runs from people, stays out of quiet places and off the edge', () => {
+  const b = { x: 2100, y: 1500, left: false, speed: 130, dir: 0 }, p = { x: 2100, y: 1500 };
+  for (let i = 0; i < 6000; i++) {
+    const was = { x: b.x, y: b.y };
+    if (i % 40 === 0) Object.assign(p, { x: b.x + Math.random() * 300 - 150, y: b.y + Math.random() * 300 - 150 });
+    drift(b, [p], 0.1, AREA, QUIET);
+    assert.ok(!isQuiet(b) && b.x > AREA.left && b.x < AREA.right && b.y > AREA.top && b.y < AREA.bottom, JSON.stringify(b));
+    assert.ok(Math.hypot(b.x - was.x, b.y - was.y) <= 45);
+  }
+});
+
+test('little AI: appears to everyone, first one close catches it once a day and alone gets the code', async () => {
+  let t0 = appearAt(secret, 9) + 1000;
+  const t = await start({ now: () => t0 });
+  try {
+    const exp = { exp: Date.now() + 60000 + (t0 - Date.now()) };
+    const enter = (n) => t.enter(actor(n, { exp: Math.max(exp.exp, Date.now() + 60000) }));
+    const a = await enter('a'), b = await enter('b');
+    const seen = once(b.s, 'bot', (x) => x.x);
+    const pos = await seen;
+    const ask = (s) => s.emitWithAck('catch');
+    const me = [...t.server.space.rooms[0].people.values()].find((p) => p.pid === a.me);
+    Object.assign(me, { x: 100, y: 2700 });
+    assert.match((await ask(a.s)).error, /가까이/);
+    const gone = once(b.s, 'bot', (x) => x.gone);
+    let r;
+    for (let i = 0; i < 40; i++) {
+      const p = await once(a.s, 'bot');
+      if (p.gone) break;
+      Object.assign(me, { x: p.x, y: p.y });
+      r = await ask(a.s);
+      if (r.ok) break;
+    }
+    assert.equal(r.ok, true);
+    assert.equal(r.code, chainCode(secret, 9));
+    assert.ok(pos);
+    assert.deepEqual(await gone, { gone: true, by: a.me, name: '학생a' });
+    assert.match((await ask(b.s)).error, /돌아갔어요/);
+    await wait(300);
+    const c = await enter('c');
+    assert.equal(c.bot, null);
+    t0 = appearAt(secret, 10) + 1000;
+    const back = await once(a.s, 'bot', (x) => x.x);
+    Object.assign(me, { x: back.x, y: back.y });
+    const again = await ask(a.s);
+    if (Math.floor((appearAt(secret, 9) + 9 * 3600000) / 86400000) === Math.floor((t0 + 9 * 3600000) / 86400000)) assert.match(again.error, /이미|가까이/);
+    t0 = appearAt(secret, 10) + STAY + 1000;
+    await once(a.s, 'bot', (x) => x.gone);
   } finally { await t.stop(); }
 });
 

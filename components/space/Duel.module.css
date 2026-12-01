@@ -43,3 +43,22 @@
 @keyframes in { from { opacity: 0; transform: translate(-50%, -20px); } }
 @media (max-width: 640px) { .duel { padding: 14px 16px 16px; margin-top: 10px; } .fighter i { width: 56px; height: 56px; } .question { font-size: 18px; } .count { font-size: 64px; } }
 @media (prefers-reduced-motion: reduce) { .line[data-miss="true"], .invite { animation: none; } }
+.giveup { display: block; margin: 12px 0 0 auto; padding: 6px 14px; border-radius: 99px; font-size: 13.5px; color: var(--color-ink-soft); background: var(--color-gardenia); cursor: pointer; }
+.tries { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; text-align: left; font-size: 14px; }
+.tries > div { min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--color-gardenia); }
+.tries b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.tries ol { max-height: 132px; overflow-y: auto; margin: 4px 0 0; padding: 0; list-style: none; }
+.tries li { overflow-wrap: anywhere; color: #a4503f; }
+.tries li::before { content: "✗ "; }
+.tries li[data-right="true"] { color: #55703f; font-weight: 800; }
+.tries li[data-right="true"]::before { content: "○ "; }
+.tries p { margin: 4px 0 0; color: var(--color-ink-soft); }
+.quit { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; font-size: 13.5px; }
+.quit span { flex: 1 1 160px; }
+.quit button { padding: 7px 15px; border-radius: 99px; font-weight: 700; background: var(--color-gardenia); cursor: pointer; }
+.quit button:first-of-type { background: #a4503f; color: #fff; }
+.gift { padding-bottom: 20px; }
+.gift .picks { justify-content: center; margin-top: 12px; }
+.amount { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 15px; }
+.amount input { width: 88px; padding: 8px 12px; border: 1.5px solid var(--color-line-strong); border-radius: 12px; font-size: 17px; text-align: right; background: #fff; }
+.to { display: grid; justify-items: center; margin: 6px 0 0; }
