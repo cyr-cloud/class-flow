@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
-import { OFFICE, OFFICE_WORLD, nearExit } from "@/lib/space/office";
+import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, nearExit, zoneOf } from "@/lib/space/office";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
@@ -541,7 +541,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           const inVillage = whereRef.current === "village";
-          setPlace(inVillage ? placeOf(mine) : "오피스");
+          setPlace(inVillage ? placeOf(mine) : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
@@ -842,6 +842,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const closeNpc = NPCS.find((n) => n.id === close);
   const quest = current && QUESTS[current];
   const quiet = myPlace === "강의 도서관" || myPlace === "집중 자습관";
+  // 오피스 팀플 구역: 같은 구역 사람에게만 말이 보인다
+  const myZone = where === "office" && mine ? zoneOf(mine)?.name ?? "복도" : null;
 
   return (
     <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
@@ -850,6 +852,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
         </>}
+        {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><span>{z.name}</span></div>)}
         {mapOf(where).props.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
@@ -952,7 +955,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
-        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}</div>
+        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>💬 {myZone} 사람에게만 말이 보여요</span>}</div>
         <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
         </button>
@@ -1103,7 +1106,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <form onSubmit={speak} className={whisperTo ? styles.whispering : undefined}>
             {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => setWhisperTo(null)}>🤫 {whisperTo.name} ✕</button>}
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && !whisperTo) || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>

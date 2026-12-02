@@ -49,4 +49,9 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
 
 export const OFFICE: GameMap = buildMap(PLACED, OFFICE_AREA, { blocks: WALLS, floor });
 export const OFFICE_NEAR = 80;
+
+/** 팀플 구역(2026-12-02 사용자 요청): 같은 구역 안에 있는 사람끼리만 말이 보인다. 구역 밖(복도)은 복도끼리 */
+export interface Zone extends Rect { id: string; name: string }
+export const OFFICE_ZONES: Zone[] = [{ id: 'meet', name: '회의실', left: 2440, right: 3010, top: 560, bottom: 935 }, { id: 'team1', name: '1팀', left: 440, right: 2320, top: 960, bottom: 1260 }, { id: 'team2', name: '2팀', left: 440, right: 2320, top: 1260, bottom: 1560 }, { id: 'team3', name: '3팀', left: 580, right: 2460, top: 1560, bottom: 1840 }, { id: 'lounge', name: '라운지', left: 2500, right: 2990, top: 1150, bottom: 1850 }];
+export const zoneOf = (p: Spot): Zone | null => OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 export const nearExit = (p: Spot) => Math.hypot(p.x - OFFICE_EXIT.x, p.y - OFFICE_EXIT.y) < OFFICE_NEAR;

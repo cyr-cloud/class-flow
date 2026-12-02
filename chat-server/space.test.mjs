@@ -572,10 +572,14 @@ test('office: only from its door, people see who went where, talk stays in each 
     assert.equal(w.place, 'office');
     assert.ok(Math.hypot(w.x - OFFICE_START.x, w.y - OFFICE_START.y) < 60);
     assert.equal((await a.s.emitWithAck('enter', 'office')).ok, false, 'already inside');
-    // 말에는 장소가 붙는다(화면이 같은 장소 말만 보여 준다)
-    const heard = once(b.s, 'say');
+    // 오피스 말은 마을 사람에게 가지 않는다(오피스 안 같은 구역에만 간다)
+    const leak = [];
+    b.s.on('say', (m) => leak.push(m));
+    const mine = once(a.s, 'say');
     assert.equal((await a.s.emitWithAck('say', '출근했어요')).ok, true);
-    assert.deepEqual(await heard, { pid: a.me, text: '출근했어요', place: 'office' });
+    assert.deepEqual(await mine, { pid: a.me, text: '출근했어요', place: 'office', zone: 'hall' });
+    await wait(300);
+    assert.deepEqual(leak, []);
     // 오피스 안에서는 오피스 크기 밖으로 못 나간다
     for (let i = 0; i < 4; i++) { await wait(150); a.s.emit('move', { x: 99999, y: 99999, go: true }); }
     await wait(250);
@@ -593,5 +597,30 @@ test('office: only from its door, people see who went where, talk stays in each 
     const v = await back;
     assert.equal(v.place, 'village');
     assert.ok(v.x >= AREA.left && v.y >= AREA.top && Math.hypot(v.x - OFFICE_DOOR.x, v.y - OFFICE_DOOR.y) > 80, 'stands outside, not on the door again');
+  } finally { await t.stop(); }
+});
+
+test('office zones: talk reaches only people in the same team zone (the hall talks to the hall)', async () => {
+  const t = await start();
+  try {
+    const go = async (n, spot) => {
+      const p = await t.enter(actor(n, { spaces: ['office'] }));
+      await walkTo(p.s, p.people.find((q) => q.pid === p.me), OFFICE_DOOR);
+      assert.equal((await p.s.emitWithAck('enter', 'office')).ok, true);
+      await walkTo(p.s, OFFICE_START, spot);
+      // 서버 걸음이 따라오게 같은 자리를 몇 번 더 보낸다
+      for (let i = 0; i < 8; i++) { p.s.emit('move', { ...spot, go: false, left: false }); await wait(200); }
+      return p;
+    };
+    const c = await go('zc', { x: 1000, y: 1050 }), d = await go('zd', { x: 1200, y: 1050 }), e = await go('ze', { x: 1000, y: 1350 });
+    const out = await t.enter(actor('zf'));
+    const missed = [];
+    e.s.on('say', (m) => missed.push(m));
+    out.s.on('say', (m) => missed.push(m));
+    const heard = once(d.s, 'say');
+    assert.equal((await c.s.emitWithAck('say', '1팀 회의해요')).ok, true);
+    assert.deepEqual(await heard, { pid: c.me, text: '1팀 회의해요', place: 'office', zone: 'team1' });
+    await wait(400);
+    assert.deepEqual(missed, [], 'other zone and the village hear nothing');
   } finally { await t.stop(); }
 });

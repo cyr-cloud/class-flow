@@ -22,6 +22,9 @@ export const OFFICE_START = { x: 470, y: 1740 };
 export const OFFICE_EXIT = { x: 465, y: 1960 };
 export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
+/** 오피스 팀플 구역: 같은 구역 사람끼리만 말이 간다(앱 lib/space/office.ts와 같은 값) */
+export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 2440, right: 3010, top: 560, bottom: 935 }, { id: 'team1', name: '1팀', left: 440, right: 2320, top: 960, bottom: 1260 }, { id: 'team2', name: '2팀', left: 440, right: 2320, top: 1260, bottom: 1560 }, { id: 'team3', name: '3팀', left: 580, right: 2460, top: 1560, bottom: 1840 }, { id: 'lounge', name: '라운지', left: 2500, right: 2990, top: 1150, bottom: 1850 }];
+export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
 export const SPACE_COLLECTION = { office: '오피스' };
 const areaOf = (p) => (p.place === 'office' ? OFFICE_AREA : AREA);
@@ -197,7 +200,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.says = me.says.filter((s) => t - s < 8000);
       if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
       me.says.push(t);
-      space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
+      if (me.place === 'office') {
+        // 오피스는 같은 구역(복도는 복도끼리) 사람에게만 보낸다. 다른 구역에는 아예 가지 않는다
+        const zone = zoneOf(me);
+        for (const p of room.people.values()) if (p.place === 'office' && zoneOf(p) === zone) p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone });
+      } else space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
       ack({ ok: true });
     });
     // 귓속말(2026-12-02 사용자 요청): 그 사람에게만 보낸다. 서버에 남기지 않고 말풍선도 띄우지 않는다.

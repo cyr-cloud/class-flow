@@ -145,3 +145,14 @@ test('컬렉션 하나 = 공간 하나: 열린 컬렉션과 짝인 공간만 들
   assert.deepEqual(m.openSpaces(roster, []), ['office']);
   assert.deepEqual(m.openSpaces(roster, [20]), ['office', 'medieval']);
 });
+
+test('오피스 팀플 구역: 서버와 같고, 겹치지 않고, 팀마다 앉을 책상 자리가 있다', async () => {
+  const o = await import('../lib/space/office.ts');
+  assert.deepEqual(same('OFFICE_ZONES'), o.OFFICE_ZONES);
+  for (const a of o.OFFICE_ZONES) for (const b of o.OFFICE_ZONES) if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id}/${b.id}`);
+  const seats = (z) => o.OFFICE.seats.filter((s) => o.zoneOf(s)?.id === z).length;
+  for (const z of ['team1', 'team2', 'team3']) assert.equal(seats(z), 10, z);
+  assert.equal(seats('meet'), 3);
+  assert.equal(seats('lounge'), 4);
+  assert.equal(o.zoneOf(o.OFFICE_START), null, '들어오는 곳은 복도');
+});
