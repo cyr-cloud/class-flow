@@ -41,8 +41,10 @@ export const imagePath = (id: number) => `c2/${number3(id)}.webp`;
 export const heldPath = (id: number) => `h/${number3(id)}.webp`;
 /** 오른쪽으로 걷는 그림. 왼쪽은 뒤집어 쓴다 (GAME-27) */
 export const walkPath = (id: number) => `w/${number3(id)}.webp`;
-/** 카드 영상이 있는 캐릭터 (GAME-30) */
-export const VIDEO_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+/** 오피스 16명. 앞·뒤 걷기 그림이 있다 */
+export const OFFICE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+/** 카드 영상이 있는 캐릭터 (GAME-30). 17~32 중세 왕국은 2026-12-02 추가 */
+export const VIDEO_IDS = [...OFFICE_IDS, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
 export const videoPath = (id: number) => `v2/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
@@ -52,7 +54,7 @@ export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 /** 주인이 정해진 마스터(GAME-76, 2026-12-02): 101 테리. 주인 말고는 명단에도 보이지 않는다(DB owner_characters가 막는다) */
 export const OWNER_IDS = [101];
 export const LAST_ID = 101;
-export const FRONT_BACK_IDS = [...VIDEO_IDS, 97, ...OWNER_IDS];
+export const FRONT_BACK_IDS = [...OFFICE_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
 /** 앉은 그림(눈 깜빡임)이 있는 캐릭터 (GAME-44). 없으면 서 있는 그림을 쓴다 */
