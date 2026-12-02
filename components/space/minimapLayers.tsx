@@ -1,0 +1,90 @@
+// 존마다 미니맵 바탕(2026-12-03 사용자 「미니맵도 오피스랑 중세존 없다」).
+// 틀(MiniMap)은 그대로 두고 존마다 여기 한 칸씩만 더한다 — 크기(world)와 바탕 그림(Layer) 둘이면 된다.
+// 새 존(예: 중세 왕국)은 MINIMAPS에 { world, label, Layer }를 넣으면 작은 지도·큰 지도 모두 그 존 지도로 바뀐다.
+
+import type { ReactNode } from "react";
+import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, WORLD } from "@/lib/space/world";
+import { NPCS } from "@/lib/space/npcs";
+import { BOARD } from "@/lib/space/screen";
+import { OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_EXIT, OFFICE_GATE, OFFICE_WORLD, OFFICE_ZONES } from "@/lib/space/office";
+import styles from "./MiniMap.module.css";
+
+export interface MapCtx {
+  /** 전광판에 노래가 나오는 중(마을 무대 음파) */
+  playing: boolean;
+  /** 마을 그림 파일 주소(이름 → URL) */
+  art: Record<string, string>;
+  /** 오피스 팀 이름(팀 id → 이름) */
+  teams: Record<string, string>;
+}
+export interface MiniMapSpec {
+  world: { width: number; height: number };
+  /** 화면 읽기 프로그램에 읽히는 지도 이름 */
+  label: string;
+  Layer: (c: MapCtx) => ReactNode;
+}
+
+const SHORT: Record<string, string> = { "강의 도서관": "도서관", "집중 자습관": "자습관", "라이브 강의실": "라이브", "발표 무대": "무대", "연못 정원": "연못", "중앙 광장": "광장" };
+
+/** 마을에서 다른 존으로 들어가는 입구. 중세 왕국은 마을 맨 아래 가운데, 두 연못 사이(중세 존 세션이 정한 자리) */
+export const VILLAGE_GATES: { id: string; name: string; icon: string; x: number; y: number; side?: boolean }[] = [
+  { id: "office", name: "오피스", icon: "🏢", x: DOORS.office.x, y: DOORS.office.y },
+  { id: "medieval", name: "중세 왕국", icon: "🏰", x: 2100, y: 2660, side: true },
+];
+
+/** 입구 표시: 둥근 판 + 그림 글자 + 이름 */
+/** side: 이름을 위가 아니라 오른쪽에(맨 아래 입구처럼 위 글자와 겹칠 때) */
+function Gate({ x, y, icon, name, size, side }: { x: number; y: number; icon: string; name: string; size: number; side?: boolean }) {
+  return (
+    <g className={styles.gate} transform={`translate(${x} ${y})`}>
+      <circle r={size} />
+      <text className={styles.icon} y={size * 0.36} style={{ fontSize: size * 1.1 }}>{icon}</text>
+      {side ? <text x={size * 1.25} y={size * 0.4} style={{ textAnchor: "start" }}>{name}</text> : <text y={-size * 1.25}>{name}</text>}
+    </g>
+  );
+}
+
+function VillageLayer({ playing }: MapCtx) {
+  return (
+    <>
+      <rect width={WORLD.width} height={WORLD.height} fill="#a9b956" />
+      {GROUND.map((r, i) => <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} rx="40" fill={r.kind === "deck" ? "#c99a63" : "#eedcc0"} />)}
+      {[1680, 2520].map((x) => <ellipse key={x} cx={x} cy="2540" rx="200" ry="120" fill="#8fc6d8" />)}
+      {CHRISTMAS ? <path d="M2100 1120 L2250 1440 L1950 1440 Z" fill="#5f8a4a" /> : <circle cx="2100" cy="1330" r="130" fill="#8fc6d8" />}
+      <rect x={MAILBOX.x - 50} y={MAILBOX.y - 90} width="100" height="100" rx="24" fill="#e2542f" stroke="#fff" strokeWidth="16" />
+      {NPCS.map((n) => <circle key={n.id} cx={n.x} cy={n.y - 20} r="46" fill="#8a5a3c" stroke="#fff" strokeWidth="16" />)}
+      {PLACES.filter((p) => p.name !== "오피스").map((p) => <text key={p.name} x={(p.left + p.right) / 2} y={p.name === "중앙 광장" ? 1720 : p.name === "연못 정원" ? 2420 : (p.top + p.bottom) / 2 + 40}>{SHORT[p.name] ?? p.name}</text>)}
+      {playing && (
+        <g className={styles.wave} transform={`translate(${BOARD.x} ${BOARD.y + 60})`} aria-label="무대에서 노래가 나오고 있어요">
+          {[-150, -75, 0, 75, 150].map((x, i) => <rect key={x} x={x - 26} y={-150} width="52" height="300" rx="26" style={{ animationDelay: `${-i * 0.23}s` }} />)}
+        </g>
+      )}
+      {VILLAGE_GATES.map((g) => <Gate key={g.id} x={g.x} y={g.y} icon={g.icon} name={g.name} size={110} side={g.side} />)}
+    </>
+  );
+}
+
+function OfficeLayer({ art, teams }: MapCtx) {
+  const a = OFFICE_AREA;
+  return (
+    <>
+      <rect width={OFFICE_WORLD.width} height={OFFICE_WORLD.height} fill="#e9e1d6" />
+      {art.officeroom && <image href={art.officeroom} width={OFFICE_WORLD.width} height={OFFICE_WORLD.height} preserveAspectRatio="none" opacity="0.55" />}
+      <rect x={a.left} y={a.top} width={a.right - a.left} height={a.bottom - a.top} rx="40" fill="none" stroke="#b9a48f" strokeWidth="24" />
+      {OFFICE_ZONES.map((z) => (
+        <rect key={z.id} className={styles.zone} data-kind={z.id.startsWith("team") ? "team" : z.id} x={z.left + 24} y={z.top + 24} width={z.right - z.left - 48} height={z.bottom - z.top - 48} rx="50" />
+      ))}
+      {OFFICE_ZONES.map((z) => (
+        <text key={`t${z.id}`} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{teams[z.id] ? `${z.name}·${teams[z.id]}` : z.name}</text>
+      ))}
+      <Gate x={OFFICE_BOSS_SEAT.x} y={OFFICE_BOSS_SEAT.y - 40} icon="📢" name="대표 자리" size={90} />
+      <Gate x={OFFICE_GATE.x} y={OFFICE_GATE.y} icon="🚪" name="게이트" size={90} />
+      <text x={OFFICE_EXIT.x + 420} y={OFFICE_EXIT.y + 30} className={styles.small}>마을로 ↙</text>
+    </>
+  );
+}
+
+export const MINIMAPS: Record<string, MiniMapSpec> = {
+  village: { world: WORLD, label: "마을", Layer: VillageLayer },
+  office: { world: OFFICE_WORLD, label: "오피스", Layer: OfficeLayer },
+};

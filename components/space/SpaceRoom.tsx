@@ -975,6 +975,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 오피스 팀플 구역: 같은 구역 사람에게만 말이 보인다
   // 걸을 때마다 바뀌는 위치(place, 0.25초마다)로 정한다. people의 내 위치는 앉거나 들어올 때만 바뀌어 이전 팀에 남았다(2026-12-02 사용자 신고)
   const myZone = where === "office" && place.startsWith("오피스 ") ? place.slice(4) : null;
+  /** 미니맵(존마다 바탕이 바뀐다): 지금 존에 있는 사람만, 꼬마 AI는 마을에서만 */
+  const readMap = () => ({
+    me: live.current.get(me.current) ?? null,
+    people: [...live.current.values()].filter((p) => p.pid !== me.current && (p.place ?? "village") === whereRef.current),
+    bot: whereRef.current === "village" ? bot.current : null,
+  });
+  const mapCtx = { playing: !!screen?.state.now, art: village, teams };
   const cardOf = card ? people.find((p) => p.pid === card) ?? null : null;
   /** 지금 서 있는 팀 구역(팀 이름을 바꿀 수 있는 곳) */
   const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
@@ -1287,12 +1294,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       )}
 
-      {mapOpen && where === "village" && <MiniMap read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
-        onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} playing={!!screen?.state.now} />}
+      {mapOpen && <MiniMap place={where} read={readMap} ctx={mapCtx}
+        onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && (
         <BigMap onClose={() => setBigMap(false)}>
-          <MiniMap big read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
-            onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} playing={!!screen?.state.now} />
+          <MiniMap big place={where} read={readMap} ctx={mapCtx}
+            onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} />
         </BigMap>
       )}
       <div className={styles.zoom} role="group" aria-label="지도와 확대·축소" onPointerDown={(e) => e.stopPropagation()}>

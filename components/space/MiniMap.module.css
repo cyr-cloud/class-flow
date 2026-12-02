@@ -1,6 +1,6 @@
 .map { position: absolute; right: 12px; top: 62px; width: 204px; border-radius: 16px; overflow: hidden; background: #fffffff0; border: 2px solid #fff; outline: 1px solid var(--color-line-strong); box-shadow: 0 4px 16px #0000002b; }
 .map svg { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
-.map text { font-size: 168px; font-weight: 800; text-anchor: middle; fill: #4d3a2b; paint-order: stroke; stroke: #ffffffd9; stroke-width: 44px; stroke-linejoin: round; pointer-events: none; }
+.map text { font-size: calc(168px * var(--s, 1)); font-weight: 800; text-anchor: middle; fill: #4d3a2b; paint-order: stroke; stroke: #ffffffd9; stroke-width: calc(44px * var(--s, 1)); stroke-linejoin: round; pointer-events: none; }
 .people { fill: #4f7fc4; stroke: #fff; stroke-width: 16px; }
 .me { fill: #e0392b; stroke: #fff; stroke-width: 22px; }
 .ring { fill: #e0392b33; stroke: none; transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-out infinite; }
@@ -12,5 +12,13 @@
 @media (max-width: 640px) { .map { top: 92px; right: 56px; width: 150px; } }
 .big { width: 100%; border-radius: 18px; overflow: hidden; background: #fff; }
 .big svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: manipulation; }
-.big text { font-size: 120px; font-weight: 800; text-anchor: middle; fill: #4d3a2b; paint-order: stroke; stroke: #ffffffd9; stroke-width: 34px; stroke-linejoin: round; pointer-events: none; }
+.big text { font-size: calc(120px * var(--s, 1)); font-weight: 800; text-anchor: middle; fill: #4d3a2b; paint-order: stroke; stroke: #ffffffd9; stroke-width: calc(34px * var(--s, 1)); stroke-linejoin: round; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ring, .wave rect { animation: none; } }
+/* 존 입구·오피스 표시(2026-12-03): 흰 판 + 그림 글자 + 이름 */
+.gate circle { fill: #fff; stroke: #a47864; stroke-width: 18px; }
+.map .gate text.icon, .big .gate text.icon { stroke: none; paint-order: normal; }
+/* 오피스 구역: 팀은 옅은 모카, 회의실은 하늘, 라운지는 초록 */
+.zone { fill: #a4786424; stroke: #a4786466; stroke-width: 16px; stroke-dasharray: 60 40; }
+.zone[data-kind="meet"] { fill: #8fc6d840; stroke: #5d9db3aa; }
+.zone[data-kind="lounge"] { fill: #8ba47530; stroke: #8ba475aa; }
+.map text.small, .big text.small { font-size: calc(120px * var(--s, 1)); }
