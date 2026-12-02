@@ -9,7 +9,7 @@ import { NPCS } from "@/lib/space/npcs";
 import { BOARD } from "@/lib/space/screen";
 import styles from "./MiniMap.module.css";
 
-const SHORT: Record<string, string> = { "조용한 도서관": "도서관", "집중 자습관": "자습관", "카페 거리": "카페", "발표 무대": "무대", "연못 정원": "연못", "중앙 광장": "광장" };
+const SHORT: Record<string, string> = { "강의 도서관": "도서관", "집중 자습관": "자습관", "라이브 강의실": "라이브", "발표 무대": "무대", "연못 정원": "연못", "중앙 광장": "광장" };
 
 export default function MiniMap({ read, onGo, playing }: { read: () => { me: Spot | null; people: Spot[]; bot: Spot | null }; onGo: (p: Spot) => void; /** 전광판에 노래가 나오는 중 */ playing: boolean }) {
   const svg = useRef<SVGSVGElement>(null), dots = useRef<SVGGElement>(null), me = useRef<SVGGElement>(null), bot = useRef<SVGGElement>(null);

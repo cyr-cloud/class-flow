@@ -61,14 +61,15 @@ export async function readCloset(admin: boolean): Promise<ClosetItem[] | null> {
   if (!h || !files) return null;
   return files.roster.flatMap((c) => {
     const image = files.url.get(imagePath(c.id));
-    if (!image || !h.owned.includes(c.id)) return [];
+    // 관리자는 마을에서 모든 캐릭터를 입어 볼 수 있다(2026-12-02 사용자 요청: 테스트용)
+    if (!image || (!admin && !h.owned.includes(c.id))) return [];
     const outfits: ClosetOutfit[] = [
       { costume: XMAS, ids: XMAS_IDS, path: costumePath(c.id, 'stand') },
       { costume: JOB, ids: JOB_IDS, path: jobPath(c.id) },
     ].flatMap(({ costume, ids, path }) => {
       const picture = files.url.get(path), { name, icon, how } = COSTUMES[costume];
       if (!ids.includes(c.id) || !picture) return [];
-      const got = h.costumes.some((x) => x.id === c.id && x.costume === costume) || (admin && costume === JOB);
+      const got = h.costumes.some((x) => x.id === c.id && x.costume === costume) || admin;
       return [{ costume, name: `${icon} ${name}`, ...(got ? { image: picture } : { how }) }];
     });
     const worn = h.costumes.find((x) => x.id === c.id && x.wearing)?.costume ?? '';

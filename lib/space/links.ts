@@ -12,7 +12,7 @@ const TAIL = /[.,!?;:…~)\]}>。、！？」』]+$/;
 
 /** 우리 사이트 주소인가(이 주소는 확인 없이 연다) */
 export function isOurs(host: string, here: string): boolean {
-  return host === here || host === 'class.yuniq-coding.shop';
+  return host === here || host === 'yuniq-coding.shop' || host.endsWith('.yuniq-coding.shop');
 }
 
 /** 주소로 쓸 수 있으면 { href, host }, 아니면 null */

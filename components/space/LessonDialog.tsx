@@ -1,6 +1,7 @@
 "use client";
 
 // 마을에서 지금 하는 강의 보기 (GAME-42). 강사가 강의 화면을 열어 두면 여기에 보인다.
+// 라이브 강의실(옛 카페) 문 앞에 서도 열린다. 고르면 「공간이동」하듯 그 수업으로 간다(2026-12-02).
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,6 +12,7 @@ export default function LessonDialog({ last, onClose }: { last: string; onClose:
   const ref = useRef<HTMLDialogElement>(null);
   const [list, setList] = useState<LiveLesson[] | null>(null);
   const [message, setMessage] = useState("");
+  const [going, setGoing] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -33,16 +35,16 @@ export default function LessonDialog({ last, onClose }: { last: string; onClose:
   // 듣던 강의를 맨 위에
   const lessons = list && [...list].sort((a, b) => Number(b.code === last) - Number(a.code === last));
   return (
-    <dialog ref={ref} className={styles.look} aria-label="지금 하는 강의" onClose={onClose} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className={styles.look} aria-label="라이브 강의실" onClose={onClose} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
       <div className={styles.lessons}>
         <div className={styles.lookTop}>
-          <h2>지금 하는 강의</h2>
+          <h2>📺 라이브 강의실</h2>
           <button type="button" aria-label="닫기" onClick={() => ref.current?.close()}>✕</button>
         </div>
         <div aria-live="polite">
           {message && <p>{message}</p>}
           {!message && !lessons && <p>불러오는 중이에요…</p>}
-          {lessons?.length === 0 && <p>지금 하는 강의가 없어요. 강사님이 강의 화면을 열면 여기에 보여요.</p>}
+          {lessons?.length === 0 && <p>지금 라이브 중인 강의가 없어요. 강사님이 강의 화면을 열면 여기에 보여요.</p>}
         </div>
         {!!lessons?.length && (
           <ul>
@@ -50,12 +52,13 @@ export default function LessonDialog({ last, onClose }: { last: string; onClose:
               <li key={l.code}>
                 <span className={styles.onAir}>라이브</span>
                 <div><b>{l.title}</b><small>{l.current} / {l.total}장{l.code === last && " · 듣던 강의"}</small></div>
-                <Link href={`/student/${l.code}`}>강의로 가기</Link>
+                <Link href={`/student/${l.code}`} onClick={() => setGoing(l.title)}>강의실 들어가기</Link>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {going && <div className={styles.warp} role="status"><span aria-hidden="true">🌀</span>{going}(으)로 이동 중…</div>}
     </dialog>
   );
 }

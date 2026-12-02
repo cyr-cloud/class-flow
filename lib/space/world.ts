@@ -18,9 +18,9 @@ const inside = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r
 
 /** 지금 있는 곳 이름 */
 export const PLACES: (Rect & { name: string })[] = [
-  { name: '조용한 도서관', ...QUIET[0] },
+  { name: '강의 도서관', ...QUIET[0] },
   { name: '집중 자습관', ...QUIET[1] },
-  { name: '카페 거리', left: 200, right: 1400, top: 1680, bottom: 2800 },
+  { name: '라이브 강의실', left: 200, right: 1400, top: 1680, bottom: 2800 },
   { name: '발표 무대', left: 2800, right: 4000, top: 1680, bottom: 2800 },
   { name: '연못 정원', left: 1500, right: 2700, top: 2080, bottom: 2800 },
   { name: '중앙 광장', left: 1400, right: 2800, top: 900, bottom: 2080 },
@@ -134,6 +134,11 @@ const PLACED = [
 ];
 
 export const MAILBOX: Spot = { x: 1905, y: 1800 };
+/** 건물 문(공간이동, 2026-12-02 사용자 요청 「zep처럼」). 문 앞에 서면 그 건물 창이 열린다 */
+export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 } } as const;
+export type Door = keyof typeof DOORS;
+export const DOOR_NEAR = 80;
+export const doorAt = (p: Spot): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < DOOR_NEAR) ?? null;
 
 export const PROPS: Prop[] = PLACED.map((p) => {
   const { x, y } = p, kind: Kind = CHRISTMAS && p.kind === 'lamp' ? 'xmaslamp' : p.kind;
