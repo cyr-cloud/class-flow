@@ -53,7 +53,7 @@ export async function readStroll(): Promise<{ name: string; stand: string; walk:
 /** 의상 한 벌. 아직 얻지 못했으면 그림 없이 얻는 방법(how)만 */
 export interface ClosetOutfit { costume: string; name: string; image?: string; how?: string }
 /** 마을에서 고를 수 있는 내 캐릭터 하나. wearing: 지금 입은 의상(없으면 '') */
-export interface ClosetItem { id: number; name: string; col: string; image: string; outfits: ClosetOutfit[]; wearing: string }
+export interface ClosetItem { id: number; name: string; col: string; image: string; outfits: ClosetOutfit[]; wearing: string; /** 나이 · 직업 · MBTI(내 모습 바꾸기에서 보인다) */ age: string; job: string; mbti: string }
 
 /** 내가 모은 캐릭터와 의상(안 모은 캐릭터는 보내지 않는다). 직업 의상은 관리자가 바로 입는다. 읽지 못하면 null */
 export async function readCloset(admin: boolean): Promise<ClosetItem[] | null> {
@@ -73,7 +73,7 @@ export async function readCloset(admin: boolean): Promise<ClosetItem[] | null> {
       return [{ costume, name: `${icon} ${name}`, ...(got ? { image: picture } : { how }) }];
     });
     const worn = h.costumes.find((x) => x.id === c.id && x.wearing)?.costume ?? '';
-    return [{ id: c.id, name: c.name, col: c.col, image, outfits, wearing: outfits.some((o) => o.image && o.costume === worn) ? worn : '' }];
+    return [{ id: c.id, name: c.name, col: c.col, image, outfits, wearing: outfits.some((o) => o.image && o.costume === worn) ? worn : '', age: c.age, job: c.job, mbti: c.mbti }];
   });
 }
 

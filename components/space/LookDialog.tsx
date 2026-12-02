@@ -104,6 +104,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
               {picked && <img src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
+            {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
             {!!picked?.outfits.length && (
               <div className={styles.lookWear} role="group" aria-label="입을 옷">
                 <button type="button" aria-pressed={costume === ""} onClick={() => setOn((w) => ({ ...w, [picked.id]: "" }))}>기본 옷</button>
