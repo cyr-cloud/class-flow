@@ -4,7 +4,7 @@ import { COSTUMES, costumePath, imagePath, jobPath } from '@/lib/characters/mode
 import { createUserClient } from '@/lib/supabase/server';
 
 // 크리스마스 선물상자 (GAME-65, 2026-12-02 사용자 결정). 12월 하루 한 번.
-// 알 20%(1~16번, 기본 70·희귀 25·전설 5) · 의상 10%(가진 캐릭터의 없는 의상, 없으면 발자국 10) · 발자국 40%(3·5·10) · 꽝 30%.
+// 알 20%(1~16번, 기본 70·희귀 25·전설 5) · 의상 10%(가진 캐릭터의 의상, 이미 있으면 발자국 10) · 발자국 40%(3·5·10) · 꽝 30%.
 // 가진 캐릭터가 알에서 나오면 기본 20·희귀 50·전설 150 발자국.
 // 뽑기와 하루 한 번은 DB 함수(open_xmas_box)가 지킨다.
 

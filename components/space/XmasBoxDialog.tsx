@@ -25,7 +25,9 @@ function Result({ r }: { r: BoxResult }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {r.costume?.image ? <img src={r.costume.image} alt="" className="mx-auto mt-2 h-36 w-36 object-contain" /> : <p className="text-5xl" aria-hidden="true">👗</p>}
       <p className="text-xl font-bold">{r.character?.name}의 {r.costume?.name}</p>
-      <p className="mt-1 text-sm text-ink-soft">옷장(마을의 「내 모습」)에서 갈아입을 수 있어요.</p>
+      {r.duplicate
+        ? <p className="mt-2 rounded-xl bg-cream px-3 py-2 text-sm font-semibold">이미 있는 의상이라 발자국 {r.amount}개로 바꿨어요.</p>
+        : <p className="mt-1 text-sm text-ink-soft">옷장(마을의 「내 모습」)에서 갈아입을 수 있어요.</p>}
     </div>
   );
   if (r.result === "steps") return <div className="text-center"><p className="text-5xl" aria-hidden="true">🐾</p><p className="mt-2 text-xl font-bold">발자국 {r.amount}개!</p></div>;
@@ -61,7 +63,7 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
       const [r] = await Promise.all([post<BoxResult>({ do: "open" }), new Promise((ok) => setTimeout(ok, 1300))]);
       setToday({ open: true, got: r });
       if (r.amount > 0) footprintsChanged();
-      if ((r.result === "egg" && !r.duplicate) || r.result === "costume") tellProfileChanged();
+      if ((r.result === "egg" || r.result === "costume") && !r.duplicate) tellProfileChanged();
     } catch (e) { setError((e as Error).message); }
     setOpening(false);
   };
@@ -97,7 +99,7 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
         <summary className="cursor-pointer font-semibold">무엇이 나오나요?</summary>
         <ul className="mt-2 grid gap-1">
           <li>🥚 캐릭터 알 20% — 오피스 1~16번 중 한 명(기본 70% · 희귀 25% · 전설 5%)</li>
-          <li>👗 의상 10% — 내가 가진 캐릭터의 아직 없는 의상(크리스마스 1~6번 · 직업 1~16번). 받을 의상이 없으면 발자국 10개</li>
+          <li>👗 의상 10% — 내가 가진 캐릭터의 의상(크리스마스 1~6번 · 직업 1~16번). 이미 있는 의상이면 발자국 10개로 바꿔 줘요</li>
           <li>🐾 발자국 40% — 3개 · 5개 · 10개 중 하나</li>
           <li>💨 꽝 30%</li>
           <li>이미 가진 캐릭터면 발자국으로 바꿔 줘요(기본 20 · 희귀 50 · 전설 150). 상자 발자국은 레벨(경험치)에는 들어가지 않아요.</li>
