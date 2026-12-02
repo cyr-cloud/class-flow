@@ -44,9 +44,9 @@ export function createScreen({ now, send, december, save = () => {} }) {
   function next() {
     votes.clear(); ended.clear();
     if (list.length) {
-      // 새로 신청한 곡부터, 없으면 지금 곡의 다음 곡. 끝까지 가면 처음으로
+      // 아직 안 튼 신청곡 중 가장 최근 것부터(2026-12-02 학생 요청), 없으면 지금 곡의 다음 곡. 끝까지 가면 처음으로
       const i = list.findIndex((q) => q.n === cur?.id);
-      play(list.find((q) => q.fresh) ?? list[(i < 0 ? (cur?.after ?? 0) : i + 1) % list.length]);
+      play(list.findLast((q) => q.fresh) ?? list[(i < 0 ? (cur?.after ?? 0) : i + 1) % list.length]);
     } else if (december()) {
       const carols = CAROLS.filter((c) => !banned.has(c.v));
       turn++;

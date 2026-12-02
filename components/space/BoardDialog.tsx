@@ -58,15 +58,34 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
           {tab === "notice" ? (
             <section role="tabpanel" aria-label="공지사항" className="px-6 py-5">
               {data.notices.length === 0 && <p className="text-sm text-mute">아직 공지가 없어요.</p>}
-              <ul className="grid gap-2">
-                {data.notices.map((n) => (
-                  <li key={n.id} className="flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-sm leading-6">
-                    <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{n.body}</span>
-                    <span className="shrink-0 text-xs text-mute">{DAY.format(new Date(n.at))}</span>
-                    {admin && <button type="button" disabled={busy} onClick={() => { if (confirm("이 공지를 지울까요?")) void act({ do: "delete", id: n.id }); }} className="shrink-0 text-xs text-mocha-deep hover:underline">지우기</button>}
-                  </li>
-                ))}
-              </ul>
+              {/* 게시판 글 목록처럼: 번호 · 내용 · 날짜 · (관리자) 지우기 칸을 나눈다(2026-12-02 사용자 요청) */}
+              {data.notices.length > 0 && (
+                <table className="w-full table-fixed border-collapse text-sm">
+                  <thead>
+                    <tr className="border-y-2 border-ink/80 text-xs text-ink-soft">
+                      <th scope="col" className="w-10 py-2 font-semibold">번호</th>
+                      <th scope="col" className="py-2 text-left font-semibold">내용</th>
+                      <th scope="col" className="w-14 py-2 font-semibold">날짜</th>
+                      {admin && <th scope="col" className="w-16 py-2 font-semibold">관리</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.notices.map((n, i) => (
+                      <tr key={n.id} className="border-b border-line align-top">
+                        <td className="py-3 text-center tabular-nums text-mute">{data.notices.length - i}</td>
+                        <td className="whitespace-pre-wrap break-words py-3 pr-2 leading-6">{n.body}</td>
+                        <td className="py-3 text-center text-xs tabular-nums text-mute">{DAY.format(new Date(n.at))}</td>
+                        {admin && (
+                          <td className="py-2.5 text-center">
+                            <button type="button" disabled={busy} onClick={() => { if (confirm("이 공지를 지울까요?")) void act({ do: "delete", id: n.id }); }}
+                              className="rounded-full border border-[#e0392b] px-2.5 py-1 text-xs font-bold text-[#b3261e] hover:bg-[#e0392b] hover:text-white disabled:opacity-40">지우기</button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
               {admin && (
                 <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void act({ do: "add", body: draft }); }}>
                   <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="새 공지 (관리자)" aria-label="새 공지"

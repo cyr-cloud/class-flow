@@ -53,13 +53,17 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
     return () => { alive = false; window.removeEventListener(FOOTPRINTS_CHANGED, load); document.removeEventListener("visibilitychange", back); };
   }, [pathname]);
   if (!mine) return null;
-  const { level } = levelOf(mine.earned);
+  const { level, exp, need, progress } = levelOf(mine.earned);
   return (
     <>
     {show && <LevelUpDialog level={show.level} up={show.up} got={show.got} earned={mine.earned} onClose={() => setShow(null)} />}
-    <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 발자국 ${mine.balance.toLocaleString()}개 · 발자국 내역 보기`} title="발자국 내역 보기"
+    <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 경험치 ${need ? `${exp} / ${need}` : "최고"}, 발자국 ${mine.balance.toLocaleString()}개 · 발자국 내역과 레벨 올리는 법 보기`} title="발자국 내역 · 레벨 올리는 법"
       className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-2.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha">
-      <span className="rounded-full bg-mocha px-2 py-0.5 text-[11.5px] font-bold text-white">Lv.{level}</span>
+      {/* 레벨 칸을 경험치만큼 채운다(2026-12-02 사용자 요청): 진한 부분 = 이번 레벨에서 쌓은 만큼. 넓은 화면에서는 숫자도 */}
+      <span className="relative overflow-hidden rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-bold text-white">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-mocha" style={{ width: `${Math.round(progress * 100)}%` }} />
+        <span className="relative">Lv.{level}<span className="ml-1 hidden font-semibold text-white/75 tabular-nums sm:inline">{need ? `${exp}/${need}` : "MAX"}</span></span>
+      </span>
       <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-white text-[11px]">🐾</span>
       <span className="tabular-nums">{mine.balance.toLocaleString()}</span>
     </Link>

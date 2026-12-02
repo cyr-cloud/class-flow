@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import LevelHowTo from "@/components/LevelHowTo";
 import LevelBar from '@/components/LevelBar';
 import { redirect } from 'next/navigation';
 import { checkGame } from '@/lib/auth/game';
@@ -36,6 +37,7 @@ export default async function FootprintsPage({ searchParams }: { searchParams: P
           <LevelBar earned={mine.earned} className="col-span-3 mx-5 mt-3 text-sm text-ink" />
         </section>
       )}
+      {mine && <LevelHowTo className="mt-4" />}
       {!log && <p role="alert" className="mt-6 text-sm text-ink-soft">내역을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
       {log && log.rows.length === 0 && <p className="mt-6 rounded-2xl bg-gardenia px-5 py-8 text-center text-sm text-ink-soft">{page > 1 ? '더 이상 내역이 없어요.' : '아직 모은 발자국이 없어요. 마을에 출석하고 강아지의 퀴즈를 맞혀 보세요!'}</p>}
       {[...days].map(([day, rows]) => (

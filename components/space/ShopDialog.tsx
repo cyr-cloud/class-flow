@@ -1,6 +1,6 @@
 "use client";
 
-// 광장 할인마트 (GAME-72). 직업 의상을 발자국으로 산다. 신상(나온 지 7일)은 「파격세일」 80% 할인.
+// 광장 할인마트 (GAME-72). 직업 의상을 발자국으로 산다. 신상(나온 지 7일)은 「파격세일」 20% 할인(정가의 80%).
 // 내 캐릭터의 의상만 살 수 있다. 산 의상은 마을 「내 모습」에서 갈아입는다.
 
 import { useEffect, useRef, useState } from "react";
@@ -45,7 +45,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
         <div>
           <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>
           <h2 id="shop-title" className="mt-1 flex items-center gap-2 text-2xl font-bold">🛍️ 할인마트 {sale && <span className="rounded-full bg-[#e0392b] px-2.5 py-0.5 text-xs font-black text-white motion-safe:animate-pulse">파격세일</span>}</h2>
-          <p className="mt-1 text-sm text-ink-soft">새로 나온 의상은 일주일 동안 <b className="text-[#b3261e]">80% 할인</b>! 내 캐릭터의 의상만 살 수 있어요.</p>
+          <p className="mt-1 text-sm text-ink-soft">새로 나온 의상은 일주일 동안 <b className="text-[#b3261e]">20% 할인</b>! 내 캐릭터의 의상만 살 수 있어요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
@@ -58,7 +58,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {shop.items.map((i) => (
               <li key={`${i.character}-${i.costume}`} className={`relative flex flex-col rounded-2xl border p-3 text-center ${i.mine ? "border-line bg-paper" : "border-line bg-cream opacity-70"}`}>
-                {i.saleUntil && <span className="absolute left-2 top-2 rounded-full bg-[#e0392b] px-2 py-0.5 text-[11px] font-black text-white">파격세일 -80%</span>}
+                {i.saleUntil && <span className="absolute left-2 top-2 rounded-full bg-[#e0392b] px-2 py-0.5 text-[11px] font-black text-white">파격세일 20% 할인</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.image ? <img src={i.image} alt="" className="mx-auto h-28 w-28 object-contain" /> : <span aria-hidden="true" className="text-5xl">💼</span>}
                 <b className="mt-1 text-sm">{i.name}</b>

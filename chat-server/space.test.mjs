@@ -310,14 +310,17 @@ test('screen: checked songs queue in front of the board, half of the listeners s
     const at = () => t.server.space.rooms[0].screen.view();
     assert.equal((await b.s.emitWithAck('screen:skip')).ok, true);
     assert.equal(at().now.v, 'aaaaaaaaaaa');
-    const moved = once(a.s, 'screen', (x) => x.now?.v === 'bbbbbbbbbbb');
+    // 아직 안 튼 신청곡은 가장 최근 것부터
+    const moved = once(a.s, 'screen', (x) => x.now?.v === 'ccccccccccc');
     await c.s.emitWithAck('screen:skip');
     const now = await moved;
-    assert.deepEqual(now.queue.map((q) => q.on), [false, true, false]);
-    assert.equal((await b.s.emitWithAck('screen:skip')).ok, true);
-    assert.equal(at().now.v, 'ccccccccccc');
+    assert.deepEqual(now.queue.map((q) => q.on), [false, false, true]);
+    assert.equal((await c.s.emitWithAck('screen:skip')).ok, true);
+    assert.equal(at().now.v, 'bbbbbbbbbbb');
     // 끝까지 가면 처음으로 돌아간다
     assert.equal((await a.s.emitWithAck('screen:pass')).ok, false);
+    assert.equal((await boss.s.emitWithAck('screen:pass')).ok, true);
+    assert.equal(at().now.v, 'ccccccccccc');
     assert.equal((await boss.s.emitWithAck('screen:pass')).ok, true);
     assert.equal(at().now.v, 'aaaaaaaaaaa');
     assert.equal((await a.s.emitWithAck('screen:remove', now.queue[2].n)).ok, false);
@@ -381,11 +384,11 @@ test('screen list: ten songs loop forever, the oldest played one makes room, and
   assert.match(s1.add('u0', '이름0', { v: id(50), title: '곡' }), /3곡/);
   const order = [];
   for (let i = 0; i < 21; i++) { order.push(s1.view().now.v); s1.pass(true); }
-  assert.deepEqual(order.slice(0, 10), Array.from({ length: 10 }, (_, i) => id(i)));
-  assert.equal(order[10], id(0));
-  assert.equal(order[20], id(0));
+  // 처음 곡 다음은 가장 최근 신청곡부터 거꾸로, 그다음은 목록 순서대로 돈다
+  assert.deepEqual(order.slice(0, 10), [id(0), ...Array.from({ length: 9 }, (_, i) => id(9 - i))]);
+  assert.deepEqual(order.slice(10, 21), [2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2].map(id));
   t += 20000;
-  assert.equal(s1.view().now.v, id(1));
+  assert.equal(s1.view().now.v, id(3));
   assert.equal(s1.add('u9', '새사람', { v: id(99), title: '새 곡' }), null);
   assert.equal(s1.view().queue.length, 10);
   assert.equal(s1.view().queue.some((q) => q.title === '곡0'), false);

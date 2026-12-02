@@ -4,7 +4,7 @@ import { imagePath, jobPath } from '@/lib/characters/model';
 import { createUserClient } from '@/lib/supabase/server';
 
 // 광장 할인마트 (GAME-72, 2026-12-02 사용자 요청). 직업 의상을 발자국으로 산다.
-// 정가 100, 나온 지 7일 안 된 신상은 80% 파격세일. 내가 가진 캐릭터의 의상만. 값·잔액·권한은 DB 함수가 정한다.
+// 정가 100, 나온 지 7일 안 된 신상은 20% 파격세일(80). 내가 가진 캐릭터의 의상만. 값·잔액·권한은 DB 함수가 정한다.
 
 export interface ShopItem { character: number; name: string; job: string; costume: 'job'; price: number; now: number; saleUntil: string | null; mine: boolean; owned: boolean; image: string | null; face: string | null }
 export interface Shop { balance: number; items: ShopItem[] }
