@@ -13,7 +13,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import PromoVideo from "@/components/PromoVideo";
 import { accountStatus } from "@/lib/auth/statusStore";
 
-interface Slide { id: string; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean }
+interface Slide { id: string; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 단추가 갈 곳(기본은 마을)과 글자 */ to?: { href: string; label: string }; /** 이때만 보인다 */ when?: () => boolean }
+
+/** 2026년 12월(한국 시간) */
+const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
 
 const SLIDES: Slide[] = [
   {
@@ -21,6 +24,14 @@ const SLIDES: Slide[] = [
     text: "광장에서 친구들과 이야기하고, 벤치나 책상에 앉아 25분 같이 집중해요.",
     chips: ["🪑 같이 집중", "🐶 강아지 퀴즈", "⚔️ 퀴즈 대결", "✨ 꼬마 AI"],
     art: <Image src="/home/village.webp" alt="크리스마스 트리가 있는 마을 광장에 캐릭터와 강아지가 있는 모습" width={880} height={496} priority className="h-full w-full object-cover" />,
+  },
+  {
+    // 12월에 첫 알을 연 회원에게 그 캐릭터의 크리스마스 의상을 준다(DB xmas2026_mine, 2026-12-01 사용자 결정)
+    id: "xmas", tag: "12월 한정 · 크리스마스 의상 선물", title: "12월에 첫 캐릭터를 만나면 크리스마스 옷까지!", village: true, tone: "bg-[#f6e3dd]", when: december2026,
+    text: "12월 31일까지 마이페이지에서 첫 캐릭터 알을 열면, 그 캐릭터의 크리스마스 의상을 선물로 드려요. 옷장에서 갈아입고 마을을 걸어 보세요.",
+    chips: ["🎄 12월 31일까지", "🎁 첫 알 캐릭터 의상", "👗 옷장에서 갈아입기"],
+    to: { href: "/me", label: "알 열러 가기 →" },
+    art: <div className="flex h-full items-end justify-center px-4 pb-2"><Image src="/home/xmas2.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /><Image src="/home/xmas1.webp" alt="크리스마스 의상을 입은 캐릭터들" width={360} height={360} className="-mx-[3%] h-auto max-h-[92%] w-[40%] max-w-[260px] object-contain" /><Image src="/home/xmas3.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /></div>,
   },
   {
     id: "visit", tag: "EVENT · 매일 출석 도장", title: "마을에 들어오면 도장이 쾅!", village: true, tone: "bg-mocha-tint",
@@ -56,7 +67,7 @@ export default function EventSlider() {
   const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const still = useSyncExternalStore(followReduced, reduced, () => true);
   const closed = !!status?.signedIn && !status.game;
-  const slides = closed ? SLIDES.filter((s) => !s.village) : SLIDES;
+  const slides = SLIDES.filter((s) => !(closed && s.village) && (!s.when || s.when()));
   const guest = !!status && !status.signedIn;
   const [at, setAt] = useState(0);
   const [stopped, setStopped] = useState(false);
@@ -95,8 +106,8 @@ export default function EventSlider() {
                   </ul>
                 )}
                 {s.village && (
-                  <Link href={guest ? "/login?next=%2Fspace" : "/space"} className={`mt-5 w-fit rounded-full px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-mocha-deep ${s.dark ? "bg-mocha" : "bg-ink"}`}>
-                    {guest ? "로그인하고 마을 가기 →" : "마을로 가기 →"}
+                  <Link href={guest ? `/login?next=${encodeURIComponent(s.to?.href ?? "/space")}` : s.to?.href ?? "/space"} className={`mt-5 w-fit rounded-full px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-mocha-deep ${s.dark ? "bg-mocha" : "bg-ink"}`}>
+                    {guest ? `로그인하고 ${s.to ? "시작하기" : "마을 가기"} →` : s.to?.label ?? "마을로 가기 →"}
                   </Link>
                 )}
               </div>
