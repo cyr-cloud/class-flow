@@ -341,8 +341,10 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
           )}
           {video && !broken && ready && (
             <>
+              {/* AI로 만든 영상·목소리임을 눈에 보이게 알린다(LEGAL-17, 2026-12-02 사용자 요청) */}
+              <p className={styles.aiMark}>AI로 만든 영상·목소리</p>
               {sound && line && <p className={styles.caption}>{line}</p>}
-              <button type="button" className={styles.sound} aria-pressed={sound} title="AI로 만든 목소리예요" onClick={toggleSound}>{sound ? "🔇 소리 끄기" : "🔊 목소리 듣기"}</button>
+              <button type="button" className={styles.sound} aria-pressed={sound} onClick={toggleSound}>{sound ? "🔇 소리 끄기" : "🔊 목소리 듣기"}</button>
             </>
           )}
         </div>
