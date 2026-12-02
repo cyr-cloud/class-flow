@@ -18,8 +18,21 @@ interface Slide { id: string; tag: string; title: string; text: string; chips?: 
 const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
 
 const SLIDES: Slide[] = [
+  // 최신 소식이 앞에(2026-12-03 사용자 「지금까지 작업한거 메인페이지 배너에도 최신거위주로」)
   {
-    id: "village", tag: "NEW · 같이 공부하기 마을", title: "내 캐릭터로 모여서 같이 공부해요", village: true, dark: true, tone: "bg-mocha-deep",
+    id: "lunch", tag: "NEW · 오피스 점심 룰렛", title: "오늘 점심 뭐 먹지? 룰렛에 맡겨요", village: true, tone: "bg-[#fff1cf]",
+    text: "오피스 룰렛 앞에서 E를 누르면 메뉴 37가지 중 하나를 추천해요. 지금 있는 동네를 적으면 근처 밥집도 지도에서 바로 찾아요.",
+    chips: ["🎡 메뉴 37가지", "📍 근처 밥집 찾기", "💬 오피스 사람들과 공유"],
+    art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/roulette.webp" alt="음식 아이콘이 그려진 점심 메뉴 룰렛판" width={359} height={420} className="h-full max-h-[280px] w-auto object-contain" /></div>,
+  },
+  {
+    id: "office", tag: "NEW · 마을 오피스", title: "팀끼리 모이는 오피스가 열렸어요", village: true, tone: "bg-cream",
+    text: "팀 구역 안에서 한 말은 우리 팀에게만, 복도에서 한 말은 오피스 모두에게 보여요. 팀 이름을 바꾸고, 회의실에 모이고, 미니맵으로 길을 찾아요. 오피스 컬렉션 캐릭터가 있으면 들어갈 수 있어요.",
+    chips: ["👥 팀 구역 11개", "✏️ 팀 이름 바꾸기", "🚪 자동문 게이트", "🗺️ 오피스 미니맵"],
+    art: <Image src="/home/office.webp" alt="팀 책상·점심 룰렛·회의실이 있는 마을 오피스" width={880} height={563} className="h-full w-full object-cover" />,
+  },
+  {
+    id: "village", tag: "같이 공부하기 마을", title: "내 캐릭터로 모여서 같이 공부해요", village: true, dark: true, tone: "bg-mocha-deep",
     text: "광장에서 친구들과 이야기하고, 벤치나 책상에 앉아 25분 같이 집중해요.",
     chips: ["🪑 같이 집중", "🐶 강아지 퀴즈", "⚔️ 퀴즈 대결", "✨ 꼬마 AI"],
     art: <Image src="/home/village.webp" alt="크리스마스 트리가 있는 마을 광장에 캐릭터와 강아지가 있는 모습" width={880} height={496} priority className="h-full w-full object-cover" />,
