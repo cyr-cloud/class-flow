@@ -6,7 +6,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import EventSlider from "./EventSlider";
+import VillageButton from "./VillageButton";
 
 function newCode() {
   return Math.random().toString(36).slice(2, 8);
@@ -31,17 +31,22 @@ export default function HomeEntry() {
   };
 
   return (
-    <section aria-label="수업 열기 · 참여" className="mx-auto w-full max-w-5xl px-6 pt-16 sm:pt-24">
-      <p className="eyebrow">ClassFlow</p>
-      <h1 className="mt-4 max-w-2xl text-4xl font-bold leading-[1.15] text-ink sm:text-5xl">
-        아직도 수업 때
-        <br />
-        <span className="text-mocha">보여주기만</span> 하시나요?
-      </h1>
-      <p className="mt-5 max-w-xl text-lg font-medium text-ink-soft">
-        학생과 한 화면으로 소통하면서 수업해보세요.
-      </p>
-      <EventSlider />
+    <section aria-label="수업 열기 · 참여" className="mx-auto w-full max-w-5xl px-6 pt-12 sm:pt-16">
+      {/* 제목 옆에 마을 단추 하나(2026-12-02 사용자 배치) */}
+      <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="eyebrow">ClassFlow</p>
+          <h1 className="mt-4 max-w-2xl text-4xl font-bold leading-[1.15] text-ink sm:text-5xl">
+            아직도 수업 때
+            <br />
+            <span className="text-mocha">보여주기만</span> 하시나요?
+          </h1>
+          <p className="mt-5 max-w-xl text-lg font-medium text-ink-soft">
+            학생과 한 화면으로 소통하면서 수업해보세요.
+          </p>
+        </div>
+        <VillageButton />
+      </div>
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
         {/* 강사 */}

@@ -3,17 +3,16 @@
 // 메인 이벤트 배너 (2026-12-02 사용자 요청). 소개 영상 자리에 놓고, 마을 소식과 이벤트를 자동으로 넘겨 보여 준다.
 // - 6초마다 넘어간다. 마우스를 올리거나 안에 초점이 있으면, 다른 탭에 있으면, 「멈춤」을 누르면 멈춘다
 // - 움직임 줄이기를 켠 사람에게는 저절로 넘기지 않는다
-// - 마을 슬라이드: 로그인 전이면 로그인을 거쳐 마을로 간다. 로그인했지만 마을이 닫힌 회원에게는 소개 영상만 보인다
+// - 배너 안에는 단추를 두지 않는다(마을로 가기는 제목 옆 VillageButton 하나, 2026-12-02 사용자 결정). 마을이 닫힌 회원에게는 소개 영상만 보인다
 // - 숫자는 실제 규칙 그대로(출석: DB village_visit, 꼬마 AI: chat-server/bot.mjs·village_catch, 대결: lib/duel/model DUEL_STAKES)
 // - 그림은 로컬 시험 마을에서 찍은 실제 화면과 마을 그림(public/home)
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import PromoVideo from "@/components/PromoVideo";
 import { accountStatus } from "@/lib/auth/statusStore";
 
-interface Slide { id: string; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 단추가 갈 곳(기본은 마을)과 글자 */ to?: { href: string; label: string }; /** 이때만 보인다 */ when?: () => boolean }
+interface Slide { id: string; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 이때만 보인다 */ when?: () => boolean }
 
 /** 2026년 12월(한국 시간) */
 const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
@@ -30,7 +29,6 @@ const SLIDES: Slide[] = [
     id: "xmas", tag: "12월 한정 · 크리스마스 의상 선물", title: "12월에 첫 캐릭터를 만나면 크리스마스 옷까지!", village: true, tone: "bg-[#f6e3dd]", when: december2026,
     text: "12월 31일까지 마이페이지에서 첫 캐릭터 알을 열면, 그 캐릭터의 크리스마스 의상을 선물로 드려요. 옷장에서 갈아입고 마을을 걸어 보세요.",
     chips: ["🎄 12월 31일까지", "🎁 첫 알 캐릭터 의상", "👗 옷장에서 갈아입기"],
-    to: { href: "/me", label: "알 열러 가기 →" },
     art: <div className="flex h-full items-end justify-center px-4 pb-2"><Image src="/home/xmas2.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /><Image src="/home/xmas1.webp" alt="크리스마스 의상을 입은 캐릭터들" width={360} height={360} className="-mx-[3%] h-auto max-h-[92%] w-[40%] max-w-[260px] object-contain" /><Image src="/home/xmas3.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /></div>,
   },
   {
@@ -74,7 +72,6 @@ export default function EventSlider() {
   const still = useSyncExternalStore(followReduced, reduced, () => true);
   const closed = !!status?.signedIn && !status.game;
   const slides = SLIDES.filter((s) => !(closed && s.village) && (!s.when || s.when()));
-  const guest = !!status && !status.signedIn;
   const [at, setAt] = useState(0);
   const [stopped, setStopped] = useState(false);
   const [hold, setHold] = useState(false);
@@ -90,19 +87,20 @@ export default function EventSlider() {
   // 손가락으로 밀어 넘기기
   const from = useRef<number | null>(null);
   return (
-    <section aria-roledescription="carousel" aria-label="마을 소식과 이벤트" className="mt-8"
+    // 헤더처럼 화면 전체 너비. 안의 글·그림만 가운데 폭(max-w-5xl)에 맞춘다 (2026-12-02 사용자 요청)
+    <section aria-roledescription="carousel" aria-label="마을 소식과 이벤트" className="relative overflow-hidden border-b border-line"
       onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
-      onFocus={() => setHold(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}>
-      <div className="relative overflow-hidden rounded-3xl border border-line-strong"
-        onPointerDown={(e) => { if (e.pointerType !== "mouse") from.current = e.clientX; }}
-        onPointerUp={(e) => { if (from.current === null) return; const d = e.clientX - from.current; from.current = null; if (Math.abs(d) > 50) go(now + (d < 0 ? 1 : -1)); }}
-        onPointerCancel={() => { from.current = null; }}>
-        <div className="flex transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${now * 100}%)` }}>
-          {slides.map((s, i) => (
-            <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
-              className={`grid w-full shrink-0 grid-rows-[11rem_1fr] md:min-h-[300px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
+      onFocus={() => setHold(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") from.current = e.clientX; }}
+      onPointerUp={(e) => { if (from.current === null) return; const d = e.clientX - from.current; from.current = null; if (Math.abs(d) > 50) go(now + (d < 0 ? 1 : -1)); }}
+      onPointerCancel={() => { from.current = null; }}>
+      <div className="flex transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${now * 100}%)` }}>
+        {slides.map((s, i) => (
+          <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
+            className={`w-full shrink-0 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
+            <div className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last">{s.art}</div>
-              <div className="flex flex-col justify-center p-6 pb-16 sm:p-8 sm:pb-16">
+              <div className="flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
                 <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{s.tag}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
                 <p className={`mt-2 text-sm leading-6 break-keep ${s.dark ? "text-white/80" : "text-ink-soft"}`}>{s.text}</p>
@@ -111,18 +109,15 @@ export default function EventSlider() {
                     {s.chips.map((c) => <li key={c} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${s.dark ? "bg-white/15" : "bg-paper/80 text-ink"}`}>{c}</li>)}
                   </ul>
                 )}
-                {s.village && (
-                  <Link href={guest ? `/login?next=${encodeURIComponent(s.to?.href ?? "/space")}` : s.to?.href ?? "/space"} className={`mt-5 w-fit rounded-full px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-mocha-deep ${s.dark ? "bg-mocha" : "bg-ink"}`}>
-                    {guest ? `로그인하고 ${s.to ? "시작하기" : "마을 가기"} →` : s.to?.label ?? "마을로 가기 →"}
-                  </Link>
-                )}
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
+      </div>
 
-        {n > 1 && (
-          <div className="absolute bottom-3 left-6 flex items-center gap-1 sm:left-8">
+      {n > 1 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3">
+          <div className="pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-1 px-6">
             <button type="button" aria-label="이전 소식" onClick={() => go(now - 1)} className="grid h-8 w-8 place-items-center rounded-full bg-paper/90 text-ink shadow-sm hover:bg-paper">‹</button>
             <div role="group" aria-label="소식 고르기" className="flex items-center gap-1 rounded-full bg-paper/90 px-2.5 py-3 shadow-sm">
               {slides.map((s, i) => (
@@ -136,8 +131,8 @@ export default function EventSlider() {
                 className="grid h-8 w-8 place-items-center rounded-full bg-paper/90 text-[11px] text-ink shadow-sm hover:bg-paper">{stopped ? "▶" : "❚❚"}</button>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

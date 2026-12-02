@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import EventSlider from '@/components/home/EventSlider';
 import HomeEntry from '@/components/home/HomeEntry';
 import { CHANNELS, coursePath } from '@/lib/course/model';
 import { galleryImageUrl, postPath } from '@/lib/gallery/model';
@@ -16,6 +17,8 @@ export default async function Home() {
 
   return (
     <main className="pb-20">
+      {/* 헤더 바로 아래 전체 너비 배너 → 제목·마을 단추 → 강사·학생 (2026-12-02 사용자 배치) */}
+      <EventSlider />
       <HomeEntry />
 
       <section aria-labelledby="home-courses" className="mx-auto mt-20 w-full max-w-5xl px-6">
