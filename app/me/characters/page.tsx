@@ -5,7 +5,7 @@ import CharacterRoom from '@/components/characters/CharacterRoom';
 import GameClosed from '@/components/characters/GameClosed';
 import { requireGamePage } from '@/lib/auth/game';
 import { characterFiles } from '@/lib/characters/files';
-import { PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
+import { OWNER_IDS, PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
 import { levelOf } from '@/lib/footprints/level';
 import { readFootprints } from '@/lib/footprints/store';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
@@ -25,7 +25,8 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const [holdings, egg, shared, steps] = await Promise.all([readHoldings(), start ? readEgg() : null, characterFiles(), start ? readFootprints() : null]);
   const guide = shared?.url.get('space/npc-wood.webp');
   // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
-  const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : PREVIEW_OWNED;
+  // 미리보기도 주인이 정해진 캐릭터(101 테리)는 내가 주인일 때만
+  const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : [...PREVIEW_OWNED, ...(holdings?.owned ?? []).filter((id) => OWNER_IDS.includes(id))];
   const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start, admin ? holdings?.owned : []);
   const files = all && start ? onlyOpened(all, owned) : all;
   return (
