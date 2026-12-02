@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Visit } from "@/lib/footprints/level";
+import { footprintsChanged } from "@/lib/footprints/changed";
 import styles from "./Quiz.module.css";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -25,7 +26,7 @@ export default function VisitStamp({ open, onOpen, onClose }: { open: boolean; o
         setFailed(false);
         // 첫 출석을 찍고 열리면서 다시 읽은 값이 「오늘 받은 발자국」을 지우지 않게 한다
         setVisit((v) => (v?.first && v.today === d.visit.today ? v : d.visit));
-        if (d.visit.first) opening.current();
+        if (d.visit.first) { opening.current(); footprintsChanged(); }
       })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };

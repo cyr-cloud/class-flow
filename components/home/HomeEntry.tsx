@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PromoVideo from "@/components/PromoVideo";
+import VillageEntry from "./VillageEntry";
 
 function newCode() {
   return Math.random().toString(36).slice(2, 8);
@@ -122,6 +123,7 @@ export default function HomeEntry() {
           </div>
         </section>
       </div>
+      <VillageEntry />
     </section>
   );
 }

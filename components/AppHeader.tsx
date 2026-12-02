@@ -55,7 +55,7 @@ export default function AppHeader() {
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-mocha text-[13px] font-bold text-white">
             C
           </span>
-          <span className="text-[17px] font-bold tracking-tight">ClassFlow</span>
+          <span className="hidden text-[17px] font-bold tracking-tight min-[420px]:inline">ClassFlow</span>
         </Link>
 
         <nav aria-label="수업 메뉴" className="flex min-w-0 items-center gap-1 sm:gap-3">

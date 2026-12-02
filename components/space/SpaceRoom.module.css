@@ -83,14 +83,17 @@
 .reacts button:hover { background: var(--color-gardenia); }
 .village .main { background: var(--color-ink); color: #fff; font-weight: 700; white-space: nowrap; }
 /* 대화창: PC는 왼쪽 아래, 휴대폰은 도구 위 */
-.log { position: absolute; left: 0; bottom: 78px; width: 290px; display: flex; flex-direction: column; border-radius: 18px; background: #fffffff2; border: 1px solid var(--color-line-strong); overflow: hidden; }
+.dock { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.dock > .log { position: relative; z-index: 1; margin-bottom: -1px; border-bottom-color: var(--color-line); border-radius: 18px 18px 0 0; }
+.dock[data-log="true"] > .tools { border-top-left-radius: 0; }
+.log { width: 290px; display: flex; flex-direction: column; border-radius: 18px; background: #fffffff2; border: 1px solid var(--color-line-strong); overflow: hidden; }
 .log header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 14px; border-bottom: 1px solid var(--color-line); }
 .log header button { width: 34px; height: 34px; border-radius: 50%; font-size: 14px; color: var(--color-ink-soft); }
 .log ol { height: 170px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 10px 16px; list-style: none; font-size: 14px; line-height: 1.6; touch-action: pan-y; overflow-wrap: anywhere; user-select: text; }
 .log .quiet { color: var(--color-mute); }
-@media (hover: none) and (pointer: coarse) and (min-width: 641px) { .log { left: 140px; } }
 @media (max-width: 640px) {
-  .log { position: static; width: 100%; }
+  .dock { width: 100%; align-items: stretch; }
+  .log { width: 100%; }
   .log header { padding: 3px 4px 2px 14px; font-size: 13px; }
   .log ol { height: 72px; padding: 6px 14px; font-size: 13.5px; }
 }

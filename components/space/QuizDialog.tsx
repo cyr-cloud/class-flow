@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Footprints } from "@/lib/footprints/level";
 import type { QuizResult, QuizState } from "@/lib/quiz/model";
+import { footprintsChanged } from "@/lib/footprints/changed";
 import styles from "./Quiz.module.css";
 
 const NUMBERS = ["①", "②", "③", "④"];
@@ -13,6 +14,7 @@ async function post<T>(action: string, body: unknown): Promise<T> {
   const r = await fetch(`/api/space/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const data = await r?.json().catch(() => null);
   if (!r?.ok) throw Error(typeof data?.message === "string" ? data.message : "연결하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  if (action === "answer") footprintsChanged();
   return data as T;
 }
 

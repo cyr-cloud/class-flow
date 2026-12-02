@@ -13,6 +13,7 @@ import LessonDialog from "./LessonDialog";
 import DuelDialog, { DuelInvite } from "./DuelDialog";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
+import { footprintsChanged } from "@/lib/footprints/changed";
 import { isTouch, useTouch } from "./touch";
 import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
@@ -676,6 +677,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     }
     const res = await fetch("/api/space/catch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: r.code }) }).then(async (x) => ({ ok: x.ok, d: await x.json() })).catch(() => null);
     // 잡은 것은 가운데 알림이 말한다. 받지 못했을 때만 따로 알린다
+    if (res?.ok) footprintsChanged();
     if (!res?.ok) { setBotWon(res?.d?.message ?? "연결하지 못했어요. 발자국을 받지 못했어요."); setTimeout(() => setBotWon(null), 8000); }
   };
   useEffect(() => { grabRef.current = () => void grab(); });
@@ -880,6 +882,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <Stick onMove={(v) => { stick.current = v; }} />
 
       <div className={styles.bottom}>
+        {/* 대화창은 채팅 바 바로 위에 붙여 「여기서 쓴 말이 여기 올라온다」가 보이게 한다 (2026-12-02 사용자 요청) */}
+        <div className={styles.dock} data-log={logOpen && !talker}>
         {logOpen && !talker && (
           <section className={styles.log} aria-label="마을 대화" onPointerDown={(e) => e.stopPropagation()}>
             <header><b>💬 대화</b><button type="button" aria-label="대화창 닫기" title="닫기" onClick={() => setLogOpen(false)}>✕</button></header>
@@ -909,6 +913,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
+        </div>
         </div>
       </div>
       {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}

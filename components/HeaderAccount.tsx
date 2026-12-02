@@ -12,6 +12,7 @@ import { accountStatus, type AccountStatus as Status } from "@/lib/auth/statusSt
 import { PROFILE_CHANGED, myCharacter } from "@/lib/characters/mine";
 import { eggHint, showEggHint } from "@/lib/profile/firstStep";
 import HeaderBell from "./notices/HeaderBell";
+import HeaderFootprints from "./HeaderFootprints";
 
 const HIDDEN = /^\/(login|auth)(\/|$)/;
 const IN_CLASS = /^\/student(\/|$)/;
@@ -71,6 +72,7 @@ export default function HeaderAccount() {
   const newTab = opensInNewTab(pathname) ? { target: "_blank", rel: "noopener" } : {};
   return (
     <div className="flex items-center gap-1">
+      {status.game && <HeaderFootprints pathname={pathname} newTab={newTab} />}
       {status.game && <HeaderBell />}
       {/* 휴대폰 폭에서는 자리가 모자라 「관리자」는 마이페이지 안의 버튼으로 간다 */}
       {status.admin && <Link href="/admin" {...newTab} className={`${linkClass} hidden sm:inline-flex`}>관리자</Link>}

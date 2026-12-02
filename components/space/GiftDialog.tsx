@@ -4,12 +4,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Fighter } from "./DuelDialog";
+import { footprintsChanged } from "@/lib/footprints/changed";
 import styles from "./Duel.module.css";
 
 export async function giftPost<T>(body: Record<string, unknown>): Promise<T> {
   const r = await fetch("/api/space/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const data = await r?.json().catch(() => null);
   if (!r?.ok) throw Error(typeof data?.message === "string" ? data.message : "연결하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  footprintsChanged();
   return data.gift as T;
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
