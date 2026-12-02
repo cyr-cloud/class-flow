@@ -25,9 +25,11 @@ export const COLLECTIONS: { name: string; bg: string; space?: string }[] = [
   { name: '골목 마을', bg: 'village' },
   { name: '우주 연구소', bg: 'space' },
   { name: '마스터', bg: 'master' },
+  /** 한 사람만을 위한 고유 아바타(97 유코, 101 테리). 2026-12-02 사용자 요청으로 마스터에서 분리. 가진 사람에게만 열린다 */
+  { name: '유니크', bg: 'unique' },
 ];
 
-export const GRADES = ['마스터', '전설', '희귀', '기본'];
+export const GRADES = ['유니크', '마스터', '전설', '희귀', '기본'];
 
 /** 관리자 미리보기는 100명 모두 보여 준다(2026-12-01 사용자 요청) */
 export const PREVIEW_OWNED = Array.from({ length: 100 }, (_, i) => i + 1);

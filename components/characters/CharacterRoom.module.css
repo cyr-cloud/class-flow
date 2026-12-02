@@ -82,6 +82,7 @@
 .rare { background: var(--color-cornflower-tint); border-color: #c6d5ef; }
 .legend { background: #fbf3dc; border-color: #e4cf93; }
 .master { background: var(--color-viola-tint); border-color: #cdbde0; }
+.unique { background: var(--color-mocha-tint); border-color: #d9b9a6; }
 .locked { background: var(--color-gardenia); }
 .locked img { filter: brightness(0); opacity: 0.2; }
 .locked b { color: var(--color-mute); }
