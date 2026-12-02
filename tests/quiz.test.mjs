@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { levelOf, LEVEL_STEPS } from '../lib/footprints/level.ts';
 import { parseCsv, quizRows, topicOf } from '../lib/quiz/model.ts';
 
-test('레벨: 칸을 지날 때마다 1 오르고 남은 발자국을 알려 준다', () => {
-  assert.deepEqual(levelOf(0), { level: 1, left: 15, progress: 0 });
-  assert.equal(levelOf(14).level, 1); assert.deepEqual(levelOf(15), { level: 2, left: 20, progress: 0 });
-  assert.equal(levelOf(2295).level, LEVEL_STEPS.length + 1); assert.equal(levelOf(9999).left, 0);
+test('레벨: 칸을 지날 때마다 1 오르고 이번 레벨의 경험치를 알려 준다', () => {
+  assert.deepEqual(levelOf(0), { level: 1, left: 15, progress: 0, exp: 0, need: 15 });
+  assert.equal(levelOf(14).level, 1); assert.deepEqual(levelOf(15), { level: 2, left: 20, progress: 0, exp: 0, need: 20 }); assert.deepEqual(levelOf(29), { level: 2, left: 6, progress: 0.7, exp: 14, need: 20 });
+  assert.equal(levelOf(2295).level, LEVEL_STEPS.length + 1); assert.deepEqual(levelOf(9999), { level: LEVEL_STEPS.length + 1, left: 0, progress: 1, exp: 0, need: 0 });
   assert.ok(LEVEL_STEPS.every((s, i) => i === 0 || s - LEVEL_STEPS[i - 1] >= 10));
 });
 
