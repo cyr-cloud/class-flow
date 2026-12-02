@@ -522,7 +522,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (zone !== "boss") { say(pid, text); return; }
       // 대표 자리 공지: 말풍선에 더해 화면 가운데 공지로도 띄운다(말한 사람 화면 포함, 2026-12-03 사용자 「한가운데 공지는 안 돼」)
       say(pid, `📢 ${text}`);
-      show({ kind: "notice", text, by: `${all.get(pid)?.name ?? "대표"} · 오피스 대표 자리` });
+      show({ kind: "notice", text, by: `🏢 ${all.get(pid)?.name ?? "대표"}` });
     });
     // 귓속말: 대화창과 보낸 사람 머리 위(내 화면에만). 차단한 사람 것은 버린다
     s.on("whisper", ({ from, name, text }: { from: string; name: string; text: string }) => {
