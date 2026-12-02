@@ -52,9 +52,9 @@ export default function AppHeader() {
           aria-label="ClassFlow 첫 화면"
           className="mr-2 flex shrink-0 items-center gap-2 rounded-full transition-opacity hover:opacity-80 sm:mr-5"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-mocha text-[13px] font-bold text-white">
-            C
-          </span>
+          {/* 파비콘과 같은 로고(app/icon.png를 96px로 줄인 것) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-96.webp" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
           <span className="hidden text-[17px] font-bold tracking-tight min-[420px]:inline">ClassFlow</span>
         </Link>
 
