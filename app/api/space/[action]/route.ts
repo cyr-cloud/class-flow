@@ -45,7 +45,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   if (action === 'looks') {
     const keys = Array.isArray(body.keys) ? body.keys : [];
-    if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|100)[xj]?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|10[01])[xj]?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     return Response.json({ looks: await readLooks(keys as string[]) }, { headers });
   }
 

@@ -46,7 +46,10 @@ export const bgPath = (bg: string) => `bg/${bg}.webp`;
 /** 가입 첫 알 (GAME-29). 추첨은 DB open_signup_egg가 한다(시작 캐릭터 1~6번, 확률 각 1/6) */
 export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 /** 앞·뒤로 걷는 그림이 있는 캐릭터(오피스 16명, 유코). 없으면 옆으로 걷는다 */
-export const FRONT_BACK_IDS = [...VIDEO_IDS, 97];
+/** 주인이 정해진 마스터(GAME-76, 2026-12-02): 101 테리. 주인 말고는 명단에도 보이지 않는다(DB owner_characters가 막는다) */
+export const OWNER_IDS = [101];
+export const LAST_ID = 101;
+export const FRONT_BACK_IDS = [...VIDEO_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
 /** 앉은 그림(눈 깜빡임)이 있는 캐릭터 (GAME-44). 없으면 서 있는 그림을 쓴다 */

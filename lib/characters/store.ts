@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { characterFiles } from './files';
-import { COLLECTIONS, EGG_FILES, JOB, JOB_IDS, VIDEO_IDS, XMAS, XMAS_IDS, bgPath, costumePath, heldPath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
+import { COLLECTIONS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, XMAS_IDS, bgPath, costumePath, heldPath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
 
 export interface CharacterFiles {
@@ -122,7 +122,9 @@ export function onlyOpened(files: CharacterFiles, owned: number[]): CharacterFil
 export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false, jobFor: number[] = []): Promise<CharacterFiles | null> {
   const files = await characterFiles();
   if (!files) return null;
-  const { roster, url } = files;
+  const { url } = files;
+  // 주인이 정해진 캐릭터는 그 주인에게만 보인다
+  const roster = files.roster.filter((c) => !OWNER_IDS.includes(c.id) || owned.includes(c.id));
   const must = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.map((c) => bgPath(c.bg))];
   if (must.some((p) => !url.has(p))) return null;
   const unowned = { preview: everyCostume, locked: !everyCostume };

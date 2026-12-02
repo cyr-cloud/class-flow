@@ -1,7 +1,7 @@
 import { adminApiGuard } from '@/lib/auth/admin';
 import { gameApiGuard } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
-import { COSTUMES, JOB, JOB_IDS, XMAS } from '@/lib/characters/model';
+import { COSTUMES, JOB, JOB_IDS, LAST_ID, XMAS } from '@/lib/characters/model';
 import { openEgg, openLetter, resetMyCharacters, setAvatar, wearCostume } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === 'wear' || action === 'avatar') {
       const raw = await request.text();
       const body = raw.length < 200 ? JSON.parse(raw) : null;
-      if (!Number.isInteger(body?.id) || body.id < 1 || body.id > 100 || (action === 'wear' && typeof body.on !== 'boolean')) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      if (!Number.isInteger(body?.id) || body.id < 1 || body.id > LAST_ID || (action === 'wear' && typeof body.on !== 'boolean')) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       if (action === 'avatar') {
         const ok = await setAvatar(body.id);
         return Response.json({ message: ok ? '대표 캐릭터로 정했어요.' : '모은 캐릭터만 고를 수 있어요.' }, { status: ok ? 200 : 403 });
