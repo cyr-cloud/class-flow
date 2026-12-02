@@ -34,7 +34,7 @@ import styles from "./SpaceRoom.module.css";
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean }
 interface Stats { people: number; focusing: number; minutes: number }
-interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; fights?: { a: string; b: string }[]; screen?: ScreenState }
+interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState }
 interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string } }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
@@ -132,6 +132,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [mapOpen, setMapOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 640);
   // 꼬마 AI(GAME-56). 자리는 DOM을 직접 옮긴다
   const [botOn, setBotOn] = useState(false);
+  // 다음 꼬마 AI가 나오는 때(이 브라우저 시계 기준 ms)
+  const [botAt, setBotAt] = useState<number | null>(null);
   // 전광판(GAME-60). 노래는 처음부터 흐르고 아래에서 끄거나 소리를 줄인다
   const [screen, setScreen] = useState<{ state: ScreenState; at: number } | null>(null);
   const [music, setMusicState] = useState(readMusic);
@@ -307,6 +309,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       all.clear();
       w.people.forEach(add);
       me.current = w.me;
+      setBotAt(typeof w.botIn === "number" ? Date.now() + w.botIn : null);
       setMeId(w.me);
       setAdmin(w.admin);
       setRoom(w.room);
@@ -372,9 +375,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       pop(to, "📣");
       if (to === me.current) tell(`${all.get(from)?.name ?? "누군가"}님이 응원해 줬어요 📣`);
     });
-    s.on("bot", (b: { x: number; y: number; left: boolean; start?: boolean; gone?: boolean; by?: string | null; name?: string | null }) => {
+    s.on("bot", (b: { x: number; y: number; left: boolean; start?: boolean; gone?: boolean; by?: string | null; name?: string | null; next?: number }) => {
       if (b.gone) {
         bot.current = null;
+        setBotAt(typeof b.next === "number" ? Date.now() + b.next : null);
         setBotOn(false);
         // 누가 잡으면 모두의 화면 가운데에 알린다(집중 중인 사람 빼고)
         if (all.get(me.current)?.focus) return;
@@ -853,6 +857,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </section>
         )}
       </div>
+      {!botOn && botAt && <BotCountdown at={botAt} />}
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
@@ -1023,6 +1028,19 @@ function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: n
         <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>나중에</button>
       </div>
     </dialog>
+  );
+}
+
+/** 다음 꼬마 AI까지 남은 시간. 1초마다 바뀐다 */
+function BotCountdown({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = Math.max(0, at - now), s = Math.floor(left / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60, two = (n: number) => String(n).padStart(2, "0");
+  return (
+    <p className={styles.botNext} title="다음 꼬마 AI가 나오기까지">
+      ✨ 꼬마 AI <b>{left > 0 ? `${h > 0 ? `${h}:` : ""}${two(m)}:${two(sec)}` : "곧 등장!"}</b>
+    </p>
   );
 }
 

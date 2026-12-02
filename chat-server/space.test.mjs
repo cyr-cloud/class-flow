@@ -215,6 +215,14 @@ test('whisper: only the one person hears it, never the room, and focus is respec
   } finally { await t.stop(); }
 });
 
+test('little AI countdown: arriving people learn how long until the next one', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a'));
+    assert.ok(a.bot === null && a.botIn > 0 && a.botIn <= 4 * 3600 * 1000 + 30 * 60 * 1000, String(a.botIn));
+  } finally { await t.stop(); }
+});
+
 test('little AI: the code chain only opens forward and the time is fixed', () => {
   const k = 37;
   let h = Buffer.from(chainCode(secret, k), 'hex');
@@ -260,7 +268,9 @@ test('little AI: appears to everyone, first one close catches it once a day and 
     assert.equal(r.ok, true);
     assert.equal(r.code, chainCode(secret, 7));
     assert.ok(pos);
-    assert.deepEqual(await gone, { gone: true, by: a.me, name: '학생a' });
+    const g = await gone; assert.deepEqual({ ...g, next: undefined }, { gone: true, by: a.me, name: '학생a', next: undefined });
+    // 다음 꼬마 AI까지 남은 시간도 함께 온다(4시간 안)
+    assert.ok(g.next > 0 && g.next <= 4 * 3600 * 1000 + 30 * 60 * 1000, String(g.next));
     assert.match((await ask(b.s)).error, /돌아갔어요/);
     await wait(300);
     const c = await enter('c');

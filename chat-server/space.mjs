@@ -40,9 +40,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n, until }
   const bots = new Map(), caught = new Map(); // 마을 → 자리 · 계정 → 잡은 날
   const botView = (room) => { const b = bots.get(room.key); return b ? { x: Math.round(b.x), y: Math.round(b.y), left: b.left } : null; };
+  // 다음 꼬마 AI가 나오기까지 남은 시간(ms). 마을 위에 작은 카운트다운으로 보인다(2026-12-02 사용자 요청)
+  const botIn = (t = now()) => { const k = slotOf(t), from = appearAt(secret, k); return Math.max(0, (t < from && !(botSlot === k && botDone) ? from : appearAt(secret, k + 1)) - t); };
   function botGone(by = null) {
     active = null;
-    for (const r of rooms) if (bots.delete(r.key)) space.to(r.key).emit('bot', { gone: true, by: by?.pid ?? null, name: by?.name ?? null });
+    for (const r of rooms) if (bots.delete(r.key)) space.to(r.key).emit('bot', { gone: true, by: by?.pid ?? null, name: by?.name ?? null, next: botIn() });
   }
   function botTick(t) {
     const k = slotOf(t), from = appearAt(secret, k);
@@ -140,7 +142,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.join(room.key);
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), fights: [...room.fights.values()].map(fightView), screen: room.screen.view() });
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view() });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
