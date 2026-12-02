@@ -857,7 +857,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </section>
         )}
       </div>
-      {!botOn && botAt && <BotCountdown at={botAt} />}
+      {!botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
@@ -1031,15 +1031,17 @@ function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: n
   );
 }
 
-/** 다음 꼬마 AI까지 남은 시간. 1초마다 바뀐다 */
-function BotCountdown({ at }: { at: number }) {
+/** 다음 꼬마 AI까지 남은 시간. 오른쪽 확대 단추 위에 작게(2026-12-02 사용자 배치). 1초마다 바뀐다 */
+function BotCountdown({ at, image }: { at: number; image?: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const left = Math.max(0, at - now), s = Math.floor(left / 1000);
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60, two = (n: number) => String(n).padStart(2, "0");
   return (
-    <p className={styles.botNext} title="다음 꼬마 AI가 나오기까지">
-      ✨ 꼬마 AI <b>{left > 0 ? `${h > 0 ? `${h}:` : ""}${two(m)}:${two(sec)}` : "곧 등장!"}</b>
+    <p className={styles.botNext} title="다음 꼬마 AI가 나오기까지" aria-label={`다음 꼬마 AI까지 ${h > 0 ? `${h}시간 ` : ""}${m}분 ${sec}초`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {image ? <img src={image} alt="" draggable={false} /> : <span aria-hidden="true">🤖</span>}
+      <b>{left > 0 ? `${h > 0 ? `${h}:` : ""}${two(m)}:${two(sec)}` : "곧!"}</b>
     </p>
   );
 }
