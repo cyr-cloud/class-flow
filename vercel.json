@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/gallery-cleanup",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/retention",
+      "schedule": "30 18 * * *"
     }
   ],
   "functions": {
@@ -77,6 +81,11 @@
       ]
     },
     "app/api/gallery/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/cron/**": {
       "regions": [
         "icn1"
       ]

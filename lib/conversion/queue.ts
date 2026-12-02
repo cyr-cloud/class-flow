@@ -52,6 +52,19 @@ export class ConversionQueue {
     });
   }
   async get(id: string) { return this.change(q => q.jobs.find(j => j.id === id) ?? null); }
+  /** 보관 기간 지우기(LEGAL-10b): 그 수업들의 끝난 작업 파일 경로, 그리고 대기열에서 빼기 */
+  async sessionFiles(sessionIds: string[]) {
+    const ids = new Set(sessionIds);
+    return this.change(q => q.jobs.filter(j => ids.has(j.sessionId) && (j.status === "done" || j.status === "failed")).flatMap(j => [j.sourcePath, j.pdfPath]));
+  }
+  async forgetSessions(sessionIds: string[]) {
+    const ids = new Set(sessionIds);
+    return this.change(q => {
+      const before = q.jobs.length;
+      q.jobs = q.jobs.filter(j => !(ids.has(j.sessionId) && (j.status === "done" || j.status === "failed")));
+      return before - q.jobs.length;
+    });
+  }
   async maintenanceJobs() { return this.change((q, now) => q.jobs.filter(j => j.storedBytes === undefined && (j.status === "done" || j.status === "failed" && j.createdAt + 60 * 60_000 < now)).slice(0, 20)); }
   async recordStoredBytes(id: string, status: "done" | "failed", bytes: number) {
     if (!Number.isSafeInteger(bytes) || bytes < 0) throw new Error("Invalid stored size");

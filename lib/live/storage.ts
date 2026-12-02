@@ -11,7 +11,7 @@
 // 그래서 쓰기는 전부 "읽어둔 값이 그대로일 때만 쓴다"(compare-and-set)로 하고,
 // 실패하면 호출한 쪽이 다시 읽어서 얹는다.
 
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
 export interface Kv {
@@ -23,6 +23,8 @@ export interface Kv {
   compareAndSet(key: string, prev: string | null, next: string): Promise<boolean>;
   /** 앞부분이 같은 열쇠 전부. 저장소를 훑으므로 관리자 점검에서만 쓴다 */
   keys(prefix: string): Promise<string[]>;
+  /** 보관 기간이 지난 기록 지우기(LEGAL-10b)에서만 쓴다 */
+  del(keys: string[]): Promise<void>;
 }
 
 // ── 파일 구현 (로컬) ─────────────────────────────────────────────────
@@ -48,6 +50,9 @@ const fileKv: Kv = {
   async get(key) {
     const file = fileOf(key);
     return existsSync(file) ? readFileSync(file, "utf8") : null;
+  },
+  async del(keys) {
+    for (const key of keys) rmSync(fileOf(key), { force: true });
   },
 
   async compareAndSet(key, prev, next) {
@@ -119,6 +124,9 @@ function upstash(): Kv | null {
     async get(key) {
       const result = await call(["GET", key]);
       return typeof result === "string" ? result : null;
+    },
+    async del(keys) {
+      if (keys.length) await call(["DEL", ...keys]);
     },
     async compareAndSet(key, prev, next) {
       // 값이 없는 경우를 빈 문자열로 넘긴다 (Lua에 nil을 인자로 줄 수 없다)

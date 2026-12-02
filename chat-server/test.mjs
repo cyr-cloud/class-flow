@@ -54,3 +54,26 @@ test('real sockets: durable messages, reactions, isolation, role checks, reconne
     const persisted=await store.snapshot('room-a',true);assert.equal(persisted.pinned.reactions.length,29);assert.equal(persisted.people.length,30);
   } finally { sockets.forEach(s=>s.disconnect());await server.close();await db.end();await rm(directory,{recursive:true,force:true}); }
 });
+
+test('retention: chat older than a year is pruned with its reactions and unused names, newer chat stays', async () => {
+  const directory = await mkdtemp(join(tmpdir(),'classflow-chat-prune-'));
+  const db = await localDatabase(directory), store = new ChatStore(db); await store.init();
+  try {
+    const old = actor('old'), fresh = actor('fresh'), teacher = actor('t', 'room-a', 'teacher');
+    for (const a of [old, fresh, teacher]) await store.join(a);
+    const m1 = await store.command(old, { type: 'message', clientId: 'c1', text: '작년 글' });
+    const m2 = await store.command(fresh, { type: 'message', clientId: 'c2', text: '올해 글' });
+    await store.command(fresh, { type: 'reaction', messageId: m1, emoji: '👍', active: true });
+    await store.command(teacher, { type: 'pin', messageId: m1, active: true });
+    const c = await db.connect();
+    try {
+      await c.query(`UPDATE chat_messages SET created_at = now() - interval '400 days' WHERE id = $1`, [m1]);
+      await c.query(`UPDATE chat_people SET joined_at = now() - interval '400 days'`);
+    } finally { c.release(); }
+    assert.deepEqual(await store.prune(30), { messages: 1, people: 2 }); // 30일을 줘도 1년 기준. 글이 남은 fresh만 남는다
+    const snap = await store.snapshot('room-a');
+    assert.deepEqual(snap.messages.map(m => m.id), [m2]);
+    assert.equal(snap.pinned, null);
+    assert.deepEqual(await store.prune(), { messages: 0, people: 0 });
+  } finally { await db.end(); await rm(directory, { recursive: true, force: true }); }
+});

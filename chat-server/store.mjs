@@ -51,6 +51,25 @@ export class ChatStore {
       }
     });
   }
+  /** 보관 기간(LEGAL-10b): 1년 지난 채팅과 그 반응, 남은 글·반응이 없는 오래된 참여자 이름을 지운다. 한 번에 limit건 */
+  async prune(days = 365, limit = 5000) {
+    const db = await this.db.connect();
+    try {
+      await db.query('BEGIN');
+      const old = (await db.query('SELECT id FROM chat_messages WHERE created_at < now() - make_interval(days => $1) ORDER BY id LIMIT $2', [Math.max(365, days), limit])).rows.map(r => r.id);
+      if (old.length) {
+        await db.query('UPDATE chat_rooms SET pinned=NULL WHERE pinned = ANY($1::bigint[])', [old]);
+        await db.query('DELETE FROM chat_reactions WHERE message = ANY($1::bigint[])', [old]);
+        await db.query('DELETE FROM chat_messages WHERE id = ANY($1::bigint[])', [old]);
+      }
+      const people = await db.query(`DELETE FROM chat_people p WHERE p.joined_at < now() - make_interval(days => $1)
+        AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.room=p.room AND m.actor=p.id)
+        AND NOT EXISTS (SELECT 1 FROM chat_reactions r JOIN chat_messages m ON m.id=r.message WHERE m.room=p.room AND r.actor=p.id)`, [Math.max(365, days)]);
+      await db.query('COMMIT');
+      return { messages: old.length, people: people.rowCount ?? people.affectedRows ?? 0 };
+    } catch (e) { await db.query('ROLLBACK'); throw e; }
+    finally { db.release(); }
+  }
   async snapshot(room, teacher = false, before = null) {
     // Single repeatable-read snapshot prevents an old message set carrying a newer revision.
     const db = await this.db.connect();
