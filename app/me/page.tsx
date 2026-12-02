@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import LevelBar from '@/components/LevelBar';
 import { redirect } from 'next/navigation';
 import { nicknameSetupPath } from '@/lib/profile/nickname';
 import { checkGame } from '@/lib/auth/game';
 import { GAME_NOTICE } from '@/lib/auth/gameState';
 import EggGift from '@/components/characters/EggGift';
 import { readEgg, readHoldings } from '@/lib/characters/store';
-import { levelOf } from '@/lib/footprints/level';
 import { readFootprints } from '@/lib/footprints/store';
 import { readNickname } from '@/lib/profile/store';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
@@ -29,7 +29,6 @@ export default async function MePage() {
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
   const steps = open ? await readFootprints() : null;
-  const level = levelOf(steps?.earned ?? 0);
   const egg = holdings && !holdings.signupOpened ? await readEgg() : null;
   const meta = user.user_metadata ?? {};
   const email = user.email || (typeof meta.email === 'string' ? meta.email : '');
@@ -70,8 +69,11 @@ export default async function MePage() {
         <section aria-label="레벨과 발자국" className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
           {/* 지금은 강아지 퀴즈(GAME-49)로 쌓인다. 차시·결과물은 GAME-38에서 잇는다 */}
           <span aria-hidden="true" className="text-2xl">🐾</span>
-          <p className="flex items-baseline gap-4 text-ink"><b className="text-xl tabular-nums">Lv.{level.level}</b><span><span className="text-sm text-mute">발자국</span> <b className="text-xl tabular-nums">{steps?.balance ?? 0}</b></span></p>
-          <p className="min-w-0 flex-1 basis-56 text-sm text-ink-soft">마을에 출석하고 강아지의 퀴즈를 맞히면 발자국이 쌓이고 레벨이 올라요.{level.left > 0 ? ` 다음 레벨까지 ${level.left}.` : ''} 발자국으로 의상과 캐릭터를 사는 것은 준비 중이고, 써도 레벨은 내려가지 않아요.</p>
+          <div className="grid min-w-0 flex-1 basis-56 gap-1.5">
+            <LevelBar earned={steps?.earned ?? 0} className="text-xl text-ink" />
+            <p className="text-ink"><span className="text-sm text-mute">발자국</span> <b className="text-xl tabular-nums">{steps?.balance ?? 0}</b></p>
+          </div>
+          <p className="basis-full text-sm text-ink-soft">마을에 출석하고 강아지의 퀴즈를 맞히면 발자국과 경험치가 함께 쌓여요. 발자국은 쓰는 것, 경험치는 레벨을 올리는 것이라 발자국을 써도 레벨은 내려가지 않아요. 발자국으로 의상과 캐릭터를 사는 것은 준비 중이에요.</p>
           <Link href="/me/footprints" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">발자국 내역</Link>
         </section>
       )}

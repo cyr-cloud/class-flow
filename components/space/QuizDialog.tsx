@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Footprints } from "@/lib/footprints/level";
 import type { QuizResult, QuizState } from "@/lib/quiz/model";
 import { footprintsChanged } from "@/lib/footprints/changed";
+import LevelBar from "@/components/LevelBar";
 import styles from "./Quiz.module.css";
 
 const NUMBERS = ["①", "②", "③", "④"];
@@ -100,7 +101,7 @@ export default function QuizDialog({ id, npc, image, onClose }: { id: string; np
         )}
       </div>
       <div className={styles.end}>
-        {level && <p>Lv.{level.level} · 🐾 발자국 {mine.balance}{level.left > 0 && <small> 다음 레벨까지 {level.left}</small>}</p>}
+        {level && mine && <div className={styles.mine}><LevelBar earned={mine.earned} className={styles.exp} /><p>🐾 발자국 <b>{mine.balance}</b></p></div>}
         {(!!result || (quiz && quiz.state !== "ask")) && <button type="button" autoFocus onClick={() => ref.current?.close()}>닫기</button>}
       </div>
     </dialog>

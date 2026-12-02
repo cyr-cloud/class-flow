@@ -699,7 +699,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
         {PROPS.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }} />
+          <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
+            // 우편함은 그림을 눌러도 열린다(2026-12-02 회원 신고)
+            {...(p.kind === "mailbox" ? { title: "우편함 열기", onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; setMailOpen(true); } } : {})} />
         ))}
         {PROPS.filter((p) => p.kind === "xmastree").map((p, i) => (
           <div key={`lights${i}`} className={styles.lights} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>

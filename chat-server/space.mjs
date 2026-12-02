@@ -154,9 +154,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('move', (m) => {
       if (!allowed() || !m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const t = now(), dx = m.x - me.x, dy = m.y - me.y, far = Math.hypot(dx, dy);
-      // 순간 이동을 막는다: 걸을 수 있는 거리까지만 움직인다
-      const reach = RUN * 1.3 * Math.min(1.5, (t - me.at) / 1000) + 12;
-      const k = far > reach ? reach / far : 1;
+      // 순간 이동을 막는다: 걸을 수 있는 거리까지만 움직인다.
+      // 걸음 값은 통에 모아 쓴다. 메시지가 망에서 몰려 도착해도(사이 시간이 0에 가까워도) 뒤로 당기지 않게(2026-12-02 회원 신고)
+      me.reach = Math.min(RUN * 1.3 * 1.5 + 40, (me.reach ?? RUN * 0.6) + RUN * 1.3 * Math.max(0, (t - me.at) / 1000));
+      const k = far > me.reach ? me.reach / far : 1;
+      me.reach -= far * k;
       me.at = t;
       me.x = clamp(me.x + dx * k, AREA.left, AREA.right);
       me.y = clamp(me.y + dy * k, AREA.top, AREA.bottom);
@@ -164,7 +166,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.go = m.go === true;
       room.dirty.add(me);
       if (me.go) { endFocus(room, me); stand(); }
-      if (k < 1) socket.emit('place', { x: me.x, y: me.y });
+      // 조금 모자란 것은 다음 걸음에 따라잡으니 되돌리지 않는다. 크게 벗어났을 때만 제자리로
+      if (far - far * k > 80) socket.emit('place', { x: me.x, y: me.y });
     });
     socket.on('say', (text, ack) => {
       if (typeof ack !== 'function') return;

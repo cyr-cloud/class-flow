@@ -45,15 +45,16 @@ export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
   { kind: 'stone', left: 1240, right: 2960, top: 2200, bottom: 2400 },
 ];
 
-/** 부품 크기(가로, 세로)와 막히는 밑동(가로, 세로). 밑동이 없으면 지나갈 수 있다 */
+/** 부품 크기(가로, 세로)와 막히는 밑동(가로, 세로). 밑동이 없으면 지나갈 수 있다.
+ * 벤치·카페 의자도 막는다(2026-12-02 회원 신고 「의자가 뚫려요」). 책상 의자는 책상 밑동 안에 있어 이미 막힌다 */
 const KINDS = {
   library: [620, 558, 560, 120], cafe: [560, 538, 520, 110], hall: [620, 621, 540, 130], stage: [640, 622, 600, 120],
   tree: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
-  lamp: [60, 222, 34, 22], bench: [150, 110, 0, 0], table2: [120, 133, 90, 40], kiosk: [230, 216, 220, 60],
+  lamp: [60, 222, 34, 22], bench: [150, 110, 124, 26], table2: [120, 133, 90, 40], kiosk: [230, 216, 220, 60],
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
   xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
   mailbox: [92, 148, 56, 24],
-  desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 0, 0], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
+  desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 48, 24], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }

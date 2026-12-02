@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import LevelBar from '@/components/LevelBar';
 import { redirect } from 'next/navigation';
 import { checkGame } from '@/lib/auth/game';
 import { footprintLabel, levelOf } from '@/lib/footprints/level';
@@ -29,9 +30,10 @@ export default async function FootprintsPage({ searchParams }: { searchParams: P
       <h1 className="mt-3 text-2xl font-bold text-ink">발자국 내역</h1>
       {mine && (
         <section aria-label="지금 발자국" className="mt-5 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line-strong bg-paper py-4 text-center">
-          {[['지금 발자국', mine.balance], ['레벨에 쌓인 합계', mine.earned], ['레벨', `Lv.${levelOf(mine.earned).level}`]].map(([k, v]) => (
+          {[['지금 발자국', mine.balance], ['쌓인 경험치', mine.earned], ['레벨', `Lv.${levelOf(mine.earned).level}`]].map(([k, v]) => (
             <p key={k}><span className="block text-xs text-mute">{k}</span><b className="text-xl tabular-nums text-ink">{v}</b></p>
           ))}
+          <LevelBar earned={mine.earned} className="col-span-3 mx-5 mt-3 text-sm text-ink" />
         </section>
       )}
       {!log && <p role="alert" className="mt-6 text-sm text-ink-soft">내역을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}

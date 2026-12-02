@@ -18,6 +18,7 @@
 .ground[data-kind="deck"], .edge[data-kind="deck"] { border-radius: 18px; }
 .ground[data-kind="deck"] { background-size: 560px; filter: saturate(0.75) brightness(1.12); }
 .prop { position: absolute; max-width: none; pointer-events: none; }
+.prop[data-kind="mailbox"] { pointer-events: auto; cursor: pointer; }
 .person, .tag { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .village .body { position: absolute; left: -62px; bottom: -6px; width: 124px; padding: 0; box-shadow: none; filter: none; }
 .body img { display: block; width: 100%; position: relative; pointer-events: none; }

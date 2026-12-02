@@ -80,6 +80,23 @@ test('focus: shown to everyone, quiet while focusing, ends on walking, counts to
   } finally { await t.stop(); }
 });
 
+test('moves that arrive bunched together do not pull you back', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a'));
+    const from = a.people[0];
+    let pulled = false;
+    a.s.on('place', () => { pulled = true; });
+    await wait(300);
+    // 걸음 6개(한 번에 48px, 0.1초어치)가 한꺼번에 도착
+    for (let i = 1; i <= 6; i++) a.s.emit('move', { x: from.x + i * 48, y: from.y, go: true });
+    await wait(300);
+    const p = [...t.server.space.rooms[0].people.values()][0];
+    assert.equal(pulled, false);
+    assert.equal(p.x, from.x + 288);
+  } finally { await t.stop(); }
+});
+
 test('no teleporting, no leaving the village, no talking in the quiet places', async () => {
   const t = await start();
   try {

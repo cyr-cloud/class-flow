@@ -54,3 +54,6 @@
 @keyframes press { from { transform: scale(2); opacity: 0; } }
 @media (max-width: 640px) { .stamp { padding: 14px 14px 12px; } .month li { max-height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .stamp[open], .month li i { animation: none; } }
+.mine { flex: 1 1 220px; display: grid; gap: 4px; min-width: 0; font-size: 14px; }
+.mine p { margin: 0; font-weight: 700; }
+.exp { font-size: 14px; color: var(--color-ink); }
