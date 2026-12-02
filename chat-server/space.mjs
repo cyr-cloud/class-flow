@@ -15,6 +15,14 @@ export const TOPICS = 8;
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
+/** 오피스(GAME-73). 같은 마을 방 안의 다른 장소: 같은 장소 사람끼리만 보이고 말이 들린다. 화면(lib/space/office.ts)과 같은 값 */
+export const OFFICE_AREA = { left: 70, right: 2990, top: 590, bottom: 1985 };
+export const OFFICE_DOOR = { x: 2100, y: 625 };
+export const OFFICE_START = { x: 470, y: 1740 };
+export const OFFICE_EXIT = { x: 465, y: 1960 };
+export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
+export const DOOR_NEAR = 80;
+const areaOf = (p) => (p.place === 'office' ? OFFICE_AREA : AREA);
 
 export function verifySpaceTicket(ticket, secret) {
   if (typeof ticket !== 'string' || ticket.length > 2048) throw Error('입장 인증이 필요해요.');
@@ -22,7 +30,7 @@ export function verifySpaceTicket(ticket, secret) {
   const expected = createHmac('sha256', secret).update(`space:${data || ''}`).digest('base64url');
   if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
   const a = JSON.parse(Buffer.from(data, 'base64url').toString());
-  if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 100 ||
+  if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 101 ||
     !/^[a-z0-9]{0,20}$/.test(a.costume) || typeof a.admin !== 'boolean' || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
   return a;
 }
@@ -30,7 +38,7 @@ export function verifySpaceTicket(ticket, secret) {
 /** 보이지 않는 글자를 뺀 말 */
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit });
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -63,7 +71,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         bots.set(r.key, b);
         space.to(r.key).emit('bot', { ...botView(r), start: true });
       } else if (r.people.size) {
-        drift(b, r.people.values(), 0.1, AREA, QUIET);
+        drift(b, [...r.people.values()].filter((p) => p.place === 'village'), 0.1, AREA, QUIET);
         space.to(r.key).emit('bot', botView(r));
       }
     }
@@ -138,7 +146,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
-      x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, left: false, go: false, sit: false, focus: null, since: 0,
+      x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
     room.people.set(a.id, me);
@@ -165,8 +173,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const k = far > me.reach ? me.reach / far : 1;
       me.reach -= far * k;
       me.at = t;
-      me.x = clamp(me.x + dx * k, AREA.left, AREA.right);
-      me.y = clamp(me.y + dy * k, AREA.top, AREA.bottom);
+      const area = areaOf(me);
+      me.x = clamp(me.x + dx * k, area.left, area.right);
+      me.y = clamp(me.y + dy * k, area.top, area.bottom);
       me.left = m.left === true;
       me.go = m.go === true;
       room.dirty.add(me);
@@ -178,14 +187,14 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 말해 주세요.' });
       if (me.focus) return ack({ ok: false, error: '집중 중에는 말하지 않아요.' });
-      if (isQuiet(me)) return ack({ ok: false, error: '여기는 조용히 공부하는 곳이에요. 광장에서 이야기해 주세요.' });
+      if (me.place === 'village' && isQuiet(me)) return ack({ ok: false, error: '여기는 조용히 공부하는 곳이에요. 광장에서 이야기해 주세요.' });
       const clean = tidy(text);
       if (!clean || clean.length > MAX_TEXT) return ack({ ok: false, error: `1~${MAX_TEXT}자로 말해 주세요.` });
       const t = now();
       me.says = me.says.filter((s) => t - s < 8000);
       if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
       me.says.push(t);
-      space.to(room.key).emit('say', { pid: me.pid, text: clean });
+      space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
       ack({ ok: true });
     });
     // 귓속말(2026-12-02 사용자 요청): 그 사람에게만 보낸다. 서버에 남기지 않고 말풍선도 띄우지 않는다.
@@ -282,7 +291,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const screenAck = (ack, why) => { if (typeof ack === 'function') ack(why ? { ok: false, error: why } : { ok: true }); };
     socket.on('screen:add', (ticket, ack) => {
       if (!allowed()) return screenAck(ack, '잠시 뒤 다시 해 주세요.');
-      if (Math.hypot(me.x - SPOT.x, me.y - SPOT.y) > NEAR) return screenAck(ack, '발표 무대 전광판 앞에서 신청해 주세요.');
+      if (me.place !== 'village' || Math.hypot(me.x - SPOT.x, me.y - SPOT.y) > NEAR) return screenAck(ack, '발표 무대 전광판 앞에서 신청해 주세요.');
       let video;
       try { video = verifyVideo(ticket, secret, a.id, now()); } catch (e) { return screenAck(ack, e.message); }
       screenAck(ack, room.screen.add(a.id, me.name, video));
@@ -317,9 +326,23 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       const b = bots.get(room.key), it = active;
       if (!allowed() || !b || !it) return ack({ ok: false, error: '꼬마 AI가 이미 돌아갔어요.' });
-      if (Math.hypot(b.x - me.x, b.y - me.y) > CATCH) return ack({ ok: false, error: '조금 더 가까이 가야 해요!' });
+      if (me.place !== 'village' || Math.hypot(b.x - me.x, b.y - me.y) > CATCH) return ack({ ok: false, error: '조금 더 가까이 가야 해요!' });
       botGone(me);
       ack({ ok: true, code: it.kind === 'slot' ? chainCode(secret, it.n) : callCode(secret, it.n) });
+    });
+    // 장소 옮기기(GAME-73): 오피스 건물 문 앞에서 들어가고, 오피스 입구에서 마을로 나간다. 문에서 멀면 안 된다
+    socket.on('enter', (to, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !['village', 'office'].includes(to) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
+      const door = to === 'office' ? OFFICE_DOOR : OFFICE_EXIT;
+      if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
+      endFocus(room, me);
+      stand();
+      const spot = to === 'office' ? OFFICE_START : OFFICE_OUTSIDE;
+      Object.assign(me, { place: to, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15, go: false, reach: 0, at: now() });
+      room.dirty.delete(me);
+      space.to(room.key).emit('where', view(me));
+      ack({ ok: true });
     });
     // 감정 표현(번호)
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });

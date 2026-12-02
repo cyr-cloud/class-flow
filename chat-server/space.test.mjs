@@ -6,7 +6,7 @@ import { createChatServer } from './server.mjs';
 import { createScreen } from './screen.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
+import { AREA, OFFICE_AREA, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -27,9 +27,11 @@ async function refuse(s) { const r = once(s, 'connect_error'); s.connect(); retu
 test('ticket: only a fresh, well formed space ticket with the right key', () => {
   assert.equal(verifySpaceTicket(sign(actor(1)), secret).char, 4);
   const chatStyle = (a) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', secret).update(d).digest('base64url')}`; };
-  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 101 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
+  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 102 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
     assert.throws(() => verifySpaceTicket(bad, secret));
   }
+  // 101 테리(주인 전용 마스터)도 들어온다
+  assert.equal(verifySpaceTicket(sign(actor(1, { char: 101 })), secret).char, 101);
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {
@@ -41,7 +43,7 @@ test('people meet, move, talk, cheer and leave; account ids stay on the server',
     const j = await joined;
     assert.deepEqual([j.name, j.char, j.costume], ['토리', 97, 'xmas2026']);
     assert.deepEqual([b.people.length, b.stats.people, b.room], [2, 2, 1]);
-    assert.deepEqual(Object.keys(j).sort(), ['char', 'costume', 'focus', 'go', 'left', 'name', 'pid', 'sit', 'x', 'y']);
+    assert.deepEqual(Object.keys(j).sort(), ['char', 'costume', 'focus', 'go', 'left', 'name', 'pid', 'place', 'sit', 'x', 'y']);
     await wait(400);
     const from = a.people.find((p) => p.pid === a.me);
     const moved = once(b.s, 'moves', (m) => m.some((x) => x[0] === a.me));
@@ -50,7 +52,7 @@ test('people meet, move, talk, cheer and leave; account ids stay on the server',
     assert.ok(Math.abs(m[1] - (from.x + 40)) < 3 && m[4] === 1);
     const heard = once(b.s, 'say');
     assert.equal((await a.s.emitWithAck('say', '  안녕\n하세요 ')).ok, true);
-    assert.deepEqual(await heard, { pid: a.me, text: '안녕 하세요' });
+    assert.deepEqual(await heard, { pid: a.me, text: '안녕 하세요', place: 'village' });
     const cheered = once(a.s, 'cheer');
     b.s.emit('cheer', 'nobody'); b.s.emit('cheer', b.me); b.s.emit('cheer', a.me);
     assert.deepEqual(await cheered, { from: b.me, to: a.me });
@@ -531,5 +533,56 @@ test('little AI: a bot nobody caught survives a server restart and still gives i
     for (let i = 0; i < 40 && !r.ok; i++) { const p = await once(a.s, 'bot'); if (p.gone) break; Object.assign(me, { x: p.x, y: p.y }); r = await a.s.emitWithAck('catch'); }
     assert.equal(r.code, chainCode(secret, 10));
     assert.deepEqual(saved.at(-1), {});
+  } finally { await t.stop(); }
+});
+
+// 걸어서(빠르기 제한 안에서) 그 자리까지 간다
+async function walkTo(s, from, to) {
+  let x = from.x, y = from.y;
+  for (let i = 0; i < 80 && Math.hypot(to.x - x, to.y - y) > 2; i++) {
+    const d = Math.hypot(to.x - x, to.y - y), k = Math.min(1, 90 / d);
+    x += (to.x - x) * k; y += (to.y - y) * k;
+    s.emit('move', { x, y, go: true, left: false });
+    await wait(150);
+  }
+  s.emit('move', { x, y, go: false, left: false });
+  await wait(150);
+}
+
+test('office: only from its door, people see who went where, talk stays in each place, village things stay in the village', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('oa')), b = await t.enter(actor('ob'));
+    assert.equal(a.people.find((p) => p.pid === a.me).place, 'village');
+    assert.equal((await a.s.emitWithAck('enter', 'office')).ok, false, 'far from the door');
+    assert.equal((await a.s.emitWithAck('enter', 'moon')).ok, false);
+    await walkTo(a.s, a.people.find((p) => p.pid === a.me), OFFICE_DOOR);
+    const went = once(b.s, 'where', (w) => w.pid === a.me);
+    assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
+    const w = await went;
+    assert.equal(w.place, 'office');
+    assert.ok(Math.hypot(w.x - OFFICE_START.x, w.y - OFFICE_START.y) < 60);
+    assert.equal((await a.s.emitWithAck('enter', 'office')).ok, false, 'already inside');
+    // 말에는 장소가 붙는다(화면이 같은 장소 말만 보여 준다)
+    const heard = once(b.s, 'say');
+    assert.equal((await a.s.emitWithAck('say', '출근했어요')).ok, true);
+    assert.deepEqual(await heard, { pid: a.me, text: '출근했어요', place: 'office' });
+    // 오피스 안에서는 오피스 크기 밖으로 못 나간다
+    for (let i = 0; i < 4; i++) { await wait(150); a.s.emit('move', { x: 99999, y: 99999, go: true }); }
+    await wait(250);
+    const there = (await (async () => { const c = await t.enter(actor('oc')); return c.people.find((p) => p.pid === a.me); })());
+    assert.equal(there.place, 'office');
+    assert.ok(there.x <= OFFICE_AREA.right && there.y <= OFFICE_AREA.bottom);
+    // 오피스에서는 전광판 신청·꼬마 AI 잡기가 안 된다
+    assert.equal((await a.s.emitWithAck('catch')).ok, false);
+    // 입구 앞에서만 마을로 나간다
+    await walkTo(a.s, there, OFFICE_START);
+    assert.equal((await a.s.emitWithAck('enter', 'village')).ok, false, 'far from the exit');
+    await walkTo(a.s, OFFICE_START, OFFICE_EXIT);
+    const back = once(b.s, 'where', (v) => v.pid === a.me);
+    assert.equal((await a.s.emitWithAck('enter', 'village')).ok, true);
+    const v = await back;
+    assert.equal(v.place, 'village');
+    assert.ok(v.x >= AREA.left && v.y >= AREA.top && Math.hypot(v.x - OFFICE_DOOR.x, v.y - OFFICE_DOOR.y) > 80, 'stands outside, not on the door again');
   } finally { await t.stop(); }
 });

@@ -12,7 +12,7 @@ export const TOPICS = ['코딩', '강의 듣기', '자격증', '과제', '독서
 export const REACTIONS = ['👏', '❤️', '😂', '👍', '🔥'];
 
 export interface Spot { x: number; y: number }
-interface Rect { left: number; right: number; top: number; bottom: number }
+export interface Rect { left: number; right: number; top: number; bottom: number }
 export const isQuiet = (p: Spot) => QUIET.some((q) => inside(p, q));
 const inside = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 
@@ -55,6 +55,9 @@ const KINDS = {
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
   xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
   mailbox: [92, 148, 56, 24],
+  // 오피스 안(GAME-73): 책상은 모두 앞을 본다. 사람은 의자(뒤)와 책상(앞) 사이에 앉는다
+  odesk: [300, 119, 280, 96], ochair: [88, 128, 0, 0], bossdesk: [240, 147, 230, 90], pantry: [400, 202, 400, 50], meettable: [380, 128, 360, 90],
+  tv: [300, 196, 0, 0], gate: [230, 156, 0, 0], printer: [120, 155, 110, 40], lockers: [300, 185, 290, 40], sofa: [260, 149, 250, 50],
   desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 48, 24], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
@@ -66,9 +69,13 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   bench: [{ x: -34, y: 2 }, { x: 34, y: 2 }],
   table2: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
   mat: [{ x: -46, y: -18 }, { x: 46, y: -18 }],
+  odesk: [{ x: -54, y: -36 }, { x: 54, y: -36 }],
+  bossdesk: [{ x: 0, y: -40 }],
+  meettable: [{ x: -110, y: -32 }, { x: 0, y: -32 }, { x: 110, y: -32 }],
+  sofa: [{ x: -60, y: 2 }, { x: 60, y: 2 }],
 };
 
-const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
+export const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
 // 의자는 앞을 보고, 사람 뒤에 그려진다. 책상은 사람 앞에 그려져 상반신이 보인다(2026-12-01 사용자 결정 A)
 const desks = (...spots: [number, number][]) => [...at('chair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 34], [x + 54, y - 34]])), ...at('desk2', ...spots)];
 const tables = (...spots: [number, number][]) => [...at('cafechair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 82, y - 8], [x + 82, y - 8]])), ...at('table2', ...spots)];
@@ -147,44 +154,61 @@ export const GIFT_BOXES: Spot[] = [{ x: 1960, y: 1480 }, { x: 2260, y: 1490 }];
 export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < 130);
 export const doorAt = (p: Spot): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < DOOR_NEAR) ?? null;
 
-export const PROPS: Prop[] = PLACED.map((p) => {
-  const { x, y } = p, kind: Kind = CHRISTMAS && p.kind === 'lamp' ? 'xmaslamp' : p.kind;
-  const [w, h, bw, bh] = KINDS[kind];
-  return { kind, x, y, w, h, block: bw ? { left: x - bw / 2, right: x + bw / 2, top: y - bh, bottom: y } : null };
-});
-export const SEAT_SPOTS: Spot[] = PROPS.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ x: p.x + s.x, y: p.y + s.y })));
-const SEAT_KINDS = PROPS.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ kind: p.kind, x: p.x + s.x, y: p.y + s.y })));
-/** 앉은 자리의 높이(px): 의자가 있으면 앉는 판 높이, 돗자리나 자리가 없는 바닥은 null(의자에 앉은 그림을 쓰지 않는다) */
-export function chairLift(p: Spot): number | null {
-  const kind = SEAT_KINDS.find((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6)?.kind;
-  return kind === 'bench' ? 20 : kind === 'desk2' ? 25 : kind === 'table2' ? 22 : null;
+/** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
+export interface GameMap {
+  area: Rect; props: Prop[]; seats: Spot[];
+  walkable(p: Spot): boolean; stepTo(from: Spot, dx: number, dy: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
 }
-const BLOCKS = PROPS.flatMap((p) => (p.block ? [p.block] : []));
+/** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
+const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, bossdesk: 25, meettable: 25, sofa: 28 };
+export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
+  const props: Prop[] = placed.map(({ kind, x, y }) => {
+    const [w, h, bw, bh] = KINDS[kind];
+    return { kind, x, y, w, h, block: bw ? { left: x - bw / 2, right: x + bw / 2, top: y - bh, bottom: y } : null };
+  });
+  const seatKinds = props.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ kind: p.kind, x: p.x + s.x, y: p.y + s.y })));
+  const seats: Spot[] = seatKinds.map(({ x, y }) => ({ x, y }));
+  const blocks = [...props.flatMap((p) => (p.block ? [p.block] : [])), ...(extra.blocks ?? [])];
+  /** 발이 닿을 수 있는 자리인가(발 폭을 조금 둔다) */
+  const walkable = (p: Spot) => {
+    if (p.x < area.left || p.x > area.right || p.y < area.top || p.y > area.bottom) return false;
+    if (extra.floor && !extra.floor(p)) return false;
+    return !blocks.some((b) => p.x > b.left - 18 && p.x < b.right + 18 && p.y > b.top && p.y < b.bottom + 8);
+  };
+  return {
+    area, props, seats, walkable,
+    /** 한 걸음. 막히면 옆으로 미끄러지고, 이미 막힌 자리에 있으면(앉은 자리) 빠져나갈 수 있게 둔다 */
+    stepTo(from, dx, dy) {
+      const inArea = (p: Spot) => ({ x: Math.max(area.left, Math.min(area.right, p.x)), y: Math.max(area.top, Math.min(area.bottom, p.y)) });
+      const both = inArea({ x: from.x + dx, y: from.y + dy });
+      if (!walkable(from) || walkable(both)) return both;
+      const onlyX = inArea({ x: from.x + dx, y: from.y });
+      if (dx && walkable(onlyX)) return onlyX;
+      const onlyY = inArea({ x: from.x, y: from.y + dy });
+      if (dy && walkable(onlyY)) return onlyY;
+      return from;
+    },
+    /** 가까운 앉을 자리 */
+    nearSeat(p, taken = []) {
+      let best: Spot | null = null, far = 110;
+      for (const s of seats) {
+        const d = Math.hypot(s.x - p.x, s.y - p.y);
+        if (d < far && !taken.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < 30)) { best = s; far = d; }
+      }
+      return best;
+    },
+    /** 앉은 자리의 높이(px): 의자가 있으면 앉는 판 높이, 돗자리나 자리가 없는 바닥은 null(의자에 앉은 그림을 쓰지 않는다) */
+    chairLift(p) {
+      const kind = seatKinds.find((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6)?.kind;
+      return (kind && LIFT[kind]) ?? null;
+    },
+  };
+}
 
-/** 발이 닿을 수 있는 자리인가(발 폭을 조금 둔다) */
-export function walkable(p: Spot): boolean {
-  if (p.x < AREA.left || p.x > AREA.right || p.y < AREA.top || p.y > AREA.bottom) return false;
-  return !BLOCKS.some((b) => p.x > b.left - 18 && p.x < b.right + 18 && p.y > b.top && p.y < b.bottom + 8);
-}
-
-/** 한 걸음. 막히면 옆으로 미끄러지고, 이미 막힌 자리에 있으면(앉은 자리) 빠져나갈 수 있게 둔다 */
-export function stepTo(from: Spot, dx: number, dy: number): Spot {
-  const inArea = (p: Spot) => ({ x: Math.max(AREA.left, Math.min(AREA.right, p.x)), y: Math.max(AREA.top, Math.min(AREA.bottom, p.y)) });
-  const both = inArea({ x: from.x + dx, y: from.y + dy });
-  if (!walkable(from) || walkable(both)) return both;
-  const onlyX = inArea({ x: from.x + dx, y: from.y });
-  if (dx && walkable(onlyX)) return onlyX;
-  const onlyY = inArea({ x: from.x, y: from.y + dy });
-  if (dy && walkable(onlyY)) return onlyY;
-  return from;
-}
-
-/** 가까운 앉을 자리 */
-export function nearSeat(p: Spot, taken: Spot[] = []): Spot | null {
-  let best: Spot | null = null, far = 110;
-  for (const s of SEAT_SPOTS) {
-    const d = Math.hypot(s.x - p.x, s.y - p.y);
-    if (d < far && !taken.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < 30)) { best = s; far = d; }
-  }
-  return best;
-}
+export const VILLAGE: GameMap = buildMap(PLACED.map((p) => ({ ...p, kind: CHRISTMAS && p.kind === 'lamp' ? 'xmaslamp' : p.kind })), AREA);
+export const PROPS = VILLAGE.props;
+export const SEAT_SPOTS = VILLAGE.seats;
+export const chairLift = VILLAGE.chairLift;
+export const walkable = VILLAGE.walkable;
+export const stepTo = VILLAGE.stepTo;
+export const nearSeat = VILLAGE.nearSeat;

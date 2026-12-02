@@ -93,3 +93,41 @@ test('screen: spot matches the server and only YouTube videos are read from a li
   for (const ok of [`https://www.youtube.com/watch?v=${id}&t=10s`, `youtu.be/${id}?si=x`, `https://m.youtube.com/watch?v=${id}`, `https://youtube.com/shorts/${id}`, `https://music.youtube.com/watch?v=${id}`, ` https://www.youtube.com/live/${id} `]) assert.equal(videoId(ok), id, ok);
   for (const bad of ['', 'hello', `https://evil.com/watch?v=${id}`, `https://youtube.com.evil.com/watch?v=${id}`, `https://notyoutube.com/watch?v=${id}`, 'https://youtube.com/watch?v=short', 'https://youtube.com/@channel', 'javascript:alert(1)', `https://youtube.com/watch?v=${id}x`]) assert.equal(videoId(bad), null, bad);
 });
+
+test('오피스(GAME-73): 서버와 값이 같고, 입구에서 모든 자리·나가는 문에 걸어갈 수 있고, 마을 문도 닿는다', async () => {
+  const o = await import('../lib/space/office.ts');
+  assert.deepEqual(same('OFFICE_AREA'), o.OFFICE_AREA);
+  assert.deepEqual(same('OFFICE_START'), o.OFFICE_START);
+  assert.deepEqual(same('OFFICE_EXIT'), o.OFFICE_EXIT);
+  assert.deepEqual(same('OFFICE_OUTSIDE'), o.OFFICE_OUTSIDE);
+  assert.deepEqual(same('OFFICE_DOOR'), world.DOORS.office);
+  assert.equal(same('DOOR_NEAR'), o.OFFICE_NEAR);
+  const fill = (map, from) => {
+    const g = 20, seen = new Set(), todo = [[Math.round(from.x / g) * g, Math.round(from.y / g) * g]];
+    while (todo.length) {
+      const [x, y] = todo.pop(), k = `${x},${y}`;
+      if (seen.has(k) || !map.walkable({x, y})) continue;
+      seen.add(k);
+      todo.push([x + g, y], [x - g, y], [x, y + g], [x, y - g]);
+    }
+    return [...seen].map((k) => k.split(',').map(Number));
+  };
+  const reach = fill(o.OFFICE, o.OFFICE_START);
+  const near = (s, d = 100) => reach.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < d);
+  assert.ok(o.OFFICE.walkable(o.OFFICE_START));
+  assert.ok(o.OFFICE.seats.length >= 30, `${o.OFFICE.seats.length}`);
+  for (const s of o.OFFICE.seats) assert.ok(near(s), JSON.stringify(s));
+  assert.ok(near(o.OFFICE_EXIT, o.OFFICE_NEAR));
+  // 회의실은 앞 유리벽 문으로만 들어간다
+  const table = o.OFFICE.props.find((p) => p.kind === 'meettable');
+  assert.ok(near({x: table.x, y: table.y - 40}));
+  assert.equal(o.OFFICE.walkable({x: 2412, y: 800}), false, 'glass wall');
+  // 책상 자리는 의자 높이로 앉고, 아무 바닥은 아니다
+  const d = o.OFFICE.props.find((p) => p.kind === 'odesk');
+  assert.equal(o.OFFICE.chairLift({x: d.x + 54, y: d.y - 36}), 25);
+  assert.equal(o.OFFICE.chairLift(o.OFFICE_START), null);
+  // 마을에서 오피스 문과 나와서 서는 곳에 걸어갈 수 있다
+  const village = fill(world.VILLAGE, world.START);
+  for (const s of [world.DOORS.office, o.OFFICE_OUTSIDE]) assert.ok(village.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 60), JSON.stringify(s));
+  assert.ok(Math.hypot(o.OFFICE_OUTSIDE.x - world.DOORS.office.x, o.OFFICE_OUTSIDE.y - world.DOORS.office.y) > world.DOOR_NEAR, 'not back on the door');
+});

@@ -5,7 +5,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, doorAt, nearGiftBox, type Door, MAX_TEXT, PROPS, REACTIONS, RUN, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { OFFICE, OFFICE_WORLD, nearExit } from "@/lib/space/office";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
@@ -35,7 +36,13 @@ import { lookKey } from "@/lib/characters/model";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where }
+/** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
+type Where = "village" | "office";
+/** 마을 건물 문 + 오피스 안 나가는 문 */
+type Door = VillageDoor | "out";
+const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : VILLAGE);
+const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : WORLD);
 interface Stats { people: number; focusing: number; minutes: number }
 interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState }
 interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string } }
@@ -128,6 +135,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [stats, setStats] = useState<Stats>({ people: 1, focusing: 0, minutes: 0 });
   const [status, setStatus] = useState("마을에 들어가는 중…");
   const [place, setPlace] = useState("");
+  // 지금 있는 장소와 들어가고 나갈 때 잠깐 어두워지는 화면
+  const [where, setWhere] = useState<Where>("village");
+  const whereRef = useRef<Where>("village");
+  const [fading, setFading] = useState(false);
   const [seat, setSeat] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -343,12 +354,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit }) => ({ pid, name, char, costume, x, y, left, go, focus, sit })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place })));
     const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       all.clear();
       w.people.forEach(add);
       me.current = w.me;
+      const mineW = w.people.find((p) => p.pid === w.me)?.place ?? "village";
+      whereRef.current = mineW;
+      setWhere(mineW);
       setBotAt(typeof w.botIn === "number" ? Date.now() + w.botIn : null);
       setMeId(w.me);
       setAdmin(w.admin);
@@ -364,6 +378,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     });
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
+    // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
+    s.on("where", (v: Person) => {
+      const p = all.get(v.pid);
+      if (!p) return;
+      Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
+      if (v.pid === me.current) {
+        keys.current.clear(); target.current = null; seatGoal.current = null; goal.current = null;
+        const to = v.place ?? "village";
+        whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); setFading(false);
+        setTalk(null); setMenu(null);
+        tell(to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : "🌳 마을로 나왔어요");
+      }
+      sync();
+    });
     s.on("stats", setStats);
     s.on("profile", ({ pid, name, char, costume }: Pick<Person, "pid" | "name" | "char" | "costume">) => {
       const p = all.get(pid);
@@ -400,7 +428,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
       sync();
     });
-    s.on("say", ({ pid, text }: { pid: string; text: string }) => { if (!blocked(pid)) say(pid, text); });
+    // 다른 장소의 말은 들리지 않는다(GAME-73)
+    s.on("say", ({ pid, text, place }: { pid: string; text: string; place?: Where }) => { if (!blocked(pid) && (place ?? "village") === whereRef.current) say(pid, text); });
     // 귓속말: 대화창과 보낸 사람 머리 위(내 화면에만). 차단한 사람 것은 버린다
     s.on("whisper", ({ from, name, text }: { from: string; name: string; text: string }) => {
       if (blocked(from) || typeof text !== "string") return;
@@ -492,7 +521,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
           const speed = k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED;
-          const next = stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
+          const next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
@@ -511,19 +540,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         still = !mine.go;
         if (t - sinceCheck > 250) {
           sinceCheck = t;
-          setPlace(placeOf(mine));
-          setSeat(!mine.focus && !mine.sit && !!nearSeat(mine));
-          setNearMail(Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
-          setNearBox(!mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
-          const d = mine.focus ? null : doorAt(mine);
+          const inVillage = whereRef.current === "village";
+          setPlace(inVillage ? placeOf(mine) : "오피스");
+          setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
+          setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
+          setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
+          setNearStand(mine.focus || !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : nearExit(mine) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
-          setNearScreen(Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
-          const npc = nearNpc(mine);
+          setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
+          const npc = inVillage ? nearNpc(mine) : null;
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
           if (npc && npc.id === goal.current) { goal.current = null; target.current = null; meetRef.current(npc); }
-          setTalk((now) => (now && nearNpc(mine, 300)?.id !== now.id ? null : now));
+          setTalk((now) => (now && (!inVillage || nearNpc(mine, 300)?.id !== now.id) ? null : now));
         }
         const box = view.current, map = world.current;
         if (box && map) {
@@ -531,11 +561,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           zm.now = Math.abs(zm.want - zm.now) < 0.002 ? zm.want : zm.now + (zm.want - zm.now) * Math.min(1, dt * 12);
           const z = (box.clientWidth < 640 ? 0.78 : 1) * zm.now;
           // 전광판 앞에서는 조금 위를 비춰 전광판이 다 보이게 한다
-          const up = (box.clientWidth < 640 ? 70 : 150) * Math.max(0, Math.min(1, (NEAR - Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y)) / 320));
+          const up = whereRef.current !== "village" ? 0 : (box.clientWidth < 640 ? 70 : 150) * Math.max(0, Math.min(1, (NEAR - Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y)) / 320));
+          const full = sizeOf(whereRef.current);
           // 축소해도 전광판은 유튜브가 정한 크기보다 작아지지 않게 한다
           map.style.setProperty("--fit", String(Math.max(1, Math.min(2.2, 1 / z))));
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
-          map.style.transform = `translate3d(${-cam(mine.x, WORLD.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up, WORLD.height, box.clientHeight)}px, 0) scale(${z})`;
+          map.style.transform = `translate3d(${-cam(mine.x, full.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up, full.height, box.clientHeight)}px, 0) scale(${z})`;
           // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
           // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다
           if (zm.now === zm.want && map.dataset.z !== String(z)) {
@@ -546,7 +577,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
       }
       const ai = bot.current;
-      const close2 = !!ai && !!mine && Math.hypot(ai.x - mine.x, ai.y - mine.y) < 170;
+      const close2 = !!ai && !!mine && whereRef.current === "village" && Math.hypot(ai.x - mine.x, ai.y - mine.y) < 170;
       if (close2 !== nearBotRef.current) { nearBotRef.current = close2; setNearBot(close2); }
       if (ai && botEl.current) {
         const f = Math.min(1, dt * 9);
@@ -574,7 +605,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.px = p.x;
         p.py = p.y;
         p.el.dataset.run = String(p.go && p.v > 390);
-        const lift = p.focus || p.sit ? chairLift(p) : null;
+        const lift = p.focus || p.sit ? mapOf(p.place).chairLift(p) : null;
         p.el.dataset.chair = String(lift !== null);
         p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
         p.el.dataset.left = String(p.left);
@@ -637,7 +668,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const mine = live.current.get(me.current);
     if (!mine) return;
     const taken = [...live.current.values()].filter((p) => p !== mine);
-    const spot = nearSeat(mine, taken);
+    const spot = mapOf(whereRef.current).nearSeat(mine, taken.filter((p) => (p.place ?? "village") === whereRef.current));
     if (spot) {
       target.current = null;
       Object.assign(mine, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y, go: false });
@@ -702,7 +733,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     input.current?.blur();
     const map = world.current;
     if (!map) return;
-    const r = map.getBoundingClientRect(), z = r.width / WORLD.width;
+    const r = map.getBoundingClientRect(), z = r.width / sizeOf(whereRef.current).width;
     target.current = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
   }
   function visit(npc: Npc) {
@@ -712,7 +743,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     goal.current = npc.id;
     target.current = { x: npc.x, y: npc.y + 40 };
   }
-  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office") tell("🏢 오피스 안은 꾸미는 중이에요. 곧 들어갈 수 있어요!"); else setLessonOpen(true); }; });
+  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office" || d === "out") void move(d === "office" ? "office" : "village"); else setLessonOpen(true); }; });
+  /** 오피스 들어가기·나가기(GAME-73): 잠깐 어두워졌다가 서버가 옮겨 주면 그 장소가 보인다 */
+  const moving = useRef(false);
+  async function move(to: Where) {
+    const s = socket.current;
+    if (!s || moving.current || whereRef.current === to) return;
+    moving.current = true;
+    setFading(true);
+    try {
+      await new Promise((r) => setTimeout(r, 350));
+      const r: { ok: boolean; error?: string } = await s.timeout(6000).emitWithAck("enter", to).catch(() => ({ ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }));
+      if (!r.ok) { setFading(false); tell(r.error ?? "들어가지 못했어요."); }
+    } finally { moving.current = false; }
+  }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
@@ -801,22 +845,24 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
   return (
     <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
-      <div ref={world} className={styles.world} data-time={phase} style={{ width: WORLD.width, height: WORLD.height, backgroundImage: `url("${village["ground-grass"]}")` }}>
+      <div ref={world} className={styles.world} data-time={phase} data-where={where} style={{ ...sizeOf(where), backgroundImage: `url("${village[where === "office" ? "officeroom" : "ground-grass"]}")`, backgroundSize: where === "office" ? "100% 100%" : undefined }}>
+        {where === "village" && <>
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
-        {PROPS.map((p, i) => (
+        </>}
+        {mapOf(where).props.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
-        {PROPS.filter((p) => p.kind === "xmastree").map((p, i) => (
+        {where === "village" && VILLAGE.props.filter((p) => p.kind === "xmastree").map((p, i) => (
           <div key={`lights${i}`} className={styles.lights} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
             <b />
             {BULBS.map(([x, y, color], k) => <i key={k} style={{ left: `${x}%`, top: `${y}%`, color, animationDelay: `${-(k * 0.37) % 2.4}s` }} />)}
           </div>
         ))}
-        {people.map((p) => (
+        {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
@@ -840,6 +886,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </button>
           </div>
         ))}
+        {/* 마을에만 있는 것: 강아지·시간대·전광판·꼬마 AI·이름표 */}
+        {where === "village" && <>
         {NPCS.map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
             <span className={styles.shadow} />
@@ -857,7 +905,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
         {/* 시간대 덧칠: 땅·물건·사람 위, 이름표·말풍선·건물 이름표 아래. 밤에는 가로등 불빛만 따로 빛난다 */}
         <div className={styles.dusk} aria-hidden="true" />
-        {phase === "night" && PROPS.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (
+        {phase === "night" && VILLAGE.props.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (
           <span key={`glow${i}`} className={styles.glow} aria-hidden="true" style={{ left: p.x, top: p.y - p.h * 0.86 }} />
         ))}
         <Billboard screen={screen?.state ?? null} on={music.on} slot={screenSlot} onOn={(on) => setMusic({ ...music, on })} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }} />
@@ -883,8 +931,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel} ${styles.liveLabel}`} tabIndex={-1} style={{ left: DOORS.live.x, top: DOORS.live.y - 490 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("live")}>📺 라이브 강의실</button>
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.office.x, top: DOORS.office.y - 470 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("office")}>🏢 오피스</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
+        </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
-        {people.map((p) => (
+        {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             <span className={styles.name}>{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
@@ -895,7 +944,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
       </div>
 
-      {CHRISTMAS && <div className={styles.snow} aria-hidden="true" />}
+      {CHRISTMAS && where === "village" && <div className={styles.snow} aria-hidden="true" />}
+      {fading && <div className={styles.fade} aria-hidden="true" />}
 
       {music.on && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} />}
       <div className={styles.top}>
@@ -917,7 +967,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {looks[lookOf(p)] && <img src={looks[lookOf(p)].stand} alt="" draggable={false} />}
                     </span>
-                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}{muted.has(p.name) && <small>차단함</small>}
+                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}{p.place === "office" && <small>🏢 오피스</small>}{muted.has(p.name) && <small>차단함</small>}
                     {p.focus && <small data-tick={minute}>📖 {TOPICS[p.focus.topic]}</small>}
                   </button>
                 </li>
@@ -980,7 +1030,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       {seat && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
-      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : "📺 라이브 강의실 들어가기"}</button>}
+      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "out" ? "🌳 마을로 나가기" : "📺 라이브 강의실 들어가기"}</button>}
       {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; if (nearStand === "board") setBoardOpen(true); else setShopOpen(true); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : "🛍️ 할인마트 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
@@ -1009,7 +1059,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       )}
 
-      {mapOpen && <MiniMap read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
+      {mapOpen && where === "village" && <MiniMap read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} playing={!!screen?.state.now} />}
       {bigMap && (
         <BigMap onClose={() => setBigMap(false)}>

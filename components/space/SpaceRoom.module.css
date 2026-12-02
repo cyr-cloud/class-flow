@@ -357,3 +357,7 @@
 /* 귓속말 말풍선: 주고받는 두 사람 화면에만 뜬다 */
 .whisperBubble { background: #f1ebfa; color: #5b3f8a; border: 1px dashed #b9a3dc; }
 .whisperBubble::after { background: #f1ebfa; border-right: 1px dashed #b9a3dc; border-bottom: 1px dashed #b9a3dc; }
+/* 오피스 들어가고 나갈 때(GAME-73): 잠깐 어두워졌다가 새 장소가 보인다 */
+.fade { position: absolute; inset: 0; z-index: 5; background: #1d1712; pointer-events: none; animation: fade-in 0.35s ease-out both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 0.92; } }
+.world[data-where="office"] { background-repeat: no-repeat; }
