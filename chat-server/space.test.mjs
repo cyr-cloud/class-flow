@@ -32,6 +32,10 @@ test('ticket: only a fresh, well formed space ticket with the right key', () => 
   }
   // 101 테리(주인 전용 마스터)도 들어온다
   assert.equal(verifySpaceTicket(sign(actor(1, { char: 101 })), secret).char, 101);
+  // 열린 공간: 예전 입장권은 빈 목록, 이상한 값은 거절
+  assert.deepEqual(verifySpaceTicket(sign(actor(1)), secret).spaces, []);
+  assert.deepEqual(verifySpaceTicket(sign(actor(1, { spaces: ['office'] })), secret).spaces, ['office']);
+  for (const spaces of ['office', [1], ['Office'], ['../x']]) assert.throws(() => verifySpaceTicket(sign(actor(1, { spaces })), secret));
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {
@@ -552,11 +556,16 @@ async function walkTo(s, from, to) {
 test('office: only from its door, people see who went where, talk stays in each place, village things stay in the village', async () => {
   const t = await start();
   try {
-    const a = await t.enter(actor('oa')), b = await t.enter(actor('ob'));
+    const a = await t.enter(actor('oa', { spaces: ['office'] })), b = await t.enter(actor('ob'));
     assert.equal(a.people.find((p) => p.pid === a.me).place, 'village');
     assert.equal((await a.s.emitWithAck('enter', 'office')).ok, false, 'far from the door');
     assert.equal((await a.s.emitWithAck('enter', 'moon')).ok, false);
     await walkTo(a.s, a.people.find((p) => p.pid === a.me), OFFICE_DOOR);
+    // 오피스 컬렉션이 안 열린 사람은 문 앞에서도 못 들어간다
+    await walkTo(b.s, b.people.find((p) => p.pid === b.me), OFFICE_DOOR);
+    const no = await b.s.emitWithAck('enter', 'office');
+    assert.equal(no.ok, false);
+    assert.match(no.error, /오피스 컬렉션/);
     const went = once(b.s, 'where', (w) => w.pid === a.me);
     assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
     const w = await went;

@@ -131,3 +131,17 @@ test('오피스(GAME-73): 서버와 값이 같고, 입구에서 모든 자리·�
   for (const s of [world.DOORS.office, o.OFFICE_OUTSIDE]) assert.ok(village.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 60), JSON.stringify(s));
   assert.ok(Math.hypot(o.OFFICE_OUTSIDE.x - world.DOORS.office.x, o.OFFICE_OUTSIDE.y - world.DOORS.office.y) > world.DOOR_NEAR, 'not back on the door');
 });
+
+test('컬렉션 하나 = 공간 하나: 열린 컬렉션과 짝인 공간만 들어가고, 서버도 같은 짝을 안다', async () => {
+  const m = await import('../lib/characters/model.ts');
+  // 서버가 아는 공간은 모두 앱 짝 표에 같은 이름으로 있다
+  for (const [space, name] of Object.entries(same('SPACE_COLLECTION'))) assert.equal(m.COLLECTIONS.find((c) => c.space === space)?.name, name, space);
+  assert.ok(Object.hasOwn(same('SPACE_COLLECTION'), 'office'));
+  // 공간 이름은 서로 다르고 서버가 받는 모양(영문 소문자)이다
+  const spaces = m.COLLECTIONS.flatMap((c) => (c.space ? [c.space] : []));
+  assert.equal(new Set(spaces).size, spaces.length);
+  for (const s of spaces) assert.match(s, /^[a-z]{1,20}$/);
+  const roster = [{id: 1, col: '오피스'}, {id: 20, col: '중세 왕국'}];
+  assert.deepEqual(m.openSpaces(roster, []), ['office']);
+  assert.deepEqual(m.openSpaces(roster, [20]), ['office', 'medieval']);
+});

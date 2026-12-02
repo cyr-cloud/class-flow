@@ -22,6 +22,8 @@ export const OFFICE_START = { x: 470, y: 1740 };
 export const OFFICE_EXIT = { x: 465, y: 1960 };
 export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
+/** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
+export const SPACE_COLLECTION = { office: '오피스' };
 const areaOf = (p) => (p.place === 'office' ? OFFICE_AREA : AREA);
 
 export function verifySpaceTicket(ticket, secret) {
@@ -31,7 +33,8 @@ export function verifySpaceTicket(ticket, secret) {
   if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
   const a = JSON.parse(Buffer.from(data, 'base64url').toString());
   if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 101 ||
-    !/^[a-z0-9]{0,20}$/.test(a.costume) || typeof a.admin !== 'boolean' || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
+    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
+  a.spaces ??= []; // 예전 입장권에는 없다 → 마을만
   return a;
 }
 
@@ -145,7 +148,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const room = free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
-      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume,
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, spaces: a.spaces,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
@@ -333,9 +336,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 장소 옮기기(GAME-73): 오피스 건물 문 앞에서 들어가고, 오피스 입구에서 마을로 나간다. 문에서 멀면 안 된다
     socket.on('enter', (to, ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || !['village', 'office'].includes(to) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
+      if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
       const door = to === 'office' ? OFFICE_DOOR : OFFICE_EXIT;
       if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
+      // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
+      if (to !== 'village' && !a.admin && !me.spaces.includes(to)) return ack({ ok: false, error: `${SPACE_COLLECTION[to]} 컬렉션을 열면 들어갈 수 있어요.` });
       endFocus(room, me);
       stand();
       const spot = to === 'office' ? OFFICE_START : OFFICE_OUTSIDE;
@@ -359,7 +364,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (n.id !== a.id || n.exp < fresh) return ack({ ok: false, error: '입장 인증이 올바르지 않아요.' });
       me.changes.push(t);
       fresh = n.exp;
-      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume });
+      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, spaces: n.spaces });
       space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume });
       ack({ ok: true });
     });
