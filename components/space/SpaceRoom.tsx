@@ -1131,7 +1131,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </div>
           )}
         </div>
-        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
+        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}</div>
         {renameZone && (
           <form className={styles.teamForm} onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => {
@@ -1331,7 +1331,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <form onSubmit={speak} className={whisperTo ? styles.whispering : undefined}>
             {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => setWhisperTo(null)}>🤫 {whisperTo.name} ✕</button>}
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && !whisperTo) || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "복도" ? "오피스 전체에 보여요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}

@@ -600,7 +600,7 @@ test('office: only from its door, people see who went where, talk stays in each 
   } finally { await t.stop(); }
 });
 
-test('office zones: talk reaches only people in the same team zone (the hall talks to the hall)', async () => {
+test('office zones: talk reaches only people in the same team zone (the hall talks to the whole office)', async () => {
   const t = await start();
   try {
     const go = async (n, spot) => {
@@ -633,6 +633,17 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
     assert.equal((await moved).zone, (await import('./space.mjs')).zoneOf({ place: 'office', x: 1000, y: 1900 }));
     await wait(400);
     assert.deepEqual(oldTeam, [], 'the old team no longer hears');
+    // 복도에서 한 말은 오피스 전체(팀 구역 안 사람 포함)에 들린다. 마을에는 가지 않는다(2026-12-03 사용자)
+    const villageHeard = [];
+    out.s.on('say', (m) => villageHeard.push(m));
+    await walkTo(c.s, { x: 1000, y: 1900 }, OFFICE_START);
+    for (let i = 0; i < 8; i++) { c.s.emit('move', { ...OFFICE_START, go: false, left: false }); await wait(200); }
+    const inTeam = once(d.s, 'say'), inOther = once(e.s, 'say');
+    assert.equal((await c.s.emitWithAck('say', '복도에서 인사해요')).ok, true);
+    assert.equal((await inTeam).zone, 'hall');
+    assert.equal((await inOther).text, '복도에서 인사해요');
+    await wait(400);
+    assert.deepEqual(villageHeard.filter((m) => m.text === '복도에서 인사해요'), [], 'the village hears nothing');
     // 대표 자리에 앉아서 말하면 오피스 모두가 받는다(마을은 못 받는다). 서 있으면 공지가 아니다
     await walkTo(c.s, { x: 1000, y: 1900 }, OFFICE_BOSS_SEAT);
     for (let i = 0; i < 8; i++) { c.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }

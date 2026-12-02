@@ -224,14 +224,15 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
       me.says.push(t);
       if (me.place === 'office') {
-        // 오피스는 같은 구역(복도는 복도끼리) 사람에게만 보낸다. 다른 구역에는 아예 가지 않는다.
+        // 팀 구역·회의실처럼 칸막이 구역 안에서 한 말은 그 구역 사람에게만 보낸다. 다른 구역에는 아예 가지 않는다.
+        // 복도(어느 구역에도 속하지 않은 곳)에서 한 말은 오피스 전체에 들린다(2026-12-03 사용자 「복도일땐 해당 존의 사람들이 다 봐야지」).
         // 대표 자리에 앉아서 한 말은 오피스 전체 공지(zone 'boss')
         if (atBossSeat(me)) {
           for (const p of room.people.values()) if (p.place === 'office') p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone: 'boss' });
           return ack({ ok: true });
         }
         const zone = zoneOf(me);
-        for (const p of room.people.values()) if (p.place === 'office' && zoneOf(p) === zone) p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone });
+        for (const p of room.people.values()) if (p.place === 'office' && (zone === 'hall' || zoneOf(p) === zone)) p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone });
       } else space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
       ack({ ok: true });
     });
