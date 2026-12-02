@@ -16,14 +16,14 @@ export const TOPICS = 8;
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
 /** 오피스(GAME-73). 같은 마을 방 안의 다른 장소: 같은 장소 사람끼리만 보이고 말이 들린다. 화면(lib/space/office.ts)과 같은 값 */
-export const OFFICE_AREA = { left: 96, right: 4088, top: 807, bottom: 2714 };
+export const OFFICE_AREA = { left: 123, right: 5256, top: 1037, bottom: 3489 };
 export const OFFICE_DOOR = { x: 2100, y: 625 };
-export const OFFICE_START = { x: 643, y: 2379 };
-export const OFFICE_EXIT = { x: 636, y: 2680 };
+export const OFFICE_START = { x: 826, y: 3059 };
+export const OFFICE_EXIT = { x: 818, y: 3448 };
 export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
 /** 오피스 팀플 구역: 같은 구역 사람끼리만 말이 간다(앱 lib/space/office.ts와 같은 값) */
-export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 3336, right: 4115, top: 760, bottom: 1278 }, { id: 'team1', name: '1팀', left: 370, right: 1330, top: 980, bottom: 1360 }, { id: 'team2', name: '2팀', left: 1330, right: 2290, top: 980, bottom: 1360 }, { id: 'team3', name: '3팀', left: 2290, right: 3250, top: 980, bottom: 1360 }, { id: 'team4', name: '4팀', left: 370, right: 1330, top: 1360, bottom: 1740 }, { id: 'team5', name: '5팀', left: 1330, right: 2290, top: 1360, bottom: 1740 }, { id: 'team6', name: '6팀', left: 2290, right: 3250, top: 1360, bottom: 1740 }, { id: 'team7', name: '7팀', left: 370, right: 1330, top: 1740, bottom: 2120 }, { id: 'team8', name: '8팀', left: 1330, right: 2290, top: 1740, bottom: 2120 }, { id: 'team9', name: '9팀', left: 2290, right: 3250, top: 1740, bottom: 2120 }, { id: 'team10', name: '10팀', left: 1330, right: 2290, top: 2120, bottom: 2500 }, { id: 'team11', name: '11팀', left: 2290, right: 3250, top: 2120, bottom: 2500 }, { id: 'lounge', name: '라운지', left: 3300, right: 4100, top: 1400, bottom: 2714 }];
+export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1140, bottom: 1620 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1140, bottom: 1620 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1140, bottom: 1620 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1620, bottom: 2100 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1620, bottom: 2100 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1620, bottom: 2100 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2100, bottom: 2580 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2100, bottom: 2580 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2100, bottom: 2580 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2580, bottom: 3060 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2580, bottom: 3060 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
 export const SPACE_COLLECTION = { office: '오피스' };

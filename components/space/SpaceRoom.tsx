@@ -714,7 +714,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
       if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p, undefined, npcsOf(whereRef.current)); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
       if (e.code === "Escape") { setTalk(null); return; }
-      if (e.target instanceof HTMLButtonElement) return;
+      // 지도 안 버튼(내 캐릭터·사람·강아지)은 눌러도 포커스가 남는다. 그대로 두면 스페이스가 앉기 대신 그 버튼을 다시 눌러
+      // 내 캐릭터 창이 열렸다(2026-12-02 사용자 신고). 지도 안 버튼이면 포커스를 풀고 게임 키로 쓴다. 화면 위 버튼(메뉴 등)은 그대로
+      if (e.target instanceof HTMLButtonElement) {
+        if (!world.current?.contains(e.target)) return;
+        e.target.blur();
+      }
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { const p = live.current.get(me.current); if (p?.sit) stand(); else if (!p?.focus) sit(); } }
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
@@ -846,7 +851,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const quest = current && QUESTS[current];
   const quiet = myPlace === "강의 도서관" || myPlace === "집중 자습관";
   // 오피스 팀플 구역: 같은 구역 사람에게만 말이 보인다
-  const myZone = where === "office" && mine ? zoneOf(mine)?.name ?? "복도" : null;
+  // 걸을 때마다 바뀌는 위치(place, 0.25초마다)로 정한다. people의 내 위치는 앉거나 들어올 때만 바뀌어 이전 팀에 남았다(2026-12-02 사용자 신고)
+  const myZone = where === "office" && place.startsWith("오피스 ") ? place.slice(4) : null;
 
   return (
     <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
@@ -856,7 +862,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
         </>}
         {where === "office" && <OfficeDecor rug={village.orug} />}
-        {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><span>{z.name}</span></div>)}
+        {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
+        {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
+        {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {mapOf(where).props.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}

@@ -612,7 +612,7 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
       for (let i = 0; i < 8; i++) { p.s.emit('move', { ...spot, go: false, left: false }); await wait(200); }
       return p;
     };
-    const c = await go('zc', { x: 1000, y: 1200 }), d = await go('zd', { x: 1200, y: 1200 }), e = await go('ze', { x: 1000, y: 1500 });
+    const c = await go('zc', { x: 1000, y: 1400 }), d = await go('zd', { x: 1300, y: 1400 }), e = await go('ze', { x: 1000, y: 1900 });
     const out = await t.enter(actor('zf'));
     const missed = [];
     e.s.on('say', (m) => missed.push(m));
@@ -622,5 +622,16 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
     assert.deepEqual(await heard, { pid: c.me, text: '1팀 회의해요', place: 'office', zone: 'team1' });
     await wait(400);
     assert.deepEqual(missed, [], 'other zone and the village hear nothing');
+    // 다른 팀으로 걸어가면 그 팀에 말이 간다(앉았던 팀에 남지 않는다, 2026-12-02 사용자 신고)
+    c.s.emit('sit', true); await wait(200);
+    await walkTo(c.s, { x: 1000, y: 1400 }, { x: 1000, y: 1900 });
+    for (let i = 0; i < 8; i++) { c.s.emit('move', { x: 1000, y: 1900, go: false, left: false }); await wait(200); }
+    const moved = once(e.s, 'say');
+    const oldTeam = [];
+    d.s.on('say', (m) => oldTeam.push(m));
+    assert.equal((await c.s.emitWithAck('say', '4팀으로 왔어요')).ok, true);
+    assert.equal((await moved).zone, (await import('./space.mjs')).zoneOf({ place: 'office', x: 1000, y: 1900 }));
+    await wait(400);
+    assert.deepEqual(oldTeam, [], 'the old team no longer hears');
   } finally { await t.stop(); }
 });
