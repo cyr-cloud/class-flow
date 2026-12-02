@@ -6,7 +6,7 @@ import { createChatServer } from './server.mjs';
 import { createScreen } from './screen.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, OFFICE_AREA, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
+import { AREA, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -633,5 +633,26 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
     assert.equal((await moved).zone, (await import('./space.mjs')).zoneOf({ place: 'office', x: 1000, y: 1900 }));
     await wait(400);
     assert.deepEqual(oldTeam, [], 'the old team no longer hears');
+    // 대표 자리에 앉아서 말하면 오피스 모두가 받는다(마을은 못 받는다). 서 있으면 공지가 아니다
+    await walkTo(c.s, { x: 1000, y: 1900 }, OFFICE_BOSS_SEAT);
+    for (let i = 0; i < 8; i++) { c.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
+    c.s.emit('sit', true); await wait(300);
+    const heardBy = [once(d.s, 'say'), once(e.s, 'say')];
+    const fromVillage = [];
+    out.s.on('say', (m) => fromVillage.push(m));
+    assert.equal((await c.s.emitWithAck('say', '전체 회의 10분 뒤!')).ok, true);
+    for (const h of heardBy) assert.deepEqual(await h, { pid: c.me, text: '전체 회의 10분 뒤!', place: 'office', zone: 'boss' });
+    await wait(300);
+    assert.deepEqual(fromVillage.filter((m) => m.text === '전체 회의 10분 뒤!'), [], 'the village does not hear the office notice');
+    // 팀 이름: 오피스 누구나 바꾸고, 방 모두가 받고, 길이·빠르기·장소를 지킨다
+    const named = once(e.s, 'teams');
+    assert.equal((await d.s.emitWithAck('team:name', { id: 'team1', name: '  마케팅   드림팀 ' })).ok, true);
+    assert.deepEqual((await named).teams, { team1: '마케팅 드림팀' });
+    assert.equal((await d.s.emitWithAck('team:name', { id: 'team2', name: '또' })).ok, false, 'once per 5 s');
+    assert.equal((await e.s.emitWithAck('team:name', { id: 'team4', name: '가'.repeat(13) })).ok, false, 'too long');
+    assert.equal((await e.s.emitWithAck('team:name', { id: 'meet', name: '회의' })).ok, false, 'only team zones');
+    assert.equal((await out.s.emitWithAck('team:name', { id: 'team4', name: '마을' })).ok, false, 'only inside the office');
+    const late = await t.enter(actor('zg'));
+    assert.deepEqual(late.teams, { team1: '마케팅 드림팀' }, 'newcomers get the names');
   } finally { await t.stop(); }
 });

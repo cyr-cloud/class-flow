@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
-import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, nearExit, zoneOf } from "@/lib/space/office";
+import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, zoneOf } from "@/lib/space/office";
 import { OfficeDecor } from "./OfficeDecor";
 import { OfficeBgm } from "./OfficeBgm";
 import { QUIZ_TOPICS } from "@/lib/quiz/topics";
@@ -47,7 +47,7 @@ type Door = VillageDoor | "out";
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : WORLD);
 interface Stats { people: number; focusing: number; minutes: number }
-interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState }
+interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string> }
 interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string } }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
@@ -138,6 +138,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [stats, setStats] = useState<Stats>({ people: 1, focusing: 0, minutes: 0 });
   const [status, setStatus] = useState("마을에 들어가는 중…");
   const [place, setPlace] = useState("");
+  const [teams, setTeams] = useState<Record<string, string>>({});
+  const [renaming, setRenaming] = useState(false);
   // 지금 있는 장소와 들어가고 나갈 때 잠깐 어두워지는 화면
   const [where, setWhere] = useState<Where>("village");
   const whereRef = useRef<Where>("village");
@@ -370,6 +372,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setMeId(w.me);
       setAdmin(w.admin);
       setRoom(w.room);
+      setTeams(w.teams ?? {});
       setStats(w.stats);
       setStatus("");
       bot.current = w.bot ? { ...w.bot, tx: w.bot.x, ty: w.bot.y } : null;
@@ -432,7 +435,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     // 다른 장소의 말은 들리지 않는다(GAME-73)
-    s.on("say", ({ pid, text, place }: { pid: string; text: string; place?: Where }) => { if (!blocked(pid) && (place ?? "village") === whereRef.current) say(pid, text); });
+    // 오피스 팀 이름이 바뀌면 모두에게(오피스 안 사람에게는 누가 바꿨는지 알림)
+    s.on("teams", ({ teams: next, id, by, name }: { teams: Record<string, string>; id: string; by: string; name: string }) => {
+      setTeams(next ?? {});
+      const z = OFFICE_ZONES.find((x) => x.id === id);
+      if (z && whereRef.current === "office") tell(name ? `${by}님이 ${z.name} 이름을 「${name}」(으)로 바꿨어요.` : `${by}님이 ${z.name} 이름을 원래대로 되돌렸어요.`);
+    });
+    // 대표 자리 공지는 📢를 붙인다
+    s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => { if (!blocked(pid) && (place ?? "village") === whereRef.current) say(pid, zone === "boss" ? `📢 ${text}` : text); });
     // 귓속말: 대화창과 보낸 사람 머리 위(내 화면에만). 차단한 사람 것은 버린다
     s.on("whisper", ({ from, name, text }: { from: string; name: string; text: string }) => {
       if (blocked(from) || typeof text !== "string") return;
@@ -544,7 +554,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           const inVillage = whereRef.current === "village";
-          setPlace(inVillage ? placeOf(mine) : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
+          setPlace(inVillage ? placeOf(mine) : mine.sit && atBossSeat(mine) ? "오피스 대표 자리" : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
@@ -853,6 +863,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 오피스 팀플 구역: 같은 구역 사람에게만 말이 보인다
   // 걸을 때마다 바뀌는 위치(place, 0.25초마다)로 정한다. people의 내 위치는 앉거나 들어올 때만 바뀌어 이전 팀에 남았다(2026-12-02 사용자 신고)
   const myZone = where === "office" && place.startsWith("오피스 ") ? place.slice(4) : null;
+  /** 지금 서 있는 팀 구역(팀 이름을 바꿀 수 있는 곳) */
+  const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
 
   return (
     <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
@@ -864,7 +876,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
-        {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
+        {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}</span>)}
         {mapOf(where).props.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
@@ -972,7 +984,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         <div className={`${styles.chip} ${styles.mapChip}`} title="이 맵의 강아지들이 내는 퀴즈 분야"><b>{where === "office" ? "🏢 오피스" : "🏘️ 마을"}</b><span>퀴즈 · {QUIZ_TOPICS[where === "office" ? "marketing" : "ai-basic"]}</span></div>
-        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>💬 {myZone} 사람에게만 말이 보여요</span>}</div>
+        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
+          {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => !v)} aria-expanded={renaming}>✏️ 팀 이름</button>}</div>
+        {renaming && myTeam && (
+          <form className={styles.teamForm} onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => {
+            e.preventDefault();
+            const name = String(new FormData(e.currentTarget).get("name") ?? "");
+            socket.current?.emit("team:name", { id: myTeam.id, name }, (r: { ok: boolean; error?: string }) => { if (r.ok) setRenaming(false); else tell(r.error ?? "바꾸지 못했어요."); });
+          }}>
+            <label>{myTeam.name} 이름 <input name="name" maxLength={12} defaultValue={teams[myTeam.id] ?? ""} placeholder="예: 마케팅 드림팀" autoFocus /></label>
+            <button type="submit">바꾸기</button>
+            <button type="button" onClick={() => setRenaming(false)}>닫기</button>
+            <small>오피스 누구나 바꿀 수 있어요 · 비우면 원래 이름</small>
+          </form>
+        )}
         <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
         </button>
@@ -1124,7 +1149,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <form onSubmit={speak} className={whisperTo ? styles.whispering : undefined}>
             {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => setWhisperTo(null)}>🤫 {whisperTo.name} ✕</button>}
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && !whisperTo) || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${where === "office" ? " · 오피스 배경음" : screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>

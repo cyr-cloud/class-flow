@@ -162,6 +162,9 @@ test('오피스 팀플 구역: 서버와 같고, 겹치지 않고, 팀마다 앉
   // 사람이 앉은 책상 자리는 모두 어느 팀 안이다
   for (const s of o.OFFICE.seats) if (o.OFFICE.chairLift(s) === 25 && s.y > 1300) assert.ok(o.zoneOf(s), JSON.stringify(s));
   assert.equal(o.zoneOf(o.OFFICE_START), null, '들어오는 곳은 복도');
+  // 대표 자리: 서버와 같고, 사장님 책상의 실제 앉는 자리이며, 의자 높이로 앉는다
+  assert.deepEqual(same('OFFICE_BOSS_SEAT'), o.OFFICE_BOSS_SEAT);
+  assert.ok(o.OFFICE.seats.some((s) => o.atBossSeat(s)) && o.OFFICE.chairLift(o.OFFICE_BOSS_SEAT) === 25);
 });
 
 test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입구에서 걸어가 말을 걸 수 있다', async () => {

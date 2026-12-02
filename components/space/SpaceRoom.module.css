@@ -387,3 +387,11 @@
 /* 사람 메뉴: 이름 아래 레벨·모은 캐릭터 수 */
 .menuStat { margin-right: 4px; font-size: 12px; color: var(--color-mute); font-weight: 500; white-space: nowrap; }
 @media (max-width: 640px) { .menuStat { flex: 1 1 100%; text-align: center; margin: -4px 0 2px; } }
+/* 오피스 팀 이름 바꾸기 */
+.zoneTag small { font-size: 22px; font-weight: 700; }
+.teamEdit { margin-left: 4px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: var(--color-cream); font-size: 12.5px; cursor: pointer; }
+.teamForm { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: #fffffff5; border: 1px solid var(--color-line-strong); font-size: 13.5px; }
+.teamForm input { width: 170px; margin-left: 6px; padding: 4px 8px; border: 1px solid var(--color-line-strong); border-radius: 8px; }
+.teamForm button { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: var(--color-paper); cursor: pointer; }
+.teamForm button[type="submit"] { background: var(--color-mocha); border-color: var(--color-mocha-deep); color: #fff; }
+.teamForm small { width: 100%; color: var(--color-mute); }

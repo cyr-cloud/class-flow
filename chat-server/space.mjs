@@ -24,6 +24,10 @@ export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
 /** 오피스 팀플 구역: 같은 구역 사람끼리만 말이 간다(앱 lib/space/office.ts와 같은 값) */
 export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1140, bottom: 1620 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1140, bottom: 1620 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1140, bottom: 1620 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1620, bottom: 2100 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1620, bottom: 2100 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1620, bottom: 2100 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2100, bottom: 2580 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2100, bottom: 2580 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2100, bottom: 2580 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2580, bottom: 3060 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2580, bottom: 3060 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
+/** 대표 자리: 여기 앉아(sit) 말하면 오피스 모두에게 간다(앱 OFFICE_BOSS_SEAT와 같은 값) */
+export const OFFICE_BOSS_SEAT = { x: 2350, y: 1130 };
+const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
+const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
 export const SPACE_COLLECTION = { office: '오피스' };
@@ -49,7 +53,7 @@ const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costum
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0 }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {} }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
   let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n }. 잡힐 때까지 남는다(2026-12-02 사용자 요청)
@@ -160,7 +164,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.join(room.key);
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view() });
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -202,7 +206,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
       me.says.push(t);
       if (me.place === 'office') {
-        // 오피스는 같은 구역(복도는 복도끼리) 사람에게만 보낸다. 다른 구역에는 아예 가지 않는다
+        // 오피스는 같은 구역(복도는 복도끼리) 사람에게만 보낸다. 다른 구역에는 아예 가지 않는다.
+        // 대표 자리에 앉아서 한 말은 오피스 전체 공지(zone 'boss')
+        if (atBossSeat(me)) {
+          for (const p of room.people.values()) if (p.place === 'office') p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone: 'boss' });
+          return ack({ ok: true });
+        }
         const zone = zoneOf(me);
         for (const p of room.people.values()) if (p.place === 'office' && zoneOf(p) === zone) p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone });
       } else space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
@@ -358,6 +367,20 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true });
     });
     // 감정 표현(번호)
+    // 오피스 팀 이름(2026-12-02 사용자 결정 「누구나 바꿀 수 있게」): 오피스 안 누구나, 12자까지, 5초에 한 번.
+    // 이 방(마을 n번)에만 기억하고 모두에게 누가 바꿨는지 알린다. 빈 이름은 원래 이름으로 되돌린다
+    socket.on('team:name', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || me.place !== 'office' || !m || !TEAM_IDS.has(m.id)) return ack({ ok: false, error: '바꾸지 못했어요.' });
+      const t = now();
+      if (t - (me.teamAt ?? -1e9) < 5000) return ack({ ok: false, error: '조금 뒤에 다시 바꿔 주세요.' });
+      const name = tidy(m.name).replace(/\s+/g, ' ');
+      if (name.length > 12) return ack({ ok: false, error: '팀 이름은 12자까지예요.' });
+      me.teamAt = t;
+      if (name) room.teams[m.id] = name; else delete room.teams[m.id];
+      space.to(room.key).emit('teams', { teams: room.teams, id: m.id, by: me.name, name });
+      ack({ ok: true });
+    });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다
     let fresh = a.exp;
