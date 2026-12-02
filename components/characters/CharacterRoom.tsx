@@ -25,7 +25,7 @@ const GOALS: Record<string, [string, number, number][]> = {
   에테르: [["한 컬렉션 모으기", 8, 16], ["차시 완료", 31, 40]],
   크로노: [["학습한 날", 27, 200]],
 };
-const GRADE_CLASS: Record<string, string> = { 희귀: styles.rare, 전설: styles.legend, 마스터: styles.master };
+const GRADE_CLASS: Record<string, string> = { 희귀: styles.rare, 전설: styles.legend, 마스터: styles.master, 유니크: styles.unique };
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
 interface Props {
@@ -228,7 +228,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[c.id]} alt="" loading="lazy" />
                     <b>{c.name}</b>
-                    <span>{got ? c.job : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알 · Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
+                    <span>{got ? c.job : g === "유니크" ? "주인 전용" : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알 · Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
                   </button>
                 );
               })}
@@ -325,7 +325,7 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
     heardTo.current = v.currentTime;
     setLine(lineAt(lines, v.currentTime));
   }
-  const master = c.g === "마스터";
+  const master = c.g === "마스터" || c.g === "유니크";
   const lack = Number(c.price) - points;
   return (
     <dialog ref={ref} className={styles.dialog} aria-label={c.name} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
