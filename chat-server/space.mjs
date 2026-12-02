@@ -384,6 +384,20 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       space.to(room.key).emit('where', view(me));
       ack({ ok: true });
     });
+    // 존 바로 가기(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」): 문까지 걷지 않고 그 존 시작점으로. 권한은 문과 같고 3초에 한 번
+    socket.on('jump', (to, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '가지 못했어요.' });
+      // 그 컬렉션 캐릭터가 하나라도 있어야 갈 수 있다(2026-12-03 사용자 「없는 사람은 아직 해당 존에 갈 수 없어요」)
+      if (!mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으면 열려요.` });
+      const t = now();
+      if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
+      me.jumpAt = t;
+      const spot = to === 'office' ? OFFICE_START : START;
+      const r = to === 'office' ? 30 : 180;
+      warp(room, me, to, spot.x + Math.random() * r * 2 - r, spot.y + Math.random() * r - r / 2, 'jump');
+      ack({ ok: true });
+    });
     // 이 사람에게 가기: 같은 방 사람 옆으로 순간 이동. 다른 장소면 그 장소에 들어갈 수 있어야 한다. 3초에 한 번
     socket.on('goto', (pid, ack) => {
       if (typeof ack !== 'function') return;
