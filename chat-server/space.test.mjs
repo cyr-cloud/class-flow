@@ -276,14 +276,16 @@ test('little AI: appears to everyone, first one close catches it once a day and 
     const c = await enter('c');
     assert.equal(c.bot, null);
     t0 = appearAt(secret, 8) + 1000;
-    const back = await once(a.s, 'bot', (x) => x.x);
-    Object.assign(me, { x: back.x, y: back.y });
-    const again = await ask(a.s);
-    if (Math.floor((appearAt(secret, 7) + 9 * 3600000) / 86400000) === Math.floor((t0 + 9 * 3600000) / 86400000)) assert.match(again.error, /이미|가까이/);
+    // 하루 한 번 제한이 없다(2026-12-02 사용자 요청): 같은 사람이 다음 꼬마 AI도 잡는다
+    let again = { ok: false };
+    for (let i = 0; i < 40 && !again.ok; i++) { const p = await once(a.s, 'bot'); if (p.gone) break; Object.assign(me, { x: p.x, y: p.y }); again = await ask(a.s); }
+    assert.equal(again.code, chainCode(secret, 8));
     // 아무도 못 잡아도 사라지지 않는다(2026-12-02 사용자 요청). 한참 뒤에 들어온 사람에게도 보인다
+    t0 = appearAt(secret, 9) + 1000;
+    await once(a.s, 'bot', (x) => x.start);
     let left = false;
     a.s.on('bot', (x) => { if (x.gone) left = true; });
-    t0 = appearAt(secret, 8) + STAY + 3 * 3600 * 1000;
+    t0 = appearAt(secret, 9) + STAY + 3 * 3600 * 1000;
     await wait(400);
     assert.equal(left, false);
     const d = await enter('d');

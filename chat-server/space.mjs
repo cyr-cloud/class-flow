@@ -41,7 +41,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   // 서버를 다시 켜도 안 잡힌 꼬마 AI는 그대로 남게 기억해 둔다
   const keepBot = () => { store?.remember?.('bot', active ?? {}).catch((e) => console.error('bot save', e.message)); };
   store?.recall?.('bot').then((v) => { if (!active && v && (v.kind === 'slot' || v.kind === 'call') && Number.isInteger(v.n)) { active = { kind: v.kind, n: v.n }; if (v.kind === 'call') lastCall = Math.max(lastCall, v.n); botSlot = slotOf(now()); botDone = true; } }).catch((e) => console.error('bot load', e.message));
-  const bots = new Map(), caught = new Map(); // 마을 → 자리 · 계정 → 잡은 날
+  const bots = new Map(); // 마을 → 자리. 하루 한 번 제한은 없다(2026-12-02 사용자 요청)
   const botView = (room) => { const b = bots.get(room.key); return b ? { x: Math.round(b.x), y: Math.round(b.y), left: b.left } : null; };
   // 다음 꼬마 AI가 나오기까지 남은 시간(ms). 마을 위에 작은 카운트다운으로 보인다(2026-12-02 사용자 요청)
   const botIn = (t = now()) => { const k = slotOf(t), from = appearAt(secret, k); return Math.max(0, (t < from && !(botSlot === k && botDone) ? from : appearAt(secret, k + 1)) - t); };
@@ -312,14 +312,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       keepBot();
       ack({ ok: true });
     });
-    // 꼬마 AI 잡기: 가까이에 있어야 하고 하루 한 번. 값은 잡은 사람에게만 준다
+    // 꼬마 AI 잡기: 가까이에 있어야 한다(하루 몇 번이든). 값은 잡은 사람에게만 준다
     socket.on('catch', (ack) => {
       if (typeof ack !== 'function') return;
       const b = bots.get(room.key), it = active;
       if (!allowed() || !b || !it) return ack({ ok: false, error: '꼬마 AI가 이미 돌아갔어요.' });
-      if (caught.get(a.id) === today()) return ack({ ok: false, error: '오늘은 이미 잡았어요. 다른 친구에게 양보해 주세요!' });
       if (Math.hypot(b.x - me.x, b.y - me.y) > CATCH) return ack({ ok: false, error: '조금 더 가까이 가야 해요!' });
-      caught.set(a.id, today());
       botGone(me);
       ack({ ok: true, code: it.kind === 'slot' ? chainCode(secret, it.n) : callCode(secret, it.n) });
     });
@@ -373,7 +371,6 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         for (const p of room.people.values()) if (p.focus && t - p.since >= p.focus.minutes * 60000) endFocus(room, p);
         if (room.people.size) tellStats(room);
       }
-      for (const [id, day] of caught) if (day !== today()) caught.delete(id);
       for (const [id, until] of banned) if (until <= t) banned.delete(id);
     }
   }, 100);
