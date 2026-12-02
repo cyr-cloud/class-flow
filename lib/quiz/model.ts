@@ -8,8 +8,8 @@ export const QUIZ_STATUS = { draft: '확인 전', on: '나오는 중', off: '내
 export type QuizStatus = keyof typeof QUIZ_STATUS;
 export interface QuizQuestion { id: string; topic: string; kind: string; question: string; options: string[]; answer: number; why: string; source: string; status: QuizStatus; until: string | null }
 
-/** 문제 번호 앞자리로 주제를 안다. T는 주간 트렌드(AI 기초 마을) */
-const TOPICS: Record<string, string> = { Z1: 'ai-basic', Z2: 'ai-basic', T: 'ai-basic', Z3: 'python', Z4: 'data', Z5: 'cloud', Z6: 'agent' };
+/** 문제 번호 앞자리로 주제를 안다. T는 주간 트렌드(AI 기초 마을), Z7은 마케팅(오피스 공간) */
+const TOPICS: Record<string, string> = { Z1: 'ai-basic', Z2: 'ai-basic', T: 'ai-basic', Z3: 'python', Z4: 'data', Z5: 'cloud', Z6: 'agent', Z7: 'marketing' };
 export const topicOf = (id: string): string | null => TOPICS[id.startsWith('T') ? 'T' : id.slice(0, 2)] ?? null;
 
 /** 따옴표와 줄바꿈이 있는 CSV */
