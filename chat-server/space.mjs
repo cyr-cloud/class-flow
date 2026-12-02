@@ -172,6 +172,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
+    // 새로 고침해도 같은 장소로(2026-12-02 사용자 「새로 고침하면 마을로 가네, 똑같은 존 유지」). 들어갈 수 있는 장소일 때만, 그 장소 입구에서 시작
+    const back = socket.handshake.auth?.place;
+    if (typeof back === 'string' && Object.hasOwn(SPACE_COLLECTION, back) && mayEnter(me, back)) {
+      const spot = back === 'office' ? OFFICE_START : START;
+      Object.assign(me, { place: back, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15 });
+    }
     room.people.set(a.id, me);
     socket.join(room.key);
     room.screen.tick();

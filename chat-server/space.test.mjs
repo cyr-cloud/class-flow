@@ -18,8 +18,8 @@ async function start(space) {
   const server = createChatServer({ join: async () => {}, snapshot: async () => ({}), command: async () => {} }, { secret, origins: [origin], space });
   await new Promise((r) => server.http.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.http.address().port}/space`, sockets = [];
-  const open = (ticket, from = origin) => { const s = io(url, { auth: { ticket }, transports: ['websocket'], extraHeaders: { Origin: from }, autoConnect: false, reconnection: false, forceNew: true }); sockets.push(s); return s; };
-  const enter = async (a) => { const s = open(sign(a)); const w = once(s, 'welcome'); s.connect(); return { s, ...(await w) }; };
+  const open = (ticket, from = origin, place) => { const s = io(url, { auth: { ticket, place }, transports: ['websocket'], extraHeaders: { Origin: from }, autoConnect: false, reconnection: false, forceNew: true }); sockets.push(s); return s; };
+  const enter = async (a, place) => { const s = open(sign(a), origin, place); const w = once(s, 'welcome'); s.connect(); return { s, ...(await w) }; };
   return { open, enter, server, stop: async () => { sockets.forEach((s) => s.disconnect()); await server.close(); } };
 }
 async function refuse(s) { const r = once(s, 'connect_error'); s.connect(); return (await r).message; }
@@ -697,5 +697,21 @@ test('go to someone: next to them, only into places I may enter; admin gathers e
     assert.equal(bv.why, 'gather');
     assert.ok(Math.hypot(bv.x - OFFICE_DOOR.x, bv.y - OFFICE_DOOR.y) < 260);
     assert.match((await boss.s.emitWithAck('gather')).error, /30초/);
+  } finally { await t.stop(); }
+});
+
+test('refresh keeps the place: back into the office only with the office pass', async () => {
+  const t = await start();
+  try {
+    const ok = await t.enter(actor('ra', { spaces: ['office'] }), 'office');
+    const mine = ok.people.find((p) => p.pid === ok.me);
+    assert.equal(mine.place, 'office');
+    assert.ok(Math.hypot(mine.x - OFFICE_START.x, mine.y - OFFICE_START.y) < 80, 'starts at the office entrance');
+    const no = await t.enter(actor('rb'), 'office');
+    assert.equal(no.people.find((p) => p.pid === no.me).place, 'village', 'no pass: the village');
+    const boss = await t.enter(actor('rc', { admin: true }), 'office');
+    assert.equal(boss.people.find((p) => p.pid === boss.me).place, 'office', 'admin may');
+    const odd = await t.enter(actor('rd', { spaces: ['office'] }), '../x');
+    assert.equal(odd.people.find((p) => p.pid === odd.me).place, 'village');
   } finally { await t.stop(); }
 });

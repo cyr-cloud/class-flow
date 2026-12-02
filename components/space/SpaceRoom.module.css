@@ -408,3 +408,21 @@
 .cardActions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
 .cardActions button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: var(--color-paper); font-size: 13px; }
 .cardActions button[data-main] { background: var(--color-mocha); border-color: var(--color-mocha-deep); color: #fff; }
+/* 장소 옮기는 중: 귀여운 로딩 화면(찌그러진 화면을 덮는다) */
+.moving { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle at 50% 45%, #fffaf2 0%, var(--color-cream) 55%, var(--color-gardenia) 100%); animation: moving-in 0.25s ease-out both; }
+.moving p { margin: 0; font-size: 17px; font-weight: 700; color: var(--color-ink); }
+.movingWalk { position: relative; width: 150px; height: 170px; display: flex; align-items: flex-end; justify-content: center; }
+.movingWalk img { width: 140px; height: auto; animation: moving-bob 0.45s ease-in-out infinite alternate; }
+.movingDust { position: absolute; bottom: 4px; left: 50%; width: 90px; height: 12px; margin-left: -45px; border-radius: 50%; background: #a4786433; animation: moving-dust 0.45s ease-in-out infinite alternate; }
+.movingDots { display: flex; gap: 6px; }
+.movingDots i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-mocha); animation: moving-dot 0.9s ease-in-out infinite; }
+.movingDots i:nth-child(2) { animation-delay: 0.15s; }
+.movingDots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes moving-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes moving-bob { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+@keyframes moving-dust { from { transform: scaleX(1); opacity: 0.9; } to { transform: scaleX(0.8); opacity: 0.5; } }
+@keyframes moving-dot { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .movingWalk img, .movingDust, .movingDots i { animation: none; } }
+/* 팀 이름 배지 근처 힌트 */
+.tagHint { position: absolute; z-index: 4001; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; background: var(--color-mocha); border: 2px solid #fff; color: #fff; font-size: 22px; font-weight: 700; box-shadow: 0 4px 14px #0003; animation: pop 0.2s ease-out; }
+.tagHint kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 7px; background: #fff; color: var(--color-mocha-deep); font-family: inherit; font-size: 18px; }

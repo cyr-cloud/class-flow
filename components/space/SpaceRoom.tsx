@@ -45,6 +45,13 @@ interface Person { pid: string; name: string; char: number; costume: string; x: 
 type Where = "village" | "office";
 /** 마을 건물 문 + 오피스 안 나가는 문 */
 type Door = VillageDoor | "out";
+/** 팀 이름 배지(구역 왼쪽 위) 근처 — 여기 가까이 가면 「E 이름 바꾸기」 */
+const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
+const TAG_NEAR = 260;
+/** 새로 고침해도 같은 장소로: 탭마다 기억(sessionStorage) */
+const WHERE_KEY = "classflow-village-where";
+const readWhere = () => { try { return sessionStorage.getItem(WHERE_KEY) ?? "village"; } catch { return "village"; } };
+const saveWhere = (w: string) => { try { sessionStorage.setItem(WHERE_KEY, w); } catch { /* 기억 못 해도 마을에서 시작 */ } };
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : WORLD);
 interface Stats { people: number; focusing: number; minutes: number }
@@ -140,11 +147,19 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [status, setStatus] = useState("마을에 들어가는 중…");
   const [place, setPlace] = useState("");
   const [teams, setTeams] = useState<Record<string, string>>({});
-  const [renaming, setRenaming] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
   // 지금 있는 장소와 들어가고 나갈 때 잠깐 어두워지는 화면
   const [where, setWhere] = useState<Where>("village");
   const whereRef = useRef<Where>("village");
-  const [fading, setFading] = useState(false);
+  /** 장소를 옮기는 중이면 가는 곳(귀여운 로딩 화면). 새 장소 그림이 자리 잡을 때까지 잠깐 더 덮어 둔다 */
+  const [movingTo, setMovingTo] = useState<Where | null>(null);
+  const arriveTimer = useRef(0);
+  const arrive = useCallback((to: Where) => {
+    setMovingTo(to);
+    window.clearTimeout(arriveTimer.current);
+    arriveTimer.current = window.setTimeout(() => setMovingTo(null), 900);
+  }, []);
+  useEffect(() => () => window.clearTimeout(arriveTimer.current), []);
   const [seat, setSeat] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -229,6 +244,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 귓속말 상대. 정해 두면 채팅칸에 쓴 말이 그 사람에게만 간다
   const [whisperTo, setWhisperTo] = useState<{ pid: string; name: string } | null>(null);
   const mailRef = useRef(false);
+  /** 팀 이름 배지 가까이 있으면 그 팀(E로 이름 바꾸기, 2026-12-02 사용자 「너무 티가 안 나」) */
+  const [nearTag, setNearTag] = useState<string | null>(null);
+  const tagRef = useRef<string | null>(null);
+  useEffect(() => { tagRef.current = nearTag; }, [nearTag]);
   useEffect(() => { mailRef.current = nearMail; }, [nearMail]);
   const touch = useTouch();
   const runTip = useRef({ ran: true, told: false, far: 0 });
@@ -372,7 +391,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   useEffect(() => { finishRef.current = finish; meetRef.current = meet; });
 
   useEffect(() => {
-    const s = io(`${url}/space`, { auth: { ticket }, transports: ["websocket"], reconnectionDelayMax: 5000 });
+    // 지금 장소를 탭에 기억해 새로 고침·다시 연결 때 같은 장소로 들어간다(들어갈 수 있는지는 서버가 본다)
+    const s = io(`${url}/space`, { auth: (cb) => cb({ ticket, place: readWhere() }), transports: ["websocket"], reconnectionDelayMax: 5000 });
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
@@ -385,6 +405,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       const mineW = w.people.find((p) => p.pid === w.me)?.place ?? "village";
       whereRef.current = mineW;
       setWhere(mineW);
+      saveWhere(mineW);
       setBotAt(typeof w.botIn === "number" ? Date.now() + w.botIn : null);
       setMeId(w.me);
       setAdmin(w.admin);
@@ -409,7 +430,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (v.pid === me.current) {
         keys.current.clear(); target.current = null; seatGoal.current = null; goal.current = null;
         const to = v.place ?? "village";
-        whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); setFading(false);
+        if (whereRef.current !== to) arrive(to);
+        whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(to);
         setTalk(null); setMenu(null);
         tell(v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : "🌳 마을로 나왔어요");
       }
@@ -529,7 +551,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("disconnect", (why) => { if (why !== "io client disconnect") setStatus("연결이 끊겼어요. 다시 잇는 중…"); });
     s.on("connect_error", (e) => { if (!s.active) leaveRef.current(e.message); else setStatus("연결하지 못했어요. 다시 잇는 중…"); });
     return () => { s.disconnect(); socket.current = null; };
-  }, [ticket, url, need, say, bubble, pop, tell, show]);
+  }, [ticket, url, need, say, bubble, pop, tell, show, arrive]);
 
   // 걷기와 카메라
   useEffect(() => {
@@ -584,6 +606,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : nearExit(mine) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
+          setNearTag(inVillage || mine.focus ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
           const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
@@ -744,7 +767,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; if (standRef.current === "board") setBoardOpen(true); else setShopOpen(true); } return; }
       if (e.code === "KeyE" && doorRef.current) { e.preventDefault(); if (!e.repeat) openDoor.current(doorRef.current); return; }
       if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
-      if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p, undefined, npcsOf(whereRef.current)); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
+      if (e.code === "KeyE") {
+        const p = live.current.get(me.current), npc = p && nearNpc(p, undefined, npcsOf(whereRef.current));
+        if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); return; }
+        // 말 걸 사람이 없고 팀 이름 배지 가까이면 이름 바꾸기 창
+        if (tagRef.current && !e.repeat) { e.preventDefault(); keys.current.clear(); target.current = null; setRenaming(tagRef.current); }
+        return;
+      }
       if (e.code === "Escape") { setTalk(null); return; }
       // 지도 안 버튼(내 캐릭터·사람·강아지)은 눌러도 포커스가 남는다. 그대로 두면 스페이스가 앉기 대신 그 버튼을 다시 눌러
       // 내 캐릭터 창이 열렸다(2026-12-02 사용자 신고). 지도 안 버튼이면 포커스를 풀고 게임 키로 쓴다. 화면 위 버튼(메뉴 등)은 그대로
@@ -790,11 +819,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const s = socket.current;
     if (!s || moving.current || whereRef.current === to) return;
     moving.current = true;
-    setFading(true);
+    setMovingTo(to);
+    window.clearTimeout(arriveTimer.current);
     try {
       await new Promise((r) => setTimeout(r, 350));
       const r: { ok: boolean; error?: string } = await s.timeout(6000).emitWithAck("enter", to).catch(() => ({ ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }));
-      if (!r.ok) { setFading(false); tell(r.error ?? "들어가지 못했어요."); }
+      if (!r.ok) { setMovingTo(null); tell(r.error ?? "들어가지 못했어요."); }
     } finally { moving.current = false; }
   }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
@@ -902,6 +932,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const cardOf = card ? people.find((p) => p.pid === card) ?? null : null;
   /** 지금 서 있는 팀 구역(팀 이름을 바꿀 수 있는 곳) */
   const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
+  /** 이름 바꾸기 창이 열린 팀 */
+  const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
 
   return (
     <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
@@ -913,7 +945,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
-        {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}</span>)}
+        {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
+          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}</span>)}
         {mapOf(where).props.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
@@ -1010,7 +1043,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
 
       {CHRISTMAS && where === "village" && <div className={styles.snow} aria-hidden="true" />}
-      {fading && <div className={styles.fade} aria-hidden="true" />}
+      {movingTo && (
+        <div className={styles.moving} role="status">
+          <div className={styles.movingWalk}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {mine && looks[lookOf(mine)] && <img src={looks[lookOf(mine)].walk} alt="" draggable={false} />}
+            <span className={styles.movingDust} aria-hidden="true" />
+          </div>
+          <p>{movingTo === "office" ? "🏢 오피스로 출근하는 중…" : "🌳 마을로 나가는 중…"}</p>
+          <span className={styles.movingDots} aria-hidden="true"><i /><i /><i /></span>
+        </div>
+      )}
 
       {/* 오피스에서는 유튜브 화면을 끄고 차분한 배경음만(2026-12-02 사용자 요청) */}
       {music.on && where === "office" && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
@@ -1022,16 +1065,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         <div className={`${styles.chip} ${styles.mapChip}`} title="이 맵의 강아지들이 내는 퀴즈 분야"><b>{where === "office" ? "🏢 오피스" : "🏘️ 마을"}</b><span>퀴즈 · {QUIZ_TOPICS[where === "office" ? "marketing" : "ai-basic"]}</span></div>
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
-          {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => !v)} aria-expanded={renaming}>✏️ 팀 이름</button>}</div>
-        {renaming && myTeam && (
+          {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}</div>
+        {renameZone && (
           <form className={styles.teamForm} onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => {
             e.preventDefault();
             const name = String(new FormData(e.currentTarget).get("name") ?? "");
-            socket.current?.emit("team:name", { id: myTeam.id, name }, (r: { ok: boolean; error?: string }) => { if (r.ok) setRenaming(false); else tell(r.error ?? "바꾸지 못했어요."); });
+            socket.current?.emit("team:name", { id: renameZone.id, name }, (r: { ok: boolean; error?: string }) => { if (r.ok) setRenaming(null); else tell(r.error ?? "바꾸지 못했어요."); });
           }}>
-            <label>{myTeam.name} 이름 <input name="name" maxLength={12} defaultValue={teams[myTeam.id] ?? ""} placeholder="예: 마케팅 드림팀" autoFocus /></label>
+            <label>{renameZone.name} 이름 <input name="name" maxLength={12} defaultValue={teams[renameZone.id] ?? ""} placeholder="예: 마케팅 드림팀" autoFocus /></label>
             <button type="submit">바꾸기</button>
-            <button type="button" onClick={() => setRenaming(false)}>닫기</button>
+            <button type="button" onClick={() => setRenaming(null)}>닫기</button>
             <small>오피스 누구나 바꿀 수 있어요 · 비우면 원래 이름</small>
           </form>
         )}
