@@ -46,9 +46,32 @@ export const OFFICE_NPCS: Npc[] = [
     idle: ['열심히 하겠습니다!', '커피 심부름 다녀올게요!'] },
 ];
 export const OFFICE_NPC_IDS = OFFICE_NPCS.map((n) => n.id);
-/** 장소의 강아지들 */
-export const npcsOf = (where: string | undefined): Npc[] => (where === 'office' ? OFFICE_NPCS : NPCS);
-export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS];
+
+/** 중세 왕국 고양이(GAME-81, 2026-12-03 사용자 「NPC는 중세 옷 입은 고양이」「퀴즈는 파이썬」). Python 퀴즈를 낸다(DB 0027) */
+export const MEDIEVAL_NPCS: Npc[] = [
+  { id: 'archmage', name: '별님 대마법사', breed: '페르시안 · 대마법사', x: 2380, y: 1450, h: 104,
+    talk: ['어서 오게, 젊은 마법사여. 이 왕국의 주문은 모두 Python이라네.', 'print 한 줄이 첫 주문이지. 오늘도 한 줄 외워 보겠나?', '중세 왕국 식구(중세 캐릭터)로 오면 정답 보상이 두 배라네. 허허.'],
+    idle: ['주문은 들여쓰기가 생명이지.', '오늘의 주문을 외워 보게.'] },
+  { id: 'scholar', name: '그레이 학자', breed: '브리티시 숏헤어 · 학자', x: 1700, y: 1060, h: 100,
+    talk: ['자료형부터 차근차근! int, str, list…', '도서관 책상 옆에서 스페이스를 누르면 앉을 수 있다네.', '모르는 건 부끄러운 게 아니야. 퀴즈로 확인하면 돼.'],
+    idle: ['type()으로 확인해 보게.', '흠, 이 책 재밌군.'] },
+  { id: 'knight', name: '치즈 기사', breed: '치즈 태비 · 기사', x: 3560, y: 1030, h: 102,
+    talk: ['훈련장에 온 걸 환영한다! 반복문은 기사의 기본기다!', 'for 문으로 백 번 휘두르면 실력이 는다!', '지치면 통나무 벤치에서 쉬어 가라.'],
+    idle: ['하나, 둘! for i in range!', '기본기가 제일 중요하다!'] },
+  { id: 'alchemist', name: '까망 연금술사', breed: '검은 고양이 · 연금술사', x: 4150, y: 1800, h: 98,
+    talk: ['함수는 물약 레시피 같은 거야. 재료를 넣으면 결과가 나오지.', 'return을 빼먹으면 None이 나온다고! 조심해.', '주점 탁자에서 쉬면서 레시피를 떠올려 봐.'],
+    idle: ['보글보글…', 'def 물약(재료):'] },
+  { id: 'librarian', name: '삼색 사서', breed: '삼색 고양이 · 사서', x: 420, y: 1000, h: 100,
+    talk: ['쉿, 도서관에서는 조용히 부탁해요.', '딕셔너리는 책 목록 같아요. 이름으로 찾아요.', '오늘 읽은 한 쪽이 내일의 실력이에요.'],
+    idle: ['쉿~', '책은 제자리에!'] },
+  { id: 'apprentice', name: '솜이 견습생', breed: '아기 흰 고양이 · 견습 마법사', x: 2420, y: 2900, h: 92,
+    talk: ['저, 저도 아직 배우는 중이에요! 같이 퀴즈 풀어요!', '에러가 나도 괜찮대요. 빨간 글씨를 잘 읽으면 된대요!', '왕좌는 성 앞에 있어요. 앉아 보세요!'],
+    idle: ['에러 무섭지 않아요!', '얍! 주문 연습!'] },
+];
+export const MEDIEVAL_NPC_IDS = MEDIEVAL_NPCS.map((n) => n.id);
+/** 장소의 NPC들(마을 강아지 · 오피스 직원 강아지 · 중세 고양이) */
+export const npcsOf = (where: string | undefined): Npc[] => (where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : NPCS);
+export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS, ...MEDIEVAL_NPCS];
 
 export const GUIDE = 'wood';
 /** 말을 걸 수 있는 거리 */

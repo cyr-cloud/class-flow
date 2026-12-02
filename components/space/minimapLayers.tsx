@@ -7,6 +7,7 @@ import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, WORLD } from "@/lib/space/wo
 import { NPCS } from "@/lib/space/npcs";
 import { BOARD } from "@/lib/space/screen";
 import { OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_EXIT, OFFICE_GATE, OFFICE_WORLD, OFFICE_ZONES } from "@/lib/space/office";
+import { MEDIEVAL_EXIT, MEDIEVAL_THRONE, MEDIEVAL_WORLD, MEDIEVAL_ZONES } from "@/lib/space/medieval";
 import styles from "./MiniMap.module.css";
 
 export interface MapCtx {
@@ -29,7 +30,7 @@ const SHORT: Record<string, string> = { "강의 도서관": "도서관", "집중
 /** 마을에서 다른 존으로 들어가는 입구. 중세 왕국은 마을 맨 아래 가운데, 두 연못 사이(중세 존 세션이 정한 자리) */
 export const VILLAGE_GATES: { id: string; name: string; icon: string; x: number; y: number; side?: boolean }[] = [
   { id: "office", name: "오피스", icon: "🏢", x: DOORS.office.x, y: DOORS.office.y },
-  { id: "medieval", name: "중세 왕국", icon: "🏰", x: 2100, y: 2660, side: true },
+  { id: "medieval", name: "중세 왕국", icon: "🏰", x: DOORS.medieval.x, y: DOORS.medieval.y - 40, side: true },
 ];
 
 /** 입구 표시: 둥근 판 + 그림 글자 + 이름 */
@@ -85,7 +86,23 @@ function OfficeLayer({ art, teams }: MapCtx) {
   );
 }
 
+/** 중세 왕국(GAME-81): 바닥 그림을 흐리게 깔고 구역 이름 · 왕좌 · 마을로 나가는 성문 */
+function MedievalLayer({ art }: MapCtx) {
+  return (
+    <>
+      <rect width={MEDIEVAL_WORLD.width} height={MEDIEVAL_WORLD.height} fill="#a9b956" />
+      {art.mground && <image href={art.mground} width={MEDIEVAL_WORLD.width} height={MEDIEVAL_WORLD.height} preserveAspectRatio="none" opacity="0.6" />}
+      {MEDIEVAL_ZONES.map((z) => (
+        <text key={z.id} x={(z.left + z.right) / 2} y={z.id === "throne" ? 3250 : (z.top + z.bottom) / 2 + 50}>{z.name}</text>
+      ))}
+      <Gate x={MEDIEVAL_THRONE.x} y={MEDIEVAL_THRONE.y - 60} icon="👑" name="왕좌" size={90} />
+      <text x={MEDIEVAL_EXIT.x + 460} y={MEDIEVAL_EXIT.y + 30} className={styles.small}>마을로 ↑</text>
+    </>
+  );
+}
+
 export const MINIMAPS: Record<string, MiniMapSpec> = {
   village: { world: WORLD, label: "마을", Layer: VillageLayer },
   office: { world: OFFICE_WORLD, label: "오피스", Layer: OfficeLayer },
+  medieval: { world: MEDIEVAL_WORLD, label: "중세 왕국", Layer: MedievalLayer },
 };

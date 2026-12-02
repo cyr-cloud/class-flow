@@ -57,3 +57,4 @@
 .mine { flex: 1 1 220px; display: grid; gap: 4px; min-width: 0; font-size: 14px; }
 .mine p { margin: 0; font-weight: 700; }
 .exp { font-size: 14px; color: var(--color-ink); }
+.code { margin: -6px 0 14px; padding: 10px 12px; border-radius: 10px; background: #2b2420; color: #f6efe6; font: 600 14.5px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre; overflow-x: auto; }

@@ -36,8 +36,19 @@ const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFI
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
-export const SPACE_COLLECTION = { office: '오피스' };
-const areaOf = (p) => (p.place === 'office' ? OFFICE_AREA : AREA);
+export const SPACE_COLLECTION = { office: '오피스', medieval: '중세 왕국' };
+/** 중세 왕국(GAME-81, 2026-12-03). 야외 왕국 지도 5400×3600. 마을 맨 아래 가운데 문 ↔ 왕국 위쪽 성문. 화면(lib/space/medieval.ts)과 같은 값 */
+export const MEDIEVAL_AREA = { left: 120, right: 5280, top: 420, bottom: 3500 };
+export const MEDIEVAL_DOOR = { x: 2080, y: 2700 };
+export const MEDIEVAL_START = { x: 2700, y: 620 };
+export const MEDIEVAL_EXIT = { x: 2700, y: 450 };
+export const MEDIEVAL_OUTSIDE = { x: 2080, y: 2560 };
+/** 존마다 넓이·마을 쪽 문·도착 자리·나가는 문·나가면 서는 마을 자리 */
+const ZONE = {
+  office: { area: OFFICE_AREA, door: OFFICE_DOOR, start: OFFICE_START, exit: OFFICE_EXIT, outside: OFFICE_OUTSIDE },
+  medieval: { area: MEDIEVAL_AREA, door: MEDIEVAL_DOOR, start: MEDIEVAL_START, exit: MEDIEVAL_EXIT, outside: MEDIEVAL_OUTSIDE },
+};
+const areaOf = (p) => ZONE[p.place]?.area ?? AREA;
 
 export function verifySpaceTicket(ticket, secret) {
   if (typeof ticket !== 'string' || ticket.length > 2048) throw Error('입장 인증이 필요해요.');
@@ -133,7 +144,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   function warp(room, p, place, x, y, why) {
     endFocus(room, p);
     if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
-    const area = place === 'office' ? OFFICE_AREA : AREA;
+    const area = ZONE[place]?.area ?? AREA;
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
     room.dirty.delete(p);
     space.to(room.key).emit('where', { ...view(p), why });
@@ -180,7 +191,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 새로 고침해도 같은 장소로(2026-12-02 사용자 「새로 고침하면 마을로 가네, 똑같은 존 유지」). 들어갈 수 있는 장소일 때만, 그 장소 입구에서 시작
     const back = socket.handshake.auth?.place;
     if (typeof back === 'string' && Object.hasOwn(SPACE_COLLECTION, back) && mayEnter(me, back)) {
-      const spot = back === 'office' ? OFFICE_START : START;
+      const spot = ZONE[back].start;
       Object.assign(me, { place: back, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15 });
     }
     room.people.set(a.id, me);
@@ -378,13 +389,16 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('enter', (to, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
-      const door = to === 'office' ? OFFICE_DOOR : OFFICE_EXIT;
+      // 들어갈 때는 마을의 그 존 문, 나갈 때는 지금 존의 나가는 문
+      const from = ZONE[me.place];
+      const door = to === 'village' ? from?.exit : ZONE[to].door;
+      if (!door || (to !== 'village' && me.place !== 'village')) return ack({ ok: false, error: '들어가지 못했어요.' });
       if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
       // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
-      if (to !== 'village' && !a.admin && !me.spaces.includes(to)) return ack({ ok: false, error: `${SPACE_COLLECTION[to]} 컬렉션을 열면 들어갈 수 있어요.` });
+      if (to !== 'village' && !a.admin && !me.spaces.includes(to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으면 열려요.` });
       endFocus(room, me);
       stand();
-      const spot = to === 'office' ? OFFICE_START : OFFICE_OUTSIDE;
+      const spot = to === 'village' ? from.outside : ZONE[to].start;
       Object.assign(me, { place: to, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15, go: false, reach: 0, at: now() });
       room.dirty.delete(me);
       space.to(room.key).emit('where', view(me));
@@ -399,8 +413,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.jumpAt = t;
-      const spot = to === 'office' ? OFFICE_START : START;
-      const r = to === 'office' ? 30 : 180;
+      const spot = ZONE[to]?.start ?? START;
+      const r = to === 'village' ? 180 : 30;
       warp(room, me, to, spot.x + Math.random() * r * 2 - r, spot.y + Math.random() * r - r / 2, 'jump');
       ack({ ok: true });
     });
@@ -431,7 +445,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         moved++;
         const ring = (moved % 12) / 12 * Math.PI * 2, r = 70 + Math.floor(moved / 12) * 45;
         if (mayEnter(p, me.place)) warp(room, p, me.place, me.x + Math.cos(ring) * r, me.y + Math.sin(ring) * r * 0.6, 'gather');
-        else { door++; warp(room, p, 'village', OFFICE_OUTSIDE.x + Math.cos(ring) * r, OFFICE_OUTSIDE.y + 40 + Math.abs(Math.sin(ring)) * r * 0.5, 'gather'); }
+        else { door++; const out = ZONE[me.place].outside; warp(room, p, 'village', out.x + Math.cos(ring) * r, out.y + 40 + Math.abs(Math.sin(ring)) * r * 0.5, 'gather'); }
       }
       ack({ ok: true, moved, door });
     });

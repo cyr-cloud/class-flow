@@ -177,7 +177,7 @@ test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입
   const n = await import('../lib/space/npcs.ts');
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   assert.equal(n.OFFICE_NPCS.length, 6);
-  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 12);
+  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 18, '마을 6 + 오피스 6 + 중세 고양이 6');
   assert.deepEqual(n.OFFICE_NPC_IDS, ['ceo', 'head', 'manager', 'assistant', 'senior', 'intern']);
   const reach = fill(o.OFFICE, o.OFFICE_START);
   for (const d of n.OFFICE_NPCS) {
@@ -217,4 +217,57 @@ test('점심 룰렛: 메뉴 개수·룰렛 자리가 서버와 같고, 룰렛 �
   assert.ok(new Set(LUNCH.map((m) => m.kind)).size >= 6, '한식·분식·중식·일식·양식·아시안 고루');
   assert.equal(o.OFFICE.walkable({ x: srv.OFFICE_LUNCH.x, y: srv.OFFICE_LUNCH.y + 90 }), true, '룰렛 앞');
   assert.equal(mapSearch(' 강남역 ', '제육볶음'), 'https://map.naver.com/p/search/' + encodeURIComponent('강남역 제육볶음'));
+});
+
+test('중세 왕국(GAME-81): 서버와 값이 같고, 성문에서 모든 자리·고양이·나가는 문에 걸어갈 수 있고, 마을 아래 문도 닿는다', async () => {
+  const m = await import('../lib/space/medieval.ts');
+  const n = await import('../lib/space/npcs.ts');
+  assert.deepEqual(same('MEDIEVAL_AREA'), m.MEDIEVAL_AREA);
+  assert.deepEqual(same('MEDIEVAL_START'), m.MEDIEVAL_START);
+  assert.deepEqual(same('MEDIEVAL_EXIT'), m.MEDIEVAL_EXIT);
+  assert.deepEqual(same('MEDIEVAL_OUTSIDE'), m.MEDIEVAL_OUTSIDE);
+  assert.deepEqual(same('MEDIEVAL_DOOR'), world.DOORS.medieval);
+  assert.equal(same('SPACE_COLLECTION').medieval, '중세 왕국');
+  const reach = fill(m.MEDIEVAL, m.MEDIEVAL_START);
+  const near = (s, d = 100) => reach.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < d);
+  assert.ok(m.MEDIEVAL.walkable(m.MEDIEVAL_START));
+  // 도서관 12 + 주점 12 + 분수 벤치 8 + 훈련장 6 + 왕좌의 뜰 8 + 왕좌 1
+  assert.equal(m.MEDIEVAL.seats.length, 47);
+  for (const s of m.MEDIEVAL.seats) assert.ok(near(s), JSON.stringify(s));
+  assert.ok(near(m.MEDIEVAL_EXIT, m.MEDIEVAL_NEAR));
+  assert.ok(!m.nearExit(m.MEDIEVAL_START), '들어오자마자 다시 나가지 않는다');
+  // 좌석마다 앉는 높이(앉기 시험 seatmock.py 값). 바닥은 의자가 아니다
+  const lift = (kind, i = 0) => { const p = m.MEDIEVAL.props.find((q) => q.kind === kind); const s = m.MEDIEVAL.seats.filter((q) => Math.abs(q.x - p.x) < 100 && Math.abs(q.y - p.y) < 80)[i]; return m.MEDIEVAL.chairLift(s); };
+  assert.deepEqual(['mdesk', 'mtable', 'mbench', 'sbench', 'lbench', 'throne'].map((k) => lift(k)), [14, 18, 44, 74, 72, 32]);
+  assert.equal(m.MEDIEVAL.chairLift(m.MEDIEVAL_START), null);
+  assert.ok(m.MEDIEVAL.seats.some((s) => m.atThrone(s)), '왕좌는 실제 앉는 자리');
+  // 고양이 여섯: 겹치지 않고, 자리 위에 서 있지 않고, 걸어가 말을 걸 수 있다
+  assert.deepEqual(n.MEDIEVAL_NPC_IDS, ['archmage', 'scholar', 'knight', 'alchemist', 'librarian', 'apprentice']);
+  assert.equal(n.npcsOf('medieval'), n.MEDIEVAL_NPCS);
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  for (const c of n.MEDIEVAL_NPCS) {
+    assert.ok(files.includes(`'npc-${c.id}'`), c.id);
+    assert.ok(m.MEDIEVAL.walkable(c), `${c.id} 빈 땅`);
+    assert.ok(reach.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < n.TALK_DISTANCE - 20), `${c.id} 옆에 설 수 있다`);
+    for (const s of m.MEDIEVAL.seats) assert.ok(Math.hypot(s.x - c.x, s.y - c.y) > 50, `${c.id} 자리 위`);
+  }
+  // 그림이 모두 업로드 목록에 있다(하나라도 없으면 마을 그림이 통째로 안 뜬다)
+  for (const k of new Set(m.MEDIEVAL.props.map((p) => p.kind))) assert.ok(files.includes(`'${k}'`), k);
+  assert.ok(files.includes("'mground'") && files.includes("'marchgate'"));
+  // 구역은 겹치지 않고 이름이 있다
+  for (const a of m.MEDIEVAL_ZONES) for (const b of m.MEDIEVAL_ZONES) if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id}/${b.id}`);
+  assert.equal(m.mzoneOf(m.MEDIEVAL_THRONE)?.id, 'throne');
+  // 마을에서 중세 문과 나와서 서는 곳에 걸어갈 수 있고, 나와서 서는 곳은 문 위가 아니다
+  const village = fill(world.VILLAGE, world.START);
+  for (const s of [world.DOORS.medieval, m.MEDIEVAL_OUTSIDE]) assert.ok(village.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 60), JSON.stringify(s));
+  assert.ok(Math.hypot(m.MEDIEVAL_OUTSIDE.x - world.DOORS.medieval.x, m.MEDIEVAL_OUTSIDE.y - world.DOORS.medieval.y) > world.DOOR_NEAR, 'not back on the door');
+  assert.equal(world.doorAt(world.DOORS.medieval), 'medieval');
+});
+
+test('중세 고양이 퀴즈는 중세 RPC로, 남은 퀴즈 목록에도 들어간다', () => {
+  const api = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
+  assert.ok(api.includes("client.rpc('my_medieval_quiz_left')"));
+  assert.ok(api.includes("MEDIEVAL_NPC_IDS.includes(body.npc) ? 'medieval_'"));
+  const dlg = readFileSync(new URL('../components/space/QuizDialog.tsx', import.meta.url), 'utf8');
+  assert.ok(dlg.includes('🏰 중세 왕국 식구라서 2배!'));
 });

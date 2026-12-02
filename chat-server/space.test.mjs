@@ -565,7 +565,7 @@ test('office: only from its door, people see who went where, talk stays in each 
     await walkTo(b.s, b.people.find((p) => p.pid === b.me), OFFICE_DOOR);
     const no = await b.s.emitWithAck('enter', 'office');
     assert.equal(no.ok, false);
-    assert.match(no.error, /오피스 컬렉션/);
+    assert.match(no.error, /아직 오피스 존에 갈 수 없어요/);
     const went = once(b.s, 'where', (w) => w.pid === a.me);
     assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
     const w = await went;

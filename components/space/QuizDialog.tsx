@@ -7,6 +7,7 @@ import { levelOf, type Footprints } from "@/lib/footprints/level";
 import type { QuizResult, QuizState } from "@/lib/quiz/model";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import LevelBar from "@/components/LevelBar";
+import { MEDIEVAL_NPC_IDS } from "@/lib/space/npcs";
 import styles from "./Quiz.module.css";
 
 const NUMBERS = ["①", "②", "③", "④"];
@@ -59,6 +60,9 @@ export default function QuizDialog({ id, npc, image, onClose }: { id: string; np
 
   const right = result?.right ?? quiz?.right ?? 0, limit = quiz?.limit ?? 6;
   const level = mine && levelOf(mine.earned);
+  // 중세 고양이(GAME-81)는 Python 문제: 첫 줄은 질문, 나머지 줄은 코드라 고정폭 글꼴로(들여쓰기는 U+00A0)
+  const cat = MEDIEVAL_NPC_IDS.includes(id);
+  const [ask, ...code] = quiz?.state === "ask" ? quiz.question.split(/\r?\n/) : [""];
 
   return (
     <dialog ref={ref} className={styles.quiz} aria-label={`${npc}의 퀴즈`} onClose={onClose} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
@@ -74,7 +78,7 @@ export default function QuizDialog({ id, npc, image, onClose }: { id: string; np
 
       {quiz?.state === "ask" && (
         <>
-          <p className={styles.question}>{quiz.question}</p>
+          {cat && code.length ? <><p className={styles.question}>{ask}</p><pre className={styles.code}>{code.join(String.fromCharCode(10))}</pre></> : <p className={styles.question}>{quiz.question}</p>}
           <ol className={styles.options}>
             {quiz.options.map((o, i) => (
               <li key={o}>
@@ -93,11 +97,11 @@ export default function QuizDialog({ id, npc, image, onClose }: { id: string; np
         {!quiz && !message && <p>문제를 고르고 있어요…</p>}
         {message && <p>{message} <button type="button" className={styles.again} onClick={() => void load()}>다시</button></p>}
         {quiz?.state === "wrong" && <p><b>오늘 기회는 끝났어.</b> 내일 다시 만나면 새 문제를 낼게!</p>}
-        {quiz?.state === "done" && <p><b>나는 오늘 문제를 다 냈어!</b> 다른 강아지에게도 가 볼래?</p>}
+        {quiz?.state === "done" && <p><b>나는 오늘 문제를 다 냈어!</b> 다른 {cat ? "고양이" : "강아지"}에게도 가 볼래?</p>}
         {quiz?.state === "full" && <p><b>오늘 여섯 문제를 모두 맞혔어!</b> 내일 또 놀러 와!</p>}
         {quiz?.state === "empty" && <p><b>준비한 문제를 다 풀었어.</b> 새 문제를 준비하고 있을게!</p>}
         {result && (
-          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 오늘은 여기까지야."}</b>{result.correct && result.bonus && result.gained > 0 && <b> 🏢 오피스 식구라서 2배!</b>} {result.why}{result.correct ? (right < limit ? " 다른 강아지에게도 가 봐!" : " 오늘 여섯 문제를 모두 맞혔어!") : " 내일 다시 도전하자!"}</p>
+          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 오늘은 여기까지야."}</b>{result.correct && result.bonus && result.gained > 0 && <b>{cat ? " 🏰 중세 왕국 식구라서 2배!" : " 🏢 오피스 식구라서 2배!"}</b>} {result.why}{result.correct ? (right < limit ? (cat ? " 다른 고양이에게도 가 봐!" : " 다른 강아지에게도 가 봐!") : " 오늘 여섯 문제를 모두 맞혔어!") : " 내일 다시 도전하자!"}</p>
         )}
       </div>
       <div className={styles.end}>

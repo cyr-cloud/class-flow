@@ -92,6 +92,16 @@ export const MAIN_SONG: ZoneSong = {
 반짝, 도파민`,
 };
 
+/** 중세 왕국 존 노래(GAME-81, 2026-12-03 사용자 「웅장한 중세풍」「중세노래는 1안」). 가사 없는 연주곡 */
+export const MEDIEVAL_SONG: ZoneSong = {
+  id: "medieval",
+  title: "중세 왕국의 아침",
+  src: "/music/medieval-song.mp3",
+  lyrics: `[연주곡]
+성문이 열리고 나팔 소리가 울려요
+가사 없이 웅장한 중세풍 연주만 흘러요`,
+};
+
 /** 가사를 [Verse 1] 같은 머리말 단위로 나눈다 */
 export function lyricBlocks(lyrics: string): { head: string; lines: string[] }[] {
   const out: { head: string; lines: string[] }[] = [];

@@ -61,6 +61,13 @@ const KINDS = {
   odesk2: [300, 133, 280, 96], partition: [450, 110, 440, 22], ctable: [190, 106, 180, 44], wboard: [200, 182, 170, 30], roulette: [190, 222, 170, 30], cabinet: [110, 201, 104, 34],
   tv: [300, 196, 0, 0], gate: [230, 156, 0, 0], printer: [120, 155, 110, 40], lockers: [300, 185, 290, 40], sofa: [260, 149, 250, 50],
   desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 48, 24], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
+  // 중세 왕국(GAME-81): 건물 · 소품. 성은 뒤로 돌아 들어가 가려지지 않게 밑동을 깊게 막는다
+  castle: [900, 887, 860, 640], mlibrary: [760, 797, 700, 160], tavern: [520, 505, 480, 120], nest: [460, 449, 420, 110], cottage: [400, 424, 360, 110],
+  windmill: [420, 552, 240, 90], stall: [440, 345, 420, 80], marchgate: [440, 381, 0, 0], dfountain: [440, 422, 410, 170],
+  dummy: [110, 162, 50, 24], target: [140, 99, 100, 24], rack: [320, 178, 300, 40], mlantern: [100, 192, 30, 20], flowerbox: [180, 130, 170, 40], barrels: [150, 157, 140, 50], banner: [90, 192, 30, 20],
+  // 중세 좌석(2026-12-03 앉기 시험 seatmock.py와 같은 크기): 책상은 의자(뒤)와 사람 앞, 탁자는 양옆 의자, 벤치·왕좌는 사람이 앞
+  mdesk: [300, 79, 280, 100], mchair: [84, 145, 0, 0], mstool: [76, 127, 48, 24], mtable: [120, 128, 100, 40],
+  mbench: [230, 173, 210, 30], sbench: [230, 95, 210, 30], lbench: [230, 97, 210, 30], throne: [150, 204, 130, 40],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }
@@ -76,6 +83,10 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   bossdesk: [{ x: 0, y: -40 }],
   meettable: [{ x: -110, y: -66 }, { x: 0, y: -66 }, { x: 110, y: -66 }],
   sofa: [{ x: -60, y: 2 }, { x: 60, y: 2 }],
+  mdesk: [{ x: -54, y: -60 }, { x: 54, y: -60 }],
+  mtable: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
+  mbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], sbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], lbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }],
+  throne: [{ x: 0, y: 2 }],
 };
 
 export const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
@@ -135,6 +146,8 @@ const PLACED = [
   ...at('tree', [1480, 2560], [2740, 2560]), ...at('flowers', [1920, 2180], [2290, 2180]), ...at('poplar', [1560, 2180], [2650, 2180]),
   // 오피스(GAME-73, 2026-12-02 사용자 결정 「오피스 건물 세워줘」): 광장 북쪽 아치로 곧장 올라가면 정면
   ...at('office', [2100, 570]),
+  // 중세 왕국 문(GAME-81, 2026-12-03 사용자 「아래쪽으로 쭉 내려가면 중세 왕국」): 두 연못 사이 울타리 틈의 돌 아치
+  ...at('marchgate', [2080, 2800]),
   // 산책길
   ...at('tree', [1480, 420], [2640, 380], [1180, 1260], [420, 1420], [3000, 1240], [3760, 1420], [1200, 1780], [2960, 1800], [240, 1700], [3960, 1700]),
   ...at('poplar', [1660, 560], [2540, 560], [560, 1240], [3640, 1240], [1100, 1660], [3100, 1680]),
@@ -149,7 +162,7 @@ const PLACED = [
 
 export const MAILBOX: Spot = { x: 1905, y: 1800 };
 /** 건물 문(공간이동, 2026-12-02 사용자 요청 「zep처럼」). 문 앞에 서면 그 건물 창이 열린다 */
-export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 } } as const;
+export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 }, medieval: { x: 2080, y: 2700 } } as const;
 export type Door = keyof typeof DOORS;
 export const DOOR_NEAR = 80;
 /** 크리스마스 선물상자(GAME-65): 트리 밑 선물 두 무더기 */
@@ -163,7 +176,9 @@ export interface GameMap {
   walkable(p: Spot): boolean; stepTo(from: Spot, dx: number, dy: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
 }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
-const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28 };
+const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28,
+  // 중세(앉기 시험 값 + 자리가 부품보다 2px 앞이라 2 더함). 등받이 없는 벤치는 앉는 면이 높다(2026-12-03 사용자 「벤치에 너무 낮게 앉아 있다」)
+  mdesk: 14, mtable: 18, mbench: 44, sbench: 74, lbench: 72, throne: 32 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];
