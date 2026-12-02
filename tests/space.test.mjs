@@ -162,6 +162,10 @@ test('오피스 팀플 구역: 서버와 같고, 겹치지 않고, 팀마다 앉
   // 사람이 앉은 책상 자리는 모두 어느 팀 안이다
   for (const s of o.OFFICE.seats) if (o.OFFICE.chairLift(s) === 25 && s.y > 1300) assert.ok(o.zoneOf(s), JSON.stringify(s));
   assert.equal(o.zoneOf(o.OFFICE_START), null, '들어오는 곳은 복도');
+  // 팀 사이·줄 사이는 복도(팀 구역에서 나오면 복도로 바뀐다)
+  for (const a of teams) for (const b of teams) if (a !== b) assert.ok(b.left - a.right >= 300 || a.left - b.right >= 300 || b.top - a.bottom >= 100 || a.top - b.bottom >= 100, `${a.id}/${b.id} 사이 복도`);
+  assert.equal(o.zoneOf({ x: 1625, y: 1400 }), null, '1팀과 2팀 사이 통로는 복도');
+  assert.equal(o.zoneOf({ x: 1000, y: 1600 }), null, '1팀과 4팀 사이 줄 통로는 복도');
   // 대표 자리: 서버와 같고, 사장님 책상의 실제 앉는 자리이며, 의자 높이로 앉는다
   assert.deepEqual(same('OFFICE_BOSS_SEAT'), o.OFFICE_BOSS_SEAT);
   assert.ok(o.OFFICE.seats.some((s) => o.atBossSeat(s)) && o.OFFICE.chairLift(o.OFFICE_BOSS_SEAT) === 25);

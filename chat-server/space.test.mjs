@@ -650,9 +650,52 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
     assert.deepEqual((await named).teams, { team1: '마케팅 드림팀' });
     assert.equal((await d.s.emitWithAck('team:name', { id: 'team2', name: '또' })).ok, false, 'once per 5 s');
     assert.equal((await e.s.emitWithAck('team:name', { id: 'team4', name: '가'.repeat(13) })).ok, false, 'too long');
+    assert.equal((await e.s.emitWithAck('team:name', { id: 'team4', name: '시.1발 팀' })).ok, false, 'bad words, even split up');
     assert.equal((await e.s.emitWithAck('team:name', { id: 'meet', name: '회의' })).ok, false, 'only team zones');
     assert.equal((await out.s.emitWithAck('team:name', { id: 'team4', name: '마을' })).ok, false, 'only inside the office');
     const late = await t.enter(actor('zg'));
     assert.deepEqual(late.teams, { team1: '마케팅 드림팀' }, 'newcomers get the names');
+  } finally { await t.stop(); }
+});
+
+test('team names: swear words are caught even when split by dots, spaces or digits, normal names pass', async () => {
+  const { hasBadWord } = await import('./badwords.mjs');
+  for (const bad of ['시발', '시 발 팀', 'ㅅㅂ', '병1신', 'F*U*C*K', '개.새.끼들']) assert.equal(hasBadWord(bad), true, bad);
+  for (const ok of ['마케팅 드림팀', '1팀', 'AI 연구소', '데이터 분석팀', '새싹 4조', 'Growth Hackers']) assert.equal(hasBadWord(ok), false, ok);
+});
+
+test('go to someone: next to them, only into places I may enter; admin gathers everyone (no office pass → office door)', async () => {
+  const t = await start();
+  try {
+    const inOffice = async (p) => {
+      await walkTo(p.s, p.people.find((q) => q.pid === p.me), OFFICE_DOOR);
+      assert.equal((await p.s.emitWithAck('enter', 'office')).ok, true);
+    };
+    const a = await t.enter(actor('ga', { spaces: ['office'] }));
+    await inOffice(a);
+    const b = await t.enter(actor('gb')), c = await t.enter(actor('gc', { spaces: ['office'] }));
+    // 오피스 컬렉션이 없는 사람은 오피스 안 사람에게 못 간다
+    assert.match((await b.s.emitWithAck('goto', a.me)).error, /컬렉션/);
+    // 있는 사람은 그 사람 옆으로
+    const there = once(a.s, 'where', (v) => v.pid === c.me);
+    assert.equal((await c.s.emitWithAck('goto', a.me)).ok, true);
+    const v = await there;
+    assert.equal(v.place, 'office');
+    assert.equal(v.why, 'goto');
+    assert.ok(Math.hypot(v.x - OFFICE_START.x, v.y - OFFICE_START.y) < 160, 'right next to a');
+    assert.match((await c.s.emitWithAck('goto', a.me)).error, /조금 뒤/, 'once in 3 s');
+    assert.equal((await c.s.emitWithAck('goto', 'nobody')).ok, false);
+    // 관리자만 모은다
+    assert.equal((await b.s.emitWithAck('gather')).ok, false);
+    const boss = await t.enter(actor('gboss', { admin: true }));
+    await inOffice(boss);
+    const called = once(b.s, 'where', (x) => x.pid === b.me);
+    const r = await boss.s.emitWithAck('gather');
+    assert.deepEqual(r, { ok: true, moved: 3, door: 1 });
+    const bv = await called;
+    assert.equal(bv.place, 'village', 'no office pass: sent to the office door');
+    assert.equal(bv.why, 'gather');
+    assert.ok(Math.hypot(bv.x - OFFICE_DOOR.x, bv.y - OFFICE_DOOR.y) < 260);
+    assert.match((await boss.s.emitWithAck('gather')).error, /30초/);
   } finally { await t.stop(); }
 });

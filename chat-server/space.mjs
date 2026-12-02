@@ -2,6 +2,7 @@
 // 한 마을에 100명. 꽉 차면 SPACE_ROOMS를 늘려 마을을 더 연다(2026-12-01 사용자 결정).
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyVideo } from './screen.mjs';
+import { hasBadWord } from './badwords.mjs';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
@@ -23,7 +24,7 @@ export const OFFICE_EXIT = { x: 818, y: 3448 };
 export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
 /** 오피스 팀플 구역: 같은 구역 사람끼리만 말이 간다(앱 lib/space/office.ts와 같은 값) */
-export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1140, bottom: 1620 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1140, bottom: 1620 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1140, bottom: 1620 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1620, bottom: 2100 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1620, bottom: 2100 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1620, bottom: 2100 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2100, bottom: 2580 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2100, bottom: 2580 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2100, bottom: 2580 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2580, bottom: 3060 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2580, bottom: 3060 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
+export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 530, right: 1470, top: 1175, bottom: 1545 }, { id: 'team2', name: '2팀', left: 1780, right: 2720, top: 1175, bottom: 1545 }, { id: 'team3', name: '3팀', left: 3030, right: 3970, top: 1175, bottom: 1545 }, { id: 'team4', name: '4팀', left: 530, right: 1470, top: 1655, bottom: 2025 }, { id: 'team5', name: '5팀', left: 1780, right: 2720, top: 1655, bottom: 2025 }, { id: 'team6', name: '6팀', left: 3030, right: 3970, top: 1655, bottom: 2025 }, { id: 'team7', name: '7팀', left: 530, right: 1470, top: 2135, bottom: 2505 }, { id: 'team8', name: '8팀', left: 1780, right: 2720, top: 2135, bottom: 2505 }, { id: 'team9', name: '9팀', left: 3030, right: 3970, top: 2135, bottom: 2505 }, { id: 'team10', name: '10팀', left: 1780, right: 2720, top: 2615, bottom: 2985 }, { id: 'team11', name: '11팀', left: 3030, right: 3970, top: 2615, bottom: 2985 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
 /** 대표 자리: 여기 앉아(sit) 말하면 오피스 모두에게 간다(앱 OFFICE_BOSS_SEAT와 같은 값) */
 export const OFFICE_BOSS_SEAT = { x: 2350, y: 1130 };
 const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
@@ -123,6 +124,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     space.to(room.key).emit('focus', { pid: p.pid, focus: null });
     tellStats(room);
   }
+  // 순간 이동(GAME-73 사람 목록 「이 사람에게 가기」·관리자 「모두 모으기」): 집중·앉기를 끝내고 장소와 자리를 옮겨 방 모두에게 알린다
+  function warp(room, p, place, x, y, why) {
+    endFocus(room, p);
+    if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
+    const area = place === 'office' ? OFFICE_AREA : AREA;
+    Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
+    room.dirty.delete(p);
+    space.to(room.key).emit('where', { ...view(p), why });
+  }
+  /** 그 장소에 들어갈 수 있는 사람인가(마을은 누구나, 오피스는 컬렉션을 연 사람·관리자) */
+  const mayEnter = (p, place) => place === 'village' || p.admin === true || (p.spaces ?? []).includes(place);
   function leave(room, p) {
     endFocus(room, p);
     room.people.delete(p.id);
@@ -156,7 +168,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const room = free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
-      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, spaces: a.spaces, lv: a.lv, n: a.n,
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, spaces: a.spaces, admin: a.admin, lv: a.lv, n: a.n,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
@@ -366,6 +378,37 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       space.to(room.key).emit('where', view(me));
       ack({ ok: true });
     });
+    // 이 사람에게 가기: 같은 방 사람 옆으로 순간 이동. 다른 장소면 그 장소에 들어갈 수 있어야 한다. 3초에 한 번
+    socket.on('goto', (pid, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || typeof pid !== 'string') return ack({ ok: false, error: '가지 못했어요.' });
+      const you = [...room.people.values()].find((p) => p.pid === pid);
+      if (!you || you === me) return ack({ ok: false, error: '그 사람이 지금 마을에 없어요.' });
+      const t = now();
+      if (t - (me.gotoAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
+      if (!mayEnter(me, you.place)) return ack({ ok: false, error: `${SPACE_COLLECTION[you.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      me.gotoAt = t;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      warp(room, me, you.place, you.x + side * (50 + Math.random() * 20), you.y + 12, 'goto');
+      ack({ ok: true });
+    });
+    // 관리자 모두 모으기: 방 사람 모두를 관리자 옆으로. 그 장소에 못 들어가는 사람은 들어가는 문 앞(마을)으로. 방마다 30초에 한 번
+    socket.on('gather', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!a.admin || !allowed()) return ack({ ok: false, error: '관리자만 할 수 있어요.' });
+      const t = now();
+      if (t - (room.gatherAt ?? -1e9) < 30000) return ack({ ok: false, error: '30초 뒤에 다시 모을 수 있어요.' });
+      room.gatherAt = t;
+      let moved = 0, door = 0;
+      for (const p of room.people.values()) {
+        if (p === me) continue;
+        moved++;
+        const ring = (moved % 12) / 12 * Math.PI * 2, r = 70 + Math.floor(moved / 12) * 45;
+        if (mayEnter(p, me.place)) warp(room, p, me.place, me.x + Math.cos(ring) * r, me.y + Math.sin(ring) * r * 0.6, 'gather');
+        else { door++; warp(room, p, 'village', OFFICE_OUTSIDE.x + Math.cos(ring) * r, OFFICE_OUTSIDE.y + 40 + Math.abs(Math.sin(ring)) * r * 0.5, 'gather'); }
+      }
+      ack({ ok: true, moved, door });
+    });
     // 감정 표현(번호)
     // 오피스 팀 이름(2026-12-02 사용자 결정 「누구나 바꿀 수 있게」): 오피스 안 누구나, 12자까지, 5초에 한 번.
     // 이 방(마을 n번)에만 기억하고 모두에게 누가 바꿨는지 알린다. 빈 이름은 원래 이름으로 되돌린다
@@ -376,6 +419,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (t - (me.teamAt ?? -1e9) < 5000) return ack({ ok: false, error: '조금 뒤에 다시 바꿔 주세요.' });
       const name = tidy(m.name).replace(/\s+/g, ' ');
       if (name.length > 12) return ack({ ok: false, error: '팀 이름은 12자까지예요.' });
+      if (hasBadWord(name)) return ack({ ok: false, error: '쓸 수 없는 말이 들어 있어요.' });
       me.teamAt = t;
       if (name) room.teams[m.id] = name; else delete room.teams[m.id];
       space.to(room.key).emit('teams', { teams: room.teams, id: m.id, by: me.name, name });

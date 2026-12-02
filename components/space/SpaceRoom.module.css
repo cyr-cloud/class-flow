@@ -395,3 +395,16 @@
 .teamForm button { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: var(--color-paper); cursor: pointer; }
 .teamForm button[type="submit"] { background: var(--color-mocha); border-color: var(--color-mocha-deep); color: #fff; }
 .teamForm small { width: 100%; color: var(--color-mute); }
+/* 사람 목록: 관리자 모두 모으기 · 전신 카드 */
+.roster header .gather { width: auto; height: 30px; margin-left: auto; margin-right: 4px; padding: 0 10px; border-radius: 99px; background: var(--color-mocha); color: #fff; font-size: 12.5px; }
+.personCard { position: absolute; right: 0; top: calc(100% + 8px); z-index: 6; width: 250px; max-width: 100%; padding: 14px 16px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--color-line-strong); box-shadow: 0 6px 22px #0000002b; text-align: center; }
+.personCard > b { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 16px; }
+.personCard em { padding: 0 8px; border-radius: 99px; background: var(--color-mocha); color: #fff; font-style: normal; font-size: 11.5px; }
+.personCard p { margin: 2px 0 0; font-size: 13px; color: var(--color-ink-soft); }
+.cardClose { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 50%; color: var(--color-ink-soft); }
+.cardBody { display: flex; justify-content: center; align-items: flex-end; height: 190px; margin: 4px 0 8px; border-radius: 14px; background: var(--color-cream); }
+.cardBody img { max-height: 176px; max-width: 80%; object-fit: contain; }
+.personCard .cardWhere { color: var(--color-ink); }
+.cardActions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.cardActions button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: var(--color-paper); font-size: 13px; }
+.cardActions button[data-main] { background: var(--color-mocha); border-color: var(--color-mocha-deep); color: #fff; }

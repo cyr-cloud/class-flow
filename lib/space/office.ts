@@ -43,7 +43,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   ...at('cabinet', [3640, 1170], [3760, 1170]), ...at('planter', [3980, 1155]),
   // 회의실(2026-12-02 「15명 정도 모일 수 있게」): 벽 TV + 3인 탁자 다섯(2 · 2 · 1줄) = 15자리
   ...at('tv', [4781, 958]),
-  ...[[4560, 1250], [5000, 1250], [4560, 1420], [5000, 1420], [4780, 1590]].flatMap(([x, y]) => [...at('ochair', [x - 110, y - 34], [x, y - 34], [x + 110, y - 34]), ...at('meettable', [x, y])]),
+  ...[[4560, 1250], [5000, 1250], [4560, 1420], [5000, 1420], [4780, 1590]].flatMap(([x, y]) => [...at('ochair', [x - 110, y - 68], [x, y - 68], [x + 110, y - 68]), ...at('meettable', [x, y])]),
   // 팀 자리 11개
   ...PODS.flatMap((p) => pod(p.x, p.y)),
   // 라운지: 소파 넷 + 소파 앞 커피 테이블
@@ -57,9 +57,10 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
 export const OFFICE: GameMap = buildMap(PLACED, OFFICE_AREA, { blocks: WALLS, floor });
 export const OFFICE_NEAR = 80;
 
-/** 팀플 구역(2026-12-02 사용자 요청): 같은 구역 안에 있는 사람끼리만 말이 보인다. 구역 밖(복도)은 복도끼리 */
+/** 팀플 구역(2026-12-02 사용자 요청): 같은 구역 안에 있는 사람끼리만 말이 보인다. 구역 밖(복도)은 복도끼리.
+ * 앉은 자리가 아니라 지금 서 있는 곳으로 정하고, 팀 구역은 팀 자리에 딱 맞게 두어 사이를 복도로 넉넉히 비운다(2026-12-02 사용자 「그 공간에 들어갔을 때 기준, 여백 널널하게」) */
 export interface Zone extends Rect { id: string; name: string }
-export const OFFICE_ZONES: Zone[] = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1140, bottom: 1620 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1140, bottom: 1620 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1140, bottom: 1620 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1620, bottom: 2100 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1620, bottom: 2100 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1620, bottom: 2100 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2100, bottom: 2580 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2100, bottom: 2580 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2100, bottom: 2580 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2580, bottom: 3060 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2580, bottom: 3060 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
+export const OFFICE_ZONES: Zone[] = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 530, right: 1470, top: 1175, bottom: 1545 }, { id: 'team2', name: '2팀', left: 1780, right: 2720, top: 1175, bottom: 1545 }, { id: 'team3', name: '3팀', left: 3030, right: 3970, top: 1175, bottom: 1545 }, { id: 'team4', name: '4팀', left: 530, right: 1470, top: 1655, bottom: 2025 }, { id: 'team5', name: '5팀', left: 1780, right: 2720, top: 1655, bottom: 2025 }, { id: 'team6', name: '6팀', left: 3030, right: 3970, top: 1655, bottom: 2025 }, { id: 'team7', name: '7팀', left: 530, right: 1470, top: 2135, bottom: 2505 }, { id: 'team8', name: '8팀', left: 1780, right: 2720, top: 2135, bottom: 2505 }, { id: 'team9', name: '9팀', left: 3030, right: 3970, top: 2135, bottom: 2505 }, { id: 'team10', name: '10팀', left: 1780, right: 2720, top: 2615, bottom: 2985 }, { id: 'team11', name: '11팀', left: 3030, right: 3970, top: 2615, bottom: 2985 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
 export const zoneOf = (p: Spot): Zone | null => OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 /** 대표 자리(사장님 책상 의자). 여기 앉아서 말하면 오피스 전체에 공지된다(2026-12-02 사용자 아이디어). 서버와 같은 값 */
 export const OFFICE_BOSS_SEAT: Spot = { x: 2350, y: 1130 };

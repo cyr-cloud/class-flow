@@ -150,6 +150,22 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lessonOpen, setLessonOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  /** 사람 목록에서 누른 사람(전신 카드) */
+  const [card, setCard] = useState<string | null>(null);
+  /** 목록을 연 동안 사람마다 지금 있는 곳(2초마다 실제 위치로 다시 센다) */
+  const [spots, setSpots] = useState<Record<string, string>>({});
+  const gotoName = useRef("");
+  useEffect(() => {
+    if (!listOpen && !card) return;
+    const count = () => {
+      const next: Record<string, string> = {};
+      for (const p of live.current.values()) next[p.pid] = p.place === "office" ? `🏢 ${p.sit && atBossSeat(p) ? "대표 자리" : zoneOf(p)?.name ?? "복도"}` : `🌳 ${placeOf(p)}`;
+      setSpots(next);
+    };
+    count();
+    const id = window.setInterval(count, 2000);
+    return () => window.clearInterval(id);
+  }, [listOpen, card]);
   // 미니맵은 넓은 화면에서 처음부터 열려 있다
   const [mapOpen, setMapOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 640);
   // 미니맵을 누르면 큰 지도(2026-12-02 사용자 요청)
@@ -359,7 +375,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n })));
     const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       all.clear();
@@ -385,7 +401,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
-    s.on("where", (v: Person) => {
+    s.on("where", (v: Person & { why?: "goto" | "gather" }) => {
       const p = all.get(v.pid);
       if (!p) return;
       Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
@@ -394,7 +410,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         const to = v.place ?? "village";
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); setFading(false);
         setTalk(null); setMenu(null);
-        tell(to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : "🌳 마을로 나왔어요");
+        tell(v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : "🌳 마을로 나왔어요");
       }
       sync();
     });
@@ -439,7 +455,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("teams", ({ teams: next, id, by, name }: { teams: Record<string, string>; id: string; by: string; name: string }) => {
       setTeams(next ?? {});
       const z = OFFICE_ZONES.find((x) => x.id === id);
-      if (z && whereRef.current === "office") tell(name ? `${by}님이 ${z.name} 이름을 「${name}」(으)로 바꿨어요.` : `${by}님이 ${z.name} 이름을 원래대로 되돌렸어요.`);
+      if (z && whereRef.current === "office") {
+        const text = name ? `${by}님이 ${z.name} 이름을 「${name}」(으)로 바꿨어요.` : `${by}님이 ${z.name} 이름을 원래대로 되돌렸어요.`;
+        tell(text);
+        // 누가 바꿨는지 대화창에도 남긴다
+        setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "✏️ 팀 이름", text }]);
+      }
     });
     // 대표 자리 공지는 📢를 붙인다
     s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => { if (!blocked(pid) && (place ?? "village") === whereRef.current) say(pid, zone === "boss" ? `📢 ${text}` : text); });
@@ -813,6 +834,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   function callBot() {
     socket.current?.emit("bot:call", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "부르지 못했어요."); });
   }
+  // 이 사람에게 가기: 서버가 장소 권한을 보고 옆으로 옮겨 준다(where 이벤트로 돌아온다)
+  function goTo(p: Person) {
+    gotoName.current = p.name;
+    socket.current?.emit("goto", p.pid, (r: { ok: boolean; error?: string }) => { if (r.ok) setCard(null); else tell(r.error ?? "가지 못했어요."); });
+  }
+  // 관리자 모두 모으기
+  function gatherAll() {
+    if (!window.confirm("이 마을 방 사람 모두를 내 옆으로 부를까요? (30초에 한 번)")) return;
+    socket.current?.emit("gather", (r: { ok: boolean; error?: string; moved?: number; door?: number }) => {
+      if (!r.ok) return tell(r.error ?? "모으지 못했어요.");
+      tell(`📣 ${r.moved}명을 불렀어요${r.door ? ` · 오피스 컬렉션이 없는 ${r.door}명은 오피스 문 앞으로` : ""}`);
+      setListOpen(false);
+    });
+  }
   function openLook() {
     keys.current.clear();
     target.current = null;
@@ -863,6 +898,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 오피스 팀플 구역: 같은 구역 사람에게만 말이 보인다
   // 걸을 때마다 바뀌는 위치(place, 0.25초마다)로 정한다. people의 내 위치는 앉거나 들어올 때만 바뀌어 이전 팀에 남았다(2026-12-02 사용자 신고)
   const myZone = where === "office" && place.startsWith("오피스 ") ? place.slice(4) : null;
+  const cardOf = card ? people.find((p) => p.pid === card) ?? null : null;
   /** 지금 서 있는 팀 구역(팀 이름을 바꿀 수 있는 곳) */
   const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
 
@@ -1003,21 +1039,41 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </button>
         {listOpen && (
           <section className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
-            <header><b>지금 함께 {people.length}명</b><button type="button" aria-label="목록 닫기" onClick={() => setListOpen(false)}>✕</button></header>
+            <header><b>지금 함께 {people.length}명</b>{admin && <button type="button" className={styles.gather} onClick={gatherAll} title="이 방 사람 모두를 내 옆으로">📣 모두 모으기</button>}<button type="button" aria-label="목록 닫기" onClick={() => setListOpen(false)}>✕</button></header>
             <ul>
               {[...people].sort((a, b) => Number(b.pid === meId) - Number(a.pid === meId) || a.name.localeCompare(b.name, "ko")).map((p) => (
                 <li key={p.pid}>
-                  <button type="button" onClick={() => { if (p.pid === meId) openLook(); else setMenu(p.pid); setListOpen(false); }}>
+                  <button type="button" onClick={() => { setCard(p.pid); setListOpen(false); }}>
                     <span className={styles.face}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {looks[lookOf(p)] && <img src={looks[lookOf(p)].stand} alt="" draggable={false} />}
                     </span>
-                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}{p.place === "office" && <small>🏢 오피스</small>}{muted.has(p.name) && <small>차단함</small>}
+                    <b>{p.name}</b>{p.pid === meId && <em>나</em>}{spots[p.pid] && <small>{spots[p.pid]}</small>}{muted.has(p.name) && <small>차단함</small>}
                     {p.focus && <small data-tick={minute}>📖 {TOPICS[p.focus.topic]}</small>}
                   </button>
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+        {cardOf && (
+          <section className={styles.personCard} aria-label={`${cardOf.name} 캐릭터`} onPointerDown={(e) => e.stopPropagation()}>
+            <button type="button" className={styles.cardClose} aria-label="카드 닫기" onClick={() => setCard(null)}>✕</button>
+            <div className={styles.cardBody}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {looks[lookOf(cardOf)] && <img src={looks[lookOf(cardOf)].stand} alt={`${cardOf.name} 전신`} draggable={false} />}
+            </div>
+            <b>{cardOf.name}{cardOf.pid === meId && <em>나</em>}</b>
+            <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"} · 캐릭터 {cardOf.n ?? 0}명</p>
+            <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (cardOf.place === "office" ? "🏢 오피스" : "마을")}</p>
+            <div className={styles.cardActions}>
+              {cardOf.pid === meId
+                ? <button type="button" onClick={() => { setCard(null); openLook(); }}>내 모습 바꾸기</button>
+                : <>
+                    <button type="button" data-main onClick={() => goTo(cardOf)}>👣 이 사람에게 가기</button>
+                    <button type="button" onClick={() => { setMenu(cardOf.pid); setCard(null); }}>더 보기</button>
+                  </>}
+            </div>
           </section>
         )}
       </div>

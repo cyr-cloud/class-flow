@@ -74,7 +74,7 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   odesk: [{ x: -54, y: -36 }, { x: 54, y: -36 }],
   odesk2: [{ x: -56, y: -36 }, { x: 56, y: -36 }],
   bossdesk: [{ x: 0, y: -40 }],
-  meettable: [{ x: -110, y: -32 }, { x: 0, y: -32 }, { x: 110, y: -32 }],
+  meettable: [{ x: -110, y: -66 }, { x: 0, y: -66 }, { x: 110, y: -66 }],
   sofa: [{ x: -60, y: 2 }, { x: 60, y: 2 }],
 };
 
