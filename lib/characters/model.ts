@@ -16,9 +16,10 @@ export interface Character {
   price: string;
 }
 
-export const COLLECTIONS: { name: string; bg: string }[] = [
-  { name: '오피스', bg: 'office' },
-  { name: '중세 왕국', bg: 'medieval' },
+/** 컬렉션. space는 그 컬렉션이 열리면 함께 열리는 마을 공간(GAME-73, 2026-12-02 사용자 요청: 컬렉션 하나 = 공간 하나) */
+export const COLLECTIONS: { name: string; bg: string; space?: string }[] = [
+  { name: '오피스', bg: 'office', space: 'office' },
+  { name: '중세 왕국', bg: 'medieval', space: 'medieval' },
   { name: '판타지 모험대', bg: 'fantasy' },
   { name: '크리에이터 스튜디오', bg: 'creator' },
   { name: '골목 마을', bg: 'village' },
@@ -60,7 +61,8 @@ export const floorPath = (id: number) => `floor/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;
 /** 크리스마스 의상이 있는 캐릭터 */
-export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID];
+/** 101 테리: 유코와 커플룩(2026-12-02 사용자 요청). 주인에게만 의상이 주어진다 */
+export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID, ...OWNER_IDS];
 
 /** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
 export const XMAS = 'xmas2026';
@@ -85,6 +87,12 @@ export const FIRST_COLLECTION = '오피스';
 export function openCollections(roster: Character[], owned: readonly number[]): string[] {
   const open = new Set([FIRST_COLLECTION, ...roster.filter((c) => owned.includes(c.id)).map((c) => c.col)]);
   return COLLECTIONS.map((c) => c.name).filter((name) => open.has(name));
+}
+
+/** 들어갈 수 있는 마을 공간: 열린 컬렉션과 짝인 공간 */
+export function openSpaces(roster: Character[], owned: readonly number[]): string[] {
+  const open = new Set(openCollections(roster, owned));
+  return COLLECTIONS.flatMap((c) => (c.space && open.has(c.name) ? [c.space] : []));
 }
 
 /** 이번에 얻어서 새로 열린 컬렉션. 없으면 null */
