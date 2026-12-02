@@ -70,7 +70,8 @@ export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID, ...OWNER_IDS];
 export const XMAS = 'xmas2026';
 /** 직업 의상 (GAME-35). 아직 학생에게 주지 않는다. 동작 그림이 없으면 서 있는 그림을 쓴다 */
 export const JOB = 'job';
-export const JOB_IDS = [...VIDEO_IDS, STAFF_ID, 98, 99, 100];
+/** 1~100 모두 직업 의상 7동작 그림이 있다(17~96은 2026-12-02 연결, GAME-35). 101 테리는 기본 옷이 직업 옷이라 없다 */
+export const JOB_IDS = Array.from({ length: 100 }, (_, i) => i + 1);
 export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor' = 'stand') => `job/${motion}/${number3(id)}.webp`;
 /** 마을에서 모습 하나를 가리키는 값: "4" 기본, "4x" 크리스마스, "4j" 직업 의상 */
 export const lookKey = (char: number, costume: string) => `${char}${costume === XMAS ? 'x' : costume === JOB && JOB_IDS.includes(char) ? 'j' : ''}`;
