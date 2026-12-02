@@ -28,7 +28,7 @@ test('문제 CSV: 잘못된 줄은 몇 번째 줄인지 알려 준다', () => {
   assert.match(quizRows(`${HEAD}\nZ1-1,x,개념,문제,가,나,다,라,1,\nZ1-1,x,개념,문제2,가,나,다,라,1,`).error, /겹치는/);
 });
 
-test('퀴즈 대결 분야: AI 기초와 마케팅을 고를 수 있고, 없는 분야는 막는다', () => {
-  assert.deepEqual(Object.keys(QUIZ_TOPICS), ['ai-basic', 'marketing']);
-  assert.ok(isQuizTopic('marketing')); assert.ok(!isQuizTopic('python')); assert.ok(!isQuizTopic('toString'));
+test('퀴즈 대결 분야: AI 기초·마케팅·Python 문법을 고를 수 있고, 없는 분야는 막는다', () => {
+  assert.deepEqual(Object.keys(QUIZ_TOPICS), ['ai-basic', 'marketing', 'python']);
+  assert.ok(isQuizTopic('marketing')); assert.ok(isQuizTopic('python')); assert.ok(!isQuizTopic('data')); assert.ok(!isQuizTopic('toString'));
 });
