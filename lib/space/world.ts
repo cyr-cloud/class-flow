@@ -57,6 +57,8 @@ const KINDS = {
   mailbox: [92, 148, 56, 24],
   // 오피스 안(GAME-73): 책상은 모두 앞을 본다. 사람은 의자(뒤)와 책상(앞) 사이에 앉는다
   odesk: [300, 119, 280, 96], ochair: [88, 128, 0, 0], bossdesk: [240, 147, 230, 90], pantry: [400, 202, 400, 50], meettable: [380, 128, 360, 90],
+  // 넓힌 오피스(2026-12-02 「6명 × 10팀 이상」): 모니터 두 대 책상 · 팀 뒤 파티션 · 커피 테이블 · 화이트보드 · 책장
+  odesk2: [300, 133, 280, 96], partition: [450, 110, 440, 22], ctable: [190, 106, 180, 44], wboard: [200, 182, 170, 30], cabinet: [110, 201, 104, 34],
   tv: [300, 196, 0, 0], gate: [230, 156, 0, 0], printer: [120, 155, 110, 40], lockers: [300, 185, 290, 40], sofa: [260, 149, 250, 50],
   desk2: [300, 103, 280, 96], chair: [84, 128, 0, 0], cafechair: [76, 127, 48, 24], planter: [110, 122, 60, 30], sign: [120, 184, 36, 24], mat: [220, 165, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
@@ -70,6 +72,7 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   table2: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
   mat: [{ x: -46, y: -18 }, { x: 46, y: -18 }],
   odesk: [{ x: -54, y: -36 }, { x: 54, y: -36 }],
+  odesk2: [{ x: -56, y: -36 }, { x: 56, y: -36 }],
   bossdesk: [{ x: 0, y: -40 }],
   meettable: [{ x: -110, y: -32 }, { x: 0, y: -32 }, { x: 110, y: -32 }],
   sofa: [{ x: -60, y: 2 }, { x: 60, y: 2 }],
@@ -160,7 +163,7 @@ export interface GameMap {
   walkable(p: Spot): boolean; stepTo(from: Spot, dx: number, dy: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
 }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
-const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, bossdesk: 25, meettable: 25, sofa: 28 };
+const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];

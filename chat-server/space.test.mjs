@@ -612,7 +612,7 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
       for (let i = 0; i < 8; i++) { p.s.emit('move', { ...spot, go: false, left: false }); await wait(200); }
       return p;
     };
-    const c = await go('zc', { x: 1000, y: 1050 }), d = await go('zd', { x: 1200, y: 1050 }), e = await go('ze', { x: 1000, y: 1350 });
+    const c = await go('zc', { x: 1000, y: 1200 }), d = await go('zd', { x: 1200, y: 1200 }), e = await go('ze', { x: 1000, y: 1500 });
     const out = await t.enter(actor('zf'));
     const missed = [];
     e.s.on('say', (m) => missed.push(m));

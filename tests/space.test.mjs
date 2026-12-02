@@ -117,16 +117,16 @@ test('오피스(GAME-73): 서버와 값이 같고, 입구에서 모든 자리·�
   const reach = fill(o.OFFICE, o.OFFICE_START);
   const near = (s, d = 100) => reach.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < d);
   assert.ok(o.OFFICE.walkable(o.OFFICE_START));
-  assert.ok(o.OFFICE.seats.length >= 30, `${o.OFFICE.seats.length}`);
+  assert.ok(o.OFFICE.seats.length >= 66, `${o.OFFICE.seats.length}`);
   for (const s of o.OFFICE.seats) assert.ok(near(s), JSON.stringify(s));
   assert.ok(near(o.OFFICE_EXIT, o.OFFICE_NEAR));
   // 회의실은 앞 유리벽 문으로만 들어간다
   const table = o.OFFICE.props.find((p) => p.kind === 'meettable');
   assert.ok(near({x: table.x, y: table.y - 40}));
-  assert.equal(o.OFFICE.walkable({x: 2412, y: 800}), false, 'glass wall');
+  assert.equal(o.OFFICE.walkable({x: 3298, y: 1094}), false, 'glass wall');
   // 책상 자리는 의자 높이로 앉고, 아무 바닥은 아니다
-  const d = o.OFFICE.props.find((p) => p.kind === 'odesk');
-  assert.equal(o.OFFICE.chairLift({x: d.x + 54, y: d.y - 36}), 25);
+  const d = o.OFFICE.props.find((p) => p.kind === 'odesk2');
+  assert.equal(o.OFFICE.chairLift({x: d.x + 56, y: d.y - 36}), 25);
   assert.equal(o.OFFICE.chairLift(o.OFFICE_START), null);
   // 마을에서 오피스 문과 나와서 서는 곳에 걸어갈 수 있다
   const village = fill(world.VILLAGE, world.START);
@@ -153,9 +153,14 @@ test('오피스 팀플 구역: 서버와 같고, 겹치지 않고, 팀마다 앉
   assert.deepEqual(same('OFFICE_ZONES'), o.OFFICE_ZONES);
   for (const a of o.OFFICE_ZONES) for (const b of o.OFFICE_ZONES) if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id}/${b.id}`);
   const seats = (z) => o.OFFICE.seats.filter((s) => o.zoneOf(s)?.id === z).length;
-  for (const z of ['team1', 'team2', 'team3']) assert.equal(seats(z), 10, z);
+  // 2026-12-02 「6명 × 10팀 이상」(업스테이지 새싹 40명 기준): 팀 구역 10개 이상, 팀마다 6자리 이상
+  const teams = o.OFFICE_ZONES.filter((z) => z.id.startsWith('team'));
+  assert.ok(teams.length >= 10, `${teams.length}`);
+  for (const z of teams) assert.ok(seats(z.id) >= 6, `${z.id} ${seats(z.id)}`);
   assert.equal(seats('meet'), 3);
-  assert.equal(seats('lounge'), 4);
+  assert.equal(seats('lounge'), 8);
+  // 사람이 앉은 책상 자리는 모두 어느 팀 안이다
+  for (const s of o.OFFICE.seats) if (o.OFFICE.chairLift(s) === 25 && s.y > 1000) assert.ok(o.zoneOf(s), JSON.stringify(s));
   assert.equal(o.zoneOf(o.OFFICE_START), null, '들어오는 곳은 복도');
 });
 
@@ -173,6 +178,6 @@ test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입
   }
   assert.equal(n.npcsOf('office'), n.OFFICE_NPCS);
   assert.equal(n.npcsOf('village'), n.NPCS);
-  assert.equal(n.nearNpc({ x: 1760, y: 860 }, undefined, n.OFFICE_NPCS)?.id, 'ceo');
-  assert.equal(n.nearNpc({ x: 1760, y: 860 }), null, '마을 목록에는 직원이 없다');
+  assert.equal(n.nearNpc({ x: 1990, y: 990 }, undefined, n.OFFICE_NPCS)?.id, 'ceo');
+  assert.equal(n.nearNpc({ x: 1990, y: 990 }), null, '마을 목록에는 직원이 없다');
 });

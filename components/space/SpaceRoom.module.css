@@ -365,6 +365,10 @@
 .zone { position: absolute; z-index: 1; border: 3px dashed rgba(164, 120, 100, 0.28); border-radius: 18px; pointer-events: none; }
 .zone[data-on] { border-color: rgba(164, 120, 100, 0.75); background: rgba(243, 235, 230, 0.16); }
 .zone span { position: absolute; left: 14px; top: 8px; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); color: #855e4c; font-size: 22px; font-weight: 700; }
+/* 오피스 바닥 러그와 조명 빛(넓힌 오피스, 2026-12-02 「디테일이 너무 부족해」) */
+.rug { position: absolute; z-index: 1; pointer-events: none; background-size: 100% 100%; opacity: 0.9; }
+.glow { position: absolute; z-index: 1; pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 246, 220, 0.42), rgba(255, 246, 220, 0)); mix-blend-mode: soft-light; }
+.world[data-time="night"] .glow { background: radial-gradient(closest-side, rgba(255, 228, 170, 0.5), rgba(255, 228, 170, 0)); mix-blend-mode: screen; opacity: 0.55; }
 /* 오피스 창밖 시간대: 창 유리에만 덧칠 */
 .pane { position: absolute; z-index: 1; pointer-events: none; border-radius: 4px; }
 .world[data-time="morning"] .pane { background: rgba(255, 214, 170, 0.28); mix-blend-mode: soft-light; }
@@ -376,3 +380,6 @@
 .clock i[data-hand="hour"] { width: 8px; height: 30%; margin-left: -4px; }
 .clock i[data-hand="minute"] { width: 6px; height: 44%; margin-left: -3px; }
 .clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #2e2119; }
+/* 지금 맵과 그 맵 퀴즈 분야 */
+.mapChip b { white-space: nowrap; }
+.mapChip span { color: var(--color-mute); }
