@@ -21,6 +21,7 @@ import XmasBoxDialog from "./XmasBoxDialog";
 import BoardDialog, { type BoardData } from "./BoardDialog";
 import ShopDialog from "./ShopDialog";
 import { splitLinks } from "@/lib/space/links";
+import { pickDaytime, type Daytime } from "@/lib/space/daytime";
 import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
@@ -227,6 +228,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [minute, setMinute] = useState(0);
+  // 시간대(GAME-75): 한국 시간에 따라 아침·낮·저녁·밤. 1분마다 다시 본다
+  const [phase, setPhase] = useState<Daytime>("day");
+  useEffect(() => {
+    const tick = () => setPhase(pickDaytime(window.location.search));
+    const first = setTimeout(tick, 0), t = setInterval(tick, 60000);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, []);
   const [close, setClose] = useState<string | null>(null);
   const [talk, setTalk] = useState<{ id: string; n: number } | null>(null);
   const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
@@ -779,7 +787,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
   return (
     <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
-      <div ref={world} className={styles.world} style={{ width: WORLD.width, height: WORLD.height, backgroundImage: `url("${village["ground-grass"]}")` }}>
+      <div ref={world} className={styles.world} data-time={phase} style={{ width: WORLD.width, height: WORLD.height, backgroundImage: `url("${village["ground-grass"]}")` }}>
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
         {PROPS.map((p, i) => (
@@ -832,6 +840,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {quizLeft.includes(n.id) && talk?.id !== n.id && mutter?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.quizMark} style={{ bottom: n.h + 8 }} aria-hidden="true">퀴즈 <b>?</b></span>}
             {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
           </div>
+        ))}
+        {/* 시간대 덧칠: 땅·물건·사람 위, 이름표·말풍선·건물 이름표 아래. 밤에는 가로등 불빛만 따로 빛난다 */}
+        <div className={styles.dusk} aria-hidden="true" />
+        {phase === "night" && PROPS.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (
+          <span key={`glow${i}`} className={styles.glow} aria-hidden="true" style={{ left: p.x, top: p.y - p.h * 0.86 }} />
         ))}
         <Billboard screen={screen?.state ?? null} on={music.on} slot={screenSlot} onOn={(on) => setMusic({ ...music, on })} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }} />
         {botOn && (

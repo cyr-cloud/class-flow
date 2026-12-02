@@ -343,3 +343,13 @@
 .boardMvp { margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .village .shopLabel { border-color: #e0392b; color: #b3261e; }
 .shopLabel em { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #e0392b; color: #fff; font-style: normal; font-size: 11px; font-weight: 900; }
+
+/* 시간대 (GAME-75). 그림은 그대로, 색만 곱해서 덧칠한다. z-index: 사람·물건(y값)과 꼬마 AI(90000) 위, 건물 이름표(99990)·이름표(100000) 아래 */
+.dusk { position: absolute; inset: 0; z-index: 95000; pointer-events: none; mix-blend-mode: multiply; background: transparent; transition: background-color 4s ease; }
+.world[data-time="morning"] .dusk { background: #fff1e6; }
+.world[data-time="evening"] .dusk { background: #ffcfa8; }
+.world[data-time="night"] .dusk { background: #5d6b8f; }
+.glow { position: absolute; z-index: 96000; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, #ffe3a0 0%, #ffcf7099 30%, #ffb34a33 60%, #ffb34a00 100%); animation: breathe 2.6s ease-in-out infinite alternate; }
+/* 밤에는 트리 불빛도 덧칠 위로 */
+.world[data-time="night"] .lights { z-index: 96000 !important; mix-blend-mode: screen; }
+@media (prefers-reduced-motion: reduce) { .dusk { transition: none; } .glow { animation: none; } }
