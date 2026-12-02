@@ -45,7 +45,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
         <div>
           <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>
           <h2 id="shop-title" className="mt-1 flex items-center gap-2 text-2xl font-bold">🛍️ 할인마트 {sale && <span className="rounded-full bg-[#e0392b] px-2.5 py-0.5 text-xs font-black text-white motion-safe:animate-pulse">파격세일</span>}</h2>
-          <p className="mt-1 text-sm text-ink-soft">새로 나온 의상은 일주일 동안 <b className="text-[#b3261e]">20% 할인</b>! 내 캐릭터의 의상만 살 수 있어요.</p>
+          <p className="mt-1 text-sm text-ink-soft">새로 나온 의상은 일주일 동안 <b className="text-[#b3261e]">20% 할인</b>! 내가 모은 캐릭터의 의상만 진열돼요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
@@ -54,7 +54,8 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
         {done && <p className="mb-3 rounded-xl bg-[#eef6e8] px-4 py-2 text-sm font-semibold">{done}</p>}
         {error && <p role="alert" className="mb-3 text-sm text-mocha-deep">{error}</p>}
         {!shop && !error && <p className="text-sm text-mute">진열대를 채우는 중…</p>}
-        {shop && (
+        {shop && shop.items.length === 0 && <p className="text-sm text-mute">아직 살 수 있는 의상이 없어요. 캐릭터를 모으면 그 캐릭터의 의상이 진열돼요.</p>}
+        {shop && shop.items.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {shop.items.map((i) => (
               <li key={`${i.character}-${i.costume}`} className={`relative flex flex-col rounded-2xl border p-3 text-center ${i.mine ? "border-line bg-paper" : "border-line bg-cream opacity-70"}`}>

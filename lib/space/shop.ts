@@ -14,7 +14,8 @@ export async function readShop(): Promise<Shop | null> {
     const { data, error } = await (await createUserClient({ readOnly: true })).rpc('shop_list');
     if (error || !data) return null;
     const files = await characterFiles();
-    const items = (data.items as Omit<ShopItem, 'name' | 'job' | 'image' | 'face'>[]).map((i) => {
+    // 내가 가진 캐릭터의 의상만 보낸다. 안 모은 캐릭터의 이름·그림이 미리 보이지 않게(2026-12-02 사용자 요청: 캐릭터 스포)
+    const items = (data.items as Omit<ShopItem, 'name' | 'job' | 'image' | 'face'>[]).filter((i) => i.mine).map((i) => {
       const c = files?.roster.find((r) => r.id === i.character);
       return { ...i, name: c?.name ?? `캐릭터 ${i.character}`, job: c?.job ?? '', image: files?.url.get(jobPath(i.character)) ?? null, face: files?.url.get(imagePath(i.character)) ?? null };
     });
