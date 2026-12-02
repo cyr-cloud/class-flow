@@ -19,7 +19,7 @@ const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); r
 
 const SLIDES: Slide[] = [
   {
-    id: "village", tag: "NEW · 같이 공부하기 마을", title: "내 캐릭터로 모여서 같이 공부해요", village: true, dark: true, tone: "bg-ink",
+    id: "village", tag: "NEW · 같이 공부하기 마을", title: "내 캐릭터로 모여서 같이 공부해요", village: true, dark: true, tone: "bg-mocha-deep",
     text: "광장에서 친구들과 이야기하고, 벤치나 책상에 앉아 25분 같이 집중해요.",
     chips: ["🪑 같이 집중", "🐶 강아지 퀴즈", "⚔️ 퀴즈 대결", "✨ 꼬마 AI"],
     art: <Image src="/home/village.webp" alt="크리스마스 트리가 있는 마을 광장에 캐릭터와 강아지가 있는 모습" width={880} height={496} priority className="h-full w-full object-cover" />,
@@ -99,7 +99,7 @@ export default function EventSlider() {
           <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
             className={`w-full shrink-0 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
             <div className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
-              <div className="relative min-h-0 overflow-hidden md:order-last">{s.art}</div>
+              <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
               <div className="flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
                 <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{s.tag}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
