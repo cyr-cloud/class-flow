@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
-import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, zoneOf } from "@/lib/space/office";
+import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
+import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
 import { MAIN_SONG, OFFICE_SONG } from "@/lib/music/songs";
@@ -32,6 +33,7 @@ import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
 import GiftDialog, { giftPost } from "./GiftDialog";
 import MailDialog from "./MailDialog";
+import LunchDialog from "./LunchDialog";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
@@ -258,6 +260,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const doorRef = useRef<Door | null>(null);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
+  /** 오피스 점심 룰렛 앞인지, 룰렛 창이 열렸는지 */
+  const [nearRoulette, setNearRoulette] = useState(false);
+  const [lunchOpen, setLunchOpen] = useState(false);
+  const lunchRef = useRef(false);
+  useEffect(() => { lunchRef.current = nearRoulette; }, [nearRoulette]);
   const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
   // 귓속말 상대. 정해 두면 채팅칸에 쓴 말이 그 사람에게만 간다
   const [whisperTo, setWhisperTo] = useState<{ pid: string; name: string } | null>(null);
@@ -507,6 +514,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     });
     // 다른 장소의 말은 들리지 않는다(GAME-73)
     // 오피스 팀 이름이 바뀌면 모두에게(오피스 안 사람에게는 누가 바꿨는지 알림)
+    // 점심 룰렛: 누가 돌리면 오피스 사람 모두에게 그 사람 말풍선으로 결과를 띄운다(돌린 사람은 바퀴가 멈춘 뒤 창에서 본다)
+    s.on("lunch", ({ pid, n }: { pid: string; n: number }) => {
+      const m = LUNCH[n];
+      if (!m || whereRef.current !== "office") return;
+      setTimeout(() => say(pid, `🎡 오늘 점심 추천: ${m.icon} ${m.name}!`), pid === me.current ? 3200 : 0);
+    });
     s.on("teams", ({ teams: next, id, by, name }: { teams: Record<string, string>; id: string; by: string; name: string }) => {
       setTeams(next ?? {});
       const z = OFFICE_ZONES.find((x) => x.id === id);
@@ -639,13 +652,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setPlace(inVillage ? placeOf(mine) : mine.sit && atBossSeat(mine) ? "오피스 대표 자리" : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
+          setNearRoulette(!inVillage && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
           setNearStand(mine.focus || !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : nearExit(mine) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
-          setNearTag(inVillage || mine.focus ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
+          setNearTag(inVillage || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
           const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
@@ -805,6 +819,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (e.code === "KeyE" && boxRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setBoxOpen(true); } return; }
       if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; if (standRef.current === "board") setBoardOpen(true); else setShopOpen(true); } return; }
       if (e.code === "KeyE" && doorRef.current) { e.preventDefault(); if (!e.repeat) openDoor.current(doorRef.current); return; }
+      if (e.code === "KeyE" && lunchRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setLunchOpen(true); } return; }
       if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
       if (e.code === "KeyE") {
         const p = live.current.get(me.current), npc = p && nearNpc(p, undefined, npcsOf(whereRef.current));
@@ -1247,7 +1262,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      {seat && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
+      {nearRoulette && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setLunchOpen(true); }}><kbd>E</kbd> 🎡 점심 메뉴 돌리기</button>}
+      {seat && !nearRoulette && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "out" ? "🌳 마을로 나가기" : "📺 라이브 강의실 들어가기"}</button>}
       {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; if (nearStand === "board") setBoardOpen(true); else setShopOpen(true); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : "🛍️ 할인마트 들어가기"}</button>}
@@ -1257,6 +1273,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {shopOpen && <ShopDialog onClose={() => setShopOpen(false)} />}
       {boardOpen && <BoardDialog data={board} admin={admin} onChange={setBoard} onClose={() => setBoardOpen(false)} />}
       {libraryOpen && <LibraryDialog onClose={() => setLibraryOpen(false)} onOutside={(href, host) => setLinkAsk({ href, host, by: "도서관" })} />}
+      {lunchOpen && <LunchDialog onClose={() => setLunchOpen(false)} spin={() => new Promise((ok) => { const s = socket.current; if (!s) { ok({ ok: false, error: "연결이 끊겼어요." }); return; } s.timeout(5000).emit("lunch", (err: Error | null, r: { ok: boolean; n?: number; error?: string }) => ok(err ? { ok: false, error: "응답이 없어요. 잠시 뒤 다시 돌려 주세요." } : r)); })} />}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
 
       {chosen && (

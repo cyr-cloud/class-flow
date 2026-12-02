@@ -3,7 +3,7 @@
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
@@ -27,6 +27,11 @@ export const DOOR_NEAR = 80;
 export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1160, bottom: 1600 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1160, bottom: 1600 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1160, bottom: 1600 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1600, bottom: 2080 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1600, bottom: 2080 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1600, bottom: 2080 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2080, bottom: 2560 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2080, bottom: 2560 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2080, bottom: 2560 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2560, bottom: 3040 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2560, bottom: 3040 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
 /** 대표 자리: 여기 앉아(sit) 말하면 오피스 모두에게 간다(앱 OFFICE_BOSS_SEAT와 같은 값) */
 export const OFFICE_BOSS_SEAT = { x: 2350, y: 1130 };
+/** 점심 룰렛(2026-12-03 「보드 대신 룰렛으로 … 오늘 점심 메뉴 랜덤 추첨기로」): 서버는 번호만 뽑는다. 메뉴 이름은 lib/space/lunch.ts(개수는 시험으로 맞춘다) */
+export const OFFICE_LUNCH = { x: 2950, y: 1170 };
+export const LUNCH_COUNT = 37;
+export const LUNCH_NEAR = 260;
+export const LUNCH_WAIT = 10000;
 const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
@@ -445,6 +450,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (name) room.teams[m.id] = name; else delete room.teams[m.id];
       space.to(room.key).emit('teams', { teams: room.teams, id: m.id, by: me.name, name });
       ack({ ok: true });
+    });
+    // 점심 룰렛: 룰렛 앞에서만, 한 사람이 10초에 한 번. 뽑힌 번호는 오피스 안 모두에게 보낸다
+    socket.on('lunch', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || me.place !== 'office' || Math.hypot(me.x - OFFICE_LUNCH.x, me.y - OFFICE_LUNCH.y) > LUNCH_NEAR) return ack({ ok: false, error: '룰렛 앞에서 돌려 주세요.' });
+      const t = now();
+      if (t - (me.lunchAt ?? -1e9) < LUNCH_WAIT) return ack({ ok: false, error: `${Math.ceil((LUNCH_WAIT - (t - me.lunchAt)) / 1000)}초 뒤에 다시 돌릴 수 있어요.` });
+      me.lunchAt = t;
+      const n = randomInt(LUNCH_COUNT);
+      for (const p of room.people.values()) if (p.place === 'office') p.socket.emit('lunch', { pid: me.pid, n });
+      ack({ ok: true, n });
     });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다

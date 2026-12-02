@@ -39,7 +39,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   ...at('pantry', [1080, 1170]), ...at('printer', [1450, 1165]), ...at('cabinet', [1620, 1170], [1740, 1170]),
   ...at('planter', [1950, 1155]),
   ...at('ochair', [2350, 1127]), ...at('bossdesk', [2350, 1170]),
-  ...at('planter', [2700, 1155]), ...at('wboard', [2950, 1170]), ...at('lockers', [3350, 1170]),
+  ...at('planter', [2700, 1155]), ...at('roulette', [2950, 1170]), ...at('lockers', [3350, 1170]),
   ...at('cabinet', [3640, 1170], [3760, 1170]), ...at('planter', [3980, 1155]),
   // 회의실(2026-12-02 「15명 정도 모일 수 있게」): 벽 TV + 3인 탁자 다섯(2 · 2 · 1줄) = 15자리
   ...at('tv', [4781, 958]),
@@ -66,6 +66,9 @@ export const OFFICE_GLASS: (Rect & { side: 'side' | 'front' })[] = [
 /** 출입 게이트: 누가 이 안에 들어오면 유리문이 열린다(2026-12-02 사용자 「캐릭터가 앞에 가면 문 열리게」). 가운데 틈은 늘 지나갈 수 있다 */
 export const OFFICE_GATE = { x: 826, y: 3305 };
 export const nearGate = (p: Spot) => Math.abs(p.x - OFFICE_GATE.x) < 170 && p.y > OFFICE_GATE.y - 200 && p.y < OFFICE_GATE.y + 150;
+/** 점심 룰렛(2026-12-03 「보드 대신 룰렛으로」): 화이트보드 자리. 서버 OFFICE_LUNCH·LUNCH_NEAR와 같은 값 */
+export const OFFICE_LUNCH = { x: 2950, y: 1170 };
+export const nearLunch = (p: Spot) => Math.hypot(p.x - OFFICE_LUNCH.x, p.y - OFFICE_LUNCH.y) < 240;
 /** 회의실 입구 매트(앞벽 틈) */
 export const OFFICE_MEET_DOOR = { left: 4440, right: 4736, top: 1662, bottom: 1748 };
 export const OFFICE_NEAR = 80;

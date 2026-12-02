@@ -726,3 +726,31 @@ test('refresh keeps the place: back into the office only with the office pass', 
     assert.equal(odd.people.find((p) => p.pid === odd.me).place, 'village');
   } finally { await t.stop(); }
 });
+
+test('lunch roulette: only in front of it, once in ten seconds, the whole office sees the pick', async () => {
+  const t = await start();
+  try {
+    const { OFFICE_LUNCH, LUNCH_COUNT } = await import('./space.mjs');
+    const into = async (n) => {
+      const p = await t.enter(actor(n, { spaces: ['office'] }));
+      await walkTo(p.s, p.people.find((q) => q.pid === p.me), OFFICE_DOOR);
+      assert.equal((await p.s.emitWithAck('enter', 'office')).ok, true);
+      return p;
+    };
+    const a = await into('la'), b = await into('lb'), out = await t.enter(actor('lc'));
+    assert.match((await a.s.emitWithAck('lunch')).error, /룰렛 앞/, 'far from the roulette');
+    const front = { x: OFFICE_LUNCH.x, y: OFFICE_LUNCH.y + 90 };
+    await walkTo(a.s, OFFICE_START, front);
+    for (let i = 0; i < 8; i++) { a.s.emit('move', { ...front, go: false, left: false }); await wait(200); }
+    const villageHeard = [];
+    out.s.on('lunch', (m) => villageHeard.push(m));
+    const seen = once(b.s, 'lunch');
+    const r = await a.s.emitWithAck('lunch');
+    assert.equal(r.ok, true);
+    assert.ok(Number.isInteger(r.n) && r.n >= 0 && r.n < LUNCH_COUNT);
+    assert.deepEqual(await seen, { pid: a.me, n: r.n });
+    assert.match((await a.s.emitWithAck('lunch')).error, /초 뒤에/);
+    await wait(300);
+    assert.deepEqual(villageHeard, [], 'the village does not hear it');
+  } finally { await t.stop(); }
+});

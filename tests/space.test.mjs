@@ -209,3 +209,12 @@ test('오피스 출입 게이트: 가운데로 지나갈 수 있고, 앞뒤로 �
   assert.equal(o.nearGate(o.OFFICE_START), false, '들어오는 곳에 서 있으면 닫혀 있다');
   assert.equal(o.nearGate({ x: 826, y: 2900 }), false);
 });
+
+test('점심 룰렛: 메뉴 개수·룰렛 자리가 서버와 같고, 룰렛 앞에 설 수 있다', async () => {
+  const [{ LUNCH, mapSearch }, srv, o] = await Promise.all([import('../lib/space/lunch.ts'), import('../chat-server/space.mjs'), import('../lib/space/office.ts')]);
+  assert.equal(LUNCH.length, srv.LUNCH_COUNT, '메뉴를 더하면 chat-server LUNCH_COUNT도 같이');
+  assert.equal(new Set(LUNCH.map((m) => m.name)).size, LUNCH.length, '같은 메뉴가 두 번 없다');
+  assert.ok(new Set(LUNCH.map((m) => m.kind)).size >= 6, '한식·분식·중식·일식·양식·아시안 고루');
+  assert.equal(o.OFFICE.walkable({ x: srv.OFFICE_LUNCH.x, y: srv.OFFICE_LUNCH.y + 90 }), true, '룰렛 앞');
+  assert.equal(mapSearch(' 강남역 ', '제육볶음'), 'https://map.naver.com/p/search/' + encodeURIComponent('강남역 제육볶음'));
+});
