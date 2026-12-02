@@ -29,6 +29,7 @@ import SpeakerNotes from "./lecture/SpeakerNotes";
 import LessonBackups from "./lecture/LessonBackups";
 import StudentJoinQr from "./lecture/StudentJoinQr";
 import TeacherLink from "./lecture/TeacherLink";
+import VillageStrip from "./lecture/VillageStrip";
 import StudentReport from "./lecture/StudentReport";
 import { PDF_UPLOAD_MAX_BYTES, PDF_UPLOAD_SIZE_ERROR } from "@/lib/lecture/uploadLimits";
 
@@ -483,6 +484,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         )}
 
       <main className="mx-auto max-w-5xl px-6 py-6">
+        <VillageStrip teacher />
         <LiveStatus sessionId={sessionId} />
         {!slidesShared && (
           <p className="mb-4 rounded-xl border border-rosetan/40 bg-rosetan/10 px-4 py-3 text-sm text-ink-soft">

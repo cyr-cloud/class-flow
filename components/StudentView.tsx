@@ -1,4 +1,5 @@
 "use client";
+import VillageStrip from "./lecture/VillageStrip";
 import { ChatToggle } from "./chat/ChatRoom";
 
 // 학생용 화면.
@@ -6,8 +7,7 @@ import { ChatToggle } from "./chat/ChatRoom";
 // 실습 슬라이드에서는 그 실습의 게시판으로 바로 넘어갈 수 있다.
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { accountStatus } from "@/lib/auth/statusStore";
+import { useCallback, useEffect, useState } from "react";
 import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
@@ -36,7 +36,6 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const hasLabs = useLabSlides(sessionId).length > 0;
   // 마을을 쓸 수 있는 사람만 (GAME-46)
-  const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [presenting, setPresenting] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -76,8 +75,6 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
               } catch (error) { setDownloadNotice(error instanceof Error ? error.message : "PDF를 내려받지 못했어요."); }
               finally { setExporting(false); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">{exporting ? "PDF 만드는 중…" : "수업 PDF 다운로드"}</button>}
-            {/* 같은 탭에서 오간다 — 새 탭이면 한 학생이 두 명으로 세어진다 */}
-            {account?.game && <Link href="/space" className="rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-mocha hover:text-mocha">마을 가기</Link>}
             <button
               type="button"
               onClick={() => setOnboardingOpen(true)}
@@ -98,6 +95,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
+        <VillageStrip />
         <LiveStatus sessionId={sessionId} />
         {downloadNotice && <p role="status" className="mb-4 text-sm text-mocha">{downloadNotice}</p>}
         {!state.pdfKey ? (
