@@ -24,13 +24,39 @@ export const NPCS: Npc[] = [
     idle: ['쉬는 것도 공부야.', '둥실둥실~'] },
 ];
 
+/** 오피스 직원 강아지(GAME-73, 2026-12-02 사용자 요청 「사장님 부장님 그런 거, 마을처럼 여섯」). 마케팅 퀴즈를 낸다 */
+export const OFFICE_NPCS: Npc[] = [
+  { id: 'ceo', name: '백 사장님', breed: '진돗개 · 사장', x: 1760, y: 830, h: 106,
+    talk: ['어서 와요! 우리 회사는 성과보다 성장을 봅니다. 허허.', '마케팅은 결국 사람 마음을 읽는 일이지.', '우리 회사 식구(오피스 컬렉션)랑 같이 오면 내가 좀 더 챙겨 주지. 비밀이야.'],
+    idle: ['허허, 다들 열심이군.', '커피 한 잔 하겠나?'] },
+  { id: 'head', name: '왕 부장님', breed: '불독 · 부장', x: 1280, y: 800, h: 103,
+    talk: ['자네, 보고서는 두괄식으로!', '라떼는 말이야… 아, 커피 얘기야.', 'CTR이 뭔지는 알지? 퀴즈로 확인해 보자고.'],
+    idle: ['보고서는 두괄식!', '라떼는 말이야~'] },
+  { id: 'manager', name: '보 과장님', breed: '보더콜리 · 과장', x: 2560, y: 700, h: 107,
+    talk: ['회의실 예약은 내가 해 뒀어!', '팀플은 구역 안에서 해. 같은 구역 사람끼리만 대화가 보여.', '일정은 앞당기고 퀄리티는 올리고! 할 수 있어!'],
+    idle: ['회의 5분 전!', '다들 아젠다 봤지?'] },
+  { id: 'assistant', name: '비 대리님', breed: '비숑 · 대리', x: 320, y: 1280, h: 105,
+    talk: ['엑셀 필터 단축키 알려 줄까요? Ctrl+Shift+L!', '책상 옆에서 스페이스를 누르면 앉을 수 있어요.', '퇴근 전에 저장 꼭 해요. 진짜로.'],
+    idle: ['저장했어요?', '오늘도 칼퇴 가즈아'] },
+  { id: 'senior', name: '슈 주임님', breed: '슈나우저 · 주임', x: 2200, y: 790, h: 103,
+    talk: ['서류는 제가 다 정리해 둘게요.', '복합기 종이 걸리면 저를 불러 주세요.', 'GA4 보고서는 이벤트부터 보는 거예요.'],
+    idle: ['서류 정리 중…', '복합기 또 걸렸네'] },
+  { id: 'intern', name: '말 인턴', breed: '말티즈 · 인턴', x: 250, y: 1720, h: 97,
+    talk: ['안, 안녕하세요! 오늘 첫 출근한 인턴이에요!', '사원증 찍고 들어오셨죠? 저는 두 번 찍었어요…', '모르는 건 퀴즈로 같이 배워요!'],
+    idle: ['열심히 하겠습니다!', '커피 심부름 다녀올게요!'] },
+];
+export const OFFICE_NPC_IDS = OFFICE_NPCS.map((n) => n.id);
+/** 장소의 강아지들 */
+export const npcsOf = (where: string | undefined): Npc[] => (where === 'office' ? OFFICE_NPCS : NPCS);
+export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS];
+
 export const GUIDE = 'wood';
 /** 말을 걸 수 있는 거리 */
 export const TALK_DISTANCE = 130;
 
-export function nearNpc(p: Spot, far = TALK_DISTANCE): Npc | null {
+export function nearNpc(p: Spot, far = TALK_DISTANCE, list: Npc[] = NPCS): Npc | null {
   let best: Npc | null = null;
-  for (const n of NPCS) {
+  for (const n of list) {
     const d = Math.hypot(n.x - p.x, n.y - p.y);
     if (d < far) { best = n; far = d; }
   }

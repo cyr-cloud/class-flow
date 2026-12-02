@@ -14,7 +14,7 @@ import { videoId } from '@/lib/space/screen';
 import { checkVideo, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
-import { NPCS, isStep } from '@/lib/space/npcs';
+import { ALL_NPCS, OFFICE_NPC_IDS, isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
@@ -158,15 +158,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
 
   if (action === 'quizleft') {
-    const { data, error } = await (await createUserClient()).rpc('my_quiz_left');
-    return error ? Response.json({ message: '퀴즈를 불러오지 못했어요.' }, { status: 503 }) : Response.json({ left: data }, { headers });
+    // 마을 강아지 + 오피스 직원 강아지(오피스 쪽을 못 읽으면 마을만)
+    const client = await createUserClient();
+    const [{ data, error }, office] = await Promise.all([client.rpc('my_quiz_left'), client.rpc('my_office_quiz_left')]);
+    return error ? Response.json({ message: '퀴즈를 불러오지 못했어요.' }, { status: 503 }) : Response.json({ left: [...(data ?? []), ...(office.error ? [] : office.data ?? [])] }, { headers });
   }
 
   if (action === 'quiz' || action === 'answer') {
-    if (typeof body.npc !== 'string' || !NPCS.some((n) => n.id === body.npc)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (typeof body.npc !== 'string' || !ALL_NPCS.some((n) => n.id === body.npc)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const client = await createUserClient();
     if (action === 'answer' && (typeof body.id !== 'string' || !/^[A-Z][A-Z0-9-]{1,19}$/.test(body.id) || !Number.isInteger(body.choice) || (body.choice as number) < 1 || (body.choice as number) > 4)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    const { data, error } = action === 'quiz' ? await client.rpc('my_quiz', { p_npc: body.npc }) : await client.rpc('answer_quiz', { p_id: body.id, p_choice: body.choice, p_npc: body.npc });
+    // 오피스 직원 강아지는 마케팅 문제·따로 세는 하루 기록(GAME-73)
+    const office = OFFICE_NPC_IDS.includes(body.npc);
+    const { data, error } = action === 'quiz' ? await client.rpc(office ? 'my_office_quiz' : 'my_quiz', { p_npc: body.npc }) : await client.rpc(office ? 'answer_office_quiz' : 'answer_quiz', { p_id: body.id, p_choice: body.choice, p_npc: body.npc });
     if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : 503 });
     const footprints = await readFootprints();
     return Response.json(action === 'quiz' ? { quiz: data, footprints } : { result: data, footprints }, { headers });

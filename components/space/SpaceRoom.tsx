@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, nearExit, zoneOf } from "@/lib/space/office";
-import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
+import { OfficeDecor } from "./OfficeDecor";
+import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
@@ -549,11 +550,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : nearExit(mine) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
-          const npc = inVillage ? nearNpc(mine) : null;
+          const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
           if (npc && npc.id === goal.current) { goal.current = null; target.current = null; meetRef.current(npc); }
-          setTalk((now) => (now && (!inVillage || nearNpc(mine, 300)?.id !== now.id) ? null : now));
+          setTalk((now) => (now && nearNpc(mine, 300, here)?.id !== now.id ? null : now));
         }
         const box = view.current, map = world.current;
         if (box && map) {
@@ -686,7 +687,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     let off: ReturnType<typeof setTimeout>;
     const t = setInterval(() => {
       const mine = live.current.get(me.current);
-      const npc = mine && nearNpc(mine, 460);
+      const npc = mine && nearNpc(mine, 460, npcsOf(whereRef.current));
       if (!npc) return;
       setMutter({ id: npc.id, text: npc.idle[Math.floor(Math.random() * npc.idle.length)] });
       clearTimeout(off);
@@ -706,10 +707,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       // 꼬마 AI가 가까우면 E·스페이스로 잡는다
       if ((e.code === "KeyE" || e.code === "Space") && nearBotRef.current) { e.preventDefault(); grabRef.current(); return; }
       if (e.code === "KeyE" && boxRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setBoxOpen(true); } return; }
-      if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 })) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; if (standRef.current === "board") setBoardOpen(true); else setShopOpen(true); } return; }
+      if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; if (standRef.current === "board") setBoardOpen(true); else setShopOpen(true); } return; }
       if (e.code === "KeyE" && doorRef.current) { e.preventDefault(); if (!e.repeat) openDoor.current(doorRef.current); return; }
-      if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 })) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
-      if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
+      if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
+      if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p, undefined, npcsOf(whereRef.current)); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
       if (e.code === "Escape") { setTalk(null); return; }
       if (e.target instanceof HTMLButtonElement) return;
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
@@ -838,8 +839,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   };
   const chosen = people.find((p) => p.pid === menu);
   const myPlace = mine ? place : "";
-  const talker = NPCS.find((n) => n.id === talk?.id);
-  const closeNpc = NPCS.find((n) => n.id === close);
+  const talker = ALL_NPCS.find((n) => n.id === talk?.id);
+  const closeNpc = ALL_NPCS.find((n) => n.id === close);
   const quest = current && QUESTS[current];
   const quiet = myPlace === "강의 도서관" || myPlace === "집중 자습관";
   // 오피스 팀플 구역: 같은 구역 사람에게만 말이 보인다
@@ -852,6 +853,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
         {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
         </>}
+        {where === "office" && <OfficeDecor />}
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><span>{z.name}</span></div>)}
         {mapOf(where).props.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -889,16 +891,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </button>
           </div>
         ))}
-        {/* 마을에만 있는 것: 강아지·시간대·전광판·꼬마 AI·이름표 */}
-        {where === "village" && <>
-        {NPCS.map((n, i) => (
+        {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
+        {npcsOf(where).map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
             <span className={styles.shadow} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={village[`npc-${n.id}`]} alt="" draggable={false} />
           </button>
         ))}
-        {NPCS.map((n) => (
+        {npcsOf(where).map((n) => (
           <div key={n.id} className={styles.tag} style={{ left: n.x, top: n.y }}>
             <span className={styles.name} data-npc="true">{n.name}</span>
             {n.id === GUIDE && current === "talk" && !talk && <span className={styles.mark} style={{ bottom: n.h + 4 }} aria-hidden="true">!</span>}
@@ -906,6 +907,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
           </div>
         ))}
+        {/* 마을에만 있는 것: 시간대·전광판·꼬마 AI·이름표 */}
+        {where === "village" && <>
         {/* 시간대 덧칠: 땅·물건·사람 위, 이름표·말풍선·건물 이름표 아래. 밤에는 가로등 불빛만 따로 빛난다 */}
         <div className={styles.dusk} aria-hidden="true" />
         {phase === "night" && VILLAGE.props.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (

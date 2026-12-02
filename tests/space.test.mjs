@@ -9,6 +9,18 @@ import {GUIDE, NPCS, STEPS, isStep, nearNpc, nextStep} from '../lib/space/npcs.t
 const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
 const same = (name) => { const m = server.match(new RegExp(`export const ${name} = (.+);`)); return m && Function(`return (${m[1]})`)(); };
 
+/** 걸어서 닿는 바닥(20px 격자) */
+const fill = (map, from) => {
+  const g = 20, seen = new Set(), todo = [[Math.round(from.x / g) * g, Math.round(from.y / g) * g]];
+  while (todo.length) {
+    const [x, y] = todo.pop(), k = `${x},${y}`;
+    if (seen.has(k) || !map.walkable({x, y})) continue;
+    seen.add(k);
+    todo.push([x + g, y], [x - g, y], [x, y + g], [x, y - g]);
+  }
+  return [...seen].map((k) => k.split(',').map(Number));
+};
+
 test('the map and the live server agree', () => {
   for (const name of ['AREA', 'START', 'SPEED', 'RUN', 'MAX_TEXT', 'QUIET']) assert.deepEqual(same(name), world[name], name);
   assert.equal(same('TOPICS'), world.TOPICS.length);
@@ -102,16 +114,6 @@ test('오피스(GAME-73): 서버와 값이 같고, 입구에서 모든 자리·�
   assert.deepEqual(same('OFFICE_OUTSIDE'), o.OFFICE_OUTSIDE);
   assert.deepEqual(same('OFFICE_DOOR'), world.DOORS.office);
   assert.equal(same('DOOR_NEAR'), o.OFFICE_NEAR);
-  const fill = (map, from) => {
-    const g = 20, seen = new Set(), todo = [[Math.round(from.x / g) * g, Math.round(from.y / g) * g]];
-    while (todo.length) {
-      const [x, y] = todo.pop(), k = `${x},${y}`;
-      if (seen.has(k) || !map.walkable({x, y})) continue;
-      seen.add(k);
-      todo.push([x + g, y], [x - g, y], [x, y + g], [x, y - g]);
-    }
-    return [...seen].map((k) => k.split(',').map(Number));
-  };
   const reach = fill(o.OFFICE, o.OFFICE_START);
   const near = (s, d = 100) => reach.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < d);
   assert.ok(o.OFFICE.walkable(o.OFFICE_START));
@@ -155,4 +157,22 @@ test('오피스 팀플 구역: 서버와 같고, 겹치지 않고, 팀마다 앉
   assert.equal(seats('meet'), 3);
   assert.equal(seats('lounge'), 4);
   assert.equal(o.zoneOf(o.OFFICE_START), null, '들어오는 곳은 복도');
+});
+
+test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입구에서 걸어가 말을 걸 수 있다', async () => {
+  const o = await import('../lib/space/office.ts');
+  const n = await import('../lib/space/npcs.ts');
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  assert.equal(n.OFFICE_NPCS.length, 6);
+  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 12);
+  assert.deepEqual(n.OFFICE_NPC_IDS, ['ceo', 'head', 'manager', 'assistant', 'senior', 'intern']);
+  const reach = fill(o.OFFICE, o.OFFICE_START);
+  for (const d of n.OFFICE_NPCS) {
+    assert.ok(files.includes(`'npc-${d.id}'`), d.id);
+    assert.ok(reach.some(([x, y]) => Math.hypot(x - d.x, y - d.y) < n.TALK_DISTANCE - 20), `${d.id} 옆에 설 수 있다`);
+  }
+  assert.equal(n.npcsOf('office'), n.OFFICE_NPCS);
+  assert.equal(n.npcsOf('village'), n.NPCS);
+  assert.equal(n.nearNpc({ x: 1760, y: 860 }, undefined, n.OFFICE_NPCS)?.id, 'ceo');
+  assert.equal(n.nearNpc({ x: 1760, y: 860 }), null, '마을 목록에는 직원이 없다');
 });

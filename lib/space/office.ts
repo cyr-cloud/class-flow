@@ -55,3 +55,12 @@ export interface Zone extends Rect { id: string; name: string }
 export const OFFICE_ZONES: Zone[] = [{ id: 'meet', name: '회의실', left: 2440, right: 3010, top: 560, bottom: 935 }, { id: 'team1', name: '1팀', left: 440, right: 2320, top: 960, bottom: 1260 }, { id: 'team2', name: '2팀', left: 440, right: 2320, top: 1260, bottom: 1560 }, { id: 'team3', name: '3팀', left: 580, right: 2460, top: 1560, bottom: 1840 }, { id: 'lounge', name: '라운지', left: 2500, right: 2990, top: 1150, bottom: 1850 }];
 export const zoneOf = (p: Spot): Zone | null => OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 export const nearExit = (p: Spot) => Math.hypot(p.x - OFFICE_EXIT.x, p.y - OFFICE_EXIT.y) < OFFICE_NEAR;
+
+/** 창 세 칸(블라인드 사이 유리, 방 그림 두 배 좌표). 시간대에 따라 창밖만 색을 덧칠한다(밤에는 바깥만 어둡게) */
+export const OFFICE_WINDOWS: Rect[] = [
+  { left: 700, right: 1120, top: 176, bottom: 420 },
+  { left: 1336, right: 1640, top: 176, bottom: 420 },
+  { left: 1832, right: 2064, top: 176, bottom: 420 },
+];
+/** 벽시계 가운데. 그림의 바늘은 지우고 한국 시간으로 도는 바늘을 얹는다 */
+export const OFFICE_CLOCK: Spot & { r: number } = { x: 309, y: 354, r: 66 };

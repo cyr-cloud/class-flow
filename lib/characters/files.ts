@@ -5,7 +5,7 @@ import { COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDE
 const BUCKET = 'characters';
 const TTL = 60 * 60 * 6;
 const KEEP = 60 * 60 * 2 * 1000;
-export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochair', 'bossdesk', 'pantry', 'meettable', 'tv', 'gate', 'printer', 'lockers', 'sofa', 'cafe', 'liveroom', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table2', 'cafechair', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk2', 'chair', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'npc-wood', 'npc-pudding', 'npc-chageun', 'npc-latte', 'npc-bibi', 'npc-sikppang', 'bot', 'bot-caught', 'mailbox', 'ground-stone', 'ground-grass', 'ground-deck'];
+export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochair', 'bossdesk', 'pantry', 'meettable', 'tv', 'gate', 'printer', 'lockers', 'sofa', 'cafe', 'liveroom', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table2', 'cafechair', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk2', 'chair', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'npc-wood', 'npc-pudding', 'npc-chageun', 'npc-latte', 'npc-bibi', 'npc-sikppang', 'npc-ceo', 'npc-head', 'npc-manager', 'npc-assistant', 'npc-senior', 'npc-intern', 'bot', 'bot-caught', 'mailbox', 'ground-stone', 'ground-grass', 'ground-deck'];
 
 export interface Files { roster: Character[]; url: Map<string, string> }
 let saved: { at: number; files: Promise<Files | null> } | null = null;

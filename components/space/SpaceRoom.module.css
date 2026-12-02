@@ -365,3 +365,14 @@
 .zone { position: absolute; z-index: 1; border: 3px dashed rgba(164, 120, 100, 0.28); border-radius: 18px; pointer-events: none; }
 .zone[data-on] { border-color: rgba(164, 120, 100, 0.75); background: rgba(243, 235, 230, 0.16); }
 .zone span { position: absolute; left: 14px; top: 8px; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); color: #855e4c; font-size: 22px; font-weight: 700; }
+/* 오피스 창밖 시간대: 창 유리에만 덧칠 */
+.pane { position: absolute; z-index: 1; pointer-events: none; border-radius: 4px; }
+.world[data-time="morning"] .pane { background: rgba(255, 214, 170, 0.28); mix-blend-mode: soft-light; }
+.world[data-time="evening"] .pane { background: linear-gradient(180deg, rgba(255, 140, 90, 0.55), rgba(255, 190, 120, 0.4)); mix-blend-mode: multiply; }
+.world[data-time="night"] .pane { background: linear-gradient(180deg, #1a2350 0%, #33447e 75%, #4a5a92 100%); mix-blend-mode: multiply; }
+/* 벽시계 바늘(한국 시간) */
+.clock { position: absolute; z-index: 2; pointer-events: none; }
+.clock i { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; border-radius: 4px; background: #2e2119; }
+.clock i[data-hand="hour"] { width: 8px; height: 30%; margin-left: -4px; }
+.clock i[data-hand="minute"] { width: 6px; height: 44%; margin-left: -3px; }
+.clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #2e2119; }
