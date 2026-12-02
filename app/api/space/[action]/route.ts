@@ -3,6 +3,7 @@ import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { readFootprints } from '@/lib/footprints/store';
+import { levelOf } from '@/lib/footprints/level';
 import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
@@ -197,9 +198,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
-  const look = await spaceCharacter();
+  const [look, fp] = await Promise.all([spaceCharacter(), readFootprints()]);
   if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, admin: me.access === 'admin' });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   return Response.json({ ticket, url }, { headers });
 }

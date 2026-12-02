@@ -39,7 +39,7 @@ import { lookKey } from "@/lib/characters/model";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office";
 /** 마을 건물 문 + 오피스 안 나가는 문 */
@@ -396,10 +396,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("stats", setStats);
-    s.on("profile", ({ pid, name, char, costume }: Pick<Person, "pid" | "name" | "char" | "costume">) => {
+    s.on("profile", ({ pid, name, char, costume, lv, n }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n">) => {
       const p = all.get(pid);
       if (!p) return;
-      Object.assign(p, { name, char, costume });
+      Object.assign(p, { name, char, costume, lv, n });
       need([p]);
       sync();
     });
@@ -1055,6 +1055,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {chosen && (
         <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
           <b>{chosen.name}</b>
+          {(chosen.lv || chosen.n !== undefined) && <small className={styles.menuStat}>{chosen.lv ? `Lv.${chosen.lv}` : ''}{chosen.lv && chosen.n !== undefined ? ' · ' : ''}{chosen.n !== undefined ? `캐릭터 ${chosen.n}명` : ''}</small>}
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 퀴즈 대결</button>

@@ -27,12 +27,13 @@ export async function readVillage(): Promise<Record<string, string> | null> {
 }
 
 /** 마을에 들어갈 캐릭터: 정해 둔 대표, 없으면 처음 모은 캐릭터 */
-export async function spaceCharacter(): Promise<{ char: number; costume: string; spaces: string[] } | null> {
+/** n: 모은 캐릭터 수(관리자용 staff 제외, 관리자 가입자 목록과 같은 기준) */
+export async function spaceCharacter(): Promise<{ char: number; costume: string; spaces: string[]; n: number } | null> {
   const [h, files] = await Promise.all([readHoldings(), characterFiles()]);
   if (!h) return null;
   const char = h.avatar ?? h.staff[0] ?? h.owned[0];
   // 열린 컬렉션과 짝인 공간만 들어간다. 명단을 못 읽으면 처음부터 열린 컬렉션만
-  return char ? { char, costume: h.costumes.find((c) => c.id === char && c.wearing)?.costume ?? '', spaces: openSpaces(files?.roster ?? [], h.owned) } : null;
+  return char ? { char, costume: h.costumes.find((c) => c.id === char && c.wearing)?.costume ?? '', spaces: openSpaces(files?.roster ?? [], h.owned), n: h.owned.filter((id) => !h.staff.includes(id)).length } : null;
 }
 
 /** 첫 알을 아직 열지 않았는가. 기록을 읽지 못하면 false */
@@ -94,8 +95,8 @@ export async function finishStep(step: string): Promise<boolean> {
 }
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean }): string {
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

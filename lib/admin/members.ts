@@ -2,7 +2,7 @@
 
 export interface MemberRow {
   id: string; nickname: string | null; email: string | null; providers: string[]; joined_at: string | null; account_at: string; last_seen_at: string | null;
-  roles: string[]; posts: number; characters: number; open_reports: number; reports: number;
+  roles: string[]; posts: number; characters: number; /** 공부 경험치(레벨 계산용, DB 0024) */ xp: number; open_reports: number; reports: number;
   banned: boolean; banned_until: string | null; ban_reason: string | null; total: number;
 }
 

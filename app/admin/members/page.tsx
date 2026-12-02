@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MEMBER_FILTERS, MEMBER_PAGE, memberFilter, memberLink, pageNumber, providerText, roleText, searchText, type MemberRow } from '@/lib/admin/members';
 import { requireAdminPage } from '@/lib/auth/admin';
+import { levelOf } from '@/lib/footprints/level';
 import { createUserClient } from '@/lib/supabase/server';
 import { BanControls } from '../reports/ui';
 
@@ -27,7 +28,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">ADM-04</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">가입자</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 정지하면 결과물·댓글·이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 레벨은 퀴즈·출석으로 쌓은 공부 경험치로 계산하고, 캐릭터 수는 관리자용 캐릭터를 빼고 세요. 정지하면 결과물·댓글·이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
 
       <nav aria-label="보기" className="mt-6 flex flex-wrap gap-2">
         {MEMBER_FILTERS.map(([key, label]) => (
@@ -51,7 +52,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
           <div className="mt-2 overflow-x-auto rounded-2xl border border-line-strong bg-paper">
             <table className="w-full text-left text-sm">
               <thead className="bg-gardenia text-xs text-ink-soft">
-                <tr>{['닉네임', '이메일', '로그인 방법', '가입일', '마지막 로그인', '결과물', '캐릭터', '신고', '이용 정지'].map((h) => <th key={h} scope="col" className={`${cell} font-medium`}>{h}</th>)}</tr>
+                <tr>{['닉네임', '이메일', '로그인 방법', '가입일', '마지막 로그인', '결과물', '레벨', '경험치', '캐릭터', '신고', '이용 정지'].map((h) => <th key={h} scope="col" className={`${cell} font-medium`}>{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((m) => (
@@ -65,6 +66,8 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
                     <td className={`${cell} tabular-nums text-ink-soft`}>{day(m.joined_at)}</td>
                     <td className={`${cell} tabular-nums text-ink-soft`}>{day(m.last_seen_at)}</td>
                     <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.posts}</td>
+                    <td className={`${cell} text-right tabular-nums font-semibold text-ink`}>Lv.{levelOf(m.xp ?? 0).level}</td>
+                    <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.xp ?? 0}</td>
                     <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.characters}</td>
                     <td className={`${cell} text-right tabular-nums ${m.open_reports ? 'font-semibold text-mocha-deep' : 'text-ink-soft'}`}>{m.open_reports ? <Link href="/admin/reports" className="underline underline-offset-2">{m.open_reports}건 처리 전</Link> : m.reports ? `지난 ${m.reports}건` : '—'}</td>
                     <td className={cell}>
