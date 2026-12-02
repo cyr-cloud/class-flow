@@ -1,0 +1,31 @@
+import 'server-only';
+import { characterFiles } from '@/lib/characters/files';
+import { imagePath, jobPath } from '@/lib/characters/model';
+import { createUserClient } from '@/lib/supabase/server';
+
+// 광장 할인마트 (GAME-72, 2026-12-02 사용자 요청). 직업 의상을 발자국으로 산다.
+// 정가 100, 나온 지 7일 안 된 신상은 80% 파격세일. 내가 가진 캐릭터의 의상만. 값·잔액·권한은 DB 함수가 정한다.
+
+export interface ShopItem { character: number; name: string; job: string; costume: 'job'; price: number; now: number; saleUntil: string | null; mine: boolean; owned: boolean; image: string | null; face: string | null }
+export interface Shop { balance: number; items: ShopItem[] }
+
+export async function readShop(): Promise<Shop | null> {
+  try {
+    const { data, error } = await (await createUserClient({ readOnly: true })).rpc('shop_list');
+    if (error || !data) return null;
+    const files = await characterFiles();
+    const items = (data.items as Omit<ShopItem, 'name' | 'job' | 'image' | 'face'>[]).map((i) => {
+      const c = files?.roster.find((r) => r.id === i.character);
+      return { ...i, name: c?.name ?? `캐릭터 ${i.character}`, job: c?.job ?? '', image: files?.url.get(jobPath(i.character)) ?? null, face: files?.url.get(imagePath(i.character)) ?? null };
+    });
+    return { balance: Number(data.balance), items };
+  } catch {
+    return null;
+  }
+}
+
+/** 산다. 막히면 오류 글 */
+export async function buyCostume(character: number, costume: string): Promise<string | null> {
+  const { error } = await (await createUserClient()).rpc('shop_buy', { p_character: character, p_costume: costume });
+  return error ? (error.code === 'P0001' ? error.message : '사지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
+}
