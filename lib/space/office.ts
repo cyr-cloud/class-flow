@@ -55,12 +55,23 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
 ];
 
 export const OFFICE: GameMap = buildMap(PLACED, OFFICE_AREA, { blocks: WALLS, floor });
+/** 회의실 유리벽을 막힌 벽으로 보이게 덧칠하는 판(2026-12-02 사용자 「옆에도 들어갈 수 있을 것처럼 생김」). 입구는 앞벽 가운데 틈 하나.
+ *  왼쪽 벽은 WALLS 첫 칸, 오른쪽은 오피스 끝(OFFICE_AREA.right)이라 실제로도 못 지나간다 */
+export const OFFICE_GLASS: (Rect & { side: 'side' | 'front' })[] = [
+  { left: 4214, right: 4262, top: 955, bottom: 1692, side: 'side' },
+  { left: 5270, right: 5318, top: 955, bottom: 1692, side: 'side' },
+  { left: 4214, right: 4428, top: 1650, bottom: 1692, side: 'front' },
+  { left: 4748, right: 5318, top: 1650, bottom: 1692, side: 'front' },
+];
+/** 회의실 입구 매트(앞벽 틈) */
+export const OFFICE_MEET_DOOR = { left: 4440, right: 4736, top: 1662, bottom: 1748 };
 export const OFFICE_NEAR = 80;
 
 /** 팀플 구역(2026-12-02 사용자 요청): 같은 구역 안에 있는 사람끼리만 말이 보인다. 구역 밖(복도)은 복도끼리.
- * 앉은 자리가 아니라 지금 서 있는 곳으로 정하고, 팀 구역은 팀 자리에 딱 맞게 두어 사이를 복도로 넉넉히 비운다(2026-12-02 사용자 「그 공간에 들어갔을 때 기준, 여백 널널하게」) */
+ * 앉은 자리가 아니라 지금 서 있는 곳으로 정한다. 팀 구역은 팀 자리 둘레 복도의 가운데선까지 넉넉히 잡아 이웃 팀과 맞닿게 한다
+ * (2026-12-02 사용자 「좌석에 딱 붙이지 말고 복도 영역까지 널널하게 팀 영역으로」). 첫 줄 위쪽 가구 줄·회의실·라운지·입구는 복도 */
 export interface Zone extends Rect { id: string; name: string }
-export const OFFICE_ZONES: Zone[] = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 530, right: 1470, top: 1175, bottom: 1545 }, { id: 'team2', name: '2팀', left: 1780, right: 2720, top: 1175, bottom: 1545 }, { id: 'team3', name: '3팀', left: 3030, right: 3970, top: 1175, bottom: 1545 }, { id: 'team4', name: '4팀', left: 530, right: 1470, top: 1655, bottom: 2025 }, { id: 'team5', name: '5팀', left: 1780, right: 2720, top: 1655, bottom: 2025 }, { id: 'team6', name: '6팀', left: 3030, right: 3970, top: 1655, bottom: 2025 }, { id: 'team7', name: '7팀', left: 530, right: 1470, top: 2135, bottom: 2505 }, { id: 'team8', name: '8팀', left: 1780, right: 2720, top: 2135, bottom: 2505 }, { id: 'team9', name: '9팀', left: 3030, right: 3970, top: 2135, bottom: 2505 }, { id: 'team10', name: '10팀', left: 1780, right: 2720, top: 2615, bottom: 2985 }, { id: 'team11', name: '11팀', left: 3030, right: 3970, top: 2615, bottom: 2985 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
+export const OFFICE_ZONES: Zone[] = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1160, bottom: 1600 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1160, bottom: 1600 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1160, bottom: 1600 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1600, bottom: 2080 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1600, bottom: 2080 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1600, bottom: 2080 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2080, bottom: 2560 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2080, bottom: 2560 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2080, bottom: 2560 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2560, bottom: 3040 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2560, bottom: 3040 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
 export const zoneOf = (p: Spot): Zone | null => OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 /** 대표 자리(사장님 책상 의자). 여기 앉아서 말하면 오피스 전체에 공지된다(2026-12-02 사용자 아이디어). 서버와 같은 값 */
 export const OFFICE_BOSS_SEAT: Spot = { x: 2350, y: 1130 };

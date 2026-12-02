@@ -162,10 +162,11 @@ test('오피스 팀플 구역: 서버와 같고, 겹치지 않고, 팀마다 앉
   // 사람이 앉은 책상 자리는 모두 어느 팀 안이다
   for (const s of o.OFFICE.seats) if (o.OFFICE.chairLift(s) === 25 && s.y > 1300) assert.ok(o.zoneOf(s), JSON.stringify(s));
   assert.equal(o.zoneOf(o.OFFICE_START), null, '들어오는 곳은 복도');
-  // 팀 사이·줄 사이는 복도(팀 구역에서 나오면 복도로 바뀐다)
-  for (const a of teams) for (const b of teams) if (a !== b) assert.ok(b.left - a.right >= 300 || a.left - b.right >= 300 || b.top - a.bottom >= 100 || a.top - b.bottom >= 100, `${a.id}/${b.id} 사이 복도`);
-  assert.equal(o.zoneOf({ x: 1625, y: 1400 }), null, '1팀과 2팀 사이 통로는 복도');
-  assert.equal(o.zoneOf({ x: 1000, y: 1600 }), null, '1팀과 4팀 사이 줄 통로는 복도');
+  // 팀 구역은 복도 가운데선까지 넓게: 겹치지 않고, 책상 옆 통로에 서도 그 팀
+  for (const a of teams) for (const b of teams) if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id}/${b.id} 겹치지 않음`);
+  assert.equal(o.zoneOf({ x: 1000 - 560, y: 1450 })?.id, 'team1', '책상 왼쪽 끝 옆 통로도 1팀');
+  assert.equal(o.zoneOf({ x: 1650, y: 1450 })?.id, 'team2', '복도 가운데선 넘으면 옆 팀');
+  assert.equal(o.zoneOf(o.OFFICE_BOSS_SEAT), null, '대표 자리는 팀 구역 밖');
   // 대표 자리: 서버와 같고, 사장님 책상의 실제 앉는 자리이며, 의자 높이로 앉는다
   assert.deepEqual(same('OFFICE_BOSS_SEAT'), o.OFFICE_BOSS_SEAT);
   assert.ok(o.OFFICE.seats.some((s) => o.atBossSeat(s)) && o.OFFICE.chairLift(o.OFFICE_BOSS_SEAT) === 25);
@@ -187,4 +188,15 @@ test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입
   assert.equal(n.npcsOf('village'), n.NPCS);
   assert.equal(n.nearNpc({ x: 2875, y: 1330 }, undefined, n.OFFICE_NPCS)?.id, 'ceo');
   assert.equal(n.nearNpc({ x: 2875, y: 1330 }), null, '마을 목록에는 직원이 없다');
+});
+
+test('오피스 회의실: 옆벽은 못 지나가고 입구 틈으로만 들어간다, 유리판이 벽 자리를 덮는다', async () => {
+  const o = await import('../lib/space/office.ts');
+  for (const y of [1000, 1200, 1400, 1600]) assert.equal(o.OFFICE.walkable({ x: 4240, y }), false, `왼쪽 벽 ${y}`);
+  for (const y of [1200, 1400]) assert.equal(o.OFFICE.walkable({ x: 5290, y }), false, `오른쪽 끝 ${y}`);
+  for (const x of [4300, 4900, 5100]) assert.equal(o.OFFICE.walkable({ x, y: 1672 }), false, `앞벽 ${x}`);
+  assert.equal(o.OFFICE.walkable({ x: 4590, y: 1672 }), true, '입구 틈');
+  const door = o.OFFICE_MEET_DOOR;
+  assert.ok(door.left < 4590 && door.right > 4590, '매트가 입구에');
+  assert.ok(o.OFFICE_GLASS.some((g) => g.left <= 4240 && g.right >= 4240 && g.top <= 1000 && g.bottom >= 1600), '왼쪽 유리판');
 });

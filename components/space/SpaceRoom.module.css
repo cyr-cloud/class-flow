@@ -426,3 +426,9 @@
 /* 팀 이름 배지 근처 힌트 */
 .tagHint { position: absolute; z-index: 4001; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; background: var(--color-mocha); border: 2px solid #fff; color: #fff; font-size: 22px; font-weight: 700; box-shadow: 0 4px 14px #0003; animation: pop 0.2s ease-out; }
 .tagHint kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 7px; background: #fff; color: var(--color-mocha-deep); font-family: inherit; font-size: 18px; }
+/* 회의실 유리벽: 살짝 푸른 유리 + 반사선, 입구 매트 */
+.glass { position: absolute; pointer-events: none; border: 3px solid #7d9fb0; border-radius: 6px; background: linear-gradient(115deg, #e9f7fcd9 0%, #bfe1eec2 45%, #9ccbe0b8 60%, #e3f4fad0 100%); box-shadow: inset 0 0 0 2px #ffffff99, 0 3px 8px #2a4a5a33; }
+.glass::after { content: ""; position: absolute; inset: 6px 8px; background: repeating-linear-gradient(135deg, transparent 0 60px, #ffffffb0 60px 66px, transparent 66px 84px, #ffffff70 84px 88px, transparent 88px 200px); }
+.glass[data-side="front"]::after { inset: 4px 10px; }
+.meetDoor { position: absolute; pointer-events: none; display: grid; place-items: center; border-radius: 14px; background: repeating-linear-gradient(90deg, #a47864 0 14px, #b88b76 14px 28px); border: 3px solid #855e4c; box-shadow: 0 3px 8px #0003; }
+.meetDoor span { padding: 2px 14px; border-radius: 99px; background: #fff; color: var(--color-mocha-deep); font-size: 22px; font-weight: 800; letter-spacing: 0.04em; }
