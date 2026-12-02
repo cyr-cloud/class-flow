@@ -13,3 +13,11 @@ test("오피스 출근송 가사는 머리말 6개로 나뉜다", () => {
 test("머리말 없는 가사와 빈 줄, CRLF도 처리한다", () => {
   assert.deepEqual(lyricBlocks("가\r\n\r\n나\n[후렴]\n다"), [{ head: "", lines: ["가", "나"] }, { head: "후렴", lines: ["다"] }]);
 });
+
+test("메인존 노래는 머리말이 빈 블록 없이 나뉜다", async () => {
+  const { MAIN_SONG } = await import("../lib/music/songs.ts");
+  const b = lyricBlocks(MAIN_SONG.lyrics);
+  assert.equal(b[0].head, "Verse 1");
+  assert.ok(b.every((x) => x.lines.length > 0));
+  assert.equal(MAIN_SONG.src, "/music/main-song.mp3");
+});

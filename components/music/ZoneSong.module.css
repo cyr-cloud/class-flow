@@ -9,6 +9,8 @@
 .title small { font-size: 10.5px; color: var(--color-mute); }
 .title b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title:hover b, .title[aria-expanded="true"] b { text-decoration: underline; text-underline-offset: 3px; }
+.next { width: 30px; height: 30px; margin-left: -2px; border-radius: 50%; border: 1px solid var(--color-line-strong); background: var(--color-paper, #fff); font-size: 13px; color: var(--color-ink); }
+.next:hover { background: var(--color-mocha-tint, #f3ebe3); }
 .lyrics { width: min(300px, calc(100vw - 28px)); max-height: min(420px, 55vh); display: flex; flex-direction: column; border-radius: 18px; background: #fff; border: 1px solid var(--color-line-strong); box-shadow: 0 6px 22px #0000002b; overflow: hidden; }
 .lyrics header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 14px; border-bottom: 1px solid var(--color-line); }
 .lyrics header button { width: 30px; height: 30px; border-radius: 50%; color: var(--color-mute); }
@@ -19,5 +21,8 @@
 @media (max-width: 640px) {
   .wrap { right: 10px; bottom: 200px; }
   .title { max-width: 110px; }
+  /* 휴대폰에서 대화창(채팅 바 위 약 260px)을 열면 그 위로 비킨다(GAME-73 세션 알림, 2026-12-02) */
+  :global(*:has([data-log="true"])) > .wrap { bottom: 330px; }
+  :global(*:has([data-log="true"])) > .wrap .lyrics { max-height: 32vh; }
 }
 @media (prefers-reduced-motion: reduce) { .wave i { transition: none; } }

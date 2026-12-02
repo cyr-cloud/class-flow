@@ -9,7 +9,8 @@ import styles from "./ZoneSong.module.css";
 const BARS = 14;
 const IDLE = Array.from({ length: BARS }, () => 0.15);
 
-export function ZoneSong({ song, volume }: { song: Song; volume: number }) {
+// onNext가 있으면 「다음」 버튼을 보여 준다(메인존: 유코 노래 → 전광판 신청곡)
+export function ZoneSong({ song, volume, onNext }: { song: Song; volume: number; onNext?: () => void }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
   const ctx = useRef<AudioContext | null>(null);
@@ -112,6 +113,7 @@ export function ZoneSong({ song, volume }: { song: Song; volume: number }) {
           <small>지금 흐르는 노래</small>
           <b>{song.title}</b>
         </button>
+        {onNext && <button type="button" className={styles.next} aria-label="다음 노래(전광판 신청곡)" title="다음 노래 · 전광판 신청곡으로" onClick={onNext}>⏭</button>}
       </div>
     </div>
   );
