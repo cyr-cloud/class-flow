@@ -59,7 +59,8 @@ function VillageLayer({ playing }: MapCtx) {
           {[-150, -75, 0, 75, 150].map((x, i) => <rect key={x} x={x - 26} y={-150} width="52" height="300" rx="26" style={{ animationDelay: `${-i * 0.23}s` }} />)}
         </g>
       )}
-      {VILLAGE_GATES.map((g) => <Gate key={g.id} x={g.x} y={g.y} icon={g.icon} name={g.name} size={110} side={g.side} />)}
+      {/* 아직 지도가 없는 존(중세 왕국 등)은 흐리게 「준비 중」 — 열리지 않은 곳을 찾아 헤매지 않게 */}
+      {VILLAGE_GATES.map((g) => { const ready = g.id in MINIMAPS; return <g key={g.id} opacity={ready ? 1 : 0.5}><Gate x={g.x} y={g.y} icon={g.icon} name={ready ? g.name : `${g.name} · 준비 중`} size={110} side={g.side} /></g>; })}
     </>
   );
 }
