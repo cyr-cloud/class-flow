@@ -28,7 +28,8 @@ export default function LessonDialog({ last, onClose }: { last: string; onClose:
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
     const first = setTimeout(load, 0);
-    const t = setInterval(() => { if (!document.hidden) void load(); }, 20000);
+    // 강사가 막 연 강의도 금방 보이게 5초마다(2026-12-03 사용자 요청, 창이 열려 있을 때만)
+    const t = setInterval(() => { if (!document.hidden) void load(); }, 5000);
     return () => { clearTimeout(first); clearInterval(t); };
   }, [load]);
 
