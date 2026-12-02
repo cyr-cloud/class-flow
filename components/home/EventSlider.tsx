@@ -33,8 +33,8 @@ const SLIDES: Slide[] = [
   },
   {
     id: "box", tag: "12월 한정 · 매일 선물상자", title: "트리 밑 선물상자를 매일 열어 보세요", village: true, tone: "bg-[#f6e3dd]", when: december2026,
-    text: "마을 크리스마스 트리 밑 선물상자를 하루 한 번 열 수 있어요. 캐릭터 알, 내 캐릭터의 의상, 발자국, 아니면 꽝! 이미 있는 캐릭터가 나오면 발자국으로 바꿔 줘요.",
-    chips: ["🥚 알 20%", "👗 의상 10%", "🐾 발자국 40%", "💨 꽝 30%"],
+    text: "마을 크리스마스 트리 밑 선물상자를 하루 한 번 열 수 있어요. 새 캐릭터, 내 캐릭터의 의상, 발자국, 아니면 꽝! 이미 있는 캐릭터가 나오면 발자국으로 바꿔 줘요.",
+    chips: ["🎉 캐릭터 20%", "👗 의상 10%", "🐾 발자국 40%", "💨 꽝 30%"],
     art: <div className="flex h-full items-center justify-center"><span aria-hidden="true" className="text-[120px] leading-none motion-safe:animate-bounce">🎁</span></div>,
   },
   {

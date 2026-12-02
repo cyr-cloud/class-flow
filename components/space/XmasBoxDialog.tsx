@@ -34,9 +34,9 @@ function Result({ r }: { r: BoxResult }) {
   const c = r.character;
   return (
     <div className="text-center">
-      <p className="text-sm font-bold text-mocha-deep">🥚 알에서 나왔어요!</p>
+      <p className="text-sm font-bold text-mocha-deep">🎉 새 캐릭터가 나왔어요!</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {c?.image ? <img src={c.image} alt="" className="mx-auto mt-2 h-36 w-36 object-contain" /> : <p className="text-5xl" aria-hidden="true">🥚</p>}
+      {c?.image ? <img src={c.image} alt="" className="mx-auto mt-2 h-36 w-36 object-contain" /> : <p className="text-5xl" aria-hidden="true">🎉</p>}
       <p className="text-xl font-bold">{c?.name}</p>
       <p className="text-sm text-mute">{c?.job}</p>
       {r.duplicate
@@ -98,7 +98,7 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
       <details className="border-t border-line px-6 py-3 text-xs text-ink-soft">
         <summary className="cursor-pointer font-semibold">무엇이 나오나요?</summary>
         <ul className="mt-2 grid gap-1">
-          <li>🥚 캐릭터 알 20% — 오피스 1~16번 중 한 명(기본 70% · 희귀 25% · 전설 5%)</li>
+          <li>🎉 캐릭터 20% — 오피스 1~16번 중 한 명(기본 70% · 희귀 25% · 전설 5%)</li>
           <li>👗 의상 10% — 내가 가진 캐릭터의 의상(크리스마스 1~6번 · 직업 1~16번). 이미 있는 의상이면 발자국 10개로 바꿔 줘요</li>
           <li>🐾 발자국 40% — 3개 · 5개 · 10개 중 하나</li>
           <li>💨 꽝 30%</li>
