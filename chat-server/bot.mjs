@@ -1,11 +1,11 @@
-// 마을 꼬마 AI (GAME-56). 4시간마다 나타나 10분 동안 떠다니고, 가까이에서 먼저 누른 사람이 잡는다.
+// 마을 꼬마 AI (GAME-56). 4시간마다 나타나(처음 30분 안 아무 때) 누가 잡을 때까지 떠다니고, 가까이에서 먼저 누른 사람이 잡는다.
 // 잡은 사람에게만 그 판의 값(해시 사슬의 다음 칸)을 준다. 사이트 DB는 사슬의 끝만 알고 맞춰 본다.
 import { createHash, createHmac } from 'node:crypto';
 
 export const SLOT = 4 * 3600 * 1000;
 export const BASE = Date.UTC(2026, 11, 1); // DB의 village_bot.base와 같다
 export const LENGTH = 20000;
-export const STAY = 10 * 60 * 1000;
+export const STAY = 10 * 60 * 1000; // 나타날 수 있는 늦음 한도(판 시작 30분 + 10분). 한 번 나오면 잡힐 때까지 남는다
 export const CATCH = 140; // 걸음 전달이 0.1초쯤 늦는 것을 감안한 거리
 export const FLEE = 420; // 걷기(300)보다 빠르고 달리기(510)보다 느리다
 

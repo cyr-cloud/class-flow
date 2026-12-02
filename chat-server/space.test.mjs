@@ -280,8 +280,14 @@ test('little AI: appears to everyone, first one close catches it once a day and 
     Object.assign(me, { x: back.x, y: back.y });
     const again = await ask(a.s);
     if (Math.floor((appearAt(secret, 7) + 9 * 3600000) / 86400000) === Math.floor((t0 + 9 * 3600000) / 86400000)) assert.match(again.error, /이미|가까이/);
-    t0 = appearAt(secret, 8) + STAY + 1000;
-    await once(a.s, 'bot', (x) => x.gone);
+    // 아무도 못 잡아도 사라지지 않는다(2026-12-02 사용자 요청). 한참 뒤에 들어온 사람에게도 보인다
+    let left = false;
+    a.s.on('bot', (x) => { if (x.gone) left = true; });
+    t0 = appearAt(secret, 8) + STAY + 3 * 3600 * 1000;
+    await wait(400);
+    assert.equal(left, false);
+    const d = await enter('d');
+    assert.ok(d.bot);
   } finally { await t.stop(); }
 });
 
@@ -509,5 +515,19 @@ test('change look inside: only my own, newest ticket; everyone sees it and place
     const tries = [];
     for (let i = 0; i < 11; i++) tries.push((await a.s.emitWithAck('profile', sign(actor('a', { exp: Date.now() + 99000 + i * 1000 })))).ok);
     assert.equal(tries.filter(Boolean).length, 9);
+  } finally { await t.stop(); }
+});
+
+test('little AI: a bot nobody caught survives a server restart and still gives its own code', async () => {
+  const t0 = appearAt(secret, 11) + STAY + 2 * 3600 * 1000, saved = [];
+  const store = { async recall(k) { return k === 'bot' ? { kind: 'slot', n: 10 } : null; }, async remember(k, v) { if (k === 'bot') saved.push(v); } };
+  const t = await start({ now: () => t0, store });
+  try {
+    const a = await t.enter(actor('a', { exp: Math.max(Date.now(), t0) + 3600000 }));
+    const me = [...t.server.space.rooms[0].people.values()].find((p) => p.pid === a.me);
+    let r = { ok: false };
+    for (let i = 0; i < 40 && !r.ok; i++) { const p = await once(a.s, 'bot'); if (p.gone) break; Object.assign(me, { x: p.x, y: p.y }); r = await a.s.emitWithAck('catch'); }
+    assert.equal(r.code, chainCode(secret, 10));
+    assert.deepEqual(saved.at(-1), {});
   } finally { await t.stop(); }
 });

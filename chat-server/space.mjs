@@ -37,21 +37,24 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0 }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
-  let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n, until }
+  let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n }. 잡힐 때까지 남는다(2026-12-02 사용자 요청)
+  // 서버를 다시 켜도 안 잡힌 꼬마 AI는 그대로 남게 기억해 둔다
+  const keepBot = () => { store?.remember?.('bot', active ?? {}).catch((e) => console.error('bot save', e.message)); };
+  store?.recall?.('bot').then((v) => { if (!active && v && (v.kind === 'slot' || v.kind === 'call') && Number.isInteger(v.n)) { active = { kind: v.kind, n: v.n }; if (v.kind === 'call') lastCall = Math.max(lastCall, v.n); botSlot = slotOf(now()); botDone = true; } }).catch((e) => console.error('bot load', e.message));
   const bots = new Map(), caught = new Map(); // 마을 → 자리 · 계정 → 잡은 날
   const botView = (room) => { const b = bots.get(room.key); return b ? { x: Math.round(b.x), y: Math.round(b.y), left: b.left } : null; };
   // 다음 꼬마 AI가 나오기까지 남은 시간(ms). 마을 위에 작은 카운트다운으로 보인다(2026-12-02 사용자 요청)
   const botIn = (t = now()) => { const k = slotOf(t), from = appearAt(secret, k); return Math.max(0, (t < from && !(botSlot === k && botDone) ? from : appearAt(secret, k + 1)) - t); };
   function botGone(by = null) {
     active = null;
+    keepBot();
     for (const r of rooms) if (bots.delete(r.key)) space.to(r.key).emit('bot', { gone: true, by: by?.pid ?? null, name: by?.name ?? null, next: botIn() });
   }
   function botTick(t) {
     const k = slotOf(t), from = appearAt(secret, k);
     if (k !== botSlot) { botSlot = k; botDone = t > from + STAY; }
-    if (!active && !botDone && t >= from && t <= from + STAY) { active = { kind: 'slot', n: k, until: from + STAY }; botDone = true; }
+    if (!active && !botDone && t >= from && t <= from + STAY) { active = { kind: 'slot', n: k }; botDone = true; keepBot(); }
     if (!active) return;
-    if (t > active.until) return botGone();
     for (const r of rooms) {
       let b = bots.get(r.key);
       if (!b) {
@@ -305,7 +308,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const n = Math.max(lastCall + 1, callOf(now()));
       if (active) return ack({ ok: false, error: '꼬마 AI가 이미 나와 있어요.' });
       lastCall = n;
-      active = { kind: 'call', n, until: now() + STAY };
+      active = { kind: 'call', n };
+      keepBot();
       ack({ ok: true });
     });
     // 꼬마 AI 잡기: 가까이에 있어야 하고 하루 한 번. 값은 잡은 사람에게만 준다
