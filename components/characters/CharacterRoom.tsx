@@ -47,6 +47,12 @@ interface Props {
 
 const NO_COSTUMES: CostumeFile[] = [];
 
+/** 얻는 방법 글을 짧게: 가입 알 6명은 「가입 첫 알(6명 중 1명) · 못 받으면 Lv.2~6에 차례로」 */
+function gainText(how: string): string {
+  if (how.startsWith("가입 알")) return "가입 첫 알(6명 중 1명) · 못 받은 캐릭터는 Lv.2~6에 차례로";
+  return how;
+}
+
 export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real }: Props) {
   const [worn, setWorn] = useState<Record<string, boolean>>({});
   const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
@@ -348,8 +354,14 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
           {got ? <><p className={styles.say}>“{c.say}”</p><p>{c.story}</p></> : <p className={styles.meta}>데려오면 이야기가 열려요.</p>}
           <div className={styles.how} data-coach={!!coach}>
             {coach && <p className={styles.coachHere}><b>👇 {coach.title}</b>{coach.text}</p>}
-            <b>얻는 방법</b> · {c.how}
-            {!master && <><br />알에서 나올 확률 {c.odds} · 구매 시 발자국 {c.price}</>}
+            {/* 얻는 길을 줄마다 나눠 보여 준다(2026-12-02 사용자 요청: 획득 · 구매) */}
+            {master ? <><b>얻는 방법</b> · {c.how}</> : (
+              <dl className={styles.ways}>
+                <dt>획득</dt><dd>{gainText(c.how)}</dd>
+                <dt>알</dt><dd>나올 확률 {c.odds}</dd>
+                <dt>구매</dt><dd>발자국 {c.price}</dd>
+              </dl>
+            )}
           </div>
           {!got && GOALS[c.name] && (
             <div className={styles.goal}>
