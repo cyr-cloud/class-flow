@@ -34,7 +34,12 @@ async function load(): Promise<Files | null> {
       ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
       ...VILLAGE_FILES.map((n) => `space/${n}.webp`),
     ];
-    const [file, { data }] = await Promise.all([bucket.download('roster.json'), bucket.createSignedUrls(paths, TTL)]);
+    // 한 번에 1000개를 넘게 서명하면 저장소가 거절한다(직업 의상 1~100 연결로 1200개를 넘김). 500개씩 나눠 받는다
+    const chunks = Array.from({ length: Math.ceil(paths.length / 500) }, (_, i) => paths.slice(i * 500, i * 500 + 500));
+    const [file, ...signed] = await Promise.all([bucket.download('roster.json'), ...chunks.map((c) => bucket.createSignedUrls(c, TTL))]);
+    const failed = signed.find((s) => s.error);
+    if (failed) throw failed.error;
+    const data = signed.flatMap((s) => s.data ?? []);
     const roster = file.data && parseRoster(await file.data.text());
     if (!roster) return null;
     const url = new Map<string, string>();
