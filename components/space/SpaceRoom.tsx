@@ -15,6 +15,8 @@ import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { isTouch, useTouch } from "./touch";
+import LinkDialog from "./LinkDialog";
+import { splitLinks } from "@/lib/space/links";
 import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
@@ -147,6 +149,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [botWon, setBotWon] = useState<string | null>(null);
   const [nearMail, setNearMail] = useState(false);
   const [mailOpen, setMailOpen] = useState(false);
+  const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
   const mailRef = useRef(false);
   useEffect(() => { mailRef.current = nearMail; }, [nearMail]);
   const touch = useTouch();
@@ -853,6 +856,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       {seat && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
+      {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
 
       {chosen && (
@@ -891,7 +895,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <header><b>💬 대화</b><button type="button" aria-label="대화창 닫기" title="닫기" onClick={() => setLogOpen(false)}>✕</button></header>
             <ol ref={logList}>
               {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
-              {lines.filter((l) => !muted.has(l.name)).map((l) => <li key={l.id}><b>{l.name}</b> {l.text}</li>)}
+              {lines.filter((l) => !muted.has(l.name)).map((l) => (
+                <li key={l.id}><b>{l.name}</b>{" "}
+                  {/* 링크는 http·https만, 우리 사이트는 새 탭으로 바로, 바깥은 어디로 가는지 먼저 보여 준다 */}
+                  {splitLinks(l.text, location.hostname).map((p, i) => "href" in p
+                    ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} className={styles.link}
+                        onClick={(e) => { if (!p.inside) { e.preventDefault(); setLinkAsk({ href: p.href, host: p.host, by: l.name }); } }}>{p.text}</a>
+                    : <span key={i}>{p.text}</span>)}
+                </li>
+              ))}
             </ol>
           </section>
         )}

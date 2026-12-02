@@ -92,6 +92,8 @@
 .log header button { width: 34px; height: 34px; border-radius: 50%; font-size: 14px; color: var(--color-ink-soft); }
 .log ol { height: 210px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 10px 16px; list-style: none; font-size: 14px; line-height: 1.6; touch-action: pan-y; overflow-wrap: anywhere; user-select: text; }
 .log .quiet { color: var(--color-mute); }
+.log .link { color: var(--color-mocha-deep); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.log .link:hover { color: var(--color-ink); }
 @media (max-width: 640px) {
   .dock { width: 100%; align-items: stretch; }
   .log { width: 100%; }
