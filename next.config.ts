@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   distDir: process.env.CHAT_LOCAL_DATA ? '.next-chat' : '.next',
   // 이미지 최적화는 우리 정적 그림만. 학생이 올린 이미지(/api/image)는 최적화기에 넣지 않는다.
-  images: { localPatterns: ["/illustrations/**", "/onboarding/**", "/media/**"].map((pathname) => ({ pathname, search: "" })) },
+  images: { localPatterns: ["/illustrations/**", "/onboarding/**", "/media/**", "/home/**"].map((pathname) => ({ pathname, search: "" })) },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
