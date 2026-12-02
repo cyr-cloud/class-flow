@@ -148,6 +148,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [place, setPlace] = useState("");
   const [teams, setTeams] = useState<Record<string, string>>({});
   const [renaming, setRenaming] = useState<string | null>(null);
+  const renameInput = useRef<HTMLInputElement | null>(null);
+  /** E키로 열었으면 E를 뗀 뒤에 입력칸에 들어간다(누른 E가 칸에 적히지 않게, 2026-12-02 사용자 신고) */
+  const renameByKey = useRef(false);
+  useEffect(() => {
+    if (!renaming) return;
+    const focus = () => { renameInput.current?.focus(); renameInput.current?.select(); };
+    if (!renameByKey.current) { focus(); return; }
+    renameByKey.current = false;
+    const up = (e: KeyboardEvent) => { if (e.code === "KeyE") { done(); focus(); } };
+    const timer = window.setTimeout(() => { done(); focus(); }, 600);
+    const done = () => { window.removeEventListener("keyup", up); window.clearTimeout(timer); };
+    window.addEventListener("keyup", up);
+    return done;
+  }, [renaming]);
   // 지금 있는 장소와 들어가고 나갈 때 잠깐 어두워지는 화면
   const [where, setWhere] = useState<Where>("village");
   const whereRef = useRef<Where>("village");
@@ -773,10 +787,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         const p = live.current.get(me.current), npc = p && nearNpc(p, undefined, npcsOf(whereRef.current));
         if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); return; }
         // 말 걸 사람이 없고 팀 이름 배지 가까이면 이름 바꾸기 창
-        if (tagRef.current && !e.repeat) { e.preventDefault(); keys.current.clear(); target.current = null; setRenaming(tagRef.current); }
+        if (tagRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; renameByKey.current = true; setRenaming(tagRef.current); } }
         return;
       }
-      if (e.code === "Escape") { setTalk(null); return; }
+      // ESC: 대화·팀 이름 창·사람 카드·사람 목록을 닫는다(2026-12-02 사용자 「ESC 누르면 닫히게」)
+      if (e.code === "Escape") { setTalk(null); setRenaming(null); setCard(null); setListOpen(false); setMenu(null); return; }
       // 지도 안 버튼(내 캐릭터·사람·강아지)은 눌러도 포커스가 남는다. 그대로 두면 스페이스가 앉기 대신 그 버튼을 다시 눌러
       // 내 캐릭터 창이 열렸다(2026-12-02 사용자 신고). 지도 안 버튼이면 포커스를 풀고 게임 키로 쓴다. 화면 위 버튼(메뉴 등)은 그대로
       if (e.target instanceof HTMLButtonElement) {
@@ -1075,7 +1090,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             const name = String(new FormData(e.currentTarget).get("name") ?? "");
             socket.current?.emit("team:name", { id: renameZone.id, name }, (r: { ok: boolean; error?: string }) => { if (r.ok) setRenaming(null); else tell(r.error ?? "바꾸지 못했어요."); });
           }}>
-            <label>{renameZone.name} 이름 <input name="name" maxLength={12} defaultValue={teams[renameZone.id] ?? ""} placeholder="예: 마케팅 드림팀" autoFocus /></label>
+            <label>{renameZone.name} 이름 <input name="name" maxLength={12} defaultValue={teams[renameZone.id] ?? ""} placeholder="예: 마케팅 드림팀" ref={renameInput} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setRenaming(null); } }} /></label>
             <button type="submit">바꾸기</button>
             <button type="button" onClick={() => setRenaming(null)}>닫기</button>
             <small>오피스 누구나 바꿀 수 있어요 · 비우면 원래 이름</small>
