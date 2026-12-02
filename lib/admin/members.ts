@@ -23,7 +23,11 @@ export const MEMBER_FILTERS = [['all', '전체'], ['reported', '신고된 사람
 export type MemberFilter = (typeof MEMBER_FILTERS)[number][0];
 export const memberFilter = (raw: unknown): MemberFilter => MEMBER_FILTERS.find(([key]) => key === raw)?.[0] ?? 'all';
 export const searchText = (raw: unknown) => (typeof raw === 'string' ? raw.trim().slice(0, 60) : '');
-export function memberLink(q: string, page: number, filter: MemberFilter = 'all'): string {
-  const params = new URLSearchParams({ ...(q ? { q } : {}), ...(filter !== 'all' ? { filter } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
+/** 정렬(2026-12-03 사용자 요청). DB 함수 admin_members의 p_sort와 같은 값. recent는 예전 순서(가입 최근 순) */
+export const MEMBER_SORTS = [['recent', '가입 최근 순'], ['posts', '결과물 많은 순'], ['level', '레벨 높은 순'], ['characters', '캐릭터 많은 순']] as const;
+export type MemberSort = (typeof MEMBER_SORTS)[number][0];
+export const memberSort = (raw: unknown): MemberSort => MEMBER_SORTS.find(([key]) => key === raw)?.[0] ?? 'recent';
+export function memberLink(q: string, page: number, filter: MemberFilter = 'all', sort: MemberSort = 'recent'): string {
+  const params = new URLSearchParams({ ...(q ? { q } : {}), ...(filter !== 'all' ? { filter } : {}), ...(sort !== 'recent' ? { sort } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
   return '/admin/members' + (params && `?${params}`);
 }
