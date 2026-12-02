@@ -9,8 +9,8 @@ export default function LegalDoc({ title, version, draft, children }: { title: s
       <p className="mt-2 text-xs text-mute">판: {version}</p>
       {draft && (
         <p role="note" className="mt-4 rounded-xl border border-mocha bg-mocha-tint px-4 py-3 text-sm leading-relaxed text-mocha-deep">
-          <b>초안이에요.</b> 정식 공개 전에 운영자 정보와 세부 내용을 확정하고 전문가 검토를 받은 뒤 바뀔 수 있어요.
-          바뀌면 다시 동의를 받아요. <b>[확인 필요]</b> 표시는 아직 정하지 않은 부분이에요.
+          <b>전문가 검토 전 판이에요.</b> 검토를 받은 뒤 내용이 바뀔 수 있어요.
+          바뀌면 다시 동의를 받아요.
         </p>
       )}
       <div className="legal-doc mt-8 grid gap-6 text-[15px] leading-relaxed text-ink-soft">{children}</div>
