@@ -52,13 +52,14 @@ export default function LessonDialog({ last, onClose }: { last: string; onClose:
               <li key={l.code}>
                 <span className={styles.onAir}>라이브</span>
                 <div><b>{l.title}</b><small>{l.current} / {l.total}장{l.code === last && " · 듣던 강의"}</small></div>
-                <Link href={`/student/${l.code}`} onClick={() => setGoing(l.title)}>강의실 들어가기</Link>
+                {/* 마을은 켜 둔 채 강의를 새 탭으로(2026-12-02 사용자 요청: 마을에 접속한 채 강의 듣기) */}
+                <Link href={`/student/${l.code}`} target="_blank" rel="noopener" onClick={() => { setGoing(l.title); setTimeout(() => setGoing(""), 2500); }}>새 탭에서 강의실 열기 ↗</Link>
               </li>
             ))}
           </ul>
         )}
       </div>
-      {going && <div className={styles.warp} role="status"><span aria-hidden="true">🌀</span>{going}(으)로 이동 중…</div>}
+      {going && <div className={styles.warp} role="status"><span aria-hidden="true">📺</span>{going}을(를) 새 탭에서 열었어요. 마을은 그대로 있어요</div>}
     </dialog>
   );
 }
