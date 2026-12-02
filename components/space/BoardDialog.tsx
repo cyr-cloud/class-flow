@@ -27,6 +27,8 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"notice" | "fame">("notice");
+  const [kind, setKind] = useState<"study" | "catch" | "duel">("study");
   useEffect(() => { ref.current?.showModal(); }, []);
   const act = async (body: object) => {
     setBusy(true); setError("");
@@ -45,43 +47,63 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
       </div>
       {!data && <p className="px-6 py-8 text-center text-sm text-mute">게시판을 불러오는 중…</p>}
       {data && (
-        <div className="grid gap-6 px-6 py-5">
-          <section aria-labelledby="board-notices">
-            <h3 id="board-notices" className="text-base font-bold">📢 공지사항</h3>
-            {data.notices.length === 0 && <p className="mt-2 text-sm text-mute">아직 공지가 없어요.</p>}
-            <ul className="mt-2 grid gap-2">
-              {data.notices.map((n) => (
-                <li key={n.id} className="flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-sm leading-6">
-                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{n.body}</span>
-                  <span className="shrink-0 text-xs text-mute">{DAY.format(new Date(n.at))}</span>
-                  {admin && <button type="button" disabled={busy} onClick={() => { if (confirm("이 공지를 지울까요?")) void act({ do: "delete", id: n.id }); }} className="shrink-0 text-xs text-mocha-deep hover:underline">지우기</button>}
-                </li>
-              ))}
-            </ul>
-            {admin && (
-              <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void act({ do: "add", body: draft }); }}>
-                <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="새 공지 (관리자)" aria-label="새 공지"
-                  className="min-w-0 flex-1 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm" />
-                <button type="submit" disabled={busy || !draft.trim()} className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-40">올리기</button>
-              </form>
-            )}
-            {error && <p role="alert" className="mt-2 text-sm text-mocha-deep">{error}</p>}
-          </section>
-          <section aria-labelledby="board-mvp">
-            <h3 id="board-mvp" className="text-base font-bold">🏆 {data.month}월 명예의 전당</h3>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
-              {MVP.map((m) => (
-                <div key={m.key} className="rounded-2xl border border-line bg-paper p-3">
-                  <p className="text-sm font-bold">{m.title}</p>
-                  {data.mvp[m.key].length === 0
-                    ? <p className="mt-1 text-xs text-mute">아직 없어요. 첫 주인공이 되어 보세요!</p>
-                    : <ol className="mt-1 grid gap-0.5 text-sm">{data.mvp[m.key].map((r, i) => <li key={i} className="flex gap-1"><span aria-hidden="true">{MEDAL[i]}</span><span className="min-w-0 flex-1 truncate">{r.name}</span><span className="shrink-0 text-xs text-mute tabular-nums">{r.value} {m.unit}</span></li>)}</ol>}
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-mute">매달 1일에 새로 셈해요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치예요.</p>
-          </section>
-        </div>
+        <>
+          {/* 안쪽을 탭으로 나눈다(2026-12-02 사용자 요청: 닉네임이 잘리지 않게) */}
+          <div role="tablist" aria-label="게시판" className="flex gap-1 border-b border-line px-4 pt-3">
+            {([["notice", "📢 공지사항"], ["fame", `🏆 ${data.month}월 명예의 전당`]] as const).map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={`rounded-t-xl px-4 py-2 text-sm font-bold ${tab === k ? "bg-mocha-tint text-ink" : "text-mute hover:text-ink"}`}>{label}</button>
+            ))}
+          </div>
+          {tab === "notice" ? (
+            <section role="tabpanel" aria-label="공지사항" className="px-6 py-5">
+              {data.notices.length === 0 && <p className="text-sm text-mute">아직 공지가 없어요.</p>}
+              <ul className="grid gap-2">
+                {data.notices.map((n) => (
+                  <li key={n.id} className="flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-sm leading-6">
+                    <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{n.body}</span>
+                    <span className="shrink-0 text-xs text-mute">{DAY.format(new Date(n.at))}</span>
+                    {admin && <button type="button" disabled={busy} onClick={() => { if (confirm("이 공지를 지울까요?")) void act({ do: "delete", id: n.id }); }} className="shrink-0 text-xs text-mocha-deep hover:underline">지우기</button>}
+                  </li>
+                ))}
+              </ul>
+              {admin && (
+                <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void act({ do: "add", body: draft }); }}>
+                  <input value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="새 공지 (관리자)" aria-label="새 공지"
+                    className="min-w-0 flex-1 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm" />
+                  <button type="submit" disabled={busy || !draft.trim()} className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-40">올리기</button>
+                </form>
+              )}
+              {error && <p role="alert" className="mt-2 text-sm text-mocha-deep">{error}</p>}
+            </section>
+          ) : (
+            <section role="tabpanel" aria-label="명예의 전당" className="px-6 py-5">
+              <div role="tablist" aria-label="상 종류" className="flex flex-wrap gap-1.5">
+                {MVP.map((m) => (
+                  <button key={m.key} type="button" role="tab" aria-selected={kind === m.key} onClick={() => setKind(m.key)}
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${kind === m.key ? "bg-ink text-white" : "bg-gardenia text-ink hover:bg-mocha-tint"}`}>{m.title}</button>
+                ))}
+              </div>
+              {(() => {
+                const m = MVP.find((x) => x.key === kind)!, rows = data.mvp[kind];
+                return rows.length === 0
+                  ? <p className="mt-4 rounded-2xl bg-cream px-5 py-8 text-center text-sm text-ink-soft">아직 없어요. 이번 달 첫 주인공이 되어 보세요!</p>
+                  : (
+                    <ol className="mt-4 grid gap-2">
+                      {rows.map((r, i) => (
+                        <li key={i} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${i === 0 ? "bg-[#fff4d6]" : "bg-cream"}`}>
+                          <span aria-hidden="true" className="text-2xl">{MEDAL[i]}</span>
+                          <b className="min-w-0 flex-1 break-all text-base">{r.name}</b>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-soft">{r.value} {m.unit}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  );
+              })()}
+              <p className="mt-3 text-xs text-mute">매달 1일에 새로 셈해요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치예요.</p>
+            </section>
+          )}
+        </>
       )}
     </dialog>
   );
