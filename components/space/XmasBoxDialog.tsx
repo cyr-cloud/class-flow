@@ -4,7 +4,8 @@
 // 나올 수 있는 것과 확률을 창에 그대로 보여 준다.
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { accountStatus } from "@/lib/auth/statusStore";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import type { BoxResult, BoxToday } from "@/lib/space/xmasBox";
@@ -36,6 +37,8 @@ function Result({ r }: { r: BoxResult }) {
 
 export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // 관리자는 하루 제한 없이 계속 열어 본다(DB가 확인)
+  const admin = !!useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server)?.admin;
   const [today, setToday] = useState<BoxToday | null>(null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
@@ -77,7 +80,9 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
             <p className="mt-3 text-sm font-semibold">{opening ? "두근두근…" : "상자를 눌러 열어 보세요!"}</p>
           </div>
         )}
-        {got && <p className="mt-4 text-center text-xs text-mute">내일 또 열 수 있어요.</p>}
+        {got && (admin
+          ? <button type="button" onClick={() => setToday({ open: true, got: null })} className="mx-auto mt-4 block rounded-full bg-gardenia px-5 py-2 text-sm font-bold">🎁 한 번 더 열기 (관리자)</button>
+          : <p className="mt-4 text-center text-xs text-mute">내일 또 열 수 있어요.</p>)}
       </div>
       <details className="border-t border-line px-6 py-3 text-xs text-ink-soft">
         <summary className="cursor-pointer font-semibold">무엇이 나오나요?</summary>

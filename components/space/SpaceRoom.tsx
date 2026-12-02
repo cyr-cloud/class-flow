@@ -659,6 +659,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     target.current = { x: npc.x, y: npc.y + 40 };
   }
   useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else setLessonOpen(true); }; });
+  /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
+  function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
+    if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
+    if (p.kind === "gifts" && CHRISTMAS && GIFT_BOXES.some((g) => g.x === p.x && g.y === p.y)) return { title: "오늘의 선물상자 열기", go: () => setBoxOpen(true) };
+    if (p.kind === "library") return { title: "책장 열기", go: () => openDoor.current("library") };
+    if (p.kind === "liveroom") return { title: "라이브 강의실 들어가기", go: () => openDoor.current("live") };
+    return null;
+  }
   function speak(e: React.FormEvent) {
     e.preventDefault();
     const text = draft.trim();
@@ -741,8 +749,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {PROPS.map((p, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
-            // 우편함은 그림을 눌러도 열린다(2026-12-02 회원 신고)
-            {...(p.kind === "mailbox" ? { title: "우편함 열기", onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; setMailOpen(true); } } : {})} />
+            // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
+            {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
         {PROPS.filter((p) => p.kind === "xmastree").map((p, i) => (
           <div key={`lights${i}`} className={styles.lights} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
