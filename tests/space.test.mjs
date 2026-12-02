@@ -200,3 +200,12 @@ test('오피스 회의실: 옆벽은 못 지나가고 입구 틈으로만 들어
   assert.ok(door.left < 4590 && door.right > 4590, '매트가 입구에');
   assert.ok(o.OFFICE_GLASS.some((g) => g.left <= 4240 && g.right >= 4240 && g.top <= 1000 && g.bottom >= 1600), '왼쪽 유리판');
 });
+
+test('오피스 출입 게이트: 가운데로 지나갈 수 있고, 앞뒤로 가까이 오면 열린다', async () => {
+  const o = await import('../lib/space/office.ts');
+  for (const y of [3200, 3260, 3300, 3340]) assert.equal(o.OFFICE.walkable({ x: o.OFFICE_GATE.x, y }), true, `게이트 가운데 ${y}`);
+  assert.equal(o.nearGate({ x: 826, y: 3380 }), true, '바깥쪽 앞');
+  assert.equal(o.nearGate({ x: 826, y: 3120 }), true, '안쪽 앞');
+  assert.equal(o.nearGate(o.OFFICE_START), false, '들어오는 곳에 서 있으면 닫혀 있다');
+  assert.equal(o.nearGate({ x: 826, y: 2900 }), false);
+});

@@ -63,6 +63,9 @@ export const OFFICE_GLASS: (Rect & { side: 'side' | 'front' })[] = [
   { left: 4214, right: 4428, top: 1650, bottom: 1692, side: 'front' },
   { left: 4748, right: 5318, top: 1650, bottom: 1692, side: 'front' },
 ];
+/** 출입 게이트: 누가 이 안에 들어오면 유리문이 열린다(2026-12-02 사용자 「캐릭터가 앞에 가면 문 열리게」). 가운데 틈은 늘 지나갈 수 있다 */
+export const OFFICE_GATE = { x: 826, y: 3305 };
+export const nearGate = (p: Spot) => Math.abs(p.x - OFFICE_GATE.x) < 170 && p.y > OFFICE_GATE.y - 200 && p.y < OFFICE_GATE.y + 150;
 /** 회의실 입구 매트(앞벽 틈) */
 export const OFFICE_MEET_DOOR = { left: 4440, right: 4736, top: 1662, bottom: 1748 };
 export const OFFICE_NEAR = 80;

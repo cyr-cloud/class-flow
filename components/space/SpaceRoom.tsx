@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
-import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, zoneOf } from "@/lib/space/office";
+import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, zoneOf } from "@/lib/space/office";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
 import { MAIN_SONG, OFFICE_SONG } from "@/lib/music/songs";
@@ -262,6 +262,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const mailRef = useRef(false);
   /** 팀 이름 배지 가까이 있으면 그 팀(E로 이름 바꾸기, 2026-12-02 사용자 「너무 티가 안 나」) */
   const [nearTag, setNearTag] = useState<string | null>(null);
+  /** 오피스 출입 게이트 근처에 누가 있으면 유리문이 열린다 */
+  const [gateOpen, setGateOpen] = useState(false);
   const tagRef = useRef<string | null>(null);
   useEffect(() => { tagRef.current = nearTag; }, [nearTag]);
   useEffect(() => { mailRef.current = nearMail; }, [nearMail]);
@@ -622,6 +624,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : nearExit(mine) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
+          setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(inVillage || mine.focus ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
           const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
@@ -964,7 +967,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
           {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}</span>)}
-        {mapOf(where).props.map((p, i) => (
+        {mapOf(where).props.map((p, i) => p.kind === "gate" ? (
+          // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
+          <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
+            {(["glassL", "glassR", "postL", "postR"] as const).map((part) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={part} data-part={part} src={village[p.kind]} alt="" draggable={false} />
+            ))}
+          </div>
+        ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={i} className={styles.prop} data-kind={p.kind} src={village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
