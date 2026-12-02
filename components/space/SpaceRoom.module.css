@@ -353,3 +353,7 @@
 /* 밤에는 트리 불빛도 덧칠 위로 */
 .world[data-time="night"] .lights { z-index: 96000 !important; mix-blend-mode: screen; }
 @media (prefers-reduced-motion: reduce) { .dusk { transition: none; } .glow { animation: none; } }
+
+/* 귓속말 말풍선: 주고받는 두 사람 화면에만 뜬다 */
+.whisperBubble { background: #f1ebfa; color: #5b3f8a; border: 1px dashed #b9a3dc; }
+.whisperBubble::after { background: #f1ebfa; border-right: 1px dashed #b9a3dc; border-bottom: 1px dashed #b9a3dc; }

@@ -215,7 +215,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const duelOn = useRef(false);
   useEffect(() => { duelOn.current = !!duel; }, [duel]);
   const lastLesson = useLastSession();
-  const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number }>>({});
+  const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number; whisper?: boolean }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
   // 대화창은 들어올 때마다 열려 있다(2026-12-01 사용자 요청)
@@ -294,13 +294,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       .catch(() => keysToAsk.forEach((k) => asked.current.delete(k)));
   }, []);
 
+  /** 머리 위 말풍선. 귓속말은 주고받는 두 사람 화면에만 뜬다(서버가 두 사람에게만 보낸다) */
+  const bubble = useCallback((pid: string, text: string, id: number, whisper = false) => {
+    setBubbles((b) => ({ ...b, [pid]: { text, id, whisper } }));
+    setTimeout(() => setBubbles((b) => { if (b[pid]?.id !== id) return b; const next = { ...b }; delete next[pid]; return next; }), 5000 + text.length * 60);
+  }, []);
   const say = useCallback((pid: string, text: string) => {
     const id = ++counter.current;
     const name = live.current.get(pid)?.name ?? "";
-    setBubbles((b) => ({ ...b, [pid]: { text, id } }));
+    bubble(pid, text, id);
     setLines((l) => [...l.slice(-49), { id, pid, name, text }]);
-    setTimeout(() => setBubbles((b) => { if (b[pid]?.id !== id) return b; const next = { ...b }; delete next[pid]; return next; }), 5000 + text.length * 60);
-  }, []);
+  }, [bubble]);
   const pop = useCallback((pid: string, mark: string) => {
     const id = ++counter.current;
     setPops((p) => [...p.slice(-30), { id, pid, mark }]);
@@ -397,10 +401,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("say", ({ pid, text }: { pid: string; text: string }) => { if (!blocked(pid)) say(pid, text); });
-    // 귓속말: 대화창에만(말풍선 없이). 차단한 사람 것은 버린다
+    // 귓속말: 대화창과 보낸 사람 머리 위(내 화면에만). 차단한 사람 것은 버린다
     s.on("whisper", ({ from, name, text }: { from: string; name: string; text: string }) => {
       if (blocked(from) || typeof text !== "string") return;
       const id = ++counter.current;
+      bubble(from, text, id, true);
       setLines((l) => [...l.slice(-49), { id, pid: from, name: `🤫 ${name} → 나`, text, whisper: { pid: from, name } }]);
       setLogOpen(true);
       tell(`🤫 ${name}님의 귓속말`);
@@ -460,7 +465,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("disconnect", (why) => { if (why !== "io client disconnect") setStatus("연결이 끊겼어요. 다시 잇는 중…"); });
     s.on("connect_error", (e) => { if (!s.active) leaveRef.current(e.message); else setStatus("연결하지 못했어요. 다시 잇는 중…"); });
     return () => { s.disconnect(); socket.current = null; };
-  }, [ticket, url, need, say, pop, tell, show]);
+  }, [ticket, url, need, say, bubble, pop, tell, show]);
 
   // 걷기와 카메라
   useEffect(() => {
@@ -728,6 +733,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (!r.ok) { tell(r.error ?? "보내지 못했어요."); if (r.error?.includes("나갔")) setWhisperTo(null); return; }
         setDraft("");
         const id = ++counter.current;
+        bubble(me.current, text, id, true);
         setLines((l) => [...l.slice(-49), { id, pid: me.current, name: `🤫 나 → ${to.name}`, text, whisper: to }]);
       });
       return;
@@ -874,7 +880,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <span className={styles.name}>{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
-            {bubbles[p.pid] && <span className={styles.bubble}>{bubbles[p.pid].text}</span>}
+            {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
             {pops.filter((x) => x.pid === p.pid).map((x) => <span key={x.id} className={styles.pop} aria-hidden="true">{x.mark}</span>)}
           </div>
         ))}
