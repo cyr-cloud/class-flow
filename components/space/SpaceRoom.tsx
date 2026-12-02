@@ -198,17 +198,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 목록을 연 동안 사람마다 지금 있는 곳(2초마다 실제 위치로 다시 센다) */
   const [spots, setSpots] = useState<Record<string, string>>({});
   const gotoName = useRef("");
-  useEffect(() => {
-    if (!listOpen && !card) return;
-    const count = () => {
-      const next: Record<string, string> = {};
-      for (const p of live.current.values()) next[p.pid] = p.place === "office" ? `🏢 ${p.sit && atBossSeat(p) ? "대표 자리" : zoneOf(p)?.name ?? "복도"}` : `🌳 ${placeOf(p)}`;
-      setSpots(next);
-    };
-    count();
-    const id = window.setInterval(count, 2000);
-    return () => window.clearInterval(id);
-  }, [listOpen, card]);
   // 미니맵은 넓은 화면에서 처음부터 열려 있다
   const [mapOpen, setMapOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 640);
   // 미니맵을 누르면 큰 지도(2026-12-02 사용자 요청)
@@ -308,6 +297,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 차단: 이 브라우저에 닉네임으로 기억한다(상대는 모른다)
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
+  // 목록·카드·사람 메뉴를 연 동안 사람마다 있는 곳을 2초마다 다시 센다
+  useEffect(() => {
+    if (!listOpen && !card && !menu) return;
+    const count = () => {
+      const next: Record<string, string> = {};
+      for (const p of live.current.values()) next[p.pid] = p.place === "office" ? `🏢 ${p.sit && atBossSeat(p) ? "대표 자리" : zoneOf(p)?.name ?? "복도"}` : `🌳 ${placeOf(p)}`;
+      setSpots(next);
+    };
+    count();
+    const id = window.setInterval(count, 2000);
+    return () => window.clearInterval(id);
+  }, [listOpen, card, menu]);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [minute, setMinute] = useState(0);
@@ -1252,9 +1253,23 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
 
       {chosen && (
-        <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
-          <b>{chosen.name}</b>
-          {(chosen.lv || chosen.n !== undefined) && <small className={styles.menuStat}>{chosen.lv ? `Lv.${chosen.lv}` : ''}{chosen.lv && chosen.n !== undefined ? ' · ' : ''}{chosen.n !== undefined ? `캐릭터 ${chosen.n}명` : ''}</small>}
+        // 다른 사람 카드(2026-12-03 사용자 「전신 사진도 보이게, 창 넓혀서 정보 위·기능 아래」): 사람 목록 전신 카드와 같은 모양
+        <div className={`${styles.menu} ${styles.menuCard}`} role="dialog" aria-label={`${chosen.name}님`} onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" className={styles.cardClose} aria-label="닫기" onClick={() => setMenu(null)}>✕</button>
+          <div className={styles.menuHead}>
+            <div className={styles.cardBody}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {looks[lookOf(chosen)] && <img src={looks[lookOf(chosen)].stand} alt={`${chosen.name} 전신`} draggable={false} />}
+            </div>
+            <div className={styles.menuInfo}>
+              <b>{chosen.name}</b>
+              <p>{chosen.lv ? `Lv.${chosen.lv}` : "Lv.-"} · 캐릭터 {chosen.n ?? 0}명</p>
+              <p className={styles.cardWhere}>📍 {spots[chosen.pid] ?? (chosen.place === "office" ? "🏢 오피스" : "🌳 마을")}</p>
+              {chosen.focus && <p>📖 {TOPICS[chosen.focus.topic]} 집중 중</p>}
+              {muted.has(chosen.name) && <p>🚫 차단한 사람</p>}
+            </div>
+          </div>
+          <div className={styles.menuActions}>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 퀴즈 대결</button>
@@ -1268,6 +1283,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             tell(off ? `${chosen.name}님 차단을 풀었어요.` : `${chosen.name}님을 차단했어요. 말·응원·선물 알림·대결 신청이 보이지 않아요.`);
           }}>{muted.has(chosen.name) ? "차단 풀기" : "차단"}</button>
           {admin && <button type="button" onClick={() => { if (confirm(`${chosen.name}님을 10분 동안 내보낼까요?`)) socket.current?.emit("kick", chosen.pid, () => {}); setMenu(null); }}>내보내기</button>}
+          </div>
         </div>
       )}
 
