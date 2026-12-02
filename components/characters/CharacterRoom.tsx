@@ -220,7 +220,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[c.id]} alt="" loading="lazy" />
                     <b>{c.name}</b>
-                    <span>{got ? (c.id === rep ? "대표 캐릭터" : c.job) : g === "마스터" ? "목표 달성" : `발자국 ${c.price}`}</span>
+                    <span>{got ? (c.id === rep ? "대표 캐릭터" : c.job) : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알 · Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
                   </button>
                 );
               })}
@@ -347,7 +347,7 @@ function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, on
           <div className={styles.how} data-coach={!!coach}>
             {coach && <p className={styles.coachHere}><b>👇 {coach.title}</b>{coach.text}</p>}
             <b>얻는 방법</b> · {c.how}
-            {!master && <><br />알에서 나올 확률 {c.odds} · 값 발자국 {c.price}</>}
+            {!master && <><br />알에서 나올 확률 {c.odds} · 구매 시 발자국 {c.price}</>}
           </div>
           {!got && GOALS[c.name] && (
             <div className={styles.goal}>
