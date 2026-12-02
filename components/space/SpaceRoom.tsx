@@ -52,6 +52,11 @@ const TAG_NEAR = 260;
 const WHERE_KEY = "classflow-village-where";
 const readWhere = () => { try { return sessionStorage.getItem(WHERE_KEY) ?? "village"; } catch { return "village"; } };
 const saveWhere = (w: string) => { try { sessionStorage.setItem(WHERE_KEY, w); } catch { /* 기억 못 해도 마을에서 시작 */ } };
+/** 위쪽 칩에서 바로 갈 수 있는 존(중세 왕국은 지도가 생기면 추가). 컬렉션 캐릭터가 하나도 없으면 서버가 「아직 … 존에 갈 수 없어요」 */
+const ZONES: { id: Where; label: string; note: string }[] = [
+  { id: "village", label: "🏘️ 마을", note: "중앙 광장으로" },
+  { id: "office", label: "🏢 오피스", note: "오피스 캐릭터가 있는 사람" },
+];
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : WORLD);
 interface Stats { people: number; focusing: number; minutes: number }
@@ -180,6 +185,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lessonOpen, setLessonOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [zonesOpen, setZonesOpen] = useState(false);
+  // 존 목록 밖을 누르면 닫는다
+  useEffect(() => {
+    if (!zonesOpen) return;
+    const close = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.("[data-zones]")) setZonesOpen(false); };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [zonesOpen]);
   /** 사람 목록에서 누른 사람(전신 카드) */
   const [card, setCard] = useState<string | null>(null);
   /** 목록을 연 동안 사람마다 지금 있는 곳(2초마다 실제 위치로 다시 센다) */
@@ -502,7 +515,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       }
     });
     // 대표 자리 공지는 📢를 붙인다
-    s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => { if (!blocked(pid) && (place ?? "village") === whereRef.current) say(pid, zone === "boss" ? `📢 ${text}` : text); });
+    s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => {
+      if (blocked(pid) || (place ?? "village") !== whereRef.current) return;
+      if (zone !== "boss") { say(pid, text); return; }
+      // 대표 자리 공지: 말풍선에 더해 화면 가운데 공지로도 띄운다(말한 사람 화면 포함, 2026-12-03 사용자 「한가운데 공지는 안 돼」)
+      say(pid, `📢 ${text}`);
+      show({ kind: "notice", text, by: `${all.get(pid)?.name ?? "대표"} · 오피스 대표 자리` });
+    });
     // 귓속말: 대화창과 보낸 사람 머리 위(내 화면에만). 차단한 사람 것은 버린다
     s.on("whisper", ({ from, name, text }: { from: string; name: string; text: string }) => {
       if (blocked(from) || typeof text !== "string") return;
@@ -791,7 +810,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         return;
       }
       // ESC: 대화·팀 이름 창·사람 카드·사람 목록을 닫는다(2026-12-02 사용자 「ESC 누르면 닫히게」)
-      if (e.code === "Escape") { setTalk(null); setRenaming(null); setCard(null); setListOpen(false); setMenu(null); return; }
+      if (e.code === "Escape") { setTalk(null); setRenaming(null); setCard(null); setListOpen(false); setZonesOpen(false); setMenu(null); return; }
       // 지도 안 버튼(내 캐릭터·사람·강아지)은 눌러도 포커스가 남는다. 그대로 두면 스페이스가 앉기 대신 그 버튼을 다시 눌러
       // 내 캐릭터 창이 열렸다(2026-12-02 사용자 신고). 지도 안 버튼이면 포커스를 풀고 게임 키로 쓴다. 화면 위 버튼(메뉴 등)은 그대로
       if (e.target instanceof HTMLButtonElement) {
@@ -881,6 +900,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }
   function callBot() {
     socket.current?.emit("bot:call", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "부르지 못했어요."); });
+  }
+  // 존 바로 가기: 서버가 컬렉션 권한을 보고 그 존 시작점으로 옮겨 준다(where 이벤트로 돌아온다)
+  function jumpTo(to: Where) {
+    setZonesOpen(false);
+    keys.current.clear(); target.current = null;
+    socket.current?.emit("jump", to, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "가지 못했어요."); });
   }
   // 이 사람에게 가기: 서버가 장소 권한을 보고 옆으로 옮겨 준다(where 이벤트로 돌아온다)
   function goTo(p: Person) {
@@ -1081,7 +1106,19 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
-        <div className={`${styles.chip} ${styles.mapChip}`} title="이 맵의 강아지들이 내는 퀴즈 분야"><b>{where === "office" ? "🏢 오피스" : "🏘️ 마을"}</b><span>퀴즈 · {QUIZ_TOPICS[where === "office" ? "marketing" : "ai-basic"]}</span></div>
+        {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
+        <div className={styles.zoneWrap} data-zones>
+          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기 · 이 맵의 강아지들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{ZONES.find((z) => z.id === where)?.label}</b><span>퀴즈 · {QUIZ_TOPICS[where === "office" ? "marketing" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
+          {zonesOpen && (
+            <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
+              {ZONES.map((z) => (
+                <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
+                  <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}</div>
         {renameZone && (
