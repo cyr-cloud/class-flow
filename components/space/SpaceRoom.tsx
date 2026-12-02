@@ -536,6 +536,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           map.style.setProperty("--fit", String(Math.max(1, Math.min(2.2, 1 / z))));
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
           map.style.transform = `translate3d(${-cam(mine.x, WORLD.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up, WORLD.height, box.clientHeight)}px, 0) scale(${z})`;
+          // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
+          // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다
+          if (zm.now === zm.want && map.dataset.z !== String(z)) {
+            map.dataset.z = String(z);
+            map.style.willChange = "auto";
+            requestAnimationFrame(() => { map.style.willChange = ""; });
+          }
         }
       }
       const ai = bot.current;
