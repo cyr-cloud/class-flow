@@ -1,15 +1,17 @@
 "use client";
 
 // 마을 미니맵 (GAME-54). 내 자리·다른 사람·강아지·꼬마 AI를 점으로 보여 주고, 누르면 그쪽으로 걸어간다.
+// 전광판에 노래가 나오면 무대에 음파 막대(2026-12-02 사용자 요청).
 
 import { useEffect, useRef } from "react";
 import { CHRISTMAS, GROUND, MAILBOX, PLACES, WORLD, type Spot } from "@/lib/space/world";
 import { NPCS } from "@/lib/space/npcs";
+import { BOARD } from "@/lib/space/screen";
 import styles from "./MiniMap.module.css";
 
 const SHORT: Record<string, string> = { "조용한 도서관": "도서관", "집중 자습관": "자습관", "카페 거리": "카페", "발표 무대": "무대", "연못 정원": "연못", "중앙 광장": "광장" };
 
-export default function MiniMap({ read, onGo }: { read: () => { me: Spot | null; people: Spot[]; bot: Spot | null }; onGo: (p: Spot) => void }) {
+export default function MiniMap({ read, onGo, playing }: { read: () => { me: Spot | null; people: Spot[]; bot: Spot | null }; onGo: (p: Spot) => void; /** 전광판에 노래가 나오는 중 */ playing: boolean }) {
   const svg = useRef<SVGSVGElement>(null), dots = useRef<SVGGElement>(null), me = useRef<SVGGElement>(null), bot = useRef<SVGGElement>(null);
   const get = useRef(read);
   useEffect(() => { get.current = read; });
@@ -40,6 +42,11 @@ export default function MiniMap({ read, onGo }: { read: () => { me: Spot | null;
         <rect x={MAILBOX.x - 50} y={MAILBOX.y - 90} width="100" height="100" rx="24" fill="#e2542f" stroke="#fff" strokeWidth="16" />
         {NPCS.map((n) => <circle key={n.id} cx={n.x} cy={n.y - 20} r="46" fill="#8a5a3c" stroke="#fff" strokeWidth="16" />)}
         {PLACES.map((p) => <text key={p.name} x={(p.left + p.right) / 2} y={p.name === "중앙 광장" ? 1720 : p.name === "연못 정원" ? 2420 : (p.top + p.bottom) / 2 + 40}>{SHORT[p.name] ?? p.name}</text>)}
+        {playing && (
+          <g className={styles.wave} transform={`translate(${BOARD.x} ${BOARD.y + 60})`} aria-label="무대에서 노래가 나오고 있어요">
+            {[-150, -75, 0, 75, 150].map((x, i) => <rect key={x} x={x - 26} y={-150} width="52" height="300" rx="26" style={{ animationDelay: `${-i * 0.23}s` }} />)}
+          </g>
+        )}
         <g ref={dots} className={styles.people} />
         <g ref={bot} className={styles.bot}><path d="M0 -110 L26 -34 L106 -34 L42 14 L66 90 L0 44 L-66 90 L-42 14 L-106 -34 L-26 -34 Z" /></g>
         <g ref={me} className={styles.me}><circle r="150" className={styles.ring} /><circle r="74" /></g>

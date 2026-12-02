@@ -33,7 +33,7 @@ interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean }
 interface Stats { people: number; focusing: number; minutes: number }
 interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; fights?: { a: string; b: string }[]; screen?: ScreenState }
-interface Line { id: number; pid: string; name: string; text: string }
+interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string } }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
 const BULBS: [number, number, string][] = [
@@ -150,6 +150,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [nearMail, setNearMail] = useState(false);
   const [mailOpen, setMailOpen] = useState(false);
   const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
+  // 귓속말 상대. 정해 두면 채팅칸에 쓴 말이 그 사람에게만 간다
+  const [whisperTo, setWhisperTo] = useState<{ pid: string; name: string } | null>(null);
   const mailRef = useRef(false);
   useEffect(() => { mailRef.current = nearMail; }, [nearMail]);
   const touch = useTouch();
@@ -344,6 +346,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("say", ({ pid, text }: { pid: string; text: string }) => { if (!blocked(pid)) say(pid, text); });
+    // 귓속말: 대화창에만(말풍선 없이). 차단한 사람 것은 버린다
+    s.on("whisper", ({ from, name, text }: { from: string; name: string; text: string }) => {
+      if (blocked(from) || typeof text !== "string") return;
+      const id = ++counter.current;
+      setLines((l) => [...l.slice(-49), { id, pid: from, name: `🤫 ${name} → 나`, text, whisper: { pid: from, name } }]);
+      setLogOpen(true);
+      tell(`🤫 ${name}님의 귓속말`);
+    });
     s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });
     s.on("cheer", ({ from, to }: { from: string; to: string }) => {
       if (blocked(from)) return;
@@ -642,6 +652,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       socket.current?.emit("notice", notice, (r: { ok: boolean; error?: string }) => { if (r.ok) { setDraft(""); setShout(false); } else tell(r.error ?? "알리지 못했어요."); });
       return;
     }
+    if (whisperTo) {
+      const to = whisperTo;
+      socket.current?.emit("whisper", { to: to.pid, text }, (r: { ok: boolean; error?: string }) => {
+        if (!r.ok) { tell(r.error ?? "보내지 못했어요."); if (r.error?.includes("나갔")) setWhisperTo(null); return; }
+        setDraft("");
+        const id = ++counter.current;
+        setLines((l) => [...l.slice(-49), { id, pid: me.current, name: `🤫 나 → ${to.name}`, text, whisper: to }]);
+      });
+      return;
+    }
     socket.current?.emit("say", text, (r: { ok: boolean; error?: string }) => { if (r.ok) setDraft(""); else tell(r.error ?? "보내지 못했어요."); });
   }
   function callBot() {
@@ -863,6 +883,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <div className={styles.menu} role="dialog" aria-label={`${chosen.name}님`}>
           <b>{chosen.name}</b>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
+          {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 퀴즈 대결</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
           <button type="button" onClick={() => {
@@ -878,7 +899,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       )}
 
       {mapOpen && <MiniMap read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
-        onGo={(p) => { goal.current = null; target.current = p; }} />}
+        onGo={(p) => { goal.current = null; target.current = p; }} playing={!!screen?.state.now} />}
       <div className={styles.zoom} role="group" aria-label="지도와 확대·축소" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
         <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
@@ -896,7 +917,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <ol ref={logList}>
               {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
               {lines.filter((l) => !muted.has(l.name)).map((l) => (
-                <li key={l.id}><b>{l.name}</b>{" "}
+                <li key={l.id} className={l.whisper ? styles.whisper : undefined}>{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo(l.whisper!); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
                   {/* 링크는 http·https만, 우리 사이트는 새 탭으로 바로, 바깥은 어디로 가는지 먼저 보여 준다 */}
                   {splitLinks(l.text, location.hostname).map((p, i) => "href" in p
                     ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} className={styles.link}
@@ -912,9 +933,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
           {admin && <button type="button" aria-pressed={shout} aria-label="공지로 보내기" title="켜고 보내면 모두의 화면 가운데에 떠요" onClick={() => { setShout((v) => !v); input.current?.focus(); }}>📢</button>}
           {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
-          <form onSubmit={speak}>
-            <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={(quiet || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+          <form onSubmit={speak} className={whisperTo ? styles.whispering : undefined}>
+            {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => setWhisperTo(null)}>🤫 {whisperTo.name} ✕</button>}
+            <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && !whisperTo) || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
+              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>

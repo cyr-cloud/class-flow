@@ -316,3 +316,10 @@
 @media (max-width: 640px) { .tools .music input { display: none; } }
 .village .mailLabel { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; }
 @media (max-width: 640px) { .tools > button[title="스페이스"] { font-size: 13px; padding: 9px 8px; } }
+/* 귓속말 */
+.log li.whisper { color: #6b4fa0; }
+.whisperName { padding: 0; font-weight: 700; color: #6b4fa0; cursor: pointer; }
+.whisperName:hover { text-decoration: underline; }
+.whispering { display: flex; align-items: center; gap: 6px; }
+.whisperTag { flex: none; padding: 7px 10px; border-radius: 12px; background: #efe8f8; color: #6b4fa0; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.whispering input { border-color: #b9a3dd !important; }

@@ -4,7 +4,10 @@
 .people { fill: #4f7fc4; stroke: #fff; stroke-width: 16px; }
 .me { fill: #e0392b; stroke: #fff; stroke-width: 22px; }
 .ring { fill: #e0392b33; stroke: none; transform-origin: center; animation: pulse 1.6s ease-out infinite; }
+.wave { fill: #e0392b; stroke: #fff; stroke-width: 12px; }
+.wave rect { transform-box: fill-box; transform-origin: 50% 100%; animation: eq 0.9s ease-in-out infinite alternate; }
 .bot { fill: #ffc83d; stroke: #7a4b1e; stroke-width: 20px; }
 @keyframes pulse { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+@keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 @media (max-width: 640px) { .map { top: 92px; right: 56px; width: 150px; } }
-@media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ring, .wave rect { animation: none; } }

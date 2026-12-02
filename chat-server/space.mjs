@@ -183,6 +183,24 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       space.to(room.key).emit('say', { pid: me.pid, text: clean });
       ack({ ok: true });
     });
+    // 귓속말(2026-12-02 사용자 요청): 그 사람에게만 보낸다. 서버에 남기지 않고 말풍선도 띄우지 않는다.
+    // 조용한 곳에서도 된다(소리 내지 않는 말). 집중 중인 사람끼리는 안 된다. 보통 말과 같은 빠르기 제한
+    socket.on('whisper', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !m || typeof m.to !== 'string' || m.to === me.pid) return ack({ ok: false, error: '보내지 못했어요.' });
+      if (me.focus) return ack({ ok: false, error: '집중 중에는 말하지 않아요.' });
+      const you = [...room.people.values()].find((p) => p.pid === m.to);
+      if (!you) return ack({ ok: false, error: '상대가 마을에서 나갔어요.' });
+      if (you.focus) return ack({ ok: false, error: '집중하고 있는 사람이에요. 끝나면 보내 주세요.' });
+      const clean = tidy(m.text);
+      if (!clean || clean.length > MAX_TEXT) return ack({ ok: false, error: `1~${MAX_TEXT}자로 말해 주세요.` });
+      const t = now();
+      me.says = me.says.filter((s) => t - s < 8000);
+      if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
+      me.says.push(t);
+      you.socket.emit('whisper', { from: me.pid, name: me.name, text: clean });
+      ack({ ok: true });
+    });
     // 그냥 앉기(집중하지 않아도). 걸으면 일어난다
     function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } }
     socket.on('sit', (on) => {

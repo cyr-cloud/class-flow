@@ -195,6 +195,26 @@ test('footprint gift: only its number goes to that one person', async () => {
   } finally { await t.stop(); }
 });
 
+test('whisper: only the one person hears it, never the room, and focus is respected', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c'));
+    const say = (m) => a.s.emitWithAck('whisper', m);
+    let leaked = false;
+    c.s.on('whisper', () => { leaked = true; }); c.s.on('say', () => { leaked = true; }); b.s.on('say', () => { leaked = true; });
+    const got = once(b.s, 'whisper');
+    assert.equal((await say({ to: b.me, text: '  비밀이야 ' })).ok, true);
+    assert.deepEqual(await got, { from: a.me, name: '학생a', text: '비밀 이야' });
+    for (const bad of [null, {}, { to: a.me, text: '나' }, { to: 'x', text: '누구' }, { to: b.me, text: '' }, { to: b.me, text: '가'.repeat(101) }, { to: b.me, text: 3 }]) assert.equal((await say(bad)).ok, false);
+    const pb = [...t.server.space.rooms[0].people.values()].find((p) => p.pid === b.me);
+    pb.focus = { topic: '코딩', minutes: 25, at: Date.now() };
+    assert.match((await say({ to: b.me, text: '집중 중?' })).error, /집중/);
+    pb.focus = null;
+    await wait(200);
+    assert.equal(leaked, false);
+  } finally { await t.stop(); }
+});
+
 test('little AI: the code chain only opens forward and the time is fixed', () => {
   const k = 37;
   let h = Buffer.from(chainCode(secret, k), 'hex');
