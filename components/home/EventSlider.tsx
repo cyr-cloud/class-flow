@@ -34,6 +34,12 @@ const SLIDES: Slide[] = [
     art: <div className="flex h-full items-end justify-center px-4 pb-2"><Image src="/home/xmas2.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /><Image src="/home/xmas1.webp" alt="크리스마스 의상을 입은 캐릭터들" width={360} height={360} className="-mx-[3%] h-auto max-h-[92%] w-[40%] max-w-[260px] object-contain" /><Image src="/home/xmas3.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /></div>,
   },
   {
+    id: "box", tag: "12월 한정 · 매일 선물상자", title: "트리 밑 선물상자를 매일 열어 보세요", village: true, tone: "bg-[#f6e3dd]", when: december2026,
+    text: "마을 크리스마스 트리 밑 선물상자를 하루 한 번 열 수 있어요. 캐릭터 알, 발자국, 아니면 꽝! 이미 있는 캐릭터가 나오면 발자국으로 바꿔 줘요.",
+    chips: ["🥚 알 20%", "🐾 발자국 40%", "💨 꽝 40%"],
+    art: <div className="flex h-full items-center justify-center"><span aria-hidden="true" className="text-[120px] leading-none motion-safe:animate-bounce">🎁</span></div>,
+  },
+  {
     id: "visit", tag: "EVENT · 매일 출석 도장", title: "마을에 들어오면 도장이 쾅!", village: true, tone: "bg-mocha-tint",
     text: "하루 한 번 출석하면 발자국 2개. 도장 7개마다 5개, 한 달을 모두 채우면 20개를 더 받아요.",
     chips: ["📅 매일 +2", "🎁 7개마다 +5", "🏅 개근 +20"],

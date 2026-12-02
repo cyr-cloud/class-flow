@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, DOORS, GROUND, MAILBOX, doorAt, type Door, MAX_TEXT, PROPS, REACTIONS, RUN, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, doorAt, nearGiftBox, type Door, MAX_TEXT, PROPS, REACTIONS, RUN, SPEED, TOPICS, WORLD, chairLift, nearSeat, placeOf, stepTo, type Spot } from "@/lib/space/world";
 import { GUIDE, NPCS, QUESTS, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
@@ -17,6 +17,7 @@ import { footprintsChanged } from "@/lib/footprints/changed";
 import { isTouch, useTouch } from "./touch";
 import LinkDialog from "./LinkDialog";
 import LibraryDialog from "./LibraryDialog";
+import XmasBoxDialog from "./XmasBoxDialog";
 import { splitLinks } from "@/lib/space/links";
 import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
@@ -152,6 +153,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 건물 문 앞(공간이동). 들어설 때 한 번 저절로 열고, E나 단추로 다시 연다
   const [door, setDoor] = useState<Door | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // 크리스마스 선물상자(GAME-65)
+  const [nearBox, setNearBox] = useState(false);
+  const [boxOpen, setBoxOpen] = useState(false);
+  const boxRef = useRef(false);
+  useEffect(() => { boxRef.current = nearBox; }, [nearBox]);
   const doorRef = useRef<Door | null>(null);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
@@ -463,6 +469,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setPlace(placeOf(mine));
           setSeat(!mine.focus && !mine.sit && !!nearSeat(mine));
           setNearMail(Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
+          setNearBox(!mine.focus && nearGiftBox(mine));
           const d = mine.focus ? null : doorAt(mine);
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
@@ -614,6 +621,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
       // 꼬마 AI가 가까우면 E·스페이스로 잡는다
       if ((e.code === "KeyE" || e.code === "Space") && nearBotRef.current) { e.preventDefault(); grabRef.current(); return; }
+      if (e.code === "KeyE" && boxRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setBoxOpen(true); } return; }
       if (e.code === "KeyE" && doorRef.current) { e.preventDefault(); if (!e.repeat) openDoor.current(doorRef.current); return; }
       if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 })) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
       if (e.code === "KeyE") { const p = live.current.get(me.current), npc = p && nearNpc(p); if (npc && !e.repeat) { e.preventDefault(); meetRef.current(npc); } return; }
@@ -789,6 +797,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <img src={village.bot} alt="" draggable={false} />
           </button>
         )}
+        {CHRISTMAS && GIFT_BOXES.map((g, i) => <button key={i} type="button" className={`${styles.mailLabel} ${styles.boxLabel}`} tabIndex={-1} style={{ left: g.x, top: g.y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setBoxOpen(true); }}>🎁 오늘의 선물</button>)}
         {/* 건물 이름표(누르면 그 건물 창) */}
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.library.x, top: DOORS.library.y - 500 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("library")}>📚 강의 도서관</button>
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel} ${styles.liveLabel}`} tabIndex={-1} style={{ left: DOORS.live.x, top: DOORS.live.y - 490 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("live")}>📺 라이브 강의실</button>
@@ -887,10 +896,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      {seat && !nearMail && !door && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
+      {seat && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
+      {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : "📺 라이브 강의실 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
+      {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} />}
       {libraryOpen && <LibraryDialog onClose={() => setLibraryOpen(false)} onOutside={(href, host) => setLinkAsk({ href, host, by: "도서관" })} />}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
 

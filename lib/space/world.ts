@@ -48,7 +48,7 @@ export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
 /** 부품 크기(가로, 세로)와 막히는 밑동(가로, 세로). 밑동이 없으면 지나갈 수 있다.
  * 벤치·카페 의자도 막는다(2026-12-02 회원 신고 「의자가 뚫려요」). 책상 의자는 책상 밑동 안에 있어 이미 막힌다 */
 const KINDS = {
-  library: [620, 558, 560, 120], cafe: [560, 538, 520, 110], hall: [620, 621, 540, 130], stage: [640, 622, 600, 120],
+  library: [620, 558, 560, 120], cafe: [560, 538, 520, 110], liveroom: [560, 563, 520, 110], hall: [620, 621, 540, 130], stage: [640, 622, 600, 120],
   tree: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
   lamp: [60, 222, 34, 22], bench: [150, 110, 124, 26], table2: [120, 133, 90, 40], kiosk: [230, 216, 220, 60],
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
@@ -110,7 +110,8 @@ const PLACED = [
   ...desks([3060, 760], [3400, 800], [3740, 760], [3060, 1000], [3400, 1030], [3740, 1000]),
   ...at('lamp', [2900, 620], [3900, 620]), ...at('tree', [2800, 420], [4000, 420]), ...at('kiosk', [2980, 500], [3820, 500]),
   // 카페
-  ...at('cafe', [800, 2060]),
+  // 라이브 강의실(옛 카페, 2026-12-02 그림 바꿈)
+  ...at('liveroom', [800, 2060]),
   ...tables([440, 2260], [800, 2320], [1160, 2260], [440, 2500], [800, 2540], [1160, 2500]),
   ...at('planter', [310, 2040], [1290, 2040]), ...at('lamp', [290, 2380], [1310, 2380]), ...at('tree', [160, 2040], [1430, 2080]),
   // 발표 무대
@@ -138,6 +139,9 @@ export const MAILBOX: Spot = { x: 1905, y: 1800 };
 export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 } } as const;
 export type Door = keyof typeof DOORS;
 export const DOOR_NEAR = 80;
+/** 크리스마스 선물상자(GAME-65): 트리 밑 선물 두 무더기 */
+export const GIFT_BOXES: Spot[] = [{ x: 1960, y: 1480 }, { x: 2260, y: 1490 }];
+export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < 130);
 export const doorAt = (p: Spot): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < DOOR_NEAR) ?? null;
 
 export const PROPS: Prop[] = PLACED.map((p) => {

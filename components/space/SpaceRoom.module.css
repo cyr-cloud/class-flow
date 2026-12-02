@@ -329,3 +329,4 @@
 .warp { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 10px; background: #262626e6; color: #fff; font-size: 20px; font-weight: 800; }
 .warp span { font-size: 56px; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.village .boxLabel { border-color: #b3261e; color: #b3261e; background: #fff6f3; animation: glow 1.2s ease-in-out infinite alternate; }

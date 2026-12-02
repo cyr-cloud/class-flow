@@ -1,0 +1,34 @@
+import 'server-only';
+import { characterFiles } from '@/lib/characters/files';
+import { imagePath } from '@/lib/characters/model';
+import { createUserClient } from '@/lib/supabase/server';
+
+// 크리스마스 선물상자 (GAME-65, 2026-12-02 사용자 결정). 12월 하루 한 번.
+// 알 20%(1~16번, 기본 70·희귀 25·전설 5) · 발자국 40%(3·5·10) · 꽝 40%. 가진 캐릭터면 기본 20·희귀 50·전설 150 발자국.
+// 뽑기와 하루 한 번은 DB 함수(open_xmas_box)가 지킨다.
+
+export interface BoxResult { result: 'egg' | 'steps' | 'none'; amount: number; duplicate: boolean; character: { id: number; name: string; job: string; say: string; image: string | null } | null }
+export interface BoxToday { open: boolean; got: BoxResult | null }
+
+async function withCharacter(r: { result: BoxResult['result']; character: number | null; duplicate: boolean; amount: number }): Promise<BoxResult> {
+  if (!r.character) return { result: r.result, amount: Number(r.amount), duplicate: !!r.duplicate, character: null };
+  const files = await characterFiles();
+  const c = files?.roster.find((x) => x.id === r.character);
+  return {
+    result: r.result, amount: Number(r.amount), duplicate: !!r.duplicate,
+    character: { id: r.character, name: c?.name ?? `캐릭터 ${r.character}`, job: c?.job ?? '', say: c?.say ?? '', image: files?.url.get(imagePath(r.character)) ?? null },
+  };
+}
+
+export async function boxToday(): Promise<BoxToday | null> {
+  const { data, error } = await (await createUserClient({ readOnly: true })).rpc('xmas_box_today');
+  if (error || !data) return null;
+  return { open: !!data.open, got: data.got ? await withCharacter(data.got) : null };
+}
+
+/** 연다. 막히면 { error } */
+export async function openBox(): Promise<BoxResult | { error: string }> {
+  const { data, error } = await (await createUserClient()).rpc('open_xmas_box');
+  if (error) return { error: error.code === 'P0001' ? error.message : '상자를 열지 못했어요. 잠시 뒤 다시 해 주세요.' };
+  return withCharacter(data);
+}
