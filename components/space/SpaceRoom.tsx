@@ -131,6 +131,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [listOpen, setListOpen] = useState(false);
   // 미니맵은 넓은 화면에서 처음부터 열려 있다
   const [mapOpen, setMapOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 640);
+  // 미니맵을 누르면 큰 지도(2026-12-02 사용자 요청)
+  const [bigMap, setBigMap] = useState(false);
   // 꼬마 AI(GAME-56). 자리는 DOM을 직접 옮긴다
   const [botOn, setBotOn] = useState(false);
   // 다음 꼬마 AI가 나오는 때(이 브라우저 시계 기준 ms)
@@ -959,7 +961,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       )}
 
       {mapOpen && <MiniMap read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
-        onGo={(p) => { goal.current = null; target.current = p; }} playing={!!screen?.state.now} />}
+        onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} playing={!!screen?.state.now} />}
+      {bigMap && (
+        <BigMap onClose={() => setBigMap(false)}>
+          <MiniMap big read={() => ({ me: live.current.get(me.current) ?? null, people: [...live.current.values()].filter((p) => p.pid !== me.current), bot: bot.current })}
+            onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} playing={!!screen?.state.now} />
+        </BigMap>
+      )}
       <div className={styles.zoom} role="group" aria-label="지도와 확대·축소" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
         <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
@@ -1048,6 +1056,23 @@ function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: n
         <button type="button" onClick={() => onStart(topic, 50)}>50분 시작</button>
         <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>나중에</button>
       </div>
+    </dialog>
+  );
+}
+
+/** 큰 지도 창. 누른 곳으로 걸어가며 닫힌다 */
+function BigMap({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="bigmap-title"
+      className="m-auto w-[min(920px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-4 text-ink shadow-xl backdrop:bg-ink/50">
+      <div className="mb-3 flex items-center justify-between px-2">
+        <h2 id="bigmap-title" className="text-lg font-bold">🗺️ 마을 지도 <small className="ml-1 text-sm font-normal text-mute">가고 싶은 곳을 누르면 걸어가요</small></h2>
+        <button type="button" aria-label="지도 닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-gardenia">✕</button>
+      </div>
+      {children}
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-ink-soft"><span><b className="text-[#e0392b]">●</b> 나</span><span><b className="text-[#4f7fc4]">●</b> 다른 사람</span><span><b className="text-[#8a5a3c]">●</b> 강아지</span><span><b className="text-[#ffc83d]">★</b> 꼬마 AI</span><span><b className="text-[#e2542f]">■</b> 우편함</span></p>
     </dialog>
   );
 }

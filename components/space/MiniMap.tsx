@@ -1,6 +1,7 @@
 "use client";
 
-// 마을 미니맵 (GAME-54). 내 자리·다른 사람·강아지·꼬마 AI를 점으로 보여 주고, 누르면 그쪽으로 걸어간다.
+// 마을 미니맵 (GAME-54). 내 자리·다른 사람·강아지·꼬마 AI를 점으로 보여 준다.
+// 작은 지도를 누르면 큰 지도가 열리고, 큰 지도에서 누른 곳으로 걸어간다(2026-12-02 사용자 요청).
 // 전광판에 노래가 나오면 무대에 음파 막대(2026-12-02 사용자 요청).
 
 import { useEffect, useRef } from "react";
@@ -11,7 +12,7 @@ import styles from "./MiniMap.module.css";
 
 const SHORT: Record<string, string> = { "강의 도서관": "도서관", "집중 자습관": "자습관", "라이브 강의실": "라이브", "발표 무대": "무대", "연못 정원": "연못", "중앙 광장": "광장" };
 
-export default function MiniMap({ read, onGo, playing }: { read: () => { me: Spot | null; people: Spot[]; bot: Spot | null }; onGo: (p: Spot) => void; /** 전광판에 노래가 나오는 중 */ playing: boolean }) {
+export default function MiniMap({ read, onGo, playing, big = false, onOpen }: { read: () => { me: Spot | null; people: Spot[]; bot: Spot | null }; onGo: (p: Spot) => void; /** 전광판에 노래가 나오는 중 */ playing: boolean; /** 큰 지도로 그린다 */ big?: boolean; /** 작은 지도를 누르면 */ onOpen?: () => void }) {
   const svg = useRef<SVGSVGElement>(null), dots = useRef<SVGGElement>(null), me = useRef<SVGGElement>(null), bot = useRef<SVGGElement>(null);
   const get = useRef(read);
   useEffect(() => { get.current = read; });
@@ -30,8 +31,9 @@ export default function MiniMap({ read, onGo, playing }: { read: () => { me: Spo
     return () => clearInterval(t);
   }, []);
   return (
-    <div className={styles.map} onPointerDown={(e) => e.stopPropagation()}>
-      <svg ref={svg} viewBox={`0 0 ${WORLD.width} ${WORLD.height}`} role="button" aria-label="미니맵. 누르면 그곳으로 걸어가요" onClick={(e) => {
+    <div className={big ? styles.big : styles.map} onPointerDown={(e) => e.stopPropagation()}>
+      <svg ref={svg} viewBox={`0 0 ${WORLD.width} ${WORLD.height}`} role="button" aria-label={big ? "마을 지도. 누르면 그곳으로 걸어가요" : "미니맵. 누르면 큰 지도가 열려요"} onClick={(e) => {
+        if (!big) { onOpen?.(); return; }
         const b = svg.current?.getBoundingClientRect();
         if (b) onGo({ x: ((e.clientX - b.left) / b.width) * WORLD.width, y: ((e.clientY - b.top) / b.height) * WORLD.height });
       }}>
