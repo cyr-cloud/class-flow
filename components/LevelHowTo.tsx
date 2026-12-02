@@ -18,7 +18,7 @@ export default function LevelHowTo({ className = "" }: { className?: string }) {
           <li key={name} className="flex items-center gap-2"><span aria-hidden="true">{icon}</span><span className="flex-1">{name}</span><b className="tabular-nums text-mocha-deep">경험치 {value}</b></li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-mute">퀴즈 대결 · 꼬마 AI 잡기 · 선물 · 선물상자 발자국은 쓸 수 있지만 경험치에는 들어가지 않아요. 레벨이 오르면 새 캐릭터를 받아요.</p>
+      <p className="mt-3 text-xs text-mute">퀴즈 대결 · 꼬마 AI 잡기 · 선물 · 선물상자 · MVP 선물 발자국은 쓸 수 있지만 경험치에는 들어가지 않아요. 레벨이 오르면 새 캐릭터를 받아요.</p>
     </section>
   );
 }

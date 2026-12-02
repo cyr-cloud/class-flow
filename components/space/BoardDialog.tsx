@@ -119,7 +119,8 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                     </ol>
                   );
               })()}
-              <p className="mt-3 text-xs text-mute">매달 1일에 새로 셈해요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치예요.</p>
+              <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별 1위에게 발자국 100을 선물해요! 다음 달 1일에 발자국 내역으로 들어와요.</p>
+              <p className="mt-2 text-xs text-mute">매달 1일에 새로 셈해요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치예요.</p>
             </section>
           )}
         </>

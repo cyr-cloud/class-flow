@@ -4,6 +4,8 @@ import type { BoardData } from '@/components/space/BoardDialog';
 
 // 광장 게시판 (GAME-71): 공지 + 이번 달 MVP. 권한은 DB 함수가 확인한다
 export async function readBoard(): Promise<BoardData | null> {
+  // 지난달 부문 1위 선물(발자국 100)을 아직 안 줬으면 먼저 준다. DB가 한 번만 주므로 매번 불러도 된다(GAME-71)
+  await (await createUserClient()).rpc('award_village_mvp').then(() => {}, () => {});
   const { data, error } = await (await createUserClient({ readOnly: true })).rpc('village_board');
   return error || !data ? null : (data as BoardData);
 }
