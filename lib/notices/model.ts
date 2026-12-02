@@ -34,10 +34,18 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
   xmas2026: { icon: '💌', title: '유코 강사에게서 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
 };
 
+// 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 100과 함께 'mvp-YYYY-MM-부문'을 넣는다
+const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕' };
+function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
+  const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel)$/.exec(key);
+  if (m) return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} 1위, 축하해요!`, body: '선물로 발자국 100을 넣어 드렸어요. 다음 달에도 기대할게요!', letter: false, href: '/me/footprints' };
+  return PERSONAL[key] ?? null;
+}
+
 /** 새 것이 위로. 가입 축하는 맨 처음 받은 알림이라 언제나 맨 아래에 온다 */
 export function noticeList(rows: NoticeRow[], now = new Date()): Notice[] {
   const read = new Map(rows.map((r) => [r.key, r.read_at !== null]));
-  const mine: Notice[] = rows.flatMap((r) => (PERSONAL[r.key] ? [{ key: r.key, ...PERSONAL[r.key], date: r.created_at, read: r.read_at !== null }] : []));
+  const mine: Notice[] = rows.flatMap((r) => { const p = personal(r.key); return p ? [{ key: r.key, ...p, date: r.created_at, read: r.read_at !== null }] : []; });
   const events: Notice[] = EVENTS.filter((e) => now >= new Date(e.from) && now < new Date(e.to)).map((e) => ({
     key: e.key, icon: e.icon, title: e.title, body: e.body, href: e.href, date: e.from, read: read.get(e.key) ?? false, letter: false,
   }));

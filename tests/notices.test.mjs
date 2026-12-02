@@ -28,3 +28,10 @@ test('notices are read only after the switch check, and the bell stays out of le
   assert.ok(api.indexOf('await gameApiGuard()') < api.indexOf("rpc('my_notices')"));
   assert.match(readFileSync(new URL('../components/notices/HeaderBell.tsx', import.meta.url), 'utf8'), /teacher\|student/);
 });
+
+test('MVP congratulation letter: month and category from the key, opens the footprint log', () => {
+  const [n] = noticeList([{ key: 'mvp-2026-11-catch', created_at: '2026-12-01T00:00:00Z', read_at: null }], new Date('2027-02-01T00:00:00+09:00'));
+  assert.equal(n.title, '11월 ✨ 꼬마 AI 사냥꾼 1위, 축하해요!');
+  assert.equal(n.href, '/me/footprints');
+  assert.equal(noticeList([{ key: 'mvp-2026-11-hack', created_at: '2026-12-01T00:00:00Z', read_at: null }], new Date('2027-02-01T00:00:00+09:00')).length, 0);
+});
