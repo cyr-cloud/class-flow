@@ -217,10 +217,12 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
                 const got = has.has(c.id);
                 return (
                   <button key={c.id} type="button" onClick={() => open(c.id)} data-coach={stepKey === "locked" && c.id === firstLocked} className={cx(styles.card, got ? GRADE_CLASS[g] : styles.locked, c.id === rep && styles.rep)}>
+                    {/* 대표는 위쪽 표시로, 아래 줄에는 늘 직업(2026-12-02 사용자 요청) */}
+                    {got && c.id === rep && <em className={styles.repTag}>대표</em>}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[c.id]} alt="" loading="lazy" />
                     <b>{c.name}</b>
-                    <span>{got ? (c.id === rep ? "대표 캐릭터" : c.job) : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알 · Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
+                    <span>{got ? c.job : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알 · Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
                   </button>
                 );
               })}
