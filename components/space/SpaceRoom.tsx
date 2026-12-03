@@ -464,7 +464,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
-    s.on("where", (v: Person & { why?: "goto" | "gather" }) => {
+    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped"; by?: string }) => {
       const p = all.get(v.pid);
       if (!p) return;
       Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
@@ -474,7 +474,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (whereRef.current !== to) arrive(to);
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(to);
         setTalk(null); setMenu(null);
-        tell(v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요" : "🌳 마을로 나왔어요");
+        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요" : "🌳 마을로 나왔어요");
       }
       sync();
     });
@@ -780,8 +780,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const sit = useCallback(() => {
     const mine = live.current.get(me.current);
     if (!mine) return;
-    const taken = [...live.current.values()].filter((p) => p !== mine);
-    const spot = mapOf(whereRef.current).nearSeat(mine, taken.filter((p) => (p.place ?? "village") === whereRef.current));
+    // 가장 가까운 자리에 앉는다. 누가 앉아 있으면 서버가 그 사람을 옆으로 세운다(2026-12-03 사용자 「자리에 누가 앉아있어도 뺏을수 있도록」)
+    const spot = mapOf(whereRef.current).nearSeat(mine);
     if (spot) {
       target.current = null;
       Object.assign(mine, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y, go: false });
@@ -789,8 +789,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       socket.current?.emit("move", { x: spot.x, y: spot.y, left: mine.left, go: false });
     }
     // 먼저 그냥 앉는다. 집중은 앉은 뒤에 고른다(2026-12-02 사용자 의견)
-    socket.current?.emit("sit", true);
-  }, []);
+    socket.current?.emit("sit", true, (r?: { ok: boolean; error?: string }) => { if (r && !r.ok && r.error) tell(r.error); });
+  }, [tell]);
   const stand = useCallback(() => socket.current?.emit("sit", false), []);
   const react = useCallback((n: number) => { if (!socket.current) return; socket.current.emit("react", n); finishRef.current("react"); }, []);
 

@@ -23,6 +23,10 @@ export const OFFICE_START = { x: 826, y: 3059 };
 export const OFFICE_EXIT = { x: 818, y: 3448 };
 export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
+/** 자리 뺏기(2026-12-03 사용자 「자리에 누가 앉아있어도 뺏을수 있도록」): 같은 자리(30 안)에 앉은 사람을 옆으로 세운다. 막 앉은 사람·막 뺏은 사람은 5초 동안 못 뺏는다 */
+export const SEAT_SAME = 30;
+export const STEAL_WAIT = 5000;
+export const STEAL_SIDE = 55;
 /** 오피스 팀플 구역: 같은 구역 사람끼리만 말이 간다(앱 lib/space/office.ts와 같은 값) */
 export const OFFICE_ZONES = [{ id: 'meet', name: '회의실', left: 4289, right: 5291, top: 984, bottom: 1644 }, { id: 'team1', name: '1팀', left: 375, right: 1625, top: 1160, bottom: 1600 }, { id: 'team2', name: '2팀', left: 1625, right: 2875, top: 1160, bottom: 1600 }, { id: 'team3', name: '3팀', left: 2875, right: 4125, top: 1160, bottom: 1600 }, { id: 'team4', name: '4팀', left: 375, right: 1625, top: 1600, bottom: 2080 }, { id: 'team5', name: '5팀', left: 1625, right: 2875, top: 1600, bottom: 2080 }, { id: 'team6', name: '6팀', left: 2875, right: 4125, top: 1600, bottom: 2080 }, { id: 'team7', name: '7팀', left: 375, right: 1625, top: 2080, bottom: 2560 }, { id: 'team8', name: '8팀', left: 1625, right: 2875, top: 2080, bottom: 2560 }, { id: 'team9', name: '9팀', left: 2875, right: 4125, top: 2080, bottom: 2560 }, { id: 'team10', name: '10팀', left: 1625, right: 2875, top: 2560, bottom: 3040 }, { id: 'team11', name: '11팀', left: 2875, right: 4125, top: 2560, bottom: 3040 }, { id: 'lounge', name: '라운지', left: 4200, right: 5280, top: 1780, bottom: 3489 }];
 /** 대표 자리: 여기 앉아(sit) 말하면 오피스 모두에게 간다(앱 OFFICE_BOSS_SEAT와 같은 값) */
@@ -141,13 +145,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     tellStats(room);
   }
   // 순간 이동(GAME-73 사람 목록 「이 사람에게 가기」·관리자 「모두 모으기」): 집중·앉기를 끝내고 장소와 자리를 옮겨 방 모두에게 알린다
-  function warp(room, p, place, x, y, why) {
+  function warp(room, p, place, x, y, why, extra) {
     endFocus(room, p);
     if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
     const area = ZONE[place]?.area ?? AREA;
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
     room.dirty.delete(p);
-    space.to(room.key).emit('where', { ...view(p), why });
+    space.to(room.key).emit('where', { ...view(p), why, ...extra });
   }
   /** 그 장소에 들어갈 수 있는 사람인가(마을은 누구나, 오피스는 컬렉션을 연 사람·관리자) */
   const mayEnter = (p, place) => place === 'village' || p.admin === true || (p.spaces ?? []).includes(place);
@@ -272,14 +276,27 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     });
     // 그냥 앉기(집중하지 않아도). 걸으면 일어난다
     function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } }
-    socket.on('sit', (on) => {
-      if (!allowed()) return;
-      if (on !== true) return stand();
-      if (me.sit) return;
+    socket.on('sit', (on, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed()) return done({ ok: false });
+      if (on !== true) { stand(); return done({ ok: true }); }
+      if (me.sit) return done({ ok: true });
+      // 이미 누가 앉은 자리면 그 사람을 바로 옆에 세우고 내가 앉는다(대표 자리도 같다 — 공지는 그 자리에 앉은 사람이 한다)
+      const t = now();
+      const there = [...room.people.values()].find((p) => p !== me && p.sit && p.place === me.place && Math.hypot(p.x - me.x, p.y - me.y) < SEAT_SAME);
+      if (there) {
+        if (t - (there.satAt ?? -1e9) < STEAL_WAIT) return done({ ok: false, error: `${there.name}님이 방금 앉은 자리예요. 조금 뒤에 다시 앉아 보세요.` });
+        if (t - (me.stealAt ?? -1e9) < STEAL_WAIT) return done({ ok: false, error: '자리는 5초에 한 번만 가져갈 수 있어요.' });
+        me.stealAt = t;
+        const side = there.x >= me.x ? 1 : -1;
+        warp(room, there, there.place, me.x + side * STEAL_SIDE, there.y, 'bumped', { by: me.name });
+      }
+      me.satAt = t;
       me.sit = true;
       me.go = false;
       room.dirty.add(me);
       space.to(room.key).emit('sit', { pid: me.pid, sit: true });
+      done({ ok: true });
     });
     // 집중: 무엇을(topic 번호), 몇 분. 걸으면 끝난다.
     socket.on('focus', (f) => {

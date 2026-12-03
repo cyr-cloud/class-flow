@@ -754,3 +754,41 @@ test('lunch roulette: only in front of it, once in ten seconds, the whole office
     assert.deepEqual(villageHeard, [], 'the village does not hear it');
   } finally { await t.stop(); }
 });
+
+test('taking a seat: sitting where someone sits stands them up beside you; 5 s guard; the boss seat changes hands', async () => {
+  const t = await start();
+  try {
+    const { STEAL_SIDE } = await import('./space.mjs');
+    const into = async (n) => {
+      const p = await t.enter(actor(n, { spaces: ['office'] }));
+      await walkTo(p.s, p.people.find((q) => q.pid === p.me), OFFICE_DOOR);
+      assert.equal((await p.s.emitWithAck('enter', 'office')).ok, true);
+      await walkTo(p.s, OFFICE_START, OFFICE_BOSS_SEAT);
+      for (let i = 0; i < 6; i++) { p.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
+      return p;
+    };
+    const a = await into('sa'), b = await into('sb');
+    assert.equal((await a.s.emitWithAck('sit', true)).ok, true);
+    // 막 앉은 사람은 5초 동안 지킨다
+    assert.match((await b.s.emitWithAck('sit', true)).error, /방금 앉은/);
+    await wait(5100);
+    const bumped = once(a.s, 'where', (v) => v.pid === a.me);
+    assert.equal((await b.s.emitWithAck('sit', true)).ok, true);
+    const v = await bumped;
+    assert.equal(v.why, 'bumped');
+    assert.equal(v.by, '학생sb');
+    assert.equal(v.sit, false);
+    assert.ok(Math.abs(Math.abs(v.x - OFFICE_BOSS_SEAT.x) - STEAL_SIDE) < 25, 'stands right beside the seat');
+    // 대표 자리 공지는 이제 앉은 b의 것
+    const heard = once(a.s, 'say', (m) => m.pid === b.me);
+    assert.equal((await b.s.emitWithAck('say', '이제 제가 대표예요')).ok, true);
+    assert.equal((await heard).zone, 'boss');
+    const plain = once(b.s, 'say', (m) => m.pid === a.me);
+    assert.equal((await a.s.emitWithAck('say', '앗')).ok, true);
+    assert.notEqual((await plain).zone, 'boss', 'the bumped one is no longer the boss');
+    // 다시 뺏기도 5초 지킴(막 앉은 b)
+    await walkTo(a.s, { x: v.x, y: v.y }, OFFICE_BOSS_SEAT);
+    for (let i = 0; i < 4; i++) { a.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
+    assert.match((await a.s.emitWithAck('sit', true)).error, /방금 앉은/);
+  } finally { await t.stop(); }
+});
