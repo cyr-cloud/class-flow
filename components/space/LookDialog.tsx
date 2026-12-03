@@ -1,6 +1,10 @@
 "use client";
 
 // 마을 안에서 내 모습 바꾸기 (GAME-40). 아래에서 올라오는 창에서 닉네임·캐릭터·의상을 고른다.
+// 「🐉 펫」 칸에서 데리고 다닐 아기 드래곤도 고른다(GAME-82, 2026-12-03 사용자 「여기는 펫 없네」).
+
+/** 컬렉션 칸 옆의 펫 칸 이름 */
+const PET_TAB = "🐉 펫";
 
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS } from "@/lib/characters/model";
@@ -10,6 +14,8 @@ import { accountStatus } from "@/lib/auth/statusStore";
 import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
+import type { Nest } from "@/lib/space/nest";
+import { PETS, petFile, type PetId } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -25,7 +31,7 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
   return data ?? {};
 }
 
-export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onSaved: (ticket: string) => Promise<void>; onClose: () => void }) {
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
@@ -39,6 +45,9 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
   // 소개 카드를 여는 캐릭터(2026-12-03 사용자 요청: 캐릭터 고르기 화면에서 바로 소개 카드)
   const [cardId, setCardId] = useState<number | null>(null);
   const [consents, setConsents] = useState({ age14: false, terms: false, privacy: false });
+  // 내 드래곤과 지금 데리고 다니는 드래곤. petPick이 undefined면 그대로
+  const [nest, setNest] = useState<Nest | null>(null);
+  const [petPick, setPetPick] = useState<PetId | null | undefined>(undefined);
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -51,6 +60,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
         setCol(list.find((c) => c.id === mine.char)?.col ?? list[0]?.col ?? "");
       })
       .catch((e: Error) => { if (alive) setMessage(e.message); });
+    post("/api/space/nest", {}).then((d) => { if (alive) setNest(d.nest as Nest); }).catch(() => {});
     return () => { alive = false; };
   }, [mine.char]);
   useEffect(() => { now.current?.scrollIntoView({ block: "nearest" }); }, [items, col]);
@@ -61,7 +71,11 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
   const pictureOf = (c: ClosetItem) => c.outfits.find((o) => o.costume === wears(c))?.image ?? c.image;
   const costume = picked ? wears(picked) : "";
   const carded = items?.find((c) => c.id === cardId) ?? null;
-  const changed = name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume);
+  const myPets = PETS.filter((p) => nest?.pets.some((x) => x.pet === p.id) && petImages[petFile("stand", p.id)]);
+  const petNow = nest?.pets.find((x) => x.following)?.pet ?? null;
+  const pet = petPick === undefined ? petNow : petPick;
+  const petChanged = petPick !== undefined && petPick !== petNow;
+  const changed = name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume) || petChanged;
 
   async function save() {
     if (!picked || busy) return;
@@ -73,6 +87,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
       // 이미 쓰던 값은 다시 저장하지 않는다. 닉네임을 저장하지 못해도 캐릭터와 옷은 바뀌게 닉네임은 나중에 한다
       if (char !== mine.char) await post("/api/characters/avatar", { id: char });
       if (costume !== picked.wearing) await post("/api/characters/wear", costume ? { id: char, on: true, costume } : { id: char, on: false, costume: picked.wearing });
+      if (petChanged) await post("/api/space/nest", { do: "follow", pet: petPick });
       let consent = false;
       if (checked?.ok) {
         try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
@@ -106,6 +121,9 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
             <div className={styles.lookStage}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게 */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {pet && petImages[petFile("stand", pet)] && <img className={styles.lookPet} src={petImages[petFile("stand", pet)]} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
@@ -124,11 +142,33 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
               <input value={name} maxLength={NICKNAME_MAX} autoComplete="nickname" disabled={busy} onChange={(e) => setName(e.target.value)} />
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
-            {cols.length > 1 && (
+            {(cols.length > 1 || myPets.length > 0) && (
               <div className={styles.lookCols} role="group" aria-label="컬렉션">
                 {cols.map((n) => <button key={n} type="button" aria-pressed={n === col} onClick={() => setCol(n)}>{n}</button>)}
+                {myPets.length > 0 && <button type="button" aria-pressed={col === PET_TAB} onClick={() => setCol(PET_TAB)}>{PET_TAB}</button>}
               </div>
             )}
+            {col === PET_TAB ? (
+              <div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
+                <div className={styles.lookTile}>
+                  <button type="button" aria-pressed={pet === null} disabled={busy} onClick={() => setPetPick(null)}>
+                    <b className={styles.lookNone} aria-hidden="true">🪺</b>
+                    <span>둥지에 두기</span>
+                    {petNow === null && <i>지금</i>}
+                  </button>
+                </div>
+                {myPets.map((p) => (
+                  <div key={p.id} className={styles.lookTile}>
+                    <button type="button" aria-pressed={pet === p.id} disabled={busy} onClick={() => setPetPick(p.id)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={petImages[petFile("stand", p.id)]} alt="" loading="lazy" draggable={false} />
+                      <span>{p.name.replace(" 드래곤", "")}</span>
+                      {p.id === petNow && <i>지금</i>}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">
               {!items && !message && <p>내 캐릭터를 불러오는 중이에요…</p>}
               {items?.filter((c) => c.col === col).map((c) => (
@@ -143,6 +183,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
                 </div>
               ))}
             </div>
+            )}
           </div>
         </div>
         {needConsent && (

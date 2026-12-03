@@ -1432,7 +1432,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         const d = await r?.json().catch(() => null);
         if (typeof d?.ticket === "string") await applyLook(d.ticket, "🐉 드래곤이 나를 따라와요!").catch((e: Error) => tell(e.message));
       }} onClose={() => setNestOpen(false)} />}
-      {lookOpen && mine && <LookDialog mine={mine} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
+      {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
         onAccept={() => { keys.current.clear(); target.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}

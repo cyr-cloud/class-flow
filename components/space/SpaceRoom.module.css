@@ -508,3 +508,7 @@
 .pet[data-held="true"] .petShadow { opacity: 0.4; }
 @keyframes petLift { 0% { translate: 0 0; } 20%, 80% { translate: 0 -34px; } 100% { translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .pet { transition: none; } .pet[data-held="true"] img[data-m="held"] { animation: none; translate: 0 -20px; } }
+/* 내 모습 바꾸기의 펫 (GAME-82) */
+.lookStage { position: relative; }
+.lookStage .lookPet { position: absolute; left: 8%; bottom: 8%; width: 30%; height: auto; }
+.lookNone { display: grid; place-items: center; width: 62px; height: 66px; font-size: 34px; }
