@@ -793,7 +793,7 @@ test('taking a seat: sitting where someone sits stands them up beside you; 5 s g
   } finally { await t.stop(); }
 });
 
-test('punch: the nearest person in reach gets it and not twice within 0.8s', async () => {
+test('punch: the nearest person in reach gets it and not twice within 0.15s, but quick presses go through', async () => {
   const t = await start();
   try {
     const a = await t.enter(actor('pa'));
@@ -812,10 +812,13 @@ test('punch: the nearest person in reach gets it and not twice within 0.8s', asy
     const hit = once(a.s, 'punch');
     b.s.emit('punch');
     assert.deepEqual(await hit, { from: b.me, to: a.me });
-    // 바로 또 치면 무시(0.8초)
+    // 0.15초 안에 또 치면 무시, 0.2초 간격 연타는 다 들어간다
     let more = 0; const h = () => more++; a.s.on('punch', h);
-    b.s.emit('punch'); await wait(300);
+    b.s.emit('punch'); await wait(100);
     assert.equal(more, 0);
+    for (let i = 0; i < 5; i++) { await wait(200); b.s.emit('punch'); }
+    await wait(300);
+    assert.equal(more, 5);
     a.s.off('punch', h);
   } finally { await t.stop(); }
 });

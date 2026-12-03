@@ -480,12 +480,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       for (const p of room.people.values()) if (p.place === 'office') p.socket.emit('lunch', { pid: me.pid, n });
       ack({ ok: true, n });
     });
-    // 치기(2026-12-03 사용자 「zep 찌르기처럼 권투 글러브 나오면서 치기, 상대가 흔들리게 6번으로」): 같은 장소 가장 가까운 사람(PUNCH_NEAR 안, 집중 중 빼고)에게. 없으면 허공. 0.8초에 한 번, 10초에 6번까지
+    // 치기(2026-12-03 사용자 「zep 찌르기처럼 권투 글러브 나오면서 치기, 상대가 흔들리게 6번으로」): 같은 장소 가장 가까운 사람(PUNCH_NEAR 안, 집중 중 빼고)에게. 없으면 허공. 0.15초에 한 번, 10초에 40번까지
+    // (2026-12-03 사용자 「1~5는 연속키가 잘 먹히는데 6은 연속으로 누르면 버퍼링」: 0.8초·10초 6번이라 연타가 씹혔다)
     socket.on('punch', () => {
       if (!allowed()) return;
       const t = now();
       me.punches = (me.punches ?? []).filter((s) => t - s < 10000);
-      if (me.punches.length >= 6 || t - (me.punches.at(-1) ?? -1e9) < 800) return;
+      if (me.punches.length >= 40 || t - (me.punches.at(-1) ?? -1e9) < 150) return;
       me.punches.push(t);
       let to = null, best = PUNCH_NEAR;
       for (const p of room.people.values()) {
