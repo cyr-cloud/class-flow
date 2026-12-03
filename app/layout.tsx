@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
+import GoogleTagManager from "@/components/analytics/GoogleTagManager";
 import { siteBase } from "@/lib/share/meta";
 import "./globals.css";
 
@@ -47,6 +48,7 @@ export default function RootLayout({
       className={`${sansKr.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
+        <GoogleTagManager />
         <AppHeader />
         {/* 본문이 짧은 화면에서도 저작권 줄이 바닥에 붙도록 flex-1 */}
         <div className="flex-1">{children}</div>
