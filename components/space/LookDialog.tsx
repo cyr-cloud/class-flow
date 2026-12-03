@@ -109,7 +109,6 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
-            {picked && <button type="button" className={styles.lookCardOpen} onClick={() => setCardId(picked.id)}>📇 소개 카드 보기</button>}
             {!!picked?.outfits.length && (
               <div className={styles.lookWear} role="group" aria-label="입을 옷">
                 <button type="button" aria-pressed={costume === ""} onClick={() => setOn((w) => ({ ...w, [picked.id]: "" }))}>기본 옷</button>
@@ -118,6 +117,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
                   : <button key={o.costume} type="button" disabled>🔒 {o.name}<small>{o.how}</small></button>)}
               </div>
             )}
+            {picked && <button type="button" className={styles.lookCardOpen} onClick={() => setCardId(picked.id)}>📇 소개 카드 보기</button>}
           </div>
           <div className={styles.lookPick}>
             <label>닉네임

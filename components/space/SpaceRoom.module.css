@@ -486,7 +486,8 @@
 @media (prefers-reduced-motion: reduce) { .glove { animation-duration: 0.3s; } .person[data-hit] .body { animation: none; } }
 
 /* 내 모습 바꾸기: 소개 카드 열기(2026-12-03) */
-.lookCardOpen { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: #fff; font-size: 13px; cursor: pointer; }
-.lookCardOpen:hover { background: var(--color-gardenia); }
+.lookCardOpen { justify-self: stretch; width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 14px; border: 0; background: var(--color-cornflower-tint); color: var(--color-cornflower-deep); font-size: 14.5px; font-weight: 800; cursor: pointer; }
+.lookCardOpen:hover { background: #dde7f6; }
+@media (max-width: 640px) { .lookCardOpen { grid-column: 1 / -1; } }
 .lookGrid .lookInfo { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--color-line-strong); background: #fff; font: italic 700 12px/1 Georgia, serif; color: var(--color-mocha-deep); }
 .lookGrid .lookInfo:hover { background: var(--color-mocha-deep); color: #fff; }
