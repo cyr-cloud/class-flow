@@ -792,3 +792,30 @@ test('taking a seat: sitting where someone sits stands them up beside you; 5 s g
     assert.match((await a.s.emitWithAck('sit', true)).error, /방금 앉은/);
   } finally { await t.stop(); }
 });
+
+test('punch: the nearest person in reach gets it and not twice within 0.8s', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('pa'));
+    const b = await t.enter(actor('pb'));
+    const pa = b.people.find((p) => p.pid === a.me), pb = { ...b.people.find((p) => p.pid === b.me) };
+    // b가 a 옆으로 걸어간다
+    await wait(400);
+    for (let i = 0; i < 20 && Math.hypot(pa.x - pb.x, pa.y - pb.y) > 60; i++) {
+      const d = Math.hypot(pa.x - pb.x, pa.y - pb.y), k = Math.min(1, 70 / d);
+      Object.assign(pb, { x: pb.x + (pa.x - pb.x) * k, y: pb.y + (pa.y - pb.y) * k });
+      b.s.emit('move', { x: pb.x, y: pb.y, go: true, left: false });
+      await wait(300);
+    }
+    b.s.emit('move', { x: pb.x, y: pb.y, go: false, left: false });
+    await wait(300);
+    const hit = once(a.s, 'punch');
+    b.s.emit('punch');
+    assert.deepEqual(await hit, { from: b.me, to: a.me });
+    // 바로 또 치면 무시(0.8초)
+    let more = 0; const h = () => more++; a.s.on('punch', h);
+    b.s.emit('punch'); await wait(300);
+    assert.equal(more, 0);
+    a.s.off('punch', h);
+  } finally { await t.stop(); }
+});

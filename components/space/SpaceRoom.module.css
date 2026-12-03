@@ -474,3 +474,12 @@
 .news { box-sizing: border-box; padding-left: 52px; padding-right: 52px; }
 .botWon { box-sizing: border-box; padding-left: 50px; padding-right: 50px; }
 @media (max-width: 640px) { .news { padding-left: 46px; padding-right: 46px; } }
+
+/* 치기(6번, 2026-12-03): 글러브가 상대 쪽으로 돌아 쭉 뻗었다가 돌아오고, 맞은 사람은 흔들린다. 윈도 🥊는 위를 보고 있어서 방향(--rot)만큼 돌린다 */
+.glove { position: absolute; left: -24px; bottom: 46px; font-size: 40px; line-height: 1; pointer-events: none; animation: punch 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; filter: drop-shadow(0 2px 3px #0005); }
+@keyframes punch { 0% { transform: translate(0, 0) rotate(var(--rot)) scale(0.6); opacity: 0; } 15% { opacity: 1; } 40% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1.25); } 60% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1.1); } 100% { transform: translate(0, 0) rotate(var(--rot)) scale(0.7); opacity: 0; } }
+.person[data-hit="0"] .body { animation: hitA 0.6s ease-out; }
+.person[data-hit="1"] .body { animation: hitB 0.6s ease-out; }
+@keyframes hitA { 0%, 100% { transform: none; } 15% { transform: translateX(-12px) rotate(-8deg); } 35% { transform: translateX(10px) rotate(6deg); } 55% { transform: translateX(-7px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+@keyframes hitB { 0%, 100% { transform: none; } 15% { transform: translateX(-12px) rotate(-8deg); } 35% { transform: translateX(10px) rotate(6deg); } 55% { transform: translateX(-7px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .glove { animation-duration: 0.3s; } .person[data-hit] .body { animation: none; } }
