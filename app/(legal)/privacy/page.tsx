@@ -21,7 +21,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>신고·운영</td><td className={cell}>신고 사유·내용, 업로드 정지 기록</td><td className={cell}>문제 콘텐츠 처리, 도배 방지</td><td className={cell}>처리한 날부터 1년(신고한 사람이 탈퇴하면 그 신고는 바로 삭제)</td></tr>
               <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>
               <tr><td className={cell}>같이 공부하기 마을</td><td className={cell}>닉네임, 대표 캐릭터와 입은 의상, 접속해 있는 동안의 위치·움직임·표정, 마을 대화와 귓속말</td><td className={cell}>다른 사람에게 내 캐릭터를 보여 주고 대화 전하기, 접속자 목록</td><td className={cell}>위치·대화·귓속말은 그 순간 마을에 있는 사람에게 전하기만 하고 저장하지 않아요(나가면 사라져요)</td></tr>
-              <tr><td className={cell}>발자국·레벨·캐릭터</td><td className={cell}>출석한 날, 강아지 퀴즈 정답 여부, 퀴즈 대결 상대·결과·쓴 답, 꼬마 AI를 잡은 기록, 발자국 선물(보낸 사람·받은 사람·수), 선물상자 결과, 할인마트에서 산 의상, 가진 캐릭터·의상, 발자국 내역</td><td className={cell}>발자국·경험치·레벨 계산, 캐릭터·의상 지급, 부정 방지</td><td className={cell}>탈퇴할 때까지(대결에 쓴 답은 하루 뒤 지움)</td></tr>
+              <tr><td className={cell}>발자국·레벨·캐릭터</td><td className={cell}>출석한 날, 강아지 퀴즈 정답 여부, 퀴즈 대결 상대·결과·쓴 답, 꼬마 AI를 잡은 기록, 발자국 선물(보낸 사람·받은 사람·수), 선물상자 결과, 할인마트에서 산 의상, 훈련장에서 푼 문제·단계(정답을 봤는지 포함), 가진 캐릭터·의상, 발자국 내역</td><td className={cell}>발자국·경험치·레벨 계산, 캐릭터·의상 지급, 부정 방지</td><td className={cell}>탈퇴할 때까지(대결에 쓴 답은 하루 뒤 지움)</td></tr>
               <tr><td className={cell}>명예의 전당</td><td className={cell}>이번 달 참여 경험치·꼬마 AI 잡은 횟수·대결 승리 수로 정한 부문별 상위 3명의 <b>닉네임과 수치</b></td><td className={cell}>마을 게시판에 모두에게 보여 주기, 매달 부문 1위에게 발자국 100과 축하 알림</td><td className={cell}>매달 1일에 새로 셈해요(따로 순위표를 보관하지 않아요). 운영자는 빠져요</td></tr>
               <tr><td className={cell}>우편함(의견·버그 신고)</td><td className={cell}>종류, 쓴 내용, 닉네임, 직접 고른 경우 브라우저 종류·화면 크기, 붙인 화면 캡처(3장까지)</td><td className={cell}>버그 고치기와 의견 처리. 운영자만 봐요</td><td className={cell}>처리가 끝난 날부터 1년(탈퇴하면 바로 지워요)</td></tr>
               <tr><td className={cell}>마을 전광판</td><td className={cell}>신청한 유튜브 영상의 주소·제목, 신청한 사람의 닉네임</td><td className={cell}>마을에서 함께 듣기(신청자 이름이 목록에 보여요)</td><td className={cell}>최근 10곡까지 마을 서버에 남고, 새 곡이 들어오면 오래된 곡부터 지워요</td></tr>
@@ -43,6 +43,7 @@ export default function PrivacyPage() {
           <li>Google(YouTube) — 마을 전광판에서 <b>같이 듣기를 켠 사람</b>의 화면에만 유튜브 공식 재생기를 띄워요. 이때 유튜브가 접속 정보(IP 주소·기기 정보)와 자기 쿠키를 받을 수 있어요(유튜브·구글의 처리방침을 따름)</li>
           <li>Anthropic(미국 회사) — 강사가 AI 기능을 쓸 때 발표자 노트, 실습 결과물의 설명·이미지, 학생 이름과 수업 활동 내용을 보내 결과를 만들어요. Anthropic은 이 정보를 AI 학습에 쓰지 않는 기업용 API로만 받아요</li>
           <li>Google(Google 애널리틱스·태그 관리자) — 방문 통계. 쿠키로 구분한 브라우저 값, 본 화면, 기기·브라우저 종류, 대략의 지역을 받아요(6번 참고)</li>
+          <li>jsDelivr(파이썬 실행 파일 배포) — 마을 훈련장에서 파이썬 훈련 화면을 열 때 브라우저용 파이썬(Pyodide) 파일을 받아요. 이때 jsDelivr가 접속 정보(IP 주소·브라우저 정보)를 받을 수 있어요. 쓴 코드는 내 브라우저에서만 실행되고, 채점할 때는 실행 결과만 보내요</li>
           <li>Google·네이버 — 로그인(각 회사의 처리방침을 따름)</li>
         </ul>
         <p>위 목적 밖으로 다른 곳에 주지 않아요. 법에 따라 요청이 있을 때는 예외예요.</p>

@@ -10,6 +10,7 @@ import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyCostume, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { buyEgg, followPet, readNest } from '@/lib/space/nest';
+import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
 import { isPet } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
@@ -28,7 +29,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'video' && action !== 'feedback') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -96,6 +97,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const shop = await readShop();
     return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '할인마트를 불러오지 못했어요.' }, { status: 503 });
+  }
+  // 중세 훈련장 파이썬 훈련(GAME-88): 읽기 | submit { problem, stage, answer } | reveal { problem, stage }. 채점·발자국·하루 상한은 DB 함수가 정한다
+  if (action === 'train') {
+    if (body.do === 'submit' || body.do === 'reveal') {
+      const problem = body.problem, stage = body.stage, answer = body.answer;
+      if (typeof problem !== 'string' || !/^TR-\d{3}$/.test(problem) || (stage !== 1 && stage !== 2 && stage !== 3)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      if (body.do === 'reveal') {
+        const r = await revealTrain(problem, stage);
+        return 'error' in r ? Response.json({ message: r.error }, { status: 409 }) : Response.json({ reveal: r }, { headers });
+      }
+      const blanks = Array.isArray(answer) && answer.length <= 8 && answer.every((a) => typeof a === 'string' && a.length <= 200);
+      const output = !!answer && typeof answer === 'object' && !Array.isArray(answer) && typeof (answer as { output?: unknown }).output === 'string' && (answer as { output: string }).output.length <= 3000;
+      if (stage === 1 ? !blanks : !output) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const r = await submitTrain(problem, stage, stage === 1 ? (answer as string[]) : { output: (answer as { output: string }).output });
+      if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
+      return Response.json({ result: r }, { headers });
+    }
+    const train = await readTrain();
+    return train ? Response.json({ train }, { headers }) : Response.json({ message: '훈련장을 불러오지 못했어요.' }, { status: 503 });
   }
   // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null }. 값·뽑기는 DB 함수가 정한다
   if (action === 'nest') {
