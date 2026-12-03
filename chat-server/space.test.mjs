@@ -862,3 +862,70 @@ test('punch: the nearest person in reach gets it and not twice within 0.15s, but
     a.s.off('punch', h);
   } finally { await t.stop(); }
 });
+
+test('OX quiz zone: the throne makes a 5-minute king who alone starts a round; only site-signed questions and answers count; wrong side becomes a ghost until the next round', async () => {
+  const t = await start();
+  try {
+    const { THRONE_SEAT, MEDIEVAL_START, KING_MS, GHOST_MS } = await import('./space.mjs');
+    const ok = (text) => createHmac('sha256', secret).update(text).digest('base64url');
+    const into = async (n, spot) => {
+      const p = await t.enter(actor(n, { spaces: ['medieval'] }));
+      assert.equal((await p.s.emitWithAck('jump', 'medieval')).ok, true);
+      await walkTo(p.s, MEDIEVAL_START, spot);
+      for (let i = 0; i < 4; i++) { p.s.emit('move', { ...spot, go: false, left: false }); await wait(150); }
+      return p;
+    };
+    const [k, o, x] = await Promise.all([into('king', THRONE_SEAT), into('o', { x: 2200, y: 3200 }), into('x', { x: 3200, y: 3200 })]);
+    // 왕좌가 아닌 사람은 문제를 못 낸다 · 왕좌에 앉으면 5분 왕
+    assert.match((await o.s.emitWithAck('ox:start', 'python')).error, /왕만/);
+    const crowned = once(o.s, 'king', (v) => v?.pid === k.me);
+    assert.equal((await k.s.emitWithAck('sit', true)).ok, true);
+    const king = await crowned;
+    assert.ok(king.left > KING_MS - 3000 && king.left <= KING_MS);
+    assert.match((await k.s.emitWithAck('ox:start', 'cloud')).error, /잘못된/);
+    const st = await k.s.emitWithAck('ox:start', 'python');
+    assert.equal(st.ok, true);
+    const body = JSON.parse(Buffer.from(st.token.split('.')[0], 'base64url').toString());
+    assert.deepEqual([body.round, body.category, body.id], [st.round, 'python', actor('king').id]);
+    assert.equal(st.token.split('.')[1], ok(`space:oxking:${st.token.split('.')[0]}`));
+    // 사이트 서명이 없는 문제는 받지 않는다 · 왕이 아닌 사람은 못 보낸다
+    const q = '파이썬 리스트 인덱스는 0부터 시작한다.';
+    assert.equal((await k.s.emitWithAck('ox:ask', { round: st.round, statement: q, seconds: 1, sig: 'nope' })).ok, false);
+    assert.equal((await o.s.emitWithAck('ox:ask', { round: st.round, statement: q, seconds: 1, sig: ok(`space:oxq:${st.round}:1:${q}`) })).ok, false);
+    const shown = once(o.s, 'ox');
+    const judgeO = once(o.s, 'ox:judge'), judgeX = once(x.s, 'ox:judge'), judgeK = once(k.s, 'ox:judge');
+    assert.equal((await k.s.emitWithAck('ox:ask', { round: st.round, statement: q, seconds: 1, sig: ok(`space:oxq:${st.round}:1:${q}`) })).ok, true);
+    assert.deepEqual([(await shown).statement, (await shown).category, (await shown).king], [q, 'python', k.me]);
+    // 라운드 중에는 새 문제를 못 낸다
+    assert.match((await k.s.emitWithAck('ox:start', 'python')).error, /끝난 뒤/);
+    // 시간이 끝나면 선 곳을 서명해 준다(왕좌는 구역 밖)
+    const [jo, jx, jk] = await Promise.all([judgeO, judgeX, judgeK]);
+    assert.deepEqual([jo.side, jx.side, jk.side], ['O', 'X', '']);
+    const tok = JSON.parse(Buffer.from(jx.token.split('.')[0], 'base64url').toString());
+    assert.deepEqual([tok.id, tok.round, tok.side], [actor('x').id, st.round, 'X']);
+    assert.equal(jx.token.split('.')[1], ok(`space:oxside:${jx.token.split('.')[0]}`));
+    // 서명이 틀린 정답은 무시, 맞는 정답이 오면 틀린 쪽은 1분 유령
+    const done = once(k.s, 'ox:done');
+    o.s.emit('ox:reveal', { round: st.round, answer: 'X', sig: 'bad' });
+    x.s.emit('ox:reveal', { round: st.round, answer: 'O', sig: ok(`space:oxa:${st.round}:O`) });
+    const d = await done;
+    assert.equal(d.answer, 'O');
+    assert.deepEqual(d.ghosts.map((g) => g.pid), [x.me]);
+    assert.ok(d.ghosts[0].left > GHOST_MS - 3000);
+    // 새로 들어온 사람도 왕·유령을 본다
+    const late = await t.enter(actor('late', { spaces: ['medieval'] }));
+    assert.equal(late.king.pid, k.me); assert.deepEqual(late.ghosts.map((g) => g.pid), [x.me]);
+    // 다음 라운드가 시작되면 유령이 풀린다
+    const st2 = await k.s.emitWithAck('ox:start', 'marketing');
+    assert.equal(st2.ok, true);
+    const shown2 = once(x.s, 'ox');
+    assert.equal((await k.s.emitWithAck('ox:ask', { round: st2.round, statement: q, seconds: 20, sig: ok(`space:oxq:${st2.round}:20:${q}`) })).ok, true);
+    await shown2;
+    const late2 = await t.enter(actor('late2', { spaces: ['medieval'] }));
+    assert.deepEqual(late2.ghosts, []); assert.equal(late2.ox.round, st2.round); assert.ok(late2.ox.left > 15000);
+    // 왕좌에서 일어나 중세 왕국을 나가면 왕이 아니다
+    const gone = once(o.s, 'where', (v) => v.pid === k.me);
+    await wait(3100); assert.equal((await k.s.emitWithAck('jump', 'village')).ok, true); await gone;
+    assert.match((await k.s.emitWithAck('ox:start', 'python')).error, /왕만/);
+  } finally { await t.stop(); }
+});

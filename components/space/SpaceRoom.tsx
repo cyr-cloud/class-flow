@@ -43,6 +43,9 @@ import { lookKey } from "@/lib/characters/model";
 import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
+import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
+import { OX_ZONES } from "@/lib/space/ox";
+import type { QuizTopic } from "@/lib/quiz/topics";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
@@ -69,7 +72,10 @@ const ZONES: { id: Where; label: string; note: string }[] = [
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : WORLD);
 interface Stats { people: number; focusing: number; minutes: number }
-interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string> }
+interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+/** 마을 서버가 보내는 왕·라운드(남은 ms) */
+type OxKing = { pid: string; left: number };
+type OxWire = Omit<OxRound, "endsAt"> & { left: number };
 interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string } }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
@@ -254,6 +260,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 중세 왕국 용 둥지(GAME-82): 앞에 서면 E로 드래곤 알 사기
   const [nestOpen, setNestOpen] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
+  // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
+  const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
+  const [ox, setOx] = useState<OxRound | null>(null);
+  const [ghosts, setGhosts] = useState<Record<string, number>>({});
+  const [oxMine, setOxMine] = useState<OxMine | null>(null);
+  const [nowMs, setNowMs] = useState(0);
+  const oxTicking = !!(king || ox || Object.keys(ghosts).length);
+  useEffect(() => {
+    if (!oxTicking) return;
+    const tick = () => setNowMs(Date.now());
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [oxTicking]);
   // 눌러서 잠깐 들어 올린 펫(내 화면에서만)
   const [heldPet, setHeldPet] = useState<string | null>(null);
   useEffect(() => { standRef.current = nearStand; }, [nearStand]);
@@ -453,6 +473,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
     const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet })));
+    const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
+    const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
+    const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
     const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       all.clear();
@@ -473,10 +496,27 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setBotOn(!!w.bot);
       if (w.screen) setScreen({ state: w.screen, at: performance.now() });
       setFights(Object.fromEntries((w.fights ?? []).flatMap((f) => [[f.a, "vs" as const], [f.b, "vs" as const]])));
+      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []);
       need(w.people);
       sync();
     });
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
+    // OX 퀴즈존(GAME-84)
+    s.on("king", kingOf);
+    s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
+    // 시간이 끝나면 내 자리 표를 사이트에 내고 정답을 받아 온다. 받은 정답(사이트 서명)은 마을 서버에 알려 유령을 정하게 한다
+    s.on("ox:judge", ({ round, side, token }: { round: string; side: "O" | "X" | ""; token: string }) => {
+      fetch("/api/space/ox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "answer", token }) })
+        .then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => null) }))
+        .then(({ ok, d }) => {
+          if (!ok || (d?.answer !== "O" && d?.answer !== "X")) { setOxMine({ error: typeof d?.message === "string" ? d.message : "정답을 가져오지 못했어요." }); return; }
+          setOxMine({ ...d, side });
+          if (d.paid) footprintsChanged();
+          s.emit("ox:reveal", { round, answer: d.answer, sig: d.sig });
+        })
+        .catch(() => setOxMine({ error: "정답을 가져오지 못했어요." }));
+    });
+    s.on("ox:done", ({ ghosts: list }: { ghosts: { pid: string; left: number }[] }) => { setOx(null); ghostsOf(list ?? []); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
     s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped"; by?: string }) => {
@@ -920,6 +960,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     } finally { moving.current = false; }
   }
   /** 입장권을 새로 받아 마을 모습(데리고 다니는 드래곤·단계)을 바로 바꾼다 */
+  // OX 퀴즈존(GAME-84): 왕이 분야를 고르면 마을 서버에서 라운드 표를 받고 → 사이트 DB가 문제를 뽑아 서명 → 마을 서버가 모두에게 낸다
+  async function askOx(topic: QuizTopic): Promise<string | null> {
+    const s = socket.current;
+    if (!s) return "연결이 끊겼어요.";
+    const start = await s.timeout(5000).emitWithAck("ox:start", topic).catch(() => null) as { ok: boolean; round?: string; token?: string; error?: string } | null;
+    if (!start?.ok) return start?.error ?? "응답이 없어요. 잠시 뒤 다시 해 주세요.";
+    const r = await fetch("/api/space/ox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "open", token: start.token }) }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    if (!r?.ok) return typeof d?.message === "string" ? d.message : "문제를 가져오지 못했어요.";
+    const asked = await s.timeout(5000).emitWithAck("ox:ask", { round: d.round, statement: d.statement, seconds: d.seconds, sig: d.sig }).catch(() => null) as { ok: boolean; error?: string } | null;
+    return asked?.ok ? null : asked?.error ?? "문제를 내지 못했어요.";
+  }
   async function rejoin(done: string) {
     const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
     const d = await r?.json().catch(() => null);
@@ -1059,6 +1111,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {where === "medieval" && MEDIEVAL_ZONES.map((z) => <span key={`mz${z.id}`} className={styles.zoneTag} data-on={place === `중세 왕국 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
+        {/* OX 퀴즈존(GAME-84): 왕좌 앞 광장 바닥의 O·X 구역 */}
+        {where === "medieval" && (["O", "X"] as const).map((k) => { const z = OX_ZONES[k]; return <div key={`ox${k}`} className={styles.oxZone} data-side={k} data-live={!!ox || undefined} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><b>{k}</b>{k === "O" && <span>OX 퀴즈존</span>}</div>; })}
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
@@ -1084,7 +1138,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ))}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
             style={parsePetTag(p.pet) ? ({ "--pw": `${PET_WIDTH[parsePetTag(p.pet)!.stage]}px` } as React.CSSProperties) : undefined} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
@@ -1181,7 +1235,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
-            <span className={styles.name}>{p.name}</span>
+            <span className={styles.name}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
@@ -1457,6 +1511,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       </div>
       {nestOpen && <NestDialog images={village} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
+      {where === "medieval" && (ox || oxMine || (king?.pid === meId && king.until > nowMs)) && (
+        <OxPanel ox={ox} now={nowMs} mine={oxMine} king={people.find((p) => p.pid === (ox?.king ?? king?.pid))?.name ?? null}
+          kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}
+          onAsk={askOx} onClear={() => setOxMine(null)} />
+      )}
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}

@@ -3,7 +3,7 @@
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
@@ -36,6 +36,18 @@ export const OFFICE_LUNCH = { x: 2950, y: 1170 };
 export const LUNCH_COUNT = 37;
 export const LUNCH_NEAR = 260;
 export const LUNCH_WAIT = 10000;
+/** OX 퀴즈존(GAME-84, 2026-12-03 사용자 「왕좌에 앉았을 때부터 5분간 왕」「왕이 카테고리를 고르고 왕도 참여」「틀린 사람은 1분간 유령, 다음 라운드가 시작되면 풀림」).
+ * 서버는 왕·누가 O/X 어디 섰는지만 서명해 준다. 문제·정답·발자국은 사이트 DB(ox_open·ox_answer)가 정한다. 앱 lib/space/ox.ts와 같은 값 */
+export const THRONE_SEAT = { x: 2700, y: 2922 };
+export const KING_MS = 5 * 60 * 1000;
+export const OX_ZONES = { O: { left: 1900, right: 2500, top: 3060, bottom: 3460 }, X: { left: 2900, right: 3500, top: 3060, bottom: 3460 } };
+export const OX_TOPICS = ['ai-basic', 'marketing', 'python'];
+export const OX_MAX_SECONDS = 20;
+export const GHOST_MS = 60 * 1000;
+export const OX_ASK_WAIT = 15000; // 왕이 문제를 받아 오기까지
+export const OX_REVEAL_WAIT = 15000; // 시간이 끝나고 정답이 오기까지
+export const oxSide = (p) => (p.place === 'medieval' ? Object.keys(OX_ZONES).find((k) => p.x >= OX_ZONES[k].left && p.x <= OX_ZONES[k].right && p.y >= OX_ZONES[k].top && p.y <= OX_ZONES[k].bottom) ?? '' : '');
+const atThrone = (p) => p.place === 'medieval' && p.sit && Math.hypot(p.x - THRONE_SEAT.x, p.y - THRONE_SEAT.y) < 12;
 const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
 const PUNCH_NEAR = 160; // 치기가 닿는 거리(캐릭터 약 1.3명 너비)
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
@@ -76,7 +88,7 @@ const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costum
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {} }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, king: null, ox: null, ghosts: new Map() }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
   let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n }. 잡힐 때까지 남는다(2026-12-02 사용자 요청)
@@ -123,6 +135,52 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const december = () => new Date(now() + 9 * 3600 * 1000).getUTCMonth() === 11;
   for (const r of rooms) r.screen = createScreen({ now, december, send: (v) => space.to(r.key).emit('screen', v), save: (v) => { store?.remember?.(`screen:${r.key}`, v).catch((e) => console.error('screen save', e.message)); } });
   for (const r of rooms) store?.recall?.(`screen:${r.key}`).then((v) => { if (v) r.screen.restore(v); }).catch((e) => console.error('screen load', e.message));
+
+  // OX 퀴즈존(GAME-84): 서명·왕·라운드·유령
+  const oxSign = (kind, body) => { const data = Buffer.from(JSON.stringify(body)).toString('base64url'); return `${data}.${createHmac('sha256', secret).update(`space:${kind}:${data}`).digest('base64url')}`; };
+  const oxOk = (text, sig) => {
+    if (typeof sig !== 'string' || sig.length > 100) return false;
+    const want = Buffer.from(createHmac('sha256', secret).update(text).digest('base64url')), got = Buffer.from(sig);
+    return got.length === want.length && timingSafeEqual(got, want);
+  };
+  /** 지금 왕(5분 안, 중세 왕국에 있는 사람만) */
+  const kingView = (room) => {
+    const k = room.king, t = now();
+    if (!k || k.until <= t) return null;
+    const p = [...room.people.values()].find((x) => x.pid === k.pid);
+    return p && p.place === 'medieval' ? { pid: k.pid, left: k.until - t } : null;
+  };
+  const ghostView = (room) => { const t = now(); return [...room.ghosts].filter(([, u]) => u > t).map(([pid, u]) => ({ pid, left: u - t })); };
+  const oxView = (room) => (room.ox?.phase === 'play' ? { round: room.ox.round, category: room.ox.category, statement: room.ox.statement, left: Math.max(0, room.ox.endsAt - now()), king: room.ox.king } : null);
+  function setKing(room, p) {
+    p.crownedAt = p.satAt;
+    room.king = { pid: p.pid, until: now() + KING_MS };
+    space.to(room.key).emit('king', kingView(room));
+  }
+  /** 시간이 끝나면 중세 왕국 사람마다 선 곳(O·X·밖)을 서명해 보낸다. 그 사람 앱이 사이트에 내고 정답을 받아 온다 */
+  function oxJudge(room) {
+    const ox = room.ox;
+    if (!ox || ox.phase !== 'play') return;
+    ox.phase = 'judge';
+    const t = now();
+    for (const p of room.people.values()) {
+      if (p.place !== 'medieval') continue;
+      const side = oxSide(p);
+      if (side) ox.sides.set(p.pid, side);
+      p.socket.emit('ox:judge', { round: ox.round, side, token: oxSign('oxside', { id: p.id, round: ox.round, side, exp: t + 120000 }) });
+    }
+    ox.timer = setTimeout(() => oxFinish(room, null), OX_REVEAL_WAIT);
+  }
+  /** 정답이 오면 틀린 쪽에 선 사람을 1분 유령으로. 정답이 안 오면 그냥 끝 */
+  function oxFinish(room, answer) {
+    const ox = room.ox;
+    if (!ox) return;
+    clearTimeout(ox.timer);
+    room.ox = null;
+    const t = now();
+    if (answer) for (const [pid, side] of ox.sides) if (side !== answer) room.ghosts.set(pid, t + GHOST_MS);
+    space.to(room.key).emit('ox:done', { round: ox.round, answer, ghosts: ghostView(room) });
+  }
 
   const roomOf = (id) => rooms.find((r) => r.people.has(id));
   const free = () => rooms.find((r) => r.people.size < roomSize);
@@ -204,7 +262,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.join(room.key);
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams });
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, king: kingView(room), ox: oxView(room), ghosts: ghostView(room) });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -234,6 +292,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 앉은 채로 자리까지 마저 다가가다(앱은 앉기를 누르면 가까운 의자로 붙이며 바로 앉는다. 서버는 걸음만큼씩 옮긴다)
       // 남이 앉은 자리에 닿으면 앉기와 같게 한다. 한 의자에 둘이 겹쳐 앉지 않게(2026-12-03 사용자 「중복으로 앉아지는거」)
       else if (me.sit && takeSeat(t)) { endFocus(room, me); stand(); }
+      // 앉은 채로 왕좌까지 다가가 닿으면 그때 왕이 된다. 한 번 앉은 동안에는 한 번만(5분이 지나면 일어났다 다시 앉아야 한다)
+      else if (me.sit && me.crownedAt !== me.satAt && atThrone(me)) setKing(room, me);
       // 조금 모자란 것은 다음 걸음에 따라잡으니 되돌리지 않는다. 크게 벗어났을 때만 제자리로
       if (far - far * k > 80) socket.emit('place', { x: me.x, y: me.y });
     });
@@ -305,6 +365,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.go = false;
       room.dirty.add(me);
       space.to(room.key).emit('sit', { pid: me.pid, sit: true });
+      if (atThrone(me)) setKing(room, me);
       done({ ok: true });
     });
     // 집중: 무엇을(topic 번호), 몇 분. 걸으면 끝난다.
@@ -491,6 +552,36 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (name) room.teams[m.id] = name; else delete room.teams[m.id];
       space.to(room.key).emit('teams', { teams: room.teams, id: m.id, by: me.name, name });
       ack({ ok: true });
+    });
+    // OX 퀴즈존(GAME-84): 왕이 분야를 고르면 라운드 번호를 서명해 준다 → 왕의 앱이 사이트(DB ox_open)에서 문제를 받아 'ox:ask'로 알린다
+    socket.on('ox:start', (category, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !OX_TOPICS.includes(category)) return ack({ ok: false, error: '잘못된 요청이에요.' });
+      const t = now(), k = kingView(room);
+      if (!k || k.pid !== me.pid) return ack({ ok: false, error: '왕좌에 앉은 왕만 문제를 낼 수 있어요.' });
+      if (room.ox && (room.ox.phase !== 'pending' || t - room.ox.at < OX_ASK_WAIT)) return ack({ ok: false, error: '지금 라운드가 끝난 뒤 다음 문제를 내 주세요.' });
+      const round = randomUUID();
+      room.ox = { round, phase: 'pending', category, at: t, king: me.pid, sides: new Map() };
+      ack({ ok: true, round, token: oxSign('oxking', { id: me.id, round, category, exp: t + OX_ASK_WAIT }) });
+    });
+    // 사이트가 서명한 문제만 받는다(왕이 문제 글을 바꿔 보낼 수 없다). 새 라운드가 시작되면 유령이 모두 풀린다
+    socket.on('ox:ask', (m, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      const ox = room.ox, t = now();
+      if (!allowed() || !m || !ox || ox.phase !== 'pending' || ox.king !== me.pid || m.round !== ox.round || t - ox.at > OX_ASK_WAIT) return done({ ok: false, error: '라운드를 시작하지 못했어요.' });
+      const seconds = Number(m.seconds);
+      if (typeof m.statement !== 'string' || m.statement.length > 200 || !Number.isInteger(seconds) || seconds < 1 || seconds > OX_MAX_SECONDS || !oxOk(`space:oxq:${ox.round}:${seconds}:${m.statement}`, m.sig)) return done({ ok: false, error: '문제를 확인하지 못했어요.' });
+      Object.assign(ox, { phase: 'play', statement: m.statement, endsAt: t + seconds * 1000 });
+      room.ghosts.clear();
+      space.to(room.key).emit('ox', oxView(room));
+      ox.timer = setTimeout(() => oxJudge(room), seconds * 1000);
+      done({ ok: true });
+    });
+    // 사이트가 서명한 정답(누구의 앱이든 먼저 온 것 하나)
+    socket.on('ox:reveal', (m) => {
+      const ox = room.ox;
+      if (!allowed() || !m || !ox || ox.phase !== 'judge' || m.round !== ox.round || !['O', 'X'].includes(m.answer) || !oxOk(`space:oxa:${ox.round}:${m.answer}`, m.sig)) return;
+      oxFinish(room, m.answer);
     });
     // 점심 룰렛: 룰렛 앞에서만, 한 사람이 10초에 한 번. 뽑힌 번호는 오피스 안 모두에게 보낸다
     socket.on('lunch', (ack) => {

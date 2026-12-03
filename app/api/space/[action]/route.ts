@@ -11,6 +11,8 @@ import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyCostume, readShop } from '@/lib/space/shop';
 import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
 import { isPet } from '@/lib/space/pets';
+import { openOxToken, signOxAnswer, signOxQuestion } from '@/lib/space/oxToken';
+import { oxAnswer, oxOpen } from '@/lib/space/oxStore';
 import { createUserClient } from '@/lib/supabase/server';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { videoId } from '@/lib/space/screen';
@@ -28,7 +30,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'video' && action !== 'feedback') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'video' && action !== 'feedback' && action !== 'ox') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -116,6 +118,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const nest = await readNest();
     return nest ? Response.json({ nest, hatched }, { headers }) : Response.json({ message: '용 둥지를 불러오지 못했어요.' }, { status: 503 });
+  }
+  // OX 퀴즈존(GAME-84): open { token } 왕이 마을 서버에서 받은 표로 문제를 뽑는다 · answer { token } 선 자리 표로 채점받는다.
+  // 표는 마을 서버가 서명하고, 문제·정답·발자국은 DB가 정한다. 돌려주는 문제·정답에는 사이트가 서명해 마을 서버가 믿게 한다
+  if (action === 'ox') {
+    const secret = process.env.CHAT_TOKEN_SECRET;
+    if (!secret || secret.length < 32) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
+    if (body.do === 'open') {
+      const t = openOxToken(secret, 'oxking', body.token, me.userId);
+      if (!t || !isQuizTopic(t.category)) return Response.json({ message: '왕좌에 앉은 왕만 문제를 낼 수 있어요.' }, { status: 403 });
+      const r = await oxOpen(t.round as string, t.category);
+      if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
+      return Response.json({ ...r, sig: signOxQuestion(secret, r.round, r.seconds, r.statement) }, { headers });
+    }
+    if (body.do === 'answer') {
+      const t = openOxToken(secret, 'oxside', body.token, me.userId);
+      if (!t || !['O', 'X', ''].includes(t.side as string)) return Response.json({ message: '답을 확인하지 못했어요.' }, { status: 403 });
+      const r = await oxAnswer(t.round as string, t.side === '' ? null : t.side === 'O');
+      if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
+      const answer = r.answer ? 'O' : 'X';
+      return Response.json({ ...r, answer, sig: signOxAnswer(secret, r.round, answer) }, { headers });
+    }
+    return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
   }
   // 광장 게시판(GAME-71): 읽기 | 관리자 공지 add { body } · delete { id }
   if (action === 'board') {

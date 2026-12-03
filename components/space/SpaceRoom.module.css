@@ -532,3 +532,35 @@
 .lookKinds button { padding: 6px 2px 8px; margin-bottom: -1px; border-bottom: 2.5px solid transparent; font-size: 15px; font-weight: 700; color: var(--color-mute); cursor: pointer; }
 .lookKinds button[aria-pressed="true"] { color: var(--color-ink); border-color: var(--color-mocha); }
 .lookKinds i { font-style: normal; font-weight: 400; font-size: 12px; margin-left: 5px; }
+
+/* OX 퀴즈존 (GAME-84): 왕좌 앞 광장 바닥 구역 · 왕관 · 유령 · 문제 카드 */
+.oxZone { position: absolute; z-index: 2; pointer-events: none; display: grid; place-items: center; border: 6px dashed rgba(255, 255, 255, 0.75); border-radius: 36px; background: rgba(90, 140, 220, 0.16); }
+.oxZone[data-side="X"] { background: rgba(220, 90, 90, 0.16); }
+.oxZone b { font-size: 260px; font-weight: 900; line-height: 1; color: rgba(255, 255, 255, 0.7); text-shadow: 0 6px 18px rgba(40, 30, 20, 0.25); }
+.oxZone span { position: absolute; top: -58px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 2px solid rgba(164, 120, 100, 0.45); color: #855e4c; font-size: 26px; font-weight: 800; }
+.oxZone[data-live] { border-style: solid; animation: oxPulse 1s ease-in-out infinite alternate; }
+@keyframes oxPulse { to { border-color: #ffe27a; } }
+.crown { display: inline-block; margin-right: 3px; animation: crownBob 1.6s ease-in-out infinite; }
+@keyframes crownBob { 50% { transform: translateY(-3px); } }
+.person[data-ghost] .body img, .person[data-ghost] .pet img { opacity: 0.45; filter: grayscale(1) brightness(1.5) drop-shadow(0 0 8px #cfe6ff); }
+.person[data-ghost] .body { animation: ghostFloat 1.8s ease-in-out infinite; }
+@keyframes ghostFloat { 50% { transform: translateY(-10px); } }
+.oxPanel { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 30; display: grid; justify-items: center; gap: 8px; width: min(560px, calc(100vw - 24px)); }
+.oxCard { width: 100%; padding: 14px 18px; border-radius: 20px; background: #fffaf0; border: 2px solid #e4cf93; box-shadow: 0 6px 20px rgba(60, 40, 30, 0.18); text-align: center; }
+.oxHead { font-size: 13px; font-weight: 800; color: #855e4c; }
+.oxQ { margin-top: 6px; font-size: 19px; font-weight: 800; line-height: 1.4; color: #262626; }
+.oxStatement { margin-top: 4px; font-size: 15px; font-weight: 700; color: #262626; }
+.oxTime { margin-top: 8px; font-size: 13px; color: #554d47; }
+.oxTime b { font-size: 16px; }
+.oxTime[data-hurry] > b:first-child { color: #c0392b; }
+.oxBig { font-size: 22px; color: #a47864; }
+.oxWhy { margin-top: 6px; font-size: 13px; color: #554d47; }
+.oxMine { margin-top: 8px; font-size: 14px; font-weight: 700; }
+.oxMine small { font-weight: 400; color: #8d837b; }
+.oxClose { margin-top: 10px; padding: 6px 16px; border-radius: 99px; background: #262626; color: #fff; font-size: 12px; font-weight: 700; }
+.oxTopics { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.oxTopics button { padding: 9px 16px; border-radius: 99px; border: 1.5px solid #d6cabb; background: #fff; font-weight: 700; font-size: 14px; }
+.oxTopics button:hover:not(:disabled) { background: #f3ebe6; border-color: #a47864; }
+.oxAsk { padding: 10px 20px; border-radius: 99px; background: #ffd75e; border: 2px solid #c9a227; font-weight: 800; font-size: 15px; box-shadow: 0 4px 14px rgba(60, 40, 30, 0.2); }
+.oxAsk small { display: block; font-size: 11px; font-weight: 600; color: #554d47; }
+@media (prefers-reduced-motion: reduce) { .crown, .person[data-ghost] .body, .oxZone[data-live] { animation: none; } }
