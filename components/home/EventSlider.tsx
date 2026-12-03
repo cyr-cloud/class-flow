@@ -4,10 +4,12 @@
 // - 6초마다 넘어간다. 마우스를 올리거나 안에 초점이 있으면, 다른 탭에 있으면, 「멈춤」을 누르면 멈춘다
 // - 움직임 줄이기를 켠 사람에게는 저절로 넘기지 않는다
 // - 배너 안에는 단추를 두지 않는다(마을로 가기는 제목 옆 VillageButton 하나, 2026-12-02 사용자 결정). 마을이 닫힌 회원에게는 소개 영상만 보인다
+// - 마을 소식 배너는 눌러도 마을로 간다(2026-12-03 사용자 「배너 눌렀을때도 마을 소식이면 마을로 이동」). 로그인 전이면 로그인을 거쳐서. 손가락으로 밀어 넘긴 것은 누른 것으로 치지 않는다
 // - 숫자는 실제 규칙 그대로(출석: DB village_visit, 꼬마 AI: chat-server/bot.mjs·village_catch, 대결: lib/duel/model DUEL_STAKES)
 // - 그림은 로컬 시험 마을에서 찍은 실제 화면과 마을 그림(public/home)
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import PromoVideo from "@/components/PromoVideo";
 import { accountStatus } from "@/lib/auth/statusStore";
@@ -99,19 +101,22 @@ export default function EventSlider() {
 
   // 손가락으로 밀어 넘기기
   const from = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const villageHref = status && !status.signedIn ? "/login?next=%2Fspace" : "/space";
   return (
     // 헤더처럼 화면 전체 너비. 안의 글·그림만 가운데 폭(max-w-5xl)에 맞춘다 (2026-12-02 사용자 요청)
     <section aria-roledescription="carousel" aria-label="마을 소식과 이벤트" className="relative overflow-hidden border-b border-line"
       onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
       onFocus={() => setHold(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}
-      onPointerDown={(e) => { if (e.pointerType !== "mouse") from.current = e.clientX; }}
-      onPointerUp={(e) => { if (from.current === null) return; const d = e.clientX - from.current; from.current = null; if (Math.abs(d) > 50) go(now + (d < 0 ? 1 : -1)); }}
+      onPointerDown={(e) => { swiped.current = false; if (e.pointerType !== "mouse") from.current = e.clientX; }}
+      onPointerUp={(e) => { if (from.current === null) return; const d = e.clientX - from.current; from.current = null; swiped.current = Math.abs(d) > 50; if (swiped.current) go(now + (d < 0 ? 1 : -1)); }}
       onPointerCancel={() => { from.current = null; }}>
       <div className="flex transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${now * 100}%)` }}>
         {slides.map((s, i) => (
           <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
             className={`w-full shrink-0 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
-            <div className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
+            <Slot village={s.village} href={villageHref} label={`${s.title} — 마을로 가기`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
+              className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
               <div className="flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
                 <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{s.tag}</p>
@@ -123,7 +128,7 @@ export default function EventSlider() {
                   </ul>
                 )}
               </div>
-            </div>
+            </Slot>
           </div>
         ))}
       </div>
@@ -148,4 +153,10 @@ export default function EventSlider() {
       )}
     </section>
   );
+}
+
+/** 마을 소식이면 배너 전체가 마을로 가는 링크, 아니면 그냥 상자 */
+function Slot({ village, href, label, onClick, className, children }: { village?: boolean; href: string; label: string; onClick: (e: React.MouseEvent) => void; className: string; children: React.ReactNode }) {
+  if (!village) return <div className={className}>{children}</div>;
+  return <Link href={href} aria-label={label} onClick={onClick} draggable={false} className={`${className} cursor-pointer`}>{children}</Link>;
 }
