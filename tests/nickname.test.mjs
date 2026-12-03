@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {checkNickname, isReservedChatName, suggestNickname, nicknameSetupPath, normalizeNickname} from '../lib/profile/nickname.ts';
+import {checkNickname, isReservedChatName, randomNickname, suggestNickname, nicknameSetupPath, normalizeNickname} from '../lib/profile/nickname.ts';
 import {verifyCode} from '../lib/auth/service.ts';
 
 test('accepts Korean/English/number nicknames and tidies spaces', () => {
@@ -70,4 +70,10 @@ test('관리자는 운영자 이름을 쓸 수 있지만 글자 규칙은 같다
   assert.equal(checkNickname('유코').ok, false);
   assert.deepEqual(checkNickname('유코', true), {ok: true, value: '유코'});
   assert.equal(checkNickname('<b>', true).ok, false);
+});
+
+test('가입 랜덤 닉네임: 늘 규칙에 맞고(가장 긴 조합도 20자 안), 뽑을 때마다 달라진다', () => {
+  for (const r of [0, 0.5, 0.999999]) assert.equal(checkNickname(randomNickname(() => r)).ok, true, randomNickname(() => r));
+  for (let i = 0; i < 300; i++) assert.equal(checkNickname(randomNickname()).ok, true);
+  assert.ok(new Set(Array.from({length: 20}, () => randomNickname())).size > 10);
 });

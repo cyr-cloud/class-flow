@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
 import { safeReturnPath } from '@/lib/auth/input';
 import { afterSignupPath } from '@/lib/profile/firstStep';
-import { suggestNickname } from '@/lib/profile/nickname';
+import { randomNickname } from '@/lib/profile/nickname';
 import { signupState } from '@/lib/profile/setup';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import NicknameForm from './NicknameForm';
@@ -22,7 +22,7 @@ export default async function NicknamePage({ searchParams }: { searchParams: Pro
   // 첫 화면에서 가입했으면 무엇부터 할지 보이는 마이페이지로 보낸다
   const next = first ? afterSignupPath(safeReturnPath(rawNext)) : safeReturnPath(rawNext);
   const needConsent = !state.consented; // 지금 판 약관·처리방침·만 14세 확인이 없으면 같이 받는다
-  const initial = current ?? suggestNickname(user.user_metadata);
+  const initial = current ?? randomNickname(); // 처음이면 귀여운 랜덤 이름을 채워 둔다(실명 대신)
 
   return (
     <main className="mx-auto w-full max-w-md px-6 py-20">
