@@ -272,7 +272,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         </div>
       )}
 
-      {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onClose={() => setWardrobe(null)} />}
+      {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onBought={() => router.refresh()} onClose={() => setWardrobe(null)} />}
 
       {opened && (
         <Detail

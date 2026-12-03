@@ -42,6 +42,7 @@ export default function PrivacyPage() {
           <li>Amazon Web Services — 수업 채팅, 같이 공부하기 마을(위치·대화 전달, 전광판 신청곡 목록), PPT 변환. 서버 위치는 서울</li>
           <li>Google(YouTube) — 마을 전광판에서 <b>같이 듣기를 켠 사람</b>의 화면에만 유튜브 공식 재생기를 띄워요. 이때 유튜브가 접속 정보(IP 주소·기기 정보)와 자기 쿠키를 받을 수 있어요(유튜브·구글의 처리방침을 따름)</li>
           <li>Anthropic(미국 회사) — 강사가 AI 기능을 쓸 때 발표자 노트, 실습 결과물의 설명·이미지, 학생 이름과 수업 활동 내용을 보내 결과를 만들어요. Anthropic은 이 정보를 AI 학습에 쓰지 않는 기업용 API로만 받아요</li>
+          <li>Google(Google 애널리틱스·태그 관리자) — 방문 통계. 쿠키로 구분한 브라우저 값, 본 화면, 기기·브라우저 종류, 대략의 지역을 받아요(6번 참고)</li>
           <li>Google·네이버 — 로그인(각 회사의 처리방침을 따름)</li>
         </ul>
         <p>위 목적 밖으로 다른 곳에 주지 않아요. 법에 따라 요청이 있을 때는 예외예요.</p>
@@ -54,11 +55,12 @@ export default function PrivacyPage() {
               <tr><td className={cell}>Vercel Inc.(미국)</td><td className={cell}>접속 기록, 수업 PDF·PPT 파일</td><td className={cell}>접속하거나 파일을 올릴 때, 암호화된 네트워크로</td><td className={cell}>웹사이트·파일 운영</td><td className={cell}>접속 기록은 Vercel 보관 기간, 파일은 수업을 지울 때까지</td></tr>
               <tr><td className={cell}>Upstash Inc.(미국)</td><td className={cell}>실시간 수업 이름·응답·실습 결과물</td><td className={cell}>수업에 참여할 때, 암호화된 네트워크로</td><td className={cell}>실시간 수업 기록</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년</td></tr>
               <tr><td className={cell}>Anthropic PBC(미국)</td><td className={cell}>발표자 노트, 실습 결과물의 설명·이미지, 학생 이름(별명)과 수업 활동 내용</td><td className={cell}>강사가 AI 기능을 누를 때, 암호화된 네트워크로</td><td className={cell}>퀴즈·실습·정리 글 만들기</td><td className={cell}>결과를 만든 뒤 Anthropic의 API 보관 정책에 따라 지움</td></tr>
+              <tr><td className={cell}>Google LLC(미국, Google 애널리틱스)</td><td className={cell}>쿠키로 구분한 브라우저 값, 본 화면 주소·들어온 경로, 기기·브라우저 종류, 대략의 지역</td><td className={cell}>화면을 열 때, 암호화된 네트워크로</td><td className={cell}>방문 통계</td><td className={cell}>14개월(Google 애널리틱스 보관 설정)</td></tr>
               <tr><td className={cell}>Google LLC(미국, YouTube)</td><td className={cell}>IP 주소·기기 정보·유튜브 쿠키</td><td className={cell}>마을 전광판에서 같이 듣기를 켤 때</td><td className={cell}>영상 재생</td><td className={cell}>Google 처리방침에 따름</td></tr>
             </tbody>
           </table>
         </div>
-        <p>국외 이전을 원하지 않으면 탈퇴하거나 해당 기능(AI 기능, 같이 듣기)을 쓰지 않으면 돼요. 다만 데이터베이스·웹사이트 운영에 필요한 이전을 거부하면 서비스를 쓸 수 없어요.</p>
+        <p>국외 이전을 원하지 않으면 탈퇴하거나 해당 기능(AI 기능, 같이 듣기)을 쓰지 않으면 돼요. 방문 통계는 6번의 방법으로 거부할 수 있어요. 다만 데이터베이스·웹사이트 운영에 필요한 이전을 거부하면 서비스를 쓸 수 없어요.</p>
       </Section>
       <Section title="4. 지우는 방법">
         <p>보관 기간이 끝나거나 탈퇴하면 바로 지워요. 이미지 파일은 매일 한 번 도는 정리 작업이 지워요. 백업에 남은 정보는 백업 보관 기간(최대 30일)이 지나면 함께 지워져요.</p>
@@ -67,7 +69,8 @@ export default function PrivacyPage() {
         <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="6. 쿠키와 브라우저 저장소">
-        <p>로그인을 유지하고 채팅 참여자를 구분하려고 쿠키를 써요. 수업 참여 상태와 참여한 수업 목록, 마을 설정은 브라우저 저장소에 둬요. 광고·분석용 쿠키는 쓰지 않아요. 다만 마을 전광판에서 같이 듣기를 켜면 유튜브 재생기가 유튜브의 쿠키를 쓸 수 있어요. 분석 도구를 붙이게 되면 먼저 이 방침을 바꿔 알려 드려요.</p>
+        <p>로그인을 유지하고 채팅 참여자를 구분하려고 쿠키를 써요. 수업 참여 상태와 참여한 수업 목록, 마을 설정은 브라우저 저장소에 둬요. 광고용 쿠키는 쓰지 않아요. 마을 전광판에서 같이 듣기를 켜면 유튜브 재생기가 유튜브의 쿠키를 쓸 수 있어요.</p>
+        <p><b className="text-ink">방문 통계(Google Analytics)</b> — 하루에 몇 명이 들어오는지, 어떤 화면을 많이 보는지 알려고 Google 애널리틱스(구글 태그 관리자로 붙임)를 써요. 이때 쿠키(_ga 등)로 브라우저를 구분하는 값, 본 화면 주소, 들어온 경로, 기기·브라우저 종류, 대략의 지역(나라·도시)이 Google에 가요. 이름·이메일 같은 회원 정보는 보내지 않고, 통계로만 봐요. 브라우저 설정에서 쿠키를 막거나 Google 애널리틱스 차단 부가기능(tools.google.com/dlpage/gaoptout)을 쓰면 거부할 수 있고, 거부해도 서비스는 그대로 쓸 수 있어요.</p>
       </Section>
       <Section title="7. 개인정보 보호책임자">
         <p>{OPERATOR.owner}({OPERATOR.company} 대표) · <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>

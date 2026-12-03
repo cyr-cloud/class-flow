@@ -86,6 +86,11 @@
 .locked { background: var(--color-gardenia); }
 .locked img { filter: brightness(0); opacity: 0.2; }
 .locked b { color: var(--color-mute); }
+/* 옷장에서 바로 사기(GAME-86) */
+.shopNote { margin: 0 0 10px; font-size: 13px; color: var(--color-ink-soft); }
+.buyOutfit { margin-top: 6px; width: 100%; padding: 6px 8px; border: 0; border-radius: 99px; background: var(--color-ink); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.buyOutfit s { margin-right: 2px; opacity: 0.6; font-weight: 400; }
+.buyOutfit:disabled { background: var(--color-gardenia); color: var(--color-mute); cursor: default; }
 .rep { box-shadow: 0 0 0 2.5px var(--color-mocha); }
 .card { position: relative; }
 .repTag { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 2px 9px; border-radius: 99px; background: var(--color-mocha); color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }

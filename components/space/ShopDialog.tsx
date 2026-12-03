@@ -1,6 +1,6 @@
 "use client";
 
-// 광장 할인마트 (GAME-72). 직업 의상을 발자국으로 산다. 신상(나온 지 7일)은 「파격세일」 20% 할인(정가의 80%).
+// 광장 할인마트 (GAME-72). 직업 의상·크리스마스 의상(GAME-86)을 발자국으로 산다. 신상(나온 지 7일)은 「파격세일」 20% 할인(정가의 80%).
 // 내 캐릭터의 의상만 살 수 있다. 산 의상은 마을 「내 모습」에서 갈아입는다.
 
 import { useEffect, useRef, useState } from "react";
@@ -21,18 +21,18 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<number | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState("");
   useEffect(() => {
     ref.current?.showModal();
     post<{ shop: Shop }>({}).then((d) => setShop(d.shop)).catch((e: Error) => setError(e.message));
   }, []);
   const buy = async (i: ShopItem) => {
-    if (!confirm(`${i.name}의 직업 의상을 발자국 ${i.now}개로 살까요?`)) return;
-    setBusy(i.character); setError(""); setDone("");
+    if (!confirm(`${i.name}의 ${i.label}을 발자국 ${i.now}개로 살까요?`)) return;
+    setBusy(`${i.character}-${i.costume}`); setError(""); setDone("");
     try {
       const d = await post<{ shop: Shop }>({ do: "buy", character: i.character, costume: i.costume });
-      setShop(d.shop); setDone(`${i.name}의 직업 의상을 샀어요! 「내 모습」에서 갈아입어 보세요.`);
+      setShop(d.shop); setDone(`${i.name}의 ${i.label}을 샀어요! 「내 모습」에서 갈아입어 보세요.`);
       footprintsChanged(); tellProfileChanged();
     } catch (e) { setError((e as Error).message); }
     setBusy(null);
@@ -61,9 +61,9 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
               <li key={`${i.character}-${i.costume}`} className={`relative flex flex-col rounded-2xl border p-3 text-center ${i.mine ? "border-line bg-paper" : "border-line bg-cream opacity-70"}`}>
                 {i.saleUntil && <span className="absolute left-2 top-2 rounded-full bg-[#e0392b] px-2 py-0.5 text-[11px] font-black text-white">파격세일 20% 할인</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i.image ? <img src={i.image} alt="" className="mx-auto h-28 w-28 object-contain" /> : <span aria-hidden="true" className="text-5xl">💼</span>}
+                {i.image ? <img src={i.image} alt="" className="mx-auto h-28 w-28 object-contain" /> : <span aria-hidden="true" className="text-5xl">{i.costume === "job" ? "💼" : "🎄"}</span>}
                 <b className="mt-1 text-sm">{i.name}</b>
-                <span className="text-xs text-mute">{i.job} 의상</span>
+                <span className="text-xs text-mute">{i.label}</span>
                 <span className="mt-1 text-sm">
                   {i.now < i.price && <s className="mr-1 text-xs text-mute">🐾 {i.price}</s>}
                   <b className={i.now < i.price ? "text-[#b3261e]" : ""}>🐾 {i.now}</b>
@@ -71,7 +71,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
                 {i.saleUntil && <span className="text-[11px] text-mute">{UNTIL.format(new Date(i.saleUntil))}까지</span>}
                 <button type="button" disabled={i.owned || !i.mine || busy !== null || (shop.balance < i.now)} onClick={() => void buy(i)}
                   className="mt-2 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white disabled:bg-gardenia disabled:text-mute">
-                  {i.owned ? "가지고 있어요" : !i.mine ? "캐릭터가 있어야 해요" : shop.balance < i.now ? "발자국이 모자라요" : busy === i.character ? "사는 중…" : "사기"}
+                  {i.owned ? "가지고 있어요" : !i.mine ? "캐릭터가 있어야 해요" : shop.balance < i.now ? "발자국이 모자라요" : busy === `${i.character}-${i.costume}` ? "사는 중…" : "사기"}
                 </button>
               </li>
             ))}

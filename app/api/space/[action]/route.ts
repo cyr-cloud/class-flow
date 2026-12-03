@@ -8,7 +8,7 @@ import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { changeNotice, readBoard } from '@/lib/space/board';
-import { buyCostume, readShop } from '@/lib/space/shop';
+import { buyCostume, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
 import { isPet } from '@/lib/space/pets';
 import { openOxToken, signOxAnswer, signOxQuestion } from '@/lib/space/oxToken';
@@ -92,8 +92,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 할인마트(GAME-72): 읽기 | buy { character, costume }. 값·잔액은 DB 함수가 정한다
   if (action === 'shop') {
     if (body.do === 'buy') {
-      if (!Number.isInteger(body.character) || body.costume !== 'job') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-      const err = await buyCostume(body.character as number, 'job');
+      if (!Number.isInteger(body.character) || typeof body.costume !== 'string' || !SHOP_COSTUMES.includes(body.costume)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const err = await buyCostume(body.character as number, body.costume);
       if (err) return Response.json({ message: err }, { status: 409 });
     }
     const shop = await readShop();
