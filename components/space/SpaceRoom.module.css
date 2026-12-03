@@ -512,3 +512,7 @@
 .lookStage { position: relative; }
 .lookStage .lookPet { position: absolute; left: 8%; bottom: 8%; width: 30%; height: auto; }
 .lookNone { display: grid; place-items: center; width: 62px; height: 66px; font-size: 34px; }
+.lookKinds { display: flex; gap: 18px; border-bottom: 1px solid var(--color-line); }
+.lookKinds button { padding: 6px 2px 8px; margin-bottom: -1px; border-bottom: 2.5px solid transparent; font-size: 15px; font-weight: 700; color: var(--color-mute); cursor: pointer; }
+.lookKinds button[aria-pressed="true"] { color: var(--color-ink); border-color: var(--color-mocha); }
+.lookKinds i { font-style: normal; font-weight: 400; font-size: 12px; margin-left: 5px; }

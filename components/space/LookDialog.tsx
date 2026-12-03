@@ -1,10 +1,8 @@
 "use client";
 
 // 마을 안에서 내 모습 바꾸기 (GAME-40). 아래에서 올라오는 창에서 닉네임·캐릭터·의상을 고른다.
-// 「🐉 펫」 칸에서 데리고 다닐 아기 드래곤도 고른다(GAME-82, 2026-12-03 사용자 「여기는 펫 없네」).
-
-/** 컬렉션 칸 옆의 펫 칸 이름 */
-const PET_TAB = "🐉 펫";
+// 위쪽 「캐릭터 · 🐉 펫」 탭으로 나눠 데리고 다닐 아기 드래곤도 고른다(GAME-82, 2026-12-03 사용자 「여기는 펫 없네」
+// 「탭을 따로 두는 게 좋을 것 같은데, 펫도 종류가 추가될 예정이고 캐릭터랑 구분해 주는 게 맞지」).
 
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS } from "@/lib/characters/model";
@@ -48,6 +46,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   // 내 드래곤과 지금 데리고 다니는 드래곤. petPick이 undefined면 그대로
   const [nest, setNest] = useState<Nest | null>(null);
   const [petPick, setPetPick] = useState<PetId | null | undefined>(undefined);
+  const [kind, setKind] = useState<"char" | "pet">("char");
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -142,13 +141,18 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               <input value={name} maxLength={NICKNAME_MAX} autoComplete="nickname" disabled={busy} onChange={(e) => setName(e.target.value)} />
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
-            {(cols.length > 1 || myPets.length > 0) && (
-              <div className={styles.lookCols} role="group" aria-label="컬렉션">
-                {cols.map((n) => <button key={n} type="button" aria-pressed={n === col} onClick={() => setCol(n)}>{n}</button>)}
-                {myPets.length > 0 && <button type="button" aria-pressed={col === PET_TAB} onClick={() => setCol(PET_TAB)}>{PET_TAB}</button>}
+            {myPets.length > 0 && (
+              <div className={styles.lookKinds} role="group" aria-label="고를 것">
+                <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
+                <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫<i>{myPets.length}</i></button>
               </div>
             )}
-            {col === PET_TAB ? (
+            {kind === "char" && cols.length > 1 && (
+              <div className={styles.lookCols} role="group" aria-label="컬렉션">
+                {cols.map((n) => <button key={n} type="button" aria-pressed={n === col} onClick={() => setCol(n)}>{n}</button>)}
+              </div>
+            )}
+            {kind === "pet" ? (
               <div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
                 <div className={styles.lookTile}>
                   <button type="button" aria-pressed={pet === null} disabled={busy} onClick={() => setPetPick(null)}>
