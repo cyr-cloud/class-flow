@@ -321,13 +321,14 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       tellStats(room);
     });
     // 말 없는 응원
-    socket.on('cheer', (pid) => {
+    // 축하(2026-12-03 사용자 「누군가 AI 봇을 잡았을 때 축하 보내기」)도 같은 길로, 한도도 같이 센다
+    socket.on('cheer', (pid, kind) => {
       if (!allowed() || typeof pid !== 'string' || pid === me.pid) return;
       const t = now();
       me.cheers = me.cheers.filter((s) => t - s < 10000);
       if (me.cheers.length >= 5 || ![...room.people.values()].some((p) => p.pid === pid)) return;
       me.cheers.push(t);
-      space.to(room.key).emit('cheer', { from: me.pid, to: pid });
+      space.to(room.key).emit('cheer', { from: me.pid, to: pid, ...(kind === 'congrats' ? { kind: 'congrats' } : {}) });
     });
     // 퀴즈 대결(GAME-34) 알림만 전한다. 문제·채점·발자국은 사이트 DB가 정한다
     socket.on('duel', (m, ack) => {

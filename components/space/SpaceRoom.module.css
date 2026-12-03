@@ -469,6 +469,9 @@
 .menuCard .cardClose { padding: 0; background: none; }
 /* 가운데 알림 닫기 ✕(2026-12-03): 알림 자체는 지도 클릭을 막지 않고, 단추만 눌린다. 휴대폰에서도 누르기 쉽게 40px */
 .newsClose { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #f3ebe6; color: #855e4c; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; pointer-events: auto; }
+.congrats { margin-top: 10px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--color-mocha); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; }
+.congrats:hover { background: var(--color-mocha-deep); }
+.congrats:disabled { background: #f3ebe6; color: #855e4c; cursor: default; }
 .newsClose:hover { background: #e8d9cf; }
 .newsClose:focus-visible { outline: 3px solid var(--color-mocha); outline-offset: 2px; }
 .botWon .newsClose { top: 4px; right: 4px; }
