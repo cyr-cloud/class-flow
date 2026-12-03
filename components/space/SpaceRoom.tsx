@@ -225,11 +225,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [screenOpen, setScreenOpen] = useState(false);
   const [nearScreen, setNearScreen] = useState(false);
   // 화면 가운데 알림: 꼬마 AI를 잡은 사람 또는 관리자 공지
-  const [news, setNews] = useState<{ kind: "bot" | "notice"; text: string; by?: string } | null>(null);
+  const [news, setNews] = useState<{ kind: "bot" | "notice"; text: string; by?: string; pid?: string } | null>(null);
+  const [congrats, setCongrats] = useState(false); // 이번 알림에 축하를 보냈는가
   const newsOff = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const show = useCallback((n: { kind: "bot" | "notice"; text: string; by?: string }) => {
+  const show = useCallback((n: { kind: "bot" | "notice"; text: string; by?: string; pid?: string }) => {
     clearTimeout(newsOff.current);
     setNews(n);
+    setCongrats(false);
     newsOff.current = setTimeout(() => setNews(null), n.kind === "bot" ? 5000 : 10000);
   }, []);
   const [shout, setShout] = useState(false);
@@ -578,10 +580,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (to === me.current) tell(`🥊 ${all.get(from)?.name ?? "누군가"}님이 툭 쳤어요!`);
       }, 220);
     });
-    s.on("cheer", ({ from, to }: { from: string; to: string }) => {
+    s.on("cheer", ({ from, to, kind }: { from: string; to: string; kind?: "congrats" }) => {
       if (blocked(from)) return;
-      pop(to, "📣");
-      if (to === me.current) tell(`${all.get(from)?.name ?? "누군가"}님이 응원해 줬어요 📣`);
+      const congrats = kind === "congrats";
+      pop(to, congrats ? "🎉" : "📣");
+      if (to === me.current) tell(congrats ? `🎉 ${all.get(from)?.name ?? "누군가"}님이 축하해 줬어요!` : `${all.get(from)?.name ?? "누군가"}님이 응원해 줬어요 📣`);
     });
     s.on("bot", (b: { x: number; y: number; left: boolean; start?: boolean; gone?: boolean; by?: string | null; name?: string | null; next?: number }) => {
       if (b.gone) {
@@ -590,7 +593,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         setBotOn(false);
         // 누가 잡으면 모두의 화면 가운데에 알린다(집중 중인 사람 빼고)
         if (all.get(me.current)?.focus) return;
-        if (b.name) show({ kind: "bot", text: b.name }); else tell("꼬마 AI가 돌아갔어요. 다음에 또 만나요!");
+        // 잡은 사람이 같은 방에 있고 내가 아니면 축하를 보낼 수 있다
+        if (b.name) show({ kind: "bot", text: b.name, pid: b.by && b.by !== me.current && all.has(b.by) ? b.by : undefined }); else tell("꼬마 AI가 돌아갔어요. 다음에 또 만나요!");
         return;
       }
       if (bot.current) Object.assign(bot.current, { tx: b.x, ty: b.y, left: b.left });
@@ -1303,6 +1307,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {news.kind === "bot" && <img src={village["bot-caught"]} alt="" draggable={false} />}
           <span aria-hidden="true">📢</span>
           {news.kind === "bot" ? <b><em>{news.text}</em>님이 AI봇을 잡아서<br />10발자국을 획득하셨습니다!</b> : <><b>{news.text}</b><small>{news.by}님의 공지</small></>}
+          {/* 잡은 사람에게 축하 보내기. 한 번 누르면 끝 */}
+          {news.kind === "bot" && news.pid && (
+            <button type="button" className={styles.congrats} disabled={congrats} onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => { socket.current?.emit("cheer", news.pid, "congrats"); setCongrats(true); }}>{congrats ? "🎉 축하를 보냈어요" : "🎉 축하 보내기"}</button>
+          )}
           {/* 닫기(2026-12-03 사용자 「x표시 만들어서 끌수잇게」): 공지는 대화 기록 줄에 남는다. ESC로도 닫힌다 */}
           <button type="button" className={styles.newsClose} aria-label="알림 닫기" onPointerDown={(e) => e.stopPropagation()} onClick={() => { clearTimeout(newsOff.current); setNews(null); }}>✕</button>
         </div>

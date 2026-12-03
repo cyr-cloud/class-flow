@@ -75,7 +75,7 @@ export function BanControls({ userId, nickname, banned, compact = false }: { use
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-mute">
+    <div className={`flex items-center gap-2 text-xs text-mute ${compact ? 'flex-nowrap' : 'flex-wrap'}`}>
       {!compact && <span>글쓴이 이용 정지:</span>}
       {[7, 30].map((d) => (
         <button key={d} type="button" disabled={pending} onClick={() => run(d)} className={`${buttonClass} border-line-strong text-ink-soft hover:border-mocha`}>{d}일</button>

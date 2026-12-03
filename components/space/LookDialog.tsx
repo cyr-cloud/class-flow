@@ -204,7 +204,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
           <button type="submit" disabled={busy || !picked || !changed || (needConsent && !(consents.age14 && consents.terms && consents.privacy))}>{busy ? "바꾸는 중…" : "이 모습으로 바꾸기"}</button>
         </div>
       </form>
-      {carded && <CharacterCard c={carded.card} got points={0} isRep={carded.id === char} image={pictureOf(carded)} video={wears(carded) ? undefined : carded.video} bg={carded.bg} onRep={() => { setChar(carded.id); setCardId(null); }} onClose={() => setCardId(null)} />}
+      {carded && <CharacterCard c={carded.card} got points={0} isRep={carded.id === char} image={pictureOf(carded)} video={carded.video} videoOnAsk={!!wears(carded)} bg={carded.bg} onRep={() => { setChar(carded.id); setCardId(null); }} onClose={() => setCardId(null)} />}
     </dialog>
   );
 }

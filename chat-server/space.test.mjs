@@ -60,6 +60,13 @@ test('people meet, move, talk, cheer and leave; account ids stay on the server',
     const cheered = once(a.s, 'cheer');
     b.s.emit('cheer', 'nobody'); b.s.emit('cheer', b.me); b.s.emit('cheer', a.me);
     assert.deepEqual(await cheered, { from: b.me, to: a.me });
+    // 꼬마 AI를 잡은 사람에게 축하(GAME-85): 같은 길, kind만 붙는다. 모르는 kind는 그냥 응원
+    const congrats = once(a.s, 'cheer', (c) => c.kind === 'congrats');
+    b.s.emit('cheer', a.me, 'congrats');
+    assert.deepEqual(await congrats, { from: b.me, to: a.me, kind: 'congrats' });
+    const plain = once(a.s, 'cheer');
+    b.s.emit('cheer', a.me, 'x');
+    assert.deepEqual(await plain, { from: b.me, to: a.me });
     const left = once(b.s, 'leave');
     a.s.disconnect();
     assert.equal(await left, a.me);
