@@ -238,7 +238,7 @@ test('중세 왕국(GAME-81): 서버와 값이 같고, 성문에서 모든 자�
   assert.ok(!m.nearExit(m.MEDIEVAL_START), '들어오자마자 다시 나가지 않는다');
   // 좌석마다 앉는 높이(앉기 시험 seatmock.py 값). 바닥은 의자가 아니다
   const lift = (kind, i = 0) => { const p = m.MEDIEVAL.props.find((q) => q.kind === kind); const s = m.MEDIEVAL.seats.filter((q) => Math.abs(q.x - p.x) < 100 && Math.abs(q.y - p.y) < 80)[i]; return m.MEDIEVAL.chairLift(s); };
-  assert.deepEqual(['mdesk', 'mtable', 'mbench', 'sbench', 'lbench', 'throne'].map((k) => lift(k)), [14, 18, 44, 74, 72, 32]);
+  assert.deepEqual(['mdesk', 'mtable', 'mbench', 'sbench', 'lbench', 'throne'].map((k) => lift(k)), [32, 34, 44, 74, 72, 32]);
   assert.equal(m.MEDIEVAL.chairLift(m.MEDIEVAL_START), null);
   assert.ok(m.MEDIEVAL.seats.some((s) => m.atThrone(s)), '왕좌는 실제 앉는 자리');
   // 고양이 여섯: 겹치지 않고, 자리 위에 서 있지 않고, 걸어가 말을 걸 수 있다
