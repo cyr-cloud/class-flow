@@ -46,13 +46,15 @@ import FeedDialog from "./FeedDialog";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { OX_ZONES } from "@/lib/space/ox";
 import type { QuizTopic } from "@/lib/quiz/topics";
+import TrainDialog from "./TrainDialog";
+import { nearTrain } from "@/lib/space/trainRules";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval";
-type Stand = "board" | "shop" | "nest" | "feed";
+type Stand = "board" | "shop" | "nest" | "feed" | "train";
 const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
 type Door = VillageDoor | "out";
@@ -274,6 +276,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [oxTicking]);
+  const [trainOpen, setTrainOpen] = useState(false);
   // 눌러서 잠깐 들어 올린 펫(내 화면에서만)
   const [heldPet, setHeldPet] = useState<string | null>(null);
   useEffect(() => { standRef.current = nearStand; }, [nearStand]);
@@ -728,7 +731,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : (whereRef.current === "medieval" ? nearKingdomExit(mine) : nearExit(mine)) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
@@ -977,7 +980,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const d = await r?.json().catch(() => null);
     if (typeof d?.ticket === "string") await applyLook(d.ticket, done).catch((e: Error) => tell(e.message));
   }
-  function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else setShopOpen(true); }
+  function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "train") setTrainOpen(true); else setShopOpen(true); }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
@@ -989,6 +992,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (p.kind === "office") return { title: "오피스 들어가기", go: () => openDoor.current("office") };
     if (p.kind === "marchgate") return { title: "중세 왕국 가기", go: () => openDoor.current("medieval") };
     if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
+    if (p.kind === "rack" || p.kind === "dummy") return { title: "훈련장 · 파이썬 훈련", go: () => setTrainOpen(true) };
     return null;
   }
   function speak(e: React.FormEvent) {
@@ -1402,7 +1406,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {seat && !nearRoulette && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "out" ? "🌳 마을로 나가기" : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : "🛍️ 할인마트 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : "🛍️ 할인마트 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} />}
@@ -1517,6 +1521,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
+      {trainOpen && <TrainDialog onClose={() => setTrainOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
