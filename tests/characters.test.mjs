@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PREVIEW_OWNED, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, newlyOpened, openCollections, parseRoster, walkPath} from '../lib/characters/model.ts';
+import {FRONT_BACK_IDS, MEDIEVAL_IDS, PREVIEW_OWNED, SIT_IDS, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, newlyOpened, openCollections, parseRoster, walkPath} from '../lib/characters/model.ts';
 
 const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
 
@@ -76,4 +76,9 @@ test('마을 모습 값: 기본·크리스마스·직업 의상, 그림이 없�
   const {lookKey, JOB_IDS} = await import('../lib/characters/model.ts');
   assert.equal(lookKey(4, ''), '4'); assert.equal(lookKey(4, 'xmas2026'), '4x'); assert.equal(lookKey(97, 'job'), '97j'); assert.equal(lookKey(4, 'nope'), '4');
   const none = Array.from({length: 100}, (_, i) => i + 1).find((id) => !JOB_IDS.includes(id)); if (none) assert.equal(lookKey(none, 'job'), String(none));
+});
+
+test('중세 왕국 17~32번도 앉기·바닥·앞뒤 걷기 그림을 쓴다(선물상자 후보, 2026-12-03)', () => {
+  assert.deepEqual(MEDIEVAL_IDS, Array.from({length: 16}, (_, i) => i + 17));
+  for (const id of MEDIEVAL_IDS) { assert.ok(FRONT_BACK_IDS.includes(id)); assert.ok(SIT_IDS.includes(id)); assert.ok(VIDEO_IDS.includes(id)); }
 });
