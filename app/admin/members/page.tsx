@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: '가입자 — ClassFlow', robots: { 
 
 const dayFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: '2-digit', month: 'numeric', day: 'numeric' });
 const day = (iso: string | null) => (iso ? dayFormat.format(new Date(iso)) : '—');
-const cell = 'whitespace-nowrap px-3 py-3';
+const cell = 'whitespace-nowrap px-2.5 py-3'; // 칸이 많아 넓은 화면을 다 쓰고 좁게 띄운다(2026-12-03 「잘려 표가」)
 /** 눌러서 정렬할 수 있는 칸 제목 */
 const SORT_BY: Record<string, MemberSort | undefined> = { 가입일: 'recent', 결과물: 'posts', 레벨: 'level', 경험치: 'level', 캐릭터: 'characters', '보유 발자국': 'footprints' };
 
@@ -26,7 +26,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / MEMBER_PAGE));
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-16">
+    <main className="mx-auto w-full max-w-[100rem] px-6 py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">ADM-04</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">가입자</h1>

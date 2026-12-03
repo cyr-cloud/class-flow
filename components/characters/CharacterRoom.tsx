@@ -295,12 +295,15 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
 }
 
 /** 캐릭터 소개 카드. 마을 「내 모습 바꾸기」에서도 쓴다(2026-12-03 사용자 요청) */
-export function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, onRep, onClose }: {
-  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; coach?: { title: string; text: string }; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
+export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAsk, bg, coach, onWardrobe, onRep, onClose }: {
+  /** videoOnAsk: 의상을 입고 있어 처음엔 그 옷 그림을 보여 주고, 「소개 영상 보기」를 눌러야 (기본 옷) 영상을 튼다(2026-12-03 사용자 요청) */
+  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; videoOnAsk?: boolean; bg: string; coach?: { title: string; text: string }; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
   const [broken, setBroken] = useState(false);
+  const [asked, setAsked] = useState(!videoOnAsk);
+  const video = asked ? clipUrl : undefined;
   const [ready, setReady] = useState(false);
   const [sound, setSound] = useState(false);
   const [line, setLine] = useState("");
@@ -322,7 +325,7 @@ export function Detail({ c, got, points, isRep, image, video, bg, coach, onWardr
       v.play().then(() => { if (alive) setSound(true); }, quiet);
     }
     return () => { alive = false; v.pause(); };
-  }, []);
+  }, [video]);
   function toggleSound() {
     const v = clip.current;
     if (!v) return;
@@ -355,6 +358,10 @@ export function Detail({ c, got, points, isRep, image, video, bg, coach, onWardr
           {video && !broken && (
             <video ref={clip} data-ready={ready} src={video} muted loop playsInline preload="auto" aria-label={`${c.name}의 소개 영상`} onTimeUpdate={follow} onLoadedData={() => setReady(true)} onError={() => setBroken(true)} />
           )}
+          {/* 의상을 입은 카드: 옷 그림 위에 영상 보기 단추. 영상을 보다가 입은 옷 그림으로 돌아갈 수도 있다 */}
+          {clipUrl && videoOnAsk && !broken && (!video ? (
+            <button type="button" className={styles.playClip} onClick={() => { setReady(false); setAsked(true); }}>▶ 소개 영상 보기<small>기본 옷으로 나와요</small></button>
+          ) : ready && <button type="button" className={styles.backToOutfit} onClick={() => { setAsked(false); setSound(false); setLine(""); }}>👕 입은 옷 보기</button>)}
           {video && !broken && ready && (
             <>
               {/* AI로 만든 영상·목소리임을 눈에 보이게 알린다(LEGAL-17, 2026-12-02 사용자 요청) */}
