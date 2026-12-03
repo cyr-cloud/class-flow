@@ -466,3 +466,11 @@
 .menuActions button { flex: 1 1 calc(33% - 6px); padding: 8px 10px; border-radius: 12px; font-size: 13.5px; }
 @media (max-width: 640px) { .menu.menuCard { top: 50%; flex-wrap: nowrap; } .menuCard .cardBody { width: 96px; height: 130px; } .menuCard .cardBody img { max-height: 120px; } .menuActions button { flex-basis: calc(50% - 6px); } }
 .menuCard .cardClose { padding: 0; background: none; }
+/* 가운데 알림 닫기 ✕(2026-12-03): 알림 자체는 지도 클릭을 막지 않고, 단추만 눌린다. 휴대폰에서도 누르기 쉽게 40px */
+.newsClose { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #f3ebe6; color: #855e4c; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; pointer-events: auto; }
+.newsClose:hover { background: #e8d9cf; }
+.newsClose:focus-visible { outline: 3px solid var(--color-mocha); outline-offset: 2px; }
+.botWon .newsClose { top: 4px; right: 4px; }
+.news { box-sizing: border-box; padding-left: 52px; padding-right: 52px; }
+.botWon { box-sizing: border-box; padding-left: 50px; padding-right: 50px; }
+@media (max-width: 640px) { .news { padding-left: 46px; padding-right: 46px; } }

@@ -831,7 +831,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         return;
       }
       // ESC: 대화·팀 이름 창·사람 카드·사람 목록을 닫는다(2026-12-02 사용자 「ESC 누르면 닫히게」)
-      if (e.code === "Escape") { setTalk(null); setRenaming(null); setCard(null); setListOpen(false); setZonesOpen(false); setMenu(null); return; }
+      if (e.code === "Escape") { clearTimeout(newsOff.current); setNews(null); setBotWon(null); setTalk(null); setRenaming(null); setCard(null); setListOpen(false); setZonesOpen(false); setMenu(null); return; }
       // 지도 안 버튼(내 캐릭터·사람·강아지)은 눌러도 포커스가 남는다. 그대로 두면 스페이스가 앉기 대신 그 버튼을 다시 눌러
       // 내 캐릭터 창이 열렸다(2026-12-02 사용자 신고). 지도 안 버튼이면 포커스를 풀고 게임 키로 쓴다. 화면 위 버튼(메뉴 등)은 그대로
       if (e.target instanceof HTMLButtonElement) {
@@ -1240,12 +1240,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {news.kind === "bot" && <img src={village["bot-caught"]} alt="" draggable={false} />}
           <span aria-hidden="true">📢</span>
           {news.kind === "bot" ? <b><em>{news.text}</em>님이 AI봇을 잡아서<br />10발자국을 획득하셨습니다!</b> : <><b>{news.text}</b><small>{news.by}님의 공지</small></>}
+          {/* 닫기(2026-12-03 사용자 「x표시 만들어서 끌수잇게」): 공지는 대화 기록 줄에 남는다. ESC로도 닫힌다 */}
+          <button type="button" className={styles.newsClose} aria-label="알림 닫기" onPointerDown={(e) => e.stopPropagation()} onClick={() => { clearTimeout(newsOff.current); setNews(null); }}>✕</button>
         </div>
       )}
       {botWon && (
         <div className={styles.botWon} role="status">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={village["bot-caught"]} alt="" draggable={false} /><b>{botWon}</b>
+          <button type="button" className={styles.newsClose} aria-label="알림 닫기" onPointerDown={(e) => e.stopPropagation()} onClick={() => setBotWon(null)}>✕</button>
         </div>
       )}
       {party && <div className={styles.party} role="status"><b>🎉 마을 안내를 모두 마쳤어요!</b><span>언제든 놀러 와!</span></div>}
