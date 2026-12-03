@@ -201,6 +201,7 @@
 .lookPick small { font-size: 12.5px; font-weight: 400; color: var(--color-ink-soft); }
 .lookGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); grid-auto-rows: max-content; gap: 8px; height: 216px; overflow-y: auto; padding: 3px; }
 .lookGrid p { grid-column: 1 / -1; font-size: 14px; color: var(--color-ink-soft); }
+.lookTile { position: relative; display: grid; }
 .lookGrid button { position: relative; display: grid; gap: 2px; justify-items: center; padding: 8px 4px 6px; border-radius: 16px; background: var(--color-cream); border: 2px solid transparent; cursor: pointer; }
 .lookGrid button:hover { background: var(--color-gardenia); }
 .lookGrid button[aria-pressed="true"] { border-color: var(--color-mocha-deep); background: var(--color-mocha-tint); }
@@ -483,3 +484,9 @@
 @keyframes hitA { 0%, 100% { transform: none; } 15% { transform: translateX(-12px) rotate(-8deg); } 35% { transform: translateX(10px) rotate(6deg); } 55% { transform: translateX(-7px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(2deg); } }
 @keyframes hitB { 0%, 100% { transform: none; } 15% { transform: translateX(-12px) rotate(-8deg); } 35% { transform: translateX(10px) rotate(6deg); } 55% { transform: translateX(-7px) rotate(-4deg); } 75% { transform: translateX(4px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .glove { animation-duration: 0.3s; } .person[data-hit] .body { animation: none; } }
+
+/* 내 모습 바꾸기: 소개 카드 열기(2026-12-03) */
+.lookCardOpen { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: #fff; font-size: 13px; cursor: pointer; }
+.lookCardOpen:hover { background: var(--color-gardenia); }
+.lookGrid .lookInfo { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--color-line-strong); background: #fff; font: italic 700 12px/1 Georgia, serif; color: var(--color-mocha-deep); }
+.lookGrid .lookInfo:hover { background: var(--color-mocha-deep); color: #fff; }

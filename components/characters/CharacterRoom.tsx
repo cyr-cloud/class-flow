@@ -279,7 +279,8 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   );
 }
 
-function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, onRep, onClose }: {
+/** 캐릭터 소개 카드. 마을 「내 모습 바꾸기」에서도 쓴다(2026-12-03 사용자 요청) */
+export function Detail({ c, got, points, isRep, image, video, bg, coach, onWardrobe, onRep, onClose }: {
   c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; bg: string; coach?: { title: string; text: string }; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);

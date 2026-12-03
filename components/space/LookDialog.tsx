@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS } from "@/lib/characters/model";
+import { Detail as CharacterCard } from "@/components/characters/CharacterRoom";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { accountStatus } from "@/lib/auth/statusStore";
 import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
@@ -35,6 +36,8 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [needConsent, setNeedConsent] = useState(false);
+  // 소개 카드를 여는 캐릭터(2026-12-03 사용자 요청: 캐릭터 고르기 화면에서 바로 소개 카드)
+  const [cardId, setCardId] = useState<number | null>(null);
   const [consents, setConsents] = useState({ age14: false, terms: false, privacy: false });
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
@@ -57,6 +60,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
   const wears = (c: ClosetItem) => on[c.id] ?? c.wearing;
   const pictureOf = (c: ClosetItem) => c.outfits.find((o) => o.costume === wears(c))?.image ?? c.image;
   const costume = picked ? wears(picked) : "";
+  const carded = items?.find((c) => c.id === cardId) ?? null;
   const changed = name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume);
 
   async function save() {
@@ -105,6 +109,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
+            {picked && <button type="button" className={styles.lookCardOpen} onClick={() => setCardId(picked.id)}>📇 소개 카드 보기</button>}
             {!!picked?.outfits.length && (
               <div className={styles.lookWear} role="group" aria-label="입을 옷">
                 <button type="button" aria-pressed={costume === ""} onClick={() => setOn((w) => ({ ...w, [picked.id]: "" }))}>기본 옷</button>
@@ -127,12 +132,15 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">
               {!items && !message && <p>내 캐릭터를 불러오는 중이에요…</p>}
               {items?.filter((c) => c.col === col).map((c) => (
-                <button key={c.id} ref={c.id === char ? now : undefined} type="button" aria-pressed={c.id === char} disabled={busy} onClick={() => setChar(c.id)}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={pictureOf(c)} alt="" loading="lazy" draggable={false} />
-                  <span>{c.name}</span>
-                  {c.id === mine.char && <i>지금</i>}
-                </button>
+                <div key={c.id} className={styles.lookTile}>
+                  <button ref={c.id === char ? now : undefined} type="button" aria-pressed={c.id === char} disabled={busy} onClick={() => setChar(c.id)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={pictureOf(c)} alt="" loading="lazy" draggable={false} />
+                    <span>{c.name}</span>
+                    {c.id === mine.char && <i>지금</i>}
+                  </button>
+                  <button type="button" className={styles.lookInfo} aria-label={`${c.name} 소개 카드`} title="소개 카드" onClick={() => setCardId(c.id)}>i</button>
+                </div>
               ))}
             </div>
           </div>
@@ -150,6 +158,7 @@ export default function LookDialog({ mine, onSaved, onClose }: { mine: Mine; onS
           <button type="submit" disabled={busy || !picked || !changed || (needConsent && !(consents.age14 && consents.terms && consents.privacy))}>{busy ? "바꾸는 중…" : "이 모습으로 바꾸기"}</button>
         </div>
       </form>
+      {carded && <CharacterCard c={carded.card} got points={0} isRep={carded.id === char} image={pictureOf(carded)} video={wears(carded) ? undefined : carded.video} bg={carded.bg} onRep={() => { setChar(carded.id); setCardId(null); }} onClose={() => setCardId(null)} />}
     </dialog>
   );
 }
