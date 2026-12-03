@@ -298,6 +298,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const lastLesson = useLastSession();
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number; whisper?: boolean }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
+  // 치기(6번): 친 사람 자리에서 날아가는 글러브와 맞은 사람 흔들림(2026-12-03 사용자 요청)
+  const [gloves, setGloves] = useState<{ id: number; from: string; dx: number; dy: number }[]>([]);
+  const [hits, setHits] = useState<Record<string, number>>({});
   const [lines, setLines] = useState<Line[]>([]);
   // 대화창은 들어올 때마다 열려 있다(2026-12-01 사용자 요청)
   const [logOpen, setLogOpen] = useState(true);
@@ -550,6 +553,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       tell(`🤫 ${name}님의 귓속말`);
     });
     s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });
+    s.on("punch", ({ from, to }: { from: string; to: string | null }) => {
+      if (blocked(from)) return;
+      const a = live.current.get(from), b = to ? live.current.get(to) : null;
+      if (!a) return;
+      const id = ++counter.current;
+      const dx = b ? b.x - a.x : a.left ? -110 : 110, dy = b ? b.y - a.y : 0;
+      setGloves((v) => [...v.slice(-20), { id, from, dx, dy }]);
+      setTimeout(() => setGloves((v) => v.filter((g) => g.id !== id)), 700);
+      if (!to) return;
+      setTimeout(() => {
+        setHits((v) => ({ ...v, [to]: id }));
+        setTimeout(() => setHits((v) => { if (v[to] !== id) return v; const n = { ...v }; delete n[to]; return n; }), 650);
+        if (to === me.current) tell(`🥊 ${all.get(from)?.name ?? "누군가"}님이 툭 쳤어요!`);
+      }, 220);
+    });
     s.on("cheer", ({ from, to }: { from: string; to: string }) => {
       if (blocked(from)) return;
       pop(to, "📣");
@@ -793,6 +811,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, [tell]);
   const stand = useCallback(() => socket.current?.emit("sit", false), []);
   const react = useCallback((n: number) => { if (!socket.current) return; socket.current.emit("react", n); finishRef.current("react"); }, []);
+  const punch = useCallback(() => { socket.current?.emit("punch"); }, []);
 
   // 가까이 지나가면 강아지가 혼잣말을 한다
   useEffect(() => {
@@ -841,6 +860,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { const p = live.current.get(me.current); if (p?.sit) stand(); else if (!p?.focus) sit(); } }
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
+      if (e.code === "Digit6" && !e.repeat) punch();
     };
     const up = (e: KeyboardEvent) => { const name = NAMES[e.code]; if (name) keys.current.delete(name); };
     const blur = () => keys.current.clear();
@@ -848,7 +868,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
-  }, [sit, react, stand]);
+  }, [sit, react, stand, punch]);
 
   function walkTo(e: React.PointerEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
@@ -1041,7 +1061,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ))}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
@@ -1120,6 +1140,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
             {pops.filter((x) => x.pid === p.pid).map((x) => <span key={x.id} className={styles.pop} aria-hidden="true">{x.mark}</span>)}
+            {gloves.filter((g) => g.from === p.pid).map((g) => <span key={g.id} className={styles.glove} style={{ "--dx": `${g.dx}px`, "--dy": `${g.dy}px`, "--rot": `${Math.round(Math.atan2(g.dy, g.dx) * 180 / Math.PI + 90)}deg` } as React.CSSProperties} aria-hidden="true">🥊</span>)}
           </div>
         ))}
       </div>
@@ -1375,6 +1396,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
           <div className={styles.reacts} role="group" aria-label="감정 표현">
             {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}</button>)}
+            <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊</button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
           {mine?.focus

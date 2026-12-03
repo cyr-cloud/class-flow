@@ -37,6 +37,7 @@ export const LUNCH_COUNT = 37;
 export const LUNCH_NEAR = 260;
 export const LUNCH_WAIT = 10000;
 const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
+const PUNCH_NEAR = 160; // 치기가 닿는 거리(캐릭터 약 1.3명 너비)
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
@@ -492,6 +493,21 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const n = randomInt(LUNCH_COUNT);
       for (const p of room.people.values()) if (p.place === 'office') p.socket.emit('lunch', { pid: me.pid, n });
       ack({ ok: true, n });
+    });
+    // 치기(2026-12-03 사용자 「zep 찌르기처럼 권투 글러브 나오면서 치기, 상대가 흔들리게 6번으로」): 같은 장소 가장 가까운 사람(PUNCH_NEAR 안, 집중 중 빼고)에게. 없으면 허공. 0.8초에 한 번, 10초에 6번까지
+    socket.on('punch', () => {
+      if (!allowed()) return;
+      const t = now();
+      me.punches = (me.punches ?? []).filter((s) => t - s < 10000);
+      if (me.punches.length >= 6 || t - (me.punches.at(-1) ?? -1e9) < 800) return;
+      me.punches.push(t);
+      let to = null, best = PUNCH_NEAR;
+      for (const p of room.people.values()) {
+        if (p === me || p.pid === me.pid || p.place !== me.place || p.focus) continue;
+        const d = Math.hypot(p.x - me.x, p.y - me.y);
+        if (d <= best) { best = d; to = p; }
+      }
+      space.to(room.key).emit('punch', { from: me.pid, to: to?.pid ?? null });
     });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다
