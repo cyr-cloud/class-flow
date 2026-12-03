@@ -40,15 +40,16 @@ import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { nearNest, petFile, petName, PET_MOTIONS } from "@/lib/space/pets";
+import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
+import FeedDialog from "./FeedDialog";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval";
-type Stand = "board" | "shop" | "nest";
+type Stand = "board" | "shop" | "nest" | "feed";
 const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
 type Door = VillageDoor | "out";
@@ -250,6 +251,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const standRef = useRef<Stand | null>(null);
   // 중세 왕국 용 둥지(GAME-82): 앞에 서면 E로 드래곤 알 사기
   const [nestOpen, setNestOpen] = useState(false);
+  const [feedOpen, setFeedOpen] = useState(false);
   // 눌러서 잠깐 들어 올린 펫(내 화면에서만)
   const [heldPet, setHeldPet] = useState<string | null>(null);
   useEffect(() => { standRef.current = nearStand; }, [nearStand]);
@@ -682,7 +684,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : (whereRef.current === "medieval" ? nearKingdomExit(mine) : nearExit(mine)) ? "out" : null;
           if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
@@ -913,7 +915,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!r.ok) { setMovingTo(null); tell(r.error ?? "들어가지 못했어요."); }
     } finally { moving.current = false; }
   }
-  function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "nest") setNestOpen(true); else setShopOpen(true); }
+  /** 입장권을 새로 받아 마을 모습(데리고 다니는 드래곤·단계)을 바로 바꾼다 */
+  async function rejoin(done: string) {
+    const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    if (typeof d?.ticket === "string") await applyLook(d.ticket, done).catch((e: Error) => tell(e.message));
+  }
+  function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else setShopOpen(true); }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
@@ -1072,7 +1080,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ))}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
+            style={parsePetTag(p.pet) ? ({ "--pw": `${PET_WIDTH[parsePetTag(p.pet)!.stage]}px` } as React.CSSProperties) : undefined} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
@@ -1091,19 +1100,30 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {/* 의자가 없는 곳(돗자리·바닥)에서는 바닥에 앉는다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
+                {/* 다 자란 드래곤(GAME-83)을 타면 앉은 그림을 드래곤 등에 올린다 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {parsePetTag(p.pet)?.stage === MAX_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
               </>}
             </button>
-            {/* 데리고 다니는 아기 드래곤(GAME-82): 캐릭터 뒤쪽에서 같이 걷고, 앉으면 같이 앉는다. 누르면 잠깐 들어 올린다 */}
-            {p.pet && village[petFile("stand", p.pet)] && (
-              <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(p.pet)}`} data-held={heldPet === p.pid}
-                onPointerDown={(e) => e.stopPropagation()} onClick={() => { setHeldPet(p.pid); window.setTimeout(() => setHeldPet((h) => (h === p.pid ? null : h)), 1400); }}>
-                <span className={styles.petShadow} />
-                {PET_LOOKS.map((m) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={m} data-m={m} src={village[petFile(m, p.pet!)]} alt="" draggable={false} loading="lazy" />
-                ))}
-              </button>
-            )}
+            {/* 데리고 다니는 드래곤(GAME-82): 캐릭터 뒤쪽에서 같이 걷고, 앉으면 같이 앉는다. 누르면 잠깐 들어 올린다.
+                단계(GAME-83)마다 그림·크기가 다르고, 가만히 서 있으면 뿜기, 성인이면 캐릭터가 올라탄다 */}
+            {(() => {
+              const tag = parsePetTag(p.pet);
+              if (!tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
+              const puff = petImage(village, "puff", tag.id, tag.stage);
+              return (
+                <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff}
+                  onPointerDown={(e) => e.stopPropagation()} onClick={() => { setHeldPet(p.pid); window.setTimeout(() => setHeldPet((h) => (h === p.pid ? null : h)), 1400); }}>
+                  <span className={styles.petShadow} />
+                  {PET_LOOKS.map((m) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={m} data-m={m} src={petImage(village, m, tag.id, tag.stage)} alt="" draggable={false} loading="lazy" />
+                  ))}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {puff && <img data-m="puff" src={puff} alt="" draggable={false} loading="lazy" />}
+                </button>
+              );
+            })()}
           </div>
         ))}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
@@ -1319,7 +1339,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {seat && !nearRoulette && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "out" ? "🌳 마을로 나가기" : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : "🛍️ 할인마트 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : "🛍️ 할인마트 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} />}
@@ -1427,11 +1447,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
         </div>
       </div>
-      {nestOpen && <NestDialog images={village} onFollow={async () => {
-        const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
-        const d = await r?.json().catch(() => null);
-        if (typeof d?.ticket === "string") await applyLook(d.ticket, "🐉 드래곤이 나를 따라와요!").catch((e: Error) => tell(e.message));
-      }} onClose={() => setNestOpen(false)} />}
+      {nestOpen && <NestDialog images={village} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
+      {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}

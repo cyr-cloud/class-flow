@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import type { Nest } from "@/lib/space/nest";
-import { EGG_PRICE, PETS, petFile, type PetId } from "@/lib/space/pets";
+import { EGG_PRICE, FEED_PRICE, PETS, PET_STAGES, petImage, type PetId } from "@/lib/space/pets";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import styles from "./CharacterRoom.module.css";
 
@@ -19,6 +19,7 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
   const owned = new Set(nest?.pets.map((p) => p.pet));
   const following = nest?.pets.find((p) => p.following)?.pet ?? null;
   const mine = PETS.filter((p) => owned.has(p.id));
+  const stage = (id: string) => nest?.pets.find((p) => p.pet === id)?.stage ?? 0;
 
   async function follow(pet: PetId | null) {
     setBusy(true); setError("");
@@ -37,13 +38,13 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
         {mine.map((p, i) => (
           // 모은 드래곤이 무대 아래쪽에 고르게 앉아 있다
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={images[petFile("sit", p.id)] ?? images[petFile("stand", p.id)]} alt={p.name} className={styles.petSit}
-            style={{ left: `${((i + 1) / (mine.length + 1)) * 100}%`, top: `${i % 2 ? 80 : 88}%` }} />
+          <img key={p.id} src={petImage(images, "sit", p.id, stage(p.id)) ?? petImage(images, "stand", p.id, stage(p.id))} alt={p.name} className={styles.petSit}
+            style={{ left: `${((i + 1) / (mine.length + 1)) * 100}%`, top: `${i % 2 ? 80 : 88}%`, width: `${[11, 14, 17, 22][stage(p.id)]}%` }} />
         ))}
       </div>
 
       <div className={styles.bar}>
-        <b>아기 드래곤 {mine.length}/{PETS.length}</b>
+        <b>드래곤 {mine.length}/{PETS.length}</b>
         <div className={styles.prog}><i style={{ width: `${(mine.length / PETS.length) * 100}%` }} /></div>
       </div>
       {error && <p role="alert" className={styles.none}>{error}</p>}
@@ -56,8 +57,9 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
             <div key={p.id} className={cx(styles.card, got ? styles.legend : styles.locked, on && styles.rep)}>
               {on && <em className={styles.repTag}>함께</em>}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={images[petFile("stand", p.id)]} alt="" loading="lazy" />
+              <img src={petImage(images, "stand", p.id, stage(p.id))} alt="" loading="lazy" />
               <b>{got ? p.name : "???"}</b>
+              {got && <small className={styles.petKind}>{p.kind} · {PET_STAGES[stage(p.id)]}</small>}
               <span title={got ? p.about : undefined}>{got ? p.about : "용 둥지의 알에서"}</span>
               {got && (
                 <button type="button" disabled={busy} className={styles.petFollow} data-on={on} onClick={() => void follow(on ? null : p.id)}>
@@ -68,7 +70,7 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
           );
         })}
       </div>
-      <p className={styles.foot}>드래곤 알은 중세 왕국 <b>🥚 용 둥지</b>에서 발자국 {EGG_PRICE}개예요. 아직 없는 드래곤 중 한 마리가 같은 확률로 깨어나고, 이미 가진 드래곤은 다시 나오지 않아요. 데리고 다니는 드래곤은 마을에서 나를 따라다녀요.</p>
+      <p className={styles.foot}>드래곤 알은 중세 왕국 <b>🥚 용 둥지</b>에서 발자국 {EGG_PRICE}개예요. 아직 없는 드래곤 중 한 마리가 같은 확률로 깨어나고, 이미 가진 드래곤은 다시 나오지 않아요. 데리고 다니는 드래곤은 마을에서 나를 따라다녀요. 시장 노점의 <b>🧪 펫 영양제</b>(발자국 {FEED_PRICE}개)를 먹이면 한 단계씩 자라고(아기 → 꼬마 → 청소년 → 성인), 다 자라면 등에 타고 다녀요.</p>
     </>
   );
 }

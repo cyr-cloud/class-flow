@@ -9,7 +9,7 @@ import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyCostume, readShop } from '@/lib/space/shop';
-import { buyEgg, followPet, readNest } from '@/lib/space/nest';
+import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
 import { isPet } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
@@ -97,7 +97,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const shop = await readShop();
     return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '할인마트를 불러오지 못했어요.' }, { status: 503 });
   }
-  // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null }. 값·뽑기는 DB 함수가 정한다
+  // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null } | feed { pet }(영양제, GAME-83). 값·뽑기는 DB 함수가 정한다
   if (action === 'nest') {
     let hatched: string | undefined;
     if (body.do === 'buy') {
@@ -108,6 +108,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if (body.pet !== null && !isPet(body.pet)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const err = await followPet(body.pet);
       if (err) return Response.json({ message: err }, { status: 409 });
+    } else if (body.do === 'feed') {
+      // 펫 영양제(GAME-83): 한 단계 진화. 값·잔액은 DB 함수(feed_pet)가 정한다
+      if (!isPet(body.pet)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const r = await feedPet(body.pet);
+      if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
     }
     const nest = await readNest();
     return nest ? Response.json({ nest, hatched }, { headers }) : Response.json({ message: '용 둥지를 불러오지 못했어요.' }, { status: 503 });

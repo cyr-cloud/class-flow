@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import type { Nest } from "@/lib/space/nest";
-import { PETS, petFile, petHatch, petName, type PetId } from "@/lib/space/pets";
+import { PETS, PET_STAGES, petFile, petHatch, petImage, petKind, petName, type PetId } from "@/lib/space/pets";
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/space/nest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -28,6 +28,7 @@ export default function NestDialog({ images, onFollow, onClose }: { images: Reco
   }, []);
   const owned = new Set(nest?.pets.map((p) => p.pet));
   const following = nest?.pets.find((p) => p.following)?.pet ?? null;
+  const stage = (id: string) => nest?.pets.find((p) => p.pet === id)?.stage ?? 0;
   const left = PETS.length - owned.size;
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -61,7 +62,7 @@ export default function NestDialog({ images, onFollow, onClose }: { images: Reco
         <div>
           <p className="text-xs font-bold text-mocha-deep">중세 왕국</p>
           <h2 id="nest-title" className="mt-1 text-2xl font-bold">🥚 용 둥지</h2>
-          <p className="mt-1 text-sm text-ink-soft">알을 사면 바로 깨어나 나를 졸졸 따라다녀요. 행성 드래곤은 모두 여섯 마리!</p>
+          <p className="mt-1 text-sm text-ink-soft">알을 사면 바로 깨어나 나를 졸졸 따라다녀요. 행성 드래곤은 모두 여섯 마리! 시장 노점의 🧪 펫 영양제를 먹이면 쑥쑥 자라요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
@@ -75,13 +76,13 @@ export default function NestDialog({ images, onFollow, onClose }: { images: Reco
               <img src={images[petFile("stand", hatch.pet)]} alt={petName(hatch.pet)} className="h-56 w-56 object-contain" />
             ) : (
               // 검은 바탕 영상이라 어두운 둥근 칸에 그대로 보여 준다. 끝나면 마지막 장면(드래곤)에 멈춘다
-              <video src={images[petHatch(hatch.pet)]} autoPlay muted playsInline aria-label={`알에서 ${petName(hatch.pet)}이 깨어나는 영상`}
+              <video src={images[petHatch(hatch.pet)]} autoPlay muted playsInline aria-label={`알에서 ${petName(hatch.pet)}가 깨어나는 영상`}
                 onEnded={() => setHatch((h) => h && { ...h, done: true })} onError={() => setHatch((h) => h && { ...h, done: true })}
                 className="aspect-square w-full max-w-[340px] rounded-3xl bg-black object-cover" />
             )}
             {hatch.done ? <>
               <p className="text-sm font-bold text-mocha-deep">알이 깨어났어요!</p>
-              <h3 className="text-2xl font-black">{petName(hatch.pet)}</h3>
+              <h3 className="text-2xl font-black">{petName(hatch.pet)} <span className="text-sm font-bold text-mute">{petKind(hatch.pet)}</span></h3>
               <p className="text-sm text-ink-soft">{PETS.find((p) => p.id === hatch.pet)?.about} · 지금부터 나를 따라다녀요</p>
               <button type="button" autoFocus onClick={() => setHatch(null)} className="mt-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">좋아요!</button>
             </> : <>
@@ -113,8 +114,9 @@ export default function NestDialog({ images, onFollow, onClose }: { images: Reco
                 <li key={p.id} className={`flex flex-col items-center rounded-2xl border p-2 text-center ${following === p.id ? "border-mocha bg-mocha-tint" : "border-line"}`}>
                   {/* 아직 없는 드래곤은 그림자로 */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {images[petFile("stand", p.id)] && <img src={images[petFile("stand", p.id)]} alt="" className={`h-20 w-20 object-contain ${got ? "" : "brightness-0 opacity-20"}`} />}
+                  {petImage(images, "stand", p.id, stage(p.id)) && <img src={petImage(images, "stand", p.id, stage(p.id))} alt="" className={`h-20 w-20 object-contain ${got ? "" : "brightness-0 opacity-20"}`} />}
                   <b className="text-xs">{got ? p.name : "???"}</b>
+                  {got && <span className="text-[10px] text-mute">{p.kind} · {PET_STAGES[stage(p.id)]}</span>}
                   {got && (following === p.id
                     ? <button type="button" disabled={busy} onClick={() => void follow(null)} className="mt-1 rounded-full bg-paper px-2.5 py-1 text-[11px] font-bold text-mocha-deep ring-1 ring-mocha">따라다니는 중 · 둥지에 두기</button>
                     : <button type="button" disabled={busy} onClick={() => void follow(p.id)} className="mt-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white disabled:bg-gardenia">데리고 다니기</button>)}

@@ -4,14 +4,15 @@ import { isPet, type PetId } from './pets';
 
 // 용 둥지(GAME-82): 내 드래곤 · 알 사기 · 데리고 다니기. 값·뽑기·잔액은 DB 함수가 정한다.
 
-export interface Nest { balance: number; price: number; pets: { pet: PetId; following: boolean }[] }
+export interface NestPet { pet: PetId; following: boolean; /** 0 아기 · 1 꼬마 · 2 청소년 · 3 성인(GAME-83) */ stage: number }
+export interface Nest { balance: number; price: number; /** 영양제 값(0031 전이면 없다) */ feed?: number; pets: NestPet[] }
 
 export async function readNest(): Promise<Nest | null> {
   try {
     const { data, error } = await (await createUserClient({ readOnly: true })).rpc('my_pets');
     if (error || !data) return null;
-    const pets = (data.pets as { pet: string; following: boolean }[]).filter((p): p is { pet: PetId; following: boolean } => isPet(p.pet));
-    return { balance: Number(data.balance), price: Number(data.price), pets };
+    const pets = (data.pets as { pet: string; following: boolean; stage?: number }[]).flatMap((p): NestPet[] => isPet(p.pet) ? [{ pet: p.pet, following: p.following, stage: Math.min(3, Math.max(0, Number(p.stage ?? 0))) }] : []);
+    return { balance: Number(data.balance), price: Number(data.price), feed: data.feed == null ? undefined : Number(data.feed), pets };
   } catch {
     return null;
   }
@@ -28,4 +29,11 @@ export async function buyEgg(): Promise<{ pet: PetId } | { error: string }> {
 export async function followPet(pet: PetId | null): Promise<string | null> {
   const { error } = await (await createUserClient()).rpc('follow_pet', { p_pet: pet });
   return error ? (error.code === 'P0001' ? error.message : '바꾸지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
+}
+
+/** 영양제를 먹여 한 단계 키운다(GAME-83). 새 단계 또는 오류 글 */
+export async function feedPet(pet: PetId): Promise<{ stage: number } | { error: string }> {
+  const { data, error } = await (await createUserClient()).rpc('feed_pet', { p_pet: pet });
+  if (error || !Number.isInteger(data?.stage)) return { error: error?.code === 'P0001' ? error.message : '영양제를 먹이지 못했어요. 잠시 뒤 다시 해 주세요.' };
+  return { stage: data.stage };
 }

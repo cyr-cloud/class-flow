@@ -27,7 +27,7 @@ async function refuse(s) { const r = once(s, 'connect_error'); s.connect(); retu
 test('ticket: only a fresh, well formed space ticket with the right key', () => {
   assert.equal(verifySpaceTicket(sign(actor(1)), secret).char, 4);
   const chatStyle = (a) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', secret).update(d).digest('base64url')}`; };
-  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 102 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { pet: '../x' })), sign(actor(1, { pet: 3 })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
+  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 102 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { pet: '../x' })), sign(actor(1, { pet: 3 })), sign(actor(1, { pet: 'mars4' })), sign(actor(1, { pet: 'mars33' })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
     assert.throws(() => verifySpaceTicket(bad, secret));
   }
   // 101 테리(주인 전용 마스터)도 들어온다
@@ -510,9 +510,9 @@ test('change look inside: only my own, newest ticket; everyone sees it and place
   try {
     const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
     const seen = once(b.s, 'profile');
-    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('a', { name: '새이름', char: 5, costume: 'xmas2026', pet: 'mars', exp: Date.now() + 90000 }))), { ok: true });
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('a', { name: '새이름', char: 5, costume: 'xmas2026', pet: 'mars3', exp: Date.now() + 90000 }))), { ok: true });
     // 데리고 다니는 아기 드래곤(GAME-82)도 모두에게 보인다
-    assert.deepEqual(await seen, { pid: a.me, name: '새이름', char: 5, costume: 'xmas2026', pet: 'mars' });
+    assert.deepEqual(await seen, { pid: a.me, name: '새이름', char: 5, costume: 'xmas2026', pet: 'mars3' });
     // 남의 입장권, 예전 입장권, 엉뚱한 값은 안 된다
     for (const bad of [sign(actor('b', { exp: Date.now() + 99000 })), sign(actor('a', { exp: Date.now() + 60000 })), sign(actor('a', { exp: Date.now() + 99000 }), 'x'.repeat(40)), null, { name: 'x' }]) {
       assert.equal((await a.s.emitWithAck('profile', bad)).ok, false);

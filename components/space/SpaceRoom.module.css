@@ -492,7 +492,7 @@
 .lookGrid .lookInfo { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--color-line-strong); background: #fff; font: italic 700 12px/1 Georgia, serif; color: var(--color-mocha-deep); }
 .lookGrid .lookInfo:hover { background: var(--color-mocha-deep); color: #fff; }
 /* 아기 드래곤 펫 (GAME-82): 캐릭터 키의 1/3쯤, 캐릭터가 가는 쪽의 뒤에서 따라온다 */
-.village .pet, .pet { position: absolute; left: -128px; bottom: -14px; width: 64px; padding: 0; border: 0; background: none; box-shadow: none; filter: none; cursor: grab; transition: left 0.45s ease; }
+.village .pet, .pet { position: absolute; left: calc(-64px - var(--pw, 64px)); bottom: -14px; width: var(--pw, 64px); padding: 0; border: 0; background: none; box-shadow: none; filter: none; cursor: grab; transition: left 0.45s ease; }
 .person[data-left="true"] .pet { left: 64px; }
 .pet img { display: none; width: 100%; position: relative; pointer-events: none; }
 .petShadow { position: absolute; left: 24%; right: 24%; bottom: 9px; height: 7px; border-radius: 50%; background: #3b2a1d33; }
@@ -506,8 +506,21 @@
 .pet[data-held="true"] img { display: none !important; }
 .pet[data-held="true"] img[data-m="held"] { display: block !important; animation: petLift 1.4s ease-in-out; }
 .pet[data-held="true"] .petShadow { opacity: 0.4; }
+/* 가만히 서 있으면 몇 초마다 뿜기(GAME-83): 서기 그림과 뿜기 그림을 번갈아 보인다 */
+.pet img[data-m="puff"] { position: absolute; left: 0; bottom: 0; }
+.person:not([data-go="true"]):not([data-rest="true"]) .pet[data-puff="true"] img[data-m="stand"] { animation: petCalm 7s infinite; }
+.person:not([data-go="true"]):not([data-rest="true"]) .pet[data-puff="true"] img[data-m="puff"] { display: block; animation: petPuff 7s infinite; }
+@keyframes petCalm { 0%, 54% { opacity: 1; } 55%, 84% { opacity: 0; } 85%, 100% { opacity: 1; } }
+@keyframes petPuff { 0%, 54% { opacity: 0; } 55%, 84% { opacity: 1; } 85%, 100% { opacity: 0; } }
+/* 다 자란 드래곤 타기(GAME-83): 앉지 않았을 때는 드래곤이 캐릭터 밑으로 오고, 앉은 그림이 등 위에 올라간다 */
+.rider { display: none; }
+.person[data-ride="true"]:not([data-rest="true"]) .pet { left: calc(var(--pw) / -2); bottom: -12px; z-index: 0; }
+.person[data-ride="true"]:not([data-rest="true"]) .body { z-index: 1; }
+.person[data-ride="true"]:not([data-rest="true"]) .body img { display: none !important; }
+.person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translateY(calc(var(--pw) * -0.34)); }
+.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translateY(calc(var(--pw) * -0.34)) scaleX(-1); }
 @keyframes petLift { 0% { translate: 0 0; } 20%, 80% { translate: 0 -34px; } 100% { translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .pet { transition: none; } .pet[data-held="true"] img[data-m="held"] { animation: none; translate: 0 -20px; } }
+@media (prefers-reduced-motion: reduce) { .pet { transition: none; } .pet img[data-m="stand"], .pet img[data-m="puff"] { animation: none !important; } .pet img[data-m="puff"] { display: none !important; } .pet[data-held="true"] img[data-m="held"] { animation: none; translate: 0 -20px; } }
 /* 내 모습 바꾸기의 펫 (GAME-82) */
 .lookStage { position: relative; }
 .lookStage .lookPet { position: absolute; left: 8%; bottom: 8%; width: 30%; height: auto; }

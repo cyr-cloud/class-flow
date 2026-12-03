@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FEED_PRICE, MAX_STAGE, PETS, PET_STAGES, PET_WIDTH, nearFeed, parsePetTag, petFile, petImage, petTag } from '../lib/space/pets.ts';
+import { MEDIEVAL } from '../lib/space/medieval.ts';
+
+test('드래곤 진화: 네 단계, 영양제 100발자국, 단계마다 커진다', () => {
+  assert.deepEqual([...PET_STAGES], ['아기', '꼬마', '청소년', '성인']);
+  assert.equal(MAX_STAGE, 3); assert.equal(FEED_PRICE, 100);
+  for (let i = 1; i < PET_WIDTH.length; i++) assert.ok(PET_WIDTH[i] > PET_WIDTH[i - 1]);
+  assert.deepEqual(PETS.map((p) => p.name), ['은방울', '솜사탕', '새싹이', '불꽃이', '통통이', '링링이']);
+});
+
+test('입장권 펫 값: 아기는 이름만, 그 위는 끝에 단계 숫자, 이상한 값은 버린다', () => {
+  assert.equal(petTag('mars', 0), 'mars'); assert.equal(petTag('mars', 3), 'mars3');
+  assert.deepEqual(parsePetTag('mars3'), { id: 'mars', stage: 3 });
+  assert.deepEqual(parsePetTag('venus'), { id: 'venus', stage: 0 });
+  for (const bad of ['', undefined, 'mars4', 'pluto', 'mars33', 'Mars']) assert.equal(parsePetTag(bad), null, String(bad));
+  // 마을 서버(space.mjs)가 받는 모양과 같다
+  for (const p of PETS) for (let s = 0; s <= MAX_STAGE; s++) assert.match(petTag(p.id, s), /^[a-z]{1,12}[0-3]?$/);
+});
+
+test('단계 그림이 아직 없으면 아래 단계 그림을 쓴다', () => {
+  assert.equal(petFile('w', 'mars', 2), 'pet-w-mars-2'); assert.equal(petFile('w', 'mars'), 'pet-w-mars');
+  const images = { 'pet-stand-mars': 'a', 'pet-stand-mars-1': 'b' };
+  assert.equal(petImage(images, 'stand', 'mars', 3), 'b');
+  assert.equal(petImage(images, 'stand', 'mars', 0), 'a');
+  assert.equal(petImage(images, 'puff', 'mars', 3), undefined);
+});
+
+test('영양제 노점: 노점 바로 앞에서만 열리고, 그 자리는 걸어 들어갈 수 있다', () => {
+  assert.ok(nearFeed({ x: 3850, y: 1840 })); assert.ok(!nearFeed({ x: 3850, y: 2080 })); assert.ok(!nearFeed({ x: 4150, y: 1800 }));
+  assert.ok(MEDIEVAL.walkable({ x: 3850, y: 1840 }) && MEDIEVAL.walkable({ x: 3700, y: 1820 }));
+});

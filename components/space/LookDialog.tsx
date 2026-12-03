@@ -13,7 +13,7 @@ import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import type { Nest } from "@/lib/space/nest";
-import { PETS, petFile, type PetId } from "@/lib/space/pets";
+import { PETS, petImage, type PetId } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -70,7 +70,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const pictureOf = (c: ClosetItem) => c.outfits.find((o) => o.costume === wears(c))?.image ?? c.image;
   const costume = picked ? wears(picked) : "";
   const carded = items?.find((c) => c.id === cardId) ?? null;
-  const myPets = PETS.filter((p) => nest?.pets.some((x) => x.pet === p.id) && petImages[petFile("stand", p.id)]);
+  const stageOf = (id: string) => nest?.pets.find((x) => x.pet === id)?.stage ?? 0;
+  const myPets = PETS.filter((p) => nest?.pets.some((x) => x.pet === p.id) && petImage(petImages, "stand", p.id));
   const petNow = nest?.pets.find((x) => x.following)?.pet ?? null;
   const pet = petPick === undefined ? petNow : petPick;
   const petChanged = petPick !== undefined && petPick !== petNow;
@@ -122,7 +123,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               {picked && <img src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게 */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {pet && petImages[petFile("stand", pet)] && <img className={styles.lookPet} src={petImages[petFile("stand", pet)]} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
+              {pet && petImage(petImages, "stand", pet, stageOf(pet)) && <img className={styles.lookPet} src={petImage(petImages, "stand", pet, stageOf(pet))} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
@@ -165,8 +166,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                   <div key={p.id} className={styles.lookTile}>
                     <button type="button" aria-pressed={pet === p.id} disabled={busy} onClick={() => setPetPick(p.id)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={petImages[petFile("stand", p.id)]} alt="" loading="lazy" draggable={false} />
-                      <span>{p.name.replace(" 드래곤", "")}</span>
+                      <img src={petImage(petImages, "stand", p.id, stageOf(p.id))} alt="" loading="lazy" draggable={false} />
+                      <span>{p.name}</span>
                       {p.id === petNow && <i>지금</i>}
                     </button>
                   </div>

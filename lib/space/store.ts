@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, XMAS, XMAS_IDS, backPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
-import { PET_FILES, PET_HATCH_FILES, isPet } from '@/lib/space/pets';
+import { PET_FILES, PET_HATCH_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
 export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string }
@@ -24,14 +24,14 @@ export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
 export async function readVillage(): Promise<Record<string, string> | null> {
   const url = (await characterFiles())?.url;
   // 펫 그림(GAME-82)은 있으면 같이 보낸다. 없다고 마을을 막지는 않는다
-  const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES, ...PET_STAGE_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
 }
 
 /** 마을에 들어갈 캐릭터: 정해 둔 대표, 없으면 처음 모은 캐릭터 */
 /** n: 모은 캐릭터 수(관리자용 staff 제외, 관리자 가입자 목록과 같은 기준) */
-/** pet: 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */
+/** pet: 데리고 다니는 드래곤(GAME-82)과 단계(GAME-83, 'mars3'), 없으면 '' */
 export async function spaceCharacter(): Promise<{ char: number; costume: string; spaces: string[]; n: number; pet: string } | null> {
   const [h, files, pet] = await Promise.all([readHoldings(), characterFiles(), followingPet()]);
   if (!h) return null;
@@ -43,8 +43,11 @@ export async function spaceCharacter(): Promise<{ char: number; costume: string;
 /** 데리고 다니는 드래곤. 표가 아직 없거나 읽지 못하면 '' (펫 없이 들어간다) */
 async function followingPet(): Promise<string> {
   try {
-    const { data } = await (await createUserClient({ readOnly: true })).from('user_pets').select('pet').eq('following', true).maybeSingle();
-    return isPet(data?.pet) ? data.pet : '';
+    // 단계(GAME-83)가 붙은 값: 'mars' 아기 · 'mars3' 성인. stage 칸이 아직 없으면(0031 전) 아기로 읽는다
+    const c = await createUserClient({ readOnly: true });
+    const r = await c.from('user_pets').select('pet, stage').eq('following', true).maybeSingle();
+    const data: { pet?: string; stage?: number } | null = r.error ? (await c.from('user_pets').select('pet').eq('following', true).maybeSingle()).data : r.data;
+    return isPet(data?.pet) ? petTag(data.pet, Number(data.stage ?? 0)) : '';
   } catch {
     return '';
   }
