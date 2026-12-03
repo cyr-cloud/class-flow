@@ -62,8 +62,9 @@ export function verifySpaceTicket(ticket, secret) {
   if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
   const a = JSON.parse(Buffer.from(data, 'base64url').toString());
   if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 101 ||
-    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
+    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || (a.pet !== undefined && !/^[a-z]{1,12}$/.test(a.pet)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
   a.spaces ??= []; // 예전 입장권에는 없다 → 마을만
+  a.pet ??= ''; // 데리고 다니는 아기 드래곤(GAME-82). 예전 입장권에는 없다
   return a;
 }
 
@@ -71,7 +72,7 @@ export function verifySpaceTicket(ticket, secret) {
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** lv·n: 레벨과 모은 캐릭터 수(입장 때 앱이 넣는다, 예전 입장권에는 없다). 사람 메뉴에 보인다 */
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place });
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -189,7 +190,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const room = free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
-      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, spaces: a.spaces, admin: a.admin, lv: a.lv, n: a.n,
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, spaces: a.spaces, admin: a.admin, lv: a.lv, n: a.n,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
@@ -524,8 +525,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (n.id !== a.id || n.exp < fresh) return ack({ ok: false, error: '입장 인증이 올바르지 않아요.' });
       me.changes.push(t);
       fresh = n.exp;
-      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, spaces: n.spaces, lv: n.lv, n: n.n });
-      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume, lv: me.lv, n: me.n });
+      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, spaces: n.spaces, lv: n.lv, n: n.n });
+      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume, pet: me.pet, lv: me.lv, n: me.n });
       ack({ ok: true });
     });
     // 관리자: 내보내기(10분 동안 다시 못 들어옴)

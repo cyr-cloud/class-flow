@@ -3,6 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, XMAS, XMAS_IDS, backPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
+import { PET_FILES, PET_HATCH_FILES, isPet } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
 export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string }
@@ -22,18 +23,31 @@ export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
 /** 마을 부품 그림 주소 */
 export async function readVillage(): Promise<Record<string, string> | null> {
   const url = (await characterFiles())?.url;
-  const out = Object.fromEntries(VILLAGE_FILES.flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  // 펫 그림(GAME-82)은 있으면 같이 보낸다. 없다고 마을을 막지는 않는다
+  const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
 }
 
 /** 마을에 들어갈 캐릭터: 정해 둔 대표, 없으면 처음 모은 캐릭터 */
 /** n: 모은 캐릭터 수(관리자용 staff 제외, 관리자 가입자 목록과 같은 기준) */
-export async function spaceCharacter(): Promise<{ char: number; costume: string; spaces: string[]; n: number } | null> {
-  const [h, files] = await Promise.all([readHoldings(), characterFiles()]);
+/** pet: 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */
+export async function spaceCharacter(): Promise<{ char: number; costume: string; spaces: string[]; n: number; pet: string } | null> {
+  const [h, files, pet] = await Promise.all([readHoldings(), characterFiles(), followingPet()]);
   if (!h) return null;
   const char = h.avatar ?? h.staff[0] ?? h.owned[0];
   // 열린 컬렉션과 짝인 공간만 들어간다. 명단을 못 읽으면 처음부터 열린 컬렉션만
-  return char ? { char, costume: h.costumes.find((c) => c.id === char && c.wearing)?.costume ?? '', spaces: openSpaces(files?.roster ?? [], h.owned), n: h.owned.filter((id) => !h.staff.includes(id)).length } : null;
+  return char ? { char, costume: h.costumes.find((c) => c.id === char && c.wearing)?.costume ?? '', spaces: openSpaces(files?.roster ?? [], h.owned), n: h.owned.filter((id) => !h.staff.includes(id)).length, pet } : null;
+}
+
+/** 데리고 다니는 드래곤. 표가 아직 없거나 읽지 못하면 '' (펫 없이 들어간다) */
+async function followingPet(): Promise<string> {
+  try {
+    const { data } = await (await createUserClient({ readOnly: true })).from('user_pets').select('pet').eq('following', true).maybeSingle();
+    return isPet(data?.pet) ? data.pet : '';
+  } catch {
+    return '';
+  }
 }
 
 /** 첫 알을 아직 열지 않았는가. 기록을 읽지 못하면 false */
@@ -97,8 +111,8 @@ export async function finishStep(step: string): Promise<boolean> {
 }
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number }): string {
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, ...(p.pet ? { pet: p.pet } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

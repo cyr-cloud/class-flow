@@ -491,3 +491,20 @@
 @media (max-width: 640px) { .lookCardOpen { grid-column: 1 / -1; } }
 .lookGrid .lookInfo { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--color-line-strong); background: #fff; font: italic 700 12px/1 Georgia, serif; color: var(--color-mocha-deep); }
 .lookGrid .lookInfo:hover { background: var(--color-mocha-deep); color: #fff; }
+/* 아기 드래곤 펫 (GAME-82): 캐릭터 키의 1/3쯤, 캐릭터가 가는 쪽의 뒤에서 따라온다 */
+.village .pet, .pet { position: absolute; left: -128px; bottom: -14px; width: 64px; padding: 0; border: 0; background: none; box-shadow: none; filter: none; cursor: grab; transition: left 0.45s ease; }
+.person[data-left="true"] .pet { left: 64px; }
+.pet img { display: none; width: 100%; position: relative; pointer-events: none; }
+.petShadow { position: absolute; left: 24%; right: 24%; bottom: 9px; height: 7px; border-radius: 50%; background: #3b2a1d33; }
+.pet img[data-m="stand"] { display: block; }
+.person[data-go="true"] .pet img[data-m="stand"] { display: none; }
+.person[data-go="true"][data-face="side"] .pet img[data-m="w"], .person[data-go="true"][data-face="front"] .pet img[data-m="wf"], .person[data-go="true"][data-face="back"] .pet img[data-m="wb"] { display: block; }
+.person[data-left="true"] .pet img[data-m="w"] { transform: scaleX(-1); }
+.person[data-rest="true"]:not([data-go="true"]) .pet img[data-m="stand"] { display: none; }
+.person[data-rest="true"]:not([data-go="true"]) .pet img[data-m="sit"] { display: block; }
+.pet[data-held="true"] { cursor: grabbing; }
+.pet[data-held="true"] img { display: none !important; }
+.pet[data-held="true"] img[data-m="held"] { display: block !important; animation: petLift 1.4s ease-in-out; }
+.pet[data-held="true"] .petShadow { opacity: 0.4; }
+@keyframes petLift { 0% { translate: 0 0; } 20%, 80% { translate: 0 -34px; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .pet { transition: none; } .pet[data-held="true"] img[data-m="held"] { animation: none; translate: 0 -20px; } }

@@ -12,6 +12,9 @@ import type { EggFiles } from "@/lib/characters/store";
 import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
 import Wardrobe from "./Wardrobe";
+import PetCollection from "./PetCollection";
+import type { Nest } from "@/lib/space/nest";
+import { PETS } from "@/lib/space/pets";
 import { saveVoice, voiceOn } from "@/lib/characters/voicePref";
 import { LINES, lineAt } from "@/lib/characters/lines";
 import styles from "./CharacterRoom.module.css";
@@ -43,6 +46,8 @@ interface Props {
   guide?: string;
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
   real?: { signupOpened: boolean; egg: EggFiles | null; admin: boolean; level: number; footprints: number };
+  /** 펫 컬렉션(GAME-82): 내 드래곤과 그림. 없으면 상위 탭을 보이지 않는다 */
+  pets?: { nest: Nest | null; images: Record<string, string> };
 }
 
 const NO_COSTUMES: CostumeFile[] = [];
@@ -53,7 +58,7 @@ function gainText(how: string): string {
   return how;
 }
 
-export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real }: Props) {
+export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real, pets }: Props) {
   const [worn, setWorn] = useState<Record<string, boolean>>({});
   const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
   const closet = costumes.map((c) => ({ ...c, wearing: worn[`${c.id}-${c.costume}`] ?? c.wearing }));
@@ -80,6 +85,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   const rep = [pick, avatar, owned[0]].find((id) => id !== undefined && has.has(id));
   const [openId, setOpenId] = useState<number | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  const [kind, setKind] = useState<"char" | "pet">("char");
 
   const list = roster.filter((c) => c.col === col);
   const mine = list.filter((c) => has.has(c.id));
@@ -186,6 +192,14 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         <div className={styles.coached} data-coach={stepKey === "egg"}><EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" /></div>
       ))}
 
+      {pets && (
+        <div className={styles.kinds} role="group" aria-label="컬렉션 종류">
+          <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터 컬렉션<i>{has.size}/{roster.length}</i></button>
+          <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫 컬렉션<i>{pets.nest?.pets.length ?? 0}/{PETS.length}</i></button>
+        </div>
+      )}
+
+      {kind === "pet" && pets ? <PetCollection nest={pets.nest} images={pets.images} bg={backgrounds["중세 왕국"]} /> : <>
       <div className={styles.tabs} ref={tabs} data-coach={stepKey === "tabs"}>
         {collections.map(({ name }) => {
           const all = roster.filter((c) => c.col === name);
@@ -238,6 +252,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
       })}
 
       <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국은 마을 출석과 강아지 퀴즈로 모아요. 사는 것은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      </>}
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
 

@@ -9,6 +9,8 @@ import { OWNER_IDS, PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
 import { levelOf } from '@/lib/footprints/level';
 import { readFootprints } from '@/lib/footprints/store';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
+import { readNest } from '@/lib/space/nest';
+import { PET_FILES } from '@/lib/space/pets';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
@@ -22,8 +24,11 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const admin = access === 'admin';
   // 학생은 언제나 실제 기록, 관리자는 미리보기가 기본
   const start = !admin || (await searchParams).view === 'start';
-  const [holdings, egg, shared, steps] = await Promise.all([readHoldings(), start ? readEgg() : null, characterFiles(), start ? readFootprints() : null]);
+  const [holdings, egg, shared, steps, nest] = await Promise.all([readHoldings(), start ? readEgg() : null, characterFiles(), start ? readFootprints() : null, readNest()]);
   const guide = shared?.url.get('space/npc-wood.webp');
+  // 펫 컬렉션(GAME-82): 드래곤 그림이 올라가 있을 때만 상위 탭을 보인다. 미리보기에서도 실제 내 드래곤
+  const petImages = Object.fromEntries(PET_FILES.flatMap((n) => { const u = shared?.url.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  const pets = Object.keys(petImages).length === PET_FILES.length ? { nest, images: petImages } : undefined;
   // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
   // 미리보기도 주인이 정해진 캐릭터(101 테리)는 내가 주인일 때만
   const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : [...PREVIEW_OWNED, ...(holdings?.owned ?? []).filter((id) => OWNER_IDS.includes(id))];
@@ -36,7 +41,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         {admin && <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>}
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} />
+        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

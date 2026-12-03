@@ -9,6 +9,8 @@ import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyCostume, readShop } from '@/lib/space/shop';
+import { buyEgg, followPet, readNest } from '@/lib/space/nest';
+import { isPet } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { videoId } from '@/lib/space/screen';
@@ -26,7 +28,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'video' && action !== 'feedback') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'video' && action !== 'feedback') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -94,6 +96,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const shop = await readShop();
     return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '할인마트를 불러오지 못했어요.' }, { status: 503 });
+  }
+  // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null }. 값·뽑기는 DB 함수가 정한다
+  if (action === 'nest') {
+    let hatched: string | undefined;
+    if (body.do === 'buy') {
+      const r = await buyEgg();
+      if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
+      hatched = r.pet;
+    } else if (body.do === 'follow') {
+      if (body.pet !== null && !isPet(body.pet)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const err = await followPet(body.pet);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    }
+    const nest = await readNest();
+    return nest ? Response.json({ nest, hatched }, { headers }) : Response.json({ message: '용 둥지를 불러오지 못했어요.' }, { status: 503 });
   }
   // 광장 게시판(GAME-71): 읽기 | 관리자 공지 add { body } · delete { id }
   if (action === 'board') {
