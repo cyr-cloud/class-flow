@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import LevelUpDialog from "@/components/LevelUpDialog";
+import ZoneOpenDialog, { ZONE_INFO } from "@/components/ZoneOpenDialog";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import type { LevelClaim, NewCharacter } from "@/lib/footprints/claim";
 import { FOOTPRINTS_CHANGED } from "@/lib/footprints/changed";
@@ -17,10 +18,15 @@ const SEEN = "classflow-seen-level";
 const IN_CLASS = /^\/(student|teacher)(\/|$)/;
 const readSeen = () => { try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return 0; } };
 const writeSeen = (n: number) => { try { localStorage.setItem(SEEN, String(n)); } catch { /* 이번에만 */ } };
+// 이 브라우저에서 이미 알린 존. 기록이 없으면(처음) 원래 있던 오피스는 알린 것으로 친다 — 중세 왕국은 2026-12-03에 열려 가진 사람에게 한 번 알린다
+const ZONES_SEEN = "classflow-seen-zones";
+const readZones = (): string[] | null => { try { const v: unknown = JSON.parse(localStorage.getItem(ZONES_SEEN) ?? "null"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : null; } catch { return null; } };
+const writeZones = (z: string[]) => { try { localStorage.setItem(ZONES_SEEN, JSON.stringify(z)); } catch { /* 이번에만 */ } };
 
 export default function HeaderFootprints({ pathname, newTab }: { pathname: string; newTab: object }) {
   const [mine, setMine] = useState<Footprints | null>(null);
   const [show, setShow] = useState<{ level: number; up: boolean; got: NewCharacter[] } | null>(null);
+  const [zones, setZones] = useState<string[]>([]);
   // 수업 화면에서 받은 캐릭터는 다른 화면으로 갈 때까지 들고 있는다
   const waiting = useRef<NewCharacter[]>([]);
   useEffect(() => {
@@ -30,7 +36,7 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
       busy = true;
       fetch("/api/space/level", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { footprints: Footprints | null; claim: LevelClaim | null } | null) => {
+        .then((d: { footprints: Footprints | null; claim: LevelClaim | null; spaces?: string[] | null } | null) => {
           if (!alive || !d?.footprints) return;
           setMine(d.footprints);
           const level = levelOf(d.footprints.earned).level, got = [...waiting.current, ...(d.claim?.got ?? [])];
@@ -42,6 +48,12 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
           const up = seen > 0 && level > seen;
           if (up || got.length) setShow({ level, up, got });
           if (level !== seen) writeSeen(level);
+          if (Array.isArray(d.spaces)) {
+            const known = readZones() ?? d.spaces.filter((z) => z === "office");
+            const fresh = d.spaces.filter((z) => !known.includes(z) && ZONE_INFO[z]);
+            if (fresh.length) setZones((q) => [...q, ...fresh.filter((z) => !q.includes(z))]);
+            writeZones([...new Set([...known, ...d.spaces])]);
+          }
         })
         .catch(() => { /* 다음에 다시 */ })
         .finally(() => { busy = false; });
@@ -57,6 +69,8 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
   return (
     <>
     {show && <LevelUpDialog level={show.level} up={show.up} got={show.got} earned={mine.earned} onClose={() => setShow(null)} />}
+    {/* 캐릭터 획득 창을 닫은 뒤에 존이 열린 창을 하나씩 */}
+    {!show && zones[0] && <ZoneOpenDialog key={zones[0]} zone={zones[0]} onClose={() => setZones((q) => q.slice(1))} />}
     <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 경험치 ${need ? `${exp} / ${need}` : "최고"}, 발자국 ${mine.balance.toLocaleString()}개 · 발자국 내역과 레벨 올리는 법 보기`} title="발자국 내역 · 레벨 올리는 법"
       className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-2.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha">
       {/* 레벨 칸을 경험치만큼 채운다(2026-12-02 사용자 요청): 진한 부분 = 이번 레벨에서 쌓은 만큼. 넓은 화면에서는 숫자도 */}

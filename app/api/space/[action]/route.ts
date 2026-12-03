@@ -118,7 +118,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   if (action === 'level') {
     const claim = await claimLevel();
-    return Response.json({ footprints: await readFootprints(), claim }, { headers });
+    // 열린 마을 공간도 같이 보낸다: 새로 열린 존을 창으로 알린다(2026-12-03 사용자 「존이 열릴 때도 … 모달창」)
+    const [footprints, look] = await Promise.all([readFootprints(), spaceCharacter()]);
+    return Response.json({ footprints, claim, spaces: look?.spaces ?? null }, { headers });
   }
 
   // 발자국 선물 (GAME-57): create { amount } · take { id } · state { id } · cancel { id }
