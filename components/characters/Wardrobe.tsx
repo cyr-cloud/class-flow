@@ -99,7 +99,7 @@ export default function Wardrobe({ costumes, roster, bases, focus, onWear, onBou
             </div>
             <h3 className={styles.grade}>{who.name}의 의상<i>{mine.filter((c) => !c.locked).length + 1}벌{mine.some((c) => c.locked) ? ` / 모두 ${mine.length + 1}벌` : ""}</i></h3>
             {mine.some((c) => c.preview) && <p className={styles.previewNote}>관리자 미리보기예요. 받지 않은 옷은 입어 봐도 저장되지 않아요.</p>}
-            {shop && <p className={styles.shopNote}>내 발자국 🐾 {shop.balance.toLocaleString()} · 아직 없는 옷은 여기서 바로 살 수 있어요{shop.items.some((i) => i.saleUntil) ? " (신상 20% 할인 중)" : ""}</p>}
+            {shop && mine.some((c) => c.locked && forSale(c)) && <p className={styles.shopNote}>내 발자국 🐾 {shop.balance.toLocaleString()} · 아직 없는 옷은 여기서 바로 살 수 있어요{shop.items.some((i) => i.saleUntil) ? " (신상 20% 할인 중)" : ""}</p>}
             {note && <p className={styles.shopNote} role="status">{note}</p>}
             <div className={styles.grid}>
               <Outfit image={bases[who.id]} name="기본 의상" worn={!on} onClick={() => on && onWear(on, false)} />
