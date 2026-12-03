@@ -13,7 +13,7 @@ const dayFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', yea
 const day = (iso: string | null) => (iso ? dayFormat.format(new Date(iso)) : '—');
 const cell = 'whitespace-nowrap px-3 py-3';
 /** 눌러서 정렬할 수 있는 칸 제목 */
-const SORT_BY: Record<string, MemberSort | undefined> = { 가입일: 'recent', 결과물: 'posts', 레벨: 'level', 경험치: 'level', 캐릭터: 'characters' };
+const SORT_BY: Record<string, MemberSort | undefined> = { 가입일: 'recent', 결과물: 'posts', 레벨: 'level', 경험치: 'level', 캐릭터: 'characters', '보유 발자국': 'footprints' };
 
 // 가입자 목록 (ADM-04). 이메일은 가려서 보이고, 권한은 DB 함수가 다시 확인한다.
 export default async function AdminMembersPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; page?: string | string[]; filter?: string | string[]; sort?: string | string[] }> }) {
@@ -30,7 +30,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">ADM-04</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">가입자</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 레벨은 퀴즈·출석으로 쌓은 공부 경험치로 계산하고, 캐릭터 수는 관리자용 캐릭터를 빼고 세요. 정지하면 결과물·댓글·이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 레벨은 퀴즈·출석으로 쌓은 공부 경험치로 계산하고, 보유 발자국은 지금 가진 발자국(얻은 것에서 쓴 것을 뺀 값)이에요. 캐릭터 수는 관리자용 캐릭터를 빼고 세요. 정지하면 결과물·댓글·이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
 
       <nav aria-label="보기" className="mt-6 flex flex-wrap gap-2">
         {MEMBER_FILTERS.map(([key, label]) => (
@@ -61,7 +61,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
           <div className="mt-2 overflow-x-auto rounded-2xl border border-line-strong bg-paper">
             <table className="w-full text-left text-sm">
               <thead className="bg-gardenia text-xs text-ink-soft">
-                <tr>{['닉네임', '이메일', '로그인 방법', '가입일', '마지막 로그인', '결과물', '레벨', '경험치', '캐릭터', '신고', '이용 정지'].map((h) => {
+                <tr>{['닉네임', '이메일', '로그인 방법', '가입일', '마지막 로그인', '결과물', '레벨', '경험치', '보유 발자국', '캐릭터', '신고', '이용 정지'].map((h) => {
                   // 제목을 눌러도 그 순서로 정렬(많은 순). 지금 정렬된 칸은 ▼
                   const by = SORT_BY[h];
                   return <th key={h} scope="col" aria-sort={by && by === sort ? 'descending' : undefined} className={`${cell} font-medium`}>{by ? <Link href={memberLink(q, 1, filter, by)} className={`hover:text-mocha ${by === sort ? 'font-semibold text-mocha-deep' : ''}`}>{h}{by === sort ? ' ▼' : ''}</Link> : h}</th>;
@@ -81,6 +81,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
                     <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.posts}</td>
                     <td className={`${cell} text-right tabular-nums font-semibold text-ink`}>Lv.{levelOf(m.xp ?? 0).level}</td>
                     <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.xp ?? 0}</td>
+                    <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.footprints ?? '—'}</td>
                     <td className={`${cell} text-right tabular-nums text-ink-soft`}>{m.characters}</td>
                     <td className={`${cell} text-right tabular-nums ${m.open_reports ? 'font-semibold text-mocha-deep' : 'text-ink-soft'}`}>{m.open_reports ? <Link href="/admin/reports" className="underline underline-offset-2">{m.open_reports}건 처리 전</Link> : m.reports ? `지난 ${m.reports}건` : '—'}</td>
                     <td className={cell}>

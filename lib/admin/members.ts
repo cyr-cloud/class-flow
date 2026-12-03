@@ -2,7 +2,7 @@
 
 export interface MemberRow {
   id: string; nickname: string | null; email: string | null; providers: string[]; joined_at: string | null; account_at: string; last_seen_at: string | null;
-  roles: string[]; posts: number; characters: number; /** 공부 경험치(레벨 계산용, DB 0024) */ xp: number; open_reports: number; reports: number;
+  roles: string[]; posts: number; characters: number; /** 공부 경험치(레벨 계산용, DB 0024) */ xp: number; /** 보유 발자국 = 장부 합계(DB 0039). DB가 아직 예전이면 없다 */ footprints?: number; open_reports: number; reports: number;
   banned: boolean; banned_until: string | null; ban_reason: string | null; total: number;
 }
 
@@ -24,7 +24,7 @@ export type MemberFilter = (typeof MEMBER_FILTERS)[number][0];
 export const memberFilter = (raw: unknown): MemberFilter => MEMBER_FILTERS.find(([key]) => key === raw)?.[0] ?? 'all';
 export const searchText = (raw: unknown) => (typeof raw === 'string' ? raw.trim().slice(0, 60) : '');
 /** 정렬(2026-12-03 사용자 요청). DB 함수 admin_members의 p_sort와 같은 값. recent는 예전 순서(가입 최근 순) */
-export const MEMBER_SORTS = [['recent', '가입 최근 순'], ['posts', '결과물 많은 순'], ['level', '레벨 높은 순'], ['characters', '캐릭터 많은 순']] as const;
+export const MEMBER_SORTS = [['recent', '가입 최근 순'], ['posts', '결과물 많은 순'], ['level', '레벨 높은 순'], ['characters', '캐릭터 많은 순'], ['footprints', '발자국 많은 순']] as const;
 export type MemberSort = (typeof MEMBER_SORTS)[number][0];
 export const memberSort = (raw: unknown): MemberSort => MEMBER_SORTS.find(([key]) => key === raw)?.[0] ?? 'recent';
 export function memberLink(q: string, page: number, filter: MemberFilter = 'all', sort: MemberSort = 'recent'): string {

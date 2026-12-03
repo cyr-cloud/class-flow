@@ -231,6 +231,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.go = m.go === true;
       room.dirty.add(me);
       if (me.go) { endFocus(room, me); stand(); }
+      // 앉은 채로 자리까지 마저 다가가다(앱은 앉기를 누르면 가까운 의자로 붙이며 바로 앉는다. 서버는 걸음만큼씩 옮긴다)
+      // 남이 앉은 자리에 닿으면 앉기와 같게 한다. 한 의자에 둘이 겹쳐 앉지 않게(2026-12-03 사용자 「중복으로 앉아지는거」)
+      else if (me.sit && takeSeat(t)) { endFocus(room, me); stand(); }
       // 조금 모자란 것은 다음 걸음에 따라잡으니 되돌리지 않는다. 크게 벗어났을 때만 제자리로
       if (far - far * k > 80) socket.emit('place', { x: me.x, y: me.y });
     });
@@ -278,21 +281,25 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     });
     // 그냥 앉기(집중하지 않아도). 걸으면 일어난다
     function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } }
+    // 이미 누가 앉은 자리면 그 사람을 바로 옆에 세우고 내가 앉는다(대표 자리도 같다 — 공지는 그 자리에 앉은 사람이 한다).
+    // 못 앉으면 그 까닭을 돌려준다
+    function takeSeat(t) {
+      const there = [...room.people.values()].find((p) => p !== me && p.sit && p.place === me.place && Math.hypot(p.x - me.x, p.y - me.y) < SEAT_SAME);
+      if (!there) return null;
+      if (t - (there.satAt ?? -1e9) < STEAL_WAIT) return `${there.name}님이 방금 앉은 자리예요. 조금 뒤에 다시 앉아 보세요.`;
+      if (t - (me.stealAt ?? -1e9) < STEAL_WAIT) return '자리는 5초에 한 번만 가져갈 수 있어요.';
+      me.stealAt = t;
+      const side = there.x >= me.x ? 1 : -1;
+      warp(room, there, there.place, me.x + side * STEAL_SIDE, there.y, 'bumped', { by: me.name });
+      return null;
+    }
     socket.on('sit', (on, ack) => {
       const done = typeof ack === 'function' ? ack : () => {};
       if (!allowed()) return done({ ok: false });
       if (on !== true) { stand(); return done({ ok: true }); }
       if (me.sit) return done({ ok: true });
-      // 이미 누가 앉은 자리면 그 사람을 바로 옆에 세우고 내가 앉는다(대표 자리도 같다 — 공지는 그 자리에 앉은 사람이 한다)
-      const t = now();
-      const there = [...room.people.values()].find((p) => p !== me && p.sit && p.place === me.place && Math.hypot(p.x - me.x, p.y - me.y) < SEAT_SAME);
-      if (there) {
-        if (t - (there.satAt ?? -1e9) < STEAL_WAIT) return done({ ok: false, error: `${there.name}님이 방금 앉은 자리예요. 조금 뒤에 다시 앉아 보세요.` });
-        if (t - (me.stealAt ?? -1e9) < STEAL_WAIT) return done({ ok: false, error: '자리는 5초에 한 번만 가져갈 수 있어요.' });
-        me.stealAt = t;
-        const side = there.x >= me.x ? 1 : -1;
-        warp(room, there, there.place, me.x + side * STEAL_SIDE, there.y, 'bumped', { by: me.name });
-      }
+      const t = now(), taken = takeSeat(t);
+      if (taken) return done({ ok: false, error: taken });
       me.satAt = t;
       me.sit = true;
       me.go = false;

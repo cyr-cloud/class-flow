@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { checkConsents, MIN_SIGNUP_AGE } from '@/lib/legal/documents';
-import { checkNickname, NICKNAME_MAX } from '@/lib/profile/nickname';
+import { checkNickname, NICKNAME_MAX, randomNickname } from '@/lib/profile/nickname';
 
 // needConsent: 지금 판 약관·처리방침·만 14세 확인이 없을 때 체크란을 보여 준다(LEGAL-04·05). 미리 체크해 두지 않는다.
 export default function NicknameForm({ initial, next, first, needConsent, staff }: { initial: string; next: string; first: boolean; needConsent: boolean; staff: boolean }) {
@@ -40,13 +40,19 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
   return (
     <form className="mt-8" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <label htmlFor="nickname" className="text-sm font-medium text-ink">닉네임</label>
-      <input
-        id="nickname" autoComplete="nickname" required minLength={2} maxLength={NICKNAME_MAX} autoFocus
-        value={nickname} disabled={busy} onChange={(e) => setNickname(e.target.value)}
-        placeholder="예: 코딩하는곰"
-        className="mt-2 w-full rounded-xl border border-line-strong bg-paper px-4 py-3 text-ink outline-none focus:border-mocha disabled:opacity-60"
-      />
-      <p className="mt-2 text-xs text-mute">2~{NICKNAME_MAX}자 · 한글·영문·숫자, 공백·점·밑줄·하이픈</p>
+      <div className="mt-2 flex gap-2">
+        <input
+          id="nickname" autoComplete="nickname" required minLength={2} maxLength={NICKNAME_MAX} autoFocus
+          value={nickname} disabled={busy} onChange={(e) => setNickname(e.target.value)}
+          placeholder="예: 코딩하는곰"
+          className="min-w-0 flex-1 rounded-xl border border-line-strong bg-paper px-4 py-3 text-ink outline-none focus:border-mocha disabled:opacity-60"
+        />
+        <button type="button" disabled={busy} onClick={() => { setNickname(randomNickname()); setMessage(''); }}
+          className="shrink-0 rounded-xl border border-line-strong bg-cream px-3 text-sm font-medium text-ink-soft transition-colors hover:border-mocha hover:text-mocha-deep disabled:opacity-50">
+          🎲 다른 이름
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-mute">추천 이름을 그대로 써도 되고, 직접 고쳐도 돼요 · 2~{NICKNAME_MAX}자 · 한글·영문·숫자, 공백·점·밑줄·하이픈</p>
 
       {needConsent && (
         <fieldset className="mt-6 rounded-2xl border border-line-strong px-4 py-4" disabled={busy}>

@@ -794,6 +794,38 @@ test('taking a seat: sitting where someone sits stands them up beside you; 5 s g
   } finally { await t.stop(); }
 });
 
+test('앉은 채로 남이 앉은 의자까지 다가가도 겹쳐 앉지 않는다(막 앉았으면 내가 일어나고, 아니면 그 사람을 옆에 세운다)', async () => {
+  const t = await start();
+  try {
+    const into = async (n) => {
+      const p = await t.enter(actor(n, { spaces: ['office'] }));
+      await walkTo(p.s, p.people.find((q) => q.pid === p.me), OFFICE_DOOR);
+      assert.equal((await p.s.emitWithAck('enter', 'office')).ok, true);
+      await walkTo(p.s, OFFICE_START, OFFICE_BOSS_SEAT);
+      for (let i = 0; i < 6; i++) { p.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
+      return p;
+    };
+    const a = await into('ka'), b = await into('kb');
+    assert.equal((await a.s.emitWithAck('sit', true)).ok, true);
+    // b는 의자에서 조금 떨어진 곳에서 먼저 앉고(앱이 앉기를 누르자마자 보내는 것과 같다), 걸음으로 의자까지 다가간다
+    const near = { x: OFFICE_BOSS_SEAT.x + 60, y: OFFICE_BOSS_SEAT.y };
+    for (let i = 0; i < 4; i++) { b.s.emit('move', { ...near, go: false, left: false }); await wait(200); }
+    assert.equal((await b.s.emitWithAck('sit', true)).ok, true, '아무도 없는 곳이라 앉는다');
+    const up = once(a.s, 'sit', (m) => m.pid === b.me && m.sit === false);
+    b.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false });
+    await up; // a가 막 앉은 자리라 b가 일어난다
+    // 5초 지나 다시: 이번엔 a가 옆으로 비켜난다
+    await wait(5100);
+    for (let i = 0; i < 4; i++) { b.s.emit('move', { ...near, go: false, left: false }); await wait(200); }
+    assert.equal((await b.s.emitWithAck('sit', true)).ok, true);
+    const bumped = once(a.s, 'where', (v) => v.pid === a.me);
+    b.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false });
+    const v = await bumped;
+    assert.equal(v.why, 'bumped');
+    assert.equal(v.sit, false);
+  } finally { await t.stop(); }
+});
+
 test('punch: the nearest person in reach gets it and not twice within 0.15s, but quick presses go through', async () => {
   const t = await start();
   try {
