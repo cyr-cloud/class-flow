@@ -4,7 +4,7 @@ import type { TrainStage } from './trainRules';
 
 // 중세 훈련장 파이썬 단계형 훈련(GAME-88). 문제·채점·발자국·하루 상한은 DB 함수가 정한다. 정답은 DB에만 있다.
 
-export interface TrainProblem { id: string; title: string; story: string; blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; done: { stage: TrainStage; revealed: boolean }[] }
+export interface TrainProblem { id: string; /** 커리큘럼 장(2026-12-04~). 없으면 한 묶음 */ chapter?: string | null; title: string; story: string; blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; done: { stage: TrainStage; revealed: boolean }[] }
 export interface Train { today: number; cap: number; bonus: boolean; problems: TrainProblem[] }
 export interface TrainResult { correct: boolean; wrong: number[]; gained: number; already: boolean; today: number; cap: number; bonus: boolean }
 export type TrainAnswer = { blanks: string[] } | { line: string } | { code: string };

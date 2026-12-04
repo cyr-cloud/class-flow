@@ -40,8 +40,8 @@ export default function TrainDialog({ onClose }: { onClose: () => void }) {
             <p className="text-ink-soft">끝까지 푼 문제 {done} / {train.problems.length}</p>
           </>
         )}
-        <Link href="/space/train" className="mt-2 block rounded-full bg-ink px-5 py-2.5 text-center font-bold text-white">훈련 시작하기 →</Link>
-        <p className="text-xs text-mute">훈련 화면으로 넘어가요. 끝나면 「마을로 돌아가기」를 누르면 돼요.</p>
+        <Link href="/space/train?tab=1" target="_blank" rel="noopener" className="mt-2 block rounded-full bg-ink px-5 py-2.5 text-center font-bold text-white">훈련 시작하기 →</Link>
+        <p className="text-xs text-mute">훈련 화면은 새 탭에서 열려요. 마을 탭은 그대로 있어요. 끝나면 「훈련 끝내기」로 탭을 닫으면 돼요.</p>
       </div>
     </dialog>
   );

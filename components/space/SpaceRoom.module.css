@@ -553,7 +553,7 @@
 .oxZone { position: absolute; z-index: 2; pointer-events: none; display: grid; place-items: center; border: 6px dashed rgba(255, 255, 255, 0.75); border-radius: 36px; background: rgba(90, 140, 220, 0.16); }
 .oxZone[data-side="X"] { background: rgba(220, 90, 90, 0.16); }
 .oxZone b { font-size: 260px; font-weight: 900; line-height: 1; color: rgba(255, 255, 255, 0.7); text-shadow: 0 6px 18px rgba(40, 30, 20, 0.25); }
-.oxZone span { position: absolute; top: -58px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 2px solid rgba(164, 120, 100, 0.45); color: #855e4c; font-size: 26px; font-weight: 800; }
+.oxTag { position: absolute; z-index: 4000; pointer-events: none; transform: translateX(-50%); white-space: nowrap; padding: 4px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 2px solid rgba(164, 120, 100, 0.45); color: #855e4c; font-size: 26px; font-weight: 800; }
 .oxZone[data-live] { border-style: solid; animation: oxPulse 1s ease-in-out infinite alternate; }
 @keyframes oxPulse { to { border-color: #ffe27a; } }
 .crown { display: inline-block; margin-right: 3px; animation: crownBob 1.6s ease-in-out infinite; }
