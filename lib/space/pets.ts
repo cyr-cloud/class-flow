@@ -50,12 +50,12 @@ export const PET_RIDE_FILES = PETS.flatMap((p) => [rideFile(p.id), rideFile(p.id
 /** 안장 자리(탈 때 그림 480칸 기준 비율, 오른쪽을 볼 때)와 탈 때 드래곤 폭(px). 캐릭터 앉은 그림의 밑이 안장에 오게 올린다.
  * 폭은 드래곤마다 다르다: 사선 모습에서 몸이 좁은 드래곤(솜사탕 등)은 더 크게(2026-12-04 사용자 「베누스는 너무 좁아보이는데? 그냥 드래곤을 더 크게」) */
 export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
-  mercury: { x: 0.45, y: 0.48, w: 380 },
-  venus: { x: 0.39, y: 0.49, w: 420 },
-  earth: { x: 0.45, y: 0.44, w: 360 },
+  mercury: { x: 0.45, y: 0.43, w: 380 },
+  venus: { x: 0.39, y: 0.44, w: 420 },
+  earth: { x: 0.45, y: 0.39, w: 360 },
   mars: { x: 0.41, y: 0.44, w: 340 },
   jupiter: { x: 0.49, y: 0.36, w: 340 },
-  saturn: { x: 0.44, y: 0.48, w: 380 },
+  saturn: { x: 0.44, y: 0.43, w: 380 },
 };
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {
