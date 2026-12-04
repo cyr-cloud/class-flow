@@ -1275,7 +1275,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.library.x, top: DOORS.library.y - 500 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("library")}>📚 강의 도서관</button>
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel} ${styles.liveLabel}`} tabIndex={-1} style={{ left: DOORS.live.x, top: DOORS.live.y - 490 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("live")}>📺 라이브 강의실</button>
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.office.x, top: DOORS.office.y - 470 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("office")}>🏢 오피스</button>
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 360 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("medieval")}>🏰 중세 왕국</button>
+        {/* 2026-12-04 사용자 「분수가 중세왕국이라는 것 같잖아, 이름표 가깝게」: 분수 아래가 아니라 문 두 탑 사이(아치 위 돌벽)에 붙인다 */}
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("medieval")}>🏰 중세 왕국</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
