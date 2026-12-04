@@ -119,12 +119,13 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         </div>
         <div className={styles.lookBody}>
           <div className={styles.lookMe}>
-            <div className={styles.lookStage}>
+            <div className={styles.lookStage} data-adult={(pet && stageOf(pet) === MAX_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
                   (2026-12-04 사용자 「성인 펫인데 마이페이지에서 작게 나오네, 자리가 좁으면 차라리 캐릭터 뒤에 서있는걸로」).
-                  모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」) */}
+                  모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」).
+                  몸이 잘리지 않게 드래곤과 캐릭터를 나란히 가운데쯤에(「몸이 잘리잖아, 다 보이게 그냥 가운데 쯤에 놔줘」) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {pet && petImage(petImages, "stand", pet, stageOf(pet)) && <img className={styles.lookPet} data-adult={stageOf(pet) === MAX_STAGE || undefined} src={(stageOf(pet) === MAX_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, stageOf(pet))} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>

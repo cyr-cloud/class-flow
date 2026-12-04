@@ -534,8 +534,9 @@
 .lookStage { position: relative; }
 .lookStage .lookPet { position: absolute; left: 8%; bottom: 8%; width: 30%; height: auto; }
 .lookStage .lookChar { position: relative; z-index: 1; }
-/* 다 자란 드래곤: 캐릭터 뒤에 크게 서 있다. 왼쪽으로 비켜서 왼쪽을 보게 뒤집어, 얼굴이 캐릭터에 가리지 않게 */
-.lookStage .lookPet[data-adult] { left: 50%; bottom: 4%; width: auto; height: 96%; z-index: 0; translate: -98% 0; transform: scaleX(-1); }
+/* 다 자란 드래곤: 크게, 얼굴이 왼쪽을 보게 뒤집어 드래곤(40%)과 캐릭터(64%)를 나란히 가운데쯤에. 몸이 무대 밖으로 잘리지 않는다 */
+.lookStage .lookPet[data-adult] { left: 40%; bottom: 4%; width: auto; height: 92%; z-index: 0; translate: -50% 0; transform: scaleX(-1); }
+.lookStage[data-adult] .lookChar { translate: 14% 0; }
 .lookNone { display: grid; place-items: center; width: 62px; height: 66px; font-size: 34px; }
 .lookKinds { display: flex; gap: 18px; border-bottom: 1px solid var(--color-line); }
 .lookKinds button { padding: 6px 2px 8px; margin-bottom: -1px; border-bottom: 2.5px solid transparent; font-size: 15px; font-weight: 700; color: var(--color-mute); cursor: pointer; }
