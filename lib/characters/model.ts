@@ -90,9 +90,24 @@ export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'fro
 /** 처음부터 보이는 컬렉션 */
 export const FIRST_COLLECTION = '오피스';
 
-/** 열린 컬렉션 이름. 첫 컬렉션과, 한 명이라도 모은 컬렉션만 */
+/** 차례대로 열리는 컬렉션(마스터·유니크는 따로 얻는다) */
+const CHAIN = () => COLLECTIONS.filter((c) => c.name !== '마스터' && c.name !== '유니크').map((c) => c.name);
+
+/** 그 컬렉션의 기본 등급 캐릭터를 몇 명 모았는지 */
+export function basicProgress(roster: Character[], owned: readonly number[], col: string): { have: number; total: number } {
+  const basic = roster.filter((c) => c.col === col && c.g === '기본');
+  return { have: basic.filter((c) => owned.includes(c.id)).length, total: basic.length };
+}
+
+/** 열린 컬렉션 이름. 첫 컬렉션, 한 명이라도 모은 컬렉션,
+ *  그리고 바로 앞 컬렉션의 기본 캐릭터를 모두 모으면 다음 컬렉션(2026-12-04 「오피스 기본 다 얻으면 중세 왕국 열리는 거」) */
 export function openCollections(roster: Character[], owned: readonly number[]): string[] {
   const open = new Set([FIRST_COLLECTION, ...roster.filter((c) => owned.includes(c.id)).map((c) => c.col)]);
+  const chain = CHAIN();
+  chain.slice(1).forEach((name, i) => {
+    const { have, total } = basicProgress(roster, owned, chain[i]);
+    if (total > 0 && have === total && roster.some((c) => c.col === name)) open.add(name);
+  });
   return COLLECTIONS.map((c) => c.name).filter((name) => open.has(name));
 }
 
@@ -102,20 +117,26 @@ export function openSpaces(roster: Character[], owned: readonly number[]): strin
   return COLLECTIONS.flatMap((c) => (c.space && open.has(c.name) ? [c.space] : []));
 }
 
-/** 아직 안 열린 다음 컬렉션과 그 캐릭터를 가장 빨리 받는 레벨(2026-12-04 「다음 컬렉션 열린다는 걸 알려주면 좋겠는데」).
- *  컬렉션은 그 캐릭터를 한 명만 얻어도 열린다(openCollections). 마스터·유니크는 안내하지 않는다 */
-export function nextCollection(roster: Character[], owned: readonly number[]): { name: string; level: number | null } | null {
+/** 아직 안 열린 다음 컬렉션, 그 캐릭터를 가장 빨리 받는 레벨, 바로 앞 컬렉션의 기본 캐릭터 모은 수(2026-12-04).
+ *  그 컬렉션 캐릭터를 한 명 얻거나 앞 컬렉션 기본을 다 모으면 열린다(openCollections). 마스터·유니크는 안내하지 않는다 */
+export function nextCollection(roster: Character[], owned: readonly number[]): { name: string; level: number | null; prev: string | null; have: number; total: number } | null {
   const open = new Set(openCollections(roster, owned));
-  const next = COLLECTIONS.find((c) => c.name !== '마스터' && c.name !== '유니크' && !open.has(c.name) && roster.some((r) => r.col === c.name));
-  if (!next) return null;
-  const levels = roster.filter((r) => r.col === next.name).flatMap((r) => { const m = r.how.match(/Lv\.(\d+)/); return m ? [Number(m[1])] : []; });
-  return { name: next.name, level: levels.length ? Math.min(...levels) : null };
+  const chain = CHAIN();
+  const at = chain.findIndex((name) => !open.has(name) && roster.some((r) => r.col === name));
+  if (at < 0) return null;
+  const name = chain[at];
+  const prev = at > 0 ? chain[at - 1] : null;
+  const levels = roster.filter((r) => r.col === name).flatMap((r) => { const m = r.how.match(/Lv\.(\d+)/); return m ? [Number(m[1])] : []; });
+  return { name, level: levels.length ? Math.min(...levels) : null, prev, ...(prev ? basicProgress(roster, owned, prev) : { have: 0, total: 0 }) };
 }
 
-/** 이번에 얻어서 새로 열린 컬렉션. 없으면 null */
+/** 이번에 얻어서 새로 열린 컬렉션. 얻은 캐릭터의 컬렉션이 먼저, 기본을 다 모아 열린 다음 컬렉션이 그다음. 없으면 null */
 export function newlyOpened(roster: Character[], before: readonly number[], got: number): string | null {
+  if (!roster.some((c) => c.id === got)) return null;
+  const was = new Set(openCollections(roster, before));
+  const now = openCollections(roster, [...before, got]).filter((name) => !was.has(name));
   const col = roster.find((c) => c.id === got)?.col;
-  return col && !openCollections(roster, before).includes(col) ? col : null;
+  return now.find((name) => name === col) ?? now[0] ?? null;
 }
 
 const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'price'];

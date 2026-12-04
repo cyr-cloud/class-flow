@@ -483,7 +483,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!door || (to !== 'village' && me.place !== 'village')) return ack({ ok: false, error: '들어가지 못했어요.' });
       if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
       // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
-      if (to !== 'village' && !a.admin && !me.spaces.includes(to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으면 열려요.` });
+      if (to !== 'village' && !a.admin && !me.spaces.includes(to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       endFocus(room, me);
       stand();
       const spot = to === 'village' ? from.outside : ZONE[to].start;
@@ -497,7 +497,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '가지 못했어요.' });
       // 그 컬렉션 캐릭터가 하나라도 있어야 갈 수 있다(2026-12-03 사용자 「없는 사람은 아직 해당 존에 갈 수 없어요」)
-      if (!mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으면 열려요.` });
+      if (!mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.jumpAt = t;

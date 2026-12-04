@@ -88,7 +88,24 @@ test('다음 컬렉션은 아직 안 열린 첫 컬렉션과 가장 이른 레�
   const { nextCollection } = await import('../lib/characters/model.ts');
   const c = (id, col, how) => ({ id, col, how, g: '기본', name: String(id), age: '', job: '', mbti: '', say: '', story: '', odds: '', price: '' });
   const roster = [c(1, '오피스', '가입 알'), c(17, '중세 왕국', 'Lv.39에 획득'), c(25, '중세 왕국', 'Lv.54에 획득'), c(33, '판타지 모험대', 'Lv.55에 획득'), c(90, '마스터', '목표')];
-  assert.deepEqual(nextCollection(roster, [1]), { name: '중세 왕국', level: 39 });
-  assert.deepEqual(nextCollection(roster, [1, 25]), { name: '판타지 모험대', level: 55 });
-  assert.equal(nextCollection(roster, [1, 25, 33]), null); // 마스터는 안내하지 않는다
+  assert.deepEqual(nextCollection(roster, []), { name: '중세 왕국', level: 39, prev: '오피스', have: 0, total: 1 });
+  assert.equal(nextCollection(roster, [1]).name, '판타지 모험대'); // 오피스 기본(여기선 1명)을 다 모아 중세가 열림
+  assert.deepEqual(nextCollection(roster, [25]), { name: '판타지 모험대', level: 55, prev: '중세 왕국', have: 1, total: 2 });
+  assert.equal(nextCollection(roster, [25, 33]), null); // 마스터는 안내하지 않는다
+});
+
+// 2026-12-04 「오피스 컬렉션 기본 캐릭터 다 얻어도 중세 왕국 컬렉션 열리는 거 아니었어?」 → 앞 컬렉션 기본을 모두 모으면 다음이 열린다
+test('앞 컬렉션 기본 캐릭터를 모두 모으면 다음 컬렉션과 그 존이 열린다', async () => {
+  const { basicProgress, nextCollection, openSpaces } = await import('../lib/characters/model.ts');
+  const c = (id, col, g) => ({ ...one, id, col, g });
+  const roster = [c(1, '오피스', '기본'), c(2, '오피스', '기본'), c(9, '오피스', '희귀'), c(17, '중세 왕국', '기본'), c(25, '중세 왕국', '희귀'), c(33, '판타지 모험대', '기본')];
+  assert.deepEqual(openCollections(roster, [1, 9]), ['오피스']); // 희귀는 세지 않는다
+  assert.deepEqual(basicProgress(roster, [1, 9], '오피스'), { have: 1, total: 2 });
+  assert.deepEqual(openCollections(roster, [1, 2]), ['오피스', '중세 왕국']);
+  assert.ok(openSpaces(roster, [1, 2]).includes('medieval'));
+  assert.equal(newlyOpened(roster, [1], 2), '중세 왕국'); // 기본 마지막 한 명으로 열림
+  assert.equal(newlyOpened(roster, [1, 2], 17), '판타지 모험대'); // 중세는 이미 열렸고, 중세 기본(여기선 1명)을 다 모아 판타지가 열림
+  assert.equal(newlyOpened(roster, [1, 2, 17], 25), null);
+  assert.deepEqual(openCollections(roster, [1, 2, 17]), ['오피스', '중세 왕국', '판타지 모험대']); // 중세 기본도 다 모으면 판타지
+  assert.deepEqual(nextCollection(roster, [1]), { name: '중세 왕국', level: null, prev: '오피스', have: 1, total: 2 });
 });

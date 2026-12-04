@@ -50,7 +50,7 @@ interface Props {
   /** 펫 컬렉션(GAME-82): 내 드래곤과 그림. 없으면 상위 탭을 보이지 않는다 */
   pets?: { nest: Nest | null; images: Record<string, string> };
   /** 다음에 열릴 컬렉션(학생 화면). 그 컬렉션 캐릭터를 한 명만 얻어도 열린다 */
-  next?: { name: string; level: number | null } | null;
+  next?: { name: string; level: number | null; prev: string | null; have: number; total: number } | null;
 }
 
 const NO_COSTUMES: CostumeFile[] = [];
@@ -256,7 +256,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
 
       {next && (
         <p className={styles.nextCol}>
-          🔓 다음 컬렉션 <b>「{next.name}」</b>은 그 컬렉션 캐릭터를 <b>한 명만 얻어도</b> 열려요.
+          🔓 다음 컬렉션 <b>「{next.name}」</b>은 {next.prev && next.total > 0 && <><b>「{next.prev}」 기본 캐릭터 {next.total}명을 모두 모으거나</b>(지금 {next.have}/{next.total}명) </>}그 컬렉션 캐릭터를 <b>한 명만 얻어도</b> 열려요.
           {next.level ? ` Lv.${next.level}에 첫 캐릭터를 받아요.` : ""}
           {next.name === "중세 왕국" && new Date().getMonth() === 11 ? " 12월에는 🎁 크리스마스 선물상자에서도 나와요." : ""}
         </p>
