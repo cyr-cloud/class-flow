@@ -1145,7 +1145,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {where === "medieval" && MEDIEVAL_ZONES.map((z) => <span key={`mz${z.id}`} className={styles.zoneTag} data-on={place === `중세 왕국 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* OX 퀴즈존(GAME-84): 왕좌 앞 광장 바닥의 O·X 구역 */}
-        {where === "medieval" && (["O", "X"] as const).map((k) => { const z = OX_ZONES[k]; return <div key={`ox${k}`} className={styles.oxZone} data-side={k} data-live={!!ox || undefined} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><b>{k}</b>{k === "O" && <span>OX 퀴즈존</span>}</div>; })}
+        {where === "medieval" && (["O", "X"] as const).map((k) => { const z = OX_ZONES[k]; return <div key={`ox${k}`} className={styles.oxZone} data-side={k} data-live={!!ox || undefined} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><b>{k}</b></div>; })}
+        {/* 구역 이름표는 가로등·가구보다 위에 따로 그린다(2026-12-04 사용자 「ox 퀴즈존 지역 이름도 가려졌다」) */}
+        {where === "medieval" && <span className={styles.oxTag} aria-hidden="true" style={{ left: (OX_ZONES.O.left + OX_ZONES.O.right) / 2, top: OX_ZONES.O.top - 58 }}>OX 퀴즈존</span>}
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
