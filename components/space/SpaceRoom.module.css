@@ -516,7 +516,7 @@
 @keyframes petCalm { 0%, 54% { opacity: 1; } 55%, 84% { opacity: 0; } 85%, 100% { opacity: 1; } }
 @keyframes petPuff { 0%, 54% { opacity: 0; } 55%, 84% { opacity: 1; } 85%, 100% { opacity: 0; } }
 /* 다 자란 드래곤 타기(GAME-83): 앉지 않았을 때는 드래곤이 캐릭터 밑으로 오고, 앉은 그림이 등 위에 올라간다 */
-.rider { display: none; }
+.body .rider { display: none; } /* .body img(보이기)보다 세게: 의자·왕좌·바닥에 앉으면 탄 그림을 숨긴다(2026-12-04 「왜 내가 두명임?」) */
 .person[data-ride="true"]:not([data-rest="true"]) .pet { left: calc(var(--pw) / -2); bottom: -12px; z-index: 0; }
 .person[data-ride="true"]:not([data-rest="true"]) .body { z-index: 1; }
 .person[data-ride="true"]:not([data-rest="true"]) .body img { display: none !important; }
