@@ -7,11 +7,12 @@ import { useEffect, useRef, useState } from "react";
 
 export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", { name: string; value: number }[]> & { focus?: { name: string; value: number }[] } }
 
-const MVP: { key: "study" | "catch" | "duel" | "focus"; title: string; unit: string }[] = [
-  { key: "study", title: "🏅 참여 MVP", unit: "경험치" },
-  { key: "catch", title: "✨ 꼬마 AI 사냥꾼", unit: "번 잡음" },
-  { key: "duel", title: "⚔️ 대결왕", unit: "승" },
-  { key: "focus", title: "⏱️ 집중왕", unit: "분" },
+/** 탭마다 아래 설명이 바뀐다(2026-12-04 「설명은 탭에 맞게 바뀌는 게 낫지 않나」) */
+const MVP: { key: "study" | "catch" | "duel" | "focus"; title: string; unit: string; about: string }[] = [
+  { key: "study", title: "🏅 참여 MVP", unit: "경험치", about: "출석·강아지 퀴즈 같은 공부로 이번 달에 쌓은 경험치 순위예요." },
+  { key: "catch", title: "✨ 꼬마 AI 사냥꾼", unit: "번 잡음", about: "마을에 가끔 나타나는 꼬마 AI를 가까이 가서 잡은 횟수 순위예요." },
+  { key: "duel", title: "⚔️ 대결왕", unit: "승", about: "마을에서 다른 친구와 퀴즈 대결을 해서 이긴 횟수 순위예요." },
+  { key: "focus", title: "⏱️ 집중왕", unit: "분", about: "마을에서 「📖 집중하기」로 끝까지(또는 끝내기 전까지) 집중한 시간 순위예요." },
 ];
 const MEDAL = ["🥇", "🥈", "🥉"];
 /** 집중 분 → 「2시간 5분」 */
@@ -123,7 +124,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                   );
               })()}
               <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별 1위에게 발자국 100을 선물해요! 다음 달 1일에 발자국 내역으로 들어와요.</p>
-              <p className="mt-2 text-xs text-mute">매달 1일에 초기화돼요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치, 집중왕은 마을에서 「📖 집중하기」로 끝까지(또는 끝내기 전까지) 집중한 시간이에요.</p>
+              <p className="mt-2 text-xs text-mute">{MVP.find((x) => x.key === kind)!.about} 매달 1일에 초기화돼요.</p>
             </section>
           )}
         </>

@@ -295,3 +295,10 @@ test('CSS 한 규칙에 translate와 transform을 같이 쓰지 않는다', asyn
     }
   }
 });
+
+// 2026-12-04 「설명은 탭에 맞게 바뀌는 게 낫지 않나」: 명예의 전당 아래 설명은 고른 탭의 설명만 보여 준다
+test('명예의 전당 설명은 탭마다 따로 있다', () => {
+  const src = readFileSync(new URL('../components/space/BoardDialog.tsx', import.meta.url), 'utf8');
+  for (const key of ['study', 'catch', 'duel', 'focus']) assert.match(src, new RegExp(`key: "${key}"[^\n]*about: "[^"]{10,}"`));
+  assert.match(src, /MVP\.find\(\(x\) => x\.key === kind\)!\.about/);
+});
