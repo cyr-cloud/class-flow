@@ -5,7 +5,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Notice } from "@/lib/notices/model";
+import { isExternal, type Notice } from "@/lib/notices/model";
 import Letter, { NOTICES_CHANGED } from "./Letter";
 import styles from "./Letter.module.css";
 
@@ -58,7 +58,8 @@ export default function HeaderBell() {
       setList((old) => old?.map((x) => (x.key === n.key ? { ...x, read: true } : x)) ?? null);
       void fetch("/api/notices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: n.key }) }).catch(() => {});
     }
-    if (n.href) router.push(n.href);
+    if (n.href && isExternal(n.href)) window.open(n.href, "_blank", "noopener,noreferrer");
+    else if (n.href) router.push(n.href);
   }
 
   return (

@@ -14,7 +14,11 @@ export interface Notice {
   href?: string;
 }
 
-interface Event { key: string; icon: string; title: string; body: string; from: string; to: string; href?: string }
+interface Event {
+  key: string; icon: string; title: string; body: string; from: string; to: string; href?: string;
+  /** 있으면 헤더 아래 띠 배너로도 모두에게(로그인 없이) 보인다 */
+  banner?: { text: string; link: string };
+}
 
 /** 모두에게 보이는 이벤트. from 이상 to 미만(한국 시간)일 때 나온다 */
 export const EVENTS: Event[] = [
@@ -27,7 +31,31 @@ export const EVENTS: Event[] = [
     to: '2027-01-01T00:00:00+09:00',
     href: '/me',
   },
+  {
+    // 유코 강사 연말모임 참석 설문(구글폼). 12월 15일이 끝나면 배너·알림 모두 사라진다
+    key: 'event-yearend2026',
+    icon: '🥂',
+    title: '유코 강사 연말모임 초대',
+    body: '연말모임에 초대해요! 눌러서 참석 설문을 남겨 주세요.',
+    from: '2026-12-04T00:00:00+09:00',
+    to: '2026-12-16T00:00:00+09:00',
+    href: 'https://forms.gle/qLBpeP4T7JhAdsDJ7',
+    banner: { text: '🎄 유코 강사 연말모임에 초대해요!', link: '참석 설문 남기기 →' },
+  },
 ];
+
+const live = (e: Event, now: Date) => now >= new Date(e.from) && now < new Date(e.to);
+
+/** 사이트 밖 주소(설문 등)는 새 탭으로 연다 */
+export const isExternal = (href: string) => /^https:\/\//.test(href);
+
+export interface Banner { key: string; text: string; link: string; href: string }
+
+/** 지금 띄울 띠 배너. 기간이 지나면 null이라 저절로 사라진다 */
+export function activeBanner(now = new Date()): Banner | null {
+  const e = EVENTS.find((x) => x.banner && x.href && live(x, now));
+  return e?.banner && e.href ? { key: e.key, text: e.banner.text, link: e.banner.link, href: e.href } : null;
+}
 
 const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'>> = {
   welcome: { icon: '🎉', title: '가입을 축하드립니다!', body: '도파민 터지는 수업, 함께 해볼까요?', letter: false, href: '/me' },
@@ -46,7 +74,7 @@ function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter
 export function noticeList(rows: NoticeRow[], now = new Date()): Notice[] {
   const read = new Map(rows.map((r) => [r.key, r.read_at !== null]));
   const mine: Notice[] = rows.flatMap((r) => { const p = personal(r.key); return p ? [{ key: r.key, ...p, date: r.created_at, read: r.read_at !== null }] : []; });
-  const events: Notice[] = EVENTS.filter((e) => now >= new Date(e.from) && now < new Date(e.to)).map((e) => ({
+  const events: Notice[] = EVENTS.filter((e) => live(e, now)).map((e) => ({
     key: e.key, icon: e.icon, title: e.title, body: e.body, href: e.href, date: e.from, read: read.get(e.key) ?? false, letter: false,
   }));
   const last = (n: Notice) => (n.key === 'welcome' ? 0 : 1);

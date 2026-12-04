@@ -1,16 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {noticeList} from '../lib/notices/model.ts';
+import {noticeList, activeBanner, isExternal} from '../lib/notices/model.ts';
 
 const row = (key, created_at, read_at = null) => ({key, created_at, read_at});
 const dec = new Date('2026-12-10T00:00:00+09:00');
 
 test('welcome is the first notice (bottom), newer ones come above it', () => {
   const list = noticeList([row('welcome', '2026-12-09T00:00:00Z'), row('xmas2026', '2026-12-09T00:00:00Z')], dec);
-  assert.deepEqual(list.map((n) => n.key), ['xmas2026', 'event-xmas2026', 'welcome']);
+  assert.deepEqual(list.map((n) => n.key), ['xmas2026', 'event-yearend2026', 'event-xmas2026', 'welcome']);
   assert.equal(list.at(-1).title + ' ' + list.at(-1).body, '가입을 축하드립니다! 도파민 터지는 수업, 함께 해볼까요?');
-  assert.deepEqual(list.map((n) => n.letter), [true, false, false]);
+  assert.deepEqual(list.map((n) => n.letter), [true, false, false, false]);
 });
 
 test('events show only in their period and keep their read mark', () => {
@@ -18,8 +18,8 @@ test('events show only in their period and keep their read mark', () => {
   assert.deepEqual(keys('2026-11-30T23:59:59+09:00'), []);
   assert.deepEqual(keys('2026-12-01T00:00:00+09:00'), ['event-xmas2026']);
   assert.deepEqual(keys('2027-01-01T00:00:00+09:00'), []);
-  assert.equal(noticeList([row('event-xmas2026', '2026-12-02', '2026-12-02')], dec)[0].read, true);
-  assert.deepEqual(noticeList([row('unknown', '2026-12-02')], dec).map((n) => n.key), ['event-xmas2026']);
+  assert.equal(noticeList([row('event-xmas2026', '2026-12-02', '2026-12-02')], dec).find((n) => n.key === 'event-xmas2026').read, true);
+  assert.deepEqual(noticeList([row('unknown', '2026-12-02')], dec).map((n) => n.key), ['event-yearend2026', 'event-xmas2026']);
 });
 
 test('notices are read only after the switch check, and the bell stays out of lessons', () => {
@@ -34,4 +34,27 @@ test('MVP congratulation letter: month and category from the key, opens the foot
   assert.equal(n.title, '11월 ✨ 꼬마 AI 사냥꾼 1위, 축하해요!');
   assert.equal(n.href, '/me/footprints');
   assert.equal(noticeList([{ key: 'mvp-2026-11-hack', created_at: '2026-12-01T00:00:00Z', read_at: null }], new Date('2027-02-01T00:00:00+09:00')).length, 0);
+});
+
+test('year-end survey banner: shows Dec 4 to Dec 15 (KST) only, then disappears by itself', () => {
+  const at = (t) => activeBanner(new Date(t));
+  assert.equal(at('2026-12-03T23:59:59+09:00'), null);
+  const b = at('2026-12-04T00:00:00+09:00');
+  assert.deepEqual(b, { key: 'event-yearend2026', text: '🎄 유코 강사 연말모임에 초대해요!', link: '참석 설문 남기기 →', href: 'https://forms.gle/qLBpeP4T7JhAdsDJ7' });
+  assert.equal(at('2026-12-15T23:59:59+09:00')?.key, 'event-yearend2026');
+  assert.equal(at('2026-12-16T00:00:00+09:00'), null);
+  assert.deepEqual(noticeList([], new Date('2026-12-16T00:00:00+09:00')).map((n) => n.key), ['event-xmas2026']);
+});
+
+test('survey link opens in a new tab; banner is for everyone but stays out of lessons', () => {
+  assert.equal(isExternal('https://forms.gle/qLBpeP4T7JhAdsDJ7'), true);
+  assert.equal(isExternal('/me'), false);
+  const bell = readFileSync(new URL('../components/notices/HeaderBell.tsx', import.meta.url), 'utf8');
+  assert.match(bell, /isExternal\(n\.href\)\) window\.open\(n\.href, "_blank", "noopener,noreferrer"\)/);
+  const banner = readFileSync(new URL('../components/notices/SiteBanner.tsx', import.meta.url), 'utf8');
+  assert.match(banner, /target="_blank"/);
+  assert.match(banner, /rel="noopener noreferrer"/);
+  assert.match(banner, /teacher\|student/);
+  assert.doesNotMatch(banner, /fetch\(|gameApiGuard|useSession/);
+  assert.match(readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8'), /<AppHeader \/>\s*<SiteBanner \/>/);
 });
