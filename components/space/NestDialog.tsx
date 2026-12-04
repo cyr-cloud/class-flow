@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import type { Nest } from "@/lib/space/nest";
-import { PETS, PET_STAGES, petFile, petHatch, petImage, petKind, petName, type PetId } from "@/lib/space/pets";
+import { PETS, PET_STAGES, petFile, petHatch, petImage, petKind, petName, petTag, type PetId } from "@/lib/space/pets";
+import { readTestPet, writeTestPet } from "@/lib/space/petTest";
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/space/nest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -16,12 +17,14 @@ async function post<T>(body: object): Promise<T> {
 }
 
 
-export default function NestDialog({ images, onFollow, onClose }: { images: Record<string, string>; onFollow: () => Promise<void>; onClose: () => void }) {
+export default function NestDialog({ images, admin = false, onFollow, onClose }: { images: Record<string, string>; admin?: boolean; onFollow: () => Promise<void>; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [nest, setNest] = useState<Nest | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [hatch, setHatch] = useState<{ pet: PetId; done: boolean } | null>(null);
+  // 관리자 드래곤 테스트(2026-12-04): 고른 드래곤·단계를 이 탭에서만 데리고 다닌다
+  const [testTag, setTestTag] = useState(readTestPet);
   useEffect(() => {
     ref.current?.showModal();
     post<{ nest: Nest }>({}).then((d) => setNest(d.nest)).catch((e: Error) => setError(e.message));
@@ -52,6 +55,14 @@ export default function NestDialog({ images, onFollow, onClose }: { images: Reco
       setNest(d.nest);
       await onFollow();
     } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  };
+
+  const test = async (tag: string) => {
+    setBusy(true); setError("");
+    writeTestPet(tag);
+    setTestTag(tag);
+    await onFollow().catch((e: Error) => setError(e.message));
     setBusy(false);
   };
 
@@ -124,6 +135,31 @@ export default function NestDialog({ images, onFollow, onClose }: { images: Reco
               );
             })}
           </ul>
+          {admin && (
+            <section className="mt-5 rounded-2xl border border-dashed border-mocha p-3" aria-labelledby="pet-test-title">
+              <div className="flex items-center justify-between gap-2">
+                <h3 id="pet-test-title" className="text-sm font-bold">🛠 관리자 테스트</h3>
+                {testTag && <button type="button" disabled={busy} onClick={() => void test("")} className="rounded-full bg-paper px-2.5 py-1 text-[11px] font-bold text-mocha-deep ring-1 ring-mocha">테스트 끄기</button>}
+              </div>
+              <p className="mt-1 text-[11px] text-ink-soft">갖지 않은 드래곤도 단계별로 데리고 다녀 볼 수 있어요. 성인은 등에 타요. 이 탭에서만 바뀌고, 내 드래곤 기록은 그대로예요.</p>
+              <ul className="mt-2 grid gap-1.5">
+                {PETS.map((p) => (
+                  <li key={p.id} className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {petImage(images, "stand", p.id, 0) && <img src={petImage(images, "stand", p.id, 0)} alt="" className="h-8 w-8 object-contain" />}
+                    <b className="w-14 text-xs">{p.name}</b>
+                    <span className="flex flex-wrap gap-1">
+                      {PET_STAGES.map((label, st) => {
+                        const tag = petTag(p.id, st);
+                        return <button key={tag} type="button" disabled={busy} aria-pressed={testTag === tag} onClick={() => void test(tag)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${testTag === tag ? "bg-mocha text-white" : "bg-cream text-ink ring-1 ring-line"}`}>{label}</button>;
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>}
       </div>
     </dialog>

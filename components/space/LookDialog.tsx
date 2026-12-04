@@ -4,6 +4,7 @@
 // 위쪽 「캐릭터 · 🐉 펫」 탭으로 나눠 데리고 다닐 아기 드래곤도 고른다(GAME-82, 2026-12-03 사용자 「여기는 펫 없네」
 // 「탭을 따로 두는 게 좋을 것 같은데, 펫도 종류가 추가될 예정이고 캐릭터랑 구분해 주는 게 맞지」).
 
+import { joinPayload } from "@/lib/space/petTest";
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS } from "@/lib/characters/model";
 import { Detail as CharacterCard } from "@/components/characters/CharacterRoom";
@@ -93,7 +94,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
         catch (e) { if (!(e instanceof NeedConsent)) throw e; consent = true; }
       }
-      const { ticket } = await post("/api/space/join", {});
+      const { ticket } = await post("/api/space/join", joinPayload());
       tellProfileChanged();
       await onSaved(ticket as string);
       if (consent) {

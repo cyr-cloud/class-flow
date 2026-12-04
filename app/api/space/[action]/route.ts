@@ -11,7 +11,7 @@ import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyCostume, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
-import { isPet } from '@/lib/space/pets';
+import { isPet, parsePetTag } from '@/lib/space/pets';
 import { openOxToken, signOxAnswer, signOxQuestion } from '@/lib/space/oxToken';
 import { oxAnswer, oxOpen } from '@/lib/space/oxStore';
 import { createUserClient } from '@/lib/supabase/server';
@@ -270,6 +270,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const [look, fp] = await Promise.all([spaceCharacter(), readFootprints()]);
   if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
+  // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
+  const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testPet ? { pet: testPet } : {}), lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   return Response.json({ ticket, url }, { headers });
 }

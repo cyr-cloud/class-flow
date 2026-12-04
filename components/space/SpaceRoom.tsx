@@ -43,6 +43,7 @@ import { lookKey } from "@/lib/characters/model";
 import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
+import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { OX_ZONES } from "@/lib/space/ox";
 import type { QuizTopic } from "@/lib/quiz/topics";
@@ -112,7 +113,7 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
     setBusy(true);
     setMessage("");
     try {
-      const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) });
       const data = await r.json();
       if (!r.ok) { setMessage(data.message); return; }
       setSession(data);
@@ -976,7 +977,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     return asked?.ok ? null : asked?.error ?? "문제를 내지 못했어요.";
   }
   async function rejoin(done: string) {
-    const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+    const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) }).catch(() => null);
     const d = await r?.json().catch(() => null);
     if (typeof d?.ticket === "string") await applyLook(d.ticket, done).catch((e: Error) => tell(e.message));
   }
@@ -1514,7 +1515,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
         </div>
       </div>
-      {nestOpen && <NestDialog images={village} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
+      {nestOpen && <NestDialog images={village} admin={admin} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
       {where === "medieval" && (ox || oxMine || (king?.pid === meId && king.until > nowMs)) && (
         <OxPanel ox={ox} now={nowMs} mine={oxMine} king={people.find((p) => p.pid === (ox?.king ?? king?.pid))?.name ?? null}
           kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}

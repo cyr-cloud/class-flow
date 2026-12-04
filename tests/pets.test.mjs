@@ -31,3 +31,15 @@ test('영양제 노점: 노점 바로 앞에서만 열리고, 그 자리는 걸�
   assert.ok(nearFeed({ x: 3850, y: 1840 })); assert.ok(!nearFeed({ x: 3850, y: 2080 })); assert.ok(!nearFeed({ x: 4150, y: 1800 }));
   assert.ok(MEDIEVAL.walkable({ x: 3850, y: 1840 }) && MEDIEVAL.walkable({ x: 3700, y: 1820 }));
 });
+
+test('관리자 드래곤 테스트: 고른 단계를 탭에 기억해 입장 요청에 싣는다', async () => {
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const { joinPayload, readTestPet, writeTestPet } = await import('../lib/space/petTest.ts');
+  assert.deepEqual(joinPayload(), {});
+  writeTestPet('mars3'); assert.equal(readTestPet(), 'mars3'); assert.deepEqual(joinPayload(), { testPet: 'mars3' });
+  writeTestPet('dragon9'); assert.equal(readTestPet(), '', '잘못된 값은 지운다');
+  store.set('space:testPet', 'zzz'); assert.equal(readTestPet(), '', '저장된 값도 다시 확인한다');
+  writeTestPet('saturn'); writeTestPet(''); assert.deepEqual(joinPayload(), {});
+  delete globalThis.sessionStorage;
+});
