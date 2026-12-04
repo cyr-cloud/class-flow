@@ -6,6 +6,8 @@ export const START = { x: 2100, y: 1640 };
 export const SPEED = 300;
 /** Shift를 누르고 움직일 때 */
 export const RUN = 510;
+/** 다 자란 드래곤을 타면 조금 빨라진다(2026-12-04 「펫 탔을때 이동속도 조금 빨라지도록」). 마을 서버가 받는 한도(RUN×1.3) 안 */
+export const RIDE_BOOST = 1.2;
 export const MAX_TEXT = 100;
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const TOPICS = ['코딩', '강의 듣기', '자격증', '과제', '독서', '외국어', '업무', '기타'];
@@ -167,10 +169,12 @@ export const MAILBOX: Spot = { x: 1905, y: 1800 };
 export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 }, medieval: { x: 2080, y: 2700 } } as const;
 export type Door = keyof typeof DOORS;
 export const DOOR_NEAR = 80;
+/** 걸어 들어가 바로 열리는 거리. 문 바로 앞까지 와야 열린다(2026-12-04 「라이브강의실도 완전 앞이 아닌데도 열려버림」). 80 안에서는 E 안내만 뜬다 */
+export const DOOR_ENTER = 40;
 /** 크리스마스 선물상자(GAME-65): 트리 밑 선물 두 무더기 */
 export const GIFT_BOXES: Spot[] = [{ x: 1960, y: 1480 }, { x: 2260, y: 1490 }];
 export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < 130);
-export const doorAt = (p: Spot): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < DOOR_NEAR) ?? null;
+export const doorAt = (p: Spot, near: number = DOOR_NEAR): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < near) ?? null;
 
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
 export interface GameMap {

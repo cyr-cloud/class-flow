@@ -1,6 +1,6 @@
 "use client";
 
-// 강아지가 내는 퀴즈 (GAME-49). 한 마리당 하루 한 문제, 한 번 틀리면 그날은 끝. 채점은 서버가 한다.
+// 강아지가 내는 퀴즈 (GAME-49). 한 마리당 하루 한 문제. 틀리면 그 친구만 그날 끝이고 다른 친구 문제는 계속 풀 수 있다(2026-12-04 고침). 채점은 서버가 한다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Footprints } from "@/lib/footprints/level";
@@ -98,10 +98,10 @@ export default function QuizDialog({ id, npc, image, onClose }: { id: string; np
         {message && <p>{message} <button type="button" className={styles.again} onClick={() => void load()}>다시</button></p>}
         {quiz?.state === "wrong" && <p><b>오늘 기회는 끝났어.</b> 내일 다시 만나면 새 문제를 낼게!</p>}
         {quiz?.state === "done" && <p><b>나는 오늘 문제를 다 냈어!</b> 다른 {cat ? "고양이" : "강아지"}에게도 가 볼래?</p>}
-        {quiz?.state === "full" && <p><b>오늘 여섯 문제를 모두 맞혔어!</b> 내일 또 놀러 와!</p>}
+        {quiz?.state === "full" && <p><b>오늘 여섯 문제를 모두 풀었어!</b> 내일 또 놀러 와!</p>}
         {quiz?.state === "empty" && <p><b>준비한 문제를 다 풀었어.</b> 새 문제를 준비하고 있을게!</p>}
         {result && (
-          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 오늘은 여기까지야."}</b>{result.correct && result.bonus && result.gained > 0 && <b>{cat ? " 🏰 중세 왕국 식구라서 2배!" : " 🏢 오피스 식구라서 2배!"}</b>} {result.why}{result.correct ? (right < limit ? (cat ? " 다른 고양이에게도 가 봐!" : " 다른 강아지에게도 가 봐!") : " 오늘 여섯 문제를 모두 맞혔어!") : " 내일 다시 도전하자!"}</p>
+          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 내 문제는 내일 다시 낼게."}</b>{result.correct && result.bonus && result.gained > 0 && <b>{cat ? " 🏰 중세 왕국 식구라서 2배!" : " 🏢 오피스 식구라서 2배!"}</b>} {result.why}{result.correct ? (right < limit ? (cat ? " 다른 고양이에게도 가 봐!" : " 다른 강아지에게도 가 봐!") : " 오늘 문제를 모두 풀었어!") : (cat ? " 다른 고양이 문제는 아직 풀 수 있어!" : " 다른 강아지 문제는 아직 풀 수 있어!")}</p>
         )}
       </div>
       <div className={styles.end}>

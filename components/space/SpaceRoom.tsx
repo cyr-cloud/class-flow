@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { LUNCH } from "@/lib/space/lunch";
@@ -315,6 +315,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const boxRef = useRef(false);
   useEffect(() => { boxRef.current = nearBox; }, [nearBox]);
   const doorRef = useRef<Door | null>(null);
+  const enterRef = useRef<Door | null>(null);
+  /** 내가 다 자란 드래곤을 타고 있나(걸음 빠르기 RIDE_BOOST) */
+  const riding = useRef(false);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
   /** 오피스 점심 룰렛 앞인지, 룰렛 창이 열렸는지 */
@@ -739,7 +742,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (mine.go) {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
-          const speed = k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED;
+          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1);
           const next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           moved = next.x !== mine.x || next.y !== mine.y;
@@ -747,7 +750,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           mine.y = mine.ty = next.y;
           walked.current += speed * dt;
           // 걷기만 하면 달리는 법을 알려 준다. 들어올 때마다 한 번, 달려 본 사람에게는 더 안 알린다
-          if (speed === RUN) { if (!runTip.current.ran) { runTip.current.ran = true; try { localStorage.setItem(RAN, "1"); } catch { /* 이번에만 */ } } }
+          if (speed >= RUN) { if (!runTip.current.ran) { runTip.current.ran = true; try { localStorage.setItem(RAN, "1"); } catch { /* 이번에만 */ } } }
           else if (!runTip.current.ran && !runTip.current.told && (runTip.current.far += speed * dt) > 700) {
             runTip.current.told = true;
             tell(isTouch() ? "조이스틱을 끝까지 밀면 달려요! 🏃" : "Shift를 누르고 움직이면 달려요! 🏃");
@@ -760,7 +763,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         still = !mine.go;
         // 문은 매 화면마다 본다: 걸어서 문에 들어오면(멈췄든 지나가든) 바로 들어간다. 이미 서 있던 자리면 E로 들어간다
         const d: Door | null = mine.focus ? null : whereRef.current === "village" ? doorAt(mine) : (whereRef.current === "medieval" ? nearKingdomExit(mine) : nearExit(mine)) ? "out" : null;
-        if (d !== doorRef.current) { if (d && moved) openDoor.current(d); doorRef.current = d; setDoor(d); }
+        // 마을 건물은 문 바로 앞(DOOR_ENTER)까지 와야 저절로 열린다. 그 밖(DOOR_NEAR 안)에서는 E 안내만
+        const close: Door | null = d && whereRef.current === "village" ? doorAt(mine, DOOR_ENTER) : d;
+        if (d !== doorRef.current) { doorRef.current = d; setDoor(d); }
+        if (close !== enterRef.current) { if (close && moved) openDoor.current(close); enterRef.current = close; }
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           const inVillage = whereRef.current === "village";
@@ -1098,6 +1104,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current?.emit("focus", { topic, minutes });
   }
   const mine = people.find((p) => p.pid === meId);
+  const rideNow = !!mine && parsePetTag(mine.pet)?.stage === MAX_STAGE && !!looks[lookOf(mine)]?.sit;
+  useEffect(() => { riding.current = rideNow; }, [rideNow]);
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
     grabAt.current = Date.now();

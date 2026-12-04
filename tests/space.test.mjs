@@ -271,3 +271,27 @@ test('중세 고양이 퀴즈는 중세 RPC로, 남은 퀴즈 목록에도 들�
   const dlg = readFileSync(new URL('../components/space/QuizDialog.tsx', import.meta.url), 'utf8');
   assert.ok(dlg.includes('🏰 중세 왕국 식구라서 2배!'));
 });
+
+// 2026-12-04 「라이브강의실도 완전 앞이 아닌데도 열려버림」: 문 바로 앞(DOOR_ENTER)까지 걸어갈 수 있어야 저절로 열린다
+test('마을 문은 바로 앞까지 걸어갈 수 있고, 저절로 열리는 거리는 E 안내 거리보다 좁다', () => {
+  assert.ok(world.DOOR_ENTER < world.DOOR_NEAR);
+  const village = fill(world.VILLAGE, world.START);
+  for (const [name, d] of Object.entries(world.DOORS)) {
+    assert.ok(village.some(([x, y]) => Math.hypot(x - d.x, y - d.y) < world.DOOR_ENTER - 10), name);
+    assert.equal(world.doorAt({ x: d.x + 60, y: d.y }, world.DOOR_ENTER), null, name);
+    assert.equal(world.doorAt({ x: d.x + 60, y: d.y }), name);
+  }
+  // 드래곤을 타고 달려도 마을 서버가 받는 빠르기(RUN×1.3) 안
+  assert.ok(world.RUN * world.RIDE_BOOST < world.RUN * 1.3);
+});
+
+// 운영 빌드가 한 규칙 안의 translate를 transform과 합치다 지운 적이 있다(내 모습 드래곤이 오른쪽으로 밀림, 2026-12-04)
+test('CSS 한 규칙에 translate와 transform을 같이 쓰지 않는다', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  for (const dir of ['components/space', 'components/characters']) {
+    for (const f of readdirSync(new URL(`../${dir}`, import.meta.url)).filter((n) => n.endsWith('.css'))) {
+      const css = readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8');
+      for (const rule of css.split('}')) assert.ok(!(/(^|[;{\s])translate:/.test(rule) && /(^|[;{\s])transform:/.test(rule)), `${f}: ${rule.trim().slice(0, 120)}`);
+    }
+  }
+});

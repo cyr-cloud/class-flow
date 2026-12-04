@@ -22,6 +22,8 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
   const ref = useRef<HTMLDialogElement>(null);
   const [nest, setNest] = useState<Nest | null>(null);
   const [error, setError] = useState("");
+  /** 자라는 모습을 펼쳐 본 드래곤(2026-12-04 「펫 단계 전부 어디서 볼 수 있어? 지금은 영양제 먹여야 볼 수 있는데?」) */
+  const [peek, setPeek] = useState<PetId | null>(null);
   const [busy, setBusy] = useState(false);
   const [hatch, setHatch] = useState<{ pet: PetId; done: boolean } | null>(null);
   // 관리자 드래곤 테스트(2026-12-04): 고른 드래곤·단계를 이 탭에서만 데리고 다닌다
@@ -133,10 +135,29 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
                   {got && (following === p.id
                     ? <button type="button" disabled={busy} onClick={() => void follow(null)} className="mt-1 rounded-full bg-paper px-2.5 py-1 text-[11px] font-bold text-mocha-deep ring-1 ring-mocha">따라다니는 중 · 둥지에 두기</button>
                     : <button type="button" disabled={busy} onClick={() => void follow(p.id)} className="mt-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white disabled:bg-gardenia">데리고 다니기</button>)}
+                  {got && <button type="button" aria-expanded={peek === p.id} onClick={() => setPeek(peek === p.id ? null : p.id)} className="mt-1 text-[11px] font-semibold text-mocha-deep underline-offset-2 hover:underline">🔍 자라는 모습</button>}
                 </li>
               );
             })}
           </ul>
+          {peek && (
+            <section className="mt-3 rounded-2xl bg-cream p-3" aria-labelledby="pet-grow-title">
+              <h3 id="pet-grow-title" className="text-sm font-bold">{petName(peek)} 자라는 모습 <span className="font-normal text-mute">영양제 한 번에 한 단계씩 자라요</span></h3>
+              <ol className="mt-2 grid grid-cols-4 gap-2">
+                {PET_STAGES.map((label, st) => {
+                  const src = images[petFile("stand", peek, st)], now = stage(peek);
+                  return (
+                    <li key={label} className={`flex flex-col items-center rounded-xl bg-paper p-1.5 text-center ${st === now ? "ring-2 ring-mocha" : ""}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {src ? <img src={src} alt={`${petName(peek)} ${label}`} className={`h-16 w-16 object-contain ${st > now ? "opacity-60" : ""}`} /> : <span className="grid h-16 w-16 place-items-center text-2xl">❔</span>}
+                      <b className="text-[11px]">{label}</b>
+                      <span className="text-[10px] text-mute">{st === now ? "지금" : st < now ? "지나왔어요" : `영양제 ${st - now}번 더`}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
           {admin && (
             <section className="mt-5 rounded-2xl border border-dashed border-mocha p-3" aria-labelledby="pet-test-title">
               <div className="flex items-center justify-between gap-2">

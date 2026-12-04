@@ -541,7 +541,8 @@
 .lookStage .lookPet { position: absolute; left: 8%; bottom: 8%; width: 30%; height: auto; }
 .lookStage .lookChar { position: relative; z-index: 1; }
 /* 다 자란 드래곤: 크게, 얼굴이 왼쪽을 보게 뒤집어 드래곤(40%)과 캐릭터(64%)를 나란히 가운데쯤에. 몸이 무대 밖으로 잘리지 않는다 */
-.lookStage .lookPet[data-adult] { left: 40%; bottom: 4%; width: auto; height: 92%; z-index: 0; translate: -50% 0; transform: scaleX(-1); }
+/* translate와 transform을 한 규칙에 같이 쓰면 운영 빌드(CSS 줄이기)가 translate를 지워 드래곤이 오른쪽으로 밀렸다(2026-12-04 「아까 본 거랑 위치가 다른데」). transform 하나로 쓴다 */
+.lookStage .lookPet[data-adult] { left: 40%; bottom: 4%; width: auto; height: 92%; z-index: 0; transform: translateX(-50%) scaleX(-1); }
 .lookStage[data-adult] .lookChar { translate: 14% 0; }
 .lookNone { display: grid; place-items: center; width: 62px; height: 66px; font-size: 34px; }
 .lookKinds { display: flex; gap: 18px; border-bottom: 1px solid var(--color-line); }
@@ -588,3 +589,10 @@
 .person[data-ride="true"]:not([data-rest="true"]) .headCrown { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
 .person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
 @media (prefers-reduced-motion: reduce) { .headCrown { animation: none; } }
+
+/* 누르는 범위는 몸 가운데만(2026-12-04 「여러 요소가 가까이 있을 때 가끔 다른 요소가 눌리는 경우가 있어서 최대한 범위 좁게」).
+   그림 칸의 투명한 가장자리는 눌리지 않고, 몸통 쪽 좁은 칸(::after)만 눌린다 */
+.village .body, .village .npc, .village .pet { pointer-events: none; }
+.village .npc img { pointer-events: none; }
+.village .body::after, .village .npc::after, .village .pet::after { content: ""; position: absolute; pointer-events: auto; left: 30%; right: 30%; top: 22%; bottom: 4%; border-radius: 40%; }
+.village .pet::after { left: 25%; right: 25%; top: 30%; bottom: 6%; }
