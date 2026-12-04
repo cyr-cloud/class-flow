@@ -22,3 +22,15 @@ export function readZoom(): number {
 export function saveZoom(z: number): void {
   try { if (z === 1) localStorage.removeItem(KEY); else localStorage.setItem(KEY, z.toFixed(2)); } catch { /* 기억하지 못해도 된다 */ }
 }
+
+/** 확대가 끝났다고 볼 때까지 기다리는 시간(ms) */
+export const REBAKE_WAIT = 300;
+
+/**
+ * 마을 판을 새 배율로 다시 그려도 되는지. 2026-12-05 「모바일로 축소하니까 엄청 깜빡거린다」:
+ * 두 손가락으로 줄이는 동안 배율이 잠깐씩 멈출 때마다 큰 판을 통째로 다시 그려서 휴대폰이 화면을 놓쳤다.
+ * 손가락을 뗀 뒤 배율이 잠시 그대로일 때 한 번만 다시 그린다.
+ */
+export function shouldRebake(z: { want: number; now: number; pinch: boolean; at: number }, t: number): boolean {
+  return z.now === z.want && !z.pinch && t - z.at >= REBAKE_WAIT;
+}

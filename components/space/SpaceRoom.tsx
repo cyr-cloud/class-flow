@@ -40,7 +40,7 @@ import LunchDialog from "./LunchDialog";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
-import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
+import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, RIDE_WIDTH, rideFile } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
@@ -426,7 +426,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 앉으려는 자리. 걸으면 지운다 */
   const seatGoal = useRef<(Spot & { tries: number }) | null>(null);
   // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
-  const zoom = useRef({ want: 1, now: 1 });
+  // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
+  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0 });
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
   const counter = useRef(0);
@@ -801,8 +802,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
           map.style.transform = `translate3d(${-cam(mine.x, full.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up, full.height, box.clientHeight)}px, 0) scale(${z})`;
           // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
-          // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다
-          if (zm.now === zm.want && map.dataset.z !== String(z)) {
+          // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다. 두 손가락으로 줄이는 중에는 굽지 않는다(휴대폰 깜빡임)
+          if (shouldRebake(zm, t) && map.dataset.z !== String(z)) {
             map.dataset.z = String(z);
             map.style.willChange = "auto";
             requestAnimationFrame(() => { map.style.willChange = ""; });
@@ -858,7 +859,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (!box) return;
     zoom.current.want = zoom.current.now = readZoom();
     let later: ReturnType<typeof setTimeout>;
-    const set = (z: number) => { zoom.current.want = z; clearTimeout(later); later = setTimeout(() => saveZoom(z), 400); };
+    const set = (z: number) => { zoom.current.want = z; zoom.current.at = performance.now(); clearTimeout(later); later = setTimeout(() => saveZoom(z), 400); };
     const onMap = (t: EventTarget | null) => t === box || (t instanceof Node && !!world.current?.contains(t));
     const wheel = (e: WheelEvent) => { if (!onMap(e.target)) return; e.preventDefault(); set(wheelZoom(zoom.current.want, e.deltaY, e.deltaMode)); };
     const fingers = new Map<number, Spot>();
@@ -867,14 +868,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const down = (e: PointerEvent) => {
       if (e.pointerType !== "touch" || !onMap(e.target)) return;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (fingers.size === 2) { target.current = null; from = { gap: gap(), zoom: zoom.current.want }; }
+      if (fingers.size === 2) { target.current = null; zoom.current.pinch = true; from = { gap: gap(), zoom: zoom.current.want }; }
     };
     const move = (e: PointerEvent) => {
       if (!fingers.has(e.pointerId)) return;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (from && fingers.size === 2) set(clampZoom(from.zoom * gap() / from.gap));
     };
-    const up = (e: PointerEvent) => { fingers.delete(e.pointerId); if (fingers.size < 2) from = null; };
+    const up = (e: PointerEvent) => { fingers.delete(e.pointerId); if (fingers.size < 2 && from) { from = null; zoom.current.pinch = false; zoom.current.at = performance.now(); } };
     box.addEventListener("wheel", wheel, { passive: false });
     box.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
@@ -892,6 +893,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   function zoomBy(step: number) {
     const z = step === 0 ? 1 : clampZoom(zoom.current.want + step);
     zoom.current.want = z;
+    zoom.current.at = performance.now();
     saveZoom(z);
   }
 

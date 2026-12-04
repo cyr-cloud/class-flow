@@ -308,3 +308,13 @@ test('머리 위 왕관은 max-width를 풀어 0px로 줄지 않는다', () => {
   const css = readFileSync(new URL('../components/space/SpaceRoom.module.css', import.meta.url), 'utf8');
   assert.match(css, /\.headCrown \{[^}]*max-width: none/);
 });
+
+// 2026-12-05 「모바일로 축소하니까 엄청 깜빡거린다」: 두 손가락으로 줄이는 중에는 판을 다시 굽지 않는다
+test('두 손가락 확대 중에는 마을 판을 다시 그리지 않는다', async () => {
+  const { shouldRebake, REBAKE_WAIT } = await import('../lib/space/zoom.ts');
+  const z = { want: 0.6, now: 0.6, pinch: true, at: 1000 };
+  assert.equal(shouldRebake(z, 5000), false, '손가락이 닿아 있으면 안 굽는다');
+  assert.equal(shouldRebake({ ...z, pinch: false }, 1000 + REBAKE_WAIT - 1), false, '뗀 직후엔 기다린다');
+  assert.equal(shouldRebake({ ...z, pinch: false }, 1000 + REBAKE_WAIT), true, '잠시 그대로면 한 번 굽는다');
+  assert.equal(shouldRebake({ ...z, pinch: false, now: 0.7 }, 9000), false, '아직 따라가는 중이면 안 굽는다');
+});
