@@ -38,11 +38,25 @@ export const PET_STAGES = ['아기', '꼬마', '청소년', '성인'] as const;
 export const MAX_STAGE = PET_STAGES.length - 1;
 export const FEED_PRICE = 100;
 /** 마을에서 펫 폭(px). 아기는 캐릭터의 1/3쯤, 성인은 캐릭터가 올라탈 만큼 */
-export const PET_WIDTH = [64, 88, 116, 240] as const; // 성인은 타고 다니게 크게(2026-12-04 사용자 「드래곤 성인은 더 커야될듯」 176 → 240)
+export const PET_WIDTH = [64, 88, 116, 300] as const; // 성인은 타고 다니게 크게(2026-12-04 사용자 「드래곤 성인은 더 커야될듯」 176 → 240, 사선 안장 그림은 「더 크게 만들어도 좋으니까」 → 300)
 /** 가만히 있을 때 뿜는 것(2026-12-03 사용자 「불드래곤은 가만 있을 때 불 뿜는 거, 물드래곤은 물 뿜는 거」). 그림 pet-puff-<id>[-단계] */
 export const PET_PUFF: Record<string, string> = { mars: '불', mercury: '물', venus: '하트 구름', earth: '꽃잎', jupiter: '번개', saturn: '별가루' };
 /** 1~3단계 그림과 뿜기 그림. 아직 없으면 아래 단계 그림을 쓴다 */
 export const PET_STAGE_FILES = PETS.flatMap((p) => [0, 1, 2, 3].flatMap((st) => [...(st ? PET_MOTIONS.map((m) => petFile(m, p.id, st)) : []), petFile('puff', p.id, st)]));
+/** 탈 때 그림(2026-12-04 사용자 「드래곤을 아예 앞모습을 없애고 … 살짝 사선으로 옆모습」「드래곤 위에 안장도 추가」「사선이랑 90도 좀 차이나게」).
+ * 성인만: 안장 단 사선 모습 걷기(pet-ride-<id>)·서기(pet-ridestand-<id>). 탈 때는 위·아래로 가도 앞·뒤 모습을 쓰지 않는다 */
+export const rideFile = (id: string, still = false) => `pet-${still ? 'ridestand' : 'ride'}-${id}`;
+export const PET_RIDE_FILES = PETS.flatMap((p) => [rideFile(p.id), rideFile(p.id, true)]);
+/** 안장 자리(탈 때 그림 480칸 기준 비율, 오른쪽을 볼 때)와 탈 때 드래곤 폭(px). 캐릭터 앉은 그림의 밑이 안장에 오게 올린다.
+ * 폭은 드래곤마다 다르다: 사선 모습에서 몸이 좁은 드래곤(솜사탕 등)은 더 크게(2026-12-04 사용자 「베누스는 너무 좁아보이는데? 그냥 드래곤을 더 크게」) */
+export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
+  mercury: { x: 0.45, y: 0.48, w: 380 },
+  venus: { x: 0.39, y: 0.49, w: 420 },
+  earth: { x: 0.45, y: 0.44, w: 360 },
+  mars: { x: 0.41, y: 0.44, w: 340 },
+  jupiter: { x: 0.49, y: 0.36, w: 340 },
+  saturn: { x: 0.44, y: 0.48, w: 380 },
+};
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {
   for (let st = stage; st >= 0; st--) { const u = images[petFile(m, id, st)]; if (u) return u; }

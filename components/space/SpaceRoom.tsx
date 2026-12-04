@@ -40,7 +40,7 @@ import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH } from "@/lib/space/pets";
+import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, rideFile } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -60,6 +60,16 @@ const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
 type Door = VillageDoor | "out";
 /** 팀 이름 배지(구역 왼쪽 위) 근처 — 여기 가까이 가면 「E 이름 바꾸기」 */
+/** 펫 크기(--pw)와, 안장 단 성인이면 앉은 그림을 안장 위로 옮길 거리(--rx·--ry).
+ * 펫 그림(폭 pw, 밑이 사람 발밑 +12px, 가운데 정렬) 안의 안장 자리에, 앉은 그림 밑(+6px)이 앉은 그림 키의 1/8쯤 내려앉게 */
+function petVars(pet: string | undefined, images: Record<string, string>): React.CSSProperties | undefined {
+  const tag = parsePetTag(pet);
+  if (!tag) return undefined;
+  const seat = RIDE_SEAT[tag.id];
+  const saddle = tag.stage === MAX_STAGE && seat && images[rideFile(tag.id)] && images[rideFile(tag.id, true)];
+  const pw = saddle ? seat.w : PET_WIDTH[tag.stage];
+  return { "--pw": `${pw}px`, ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * pw)}px`, "--ry": `${Math.round(6 - pw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
+}
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
 const TAG_NEAR = 260;
 /** 새로 고침해도 같은 장소로: 탭마다 기억(sessionStorage) */
@@ -1147,7 +1157,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
-            style={parsePetTag(p.pet) ? ({ "--pw": `${PET_WIDTH[parsePetTag(p.pet)!.stage]}px` } as React.CSSProperties) : undefined} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
@@ -1178,7 +1188,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               if (!tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
               const puff = petImage(village, "puff", tag.id, tag.stage);
               return (
-                <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff}
+                <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage === MAX_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
                   onPointerDown={(e) => e.stopPropagation()} onClick={() => { setHeldPet(p.pid); window.setTimeout(() => setHeldPet((h) => (h === p.pid ? null : h)), 1400); }}>
                   <span className={styles.petShadow} />
                   {PET_LOOKS.map((m) => (
@@ -1187,6 +1197,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   ))}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {puff && <img data-m="puff" src={puff} alt="" draggable={false} loading="lazy" />}
+                  {/* 탈 때는 안장 단 사선 모습만(앞·뒤 모습 없이). 그림이 아직 없으면 예전처럼 */}
+                  {tag.stage === MAX_STAGE && village[rideFile(tag.id)] && village[rideFile(tag.id, true)] && <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img data-m="ride" src={village[rideFile(tag.id)]} alt="" draggable={false} loading="lazy" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img data-m="rides" src={village[rideFile(tag.id, true)]} alt="" draggable={false} loading="lazy" />
+                  </>}
                 </button>
               );
             })()}

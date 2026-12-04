@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEED_PRICE, MAX_STAGE, PETS, PET_STAGES, PET_WIDTH, nearFeed, parsePetTag, petFile, petImage, petTag } from '../lib/space/pets.ts';
+import { FEED_PRICE, MAX_STAGE, PETS, PET_STAGES, PET_WIDTH, nearFeed, parsePetTag, petFile, petImage, petTag, PET_RIDE_FILES, RIDE_SEAT, rideFile } from '../lib/space/pets.ts';
 import { MEDIEVAL } from '../lib/space/medieval.ts';
 
 test('드래곤 진화: 네 단계, 영양제 100발자국, 단계마다 커진다', () => {
@@ -42,4 +42,15 @@ test('관리자 드래곤 테스트: 고른 단계를 탭에 기억해 입장 �
   store.set('space:testPet', 'zzz'); assert.equal(readTestPet(), '', '저장된 값도 다시 확인한다');
   writeTestPet('saturn'); writeTestPet(''); assert.deepEqual(joinPayload(), {});
   delete globalThis.sessionStorage;
+});
+
+test('탈 때 그림: 드래곤마다 안장 단 걷기·서기 그림, 안장 자리는 그림 안, 탈 때 폭은 성인보다 크거나 같다', () => {
+  assert.equal(rideFile('venus'), 'pet-ride-venus');
+  assert.equal(rideFile('venus', true), 'pet-ridestand-venus');
+  assert.equal(PET_RIDE_FILES.length, PETS.length * 2);
+  for (const p of PETS) {
+    const s = RIDE_SEAT[p.id];
+    assert.ok(s && s.x > 0 && s.x < 1 && s.y > 0 && s.y < 1, p.id);
+    assert.ok(s.w >= PET_WIDTH[MAX_STAGE], p.id);
+  }
 });

@@ -1,6 +1,6 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import { PET_FILES, PET_HATCH_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
+import { PET_FILES, PET_HATCH_FILES, PET_RIDE_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
 import { COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, XMAS_IDS, backPath, bgPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
 
 const BUCKET = 'characters';
@@ -38,7 +38,7 @@ async function load(): Promise<Files | null> {
       ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
       ...VILLAGE_FILES.map((n) => `space/${n}.webp`),
       // 아기 드래곤 펫(GAME-82): 없어도 마을은 열린다
-      ...[...PET_FILES, ...PET_STAGE_FILES].map((n) => `space/${n}.webp`), ...PET_HATCH_FILES.map((n) => `space/${n}.mp4`),
+      ...[...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES].map((n) => `space/${n}.webp`), ...PET_HATCH_FILES.map((n) => `space/${n}.mp4`),
     ];
     // 한 번에 1000개를 넘게 서명하면 저장소가 거절한다(직업 의상 1~100 연결로 1200개를 넘김). 500개씩 나눠 받는다
     const chunks = Array.from({ length: Math.ceil(paths.length / 500) }, (_, i) => paths.slice(i * 500, i * 500 + 500));

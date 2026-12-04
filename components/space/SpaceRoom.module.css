@@ -520,13 +520,22 @@
 .person[data-ride="true"]:not([data-rest="true"]) .pet { left: calc(var(--pw) / -2); bottom: -12px; z-index: 0; }
 .person[data-ride="true"]:not([data-rest="true"]) .body { z-index: 1; }
 .person[data-ride="true"]:not([data-rest="true"]) .body img { display: none !important; }
-.person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translateY(calc(var(--pw) * -0.34)); }
-.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translateY(calc(var(--pw) * -0.34)) scaleX(-1); }
+.person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translate(var(--rx, 0px), var(--ry, calc(var(--pw) * -0.34))); }
+.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--rx, 0px) * -1), var(--ry, calc(var(--pw) * -0.34))) scaleX(-1); }
+/* 안장 단 사선 그림(2026-12-04): 탈 때는 위·아래로 가도 이 그림만. 서 있으면 ridestand, 걸으면 ride. 왼쪽이면 뒤집는다 */
+.pet img[data-m="ride"], .pet img[data-m="rides"] { display: none; }
+.person[data-ride="true"]:not([data-rest="true"]) .pet[data-saddle="true"] img { display: none !important; animation: none !important; }
+.person[data-ride="true"]:not([data-rest="true"]):not([data-go="true"]) .pet[data-saddle="true"] img[data-m="rides"],
+.person[data-ride="true"][data-go="true"]:not([data-rest="true"]) .pet[data-saddle="true"] img[data-m="ride"] { display: block !important; }
+.person[data-ride="true"][data-left="true"] .pet[data-saddle="true"] img[data-m="ride"], .person[data-ride="true"][data-left="true"] .pet[data-saddle="true"] img[data-m="rides"] { transform: scaleX(-1); }
 @keyframes petLift { 0% { translate: 0 0; } 20%, 80% { translate: 0 -34px; } 100% { translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .pet { transition: none; } .pet img[data-m="stand"], .pet img[data-m="puff"] { animation: none !important; } .pet img[data-m="puff"] { display: none !important; } .pet[data-held="true"] img[data-m="held"] { animation: none; translate: 0 -20px; } }
 /* 내 모습 바꾸기의 펫 (GAME-82) */
 .lookStage { position: relative; }
 .lookStage .lookPet { position: absolute; left: 8%; bottom: 8%; width: 30%; height: auto; }
+.lookStage .lookChar { position: relative; z-index: 1; }
+/* 다 자란 드래곤: 캐릭터 뒤에 크게 서 있다(왼쪽으로 조금 비켜서 얼굴이 보이게) */
+.lookStage .lookPet[data-adult] { left: 50%; bottom: 4%; width: auto; height: 96%; z-index: 0; translate: -78% 0; }
 .lookNone { display: grid; place-items: center; width: 62px; height: 66px; font-size: 34px; }
 .lookKinds { display: flex; gap: 18px; border-bottom: 1px solid var(--color-line); }
 .lookKinds button { padding: 6px 2px 8px; margin-bottom: -1px; border-bottom: 2.5px solid transparent; font-size: 15px; font-weight: 700; color: var(--color-mute); cursor: pointer; }

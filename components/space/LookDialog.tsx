@@ -14,7 +14,7 @@ import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import type { Nest } from "@/lib/space/nest";
-import { PETS, petImage, type PetId } from "@/lib/space/pets";
+import { MAX_STAGE, PETS, petImage, type PetId } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -121,10 +121,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
           <div className={styles.lookMe}>
             <div className={styles.lookStage}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {picked && <img src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
-              {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게 */}
+              {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
+                  (2026-12-04 사용자 「성인 펫인데 마이페이지에서 작게 나오네, 자리가 좁으면 차라리 캐릭터 뒤에 서있는걸로」) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {pet && petImage(petImages, "stand", pet, stageOf(pet)) && <img className={styles.lookPet} src={petImage(petImages, "stand", pet, stageOf(pet))} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
+              {pet && petImage(petImages, "stand", pet, stageOf(pet)) && <img className={styles.lookPet} data-adult={stageOf(pet) === MAX_STAGE || undefined} src={petImage(petImages, "stand", pet, stageOf(pet))} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
