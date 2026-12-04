@@ -14,7 +14,7 @@ test('OX 값이 마을 서버와 같다', () => {
   assert.deepEqual(OX_ZONES, server.OX_ZONES);
   assert.deepEqual(THRONE_SEAT, server.THRONE_SEAT);
   assert.deepEqual(OX_TOPICS, server.OX_TOPICS);
-  assert.equal(oxSideAt(2000, 3200), 'O'); assert.equal(oxSideAt(3000, 3200), 'X'); assert.equal(oxSideAt(2700, 3200), '');
+  assert.equal(oxSideAt(2000, 3200), 'O'); assert.equal(oxSideAt(3000, 3200), 'X'); assert.equal(oxSideAt(2690, 3200), 'O'); assert.equal(oxSideAt(2710, 3200), 'X'); assert.equal(oxSideAt(2700, 2950), ''); assert.equal(oxSideAt(1800, 3200), '');
 });
 
 test('OX 구역은 중세 왕국에서 걸어 들어갈 수 있다', () => {

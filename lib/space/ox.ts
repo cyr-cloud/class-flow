@@ -11,8 +11,8 @@ export const OX_SECONDS = 20;
 export const OX_DAILY = 10;
 export const OX_REWARD = 2;
 export const OX_ZONES = {
-  O: { left: 1900, right: 2500, top: 3060, bottom: 3460 },
-  X: { left: 2900, right: 3500, top: 3060, bottom: 3460 },
+  O: { left: 1830, right: 2700, top: 3020, bottom: 3500 },
+  X: { left: 2700, right: 3570, top: 3020, bottom: 3500 },
 } as const;
 export type OxSide = 'O' | 'X';
 

@@ -40,7 +40,7 @@ export const LUNCH_WAIT = 10000;
  * 서버는 왕·누가 O/X 어디 섰는지만 서명해 준다. 문제·정답·발자국은 사이트 DB(ox_open·ox_answer)가 정한다. 앱 lib/space/ox.ts와 같은 값 */
 export const THRONE_SEAT = { x: 2700, y: 2922 };
 export const KING_MS = 5 * 60 * 1000;
-export const OX_ZONES = { O: { left: 1900, right: 2500, top: 3060, bottom: 3460 }, X: { left: 2900, right: 3500, top: 3060, bottom: 3460 } };
+export const OX_ZONES = { O: { left: 1830, right: 2700, top: 3020, bottom: 3500 }, X: { left: 2700, right: 3570, top: 3020, bottom: 3500 } };
 export const OX_TOPICS = ['ai-basic', 'marketing', 'python'];
 export const OX_MAX_SECONDS = 20;
 export const GHOST_MS = 60 * 1000;
