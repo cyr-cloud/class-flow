@@ -50,10 +50,10 @@ export default async function AdminZonesPage() {
         <p className="mt-1 text-xs text-mute">막대는 연 회원 수, 오른쪽은 회원 대비 비율과 다 모은 회원이에요. 존이 아직 없는 컬렉션은 「존 없음」이에요.</p>
         <ul className="mt-4 grid gap-2">
           {s.collections.map((c) => (
-            <li key={c.name} className="grid grid-cols-[7.5rem_1fr_7.5rem] items-center gap-3 text-sm">
-              <span className="truncate text-ink">
-                {c.name}
-                <span className="ml-1 text-xs text-mute">{c.space ? '존' : '존 없음'}</span>
+            <li key={c.name} className="grid grid-cols-[9.5rem_1fr_8rem] items-center gap-3 text-sm">
+              <span className="leading-tight text-ink">
+                <span className="block">{c.name}</span>
+                <span className="block text-xs text-mute">{c.space ? '존' : '존 없음'}</span>
               </span>
               <span className="h-3 rounded-full bg-cream" aria-hidden="true">
                 <span className="block h-3 rounded-full bg-mocha" style={{ width: `${Math.round((c.opened / maxOpened) * 100)}%` }} />
