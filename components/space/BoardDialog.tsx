@@ -1,18 +1,21 @@
 "use client";
 
-// 광장 게시판 (GAME-71). 공지사항과 이번 달 명예의 전당(참여 MVP · 꼬마 AI 사냥꾼 · 대결왕, 상위 3명).
+// 광장 게시판 (GAME-71). 공지사항과 이번 달 명예의 전당(참여 MVP · 꼬마 AI 사냥꾼 · 대결왕 · 집중왕, 상위 3명).
 // 관리자는 여기서 공지를 쓰고 지운다(DB 함수가 다시 확인한다).
 
 import { useEffect, useRef, useState } from "react";
 
-export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", { name: string; value: number }[]> }
+export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", { name: string; value: number }[]> & { focus?: { name: string; value: number }[] } }
 
-const MVP: { key: "study" | "catch" | "duel"; title: string; unit: string }[] = [
+const MVP: { key: "study" | "catch" | "duel" | "focus"; title: string; unit: string }[] = [
   { key: "study", title: "🏅 참여 MVP", unit: "경험치" },
   { key: "catch", title: "✨ 꼬마 AI 사냥꾼", unit: "번 잡음" },
   { key: "duel", title: "⚔️ 대결왕", unit: "승" },
+  { key: "focus", title: "⏱️ 집중왕", unit: "분" },
 ];
 const MEDAL = ["🥇", "🥈", "🥉"];
+/** 집중 분 → 「2시간 5분」 */
+const minutes = (n: number) => (n >= 60 ? `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ""}` : `${n}분`);
 const DAY = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
 
 async function post<T>(body: object): Promise<T> {
@@ -28,7 +31,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"notice" | "fame">("notice");
-  const [kind, setKind] = useState<"study" | "catch" | "duel">("study");
+  const [kind, setKind] = useState<"study" | "catch" | "duel" | "focus">("study");
   useEffect(() => { ref.current?.showModal(); }, []);
   const act = async (body: object) => {
     setBusy(true); setError("");
@@ -104,7 +107,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                 ))}
               </div>
               {(() => {
-                const m = MVP.find((x) => x.key === kind)!, rows = data.mvp[kind];
+                const m = MVP.find((x) => x.key === kind)!, rows = data.mvp[kind] ?? [];
                 return rows.length === 0
                   ? <p className="mt-4 rounded-2xl bg-cream px-5 py-8 text-center text-sm text-ink-soft">아직 없어요. 이번 달 첫 주인공이 되어 보세요!</p>
                   : (
@@ -113,14 +116,14 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                         <li key={i} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${i === 0 ? "bg-[#fff4d6]" : "bg-cream"}`}>
                           <span aria-hidden="true" className="text-2xl">{MEDAL[i]}</span>
                           <b className="min-w-0 flex-1 break-all text-base">{r.name}</b>
-                          <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-soft">{r.value} {m.unit}</span>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-soft">{m.key === "focus" ? minutes(r.value) : `${r.value} ${m.unit}`}</span>
                         </li>
                       ))}
                     </ol>
                   );
               })()}
               <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별 1위에게 발자국 100을 선물해요! 다음 달 1일에 발자국 내역으로 들어와요.</p>
-              <p className="mt-2 text-xs text-mute">매달 1일에 초기화돼요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치예요.</p>
+              <p className="mt-2 text-xs text-mute">매달 1일에 초기화돼요. 참여 MVP는 출석·강아지 퀴즈 같은 공부로 쌓은 경험치, 집중왕은 마을에서 「📖 집중하기」로 끝까지(또는 끝내기 전까지) 집중한 시간이에요.</p>
             </section>
           )}
         </>

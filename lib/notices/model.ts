@@ -35,9 +35,9 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
 };
 
 // 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 100과 함께 'mvp-YYYY-MM-부문'을 넣는다
-const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕' };
+const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕', focus: '⏱️ 집중왕' };
 function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
-  const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel)$/.exec(key);
+  const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel|focus)$/.exec(key);
   if (m) return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} 1위, 축하해요!`, body: '선물로 발자국 100을 넣어 드렸어요. 다음 달에도 기대할게요!', letter: false, href: '/me/footprints' };
   return PERSONAL[key] ?? null;
 }

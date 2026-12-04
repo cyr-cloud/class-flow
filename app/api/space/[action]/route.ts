@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -83,6 +83,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json({ ticket: videoTicket(key, { userId: me.userId, v, title: found.title }), title: found.title }, { headers });
   }
 
+  // 명예의 전당 집중왕(2026-12-04): 집중 시작 { do: 'start', minutes: 25|50 } · 끝 { do: 'end' }. 시간은 DB 시계로 잰다
+  if (action === 'focus') {
+    if (body.do !== 'start' && body.do !== 'end') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (body.do === 'start' && body.minutes !== 25 && body.minutes !== 50) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const db = await createUserClient();
+    const { data, error } = body.do === 'start' ? await db.rpc('focus_start', { p_plan: body.minutes }) : await db.rpc('focus_end');
+    return error ? Response.json({ message: '집중 시간을 적지 못했어요.' }, { status: 503 }) : Response.json({ ok: true, value: data }, { headers });
+  }
   if (action === 'footprints') return Response.json({ footprints: await readFootprints() }, { headers });
   // 상단 바: 발자국과 함께 닿은 레벨의 캐릭터를 받는다(캐릭터 조건표 v4). 받은 뒤에 읽어야 새 캐릭터가 맞다
   // 강의 도서관 책장(GAME-64): 유코스토어 상품 + 클래스플로우 유튜브 강의

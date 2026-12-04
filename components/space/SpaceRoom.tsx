@@ -111,6 +111,11 @@ const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}�
 /** 게시판·할인마트 그림 자리(E로 여는 곳) */
 const STANDS = { board: { x: 1700, y: 1100 }, shop: { x: 2480, y: 1110 } } as const;
 
+/** 집중 시작·끝을 기록한다(명예의 전당 집중왕). 창을 닫는 중에도 가도록 keepalive */
+function focusLog(what: "start" | "end", minutes?: number) {
+  fetch("/api/space/focus", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: what, minutes }) }).catch(() => {});
+}
+
 export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: Record<string, Look>; village: Record<string, string>; steps: string[] | null }) {
   const [session, setSession] = useState<{ ticket: string; url: string } | null>(null);
   const [busy, setBusy] = useState(true);
@@ -422,6 +427,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const walked = useRef(0);
   const goal = useRef<string | null>(null);
   const finishRef = useRef<(step: Step | "skip") => void>(() => {});
+  // 내가 집중 중인지(창을 닫거나 마을을 떠나면 그때까지만 센다)
+  const focusOn = useRef(false);
+  useEffect(() => {
+    const stop = () => { if (focusOn.current) { focusOn.current = false; focusLog("end"); } };
+    window.addEventListener("pagehide", stop);
+    return () => { window.removeEventListener("pagehide", stop); stop(); };
+  }, []);
   const meetRef = useRef<(npc: Npc) => void>(() => {});
   useEffect(() => { leaveRef.current = onLeave; mutedRef.current = muted; });
 
@@ -578,6 +590,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       const p = all.get(pid);
       if (!p) return;
       if (pid === me.current && p.focus && !focus) tell("집중을 마쳤어요. 수고했어요! 🎉");
+      // 명예의 전당 집중왕(2026-12-04): 시작·끝을 사이트 DB에 알린다. 시간은 DB 시계로 잰다
+      if (pid === me.current && focus && p.focus?.since !== focus.since) { focusOn.current = true; focusLog("start", focus.minutes); }
+      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end"); }
       if (pid === me.current && focus) finishRef.current("focus");
       // 남은 시간은 내 시계로 센다(서버 시계와 어긋나도 맞게)
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
@@ -1290,8 +1305,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {/* 오피스에서는 유튜브 화면을 끄고 차분한 배경음만(2026-12-02 사용자 요청) */}
       {music.on && where === "office" && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
       {music.on && where === "medieval" && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
-      {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("⏭ 전광판 신청곡으로 넘어갔어요"); }} />}
-      {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} />}
+      {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
+      {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
