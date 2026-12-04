@@ -57,8 +57,9 @@ export default function Billboard({ screen, on, slot, onOn, onAsk }: {
 }
 
 /** 재생기. 화면에 하나뿐이고 자리만 옮긴다(옮길 때 끊기지 않는다) */
-export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch, onClose }: {
+export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch, onClose, onBack }: {
   screen: ScreenState | null; /** 이 상태를 받은 때(performance.now) */ at: number; volume: number; slot: React.RefObject<HTMLDivElement | null>; onEnd: (n: number) => void; onWatch: (v: boolean) => void; onClose: () => void;
+  /** 있으면 「기본곡으로」 버튼을 보여 준다(메인존: 유튜브 신청곡 → 도파민 클래스, 2026-12-04 사용자 요청) */ onBack?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null), inside = useRef<HTMLDivElement>(null), player = useRef<Player | null>(null);
   // 브라우저는 사람이 한 번 누르거나 친 뒤에야 소리를 허락한다
@@ -129,10 +130,11 @@ export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch, onClose
     el?.addEventListener("mouseleave", back);
     return () => el?.removeEventListener("mouseleave", back);
   }, [playing]);
-  if (!playing) return null;
+  // 신청곡이 없을 때도 기본곡으로 돌아갈 길을 남긴다
+  if (!playing) return onBack ? <div className={styles.empty} role="status" onPointerDown={(e) => e.stopPropagation()}><span>📺 지금 유튜브 신청곡이 없어요</span><button type="button" onClick={onBack}>🎵 기본곡으로</button></div> : null;
   return <div ref={box} className={styles.player} data-corner="true" aria-label={`재생 중: ${now?.title ?? ""}`} role="region" onPointerDown={(e) => e.stopPropagation()}>
     {/* 재생 화면 위를 덮지 않게 머리줄에 닫기를 둔다 */}
-    <div className={styles.bar}><p title={now?.title}>♪ {now?.title}</p><button type="button" aria-label="노래 끄고 화면 닫기" title="노래 끄고 닫기" onClick={onClose}>✕</button></div>
+    <div className={styles.bar}><p title={now?.title}>♪ {now?.title}</p>{onBack && <button type="button" className={styles.back} title="도파민 클래스로 돌아가기" onClick={onBack}>🎵 기본곡으로</button>}<button type="button" aria-label="노래 끄고 화면 닫기" title="노래 끄고 닫기" onClick={onClose}>✕</button></div>
     <div ref={inside} className={styles.slot} />
   </div>;
 }
