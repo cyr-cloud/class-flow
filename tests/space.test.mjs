@@ -302,3 +302,9 @@ test('명예의 전당 설명은 탭마다 따로 있다', () => {
   for (const key of ['study', 'catch', 'duel', 'focus']) assert.match(src, new RegExp(`key: "${key}"[^\n]*about: "[^"]{10,}"`));
   assert.match(src, /MVP\.find\(\(x\) => x\.key === kind\)!\.about/);
 });
+
+// 2026-12-04 「머리 위 왕관 적용 안 됐네」: 너비 0인 사람 칸 안의 그림은 max-width를 풀어야 보인다
+test('머리 위 왕관은 max-width를 풀어 0px로 줄지 않는다', () => {
+  const css = readFileSync(new URL('../components/space/SpaceRoom.module.css', import.meta.url), 'utf8');
+  assert.match(css, /\.headCrown \{[^}]*max-width: none/);
+});

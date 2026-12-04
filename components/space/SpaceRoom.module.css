@@ -583,7 +583,8 @@
 @media (prefers-reduced-motion: reduce) { .crown, .person[data-ghost] .body, .oxZone[data-live] { animation: none; } }
 
 /* 왕 머리 위 왕관(GAME-84, 2026-12-04). 사람 자리(발밑)에서 캐릭터 머리 꼭대기(124px 그림의 위에서 12px쯤)에 얹는다 */
-.headCrown { position: absolute; left: -22px; bottom: 96px; width: 44px; z-index: 3; pointer-events: none; transform-origin: 50% 100%; animation: crownBob 1.6s ease-in-out infinite; }
+/* 사람 칸은 너비 0이라 기본 img { max-width: 100% }에 걸리면 왕관이 0px이 된다(2026-12-04 「머리 위 왕관 적용 안 됐네」) */
+.headCrown { position: absolute; left: -22px; bottom: 96px; width: 44px; max-width: none; z-index: 3; pointer-events: none; transform-origin: 50% 100%; animation: crownBob 1.6s ease-in-out infinite; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .headCrown { translate: 0 calc(var(--lift, 0px) + 4px); }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .headCrown { translate: 0 12px; }
 .person[data-ride="true"]:not([data-rest="true"]) .headCrown { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
