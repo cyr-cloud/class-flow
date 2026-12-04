@@ -38,7 +38,9 @@ export const PET_STAGES = ['아기', '꼬마', '청소년', '성인'] as const;
 export const MAX_STAGE = PET_STAGES.length - 1;
 export const FEED_PRICE = 100;
 /** 마을에서 펫 폭(px). 아기는 캐릭터의 1/3쯤, 성인은 캐릭터가 올라탈 만큼 */
-export const PET_WIDTH = [64, 88, 116, 300] as const; // 성인은 타고 다니게 크게(2026-12-04 사용자 「드래곤 성인은 더 커야될듯」 176 → 240, 사선 안장 그림은 「더 크게 만들어도 좋으니까」 → 300)
+export const PET_WIDTH = [64, 88, 116, 240] as const; // 옆에 있을 때. 성인 176 → 240(2026-12-04 「드래곤 성인은 더 커야될듯」). 탈 때 폭은 RIDE_SEAT.w
+/** 탈 때 폭(안장 그림이 아직 없을 때). 안장 그림이 있으면 드래곤마다 RIDE_SEAT.w */
+export const RIDE_WIDTH = 300;
 /** 가만히 있을 때 뿜는 것(2026-12-03 사용자 「불드래곤은 가만 있을 때 불 뿜는 거, 물드래곤은 물 뿜는 거」). 그림 pet-puff-<id>[-단계] */
 export const PET_PUFF: Record<string, string> = { mars: '불', mercury: '물', venus: '하트 구름', earth: '꽃잎', jupiter: '번개', saturn: '별가루' };
 /** 1~3단계 그림과 뿜기 그림. 아직 없으면 아래 단계 그림을 쓴다 */

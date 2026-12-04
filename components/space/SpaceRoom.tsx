@@ -40,7 +40,7 @@ import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import { ZOOM, clampZoom, readZoom, saveZoom, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, rideFile } from "@/lib/space/pets";
+import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, RIDE_WIDTH, rideFile } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -60,15 +60,15 @@ const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
 type Door = VillageDoor | "out";
 /** 팀 이름 배지(구역 왼쪽 위) 근처 — 여기 가까이 가면 「E 이름 바꾸기」 */
-/** 펫 크기(--pw)와, 안장 단 성인이면 앉은 그림을 안장 위로 옮길 거리(--rx·--ry).
+/** 펫 크기(옆에 있을 때 --pw, 탈 때 --rw)와, 안장 단 성인이면 앉은 그림을 안장 위로 옮길 거리(--rx·--ry).
  * 펫 그림(폭 pw, 밑이 사람 발밑 +12px, 가운데 정렬) 안의 안장 자리에, 앉은 그림 밑(+6px)이 앉은 그림 키의 1/8쯤 내려앉게 */
 function petVars(pet: string | undefined, images: Record<string, string>): React.CSSProperties | undefined {
   const tag = parsePetTag(pet);
   if (!tag) return undefined;
   const seat = RIDE_SEAT[tag.id];
   const saddle = tag.stage === MAX_STAGE && seat && images[rideFile(tag.id)] && images[rideFile(tag.id, true)];
-  const pw = saddle ? seat.w : PET_WIDTH[tag.stage];
-  return { "--pw": `${pw}px`, ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * pw)}px`, "--ry": `${Math.round(6 - pw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
+  const pw = PET_WIDTH[tag.stage], rw = saddle ? seat.w : RIDE_WIDTH;
+  return { "--pw": `${pw}px`, ...(tag.stage === MAX_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
 const TAG_NEAR = 260;

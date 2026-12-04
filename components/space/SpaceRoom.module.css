@@ -499,6 +499,10 @@
 /* 아기 드래곤 펫 (GAME-82): 캐릭터 키의 1/3쯤, 캐릭터가 가는 쪽의 뒤에서 따라온다 */
 .village .pet, .pet { position: absolute; left: calc(-64px - var(--pw, 64px)); bottom: -14px; width: var(--pw, 64px); padding: 0; border: 0; background: none; box-shadow: none; filter: none; cursor: grab; transition: left 0.45s ease; }
 .person[data-left="true"] .pet { left: 64px; }
+/* 멈춰 있으면 캐릭터 바로 옆에 붙는다(2026-12-04 「완전 옆에 앉혀주면 좋겠어, 친해보이게」). 드래곤 그림은 칸의 가로 20~80%, 발끝은 96%에 있고
+   캐릭터는 가운데 ±38px쯤이라, 보이는 몸끼리 거의 닿게 두고 발끝 높이(사람 발밑 +6px)를 맞춘다. 걸을 때는 예전 간격 그대로 */
+.person:not([data-go="true"]) .pet { left: calc(-34px - var(--pw, 64px) * 0.81); bottom: calc(-6px - var(--pw, 64px) * 0.04); }
+.person[data-left="true"]:not([data-go="true"]) .pet { left: calc(34px - var(--pw, 64px) * 0.19); }
 .pet img { display: none; width: 100%; position: relative; pointer-events: none; }
 .petShadow { position: absolute; left: 24%; right: 24%; bottom: 9px; height: 7px; border-radius: 50%; background: #3b2a1d33; }
 .pet img[data-m="stand"] { display: block; }
@@ -519,11 +523,11 @@
 @keyframes petPuff { 0%, 54% { opacity: 0; } 55%, 84% { opacity: 1; } 85%, 100% { opacity: 0; } }
 /* 다 자란 드래곤 타기(GAME-83): 앉지 않았을 때는 드래곤이 캐릭터 밑으로 오고, 앉은 그림이 등 위에 올라간다 */
 .body .rider { display: none; } /* .body img(보이기)보다 세게: 의자·왕좌·바닥에 앉으면 탄 그림을 숨긴다(2026-12-04 「왜 내가 두명임?」) */
-.person[data-ride="true"]:not([data-rest="true"]) .pet { left: calc(var(--pw) / -2); bottom: -12px; z-index: 0; }
+.person[data-ride="true"]:not([data-rest="true"]) .pet { left: calc(var(--rw, var(--pw)) / -2); bottom: -12px; width: var(--rw, var(--pw)); z-index: 0; }
 .person[data-ride="true"]:not([data-rest="true"]) .body { z-index: 1; }
 .person[data-ride="true"]:not([data-rest="true"]) .body img { display: none !important; }
-.person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translate(var(--rx, 0px), var(--ry, calc(var(--pw) * -0.34))); }
-.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--rx, 0px) * -1), var(--ry, calc(var(--pw) * -0.34))) scaleX(-1); }
+.person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
+.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--rx, 0px) * -1), var(--ry, calc(var(--rw, var(--pw)) * -0.34))) scaleX(-1); }
 /* 안장 단 사선 그림(2026-12-04): 탈 때는 위·아래로 가도 이 그림만. 서 있으면 ridestand, 걸으면 ride. 왼쪽이면 뒤집는다 */
 .pet img[data-m="ride"], .pet img[data-m="rides"] { display: none; }
 .person[data-ride="true"]:not([data-rest="true"]) .pet[data-saddle="true"] img { display: none !important; animation: none !important; }
@@ -581,6 +585,6 @@
 .headCrown { position: absolute; left: -22px; bottom: 96px; width: 44px; z-index: 3; pointer-events: none; transform-origin: 50% 100%; animation: crownBob 1.6s ease-in-out infinite; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .headCrown { translate: 0 calc(var(--lift, 0px) + 4px); }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .headCrown { translate: 0 12px; }
-.person[data-ride="true"]:not([data-rest="true"]) .headCrown { translate: var(--rx, 0px) calc(var(--ry, calc(var(--pw) * -0.34)) + 4px); }
-.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--pw) * -0.34)) + 4px); }
+.person[data-ride="true"]:not([data-rest="true"]) .headCrown { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
+.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
 @media (prefers-reduced-motion: reduce) { .headCrown { animation: none; } }
