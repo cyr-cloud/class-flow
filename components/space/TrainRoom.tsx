@@ -166,7 +166,8 @@ export default function TrainRoom({ first }: { first: Train }) {
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/space" className="text-sm text-mute hover:text-mocha">← 마을로 돌아가기</Link>
+          {/* 마을에서 새 탭으로 열었으면(2026-12-04 사용자 「마을 탭 그대로 유지하고 새 탭에서」) 이 탭만 닫는다. 닫히지 않으면 마을로 간다 */}
+          <Link href="/space" className="text-sm text-mute hover:text-mocha" onClick={(e) => { if (new URLSearchParams(window.location.search).get("tab") !== "1") return; e.preventDefault(); window.close(); setTimeout(() => { window.location.href = "/space"; }, 300); }}>← 훈련 끝내기(마을로)</Link>
           <h1 className="mt-1 text-2xl font-bold">🗡️ 훈련장 · 파이썬 훈련</h1>
           <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기. 앞 단계를 풀면 다음 단계가 열려요.</p>
         </div>
