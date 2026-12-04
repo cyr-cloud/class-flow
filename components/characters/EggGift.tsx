@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 // 캐릭터 알 (GAME-29). 알을 누르면 화면 앞에 뜨면서 열리고, 나온 캐릭터를 보여 준다.
 
@@ -64,6 +65,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
       if (!r.ok) { setError(data.message); return; }
       new Image().src = data.image; // 터지는 순간 바로 보이게 미리 받는다
       setResult(data);
+      if (kind === "signup") track("egg_open", { kind: "first" }); // STAT-01
       window.dispatchEvent(new Event(NOTICES_CHANGED));
       if (blob) { setClip(URL.createObjectURL(blob)); setStep("hatching"); }
       else setStep("done");

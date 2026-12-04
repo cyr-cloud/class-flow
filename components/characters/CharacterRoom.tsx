@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 // 「내 캐릭터」 화면 (GAME-25, 2026-11-30 확정 구성). 레벨·발자국·알·대표 저장은 아직 예시다.
 
@@ -137,7 +138,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     setRep(id);
     setOpenId(null);
     const r = await fetch("/api/characters/avatar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
-    if (r?.ok) { tellProfileChanged(); return; }
+    if (r?.ok) { tellProfileChanged(); track("character_pick", { from: "room" }); return; }
     setRep(before);
     alert("대표 캐릭터를 정하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }

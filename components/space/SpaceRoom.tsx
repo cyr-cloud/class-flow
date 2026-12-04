@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 // 같이 공부하기 마을 (GAME-31). 캐릭터를 고르고 들어가 방향키로 걷고, 말풍선으로 이야기하고, 앉아서 집중한다.
 
@@ -115,6 +116,9 @@ const STANDS = { board: { x: 1700, y: 1100 }, shop: { x: 2480, y: 1110 } } as co
 function focusLog(what: "start" | "end", minutes?: number) {
   fetch("/api/space/focus", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: what, minutes }) }).catch(() => {});
 }
+
+/** 마을에 들어온 것을 한 번만 센다(STAT-01) */
+let villageEntered = false;
 
 export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: Record<string, Look>; village: Record<string, string>; steps: string[] | null }) {
   const [session, setSession] = useState<{ ticket: string; url: string } | null>(null);
@@ -479,6 +483,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (replay) setReplay(step === "skip" || step === "avatar" ? null : [...replay, step]);
     else {
       onDone(step);
+      // 단계별 지표(STAT-01): 다시 보기는 세지 않는다
+      if (step !== "skip") { track("guide_step", { step: STEPS.indexOf(step) + 1 }); if (step === "avatar") track("guide_done"); }
       fetch("/api/space/step", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step }), keepalive: true }).catch(() => { /* 다음에 다시 안내한다 */ });
     }
     if (step === "skip") return;
@@ -504,6 +510,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
     const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
+      if (!villageEntered) { villageEntered = true; track("village_enter"); } // STAT-01: 다시 붙을 때는 세지 않는다
       all.clear();
       w.people.forEach(add);
       me.current = w.me;
@@ -591,8 +598,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!p) return;
       if (pid === me.current && p.focus && !focus) tell("집중을 마쳤어요. 수고했어요! 🎉");
       // 명예의 전당 집중왕(2026-12-04): 시작·끝을 사이트 DB에 알린다. 시간은 DB 시계로 잰다
-      if (pid === me.current && focus && p.focus?.since !== focus.since) { focusOn.current = true; focusLog("start", focus.minutes); }
-      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end"); }
+      if (pid === me.current && focus && p.focus?.since !== focus.since) { focusOn.current = true; focusLog("start", focus.minutes); track("focus_start", { plan: focus.minutes }); }
+      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end"); track("focus_end", { mins: Math.max(0, Math.round((Date.now() - p.focus.since) / 60000)), plan: p.focus.minutes }); }
       if (pid === me.current && focus) finishRef.current("focus");
       // 남은 시간은 내 시계로 센다(서버 시계와 어긋나도 맞게)
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };

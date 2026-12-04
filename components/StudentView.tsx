@@ -1,4 +1,5 @@
 "use client";
+import { trackOnce } from "@/lib/analytics";
 import VillageStrip from "./lecture/VillageStrip";
 import { ChatToggle } from "./chat/ChatRoom";
 
@@ -31,6 +32,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
     let name = "";
     try { name = localStorage.getItem(`classflow:chat-name:student:${sessionId}`) ?? ""; } catch { /* 무시 */ }
     rememberJoinedClass({ code: sessionId, title: joinedTitle, responderId: responderId(), name });
+    trackOnce("class_join", `class:${sessionId}`); // STAT-01: 세션 코드는 브라우저 표시에만 쓰고 보내지 않는다
   }, [sessionId, joinedTitle, joinable]);
   const { responses, posts } = useDeckState(sessionId);
   const slide = useCurrentSlide(sessionId, state.currentSlide);

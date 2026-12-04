@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import TrackOnMount from "@/components/analytics/TrackOnMount";
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
@@ -99,6 +100,7 @@ export default async function LessonPage(props: Props) {
 
       <section className="mt-6">
         {deleted && <p role="status" className="mb-3 rounded-xl bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">결과물을 지웠어요. 30일 뒤 완전히 지워져요.</p>}
+        {posted && <TrackOnMount event="result_upload" clear="posted" />}
         {posted && <p role="status" className="mb-3 rounded-xl bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">결과물을 올렸어요! 🎉</p>}
         <Link href={newPostPath} className="block w-full rounded-2xl bg-ink px-6 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-mocha-deep">
           내 결과물 올리기

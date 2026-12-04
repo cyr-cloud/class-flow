@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 // 마을 안에서 내 모습 바꾸기 (GAME-40). 아래에서 올라오는 창에서 닉네임·캐릭터·의상을 고른다.
 // 위쪽 「캐릭터 · 🐉 펫」 탭으로 나눠 데리고 다닐 아기 드래곤도 고른다(GAME-82, 2026-12-03 사용자 「여기는 펫 없네」
@@ -86,7 +87,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
     setMessage("");
     try {
       // 이미 쓰던 값은 다시 저장하지 않는다. 닉네임을 저장하지 못해도 캐릭터와 옷은 바뀌게 닉네임은 나중에 한다
-      if (char !== mine.char) await post("/api/characters/avatar", { id: char });
+      if (char !== mine.char) { await post("/api/characters/avatar", { id: char }); track("character_pick", { from: "village" }); }
       if (costume !== picked.wearing) await post("/api/characters/wear", costume ? { id: char, on: true, costume } : { id: char, on: false, costume: picked.wearing });
       if (petChanged) await post("/api/space/nest", { do: "follow", pet: petPick });
       let consent = false;

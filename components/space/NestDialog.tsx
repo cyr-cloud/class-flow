@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 // 용 둥지 (GAME-82). 발자국으로 드래곤 알을 사면 바로 깨어나 데리고 다닌다(랜덤 알 · 바로 부화, 2026-12-03 사용자 선택).
 // 아직 없는 드래곤 중 하나가 같은 확률로 나온다. 값·뽑기는 DB 함수가 정한다.
@@ -41,6 +42,7 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
     try {
       const d = await post<{ nest: Nest; hatched: PetId }>({ do: "buy" });
       footprintsChanged();
+      track("egg_open", { kind: "dragon" }); // STAT-01
       // 영상이 있으면 알이 깨지는 영상을 끝까지 보여 주고, 없거나 움직임 줄이기면 바로 드래곤
       setHatch({ pet: d.hatched, done: reduce || !images[petHatch(d.hatched)] });
       setNest(d.nest);

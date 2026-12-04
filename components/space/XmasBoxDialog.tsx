@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 
 // 크리스마스 선물상자 (GAME-65). 트리 밑 선물 앞에서 E를 누르거나 선물을 누르면 열린다. 12월 하루 한 번.
 // 나올 수 있는 것과 확률을 창에 그대로 보여 준다.
@@ -62,6 +63,7 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
     try {
       const [r] = await Promise.all([post<BoxResult>({ do: "open" }), new Promise((ok) => setTimeout(ok, 1300))]);
       setToday({ open: true, got: r });
+      if (r.result === "egg") track("egg_open", { kind: "xmas" }); // STAT-01
       if (r.amount > 0) footprintsChanged();
       if ((r.result === "egg" || r.result === "costume") && !r.duplicate) tellProfileChanged();
     } catch (e) { setError((e as Error).message); }

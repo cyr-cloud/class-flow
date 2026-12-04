@@ -1,4 +1,5 @@
 'use client';
+import { track } from '@/lib/analytics';
 import { useState } from 'react';
 import { checkConsents, MIN_SIGNUP_AGE } from '@/lib/legal/documents';
 import { checkNickname, NICKNAME_MAX, randomNickname } from '@/lib/profile/nickname';
@@ -27,7 +28,7 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
         body: JSON.stringify({ nickname: checked.value, next, ...(needConsent ? { consents } : {}) }),
       });
       const data = await r.json();
-      if (r.ok) { window.location.assign(data.next); return; }
+      if (r.ok) { if (first) track('sign_up'); /* 지표(STAT-01)가 나갈 틈을 준다 */ setTimeout(() => window.location.assign(data.next), first ? 300 : 0); return; }
       if (r.status === 401) { window.location.assign('/login?next=' + encodeURIComponent('/me/nickname')); return; }
       setMessage(data.message);
     } catch {
