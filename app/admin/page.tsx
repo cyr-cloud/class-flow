@@ -13,6 +13,7 @@ const SECTIONS = [
   { id: 'SHARE', title: '링크 · QR 공유', body: '차시 짧은 링크(/p/코드)와 QR 이미지 내려받기', href: '/admin/share' },
   { id: 'ADM-04', title: '가입자', body: '가입한 사람 목록과 찾기, 신고된 계정 이용 정지', href: '/admin/members' },
   { id: 'ADM-03', title: '현황', body: '새 가입자(날짜별)와 차시별 결과물 수', href: '/admin/stats' },
+  { id: 'GAME-92', title: '존 열림 현황', body: '회원이 어느 존·컬렉션까지 열었는지(다음 존 고르기)', href: '/admin/zones' },
   { id: 'GAME-46', title: '캐릭터 · 마을 열기', body: '회원에게 여는 스위치(지금은 관리자만)', href: '/admin/game' },
   { id: 'GAME-49', title: '강아지 퀴즈', body: '마을 퀴즈 문제 넣기, 확인하고 켜기·내리기', href: '/admin/quiz' },
   { id: 'GAME-62', title: '우편함', body: '회원이 보낸 버그 신고와 의견 읽기, 처리 표시', href: '/admin/feedback' },
