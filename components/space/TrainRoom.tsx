@@ -159,6 +159,15 @@ export default function TrainRoom({ first }: { first: Train }) {
   };
 
   const solvedCount = useMemo(() => train.problems.filter((x) => x.done.length === 3).length, [train.problems]);
+  const chapters = useMemo(() => {
+    const out: { name: string; items: TrainProblem[] }[] = [];
+    for (const x of train.problems) {
+      const name = x.chapter || "훈련 문제";
+      if (out.at(-1)?.name !== name) out.push({ name, items: [] });
+      out.at(-1)!.items.push(x);
+    }
+    return out;
+  }, [train.problems]);
   if (!p) return <main className="mx-auto max-w-md px-6 py-20 text-sm text-mute">아직 훈련 문제가 없어요.</main>;
   const mine = doneOf(p, stage);
   const reward = TRAIN_STAGES[stage - 1].reward * (train.bonus ? 2 : 1);
@@ -188,24 +197,34 @@ export default function TrainRoom({ first }: { first: Train }) {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[240px_1fr]">
         <nav aria-label="훈련 문제" className="max-h-[70dvh] overflow-auto rounded-2xl border border-line bg-paper p-2">
-          <ol className="space-y-1">
-            {train.problems.map((x, i) => (
-              <li key={x.id}>
-                <button type="button" aria-current={x.id === pick} onClick={() => choose(x.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ${x.id === pick ? "bg-mocha-tint font-bold" : "hover:bg-cream"}`}>
-                  <span className="truncate">{i + 1}. {x.title}</span>
-                  <span aria-label={`${x.done.length}단계까지 풀었어요`} className="flex shrink-0 gap-0.5">
-                    {([1, 2, 3] as TrainStage[]).map((s) => { const d = doneOf(x, s); return <i key={s} className={`block h-2 w-2 rounded-full ${d ? (d.revealed ? "bg-line-strong" : "bg-tendril") : "bg-gardenia"}`} />; })}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          {/* 목차는 파이썬 커리큘럼 장으로 묶는다(2026-12-04 사용자 「목차를 파이썬 커리큘럼대로」). 고른 문제가 있는 장만 펼친다 */}
+          {chapters.map((c) => (
+            <details key={c.name} open={c.items.some((x) => x.id === pick) || undefined} className="group mb-1">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold hover:bg-cream">
+                <span className="truncate">{c.name}</span>
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-mute">{c.items.filter((x) => x.done.length === 3).length}/{c.items.length}</span>
+              </summary>
+              <ol className="space-y-1 pb-1 pl-2">
+                {c.items.map((x, i) => (
+                  <li key={x.id}>
+                    <button type="button" aria-current={x.id === pick} onClick={() => choose(x.id)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ${x.id === pick ? "bg-mocha-tint font-bold" : "hover:bg-cream"}`}>
+                      <span className="truncate">{i + 1}. {x.title}</span>
+                      <span aria-label={`${x.done.length}단계까지 풀었어요`} className="flex shrink-0 gap-0.5">
+                        {([1, 2, 3] as TrainStage[]).map((s) => { const d = doneOf(x, s); return <i key={s} className={`block h-2 w-2 rounded-full ${d ? (d.revealed ? "bg-line-strong" : "bg-tendril") : "bg-gardenia"}`} />; })}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ))}
         </nav>
 
         <section className="rounded-2xl border border-line bg-paper p-5">
+          {p.chapter && <p className="text-xs font-bold text-mocha-deep">{p.chapter}</p>}
           <h2 className="text-xl font-bold">{p.title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">{p.story}</p>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
 
           <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="단계">
             {TRAIN_STAGES.map((s) => {
