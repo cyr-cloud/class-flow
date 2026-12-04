@@ -703,12 +703,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         const size = Math.hypot(dx, dy);
         mine.go = size > 0.15;
+        let moved = false;
         if (mine.go) {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
           const speed = k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED;
           const next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
+          moved = next.x !== mine.x || next.y !== mine.y;
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
           walked.current += speed * dt;
@@ -724,6 +726,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         if ((mine.go && t - sentAt.current > 95) || (!mine.go && !still)) send(mine);
         still = !mine.go;
+        // 문은 매 화면마다 본다: 걸어서 문에 들어오면(멈췄든 지나가든) 바로 들어간다. 이미 서 있던 자리면 E로 들어간다
+        const d: Door | null = mine.focus ? null : whereRef.current === "village" ? doorAt(mine) : (whereRef.current === "medieval" ? nearKingdomExit(mine) : nearExit(mine)) ? "out" : null;
+        if (d !== doorRef.current) { if (d && moved) openDoor.current(d); doorRef.current = d; setDoor(d); }
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           const inVillage = whereRef.current === "village";
@@ -733,8 +738,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
           setNearStand(mine.focus ? null : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
-          const d: Door | null = mine.focus ? null : inVillage ? doorAt(mine) : (whereRef.current === "medieval" ? nearKingdomExit(mine) : nearExit(mine)) ? "out" : null;
-          if (d !== doorRef.current) { if (d && mine.go) openDoor.current(d); doorRef.current = d; setDoor(d); }
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);

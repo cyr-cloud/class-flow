@@ -25,10 +25,11 @@ const writeZones = (z: string[]) => { try { localStorage.setItem(ZONES_SEEN, JSO
 
 export default function HeaderFootprints({ pathname, newTab }: { pathname: string; newTab: object }) {
   const [mine, setMine] = useState<Footprints | null>(null);
-  const [show, setShow] = useState<{ level: number; up: boolean; got: NewCharacter[] } | null>(null);
+  const [show, setShow] = useState<{ level: number; up: boolean; got: NewCharacter[]; bonus: number } | null>(null);
   const [zones, setZones] = useState<string[]>([]);
   // 수업 화면에서 받은 캐릭터는 다른 화면으로 갈 때까지 들고 있는다
   const waiting = useRef<NewCharacter[]>([]);
+  const waitingBonus = useRef(0);
   useEffect(() => {
     let alive = true, busy = false;
     const load = () => {
@@ -39,14 +40,14 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
         .then((d: { footprints: Footprints | null; claim: LevelClaim | null; spaces?: string[] | null } | null) => {
           if (!alive || !d?.footprints) return;
           setMine(d.footprints);
-          const level = levelOf(d.footprints.earned).level, got = [...waiting.current, ...(d.claim?.got ?? [])];
+          const level = levelOf(d.footprints.earned).level, got = [...waiting.current, ...(d.claim?.got ?? [])], bonus = waitingBonus.current + (d.claim?.bonus ?? 0);
           if (d.claim?.got.length) tellProfileChanged();
-          if (IN_CLASS.test(pathname)) { waiting.current = got; return; }
-          waiting.current = [];
+          if (IN_CLASS.test(pathname)) { waiting.current = got; waitingBonus.current = bonus; return; }
+          waiting.current = []; waitingBonus.current = 0;
           const seen = readSeen();
           // 처음 보는 브라우저는 지금 레벨을 기억만 한다(예전 레벨업을 한꺼번에 띄우지 않게)
           const up = seen > 0 && level > seen;
-          if (up || got.length) setShow({ level, up, got });
+          if (up || got.length || bonus) setShow({ level, up, got, bonus });
           if (level !== seen) writeSeen(level);
           if (Array.isArray(d.spaces)) {
             const known = readZones() ?? d.spaces.filter((z) => z === "office");
@@ -68,7 +69,7 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
   const { level, exp, need, progress } = levelOf(mine.earned);
   return (
     <>
-    {show && <LevelUpDialog level={show.level} up={show.up} got={show.got} earned={mine.earned} onClose={() => setShow(null)} />}
+    {show && <LevelUpDialog level={show.level} up={show.up} got={show.got} bonus={show.bonus} earned={mine.earned} onClose={() => setShow(null)} />}
     {/* 캐릭터 획득 창을 닫은 뒤에 존이 열린 창을 하나씩 */}
     {!show && zones[0] && <ZoneOpenDialog key={zones[0]} zone={zones[0]} onClose={() => setZones((q) => q.slice(1))} />}
     <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 경험치 ${need ? `${exp} / ${need}` : "최고"}, 발자국 ${mine.balance.toLocaleString()}개 · 발자국 내역과 레벨 올리는 법 보기`} title="발자국 내역 · 레벨 올리는 법"
