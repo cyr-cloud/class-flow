@@ -8,9 +8,9 @@ test('훈련장 빈칸 코드는 글과 빈칸 번호로 나뉜다', () => {
   assert.deepEqual(splitBlanks('print(1)'), ['print(1)']);
 });
 
-test('훈련장 발자국은 단계마다 2·4·8, 하루 30(DB train_reward · train_daily_cap과 같다)', () => {
+test('훈련장 발자국은 단계마다 2·4·8, 훈련만의 상한 없이 하루 1000까지(DB train_reward · 0030과 같다)', () => {
   assert.deepEqual(TRAIN_STAGES.map((s) => s.reward), [2, 4, 8]);
-  assert.equal(TRAIN_DAILY_CAP, 30);
+  assert.equal(TRAIN_DAILY_CAP, 1000);
 });
 
 test('훈련장 입구는 무기 거치대 앞에서만 열린다', () => {

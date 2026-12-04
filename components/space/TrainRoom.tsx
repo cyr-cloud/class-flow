@@ -3,7 +3,7 @@
 // 중세 왕국 훈련장 파이썬 단계형 훈련(GAME-88, 2026-12-03 사용자 요청).
 // 「빈칸 -> 한문장 채우기 -> 코드 다 작성 식으로 훈련」 · 「상한 도달후에도 더 공부하고 싶으면 보상 없이 계속 공부하게 해줘」
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
-// 발자국·하루 상한은 DB 함수가 정한다. 상한 뒤에도 풀 수 있다(발자국만 0).
+// 발자국은 DB 함수가 정한다. 훈련만의 상한은 없앴고(2026-12-04 「퀴즈 상한 풀고 공부로 계속 모으게, 대신 하루 상한은 못 넘김」) 하루 1000 뒤에도 풀 수 있다(발자국만 0).
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -105,11 +105,12 @@ export default function TrainRoom({ first }: { first: Train }) {
   const after = (r: TrainResult) => {
     setTrain((t) => ({
       ...t, today: r.today, cap: r.cap, bonus: r.bonus,
-      problems: t.problems.map((x) => (x.id === pick && !doneOf(x, stage) ? { ...x, done: [...x.done, { stage, revealed: false }] } : x)),
+      problems: t.problems.map((x) => (x.id !== pick ? x : !doneOf(x, stage) ? { ...x, done: [...x.done, { stage, revealed: false, owed: r.gained === 0 }] }
+        : r.gained > 0 ? { ...x, done: x.done.map((d) => (d.stage === stage ? { ...d, owed: false } : d)) } : x)),
     }));
     if (r.gained > 0) footprintsChanged();
     if (r.today >= r.cap && train.today < train.cap) setCapped(true);
-    setNote({ good: true, text: r.gained > 0 ? `정답! 발자국 🐾 ${r.gained}개를 받았어요.` : r.already ? "정답! (이미 푼 단계라 발자국은 없어요)" : "정답! 오늘 받을 발자국은 다 받아서, 연습으로 남겨 둘게요." });
+    setNote({ good: true, text: r.gained > 0 ? `정답! 발자국 🐾 ${r.gained}개를 받았어요.` : r.already ? "정답! (이미 푼 단계라 발자국은 없어요)" : "정답! 오늘 발자국 한도(1000)를 다 채웠어요. 이 단계는 다른 날 다시 맞히면 받아요." });
   };
 
   const submitBlanks = async () => {
@@ -183,14 +184,14 @@ export default function TrainRoom({ first }: { first: Train }) {
           <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기. 앞 단계를 풀면 다음 단계가 열려요.</p>
         </div>
         <div className="rounded-2xl border border-line bg-cream px-4 py-2 text-sm">
-          <p>오늘 훈련 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b></p>
+          <p title="마을 전체에서 하루에 받을 수 있는 발자국은 1000개예요">오늘 받은 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b></p>
           <p className="text-xs text-mute">{train.bonus ? "🏰 중세 왕국 캐릭터라 2배!" : "중세 왕국 캐릭터로 오면 2배"} · 끝까지 푼 문제 {solvedCount}/{train.problems.length}</p>
         </div>
       </div>
 
       {capped && (
         <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#eef6e8] px-4 py-3 text-sm font-semibold">
-          <span>오늘 받을 발자국은 다 받았어요! 계속 풀어도 실력은 쌓여요 💪</span>
+          <span>오늘 받을 수 있는 발자국 1000개를 다 채웠어요! 계속 풀어도 실력은 쌓여요 💪</span>
           <button type="button" className="text-xs text-mute hover:text-ink" onClick={() => setCapped(false)}>닫기</button>
         </div>
       )}
@@ -239,8 +240,8 @@ export default function TrainRoom({ first }: { first: Train }) {
             })}
           </div>
           <p className="mt-2 text-xs text-mute">
-            {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 봐도 발자국은 없어요." : "이미 푼 단계예요. 다시 풀어 봐도 발자국은 없어요.")
-              : full ? "오늘 보상 끝 · 연습 중 (발자국 없이 계속 풀 수 있어요)" : `맞히면 🐾 ${Math.min(reward, train.cap - train.today)}개`}
+            {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 봐도 발자국은 없어요." : mine.owed ? (full ? "하루 한도에 막혀 못 받은 단계예요. 다른 날 다시 맞히면 받아요." : `하루 한도에 막혔던 단계예요. 다시 맞히면 🐾 ${Math.min(reward, train.cap - train.today)}개`) : "이미 푼 단계예요. 다시 풀어 봐도 발자국은 없어요.")
+              : full ? "오늘 발자국 한도(1000) 끝 · 연습 중 (발자국 없이 계속 풀 수 있어요)" : `맞히면 🐾 ${Math.min(reward, train.cap - train.today)}개`}
           </p>
 
           {stage === 1 ? (

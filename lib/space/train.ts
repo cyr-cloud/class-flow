@@ -2,9 +2,9 @@ import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import type { TrainStage } from './trainRules';
 
-// 중세 훈련장 파이썬 단계형 훈련(GAME-88). 문제·채점·발자국·하루 상한은 DB 함수가 정한다. 정답은 DB에만 있다.
+// 중세 훈련장 파이썬 단계형 훈련(GAME-88). 문제·채점·발자국은 DB 함수가 정한다. 훈련만의 상한은 없고(2026-12-04~) 마을 전체 하루 1000만 있다. 정답은 DB에만 있다.
 
-export interface TrainProblem { id: string; /** 커리큘럼 장(2026-12-04~). 없으면 한 묶음 */ chapter?: string | null; title: string; story: string; blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; done: { stage: TrainStage; revealed: boolean }[] }
+export interface TrainProblem { id: string; /** 커리큘럼 장(2026-12-04~). 없으면 한 묶음 */ chapter?: string | null; title: string; story: string; blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; done: { stage: TrainStage; revealed: boolean; /** 하루 1000에 막혀 아직 못 받음(2026-12-04~) */ owed?: boolean }[] }
 export interface Train { today: number; cap: number; bonus: boolean; problems: TrainProblem[] }
 export interface TrainResult { correct: boolean; wrong: number[]; gained: number; already: boolean; today: number; cap: number; bonus: boolean }
 export type TrainAnswer = { blanks: string[] } | { line: string } | { code: string };
