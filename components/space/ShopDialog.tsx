@@ -41,7 +41,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="shop-title"
       className="m-auto w-[min(640px,calc(100vw-24px))] max-h-[88dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
-      <div className="flex items-start justify-between bg-[#fde8d9] px-6 pb-4 pt-6">
+      <div className="sticky top-0 z-10 flex items-start justify-between bg-[#fde8d9] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>
           <h2 id="shop-title" className="mt-1 flex items-center gap-2 text-2xl font-bold">🛍️ 할인마트 {sale && <span className="rounded-full bg-[#e0392b] px-2.5 py-0.5 text-xs font-black text-white motion-safe:animate-pulse">파격세일</span>}</h2>

@@ -22,7 +22,7 @@ export default function TrainDialog({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="train-title"
       className="m-auto w-[min(460px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
-      <div className="flex items-start justify-between bg-[#f3e6cf] px-6 pb-4 pt-6">
+      <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f3e6cf] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중세 왕국</p>
           <h2 id="train-title" className="mt-1 text-2xl font-bold">🗡️ 훈련장 · 파이썬 훈련</h2>

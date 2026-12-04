@@ -73,7 +73,7 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="box-title"
       className="m-auto w-[min(400px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
-      <div className="flex items-start justify-between bg-[#f6e3dd] px-6 pb-4 pt-6">
+      <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f6e3dd] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-[#b3261e]">12월 한정 · 하루 한 번</p>
           <h2 id="box-title" className="mt-1 text-2xl font-bold">🎁 오늘의 선물상자</h2>

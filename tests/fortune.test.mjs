@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FORTUNE_COUNTS, fortuneOf, kstDate } from '../lib/space/fortune.ts';
+
+// 소원 분수 오늘의 운세(GAME-98, 2026-12-05): 미리 써 둔 문구에서 사람·날짜로 고른다
+test('같은 사람·같은 날이면 늘 같은 운세, 날이 바뀌면 바뀐다', () => {
+  const a = fortuneOf('user-a', '2026-12-05');
+  assert.deepEqual(fortuneOf('user-a', '2026-12-05'), a);
+  const days = Array.from({ length: 10 }, (_, i) => JSON.stringify(fortuneOf('user-a', `2026-12-${String(i + 5).padStart(2, '0')}`)));
+  assert.ok(new Set(days).size >= 8);
+  const people = Array.from({ length: 20 }, (_, i) => fortuneOf(`user-${i}`, '2026-12-05').total);
+  assert.ok(new Set(people).size >= 6); // 사람마다 다르게
+});
+
+test('운세 값의 범위와 문구 묶음 크기', () => {
+  for (let i = 0; i < 200; i++) {
+    const f = fortuneOf(`u${i}`, '2026-12-05');
+    assert.ok(f.stars >= 3 && f.stars <= 5);
+    assert.ok(f.number >= 1 && f.number <= 9);
+    assert.ok(f.total && f.study && f.tip && f.color);
+  }
+  assert.ok(FORTUNE_COUNTS.total >= 12 && FORTUNE_COUNTS.study >= 10);
+});
+
+test('날짜는 한국 시간으로 바뀐다', () => {
+  assert.equal(kstDate(new Date('2026-12-04T14:59:00Z')), '2026-12-04');
+  assert.equal(kstDate(new Date('2026-12-04T15:00:00Z')), '2026-12-05');
+});
+
+test('분수대를 누르면 운세 창이 열리고, 마을 창 머리글은 스크롤해도 남는다', () => {
+  const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
+  assert.match(room, /p\.kind === "fountain"\) return \{ title: "소원 분수/);
+  assert.match(room, /<FortuneDialog /);
+  for (const d of ['Board', 'Feed', 'Nest', 'Shop', 'Train', 'XmasBox', 'Fortune']) {
+    const src = readFileSync(new URL(`../components/space/${d}Dialog.tsx`, import.meta.url), 'utf8');
+    assert.match(src, /sticky top-0 z-10 flex items-start justify-between/, d); // 2026-12-05 「밑으로 내리면 x 표시가 안 보임」
+  }
+});

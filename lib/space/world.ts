@@ -165,6 +165,8 @@ const PLACED = [
 ];
 
 export const MAILBOX: Spot = { x: 1905, y: 1800 };
+/** 소원 분수 · 오늘의 운세(GAME-98). 크리스마스에는 트리에 자리를 내주고 아래로 옮긴다(PLACED와 같은 자리) */
+export const FOUNTAIN: Spot = CHRISTMAS ? { x: 2100, y: 2330 } : { x: 2100, y: 1420 };
 /** 건물 문(공간이동, 2026-12-02 사용자 요청 「zep처럼」). 문 앞에 서면 그 건물 창이 열린다 */
 export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 }, medieval: { x: 2080, y: 2700 } } as const;
 export type Door = keyof typeof DOORS;

@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { LUNCH } from "@/lib/space/lunch";
@@ -35,6 +35,7 @@ import ScreenDialog from "./ScreenDialog";
 import { NEAR, SPOT, type ScreenState } from "@/lib/space/screen";
 import GiftDialog, { giftPost } from "./GiftDialog";
 import MailDialog from "./MailDialog";
+import FortuneDialog from "./FortuneDialog";
 import LunchDialog from "./LunchDialog";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
@@ -320,6 +321,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const riding = useRef(false);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
+  // 소원 분수 · 오늘의 운세(GAME-98)
+  const [fortuneOpen, setFortuneOpen] = useState(false);
   /** 오피스 점심 룰렛 앞인지, 룰렛 창이 열렸는지 */
   const [nearRoulette, setNearRoulette] = useState(false);
   const [lunchOpen, setLunchOpen] = useState(false);
@@ -1026,6 +1029,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
+    if (p.kind === "fountain") return { title: "소원 분수 · 오늘의 운세 보기", go: () => setFortuneOpen(true) };
     if (p.kind === "board" && p.x === 1700 && p.y === 1080) return { title: "마을 게시판 보기", go: () => setBoardOpen(true) };
     if (p.kind === "kiosk" && p.x === 2480 && p.y === 1090) return { title: "할인마트 들어가기", go: () => setShopOpen(true) };
     if (p.kind === "gifts" && CHRISTMAS && GIFT_BOXES.some((g) => g.x === p.x && g.y === p.y)) return { title: "오늘의 선물상자 열기", go: () => setBoxOpen(true) };
@@ -1293,6 +1297,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 2026-12-04 사용자 「분수가 중세왕국이라는 것 같잖아, 이름표 가깝게」: 분수 아래가 아니라 문 두 탑 사이(아치 위 돌벽)에 붙인다 */}
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("medieval")}>🏰 중세 왕국</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
+        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: FOUNTAIN.x, top: FOUNTAIN.y - 360 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setFortuneOpen(true); }}>⛲ 오늘의 운세</button>
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
@@ -1473,6 +1478,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {libraryOpen && <LibraryDialog onClose={() => setLibraryOpen(false)} onOutside={(href, host) => setLinkAsk({ href, host, by: "도서관" })} />}
       {lunchOpen && <LunchDialog onClose={() => setLunchOpen(false)} spin={() => new Promise((ok) => { const s = socket.current; if (!s) { ok({ ok: false, error: "연결이 끊겼어요." }); return; } s.timeout(5000).emit("lunch", (err: Error | null, r: { ok: boolean; n?: number; error?: string }) => ok(err ? { ok: false, error: "응답이 없어요. 잠시 뒤 다시 돌려 주세요." } : r)); })} />}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
+      {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
 
       {chosen && (
         // 다른 사람 카드(2026-12-03 사용자 「전신 사진도 보이게, 창 넓혀서 정보 위·기능 아래」): 사람 목록 전신 카드와 같은 모양

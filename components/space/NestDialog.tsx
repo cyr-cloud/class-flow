@@ -73,7 +73,7 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="nest-title"
       className="m-auto w-[min(600px,calc(100vw-24px))] max-h-[88dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
-      <div className="flex items-start justify-between bg-[#f6ecd2] px-6 pb-4 pt-6">
+      <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f6ecd2] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중세 왕국</p>
           <h2 id="nest-title" className="mt-1 text-2xl font-bold">🥚 용 둥지</h2>
