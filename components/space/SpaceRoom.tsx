@@ -1181,6 +1181,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {parsePetTag(p.pet)?.stage === MAX_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
               </>}
             </button>
+            {/* 왕좌의 왕(GAME-84): 머리 위에 왕관. 모두에게 보이고, 왕 시간이 끝나거나 왕이 바뀌면 사라진다.
+                앉으면(의자·왕좌) 앉은 그림 높이로, 드래곤을 타면 탄 자리로 같이 옮긴다 */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {king && king.pid === p.pid && king.until > nowMs && village.kingcrown && <img className={styles.headCrown} src={village.kingcrown} alt="" aria-hidden="true" draggable={false} />}
             {/* 데리고 다니는 드래곤(GAME-82): 캐릭터 뒤쪽에서 같이 걷고, 앉으면 같이 앉는다. 누르면 잠깐 들어 올린다.
                 단계(GAME-83)마다 그림·크기가 다르고, 가만히 서 있으면 뿜기, 성인이면 캐릭터가 올라탄다 */}
             {(() => {

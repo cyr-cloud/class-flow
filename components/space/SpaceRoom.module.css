@@ -574,3 +574,11 @@
 .oxAsk { padding: 10px 20px; border-radius: 99px; background: #ffd75e; border: 2px solid #c9a227; font-weight: 800; font-size: 15px; box-shadow: 0 4px 14px rgba(60, 40, 30, 0.2); }
 .oxAsk small { display: block; font-size: 11px; font-weight: 600; color: #554d47; }
 @media (prefers-reduced-motion: reduce) { .crown, .person[data-ghost] .body, .oxZone[data-live] { animation: none; } }
+
+/* 왕 머리 위 왕관(GAME-84, 2026-12-04). 사람 자리(발밑)에서 캐릭터 머리 꼭대기(124px 그림의 위에서 12px쯤)에 얹는다 */
+.headCrown { position: absolute; left: -22px; bottom: 96px; width: 44px; z-index: 3; pointer-events: none; transform-origin: 50% 100%; animation: crownBob 1.6s ease-in-out infinite; }
+.person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .headCrown { translate: 0 calc(var(--lift, 0px) + 4px); }
+.person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .headCrown { translate: 0 12px; }
+.person[data-ride="true"]:not([data-rest="true"]) .headCrown { translate: var(--rx, 0px) calc(var(--ry, calc(var(--pw) * -0.34)) + 4px); }
+.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--pw) * -0.34)) + 4px); }
+@media (prefers-reduced-motion: reduce) { .headCrown { animation: none; } }

@@ -9,7 +9,9 @@ const KEEP = 60 * 60 * 2 * 1000;
 export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochair', 'bossdesk', 'pantry', 'meettable', 'tv', 'gate', 'printer', 'lockers', 'sofa', 'odesk2', 'partition', 'ctable', 'wboard', 'roulette', 'cabinet', 'orug', 'cafe', 'liveroom', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table2', 'cafechair', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk2', 'chair', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'npc-wood', 'npc-pudding', 'npc-chageun', 'npc-latte', 'npc-bibi', 'npc-sikppang', 'npc-ceo', 'npc-head', 'npc-manager', 'npc-assistant', 'npc-senior', 'npc-intern', 'bot', 'bot-caught', 'mailbox', 'ground-stone', 'ground-grass', 'ground-deck',
   // 중세 왕국(GAME-81): 업로드 뒤에 넣는다
   'mground', 'castle', 'mlibrary', 'tavern', 'nest', 'cottage', 'windmill', 'stall', 'marchgate', 'dfountain', 'dummy', 'target', 'rack', 'mlantern', 'flowerbox', 'barrels', 'banner',
-  'mdesk', 'mchair', 'mstool', 'mtable', 'mbench', 'throne', 'sbench', 'lbench', 'npc-archmage', 'npc-scholar', 'npc-knight', 'npc-alchemist', 'npc-librarian', 'npc-apprentice'];
+  'mdesk', 'mchair', 'mstool', 'mtable', 'mbench', 'throne', 'sbench', 'lbench', 'npc-archmage', 'npc-scholar', 'npc-knight', 'npc-alchemist', 'npc-librarian', 'npc-apprentice',
+  // 왕좌의 왕 머리 위 왕관(GAME-84, 2026-12-04 「왕이 된 사람 머리 위에 왕관도 얹어달라고」)
+  'kingcrown'];
 
 export interface Files { roster: Character[]; url: Map<string, string> }
 let saved: { at: number; files: Promise<Files | null> } | null = null;
