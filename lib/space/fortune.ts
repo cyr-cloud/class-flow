@@ -4,23 +4,37 @@
 
 export interface Fortune { date: string; stars: number; total: string; study: string; tip: string; color: string; number: number }
 
-const TOTAL = [
+// 별 수에 맞는 총운. 2026-12-05 사용자 「나쁜 운세를 넣어야 현실성 있는 거 아냐?」 → 별 1~2개(조심하는 날)도 나온다.
+// 학생이 보는 화면이라 겁주는 말 대신 「이렇게 하면 괜찮아요」를 붙인다.
+const GOOD = [
   '작은 시작이 큰 흐름을 만드는 날이에요. 미뤄 둔 일 하나만 먼저 끝내 보세요.',
   '주변 사람의 한마디에서 좋은 힌트를 얻는 날이에요.',
-  '조급해하지 않으면 생각보다 술술 풀려요.',
   '오늘은 새로운 걸 시도하기 좋은 날이에요. 처음 보는 기능을 한 번 눌러 보세요.',
   '꾸준함이 빛나는 날이에요. 어제 하던 걸 이어서 하면 운이 따라와요.',
-  '정리 정돈 운이 좋아요. 책상이나 폴더를 정리하면 머리도 맑아져요.',
   '누군가를 도와주면 그 기운이 나에게 돌아오는 날이에요.',
-  '실수해도 괜찮은 날이에요. 틀린 만큼 더 빨리 늘어요.',
   '평소보다 집중력이 높은 날이에요. 어려운 일을 오전에 해 보세요.',
   '반가운 소식이 들려올 수 있어요. 알림을 한 번 더 확인해 보세요.',
+  '계획한 대로 착착 맞아떨어지는 날이에요.',
+  '웃을 일이 많은 날이에요. 마을 친구에게 먼저 인사해 보세요.',
+];
+const SO_SO = [
+  '조급해하지 않으면 생각보다 술술 풀려요.',
+  '정리 정돈 운이 좋아요. 책상이나 폴더를 정리하면 머리도 맑아져요.',
+  '실수해도 괜찮은 날이에요. 틀린 만큼 더 빨리 늘어요.',
   '쉬어 가도 괜찮은 날이에요. 잠깐 걷고 오면 아이디어가 떠올라요.',
   '용기 내서 질문하면 답이 금방 나오는 날이에요.',
-  '계획한 대로 착착 맞아떨어지는 날이에요.',
   '작은 성공을 많이 모으는 날이에요. 체크리스트를 하나씩 지워 보세요.',
-  '웃을 일이 많은 날이에요. 마을 친구에게 먼저 인사해 보세요.',
   '꼼꼼함이 행운을 부르는 날이에요. 한 번 더 확인하면 실수를 막아요.',
+];
+const BAD = [
+  '오늘은 일이 자꾸 꼬일 수 있어요. 저장 버튼을 평소보다 자주 눌러 두세요.',
+  '말이 엇갈리기 쉬운 날이에요. 중요한 건 글로 한 번 더 확인하세요.',
+  '서두르면 오타가 나기 쉬운 날이에요. 실행 전에 한 줄씩 다시 읽어 보세요.',
+  '기운이 조금 떨어지는 날이에요. 무리하지 말고 쉬는 시간을 꼭 챙기세요.',
+  '계획이 틀어질 수 있는 날이에요. 플랜 B를 하나 준비해 두면 든든해요.',
+  '깜빡하기 쉬운 날이에요. 할 일과 마감을 메모해 두세요.',
+  '에러가 평소보다 많이 나는 날이에요. 그래도 고친 만큼 실력이 늘어요.',
+  '괜히 마음이 조급해지는 날이에요. 큰 결정은 하루 미뤄도 괜찮아요.',
 ];
 
 const STUDY = [
@@ -63,13 +77,19 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
+/** 별 수 나누기(100 중): 1개 8 · 2개 17 · 3개 30 · 4개 28 · 5개 17. 열 번에 두세 번은 조심하는 날 */
+export function starsOf(roll: number): number {
+  return roll < 8 ? 1 : roll < 25 ? 2 : roll < 55 ? 3 : roll < 83 ? 4 : 5;
+}
+
 /** 사람과 날짜로 오늘의 운세를 고른다. 같은 사람·같은 날이면 늘 같다 */
 export function fortuneOf(userId: string, date: string): Fortune {
   const pick = <T,>(list: readonly T[], salt: string) => list[hash(`${userId}|${date}|${salt}`) % list.length];
+  const stars = starsOf(hash(`${userId}|${date}|star`) % 100);
   return {
     date,
-    stars: 3 + (hash(`${userId}|${date}|star`) % 3), // 3~5개: 나쁜 운세는 주지 않는다
-    total: pick(TOTAL, 'total'),
+    stars,
+    total: pick(stars >= 4 ? GOOD : stars === 3 ? SO_SO : BAD, 'total'),
     study: pick(STUDY, 'study'),
     tip: pick(TIP, 'tip'),
     color: pick(COLORS, 'color'),
@@ -77,4 +97,4 @@ export function fortuneOf(userId: string, date: string): Fortune {
   };
 }
 
-export const FORTUNE_COUNTS = { total: TOTAL.length, study: STUDY.length, tip: TIP.length, color: COLORS.length };
+export const FORTUNE_COUNTS = { good: GOOD.length, soso: SO_SO.length, bad: BAD.length, total: GOOD.length + SO_SO.length + BAD.length, study: STUDY.length, tip: TIP.length, color: COLORS.length };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FORTUNE_COUNTS, fortuneOf, kstDate } from '../lib/space/fortune.ts';
+import { FORTUNE_COUNTS, fortuneOf, kstDate, starsOf } from '../lib/space/fortune.ts';
 
 // 소원 분수 오늘의 운세(GAME-98, 2026-12-05): 미리 써 둔 문구에서 사람·날짜로 고른다
 test('같은 사람·같은 날이면 늘 같은 운세, 날이 바뀌면 바뀐다', () => {
@@ -16,7 +16,7 @@ test('같은 사람·같은 날이면 늘 같은 운세, 날이 바뀌면 바뀐
 test('운세 값의 범위와 문구 묶음 크기', () => {
   for (let i = 0; i < 200; i++) {
     const f = fortuneOf(`u${i}`, '2026-12-05');
-    assert.ok(f.stars >= 3 && f.stars <= 5);
+    assert.ok(f.stars >= 1 && f.stars <= 5);
     assert.ok(f.number >= 1 && f.number <= 9);
     assert.ok(f.total && f.study && f.tip && f.color);
   }
@@ -36,4 +36,13 @@ test('분수대를 누르면 운세 창이 열리고, 마을 창 머리글은 �
     const src = readFileSync(new URL(`../components/space/${d}Dialog.tsx`, import.meta.url), 'utf8');
     assert.match(src, /sticky top-0 z-10 flex items-start justify-between/, d); // 2026-12-05 「밑으로 내리면 x 표시가 안 보임」
   }
+});
+
+// 2026-12-05 「나쁜 운세를 넣어야 현실성 있는 거 아냐?」: 별 1~2개 조심하는 날도 나온다
+test('나쁜 운세(별 1~2개)도 가끔 나온다', () => {
+  assert.deepEqual([0, 7, 8, 24, 25, 54, 55, 82, 83, 99].map(starsOf), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  const stars = Array.from({ length: 1000 }, (_, i) => fortuneOf(`u${i}`, '2026-12-05').stars);
+  const bad = stars.filter((n) => n <= 2).length;
+  assert.ok(bad > 150 && bad < 350, String(bad));
+  assert.ok(FORTUNE_COUNTS.bad >= 6);
 });
