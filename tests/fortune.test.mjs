@@ -46,3 +46,13 @@ test('나쁜 운세(별 1~2개)도 가끔 나온다', () => {
   assert.ok(bad > 150 && bad < 350, String(bad));
   assert.ok(FORTUNE_COUNTS.bad >= 6);
 });
+
+// 2026-12-05 「더 다양하게 만들어줘」: 문구 묶음을 늘리고 행운의 장소를 더했다
+test('운세 문구가 다양하고 겹치지 않는다', () => {
+  assert.ok(FORTUNE_COUNTS.total >= 50 && FORTUNE_COUNTS.study >= 30 && FORTUNE_COUNTS.tip >= 25 && FORTUNE_COUNTS.color >= 20 && FORTUNE_COUNTS.place >= 10);
+  const f = fortuneOf('u1', '2026-12-05');
+  assert.equal(typeof f.place, 'string');
+  // 한 사람이 한 달(30일) 동안 같은 총운을 거의 다시 보지 않는다
+  const days = Array.from({ length: 30 }, (_, i) => fortuneOf('u1', `2026-12-${String(i + 1).padStart(2, '0')}`).total);
+  assert.ok(new Set(days).size >= 18, String(new Set(days).size));
+});

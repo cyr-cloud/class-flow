@@ -43,9 +43,10 @@ export default function FortuneDialog({ image, onClose }: { image?: string; onCl
               <b className="block text-xs text-mocha-deep">📚 공부운</b>
               <p className="mt-1 leading-relaxed">{fortune.study}</p>
             </section>
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="grid grid-cols-2 gap-2 text-center">
               <p className="rounded-2xl bg-gardenia px-2 py-2.5"><b className="block text-[11px] text-mute">행운의 색</b>{fortune.color}</p>
               <p className="rounded-2xl bg-gardenia px-2 py-2.5"><b className="block text-[11px] text-mute">행운의 숫자</b>{fortune.number}</p>
+              <p className="rounded-2xl bg-gardenia px-2 py-2.5"><b className="block text-[11px] text-mute">행운의 장소</b>{fortune.place}</p>
               <p className="rounded-2xl bg-gardenia px-2 py-2.5"><b className="block text-[11px] text-mute">오늘의 한 가지</b>{fortune.tip}</p>
             </div>
           </>
