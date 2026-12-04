@@ -56,3 +56,13 @@ test('운세 문구가 다양하고 겹치지 않는다', () => {
   const days = Array.from({ length: 30 }, (_, i) => fortuneOf('u1', `2026-12-${String(i + 1).padStart(2, '0')}`).total);
   assert.ok(new Set(days).size >= 18, String(new Set(days).size));
 });
+
+// 2026-12-05 「스크롤 내리면 위에 헤더가 안 보여, 헤더는 고정되게」: 마을·캐릭터 창 머리글이 붙어 있는다
+test('스크롤해도 창 머리글(닫기)이 위에 붙어 있다', () => {
+  const css = (f) => readFileSync(new URL(`../components/${f}`, import.meta.url), 'utf8');
+  for (const [f, cls] of [['space/Billboard.module.css', '.head'], ['space/Duel.module.css', '.head'], ['space/Mail.module.css', '.head'], ['space/Quiz.module.css', '.top'], ['space/Quiz.module.css', '.stampTop'], ['space/SpaceRoom.module.css', '.lookTop'], ['characters/CharacterRoom.module.css', '.close']]) {
+    const rule = css(f).split(/\r?\n/).find((l) => l.startsWith(`${cls} {`));
+    assert.match(rule, /position: sticky/, `${f} ${cls}`);
+  }
+  assert.match(css('space/LibraryDialog.tsx'), /sticky top-0/);
+});

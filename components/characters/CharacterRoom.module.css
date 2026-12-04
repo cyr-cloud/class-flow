@@ -113,7 +113,7 @@
 .ways { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; }
 .ways dt { font-weight: 700; color: var(--color-ink); white-space: nowrap; }
 .ways dd { margin: 0; }
-.close { position: absolute; right: 14px; top: 12px; width: 36px; height: 36px; font-size: 22px; border-radius: 50%; color: var(--color-mute); }
+.close { position: sticky; top: 12px; float: right; margin: -14px -12px 0 8px; z-index: 5; background: var(--color-paper); width: 36px; height: 36px; font-size: 22px; border-radius: 50%; color: var(--color-mute); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .cta { background: var(--color-ink); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 12px; }
 .room .cta:disabled { background: var(--color-gardenia); color: var(--color-mute); cursor: default; }

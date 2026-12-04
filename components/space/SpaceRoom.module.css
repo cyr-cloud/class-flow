@@ -180,7 +180,7 @@
 .look::backdrop { background: #26262673; }
 @keyframes look { from { transform: translateY(60px); opacity: 0; } }
 .look form { padding: 20px 24px max(20px, env(safe-area-inset-bottom)); }
-.lookTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.lookTop { position: sticky; z-index: 5; background: var(--color-paper); top: -20px; margin: -20px -24px 14px; padding: 20px 24px 8px; display: flex; justify-content: space-between; align-items: center; }
 .lookTop h2 { margin: 0; font-size: 21px; font-weight: 800; }
 .lookTop button { width: 40px; height: 40px; border-radius: 50%; font-size: 17px; cursor: pointer; }
 .lookTop button:hover { background: var(--color-gardenia); }
