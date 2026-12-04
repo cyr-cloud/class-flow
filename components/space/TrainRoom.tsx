@@ -6,6 +6,7 @@
 // 발자국·하루 상한은 DB 함수가 정한다. 상한 뒤에도 풀 수 있다(발자국만 0).
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { splitBlanks, TRAIN_STAGES, type TrainStage } from "@/lib/space/trainRules";
@@ -71,6 +72,7 @@ const doneOf = (p: TrainProblem, s: TrainStage) => p.done.find((d) => d.stage ==
 const openStage = (p: TrainProblem): TrainStage => (Math.min(3, p.done.length + 1) as TrainStage);
 
 export default function TrainRoom({ first }: { first: Train }) {
+  const router = useRouter();
   const [train, setTrain] = useState(first);
   const [pick, setPick] = useState(() => (first.problems.find((p) => p.done.length < 3) ?? first.problems[0])?.id ?? "");
   const p = train.problems.find((x) => x.id === pick);
@@ -167,7 +169,7 @@ export default function TrainRoom({ first }: { first: Train }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           {/* 마을에서 새 탭으로 열었으면(2026-12-04 사용자 「마을 탭 그대로 유지하고 새 탭에서」) 이 탭만 닫는다. 닫히지 않으면 마을로 간다 */}
-          <Link href="/space" className="text-sm text-mute hover:text-mocha" onClick={(e) => { if (new URLSearchParams(window.location.search).get("tab") !== "1") return; e.preventDefault(); window.close(); setTimeout(() => { window.location.href = "/space"; }, 300); }}>← 훈련 끝내기(마을로)</Link>
+          <Link href="/space" className="text-sm text-mute hover:text-mocha" onClick={(e) => { if (new URLSearchParams(window.location.search).get("tab") !== "1") return; e.preventDefault(); window.close(); setTimeout(() => router.push("/space"), 300); }}>← 훈련 끝내기(마을로)</Link>
           <h1 className="mt-1 text-2xl font-bold">🗡️ 훈련장 · 파이썬 훈련</h1>
           <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기. 앞 단계를 풀면 다음 단계가 열려요.</p>
         </div>
