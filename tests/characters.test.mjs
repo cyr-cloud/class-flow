@@ -82,3 +82,13 @@ test('중세 왕국 17~32번도 앉기·바닥·앞뒤 걷기 그림을 쓴다(�
   assert.deepEqual(MEDIEVAL_IDS, Array.from({length: 16}, (_, i) => i + 17));
   for (const id of MEDIEVAL_IDS) { assert.ok(FRONT_BACK_IDS.includes(id)); assert.ok(SIT_IDS.includes(id)); assert.ok(VIDEO_IDS.includes(id)); }
 });
+
+// 다음 컬렉션 안내(2026-12-04): 한 명만 얻어도 열리고, 그 컬렉션 캐릭터를 가장 빨리 받는 레벨을 알려 준다
+test('다음 컬렉션은 아직 안 열린 첫 컬렉션과 가장 이른 레벨', async () => {
+  const { nextCollection } = await import('../lib/characters/model.ts');
+  const c = (id, col, how) => ({ id, col, how, g: '기본', name: String(id), age: '', job: '', mbti: '', say: '', story: '', odds: '', price: '' });
+  const roster = [c(1, '오피스', '가입 알'), c(17, '중세 왕국', 'Lv.39에 획득'), c(25, '중세 왕국', 'Lv.54에 획득'), c(33, '판타지 모험대', 'Lv.55에 획득'), c(90, '마스터', '목표')];
+  assert.deepEqual(nextCollection(roster, [1]), { name: '중세 왕국', level: 39 });
+  assert.deepEqual(nextCollection(roster, [1, 25]), { name: '판타지 모험대', level: 55 });
+  assert.equal(nextCollection(roster, [1, 25, 33]), null); // 마스터는 안내하지 않는다
+});

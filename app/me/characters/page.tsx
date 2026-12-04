@@ -5,7 +5,7 @@ import CharacterRoom from '@/components/characters/CharacterRoom';
 import GameClosed from '@/components/characters/GameClosed';
 import { requireGamePage } from '@/lib/auth/game';
 import { characterFiles } from '@/lib/characters/files';
-import { OWNER_IDS, PREVIEW_OWNED, hideLocked } from '@/lib/characters/model';
+import { OWNER_IDS, PREVIEW_OWNED, hideLocked, nextCollection } from '@/lib/characters/model';
 import { levelOf } from '@/lib/footprints/level';
 import { readFootprints } from '@/lib/footprints/store';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
@@ -34,6 +34,8 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : [...PREVIEW_OWNED, ...(holdings?.owned ?? []).filter((id) => OWNER_IDS.includes(id))];
   const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start, admin ? holdings?.owned : []);
   const files = all && start ? onlyOpened(all, owned) : all;
+  // 다음에 열릴 컬렉션 안내(학생 화면만). 학생에게는 안 열린 컬렉션 명단을 보내지 않으므로 서버에서 이름과 레벨만 고른다
+  const next = all && start ? nextCollection(all.roster, owned) : null;
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
       <div className="flex flex-wrap justify-between gap-3 text-sm text-mute">
@@ -41,7 +43,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         {admin && <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>}
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} />
+        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} next={next} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

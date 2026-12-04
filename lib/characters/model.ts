@@ -102,6 +102,16 @@ export function openSpaces(roster: Character[], owned: readonly number[]): strin
   return COLLECTIONS.flatMap((c) => (c.space && open.has(c.name) ? [c.space] : []));
 }
 
+/** 아직 안 열린 다음 컬렉션과 그 캐릭터를 가장 빨리 받는 레벨(2026-12-04 「다음 컬렉션 열린다는 걸 알려주면 좋겠는데」).
+ *  컬렉션은 그 캐릭터를 한 명만 얻어도 열린다(openCollections). 마스터·유니크는 안내하지 않는다 */
+export function nextCollection(roster: Character[], owned: readonly number[]): { name: string; level: number | null } | null {
+  const open = new Set(openCollections(roster, owned));
+  const next = COLLECTIONS.find((c) => c.name !== '마스터' && c.name !== '유니크' && !open.has(c.name) && roster.some((r) => r.col === c.name));
+  if (!next) return null;
+  const levels = roster.filter((r) => r.col === next.name).flatMap((r) => { const m = r.how.match(/Lv\.(\d+)/); return m ? [Number(m[1])] : []; });
+  return { name: next.name, level: levels.length ? Math.min(...levels) : null };
+}
+
 /** 이번에 얻어서 새로 열린 컬렉션. 없으면 null */
 export function newlyOpened(roster: Character[], before: readonly number[], got: number): string | null {
   const col = roster.find((c) => c.id === got)?.col;

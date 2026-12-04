@@ -121,6 +121,8 @@
 .goal { margin-top: 10px; font-size: 13.5px; }
 .goal > div > div:first-child { display: flex; justify-content: space-between; }
 .goal .prog { height: 8px; margin: 2px 0 8px; }
+.nextCol { margin-top: 28px; padding: 12px 16px; border-radius: 16px; background: var(--color-mocha-tint, #f6ede4); font-size: 14px; line-height: 1.6; color: var(--color-ink); }
+.nextCol b { color: var(--color-mocha-deep); }
 .foot { margin-top: 36px; font-size: 13px; color: var(--color-mute); border-top: 1px solid var(--color-line); padding-top: 14px; }
 @media (max-width: 640px) {
   .head h1 { font-size: 22px; }
