@@ -4,8 +4,8 @@ import { COSTUMES, costumePath, imagePath, jobPath } from '@/lib/characters/mode
 import { createUserClient } from '@/lib/supabase/server';
 
 // 크리스마스 선물상자 (GAME-65, 2026-12-02 사용자 결정). 12월 하루 한 번.
-// 알 20%(1~32번, 기본 70·희귀 25·전설 5, 등급 안에서 오피스·중세 왕국 반씩 — 2026-12-03 DB 0028) · 의상 10%(가진 캐릭터의 의상, 이미 있으면 발자국 10) · 발자국 40%(3·5·10) · 꽝 30%.
-// 가진 캐릭터가 알에서 나오면 기본 20·희귀 50·전설 150 발자국.
+// 알 20%(1~32번, 기본 70·희귀 25·전설 5, 등급 안에서 오피스·중세 왕국 반씩 — 2026-12-03 DB 0028) · 의상 10%(가진 캐릭터의 의상, 이미 있으면 발자국 50) · 발자국 40%(1~100, 많을수록 드물게 — 2026-12-04 DB 0042) · 꽝 30%.
+// 가진 캐릭터가 알에서 나오면 발자국 50(등급 상관없이, 2026-12-04).
 // 뽑기와 하루 한 번은 DB 함수(open_xmas_box)가 지킨다.
 
 export interface BoxResult { result: 'egg' | 'costume' | 'steps' | 'none'; amount: number; duplicate: boolean; character: { id: number; name: string; job: string; say: string; image: string | null } | null; /** 의상을 받았으면 그 이름과 그림 */ costume: { name: string; image: string | null } | null }

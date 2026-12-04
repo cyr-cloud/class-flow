@@ -8,8 +8,8 @@ import { useEffect, useRef } from "react";
 import LevelBar from "@/components/LevelBar";
 import type { NewCharacter } from "@/lib/footprints/claim";
 
-export default function LevelUpDialog({ level, up, got, earned, onClose }: {
-  level: number; /** 레벨이 올랐는가(아니면 캐릭터만 받은 것) */ up: boolean; got: NewCharacter[]; earned: number; onClose: () => void;
+export default function LevelUpDialog({ level, up, got, bonus = 0, earned, onClose }: {
+  level: number; /** 레벨이 올랐는가(아니면 캐릭터만 받은 것) */ up: boolean; got: NewCharacter[]; /** 이미 가진 캐릭터 대신 받은 발자국 */ bonus?: number; earned: number; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -23,8 +23,8 @@ export default function LevelUpDialog({ level, up, got, earned, onClose }: {
             <span key={i} className="absolute text-2xl motion-safe:animate-bounce" style={{ left: `${8 + i * 16}%`, top: `${i % 2 ? 14 : 4}%`, animationDelay: `${i * 0.15}s` }}>{e}</span>
           ))}
         </div>
-        <p className="relative text-sm font-bold text-mocha-deep">{up ? "레벨 업!" : "새 친구가 왔어요!"}</p>
-        <h2 id="levelup-title" className="relative mt-1 text-4xl font-black tabular-nums">{up ? `Lv.${level} 달성` : "캐릭터를 얻었어요"}</h2>
+        <p className="relative text-sm font-bold text-mocha-deep">{up ? "레벨 업!" : got.length ? "새 친구가 왔어요!" : "레벨 보상"}</p>
+        <h2 id="levelup-title" className="relative mt-1 text-4xl font-black tabular-nums">{up ? `Lv.${level} 달성` : got.length ? "캐릭터를 얻었어요" : `발자국 ${bonus}개`}</h2>
         {up && <LevelBar earned={earned} className="relative mx-auto mt-4 max-w-72 text-sm" />}
       </div>
 
@@ -55,6 +55,8 @@ export default function LevelUpDialog({ level, up, got, earned, onClose }: {
           )}
         </div>
       )}
+
+      {bonus > 0 && <p className="mx-6 mt-5 rounded-2xl bg-cream px-4 py-3 text-center text-sm font-semibold">🐾 이 레벨의 캐릭터는 이미 가지고 있어서 대신 발자국 <b>{bonus}개</b>를 받았어요!</p>}
 
       <div className="flex gap-2 p-6">
         {got.length > 0 && <Link href="/me/characters" onClick={() => ref.current?.close()} className="flex-1 rounded-full bg-ink px-4 py-3 text-center text-sm font-bold text-white hover:bg-mocha-deep">내 캐릭터 보러 가기</Link>}
