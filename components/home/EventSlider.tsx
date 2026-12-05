@@ -51,7 +51,7 @@ const SLIDES: Slide[] = [
     id: "dragon", tag: "NEW · 용 둥지 아기 드래곤", title: "아기 드래곤을 키워서 타고 다녀요", village: true, tone: "bg-[#f6e3dd]",
     text: "중세 왕국 용 둥지에서 드래곤 알을 데려오세요(발자국 150). 영양제를 먹이면 아기 → 꼬마 → 청소년 → 성인으로 자라고, 다 자라면 등에 타고 다닐 수 있어요.",
     chips: ["🥚 알 150", "🍼 영양제 100", "🐉 4단계 성장", "🏇 성인은 타기"],
-    art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-3">{[0, 1, 2, 3].map((i) => <Image key={i} src={`/home/dragon${i}.webp`} alt={i === 3 ? "아기부터 성인까지 자라는 드래곤" : ""} width={280} height={410} className="w-auto object-contain" style={{ height: `${46 + i * 14}%` }} />)}</div>,
+    art: <div className="flex h-full items-end justify-center gap-[2%] px-4 pb-3">{[0, 1, 2, 3].map((i) => <Image key={i} src={`/home/dragon${i}.webp`} alt={i === 3 ? "아기부터 성인까지 자라는 드래곤" : ""} width={280} height={410} className="min-w-0 max-w-[24%] object-contain object-bottom" style={{ height: `${46 + i * 14}%` }} />)}</div>,
   },
   {
     id: "medieval", tag: "NEW · 중세 왕국 존", title: "중세 왕국 존이 열렸어요", village: true, tone: "bg-gardenia",
