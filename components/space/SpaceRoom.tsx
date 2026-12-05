@@ -37,6 +37,7 @@ import GiftDialog, { giftPost } from "./GiftDialog";
 import MailDialog from "./MailDialog";
 import FortuneDialog from "./FortuneDialog";
 import LunchDialog from "./LunchDialog";
+import ZoneIntroDialog, { shouldShowIntro } from "./ZoneIntroDialog";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
@@ -326,6 +327,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 오피스 점심 룰렛 앞인지, 룰렛 창이 열렸는지 */
   const [nearRoulette, setNearRoulette] = useState(false);
   const [lunchOpen, setLunchOpen] = useState(false);
+  /** 지금 틀고 있는 존 소개 영상(ZoneIntroDialog). 영상이 나오는 동안 존 노래는 멈춘다 */
+  const [introZone, setIntroZone] = useState<Where | null>(null);
   const lunchRef = useRef(false);
   useEffect(() => { lunchRef.current = nearRoulette; }, [nearRoulette]);
   const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
@@ -566,7 +569,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (v.pid === me.current) {
         keys.current.clear(); target.current = null; seatGoal.current = null; goal.current = null;
         const to = v.place ?? "village";
-        if (whereRef.current !== to) arrive(to);
+        if (whereRef.current !== to) {
+          arrive(to);
+          // 존 소개 영상: 로딩 화면이 걷힌 뒤 띄운다(ZoneIntroDialog)
+          if (shouldShowIntro(to)) window.setTimeout(() => { if (whereRef.current === to) setIntroZone(to); }, 1000);
+        }
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(to);
         setTalk(null); setMenu(null);
         tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요" : "🌳 마을로 나왔어요");
@@ -1328,7 +1335,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       )}
 
       {/* 오피스에서는 유튜브 화면을 끄고 차분한 배경음만(2026-12-02 사용자 요청) */}
-      {music.on && where === "office" && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
+      {introZone && <ZoneIntroDialog zone={introZone} onClose={() => setIntroZone(null)} />}
+      {music.on && where === "office" && !introZone && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
       {music.on && where === "medieval" && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
