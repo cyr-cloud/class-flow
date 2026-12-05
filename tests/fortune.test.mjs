@@ -66,3 +66,15 @@ test('스크롤해도 창 머리글(닫기)이 위에 붙어 있다', () => {
   }
   assert.match(css('space/LibraryDialog.tsx'), /sticky top-0/);
 });
+
+// 2026-12-05 「앞 1초 자르고 붙여」: 분수를 누르면 동전 영상을 먼저 보여 주고, 건너뛰기·움직임 줄이기를 지킨다
+test('운세 창은 동전 영상을 먼저 보여 주고 건너뛸 수 있다', () => {
+  const src = readFileSync(new URL('../components/space/FortuneDialog.tsx', import.meta.url), 'utf8');
+  assert.match(src, /\/media\/fountain-coin\.mp4/);
+  assert.match(src, /muted playsInline/);
+  assert.match(src, /prefers-reduced-motion: reduce/);
+  assert.match(src, /건너뛰기/);
+  assert.match(src, /onEnded=\{\(\) => setCoin\(false\)\}/);
+  const size = readFileSync(new URL('../public/media/fountain-coin.mp4', import.meta.url)).length;
+  assert.ok(size > 10_000 && size < 400_000, String(size));
+});
