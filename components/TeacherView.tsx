@@ -57,7 +57,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
    * 남았으면 «세션:uuid» 꼴이 된다. 후자면 학생 화면이 비므로 강사에게 알려줘야 한다.
    */
   const slidesShared = !state.pdfKey || isSharedKey(state.pdfKey);
-  const [jumpTo, setJumpTo] = useState("");
+  const [pen, setPen] = useState(false);
+  const moreRef = useRef<HTMLDetailsElement>(null);
   const [presenting, setPresenting] = useState(false);
   const [insertAt, setInsertAt] = useState<{ page: number; side: "before" | "after" } | null>(null);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
@@ -371,6 +372,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </div>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            {/* 2026-12-05 사용자 「레이아웃 직관적이지 않은 것 고쳐」: 수업 중에는 연결 표시·백업·채팅만 밖에, 자료 올리기·샘플·내려받기는 «더보기» 안에 */}
+            <LiveStatus sessionId={sessionId} compact />
             <button
               type="button"
               onClick={() => setOnboardingOpen(true)}
@@ -389,6 +392,10 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 {state.unlisted ? "🔒 비공개 강의" : "🌐 공개 강의"}
               </button>
             )}
+            <LessonBackups sessionId={sessionId} ready={!!deck} />
+            <ChatToggle />
+            {(() => {
+              const extra = <>
             <button
               onClick={loadSample}
               disabled={busy !== ""}
@@ -427,7 +434,6 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               } catch (err) { setNotice(err instanceof Error ? err.message : "PDF를 만들지 못했어요."); }
               finally { setBusy(""); }
             }} title="추가 이미지와 현재 참여 결과를 포함합니다" className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">{busy === "export" ? "PDF 만드는 중…" : "수업 PDF 다운로드"}</button>}
-            {exportUrl && <a href={exportUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-mocha underline">최근 만든 PDF 열기</a>}
             <label
                 title={supportsPpt ? "PPTX는 기존 퀴즈를 AI로 읽어 참여 문항으로 불러옵니다. 새 문제를 만들지는 않습니다." : "학생과 공유할 PDF 파일을 업로드하세요."}
                 className="cursor-pointer rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
@@ -447,6 +453,17 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 />
               </label>
               {(isLocalPpt || isCloudPpt) && <button disabled={!!busy} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40" onClick={()=>void importExistingQuizzes()} title="이미 문항이 있는 페이지는 유지하고, 빈 퀴즈 페이지만 원본 PPT에서 읽습니다.">{busy==="import"?"PPT 퀴즈 불러오는 중…":"PPT 퀴즈 다시 불러오기"}</button>}
+              </>;
+              if (!state.pdfKey) return extra;
+              return <details ref={moreRef} className="relative">
+                <summary className="cursor-pointer list-none rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha [&::-webkit-details-marker]:hidden">더보기 ▾</summary>
+                <div onClick={() => setTimeout(() => { if (moreRef.current) moreRef.current.open = false; }, 0)}
+                  className="absolute right-0 z-30 mt-2 flex w-80 flex-col items-stretch gap-2 rounded-2xl border border-line bg-paper p-3 text-center shadow-xl">
+                  {extra}
+                </div>
+              </details>;
+            })()}
+            {exportUrl && <a href={exportUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-mocha underline">최근 만든 PDF 열기</a>}
               {cloudConversion && pendingConversion && <button disabled={!!busy} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40" onClick={async () => {
                 setBusy("pdf");
                 try {
@@ -484,8 +501,6 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         )}
 
       <main className="mx-auto max-w-5xl px-6 py-6">
-        <VillageStrip teacher />
-        <LiveStatus sessionId={sessionId} />
         {!slidesShared && (
           <p className="mb-4 rounded-xl border border-rosetan/40 bg-rosetan/10 px-4 py-3 text-sm text-ink-soft">
             이 슬라이드는 <strong className="text-ink">이 브라우저에만</strong> 저장됐어요. 학생
@@ -499,110 +514,75 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </p>
         )}
 
-        {/* 넘김 조작 */}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => go(-1)}
-            disabled={state.currentSlide <= 1}
-            className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-30"
-          >
-            ← 이전
-          </button>
-          <span className="tabular-nums text-sm text-mute">
+        {/* 지금 슬라이드 한 줄 — 왼쪽은 몇 쪽·쪽 고르기, 오른쪽은 이 슬라이드에 쓰는 도구.
+            넘기기는 슬라이드 양옆 ‹ › 가 맡는다(2026-12-05 사용자 「위쪽 이전/다음은 빼도 되잖아」) */}
+        {state.pdfKey && <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold tabular-nums text-white" aria-label="지금 슬라이드">
             {state.totalSlides ? `${state.currentSlide} / ${state.totalSlides}` : "–"}
           </span>
-          <button
-            onClick={() => go(1)}
-            disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides}
-            className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-30"
-          >
-            다음 →
-          </button>
-
-          {slide && (
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">{slide.title}</span>
+          {deck ? (
+            <select
+              aria-label="슬라이드 고르기"
+              title="눌러서 다른 슬라이드로 바로 가기"
+              value={state.currentSlide}
+              onChange={(e) => patch({ currentSlide: Number(e.target.value), revealAnswer: false })}
+              className="min-w-0 flex-1 basis-60 cursor-pointer rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha"
+            >
+              {deck.slides.map((s) => {
+                // 표시는 제목 앞에 둔다 — 제목 길이가 제각각이라 뒤에 붙이면 눈으로 못 훑는다
+                const marks = [
+                  s.kind === "lab" ? `실습 ${s.labNo}` : null,
+                  s.items.length > 0 ? `퀴즈 ${s.items.length}문항` : null,
+                ].filter(Boolean);
+                return (
+                  <option key={s.slideNo} value={s.slideNo}>
+                    {s.slideNo}. {marks.length > 0 && `[${marks.join(" · ")}] `}
+                    {s.title}
+                  </option>
+                );
+              })}
+            </select>
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">{slide?.title}</span>
           )}
 
-          {hasAnswers && (
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
-              onClick={() => patch({ revealAnswer: !state.revealAnswer })}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                state.revealAnswer
-                  ? "bg-tendril text-white"
-                  : "border border-line-strong text-ink-soft hover:border-mocha hover:text-mocha"
+              type="button"
+              aria-pressed={pen}
+              disabled={!!slide?.content}
+              onClick={() => setPen((v) => !v)}
+              title={slide?.content ? "참여 질문·이미지 페이지에는 판서할 수 없어요" : "슬라이드 위에 펜으로 쓰기"}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-30 ${
+                pen && !slide?.content ? "bg-mocha text-white" : "border border-line-strong text-ink-soft hover:border-mocha hover:text-mocha"
               }`}
             >
-              {state.revealAnswer ? "정답 숨기기" : "정답 공개"}
+              ✎ {pen && !slide?.content ? "판서 중" : "판서"}
             </button>
-          )}
-
-          <LessonBackups sessionId={sessionId} ready={!!deck} />
-            <ChatToggle />
-
-          {state.pdfKey && (
             <button
+              type="button"
+              disabled={!hasAnswers}
+              onClick={() => patch({ revealAnswer: !state.revealAnswer })}
+              title={hasAnswers ? "학생 화면에도 정답을 보여 줘요" : "정답이 있는 퀴즈 슬라이드에서 쓸 수 있어요"}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-30 ${
+                state.revealAnswer && hasAnswers
+                  ? "bg-tendril text-white"
+                  : hasAnswers
+                    ? "border-2 border-tendril text-tendril-deep hover:bg-tendril-tint"
+                    : "border border-line-strong text-ink-soft"
+              }`}
+            >
+              {state.revealAnswer && hasAnswers ? "정답 숨기기" : "정답 공개"}
+            </button>
+            <button
+              type="button"
               onClick={() => setPresenting(true)}
               className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
             >
               전체화면 발표
             </button>
-          )}
-        </div>
-
-        {deck && <>
-            {/* 슬라이드 바로가기 — 번호를 알면 치고, 모르면 목록에서 고른다 */}
-            <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-sm text-ink-soft">슬라이드 바로가기</span>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const no = Number(jumpTo);
-                  if (Number.isInteger(no) && no >= 1 && no <= deck.slides.length) {
-                    patch({ currentSlide: no, revealAnswer: false });
-                    setJumpTo("");
-                  }
-                }}
-                className="flex items-center gap-1.5"
-              >
-                <input
-                  value={jumpTo}
-                  onChange={(e) => setJumpTo(e.target.value.replace(/\D/g, ""))}
-                  inputMode="numeric"
-                  placeholder={`1–${deck.slides.length}`}
-                  aria-label="슬라이드 번호로 이동"
-                  className="w-24 rounded-lg border border-line bg-cream px-3 py-2 text-sm tabular-nums text-ink outline-none placeholder:text-mute focus:border-mocha"
-                />
-                <button
-                  type="submit"
-                  className="rounded-lg border border-line-strong px-3 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
-                >
-                  이동
-                </button>
-              </form>
-
-              <select
-                aria-label="슬라이드 목록에서 이동"
-                value={state.currentSlide}
-                onChange={(e) => patch({ currentSlide: Number(e.target.value), revealAnswer: false })}
-                className="min-w-0 max-w-full flex-1 rounded-lg border border-line bg-cream px-3 py-2 text-sm"
-              >
-                {deck.slides.map((s) => {
-                  // 표시는 제목 앞에 둔다 — 제목 길이가 제각각이라 뒤에 붙이면 눈으로 못 훑는다
-                  const marks = [
-                    s.kind === "lab" ? `실습 ${s.labNo}` : null,
-                    s.items.length > 0 ? `퀴즈 ${s.items.length}문항` : null,
-                  ].filter(Boolean);
-                  return (
-                    <option key={s.slideNo} value={s.slideNo}>
-                      {s.slideNo}. {marks.length > 0 && `[${marks.join(" · ")}] `}
-                      {s.title}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-        </>}
+          </div>
+        </div>}
 
         {/* 슬라이드 — 양옆은 이전·다음(2026-12-05 사용자 「슬라이드 앞뒤로 넘기는 걸 양쪽 버튼으로」), 끼워 넣기 단추는 아래에(양옆 ＋를 이전/다음으로 오해) */}
         <div className="flex items-center gap-2 sm:gap-3">
@@ -614,6 +594,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             pdfKey={state.pdfKey}
             page={state.currentSlide}
             canDraw
+            pen={pen}
+            onPenChange={setPen}
             keyboardActive={!presenting}
             onLoaded={(total) => {
               const count = deck?.slides.length || total;
@@ -631,6 +613,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           <InsertSlide key={`after-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="after" disabled={!!busy}
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
+        <VillageStrip teacher />
 
         {state.pdfKey && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}

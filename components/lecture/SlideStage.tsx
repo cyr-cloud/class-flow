@@ -39,6 +39,8 @@ export default function SlideStage({
   canDraw = false,
   keyboardActive = true,
   className,
+  pen,
+  onPenChange,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -50,9 +52,15 @@ export default function SlideStage({
   /** 발표 화면 뒤에 남아 있는 무대는 단축키를 처리하지 않는다. */
   keyboardActive?: boolean;
   className?: string;
+  /** 판서 켜짐을 밖에서 쥐면(강사 화면 도구 줄) 아래 도구 모음은 켜졌을 때만 보인다 */
+  pen?: boolean;
+  onPenChange?: (on: boolean) => void;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [penOn, setPenOn] = useState(false);
+  const [ownPen, setOwnPen] = useState(false);
+  const controlled = pen !== undefined;
+  const penOn = controlled ? pen : ownPen;
+  const setPenOn = (next: (on: boolean) => boolean) => { const v = next(penOn); if (controlled) onPenChange?.(v); else setOwnPen(v); };
   const [tool, setTool] = useState<InkTool>("pen");
   const [color, setColor] = useState(COLORS[0]);
   const [width, setWidth] = useState(WIDTHS[1].value);
@@ -121,7 +129,7 @@ export default function SlideStage({
 
       {pdfKey && !content && size.w > 0 && !canDraw && <SlideReactionButtons sessionId={sessionId} page={page} />}
 
-      {canDraw && !content && size.w > 0 && (
+      {canDraw && !content && size.w > 0 && (!controlled || penOn) && (
         // 도구 모음은 슬라이드 밖에 둬서 본문과 판서 좌표를 가리지 않는다
         <div role="group" aria-label="판서 도구" className="mx-auto mt-2 flex w-fit max-w-full shrink-0 flex-wrap items-center justify-center gap-1 rounded-2xl border border-line bg-paper px-2 py-1.5 shadow-sm">
           <button
@@ -131,7 +139,7 @@ export default function SlideStage({
               penOn ? "bg-mocha text-white" : "text-ink-soft hover:bg-gardenia"
             }`}
           >
-            {penOn ? "판서 중" : "판서"}
+            {controlled ? "판서 끄기" : penOn ? "판서 중" : "판서"}
           </button>
 
           {penOn && (
