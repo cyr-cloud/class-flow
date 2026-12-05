@@ -26,7 +26,7 @@ const SLIDES: Slide[] = [
   {
     // 마을 사진관(GAME-93, 2026-12-05)
     id: "photos", tag: "NEW · 마을 사진관", title: "찰칵! 마을 사진을 찍어 걸어 두세요", village: true, tone: "bg-cream",
-    text: "마을 아래 📷 단추로 지금 화면을 찍고, 광장 게시판 옆 마을 사진관에 올려요. 친구들과 함께 집중한 순간을 남겨 보세요.",
+    text: "마을 아래 📷 단추로 지금 화면을 찍고, 도서관 앞 마을 사진관에 올려요. 친구들과 함께 집중한 순간을 남겨 보세요.",
     chips: ["📷 화면 그대로 찍기", "🖼️ 광장 마을 사진관", "💾 내 기기에 저장"],
     art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/gallery.webp" alt="사진이 걸린 마을 사진관" width={349} height={360} className="h-full max-h-[260px] w-auto object-contain" /></div>,
   },

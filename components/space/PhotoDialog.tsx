@@ -1,6 +1,6 @@
 "use client";
 
-// 광장 「📷 마을 사진관」 (GAME-93, 2026-12-05 사용자 결정: 메인 광장 게시판 옆).
+// 광장 「📷 마을 사진관」 (GAME-93, 2026-12-05 처음엔 광장 게시판 옆 → 같은 날 도서관 앞으로 옮김).
 // 마을 회원이 찍어 올린 사진을 최신순으로 본다. 크게 보기 · 신고(한 번, 3번이면 숨김) · 내 사진 지우기 · 관리자 숨김/다시 보이기.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -40,7 +40,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {image && <img src={image} alt="" className="h-14 w-14 object-contain" />}
           <div>
-            <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>
+            <p className="text-xs font-bold text-mocha-deep">도서관 앞</p>
             <h2 id="photos-title" className="mt-0.5 text-2xl font-bold">📷 마을 사진관</h2>
             <p className="mt-0.5 text-sm text-ink-soft">아래 📷 단추로 지금 화면을 찍어 올려요. 하루 {PHOTO_DAILY}장까지.</p>
           </div>

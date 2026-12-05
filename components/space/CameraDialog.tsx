@@ -47,7 +47,7 @@ export default function CameraDialog({ photo, place, onClose }: { photo: Blob; p
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt="방금 찍은 마을 화면" className="w-full rounded-2xl border border-line" />
         {done ? (
-          <p role="status" className="rounded-2xl bg-[#eef6e8] px-4 py-3 text-center font-semibold">마을 사진관에 올렸어요! 광장 게시판 옆 📷 마을 사진관에서 볼 수 있어요.</p>
+          <p role="status" className="rounded-2xl bg-[#eef6e8] px-4 py-3 text-center font-semibold">마을 사진관에 올렸어요! 도서관 앞 📷 마을 사진관에서 볼 수 있어요.</p>
         ) : (
           <>
             <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-xs leading-5 text-ink-soft">
