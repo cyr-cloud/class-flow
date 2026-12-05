@@ -45,8 +45,10 @@ export const walkPath = (id: number) => `w/${number3(id)}.webp`;
 export const OFFICE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 /** 중세 왕국 16명 */
 export const MEDIEVAL_IDS = [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
-/** 카드 영상이 있는 캐릭터 (GAME-30). 17~32 중세 왕국은 2026-12-02 추가 */
-export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS];
+/** 판타지 모험대 16명 */
+export const FANTASY_IDS = [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48];
+/** 카드 영상이 있는 캐릭터 (GAME-30). 17~32 중세 왕국은 2026-12-02, 33~48 판타지 모험대(말하는 버전)는 2026-12-05 추가 */
+export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS];
 export const videoPath = (id: number) => `v2/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
