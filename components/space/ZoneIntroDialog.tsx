@@ -10,6 +10,9 @@ import { ZONE_INFO } from "@/components/ZoneOpenDialog";
 const key = (zone: string) => `classflow-zone-intro-hide:${zone}`;
 const seen = new Set<string>();
 
+/** 이 존에 소개 영상이 있는지(다시 보기 버튼). 다시 보지 않기를 눌렀어도 버튼으로는 언제든 볼 수 있다 */
+export const hasIntro = (zone: string) => !!ZONE_INFO[zone]?.video;
+
 /** 이 존 소개 영상을 지금 띄워야 하는지: 영상이 있고, 다시 보지 않기를 누르지 않았고, 이 페이지에서 아직 안 틀었을 때 */
 export function shouldShowIntro(zone: string) {
   if (!ZONE_INFO[zone]?.video || seen.has(zone)) return false;

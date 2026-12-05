@@ -597,3 +597,6 @@
 .village .npc img { pointer-events: none; }
 .village .body::after, .village .npc::after, .village .pet::after { content: ""; position: absolute; pointer-events: auto; left: 30%; right: 30%; top: 22%; bottom: 4%; border-radius: 40%; }
 .village .pet::after { left: 25%; right: 25%; top: 30%; bottom: 6%; }
+/* 존 소개영상 다시 보기(2026-12-05): 존 표시 옆 작은 버튼 */
+.introChip { padding: 5px 11px; font-size: 12.5px; font-weight: 700; color: var(--color-ink-soft); cursor: pointer; white-space: nowrap; }
+.introChip:hover { border-color: var(--color-mocha); }
