@@ -21,6 +21,44 @@ const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); r
 
 const SLIDES: Slide[] = [
   // 최신 소식이 앞에(2026-12-03 사용자 「지금까지 작업한거 메인페이지 배너에도 최신거위주로」)
+  // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
+  // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
+  {
+    id: "fortune", tag: "NEW · 소원 분수 오늘의 운세", title: "분수에 동전을 던지면 오늘의 운세가!", village: true, tone: "bg-[#dcefee]",
+    text: "마을 광장 아래 소원 분수를 눌러 보세요. 별점과 한마디, 공부 운, 행운의 색·숫자·장소까지 알려 줘요. 운세는 하루에 한 번 바뀌어요.",
+    chips: ["⛲ 광장 아래 분수", "⭐ 별점 1~5", "🍀 행운의 색·숫자·장소"],
+    art: <div className="flex h-full items-center justify-center py-3"><Image src="/media/fountain-coin-end.jpg" alt="분수에 동전이 떨어진 모습" width={480} height={480} className="h-full max-h-[260px] w-auto rounded-3xl object-cover shadow-[0_6px_24px_#0002]" /></div>,
+  },
+  {
+    id: "focus", tag: "NEW · 명예의 전당 집중왕", title: "이번 달 가장 오래 집중한 사람은?", village: true, tone: "bg-mocha-tint",
+    text: "마을에서 「📖 집중하기」로 집중한 시간이 쌓여요. 매달 집중왕 1위는 다음 달 1일에 발자국 100을 받아요. 광장 게시판에서 순위를 볼 수 있어요.",
+    chips: ["⏱️ 집중한 시간(분)", "🏆 1위 발자국 100", "📋 게시판 상위 3명"],
+    art: <div className="flex h-full items-center justify-center gap-2"><span aria-hidden="true" className="text-[110px] leading-none">🏆</span><span aria-hidden="true" className="text-[72px] leading-none motion-safe:animate-bounce">⏱️</span></div>,
+  },
+  {
+    id: "train", tag: "NEW · 중세 훈련장", title: "파이썬을 단계별로 훈련해요", village: true, tone: "bg-cream",
+    text: "중세 왕국 훈련장에서 빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기 순서로 풀어요. 앞 단계를 풀면 다음 단계가 열리고, 단계가 높을수록 발자국을 더 받아요.",
+    chips: ["✏️ 빈칸 +2", "📝 한 줄 +4", "💻 코드 전부 +8"],
+    art: <div className="flex h-full items-end justify-center gap-6 pb-6"><Image src="/home/dummy.webp" alt="훈련장 허수아비" width={136} height={200} className="h-[62%] w-auto object-contain" /><Image src="/home/target.webp" alt="" width={220} height={156} className="h-[44%] w-auto object-contain" /></div>,
+  },
+  {
+    id: "ox", tag: "NEW · 중세 왕국 OX 퀴즈존", title: "왕좌에 앉으면 5분 동안 왕이 돼요", village: true, tone: "bg-[#fff1cf]",
+    text: "왕이 된 사람은 OX 문제를 낼 수 있어요. 다른 사람들은 O 또는 X 칸으로 달려가 답하고, 맞히면 발자국 2개를 받아요.",
+    chips: ["👑 왕은 5분", "⭕❌ 칸으로 이동", "🐾 맞히면 +2"],
+    art: <div className="flex h-full flex-col items-center justify-center"><Image src="/home/crown.webp" alt="" width={176} height={116} className="h-auto w-[90px] object-contain motion-safe:animate-bounce" /><Image src="/home/throne.webp" alt="중세 왕국의 왕좌" width={235} height={320} className="h-[62%] w-auto object-contain" /></div>,
+  },
+  {
+    id: "dragon", tag: "NEW · 용 둥지 아기 드래곤", title: "아기 드래곤을 키워서 타고 다녀요", village: true, tone: "bg-[#f6e3dd]",
+    text: "중세 왕국 용 둥지에서 드래곤 알을 데려오세요(발자국 150). 영양제를 먹이면 아기 → 꼬마 → 청소년 → 성인으로 자라고, 다 자라면 등에 타고 다닐 수 있어요.",
+    chips: ["🥚 알 150", "🍼 영양제 100", "🐉 4단계 성장", "🏇 성인은 타기"],
+    art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-3">{[0, 1, 2, 3].map((i) => <Image key={i} src={`/home/dragon${i}.webp`} alt={i === 3 ? "아기부터 성인까지 자라는 드래곤" : ""} width={280} height={410} className="w-auto object-contain" style={{ height: `${46 + i * 14}%` }} />)}</div>,
+  },
+  {
+    id: "medieval", tag: "NEW · 중세 왕국 존", title: "중세 왕국 존이 열렸어요", village: true, tone: "bg-gardenia",
+    text: "중세 왕국 컬렉션 캐릭터가 있으면 마을 아래 문으로 들어갈 수 있어요. 성·왕립 도서관·훈련장·시장·용 둥지를 둘러보세요.",
+    chips: ["🏰 성과 왕좌", "📚 왕립 도서관", "🗡️ 훈련장", "🐉 용 둥지"],
+    art: <div className="flex h-full items-end justify-center pb-2"><Image src="/home/castle.webp" alt="중세 왕국의 성" width={440} height={434} className="h-[88%] w-auto object-contain" /><Image src="/home/knight.webp" alt="" width={245} height={300} className="-ml-10 h-[48%] w-auto object-contain" /></div>,
+  },
   {
     id: "lunch", tag: "NEW · 오피스 점심 룰렛", title: "오늘 점심 뭐 먹지? 룰렛에 맡겨요", village: true, tone: "bg-[#fff1cf]",
     text: "오피스 룰렛 앞에서 E를 누르면 메뉴 37가지 중 하나를 추천해요. 지금 있는 동네를 적으면 근처 밥집도 지도에서 바로 찾아요.",
