@@ -25,6 +25,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>명예의 전당</td><td className={cell}>이번 달 참여 경험치·꼬마 AI 잡은 횟수·대결 승리 수·집중한 시간(분)으로 정한 부문별 상위 3명의 <b>닉네임과 수치</b></td><td className={cell}>마을 게시판에 모두에게 보여 주기, 매달 부문 1위에게 발자국 100과 축하 알림</td><td className={cell}>매달 1일에 새로 셈해요(따로 순위표를 보관하지 않아요). 운영자는 빠져요</td></tr>
               <tr><td className={cell}>우편함(의견·버그 신고)</td><td className={cell}>종류, 쓴 내용, 닉네임, 직접 고른 경우 브라우저 종류·화면 크기, 붙인 화면 캡처(3장까지)</td><td className={cell}>버그 고치기와 의견 처리. 운영자만 봐요</td><td className={cell}>처리가 끝난 날부터 1년(탈퇴하면 바로 지워요)</td></tr>
               <tr><td className={cell}>마을 전광판</td><td className={cell}>신청한 유튜브 영상의 주소·제목, 신청한 사람의 닉네임</td><td className={cell}>마을에서 함께 듣기(신청자 이름이 목록에 보여요)</td><td className={cell}>최근 10곡까지 마을 서버에 남고, 새 곡이 들어오면 오래된 곡부터 지워요</td></tr>
+              <tr><td className={cell}>마을 사진관</td><td className={cell}>직접 찍어 올린 마을 화면 사진(화면에 보이던 다른 회원의 캐릭터·닉네임·말풍선이 함께 담길 수 있어요), 한 줄 설명, 찍은 곳, 올린 사람의 닉네임, 올린 시각, 신고 기록(신고한 사람·이유)</td><td className={cell}>마을 회원끼리 사진 보기(올린 사람 닉네임이 보여요), 신고 처리</td><td className={cell}>올린 사람이 지우거나 탈퇴할 때까지(운영자가 지울 수도 있어요)</td></tr>
               <tr><td className={cell}>내 기기에 남는 것</td><td className={cell}>참여한 수업의 코드·제목·시각, 참여자 식별값, 채팅 이름, 마을에서 차단한 닉네임, 음악 켜기·소리 크기, 확대 비율, 마지막으로 본 레벨(브라우저 저장소)</td><td className={cell}>나중에 참여한 수업을 다시 찾기, 마을 설정 기억</td><td className={cell}>브라우저에서 지울 때까지(이 목록은 운영자에게 보내지 않아요)</td></tr>
             </tbody>
           </table>

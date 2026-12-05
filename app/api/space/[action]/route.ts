@@ -16,6 +16,8 @@ import { isPet, parsePetTag } from '@/lib/space/pets';
 import { openOxToken, signOxAnswer, signOxQuestion } from '@/lib/space/oxToken';
 import { oxAnswer, oxOpen } from '@/lib/space/oxStore';
 import { createUserClient } from '@/lib/supabase/server';
+import { deletePhoto, listPhotos, reportPhoto, setPhoto } from '@/lib/space/photoStore';
+import { isPhotoReason } from '@/lib/space/photos';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { videoId } from '@/lib/space/screen';
 import { checkVideo, videoTicket } from '@/lib/space/video';
@@ -32,7 +34,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -54,6 +56,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const keys = Array.isArray(body.keys) ? body.keys : [];
     if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|10[01])[xj]?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     return Response.json({ looks: await readLooks(keys as string[]) }, { headers });
+  }
+
+  // 마을 사진 갤러리(GAME-93): list · report { id, reason } · delete { id }(올린 사람·관리자) · hide/show { id }(관리자). 올리기는 /api/space/photo
+  if (action === 'photos') {
+    const id = body.id;
+    if (body.do !== undefined && body.do !== 'list' && !Number.isSafeInteger(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (body.do === 'report') {
+      if (!isPhotoReason(body.reason)) return Response.json({ message: '신고 이유를 골라 주세요.' }, { status: 400 });
+      const r = await reportPhoto(id as number, body.reason);
+      if (r.error) return Response.json({ message: r.error }, { status: 409 });
+    } else if (body.do === 'delete') {
+      if (!(await deletePhoto(id as number))) return Response.json({ message: '지우지 못했어요.' }, { status: 409 });
+    } else if (body.do === 'hide' || body.do === 'show') {
+      if (me.access !== 'admin') return Response.json({ message: '관리자만 할 수 있어요.' }, { status: 403 });
+      if (!(await setPhoto(id as number, body.do === 'hide' ? 'hidden' : 'visible'))) return Response.json({ message: '바꾸지 못했어요.' }, { status: 409 });
+    } else if (body.do !== undefined && body.do !== 'list') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const photos = await listPhotos();
+    return photos ? Response.json({ photos, admin: me.access === 'admin' }, { headers }) : Response.json({ message: '사진을 불러오지 못했어요.' }, { status: 503 });
   }
 
   // 소원 분수 오늘의 운세(GAME-98): 회원 id와 한국 날짜로 미리 써 둔 문구를 고른다. 기록하지 않는다

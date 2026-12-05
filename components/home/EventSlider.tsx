@@ -24,6 +24,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 마을 사진관(GAME-93, 2026-12-05)
+    id: "photos", tag: "NEW · 마을 사진관", title: "찰칵! 마을 사진을 찍어 걸어 두세요", village: true, tone: "bg-cream",
+    text: "마을 아래 📷 단추로 지금 화면을 찍고, 광장 게시판 옆 마을 사진관에 올려요. 친구들과 함께 집중한 순간을 남겨 보세요.",
+    chips: ["📷 화면 그대로 찍기", "🖼️ 광장 마을 사진관", "💾 내 기기에 저장"],
+    art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/gallery.webp" alt="사진이 걸린 마을 사진관" width={349} height={360} className="h-full max-h-[260px] w-auto object-contain" /></div>,
+  },
+  {
     id: "fortune", tag: "NEW · 소원 분수 오늘의 운세", title: "분수에 동전을 던지면 오늘의 운세가!", village: true, tone: "bg-[#dcefee]",
     text: "마을 광장 아래 소원 분수를 눌러 보세요. 별점과 한마디, 공부 운, 행운의 색·숫자·장소까지 알려 줘요. 운세는 하루에 한 번 바뀌어요.",
     chips: ["⛲ 광장 아래 분수", "⭐ 별점 1~5", "🍀 행운의 색·숫자·장소"],

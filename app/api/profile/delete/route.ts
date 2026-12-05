@@ -1,6 +1,7 @@
 import { FEEDBACK_BUCKET } from '@/lib/feedback';
 import { authConfig } from '@/lib/auth/config';
 import { GALLERY_BUCKET } from '@/lib/gallery/model';
+import { PHOTO_BUCKET } from '@/lib/space/photos';
 import { deleteMyAccount } from '@/lib/profile/store';
 import { checkWithdrawPhrase, WITHDRAW_PHRASE } from '@/lib/profile/withdraw';
 import { createUserClient } from '@/lib/supabase/server';
@@ -39,6 +40,13 @@ export async function POST(request: Request) {
       const { data: files } = await client.storage.from(FEEDBACK_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(FEEDBACK_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
+      if (files.length < 100) break;
+    }
+    // 마을 사진관(GAME-93) 사진
+    for (let round = 0; round < 5; round++) {
+      const { data: files } = await client.storage.from(PHOTO_BUCKET).list(folder, { limit: 100 });
+      if (!files?.length) break;
+      await client.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     const result = await deleteMyAccount(client);

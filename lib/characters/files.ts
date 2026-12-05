@@ -11,7 +11,9 @@ export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochai
   'mground', 'castle', 'mlibrary', 'tavern', 'nest', 'cottage', 'windmill', 'stall', 'marchgate', 'dfountain', 'dummy', 'target', 'rack', 'mlantern', 'flowerbox', 'barrels', 'banner',
   'mdesk', 'mchair', 'mstool', 'mtable', 'mbench', 'throne', 'sbench', 'lbench', 'npc-archmage', 'npc-scholar', 'npc-knight', 'npc-alchemist', 'npc-librarian', 'npc-apprentice',
   // 왕좌의 왕 머리 위 왕관(GAME-84, 2026-12-04 「왕이 된 사람 머리 위에 왕관도 얹어달라고」)
-  'kingcrown'];
+  'kingcrown',
+  // 마을 사진관(GAME-93, 2026-12-05)
+  'gallery'];
 
 export interface Files { roster: Character[]; url: Map<string, string> }
 let saved: { at: number; files: Promise<Files | null> } | null = null;
