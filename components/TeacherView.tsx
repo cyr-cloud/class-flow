@@ -604,8 +604,11 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             </div>
         </>}
 
-        {/* 슬라이드 — 끼워 넣기 단추는 양옆이 아니라 아래에(양옆 ＋를 이전/다음으로 오해, 2026-12-05) */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper p-3">
+        {/* 슬라이드 — 양옆은 이전·다음(2026-12-05 사용자 「슬라이드 앞뒤로 넘기는 걸 양쪽 버튼으로」), 끼워 넣기 단추는 아래에(양옆 ＋를 이전/다음으로 오해) */}
+        <div className="flex items-center gap-2 sm:gap-3">
+        {state.pdfKey && <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper text-2xl leading-none text-ink-soft shadow-sm transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30 sm:h-12 sm:w-12"><span aria-hidden className="-mt-0.5">‹</span></button>}
+        <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper p-3">
           <SlideStage
             sessionId={sessionId}
             pdfKey={state.pdfKey}
@@ -617,6 +620,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               if (count !== state.totalSlides) patch({ totalSlides: count });
             }}
           />
+        </div>
+        {state.pdfKey && <button type="button" onClick={() => go(1)} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} aria-label="다음 슬라이드" title="다음 슬라이드 (→)"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper text-2xl leading-none text-ink-soft shadow-sm transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30 sm:h-12 sm:w-12"><span aria-hidden className="-mt-0.5">›</span></button>}
         </div>
         {state.pdfKey && <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2">
           <InsertSlide key={`before-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="before" disabled={!!busy}
