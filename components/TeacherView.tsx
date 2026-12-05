@@ -604,11 +604,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             </div>
         </>}
 
-        {/* 슬라이드 */}
-        <div className="relative flex items-center gap-2 sm:gap-3">
-        {state.pdfKey && <InsertSlide key={`before-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="before" disabled={!!busy}
-          open={insertAt?.page === state.currentSlide && insertAt.side === "before"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "before" ? null : { page: state.currentSlide, side: "before" })} onClose={() => setInsertAt(null)} />}
-        <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper p-3">
+        {/* 슬라이드 — 끼워 넣기 단추는 양옆이 아니라 아래에(양옆 ＋를 이전/다음으로 오해, 2026-12-05) */}
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper p-3">
           <SlideStage
             sessionId={sessionId}
             pdfKey={state.pdfKey}
@@ -621,9 +618,13 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             }}
           />
         </div>
-        {state.pdfKey && <InsertSlide key={`after-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="after" disabled={!!busy}
-          open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />}
-        </div>
+        {state.pdfKey && <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2">
+          <InsertSlide key={`before-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="before" disabled={!!busy}
+          open={insertAt?.page === state.currentSlide && insertAt.side === "before"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "before" ? null : { page: state.currentSlide, side: "before" })} onClose={() => setInsertAt(null)} />
+          <span className="hidden text-xs text-mute sm:block">참여 질문·이미지 페이지를 끼워 넣어요</span>
+          <InsertSlide key={`after-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="after" disabled={!!busy}
+          open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
+        </div>}
 
         {state.pdfKey && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}

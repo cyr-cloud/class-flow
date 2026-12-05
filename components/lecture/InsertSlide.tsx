@@ -20,7 +20,10 @@ export default function InsertSlide({ sessionId, page, side, disabled, open, onT
   const lock = useRef(false);
   const position = side === "before" ? "앞" : "뒤";
   return <div className="shrink-0">
-    <button type="button" disabled={disabled || busy} aria-label={`이 페이지 ${position}에 추가`} title={`이 페이지 ${position}에 추가`} aria-expanded={open} onClick={() => { onToggle(); setError(""); }} className={`flex h-8 w-8 items-center justify-center rounded-full border text-2xl shadow-sm transition-colors sm:h-10 sm:w-10 ${open ? "border-mocha bg-mocha text-white" : "border-line-strong bg-paper text-mocha hover:border-mocha hover:bg-gardenia"} disabled:opacity-40`}>＋</button>
+    {/* 2026-12-05 사용자 「양쪽 플러스 버튼을 이전/다음 버튼인 줄 안다」: 슬라이드 양옆 동그란 ＋ 대신, 슬라이드 아래에 글자가 있는 단추로 */}
+    <button type="button" disabled={disabled || busy} title={`${page}쪽 ${position}에 새 페이지(참여 질문·이미지) 끼워 넣기`} aria-expanded={open} onClick={() => { onToggle(); setError(""); }} className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium shadow-sm transition-colors ${open ? "border-mocha bg-mocha text-white" : "border-line bg-paper text-mocha-deep hover:border-mocha hover:bg-gardenia"} disabled:opacity-40`}>
+      {side === "before" ? <><span aria-hidden>＋</span>이 페이지 앞에 추가</> : <>이 페이지 뒤에 추가<span aria-hidden>＋</span></>}
+    </button>
     {open && <form aria-label={`페이지 ${position}에 추가`} onSubmit={async e => {
       e.preventDefault(); if (lock.current) return;
       lock.current = true; setBusy(true); setError("");
