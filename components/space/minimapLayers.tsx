@@ -8,6 +8,7 @@ import { NPCS } from "@/lib/space/npcs";
 import { BOARD } from "@/lib/space/screen";
 import { OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_EXIT, OFFICE_GATE, OFFICE_WORLD, OFFICE_ZONES } from "@/lib/space/office";
 import { MEDIEVAL_EXIT, MEDIEVAL_THRONE, MEDIEVAL_WORLD, MEDIEVAL_ZONES } from "@/lib/space/medieval";
+import { FANTASY_EXIT, FANTASY_WORLD, FANTASY_ZONES, QUEST_BOARD } from "@/lib/space/fantasy";
 import styles from "./MiniMap.module.css";
 
 export interface MapCtx {
@@ -101,8 +102,22 @@ function MedievalLayer({ art }: MapCtx) {
   );
 }
 
+/** 판타지 모험대(2026-12-06, 테스트 중): 바닥 그림 · 구역 이름 · 의뢰판 · 중세 왕국으로 나가는 아치 */
+function FantasyLayer({ art }: MapCtx) {
+  return (
+    <>
+      <rect width={FANTASY_WORLD.width} height={FANTASY_WORLD.height} fill="#8fb36a" />
+      {art.fground && <image href={art.fground} width={FANTASY_WORLD.width} height={FANTASY_WORLD.height} preserveAspectRatio="none" opacity="0.6" />}
+      {FANTASY_ZONES.map((z) => <text key={z.id} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{z.name}</text>)}
+      <Gate x={QUEST_BOARD.x} y={QUEST_BOARD.y - 80} icon="📜" name="의뢰판" size={90} />
+      <text x={FANTASY_EXIT.x - 380} y={FANTASY_EXIT.y - 120} className={styles.small}>중세 왕국 →</text>
+    </>
+  );
+}
+
 export const MINIMAPS: Record<string, MiniMapSpec> = {
   village: { world: WORLD, label: "마을", Layer: VillageLayer },
   office: { world: OFFICE_WORLD, label: "오피스", Layer: OfficeLayer },
   medieval: { world: MEDIEVAL_WORLD, label: "중세 왕국", Layer: MedievalLayer },
+  fantasy: { world: FANTASY_WORLD, label: "판타지 모험대", Layer: FantasyLayer },
 };

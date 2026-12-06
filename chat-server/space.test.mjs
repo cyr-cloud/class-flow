@@ -6,7 +6,7 @@ import { createChatServer } from './server.mjs';
 import { createScreen } from './screen.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
+import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -927,5 +927,37 @@ test('OX quiz zone: the throne makes a 5-minute king who alone starts a round; o
     const gone = once(o.s, 'where', (v) => v.pid === k.me);
     await wait(3100); assert.equal((await k.s.emitWithAck('jump', 'village')).ok, true); await gone;
     assert.match((await k.s.emitWithAck('ox:start', 'python')).error, /왕만/);
+  } finally { await t.stop(); }
+});
+
+// 판타지 모험대(2026-12-06): 중세 왕국 안 나무 아치로만 들어가고, 나가면 중세 왕국. 테스트가 끝날 때까지 관리자만
+test('fantasy: only admins, only from the medieval arch, and leaving goes back to the medieval kingdom', async () => {
+  const t = await start();
+  try {
+    const boss = await t.enter(actor('fa', { admin: true }), 'medieval'), kid = await t.enter(actor('fb', { spaces: ['office', 'medieval'] }), 'medieval');
+    assert.equal(boss.people.find((p) => p.pid === boss.me).place, 'medieval');
+    // 새로 고침으로도 학생은 판타지에 들어가지 못한다
+    const back = await t.enter(actor('fc', { spaces: ['office', 'medieval'] }), 'fantasy');
+    assert.equal(back.people.find((p) => p.pid === back.me).place, 'village');
+    assert.equal((await kid.s.emitWithAck('jump', 'fantasy')).ok, false, 'no jump for students');
+    assert.equal((await boss.s.emitWithAck('enter', 'fantasy')).ok, false, 'far from the arch');
+    await walkTo(boss.s, MEDIEVAL_START, FANTASY_DOOR);
+    await walkTo(kid.s, MEDIEVAL_START, FANTASY_DOOR);
+    const no = await kid.s.emitWithAck('enter', 'fantasy');
+    assert.equal(no.ok, false);
+    assert.match(no.error, /판타지 모험대/);
+    const went = once(boss.s, 'where', (w) => w.pid === boss.me);
+    assert.equal((await boss.s.emitWithAck('enter', 'fantasy')).ok, true);
+    const w = await went;
+    assert.equal(w.place, 'fantasy');
+    assert.ok(Math.hypot(w.x - FANTASY_START.x, w.y - FANTASY_START.y) < 60);
+    // 판타지에서는 마을로 바로 나가지 못하고(바깥은 중세 왕국), 나가는 아치에서 중세 왕국으로 나간다
+    await walkTo(boss.s, w, FANTASY_EXIT);
+    assert.equal((await boss.s.emitWithAck('enter', 'village')).ok, false);
+    const out = once(boss.s, 'where', (v) => v.pid === boss.me);
+    assert.equal((await boss.s.emitWithAck('enter', 'medieval')).ok, true);
+    const v = await out;
+    assert.equal(v.place, 'medieval');
+    assert.ok(Math.hypot(v.x - FANTASY_OUTSIDE.x, v.y - FANTASY_OUTSIDE.y) < 60 && Math.hypot(v.x - FANTASY_DOOR.x, v.y - FANTASY_DOOR.y) > 80, 'outside the arch, not on it');
   } finally { await t.stop(); }
 });

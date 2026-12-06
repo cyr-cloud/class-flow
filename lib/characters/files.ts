@@ -14,6 +14,10 @@ export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochai
   'kingcrown',
   // 마을 사진관(GAME-93, 2026-12-05)
   'gallery'];
+/** 판타지 모험대 존(2026-12-06). 테스트가 끝날 때까지 관리자에게만 보낸다. 없어도 마을은 열린다 */
+export const FANTASY_FILES = ['fground', 'guild', 'startower', 'alchemy', 'fshop', 'cliff', 'cave', 'treearch', 'fcottage', 'qboard', 'campfire', 'ftree', 'bigmush', 'flantern', 'ferns', 'logbridge', 'stringpole',
+  'gtable', 'sdesk', 'fchair', 'mushstool', 'stump', 'logbench', 'owlchair', 'stbench',
+  'npc-owlmaster', 'npc-owlclerk', 'npc-foxmerchant', 'npc-foxmage', 'npc-rabbitscout', 'npc-rabbithealer'];
 
 export interface Files { roster: Character[]; url: Map<string, string> }
 let saved: { at: number; files: Promise<Files | null> } | null = null;
@@ -40,7 +44,7 @@ async function load(): Promise<Files | null> {
       ...XMAS_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => costumePath(id, m))),
       ...SIT_IDS.map(sitPath), ...SIT_IDS.map(floorPath),
       ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
-      ...VILLAGE_FILES.map((n) => `space/${n}.webp`),
+      ...VILLAGE_FILES.map((n) => `space/${n}.webp`), ...FANTASY_FILES.map((n) => `space/${n}.webp`),
       // 아기 드래곤 펫(GAME-82): 없어도 마을은 열린다
       ...[...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES].map((n) => `space/${n}.webp`), ...PET_HATCH_FILES.map((n) => `space/${n}.mp4`),
     ];

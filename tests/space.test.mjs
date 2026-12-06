@@ -137,7 +137,9 @@ test('오피스(GAME-73): 서버와 값이 같고, 입구에서 모든 자리·�
 test('컬렉션 하나 = 공간 하나: 열린 컬렉션과 짝인 공간만 들어가고, 서버도 같은 짝을 안다', async () => {
   const m = await import('../lib/characters/model.ts');
   // 서버가 아는 공간은 모두 앱 짝 표에 같은 이름으로 있다
-  for (const [space, name] of Object.entries(same('SPACE_COLLECTION'))) assert.equal(m.COLLECTIONS.find((c) => c.space === space)?.name, name, space);
+  // 판타지 모험대는 테스트가 끝날 때까지 닫아 둔다(2026-12-06 사용자 「아직 판타지 마을 존과 캐릭터는 아무에게도 열지 말아줘」): 이름만 같고 space는 아직 없다
+  for (const [space, name] of Object.entries(same('SPACE_COLLECTION'))) assert.equal(m.COLLECTIONS.find((c) => c.space === space || (space === 'fantasy' && c.bg === 'fantasy'))?.name, name, space);
+  assert.ok(!m.COLLECTIONS.some((c) => c.space === 'fantasy'), '판타지는 아직 아무에게도 열리지 않는다(관리자만)');
   assert.ok(Object.hasOwn(same('SPACE_COLLECTION'), 'office'));
   // 공간 이름은 서로 다르고 서버가 받는 모양(영문 소문자)이다
   const spaces = m.COLLECTIONS.flatMap((c) => (c.space ? [c.space] : []));
@@ -177,7 +179,7 @@ test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입
   const n = await import('../lib/space/npcs.ts');
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   assert.equal(n.OFFICE_NPCS.length, 6);
-  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 18, '마을 6 + 오피스 6 + 중세 고양이 6');
+  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 24, '마을 6 + 오피스 6 + 중세 고양이 6 + 판타지 숲 동물 6');
   assert.deepEqual(n.OFFICE_NPC_IDS, ['ceo', 'head', 'manager', 'assistant', 'senior', 'intern']);
   const reach = fill(o.OFFICE, o.OFFICE_START);
   for (const d of n.OFFICE_NPCS) {
@@ -317,4 +319,44 @@ test('두 손가락 확대 중에는 마을 판을 다시 그리지 않는다', 
   assert.equal(shouldRebake({ ...z, pinch: false }, 1000 + REBAKE_WAIT - 1), false, '뗀 직후엔 기다린다');
   assert.equal(shouldRebake({ ...z, pinch: false }, 1000 + REBAKE_WAIT), true, '잠시 그대로면 한 번 굽는다');
   assert.equal(shouldRebake({ ...z, pinch: false, now: 0.7 }, 9000), false, '아직 따라가는 중이면 안 굽는다');
+});
+
+test('판타지 모험대(2026-12-06): 서버와 값이 같고, 아치에서 모든 자리·의뢰판·나가는 문에 걸어가고, 중세 왕국 아래 문도 닿는다', async () => {
+  const f = await import('../lib/space/fantasy.ts');
+  const md = await import('../lib/space/medieval.ts');
+  for (const k of ['AREA', 'START', 'EXIT', 'OUTSIDE', 'DOOR']) assert.deepEqual(same(`FANTASY_${k}`), f[`FANTASY_${k}`], k);
+  assert.match(server, /fantasy: \{[^}]*parent: 'medieval'/, '판타지의 바깥은 중세 왕국');
+  const reach = fill(f.FANTASY, f.FANTASY_START);
+  const near = (s, d = 100) => reach.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < d);
+  // 길드 12 + 길드장 1 + 모닥불 8 + 별의 탑 12 + 샘 4 + 버섯 6
+  assert.equal(f.FANTASY.seats.length, 43);
+  for (const s of f.FANTASY.seats) assert.ok(near(s), JSON.stringify(s));
+  assert.ok(near(f.FANTASY_EXIT, f.FANTASY_NEAR));
+  assert.ok(near(f.QUEST_BOARD, 60), '의뢰판 앞');
+  assert.ok(!f.nearExit(f.FANTASY_START), '들어오자마자 다시 나가지 않는다');
+  assert.ok(f.FANTASY.seats.some((s) => f.atGuildSeat(s)), '길드장 의자는 실제 앉는 자리');
+  // 앉는 높이(사용자가 후보 그림에서 고른 값을 코드 기준으로 옮긴 것)
+  const lift = (kind) => { const p = f.FANTASY.props.find((q) => q.kind === kind); const s = f.FANTASY.seats.filter((q) => Math.abs(q.x - p.x) < 100 && Math.abs(q.y - p.y) < 80)[0]; return f.FANTASY.chairLift(s); };
+  assert.deepEqual(['gtable', 'sdesk', 'stump', 'logbench', 'stbench', 'owlchair'].map(lift), [60, 60, 58, 72, 48, 48]);
+  // 그림은 판타지 목록에 모두 있고, 마을 필수 목록(VILLAGE_FILES)에는 넣지 않는다(관리자만 받는다)
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  const list = files.match(/FANTASY_FILES = \[([^\]]+)\]/)[1];
+  for (const k of new Set(f.FANTASY.props.map((p) => p.kind))) assert.ok(list.includes(`'${k}'`), k);
+  assert.ok(list.includes("'fground'"));
+  for (const a of f.FANTASY_ZONES) for (const b of f.FANTASY_ZONES) if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id}/${b.id}`);
+  assert.equal(f.fzoneOf(f.QUEST_BOARD)?.id, 'guild');
+  // 중세 왕국에서 판타지 문과 나와서 서는 곳에 걸어갈 수 있고, 나와서 서는 곳은 문 위가 아니다
+  const kingdom = fill(md.MEDIEVAL, md.MEDIEVAL_START);
+  for (const s of [f.FANTASY_DOOR, f.FANTASY_OUTSIDE]) assert.ok(kingdom.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 60), JSON.stringify(s));
+  assert.ok(!f.nearFantasyDoor(f.FANTASY_OUTSIDE), 'not back on the door');
+  // 숲 동물 여섯: 그림이 판타지 목록에 있고, 빈 땅에 서 있고, 옆에 걸어가 말을 걸 수 있고, 자리 위가 아니다
+  const n = await import('../lib/space/npcs.ts');
+  assert.deepEqual(n.FANTASY_NPC_IDS, ['owlmaster', 'owlclerk', 'foxmerchant', 'foxmage', 'rabbitscout', 'rabbithealer']);
+  assert.equal(n.npcsOf('fantasy'), n.FANTASY_NPCS);
+  for (const c of n.FANTASY_NPCS) {
+    assert.ok(list.includes(`'npc-${c.id}'`), c.id);
+    assert.ok(f.FANTASY.walkable(c), `${c.id} 빈 땅`);
+    assert.ok(reach.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < n.TALK_DISTANCE - 20), `${c.id} 옆에 설 수 있다`);
+    for (const s of f.FANTASY.seats) assert.ok(Math.hypot(s.x - c.x, s.y - c.y) > 50, `${c.id} 자리 위`);
+  }
 });

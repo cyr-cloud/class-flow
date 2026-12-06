@@ -1,0 +1,77 @@
+// 판타지 모험대 존(2026-12-06 사용자 「일단 판타지 존부터 만들자, 길드 의뢰판이랑」).
+// 빈 바닥 그림(fground, 길·마당만 그린 숲 마을) 위에 건물·소품·좌석을 놓는다. 크기는 다른 존과 같은 5400×3600.
+// 배치는 사용자가 확정한 시안(generated/characters/fantasy/layout-mock.png, layoutmock.py)과 같은 좌표.
+// 마을이 아니라 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 나무 아치로 들어온다(사용자 「입구는 중세왕국이랑 이어도 되지않아?」).
+// 테스트가 끝날 때까지 관리자만 들어간다(사용자 「아직 판타지 마을 존과 캐릭터는 아무에게도 열지 말아줘」).
+// 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
+import { at, buildMap, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
+
+export const FANTASY_WORLD = { width: 5400, height: 3600 };
+export const FANTASY_AREA: Rect = { left: 160, right: 5280, top: 300, bottom: 3480 };
+/** 들어오면 서는 곳(오른쪽 가운데 나무 아치 안쪽, 길드 마당 앞)과 나가는 곳(나무 아치) */
+export const FANTASY_START: Spot = { x: 5000, y: 1880 };
+export const FANTASY_EXIT: Spot = { x: 5200, y: 1880 };
+/** 중세 왕국 안 판타지 문(왕좌의 뜰 뒤 나무 아치)과, 판타지에서 나가면 서는 중세 왕국 자리 */
+export const FANTASY_DOOR: Spot = { x: 2700, y: 3470 };
+export const FANTASY_OUTSIDE: Spot = { x: 2700, y: 3330 };
+export const FANTASY_NEAR = 80;
+export const nearExit = (p: Spot) => Math.hypot(p.x - FANTASY_EXIT.x, p.y - FANTASY_EXIT.y) < FANTASY_NEAR;
+export const nearFantasyDoor = (p: Spot) => Math.hypot(p.x - FANTASY_DOOR.x, p.y - FANTASY_DOOR.y) < FANTASY_NEAR;
+
+/** 책상 하나 = 의자 둘(뒤) + 책상(앞) */
+const desks = (kind: Kind, ...spots: [number, number][]) => [...at('fchair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 62], [x + 54, y - 62]])), ...at(kind, ...spots)];
+/** 그루터기 탁자 하나 = 양옆 버섯 의자 + 탁자 */
+const mush = (...spots: [number, number][]) => [...at('mushstool', ...spots.flatMap(([x, y]): [number, number][] => [[x - 82, y], [x + 82, y]])), ...at('stump', ...spots.map(([x, y]): [number, number] => [x, y + 8]))];
+
+const PLACED: { kind: Kind; x: number; y: number }[] = [
+  // 입구(오른쪽 가운데 나무 아치)
+  ...at('treearch', [5180, 1860]),
+  // 모험가 길드(오른쪽): 길드 건물 · 의뢰판 · 탁자 여섯(12자리) · 길드장 의자
+  ...at('guild', [4150, 1420]), ...at('qboard', [3560, 1600]), ...at('owlchair', [4760, 1560]),
+  ...desks('gtable', [3600, 1960], [4100, 1960], [4600, 1960], [3600, 2280], [4100, 2280], [4600, 2280]),
+  ...at('flantern', [3330, 1640], [4880, 1700], [3330, 2350]),
+  // 모닥불 광장(가운데): 모닥불 · 통나무 벤치 넷(8자리, 모두 앞을 본다) · 줄등
+  ...at('campfire', [2390, 1820]), ...at('logbench', [2140, 1600], [2640, 1600], [1960, 1900], [2820, 1900]), ...at('stringpole', [1880, 1560], [2900, 1560]),
+  // 별의 탑 도서관(왼쪽 위): 탑 · 책상 여섯(12자리)
+  ...at('startower', [1060, 1080]), ...desks('sdesk', [560, 1380], [1060, 1380], [1560, 1380], [560, 1660], [1060, 1660], [1560, 1660]),
+  ...at('flantern', [330, 1150], [1800, 1150]),
+  // 정령의 샘(위 가운데): 절벽 폭포 · 돌 벤치 둘(4자리)
+  ...at('cliff', [2935, 560]), ...at('stbench', [2450, 1080], [3420, 1080]), ...at('ferns', [2300, 700], [3600, 700]),
+  // 연금술 공방 · 여우 상점(아래): 버섯 의자 탁자 셋(6자리)
+  ...at('alchemy', [2150, 2860]), ...at('fshop', [2950, 2840]), ...mush([1900, 3200], [2550, 3200], [3200, 3200]),
+  // 동굴(왼쪽 아래, 다음 단계 협동 보스 자리) · 오두막 · 다리
+  ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [3900, 3200]),
+  ...at('ftree', [300, 640], [1900, 620], [3700, 560], [5150, 1300], [5150, 2350], [250, 1950], [1700, 2200], [3300, 2500], [1350, 3380], [4400, 3450], [4300, 950]),
+  ...at('bigmush', [1950, 900], [3150, 2620], [1300, 2500], [4500, 2650], [300, 3400]), ...at('ferns', [900, 2050], [3100, 2300], [5200, 2700]),
+];
+
+/** 바닥 그림의 샘(연못)과 시냇물은 걸어 들어가지 못한다. 시냇물은 통나무 다리(x 3800~4000)로만 건넌다 */
+const WATER: Rect[] = [
+  { left: 2440, right: 3430, top: 440, bottom: 870 },
+  { left: 2500, right: 2950, top: 3330, bottom: 3600 },
+  { left: 2950, right: 3400, top: 3180, bottom: 3470 },
+  { left: 3400, right: 3800, top: 3060, bottom: 3330 },
+  { left: 4000, right: 4450, top: 2880, bottom: 3170 },
+  { left: 4450, right: 4950, top: 2700, bottom: 3000 },
+  { left: 4950, right: 5400, top: 2520, bottom: 2840 },
+];
+
+export const FANTASY: GameMap = buildMap(PLACED, FANTASY_AREA, { blocks: WATER });
+
+/** 구역 이름(위치 표시 · 미니맵). 야외라 대화는 존 전체에 들린다 */
+export interface FZone extends Rect { id: string; name: string }
+export const FANTASY_ZONES: FZone[] = [
+  { id: 'tower', name: '별의 탑 도서관', left: 160, right: 1900, top: 300, bottom: 1900 },
+  { id: 'spring', name: '정령의 샘', left: 1900, right: 3700, top: 300, bottom: 1300 },
+  { id: 'campfire', name: '모닥불 광장', left: 1900, right: 3100, top: 1300, bottom: 2300 },
+  { id: 'guild', name: '모험가 길드', left: 3100, right: 5280, top: 1300, bottom: 2400 },
+  { id: 'workshop', name: '공방·상점', left: 1500, right: 3600, top: 2400, bottom: 3480 },
+  { id: 'cave', name: '동굴 입구', left: 160, right: 1500, top: 2400, bottom: 3480 },
+];
+export const fzoneOf = (p: Spot): FZone | null => FANTASY_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
+/** 길드장 의자(부엉이 의자). 앉으면 「길드장 자리」로 보인다 */
+export const GUILD_SEAT: Spot = { x: 4760, y: 1562 };
+export const atGuildSeat = (p: Spot) => Math.hypot(p.x - GUILD_SEAT.x, p.y - GUILD_SEAT.y) < 12;
+/** 의뢰판 앞에 서면 「📜 의뢰판 보기」 */
+export const QUEST_BOARD: Spot = { x: 3560, y: 1660 };
+export const nearQuestBoard = (p: Spot) => Math.hypot(p.x - QUEST_BOARD.x, p.y - QUEST_BOARD.y) < 150;

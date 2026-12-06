@@ -72,6 +72,13 @@ const KINDS = {
   // 중세 좌석(2026-12-03 앉기 시험 seatmock.py와 같은 크기): 책상은 의자(뒤)와 사람 앞, 탁자는 양옆 의자, 벤치·왕좌는 사람이 앞
   mdesk: [300, 79, 280, 100], mchair: [84, 145, 0, 0], mstool: [76, 127, 48, 24], mtable: [120, 128, 100, 40],
   mbench: [230, 173, 210, 30], sbench: [230, 95, 210, 30], lbench: [230, 97, 210, 30], throne: [150, 204, 130, 40],
+  // 판타지 모험대(2026-12-06, generated/characters/fantasy): 건물 · 소품. 입구 나무 아치(treearch)는 지나갈 수 있다
+  guild: [820, 680, 760, 180], startower: [780, 700, 720, 160], alchemy: [540, 495, 500, 120], fshop: [440, 331, 420, 80], cliff: [900, 462, 880, 200],
+  cave: [600, 395, 560, 120], treearch: [440, 361, 0, 0], fcottage: [400, 330, 360, 100], qboard: [360, 300, 340, 40], campfire: [300, 318, 200, 70],
+  ftree: [260, 250, 70, 40], bigmush: [200, 205, 60, 30], flantern: [70, 192, 30, 20], ferns: [180, 126, 0, 0], logbridge: [240, 137, 0, 0], stringpole: [190, 226, 30, 20],
+  // 판타지 좌석(seatmock.py · 사용자가 후보 seat-pick에서 고른 높이): 책상은 의자(뒤)와 사람 앞, 버섯 의자는 그루터기 탁자 양옆, 벤치·길드장 의자는 사람이 앞
+  gtable: [300, 83, 280, 100], sdesk: [300, 97, 280, 100], fchair: [84, 141, 0, 0], mushstool: [76, 68, 48, 24], stump: [110, 76, 90, 40],
+  logbench: [230, 143, 210, 30], stbench: [230, 97, 210, 30], owlchair: [150, 183, 130, 40],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }
@@ -91,6 +98,9 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   mtable: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
   mbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], sbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], lbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }],
   throne: [{ x: 0, y: 2 }],
+  gtable: [{ x: -54, y: -60 }, { x: 54, y: -60 }], sdesk: [{ x: -54, y: -60 }, { x: 54, y: -60 }],
+  stump: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
+  logbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], stbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], owlchair: [{ x: 0, y: 2 }],
 };
 
 export const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
@@ -193,7 +203,10 @@ export interface GameMap {
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
 const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28,
   // 중세(앉기 시험 값 + 자리가 부품보다 2px 앞이라 2 더함). 등받이 없는 벤치는 앉는 면이 높다(2026-12-03 사용자 「벤치에 너무 낮게 앉아 있다」)
-  mdesk: 32, mtable: 34, mbench: 44, sbench: 74, lbench: 72, throne: 32 };
+  mdesk: 32, mtable: 34, mbench: 44, sbench: 74, lbench: 72, throne: 32,
+  // 판타지(2026-12-06 사용자가 후보 그림에서 고름: 책상 의자는 중세보다 28 높게, 버섯 2번, 통나무 1번, 돌 2번, 부엉이 의자는 더 높게 2번).
+  // 중세와 같이 앉기 시험 값 + 자리가 부품보다 2px 앞(벤치), 책상·탁자는 중세가 시험 값에서 옮긴 만큼 같이 옮긴다
+  gtable: 60, sdesk: 60, stump: 58, logbench: 72, stbench: 48, owlchair: 48 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];

@@ -53,18 +53,28 @@ const PUNCH_NEAR = 160; // 치기가 닿는 거리(캐릭터 약 1.3명 너비)
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
-export const SPACE_COLLECTION = { office: '오피스', medieval: '중세 왕국' };
+export const SPACE_COLLECTION = { office: '오피스', medieval: '중세 왕국', fantasy: '판타지 모험대' };
 /** 중세 왕국(GAME-81, 2026-12-03). 야외 왕국 지도 5400×3600. 마을 맨 아래 가운데 문 ↔ 왕국 위쪽 성문. 화면(lib/space/medieval.ts)과 같은 값 */
 export const MEDIEVAL_AREA = { left: 120, right: 5280, top: 420, bottom: 3500 };
 export const MEDIEVAL_DOOR = { x: 2080, y: 2700 };
 export const MEDIEVAL_START = { x: 2700, y: 620 };
 export const MEDIEVAL_EXIT = { x: 2700, y: 450 };
 export const MEDIEVAL_OUTSIDE = { x: 2080, y: 2560 };
-/** 존마다 넓이·마을 쪽 문·도착 자리·나가는 문·나가면 서는 마을 자리 */
+/** 판타지 모험대(2026-12-06). 마을이 아니라 중세 왕국 아래 가운데 나무 아치 ↔ 판타지 오른쪽 가운데 아치. 화면(lib/space/fantasy.ts)과 같은 값.
+ *  door·outside는 바깥 존(중세 왕국) 좌표. 테스트가 끝날 때까지 관리자만(앱 COLLECTIONS에 space를 아직 넣지 않아 spaces에 안 들어온다) */
+export const FANTASY_AREA = { left: 160, right: 5280, top: 300, bottom: 3480 };
+export const FANTASY_DOOR = { x: 2700, y: 3470 };
+export const FANTASY_START = { x: 5000, y: 1880 };
+export const FANTASY_EXIT = { x: 5200, y: 1880 };
+export const FANTASY_OUTSIDE = { x: 2700, y: 3330 };
+/** 존마다 넓이·바깥(parent) 쪽 문·도착 자리·나가는 문·나가면 서는 바깥 자리. parent가 없으면 마을 */
 const ZONE = {
   office: { area: OFFICE_AREA, door: OFFICE_DOOR, start: OFFICE_START, exit: OFFICE_EXIT, outside: OFFICE_OUTSIDE },
   medieval: { area: MEDIEVAL_AREA, door: MEDIEVAL_DOOR, start: MEDIEVAL_START, exit: MEDIEVAL_EXIT, outside: MEDIEVAL_OUTSIDE },
+  fantasy: { area: FANTASY_AREA, door: FANTASY_DOOR, start: FANTASY_START, exit: FANTASY_EXIT, outside: FANTASY_OUTSIDE, parent: 'medieval' },
 };
+/** 그 존의 바깥 장소(나가면 가는 곳) */
+export const parentOf = (place) => ZONE[place]?.parent ?? 'village';
 const areaOf = (p) => ZONE[p.place]?.area ?? AREA;
 
 export function verifySpaceTicket(ticket, secret) {
@@ -489,16 +499,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('enter', (to, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
-      // 들어갈 때는 마을의 그 존 문, 나갈 때는 지금 존의 나가는 문
+      // 들어갈 때는 바깥 장소(마을, 판타지는 중세 왕국)의 그 존 문, 나갈 때는 지금 존의 나가는 문
       const from = ZONE[me.place];
-      const door = to === 'village' ? from?.exit : ZONE[to].door;
-      if (!door || (to !== 'village' && me.place !== 'village')) return ack({ ok: false, error: '들어가지 못했어요.' });
+      const out = me.place !== 'village' && to === parentOf(me.place);
+      const door = out ? from?.exit : ZONE[to]?.door;
+      if (!door || (!out && me.place !== parentOf(to))) return ack({ ok: false, error: '들어가지 못했어요.' });
       if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
       // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
-      if (to !== 'village' && !a.admin && !me.spaces.includes(to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
+      if (!out && !mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       endFocus(room, me);
       stand();
-      const spot = to === 'village' ? from.outside : ZONE[to].start;
+      const spot = out ? from.outside : ZONE[to].start;
       Object.assign(me, { place: to, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15, go: false, reach: 0, at: now() });
       room.dirty.delete(me);
       space.to(room.key).emit('where', view(me));
@@ -545,7 +556,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         moved++;
         const ring = (moved % 12) / 12 * Math.PI * 2, r = 70 + Math.floor(moved / 12) * 45;
         if (mayEnter(p, me.place)) warp(room, p, me.place, me.x + Math.cos(ring) * r, me.y + Math.sin(ring) * r * 0.6, 'gather');
-        else { door++; const out = ZONE[me.place].outside; warp(room, p, 'village', out.x + Math.cos(ring) * r, out.y + 40 + Math.abs(Math.sin(ring)) * r * 0.5, 'gather'); }
+        else { door++; const up = parentOf(me.place), out = mayEnter(p, up) ? ZONE[me.place].outside : ZONE[up]?.outside ?? ZONE[me.place].outside; warp(room, p, mayEnter(p, up) ? up : 'village', out.x + Math.cos(ring) * r, out.y + 40 + Math.abs(Math.sin(ring)) * r * 0.5, 'gather'); }
       }
       ack({ ok: true, moved, door });
     });

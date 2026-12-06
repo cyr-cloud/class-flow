@@ -69,9 +69,31 @@ export const MEDIEVAL_NPCS: Npc[] = [
     idle: ['에러 무섭지 않아요!', '얍! 주문 연습!'] },
 ];
 export const MEDIEVAL_NPC_IDS = MEDIEVAL_NPCS.map((n) => n.id);
+/** 판타지 모험대 숲 동물(2026-12-06 사용자 「여우·부엉이·토끼 숲 동물」). 퀴즈는 AI 에이전트·프롬프트(주문 = 프롬프트, 소환수 = 에이전트, 마법 도구 = 툴) */
+export const FANTASY_NPCS: Npc[] = [
+  { id: 'owlmaster', name: '부엉 길드장', breed: '수리부엉이 · 길드장', x: 3330, y: 1760, h: 104,
+    talk: ['어서 오게, 모험가. 이 숲에서는 주문(프롬프트)을 또렷하게 외는 자가 이긴다네.', '의뢰판에 오늘의 의뢰가 세 장 붙어 있다네. 모두 끝내면 보상이 더 있지.', '판타지 모험대 식구로 오면 정답 보상이 두 배라네. 후후.'],
+    idle: ['의뢰는 확인했나?', '주문은 짧고 분명하게.'] },
+  { id: 'owlclerk', name: '꼬마 서기 부우', breed: '아기 부엉이 · 길드 서기', x: 3840, y: 1640, h: 92,
+    talk: ['의, 의뢰 접수는 저한테 하시면 돼요!', '역할을 정해 주면 소환수(에이전트)가 훨씬 말을 잘 들어요!', '보상은 의뢰판에서 직접 「보상 받기」를 눌러야 받아요.'],
+    idle: ['서류 정리 중…', '부우!'] },
+  { id: 'foxmerchant', name: '여우 상인 루루', breed: '붉은여우 · 상인', x: 3300, y: 2900, h: 100,
+    talk: ['어서 와~ 좋은 물건은 좋은 질문에서 나온다구.', '예시를 하나 보여 주면 원하는 모양으로 딱 맞춰 준다니까?', '버섯 의자에 앉아 쉬다 가. 공짜야~'],
+    idle: ['물약 하나 어때?', '흥정은 환영이야~'] },
+  { id: 'foxmage', name: '사막여우 마법사 미르', breed: '사막여우 · 마법사', x: 1820, y: 1300, h: 98,
+    talk: ['주문 끝에 「단계별로 생각해」를 붙이면 마법이 차분해져.', '마법 도구(툴)는 소환수가 직접 쓰게 할 수 있어. 설명서만 잘 써 주면 돼.', '별의 탑 책상은 조용히 공부하는 자리야.'],
+    idle: ['주문을 다듬는 중…', '책이 떠다니지?'] },
+  { id: 'rabbitscout', name: '토끼 정찰병 콩이', breed: '갈색 토끼 · 정찰병', x: 1150, y: 3000, h: 96,
+    talk: ['동굴 안은 아직 탐사 중이야! 다음 모험 때 같이 들어가자!', '긴 지도(문서)를 줄 때는 질문을 맨 끝에 붙이면 길을 덜 잃어.', '목표를 먼저 말해 줘. 그래야 지름길을 찾지!'],
+    idle: ['동굴 냄새가 나…', '지도 어디 뒀지?'] },
+  { id: 'rabbithealer', name: '토끼 치유사 모모', breed: '흰 토끼 · 치유사', x: 3250, y: 900, h: 94,
+    talk: ['정령의 샘에 온 걸 환영해요. 잠깐 쉬어 가요.', '틀린 답이 나오면 탓하지 말고, 무엇이 부족했는지 다시 적어 주세요.', '같은 주문도 매번 조금씩 다르게 답할 수 있어요. 그래서 확인이 중요해요.'],
+    idle: ['샘물이 맑아요.', '천천히 숨 쉬어요.'] },
+];
+export const FANTASY_NPC_IDS = FANTASY_NPCS.map((n) => n.id);
 /** 장소의 NPC들(마을 강아지 · 오피스 직원 강아지 · 중세 고양이) */
-export const npcsOf = (where: string | undefined): Npc[] => (where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : NPCS);
-export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS, ...MEDIEVAL_NPCS];
+export const npcsOf = (where: string | undefined): Npc[] => (where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : where === 'fantasy' ? FANTASY_NPCS : NPCS);
+export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS, ...MEDIEVAL_NPCS, ...FANTASY_NPCS];
 
 export const GUIDE = 'wood';
 /** 말을 걸 수 있는 거리 */

@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
-import { VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
+import { FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, XMAS, XMAS_IDS, backPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { PET_FILES, PET_HATCH_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
@@ -23,12 +23,14 @@ export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
   }));
 }
 
-/** 마을 부품 그림 주소 */
-export async function readVillage(): Promise<Record<string, string> | null> {
+/** 마을 부품 그림 주소. admin이면 아직 닫아 둔 판타지 존 그림도 함께(모두 있을 때만) */
+export async function readVillage(admin = false): Promise<Record<string, string> | null> {
   const url = (await characterFiles())?.url;
   // 펫 그림(GAME-82)은 있으면 같이 보낸다. 없다고 마을을 막지는 않는다
   const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
+  const fantasy = admin ? FANTASY_FILES.map((n) => [n, url?.get(`space/${n}.webp`)] as const) : [];
+  if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
 }
 

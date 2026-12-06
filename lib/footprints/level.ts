@@ -23,7 +23,7 @@ export function levelOf(earned: number): Level {
 /** 발자국 내역에 보일 이름 */
 const LABELS: Record<string, [string, string, string?]> = {
   quiz: ['🐶', '강아지 퀴즈 정답'], visit: ['📅', '마을 출석'], visit7: ['🎁', '출석 도장 7개 선물'], visit_month: ['🏅', '한 달 개근 선물'],
-  duel: ['⚔️', '퀴즈 대결 승리', '퀴즈 대결 패배'], catch: ['✨', '꼬마 AI 잡기'], gift: ['💝', '선물 받음', '선물 보냄'], xmasbox: ['🎁', '크리스마스 선물상자'], shop: ['🛍️', '할인마트', '할인마트에서 삼'], mvp: ['🏆', '이달의 MVP 선물'], level: ['🎖️', '레벨 보상(가진 캐릭터 대신)'],
+  duel: ['⚔️', '퀴즈 대결 승리', '퀴즈 대결 패배'], catch: ['✨', '꼬마 AI 잡기'], gift: ['💝', '선물 받음', '선물 보냄'], xmasbox: ['🎁', '크리스마스 선물상자'], shop: ['🛍️', '할인마트', '할인마트에서 삼'], mvp: ['🏆', '이달의 MVP 선물'], level: ['🎖️', '레벨 보상(가진 캐릭터 대신)'], quest: ['📜', '길드 의뢰 보상'],
 };
 export function footprintLabel(kind: string, amount: number): { icon: string; name: string } {
   const [icon, plus, minus] = LABELS[kind] ?? ['🐾', '발자국 받음', '발자국 사용'];
