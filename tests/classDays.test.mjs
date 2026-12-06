@@ -54,3 +54,22 @@ test('seoulToday and dayPath', () => {
   assert.equal(dayPath('sesac-ax', null, '2027-01-07'), '/courses/sesac-ax/d/2027-01-07');
   assert.equal(dayPath('sesac-ax', 'abc', '2027-01-07'), '/courses/sesac-ax/d/2027-01-07?key=abc');
 });
+
+import {parseMyCourseInput, periodText, canTeach} from '../lib/course/days.ts';
+
+test('parseMyCourseInput checks slug, dates and order', () => {
+  const ok = parseMyCourseInput({title: ' 새싹 2기  AX 플래너 ', slug: 'Sesac-AX-2', org: '업스테이지', starts_on: '2027-01-07', ends_on: '2027-05-18'});
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.value, {title: '새싹 2기 AX 플래너', slug: 'sesac-ax-2', org: '업스테이지', starts_on: '2027-01-07', ends_on: '2027-05-18', visibility: 'draft'});
+  const bad = parseMyCourseInput({title: '', slug: 'a b', starts_on: '2027-05-18', ends_on: '2027-01-07'});
+  assert.deepEqual(Object.keys(bad.errors).sort(), ['ends_on', 'slug', 'title']);
+});
+
+test('periodText and canTeach', () => {
+  assert.equal(periodText('2027-01-07', '2027-05-18'), '2027.01.07 ~ 05.18');
+  assert.equal(periodText('2026-12-21', '2027-05-18'), '2026.12.21 ~ 2027.05.18');
+  assert.equal(periodText(null, null), '');
+  assert.equal(canTeach(['student']), false);
+  assert.equal(canTeach(['student', 'instructor']), true);
+  assert.equal(canTeach(['admin']), true);
+});

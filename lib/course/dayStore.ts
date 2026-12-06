@@ -1,8 +1,8 @@
 // 일자 · 과정 홈 칸 · 강사 메모 DB 읽기·쓰기 (CLS-00). 사용자 세션 클라이언트로 부르므로
 // 쓰기는 RLS(can_manage_course: 관리자 또는 주인 강사)가 막는다. 학생은 *_for_viewer 함수로만 읽는다.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { ClassDay, CourseBlock, DayInput, MyCourse } from './days';
-import type { Lesson } from './model';
+import type { ClassDay, CourseBlock, DayInput, MyCourse, MyCourseInput } from './days';
+import type { Course, Lesson } from './model';
 import type { WriteResult } from './store';
 
 const DAY_COLUMNS = 'id, course_id, day, title, time_text, kind, summary, deck_url, deck_name, html_url, extras, visible, updated_at';
@@ -90,4 +90,29 @@ export async function saveNote(client: SupabaseClient, courseId: string, dayId: 
     ? await client.from('course_notes').update({ body_md: body }).eq('id', (found as { id: string }).id)
     : await client.from('course_notes').insert({ course_id: courseId, day_id: dayId, body_md: body });
   return !error;
+}
+
+const COURSE_COLUMNS = 'id, slug, title, description, cover_url, channel, external_url, visibility, owner_id, access_key, org, starts_on, ends_on, created_at, updated_at';
+
+/** 강사 화면용: 주소로 내가 관리하는 과정 찾기. RLS가 공개 과정도 읽게 하므로 관리 권한은 can_manage_course로 따로 본다 */
+export async function getManagedCourse(client: SupabaseClient, slug: string): Promise<Course | null> {
+  const { data } = await client.from('courses').select(COURSE_COLUMNS).eq('slug', slug).maybeSingle();
+  if (!data) return null;
+  const { data: can } = await client.rpc('can_manage_course', { target: (data as Course).id });
+  return can === true ? (data as Course) : null;
+}
+
+/** 강사가 과정 만들기. 주인(owner_id)은 DB 기본값으로 만든 사람, 채널은 실시간 수업 */
+export async function createMyCourse(client: SupabaseClient, input: MyCourseInput): Promise<WriteResult> {
+  const { data, error } = await client.from('courses').insert({ ...input, channel: 'live' }).select('id').single();
+  if (!error) return { ok: true, id: data.id };
+  if (error.code === '23505') return { ok: false, field: 'slug', message: '이미 쓰고 있는 주소예요. 다른 주소를 적어 주세요.' };
+  if (error.code === '42501') return { ok: false, message: '강사 권한이 있는 계정만 과정을 만들 수 있어요.' };
+  return { ok: false, message: '만들지 못했어요. 잠시 후 다시 시도해 주세요.' };
+}
+
+export async function updateMyCourse(client: SupabaseClient, id: string, input: MyCourseInput): Promise<WriteResult> {
+  const { data, error } = await client.from('courses').update(input).eq('id', id).select('id');
+  if (error) return error.code === '23505' ? { ok: false, field: 'slug', message: '이미 쓰고 있는 주소예요.' } : { ok: false, message: '저장하지 못했어요.' };
+  return data.length ? { ok: true, id } : { ok: false, message: '과정을 찾지 못했어요.' };
 }

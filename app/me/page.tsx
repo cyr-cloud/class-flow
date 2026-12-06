@@ -10,6 +10,10 @@ import { readEgg, readHoldings } from '@/lib/characters/store';
 import { readFootprints } from '@/lib/footprints/store';
 import { readNickname } from '@/lib/profile/store';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
+import { checkAdmin } from '@/lib/auth/admin';
+import { canTeach, dayTitle, periodText } from '@/lib/course/days';
+import { listMyCourses } from '@/lib/course/dayStore';
+import { VISIBILITIES } from '@/lib/course/model';
 import LogoutButton from './LogoutButton';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +30,9 @@ export default async function MePage() {
   if (nickname === null) redirect(nicknameSetupPath('/me'));
   const { access, open, state } = await checkGame();
   const isAdmin = access === 'admin';
+  // 강사 「내 과정」 (CLS-01) — 강사·관리자만
+  const teacher = canTeach((await checkAdmin()).roles);
+  const myCourses = teacher ? await listMyCourses(await createUserClient({ readOnly: true })) : [];
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
   const steps = open ? await readFootprints() : null;
@@ -84,7 +91,33 @@ export default async function MePage() {
         </div>
       )}
 
-      <section aria-labelledby="account" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+      {teacher && (
+        <section aria-labelledby="my-courses-title" id="my-courses" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-gardenia px-5 py-3">
+            <h2 id="my-courses-title" className="text-sm font-bold text-ink">내 과정</h2>
+            <Link href="/me/courses/new" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">+ 새 과정</Link>
+          </div>
+          {myCourses.length === 0 ? (
+            <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 과정이 없어요. 노션의 「학생 공유자료」 페이지처럼, 과정마다 수업 날짜별 자료를 모아 둘 수 있어요.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {myCourses.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/me/courses/${c.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 hover:bg-gardenia">
+                    <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
+                    <span className="text-xs text-mute">{VISIBILITIES[c.visibility].split(' ')[0]}</span>
+                    <span className="basis-full text-sm text-ink-soft">
+                      {[c.org, periodText(c.starts_on, c.ends_on), `일자 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(' · ')}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="account"className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="account" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">계정 정보</h2>
         <dl className="divide-y divide-line">
           {rows.map((r) => (

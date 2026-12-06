@@ -1,7 +1,7 @@
 // 노션식 과정 운영 (CLS-00): 과정 > 일자 > 실습. 입력 규칙은 DB 검사(202612060004_class_days)와 같다.
 // 설계: docs/notion-style-course-design.md
 
-import { optionalHttpsUrl, type Parsed } from './model.ts';
+import { optionalHttpsUrl, SLUG_PATTERN, VISIBILITIES, type Parsed, type Visibility } from './model.ts';
 
 /** 수업 일정 표의 종류 (노션 「AI-PM 과정 일정」 태그와 같다) */
 export const DAY_KINDS = {
@@ -173,4 +173,50 @@ export function splitDays<T extends { day: string }>(days: T[], today: string): 
 export function dayPath(slug: string, key: string | null, day: string): string {
   const path = `/courses/${encodeURIComponent(slug)}/d/${day}`;
   return key ? `${path}?key=${encodeURIComponent(key)}` : path;
+}
+
+/** 강사가 마이페이지에서 만드는 과정 (CLS-02). 채널은 실시간 수업, 처음엔 준비 중 */
+export interface MyCourseInput {
+  title: string;
+  slug: string;
+  org: string;
+  starts_on: string | null;
+  ends_on: string | null;
+  visibility: Visibility;
+}
+
+export function parseMyCourseInput(f: Fields): Parsed<MyCourseInput> {
+  const errors: Record<string, string> = {};
+  const title = text(f.title).replace(/\s+/g, ' ');
+  const slug = text(f.slug).toLowerCase();
+  const org = text(f.org).replace(/\s+/g, ' ');
+  const startsRaw = text(f.starts_on);
+  const endsRaw = text(f.ends_on);
+  const starts = startsRaw ? parseDate(startsRaw) : null;
+  const ends = endsRaw ? parseDate(endsRaw) : null;
+  const visibility = (text(f.visibility) || 'draft') as Visibility;
+
+  if (!title || [...title].length > 80) errors.title = '과정 이름은 1~80자로 적어 주세요.';
+  if (slug.length < 2 || slug.length > 60 || !SLUG_PATTERN.test(slug)) errors.slug = '주소는 영문 소문자·숫자와 하이픈(-)으로 2~60자. 예: sesac-ax-planner-2';
+  if ([...org].length > 60) errors.org = '기관 이름은 60자까지 적을 수 있어요.';
+  if (startsRaw && !starts) errors.starts_on = '시작일을 확인해 주세요.';
+  if (endsRaw && !ends) errors.ends_on = '종료일을 확인해 주세요.';
+  if (starts && ends && starts > ends) errors.ends_on = '종료일이 시작일보다 앞이에요.';
+  if (!(visibility in VISIBILITIES)) errors.visibility = '공개 범위를 골라 주세요.';
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, value: { title, slug, org, starts_on: starts, ends_on: ends, visibility } };
+}
+
+/** 「2027.01.07 ~ 05.18」 같은 기간 표시. 둘 다 없으면 빈 글자 */
+export function periodText(starts: string | null | undefined, ends: string | null | undefined): string {
+  const f = (d: string) => d.replace(/-/g, '.');
+  if (starts && ends) return starts.slice(0, 4) === ends.slice(0, 4) ? `${f(starts)} ~ ${f(ends).slice(5)}` : `${f(starts)} ~ ${f(ends)}`;
+  if (starts) return `${f(starts)} ~`;
+  if (ends) return `~ ${f(ends)}`;
+  return '';
+}
+
+/** 마이페이지에 「내 과정」을 보일 사람: 강사 또는 관리자 */
+export function canTeach(roles: readonly string[]): boolean {
+  return roles.includes('instructor') || roles.includes('admin');
 }
