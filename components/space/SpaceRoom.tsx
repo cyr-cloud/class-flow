@@ -1397,7 +1397,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
         <div className={styles.zoneWrap} data-zones>
-          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기 · 이 맵의 강아지들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{ZONES.find((z) => z.id === where)?.label}</b><span>퀴즈 · {where === "fantasy" ? "AI 에이전트·프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
+          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기 · 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{ZONES.find((z) => z.id === where)?.label}</b><span>퀴즈 · {where === "fantasy" ? "AI 에이전트·프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
               {ZONES.filter((z) => z.id !== "fantasy" || fantasyOn).map((z) => (
@@ -1583,7 +1583,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {mapOpen && <MiniMap place={where} read={readMap} ctx={mapCtx}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && (
-        <BigMap onClose={() => setBigMap(false)}>
+        <BigMap onClose={() => setBigMap(false)} pal={where === "fantasy" ? "숲 동물" : where === "medieval" ? "고양이" : "강아지"}>
           <MiniMap big place={where} read={readMap} ctx={mapCtx}
             onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} />
         </BigMap>
@@ -1694,7 +1694,7 @@ function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: n
 }
 
 /** 큰 지도 창. 누른 곳으로 걸어가며 닫힌다 */
-function BigMap({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+function BigMap({ onClose, pal, children }: { onClose: () => void; pal: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
@@ -1705,7 +1705,7 @@ function BigMap({ onClose, children }: { onClose: () => void; children: React.Re
         <button type="button" aria-label="지도 닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-gardenia">✕</button>
       </div>
       {children}
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-ink-soft"><span><b className="text-[#e0392b]">●</b> 나</span><span><b className="text-[#4f7fc4]">●</b> 다른 사람</span><span><b className="text-[#8a5a3c]">●</b> 강아지</span><span><b className="text-[#ffc83d]">★</b> 꼬마 AI</span><span><b className="text-[#e2542f]">■</b> 우편함</span></p>
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-ink-soft"><span><b className="text-[#e0392b]">●</b> 나</span><span><b className="text-[#4f7fc4]">●</b> 다른 사람</span><span><b className="text-[#8a5a3c]">●</b> {pal}</span><span><b className="text-[#ffc83d]">★</b> 꼬마 AI</span><span><b className="text-[#e2542f]">■</b> 우편함</span></p>
     </dialog>
   );
 }
