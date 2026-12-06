@@ -24,6 +24,16 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 희귀·전설 캐릭터 티 나게(GAME-94, 2026-12-06). 확률은 선물상자 규칙 그대로(전설 5%)
+    id: "grade", tag: "NEW · 희귀·전설 캐릭터", title: "희귀·전설 캐릭터는 이름표부터 달라요", village: true, tone: "bg-[#fff6d8]",
+    text: "희귀 캐릭터는 은색, 전설 캐릭터는 금색 이름표 테두리가 생겨요. 전설은 걸을 때 발밑이 반짝이고, 선물상자에서 새로 뽑으면 마을 전체에 축하가 떠요.",
+    chips: ["🥈 희귀 · 은색 테두리", "🥇 전설 · 금색 테두리", "🎉 전설 뽑기 축하"],
+    art: <div className="flex h-full flex-col items-center justify-center gap-4 py-6" aria-hidden="true">
+      <span className="rounded-full border-2 border-[#a9b3bf] bg-white px-5 py-1.5 text-lg font-bold shadow-[0_0_0_1px_#ffffffb0,0_1px_4px_#6b778440]">희귀 캐릭터</span>
+      <span className="rounded-full border-2 border-[#d9a520] bg-white px-5 py-1.5 text-xl font-bold shadow-[0_0_0_1px_#fff6d8,0_0_10px_#f0c43a99]">전설 캐릭터</span>
+    </div>,
+  },
+  {
     // 마을 사진관(GAME-93, 2026-12-05)
     id: "photos", tag: "NEW · 마을 사진관", title: "찰칵! 마을 사진을 찍어 걸어 두세요", village: true, tone: "bg-cream",
     text: "마을 아래 📷 단추로 지금 화면을 찍고, 도서관 앞 마을 사진관에 올려요. 친구들과 함께 집중한 순간을 남겨 보세요.",
