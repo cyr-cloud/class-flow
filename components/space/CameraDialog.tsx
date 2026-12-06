@@ -19,7 +19,7 @@ export default function CameraDialog({ photo, place, onClose }: { photo: Blob; p
     if (busy) return;
     setBusy(true); setMessage("");
     const form = new FormData();
-    form.append("file", photo, "village.webp");
+    form.append("file", photo, `village.${photo.type === "image/jpeg" ? "jpg" : "webp"}`);
     form.append("caption", caption.trim());
     form.append("place", place);
     const r = await fetch("/api/space/photo", { method: "POST", body: form }).catch(() => null);
@@ -30,7 +30,7 @@ export default function CameraDialog({ photo, place, onClose }: { photo: Blob; p
   }
   const save = () => {
     const a = document.createElement("a");
-    a.href = url; a.download = `classflow-village-${new Date().toISOString().slice(0, 10)}.webp`;
+    a.href = url; a.download = `classflow-village-${new Date().toISOString().slice(0, 10)}.${photo.type === "image/jpeg" ? "jpg" : "webp"}`;
     a.click();
   };
   return (

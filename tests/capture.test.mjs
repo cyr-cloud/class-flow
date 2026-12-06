@@ -1,0 +1,18 @@
+// 마을 사진 모바일 고침(2026-12-06): 화면 밖 맨 끝 요소만 빼고, 묶음·크기 없는 요소는 남긴다
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { offscreenLeaf, SHOOT_LIMIT_MS } from '../lib/space/capture.ts';
+
+const box = { left: 0, top: 0, right: 400, bottom: 800 };
+const el = (kids, r) => ({ childElementCount: kids, getBoundingClientRect: () => ({ ...r, width: r.right - r.left, height: r.bottom - r.top }) });
+
+test('화면 밖 맨 끝 그림은 뺀다', () => {
+  assert.equal(offscreenLeaf(el(0, { left: 900, top: 0, right: 1000, bottom: 100 }), box), true);
+  assert.equal(offscreenLeaf(el(0, { left: 0, top: -300, right: 100, bottom: -10 }), box), true);
+});
+test('화면에 걸친 그림, 자식이 있는 묶음, 크기 없는 요소는 남긴다', () => {
+  assert.equal(offscreenLeaf(el(0, { left: 380, top: 780, right: 480, bottom: 880 }), box), false);
+  assert.equal(offscreenLeaf(el(3, { left: 900, top: 0, right: 1000, bottom: 100 }), box), false);
+  assert.equal(offscreenLeaf(el(0, { left: 900, top: 0, right: 900, bottom: 0 }), box), false);
+});
+test('찍기는 20초 안에 끝나거나 안내한다', () => { assert.equal(SHOOT_LIMIT_MS, 20000); });

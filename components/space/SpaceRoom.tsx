@@ -1054,7 +1054,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     keys.current.clear(); target.current = null;
     setShooting(true);
     try { setShot(await captureVillage(view.current, world.current)); }
-    catch { tell("사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요."); }
+    catch (e) { tell(e instanceof Error && e.message.includes("오래") ? e.message : "사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요."); }
     finally { setShooting(false); }
   }
   function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "train") setTrainOpen(true); else setShopOpen(true); }
