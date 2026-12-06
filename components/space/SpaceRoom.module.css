@@ -205,6 +205,11 @@
 .lookGrid button { position: relative; display: grid; gap: 2px; justify-items: center; padding: 8px 4px 6px; border-radius: 16px; background: var(--color-cream); border: 2px solid transparent; cursor: pointer; }
 .lookGrid button:hover { background: var(--color-gardenia); }
 .lookGrid button[aria-pressed="true"] { border-color: var(--color-mocha-deep); background: var(--color-mocha-tint); }
+/* 등급 카드 배경(GAME-94): 희귀 은색 · 전설 금색. 고른 카드는 테두리만 진하게 */
+.lookGrid button[data-grade="희귀"] { background: linear-gradient(160deg, #f7f9fb, #e3e8ee); border-color: #c3cbd5; }
+.lookGrid button[data-grade="전설"] { background: linear-gradient(160deg, #fff8df, #f8e3a6); border-color: #e2bf5a; }
+.lookGrid button[data-grade]:hover { filter: brightness(1.03); }
+.lookGrid button[data-grade][aria-pressed="true"] { border-color: var(--color-mocha-deep); }
 .lookGrid img { width: 62px; height: 66px; object-fit: contain; }
 .lookGrid span { font-size: 13px; }
 .lookGrid i { position: absolute; top: 5px; left: 5px; padding: 1px 7px; border-radius: 99px; background: var(--color-mocha-deep); color: #fff; font-size: 11px; font-style: normal; }
