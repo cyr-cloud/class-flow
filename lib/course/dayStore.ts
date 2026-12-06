@@ -1,8 +1,8 @@
 // 일자 · 과정 홈 칸 · 강사 메모 DB 읽기·쓰기 (CLS-00). 사용자 세션 클라이언트로 부르므로
 // 쓰기는 RLS(can_manage_course: 관리자 또는 주인 강사)가 막는다. 학생은 *_for_viewer 함수로만 읽는다.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { ClassDay, CourseBlock, DayInput, MyCourse, MyCourseInput } from './days';
-import type { Course, Lesson } from './model';
+import type { ClassDay, CourseBlock, DayInput, DayLessonInput, MyCourse, MyCourseInput } from './days';
+import { nextLessonNumber, type Course, type Lesson } from './model.ts';
 import type { WriteResult } from './store';
 
 const DAY_COLUMNS = 'id, course_id, day, title, time_text, kind, summary, deck_url, deck_name, html_url, extras, visible, updated_at';
@@ -115,4 +115,29 @@ export async function updateMyCourse(client: SupabaseClient, id: string, input: 
   const { data, error } = await client.from('courses').update(input).eq('id', id).select('id');
   if (error) return error.code === '23505' ? { ok: false, field: 'slug', message: '이미 쓰고 있는 주소예요.' } : { ok: false, message: '저장하지 못했어요.' };
   return data.length ? { ok: true, id } : { ok: false, message: '과정을 찾지 못했어요.' };
+}
+
+/** 일자에 실습 새로 붙이기(CLS-12). 차시 번호는 과정 맨 뒤, 일자 안 순서도 맨 뒤 */
+export async function addDayLesson(client: SupabaseClient, courseId: string, dayId: string, input: DayLessonInput): Promise<WriteResult> {
+  const [{ data: all }, inDay] = await Promise.all([
+    client.from('lessons').select('number').eq('course_id', courseId),
+    listDayLessons(client, dayId),
+  ]);
+  const number = nextLessonNumber((all as { number: number }[] | null) ?? []);
+  const position = inDay.reduce((max, l) => Math.max(max, l.day_position ?? 0), 0) + 1;
+  const { data, error } = await client
+    .from('lessons')
+    .insert({ course_id: courseId, number, title: input.title, code: input.code, day_id: dayId, day_position: position })
+    .select('id')
+    .single();
+  if (!error) return { ok: true, id: data.id };
+  if (error.code === '42501') return { ok: false, message: '이 과정을 관리하는 강사만 할 수 있어요.' };
+  if (error.code === '23514') return { ok: false, message: '입력 형식을 확인해 주세요.' };
+  return { ok: false, message: '실습을 붙이지 못했어요. 잠시 후 다시 시도해 주세요.' };
+}
+
+/** 일자에서 실습 떼기 — 차시와 결과물은 그대로 두고 일자 연결만 끊는다 */
+export async function detachDayLesson(client: SupabaseClient, lessonId: string, dayId: string): Promise<boolean> {
+  const { data, error } = await client.from('lessons').update({ day_id: null, day_position: 0 }).eq('id', lessonId).eq('day_id', dayId).select('id');
+  return !error && data.length > 0;
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DAY_KINDS, dayPath, seoulToday, splitDays } from '@/lib/course/days';
+import { daysForViewer } from '@/lib/course/dayStore';
 import { CHANNELS, coursePath } from '@/lib/course/model';
 import { lessonPostCounts } from '@/lib/gallery/store';
 import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
@@ -35,7 +37,14 @@ export default async function CoursePage({ params, searchParams }: Props) {
   const data = await loadCourse((await params).slug, (await searchParams).key);
   if (!data) notFound();
   const { course, lessons, key } = data;
-  const counts = await lessonPostCounts(await createUserClient({ readOnly: true }), course.slug, key).catch(() => new Map<number, number>());
+  const client = await createUserClient({ readOnly: true });
+  const [counts, days] = await Promise.all([
+    lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>()),
+    daysForViewer(client, course.slug, key),
+  ]);
+  // 노션 「이전 수업자료」처럼: 오늘(또는 다음) 수업을 맨 위에, 그 아래 날짜 순 (CLS-13)
+  const today = seoulToday(clock());
+  const { focus } = splitDays(days, today);
 
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-16">
@@ -54,6 +63,25 @@ export default async function CoursePage({ params, searchParams }: Props) {
         >
           {WATCH_LABEL[course.channel] ?? '강의 보러 가기'} ↗
         </a>
+      )}
+
+      {days.length > 0 && (
+        <section aria-labelledby="days" className="mt-10">
+          <h2 id="days" className="text-lg font-semibold text-ink">수업 일자 {days.length}개</h2>
+          <ol className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper">
+            {days.map((d) => (
+              <li key={d.id}>
+                <Link href={dayPath(course.slug, key, d.day)} className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5 hover:bg-cream ${d === focus ? 'bg-mocha-tint' : ''}`}>
+                  <span className="font-semibold tabular-nums text-ink">{d.title}</span>
+                  {d.kind !== 'class' && <span className="rounded-full bg-gardenia px-2 py-0.5 text-xs text-ink-soft">{DAY_KINDS[d.kind]}</span>}
+                  {d === focus && <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-bold text-white">{d.day === today ? '오늘 수업' : d.day > today ? '다음 수업' : '최근 수업'}</span>}
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">{d.summary}</span>
+                  <span aria-hidden className="text-mute">›</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
       <section className="mt-12">
@@ -78,4 +106,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
       </section>
     </main>
   );
+}
+
+function clock() {
+  return Date.now();
 }

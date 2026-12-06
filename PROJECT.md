@@ -56,3 +56,5 @@ $env:CLASSFLOW_LOCAL_ONLY='1'; npx next dev --hostname 127.0.0.1 --port 3311
   - GAME-84 OX 퀴즈존 (2026-12-03): https://www.notion.so/42babd06af5381bb8683c5ad73be857a
   - TIMER-01~05 남은 시간 타이머 (2026-12-06): https://www.notion.so/42eabd06af538192901bc5cb6c422a84
   - CLS-00 노션식 과정 운영 — 강사 마이페이지·과정·일자별 수업자료 (2026-12-06): https://www.notion.so/42eabd06af5381dab0d1d946e75f4f4c
+- 노션 기록 이름 규칙(2026-12-06): `~/.claude/skills/project-workflow-log/references/naming-rules.md` — 기능 페이지는 분류 페이지 아래에만, 제목 `작업ID 기능 이름 (YYYY-MM-DD)`, 아이콘은 분류 페이지에만
+- 분류 「과정 · 일자별 수업자료」(CLS): https://www.notion.so/42eabd06af5381c5a7ffebd40bef5453

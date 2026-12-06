@@ -1,0 +1,140 @@
+'use client';
+// 일자 추가·편집, 일자 실습 붙이기, 강사 메모 폼 (CLS-10·12·18)
+import { useActionState } from 'react';
+import { DAY_KINDS, linksToText, NOTE_MAX, type ClassDay } from '@/lib/course/days';
+import { addDay, addLessonToDay, saveDay, saveDayNote, type DayFormState } from './dayActions';
+
+const inputClass =
+  'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60';
+const primary = 'rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-mocha-deep disabled:opacity-50';
+
+function Field({ label, name, error, hint, children }: { label: string; name: string; error?: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={name} className="block text-sm font-medium text-ink">{label}</label>
+      {children}
+      {error ? <p className="mt-1 text-xs text-mocha-deep">{error}</p> : hint ? <p className="mt-1 text-xs text-mute">{hint}</p> : null}
+    </div>
+  );
+}
+
+function Status({ state }: { state: DayFormState }) {
+  return state.message ? <p role="status" className={`text-sm ${state.saved ? 'text-tendril' : 'text-mocha-deep'}`}>{state.message}</p> : null;
+}
+
+/** 과정 페이지: 날짜만 고르면 일자 페이지가 생긴다 */
+export function AddDayForm({ slug, suggest }: { slug: string; suggest: string }) {
+  const [state, action, pending] = useActionState(addDay, {});
+  const e = state.errors ?? {};
+  return (
+    <form action={action} className="grid gap-4 sm:grid-cols-[10rem_8rem_1fr_auto] sm:items-end">
+      <input type="hidden" name="slug" value={slug} />
+      <Field label="날짜" name="new-day" error={e.day}>
+        <input id="new-day" name="day" type="date" required defaultValue={suggest} className={inputClass} />
+      </Field>
+      <Field label="종류" name="new-kind" error={e.kind}>
+        <select id="new-kind" name="kind" defaultValue="class" className={inputClass}>
+          {Object.entries(DAY_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </Field>
+      <Field label="주제 (비워도 돼요)" name="new-summary" error={e.summary}>
+        <input id="new-summary" name="summary" maxLength={200} placeholder="예: 생성형 AI 이해 · 프롬프트 기초" className={inputClass} />
+      </Field>
+      <button disabled={pending} className={`${primary} sm:mb-0.5`}>{pending ? '만드는 중…' : '+ 일자 추가'}</button>
+      <div className="sm:col-span-4"><Status state={state} /></div>
+    </form>
+  );
+}
+
+/** 일자 편집: 노션 날짜 페이지 맨 위(교안 PDF)와 추가 자료 */
+export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
+  const [state, action, pending] = useActionState(saveDay, {});
+  const e = state.errors ?? {};
+  return (
+    <form action={action} className="grid gap-5">
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="id" value={day.id} />
+      <input type="hidden" name="before" value={day.day} />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Field label="날짜" name="day" error={e.day}>
+          <input id="day" name="day" type="date" required defaultValue={day.day} className={inputClass} />
+        </Field>
+        <Field label="시간" name="time_text" error={e.time_text} hint="예: 09:00~18:00">
+          <input id="time_text" name="time_text" maxLength={40} defaultValue={day.time_text} className={inputClass} />
+        </Field>
+        <Field label="종류" name="kind" error={e.kind}>
+          <select id="kind" name="kind" defaultValue={day.kind} className={inputClass}>
+            {Object.entries(DAY_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
+      </div>
+      <Field label="제목" name="title" error={e.title} hint="비우면 노션처럼 「26.11.03.Tue」 모양으로 정해져요.">
+        <input id="title" name="title" maxLength={60} defaultValue={day.title} className={inputClass} />
+      </Field>
+      <Field label="주제" name="summary" error={e.summary}>
+        <input id="summary" name="summary" maxLength={200} defaultValue={day.summary} className={inputClass} />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="교안 주소 (PDF · 구글 드라이브 · 슬라이드)" name="deck_url" error={e.deck_url} hint="학생 일자 페이지 맨 위에 나와요. 파일 올리기는 다음 작업(CLS-11).">
+          <input id="deck_url" name="deck_url" type="url" maxLength={2000} placeholder="https://" defaultValue={day.deck_url ?? ''} className={inputClass} />
+        </Field>
+        <Field label="교안 이름" name="deck_name" error={e.deck_name} hint="예: 3주차 Day1 교안.pdf">
+          <input id="deck_name" name="deck_name" maxLength={120} defaultValue={day.deck_name ?? ''} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="웹교안 주소" name="html_url" error={e.html_url} hint="HTML 웹교안이 있으면 넣어요(CLS-16에서 수업 화면과 이어요).">
+        <input id="html_url" name="html_url" type="url" maxLength={2000} placeholder="https://" defaultValue={day.html_url ?? ''} className={inputClass} />
+      </Field>
+      <Field label="추가 자료" name="extras" error={e.extras} hint="한 줄에 하나씩 「이름 | https://주소」. 20줄까지.">
+        <textarea id="extras" name="extras" rows={4} defaultValue={linksToText(day.extras)} placeholder={'실습 데이터 | https://drive.google.com/...\n참고 영상 | https://youtu.be/...'} className={inputClass} />
+      </Field>
+      <label className="flex items-center gap-2 text-sm text-ink">
+        <input type="checkbox" name="visible" defaultChecked={day.visible} className="h-4 w-4 accent-mocha" />
+        학생에게 보이기 <span className="text-xs text-mute">(끄면 나만 봐요)</span>
+      </label>
+      <div className="flex items-center gap-4">
+        <button disabled={pending} className={primary}>{pending ? '저장 중…' : '일자 저장'}</button>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** 일자에 실습(차시) 새로 붙이기 — 노션 「📝 실습가이드 M41~」 한 줄 */
+export function DayLessonForm({ slug, dayId, day }: { slug: string; dayId: string; day: string }) {
+  const [state, action, pending] = useActionState(addLessonToDay, {});
+  const e = state.errors ?? {};
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-[7rem_1fr_auto] sm:items-end">
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="day_id" value={dayId} />
+      <input type="hidden" name="day" value={day} />
+      <Field label="번호" name="lesson-code" error={e.code}>
+        <input id="lesson-code" name="code" maxLength={12} placeholder="M41" className={inputClass} />
+      </Field>
+      <Field label="실습 이름" name="lesson-title" error={e.title}>
+        <input id="lesson-title" name="title" required maxLength={80} placeholder="예: ChatGPT로 업무 메일 다듬기" className={inputClass} />
+      </Field>
+      <button disabled={pending} className={`${primary} sm:mb-0.5`}>{pending ? '붙이는 중…' : '+ 실습 붙이기'}</button>
+      <div className="sm:col-span-3"><Status state={state} /></div>
+    </form>
+  );
+}
+
+/** 강사 메모 — 학생 화면에는 나오지 않는다 */
+export function NoteForm({ slug, dayId, day, body }: { slug: string; dayId: string | null; day?: string; body: string }) {
+  const [state, action, pending] = useActionState(saveDayNote, {});
+  return (
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="slug" value={slug} />
+      {dayId && <input type="hidden" name="day_id" value={dayId} />}
+      {day && <input type="hidden" name="day" value={day} />}
+      <label htmlFor="note" className="sr-only">강사 메모</label>
+      <textarea id="note" name="body" rows={6} maxLength={NOTE_MAX} defaultValue={body} placeholder="수업 흐름, 시간 배분, 학생 질문 메모 — 나만 봐요." className={inputClass} />
+      <div className="flex items-center gap-4">
+        <button disabled={pending} className={primary}>{pending ? '저장 중…' : '메모 저장'}</button>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}

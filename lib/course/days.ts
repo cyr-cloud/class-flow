@@ -220,3 +220,24 @@ export function periodText(starts: string | null | undefined, ends: string | nul
 export function canTeach(roles: readonly string[]): boolean {
   return roles.includes('instructor') || roles.includes('admin');
 }
+
+/** 일자에 붙이는 실습(CLS-12): 제목 + 화면 번호(M41, 비워도 됨). DB 검사와 같다 */
+export interface DayLessonInput {
+  title: string;
+  code: string | null;
+}
+
+export const LESSON_CODE_PATTERN = /^[A-Za-z0-9-]{1,12}$/;
+
+export function parseDayLessonInput(f: Fields): Parsed<DayLessonInput> {
+  const errors: Record<string, string> = {};
+  const title = text(f.title).replace(/\s+/g, ' ');
+  const code = text(f.code).toUpperCase();
+  if (!title || [...title].length > 80) errors.title = '실습 이름은 1~80자로 적어 주세요.';
+  if (code && !LESSON_CODE_PATTERN.test(code)) errors.code = '번호는 영문·숫자·하이픈 12자까지. 예: M41';
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, value: { title, code: code || null } };
+}
+
+/** 강사 메모 길이 (DB 검사 20000자) */
+export const NOTE_MAX = 20000;

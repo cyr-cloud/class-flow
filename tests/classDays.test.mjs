@@ -73,3 +73,12 @@ test('periodText and canTeach', () => {
   assert.equal(canTeach(['student', 'instructor']), true);
   assert.equal(canTeach(['admin']), true);
 });
+
+test('parseDayLessonInput takes a title and an optional screen code', async () => {
+  const {parseDayLessonInput} = await import('../lib/course/days.ts');
+  assert.deepEqual(parseDayLessonInput({title: '  메일   다듬기 ', code: 'm41'}), {ok: true, value: {title: '메일 다듬기', code: 'M41'}});
+  assert.deepEqual(parseDayLessonInput({title: '실습', code: ''}), {ok: true, value: {title: '실습', code: null}});
+  const bad = parseDayLessonInput({title: '', code: 'M 41'});
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.title && bad.errors.code);
+});

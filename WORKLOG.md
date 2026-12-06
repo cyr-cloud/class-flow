@@ -459,3 +459,17 @@
 - 2026-12-06 CLS-00 개발 DB(yuco-store-dev) 202612060004_class_days 적용: 과정 기간·기관, 일자(class_days)·과정 홈 칸(course_blocks)·강사 메모(course_notes), 차시 day_id·code, days_for_viewer·blocks_for_viewer·my_courses. 권한 확인 checks/cls_verify.sql(rollback, 남은 데이터 0). lib/course/days.ts·dayStore.ts, tests/classDays 7개, 전체 280 통과. 운영 DB는 아직
 - 2026-12-06 CLS-01·02 구현: /me 「내 과정」(강사·관리자만, my_courses) · /me/courses/new · /me/courses/[과정](학생 링크·일자 목록·과정 정보). 테스트 9개(전체 282)·tsc·eslint, 비로그인 307. 로그인한 화면 확인은 대기
 - 2026-12-06 CLS-01·02 크롬(강사 계정)에서 확인: 「내 과정」 칸, 새 과정 sesac-ax-planner-2(업스테이지·2027-01-07~05-18·준비 중) 개발 DB에 생성 → 과정 페이지 이동. 공개 범위 짧은 이름 「준비」→「준비 중」 고침. 캡처 generated/worklog/2026-12-06/CLS-01, 노션 기록
+
+## 2026-12-06 노션 기록 이름 규칙
+- 사용자 요청 「통일성 있게 좀 기록해, 규칙 만들어서」 → 규칙 `~/.claude/skills/project-workflow-log/references/naming-rules.md` (전역 CLAUDE.md·스킬에서 가리킴), 노션 프로젝트 페이지 「기록 규칙」 절
+- 프로젝트 최상위에 흩어진 기능 페이지 15개를 분류 페이지로 옮김, 새 분류 「과정 · 일자별 수업자료」(CLS) 추가, 분류 페이지 8개에 아이콘, 기능 페이지 아이콘 제거
+- 제목 고침 약 30개(부제 `—`·`:` → ` · `, `아이디어:` → `IDEA`, `추후` 삭제, ID 없던 것에 LIVE-UI-01·02, CHAR-VID-01·02, SPEC·PLAN·LOG 붙임)
+- 남은 것: 노션에서 같은 ID를 다른 일에 쓴 페이지(GAME-82·83·84·93·94·95·38) — 번호 다시 매기기는 사용자 결정 대기
+
+## 2026-12-06~07 CLS-10·12·13 일자 추가 · 일자 페이지 · 일자 실습
+- 강사: 과정 페이지 「+ 일자 추가」, 일자 편집 `/me/courses/[slug]/d/[day]`(교안·웹교안·추가 자료·숨김·지우기·실습 붙이기/빼기·🔒 일자 메모)
+- 학생: `/courses/[slug]/d/[day]` 교안 + 📝 실습가이드 | 🖼️ 실습갤러리, 학생 과정 페이지 「수업 일자」
+- 검증: tsc 통과, eslint 오류 0, node --test 283 통과, 크롬(관리자 계정)에서 일자 추가→실습 붙이기→학생 화면 확인
+- 캡처: generated/worklog/2026-12-06/CLS-10/
+- 노션: https://www.notion.so/42eabd06af5381848d0ac8e5bea4df1d
+- 개발 DB에 확인용 일자 2027-01-07 · 「M01 확인용 실습」 남음. 운영 DB 미적용
