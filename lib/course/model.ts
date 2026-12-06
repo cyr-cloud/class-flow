@@ -18,6 +18,9 @@ export interface Course {
   visibility: Visibility;
   owner_id: string | null; // 강의 주인(만든 사람). 관리자 또는 주인(강사)이 관리 — 202611160004·0005
   access_key: string; // 링크 공개용 열쇠
+  org?: string; // 기관(업스테이지 · 멀티캠퍼스 …) — 202612060004
+  starts_on?: string | null; // 과정 기간
+  ends_on?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -31,6 +34,9 @@ export interface Lesson {
   example_image_url: string | null;
   short_code: string | null;
   updated_at: string;
+  day_id?: string | null; // 붙은 일자(노션 날짜 페이지). 없으면 일자 없는 강의 — 202612060004
+  code?: string | null; // 화면 번호 M41
+  day_position?: number;
 }
 
 export type CourseInput = Pick<Course, 'slug' | 'title' | 'description' | 'cover_url' | 'channel' | 'external_url' | 'visibility'>;

@@ -456,3 +456,4 @@
 - 2026-12-06 로컬 class-flow-merged가 origin/master보다 46커밋 뒤(앞선 것 0)라 옛 화면이 보이던 것 정리: 남아 있던 미커밋 변경(소개영상·자막·레오 목소리)은 master에 이미 있음을 파일별로 확인, master에 없던 기록 6줄만 d12f9d4로 올림. 옛 사본은 stash(「2026-12-06 master에 이미 있는 옛 사본…」)로 보관 후 master로 fast-forward
 - 2026-12-06 타이머 운영 배포: fd81fdb를 master에 push → Vercel 배포 성공(GitHub 상태 「Deployment has completed」), 운영 강사 화면 스크립트에 「새 타이머로 바꾸기」 포함 확인
 - 2026-12-06 3-4 노션식 과정 운영(CLS-00~32·LEGAL-20·21) 체크리스트 추가 — 기준 노션 AI PM 학생 공유자료·일자 페이지(26.11.03)·미션 가이드 M41·갤러리 구조 확인. 설계 docs/notion-style-course-design.md(과정 홈 블록·일자 class_days·차시 day_id·도전 갤러리). 타이머 LEGAL 번호를 19로 바꿈(캐릭터 영상 LEGAL-17과 겹침)
+- 2026-12-06 CLS-00 개발 DB(yuco-store-dev) 202612060004_class_days 적용: 과정 기간·기관, 일자(class_days)·과정 홈 칸(course_blocks)·강사 메모(course_notes), 차시 day_id·code, days_for_viewer·blocks_for_viewer·my_courses. 권한 확인 checks/cls_verify.sql(rollback, 남은 데이터 0). lib/course/days.ts·dayStore.ts, tests/classDays 7개, 전체 280 통과. 운영 DB는 아직

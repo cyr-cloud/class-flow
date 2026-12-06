@@ -481,8 +481,8 @@ PPTX에는 업로드한 원본 내용이 유지된다. 수업 중 추가한 이�
 > 설계: `docs/notion-style-course-design.md`. 겹치는 옛 항목: 「후속 기능」의 강사 개설 수업 목록·추가자료 첨부·마이페이지 확장, 버전표 v1.5 내 강의실 · v2.0 강사 SaaS
 
 ### 설계
-- [ ] **CLS-00** 데이터 구조 확정 — 과정(courses) > 일자(class_days: 날짜·제목·순서·교안 파일·메모) > 실습(lessons에 `day_id` 붙임, 실습 번호 M41처럼). 일자 없이 쓰던 기존 강의(도파민 Python 등)는 그대로 동작. 과정 홈 정보(공지·링크·일정)는 courses에 칸 추가 또는 블록 표. migration + RLS(강사 본인·관리자만 쓰기)
-- [ ] **CLS-00b** 화면 주소 정하기 — 강사: `/me/courses` → `/me/courses/[과정]` → `/me/courses/[과정]/days/[날짜]`. 학생: `/courses/[과정]`(과정 홈) → `/courses/[과정]/d/[날짜]`(일자) → 기존 `/courses/[과정]/[실습]`(가이드+갤러리)
+- [x] **CLS-00** 데이터 구조 확정(2026-12-06 개발 DB 적용: `yuco-store/server/supabase/migrations/202612060004_class_days.sql` — courses에 org·starts_on·ends_on, `class_days`·`course_blocks`·`course_notes`(강사 메모는 따로 표라 학생 조회에 안 섞임), lessons에 day_id·code·day_position(다른 과정 일자면 막음), `days_for_viewer`·`blocks_for_viewer`·`my_courses`. 확인 `checks/cls_verify.sql`(rollback): 다른 과정 일자 23514 · 비회원 공개 과정 보이는 일자 1·준비 중 0 · 메모 읽기·일자 쓰기 42501. 코드 `lib/course/days.ts`(입력 규칙·26.11.03.Tue 제목·링크 묶음·오늘 먼저)·`lib/course/dayStore.ts`, 테스트 7개(전체 280) · tsc · eslint. 도전 갤러리 posts.kind는 CLS-14에서) — — 과정(courses) > 일자(class_days: 날짜·제목·순서·교안 파일·메모) > 실습(lessons에 `day_id` 붙임, 실습 번호 M41처럼). 일자 없이 쓰던 기존 강의(도파민 Python 등)는 그대로 동작. 과정 홈 정보(공지·링크·일정)는 courses에 칸 추가 또는 블록 표. migration + RLS(강사 본인·관리자만 쓰기)
+- [x] **CLS-00b** 화면 주소 정하기(2026-12-06, 설계 문서) — 강사: `/me/courses` → `/me/courses/[과정]` → `/me/courses/[과정]/days/[날짜]`. 학생: `/courses/[과정]`(과정 홈) → `/courses/[과정]/d/[날짜]`(일자) → 기존 `/courses/[과정]/[실습]`(가이드+갤러리)
 
 ### 강사 마이페이지
 - [ ] **CLS-01** 마이페이지(/me)에 「내 과정」 칸 — 강사·관리자에게만. 내가 주인인 과정 카드(제목·기간·오늘 수업 날짜), 「새 과정 만들기」
