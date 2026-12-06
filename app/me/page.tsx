@@ -13,13 +13,13 @@ import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { checkAdmin } from '@/lib/auth/admin';
 import { canTeach, dayTitle, periodText } from '@/lib/course/days';
 import { listMyCourses } from '@/lib/course/dayStore';
-import { VISIBILITIES } from '@/lib/course/model';
 import LogoutButton from './LogoutButton';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
 
 // 마이페이지. 내 결과물은 GAL 작업에서 채운다.
+const SHORT_VISIBILITY = { draft: '준비 중', unlisted: '링크 공개', public: '공개' } as const;
 const PROVIDER_LABEL: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
 
 export default async function MePage() {
@@ -105,7 +105,7 @@ export default async function MePage() {
                 <li key={c.id}>
                   <Link href={`/me/courses/${c.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 hover:bg-gardenia">
                     <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
-                    <span className="text-xs text-mute">{VISIBILITIES[c.visibility].split(' ')[0]}</span>
+                    <span className="text-xs text-mute">{SHORT_VISIBILITY[c.visibility]}</span>
                     <span className="basis-full text-sm text-ink-soft">
                       {[c.org, periodText(c.starts_on, c.ends_on), `일자 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(' · ')}
                     </span>
