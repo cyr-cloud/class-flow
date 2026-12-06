@@ -185,10 +185,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                 <div key={c.id} className={styles.lookTile}>
                   {/* 희귀는 은색, 전설은 금색 배경(GAME-94, 2026-12-06 사용자 「카드 색상도 희귀랑 전설 배경색 다르게」) */}
                   <button ref={c.id === char ? now : undefined} type="button" aria-pressed={c.id === char} disabled={busy} onClick={() => setChar(c.id)}
-                    data-grade={c.card.g === "희귀" || c.card.g === "전설" ? c.card.g : undefined} title={c.card.g === "희귀" || c.card.g === "전설" ? `${c.card.g} 캐릭터` : undefined}>
+                    data-grade={c.card.g === "희귀" || c.card.g === "전설" ? c.card.g : undefined} title={["희귀", "전설", "유니크"].includes(c.card.g) ? `${c.card.g} 캐릭터` : undefined}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={pictureOf(c)} alt="" loading="lazy" draggable={false} />
                     <span>{c.name}</span>
+                    {c.card.g === "유니크" && <b className={styles.uniqueBadge}>유니크</b>}
                     {c.id === mine.char && <i>지금</i>}
                   </button>
                   <button type="button" className={styles.lookInfo} aria-label={`${c.name} 소개 카드`} title="소개 카드" onClick={() => setCardId(c.id)}>i</button>

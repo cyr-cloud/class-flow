@@ -210,6 +210,11 @@
 .lookGrid button[data-grade="전설"] { background: linear-gradient(160deg, #fff8df, #f8e3a6); border-color: #e2bf5a; }
 .lookGrid button[data-grade]:hover { filter: brightness(1.03); }
 .lookGrid button[data-grade][aria-pressed="true"] { border-color: var(--color-mocha-deep); }
+/* 유니크 캐릭터 무지개 뱃지(2026-12-06 사용자 「유니크캐릭은 무지개 뱃지」) */
+.uniqueBadge { padding: 1px 8px; border-radius: 99px; color: #fff; font-size: 10px; font-weight: 800; line-height: 16px; letter-spacing: .02em; text-shadow: 0 1px 1px #0005;
+  background: linear-gradient(90deg, #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d); background-size: 200% 100%; box-shadow: 0 1px 3px #0002; animation: rainbowFlow 4s linear infinite; }
+@keyframes rainbowFlow { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .uniqueBadge { animation: none; } }
 .lookGrid img { width: 62px; height: 66px; object-fit: contain; }
 .lookGrid span { font-size: 13px; }
 .lookGrid i { position: absolute; top: 5px; left: 5px; padding: 1px 7px; border-radius: 99px; background: var(--color-mocha-deep); color: #fff; font-size: 11px; font-style: normal; }
