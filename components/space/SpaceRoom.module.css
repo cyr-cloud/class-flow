@@ -616,6 +616,11 @@
 .name[data-grade="전설"] { border: 2px solid #d9a520; box-shadow: 0 0 0 1px #fff6d8, 0 0 8px #f0c43a99; }
 .tag[data-me="true"] .name[data-grade="희귀"] { border-color: #c4ccd5; }
 .tag[data-me="true"] .name[data-grade="전설"] { border-color: #f0c43a; }
+/* 유니크(2026-12-06 사용자 「유니크캐릭터는 여기서도 무지개로 보여야하는거아냐?」): 이름표 테두리가 무지개로 흐른다. 바탕색은 그대로 두고 테두리 칸에만 무지개를 깐다 */
+.tag .name[data-grade="유니크"] { --tag-bg: #ffffffe6; border: 2.5px solid transparent; background: linear-gradient(var(--tag-bg), var(--tag-bg)) padding-box, linear-gradient(90deg, #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d) border-box; background-size: 100% 100%, 200% 100%; box-shadow: 0 0 6px #8e6cf066; animation: tagRainbow 4s linear infinite; }
+.tag[data-me="true"] .name[data-grade="유니크"] { --tag-bg: var(--color-ink); }
+@keyframes tagRainbow { to { background-position: 0 0, 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .tag .name[data-grade="유니크"] { animation: none; } }
 /* 전설: 걸을 때 발밑 빛 가루 */
 .sparkle { display: none; position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
 .person[data-go="true"] .sparkle { display: block; }
@@ -628,3 +633,5 @@
 .gradeBadge { display: inline-block; margin-top: 2px; padding: 1px 10px; border-radius: 99px; border: 2px solid; font-size: 12px; font-weight: 700; }
 .gradeBadge[data-grade="희귀"] { border-color: #a9b3bf; background: #f3f5f8; color: #4f5b68; }
 .gradeBadge[data-grade="전설"] { border-color: #d9a520; background: #fff6d8; color: #8a6400; }
+.gradeBadge[data-grade="유니크"] { border-color: transparent; color: #fff; text-shadow: 0 1px 1px #0005; background: linear-gradient(90deg, #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d); background-size: 200% 100%; animation: rainbowFlow 4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .gradeBadge[data-grade="유니크"] { animation: none; } }

@@ -16,6 +16,15 @@ test('GAME-94: 마을 모습에 희귀·전설 등급이 실리고 이름표·�
   assert.doesNotMatch(room, /data-grade=\{[^}]*\}>✨/);
 });
 
+test('유니크 캐릭터는 마을 이름표·카드 배지도 무지개(2026-12-06 사용자 「여기서도 무지개로」)', () => {
+  const store = read('lib/space/store.ts'), css = read('components/space/SpaceRoom.module.css');
+  assert.match(store, /grade\?: '희귀' \| '전설' \| '유니크'/);
+  assert.match(store, /g === '유니크' \? g : undefined/);
+  assert.match(css, /\.tag \.name\[data-grade="유니크"\] \{[^}]*border-box/);
+  assert.match(css, /\.tag\[data-me="true"\] \.name\[data-grade="유니크"\] \{ --tag-bg: var\(--color-ink\); \}/);
+  assert.match(css, /\.gradeBadge\[data-grade="유니크"\]/);
+});
+
 test('GAME-94: 새 전설 캐릭터일 때만 축하 표를 주고, 운영의 관리자 시험 열기는 알리지 않는다', () => {
   const route = read('app/api/space/[action]/route.ts'), server = read('chat-server/space.mjs');
   assert.match(route, /r\.result === 'egg' && !r\.duplicate && r\.character\?\.grade === '전설' && \(me\.access !== 'admin' \|\| process\.env\.NODE_ENV !== 'production'\)/);
