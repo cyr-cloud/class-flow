@@ -8,7 +8,7 @@ import { createUserClient } from '@/lib/supabase/server';
 // 가진 캐릭터가 알에서 나오면 발자국 50(등급 상관없이, 2026-12-04).
 // 뽑기와 하루 한 번은 DB 함수(open_xmas_box)가 지킨다.
 
-export interface BoxResult { result: 'egg' | 'costume' | 'steps' | 'none'; amount: number; duplicate: boolean; character: { id: number; name: string; job: string; say: string; image: string | null } | null; /** 의상을 받았으면 그 이름과 그림 */ costume: { name: string; image: string | null } | null }
+export interface BoxResult { result: 'egg' | 'costume' | 'steps' | 'none'; amount: number; duplicate: boolean; character: { id: number; name: string; job: string; say: string; image: string | null; /** 기본·희귀·전설(GAME-94) */ grade: string } | null; /** 의상을 받았으면 그 이름과 그림 */ costume: { name: string; image: string | null } | null; /** 새 전설 캐릭터를 뽑았을 때 마을 축하 알림 표(GAME-94) */ lucky?: string }
 export interface BoxToday { open: boolean; got: BoxResult | null }
 
 async function withCharacter(r: { result: BoxResult['result']; character: number | null; costume?: string | null; duplicate: boolean; amount: number }): Promise<BoxResult> {
@@ -19,7 +19,7 @@ async function withCharacter(r: { result: BoxResult['result']; character: number
   return {
     result: r.result, amount: Number(r.amount), duplicate: !!r.duplicate,
     costume: look ? { name: `${COSTUMES[look].icon} ${COSTUMES[look].name}`, image: files?.url.get(look === 'job' ? jobPath(r.character) : costumePath(r.character, 'stand')) ?? null } : null,
-    character: { id: r.character, name: c?.name ?? `캐릭터 ${r.character}`, job: c?.job ?? '', say: c?.say ?? '', image: files?.url.get(imagePath(r.character)) ?? null },
+    character: { id: r.character, name: c?.name ?? `캐릭터 ${r.character}`, job: c?.job ?? '', say: c?.say ?? '', image: files?.url.get(imagePath(r.character)) ?? null, grade: c?.g ?? '기본' },
   };
 }
 

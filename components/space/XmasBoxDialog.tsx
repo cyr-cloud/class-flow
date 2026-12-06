@@ -38,6 +38,7 @@ function Result({ r }: { r: BoxResult }) {
       <p className="text-sm font-bold text-mocha-deep">🎉 새 캐릭터가 나왔어요!</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {c?.image ? <img src={c.image} alt="" className="mx-auto mt-2 h-36 w-36 object-contain" /> : <p className="text-5xl" aria-hidden="true">🎉</p>}
+      {(c?.grade === "희귀" || c?.grade === "전설") && <p className={`mx-auto mt-1 w-fit rounded-full border-2 px-3 py-0.5 text-xs font-bold ${c.grade === "전설" ? "border-[#d9a520] bg-[#fff6d8] text-[#8a6400]" : "border-[#a9b3bf] bg-[#f3f5f8] text-[#4f5b68]"}`}>{c.grade} 캐릭터</p>}
       <p className="text-xl font-bold">{c?.name}</p>
       <p className="text-sm text-mute">{c?.job}</p>
       {r.duplicate
@@ -47,7 +48,7 @@ function Result({ r }: { r: BoxResult }) {
   );
 }
 
-export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
+export default function XmasBoxDialog({ onClose, onLucky }: { onClose: () => void; onLucky?: (ticket: string) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   // 관리자는 하루 제한 없이 계속 열어 본다(DB가 확인)
   const admin = !!useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server)?.admin;
@@ -63,6 +64,7 @@ export default function XmasBoxDialog({ onClose }: { onClose: () => void }) {
     try {
       const [r] = await Promise.all([post<BoxResult>({ do: "open" }), new Promise((ok) => setTimeout(ok, 1300))]);
       setToday({ open: true, got: r });
+      if (r.lucky) onLucky?.(r.lucky);
       if (r.result === "egg") track("egg_open", { kind: "xmas" }); // STAT-01
       if (r.amount > 0) footprintsChanged();
       if ((r.result === "egg" || r.result === "costume") && !r.duplicate) tellProfileChanged();

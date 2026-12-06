@@ -25,6 +25,17 @@ export function verifyVideo(ticket, secret, actorId, t = Date.now()) {
   return { v: d.v, title: d.title };
 }
 
+/** 선물상자 전설 캐릭터 축하 표(GAME-94). 사이트가 서명, 본인 것만, 2분 안에 */
+export function verifyLucky(ticket, secret, actorId, t = Date.now()) {
+  if (typeof ticket !== 'string' || ticket.length > 1024) throw Error('표가 올바르지 않아요.');
+  const [data, signature, extra] = ticket.split('.');
+  const expected = createHmac('sha256', secret).update(`lucky:${data || ''}`).digest('base64url');
+  if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('표가 올바르지 않아요.');
+  const d = JSON.parse(Buffer.from(data, 'base64url').toString());
+  if (d.id !== actorId || typeof d.char !== 'string' || !d.char || d.char.length > 30 || typeof d.n !== 'string' || !Number.isFinite(d.exp) || d.exp <= t) throw Error('표가 올바르지 않아요.');
+  return { char: d.char, n: d.n, exp: d.exp };
+}
+
 export function createScreen({ now, send, december, save = () => {} }) {
   const banned = new Set(); // 관리자가 내린 영상
   let cur = null, turn = -1, seq = 0, list = []; // list: { n, v, title, by, owner, fresh }

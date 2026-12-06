@@ -20,7 +20,7 @@ import { deletePhoto, listPhotos, reportPhoto, setPhoto } from '@/lib/space/phot
 import { isPhotoReason } from '@/lib/space/photos';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { videoId } from '@/lib/space/screen';
-import { checkVideo, videoTicket } from '@/lib/space/video';
+import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
 import { ALL_NPCS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS, isStep } from '@/lib/space/npcs';
@@ -209,7 +209,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'xmasbox') {
     if (body.do === 'open') {
       const r = await openBox();
-      return 'error' in r ? Response.json({ message: r.error }, { status: 409 }) : Response.json(r, { headers });
+      if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
+      // 새 전설 캐릭터면 마을 축하 표를 붙인다(GAME-94). 관리자는 시험으로 여러 번 열 수 있어 운영에서는 붙이지 않는다
+      const secret = process.env.CHAT_TOKEN_SECRET;
+      if (secret && r.result === 'egg' && !r.duplicate && r.character?.grade === '전설' && (me.access !== 'admin' || process.env.NODE_ENV !== 'production')) r.lucky = luckyTicket(secret, { userId: me.userId, char: r.character.name });
+      return Response.json(r, { headers });
     }
     const t = await boxToday();
     return t ? Response.json(t, { headers }) : Response.json({ message: '선물상자를 불러오지 못했어요.' }, { status: 503 });

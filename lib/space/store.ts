@@ -6,17 +6,20 @@ import { readHoldings } from '@/lib/characters/store';
 import { PET_FILES, PET_HATCH_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
-export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string }
+/** grade: 희귀·전설일 때만(GAME-94 이름표 테두리·전설 발밑 반짝임) */
+export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string; grade?: '희귀' | '전설' }
 
 /** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다 */
 export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
-  const url = (await characterFiles())?.url;
+  const files = await characterFiles(), url = files?.url;
   if (!url) return {};
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
     const id = Number.parseInt(key, 10), dressed = key.endsWith('x'), job = key.endsWith('j');
     const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
-    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), sit: at('sit', sitPath), floor: at('floor', floorPath) }]] : [];
+    const g = files.roster.find((c) => c.id === id)?.g;
+    const grade = g === '희귀' || g === '전설' ? g : undefined;
+    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), sit: at('sit', sitPath), floor: at('floor', floorPath), ...(grade && { grade }) }]] : [];
   }));
 }
 

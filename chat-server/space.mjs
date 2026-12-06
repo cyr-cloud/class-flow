@@ -1,7 +1,7 @@
 // 같이 공부하기 마을 (GAME-31). 위치·말·집중은 메모리에만 있고 저장하지 않는다.
 // 한 마을에 100명. 꽉 차면 SPACE_ROOMS를 늘려 마을을 더 연다(2026-12-01 사용자 결정).
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
-import { NEAR, SPOT, createScreen, verifyVideo } from './screen.mjs';
+import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
@@ -90,6 +90,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const space = io.of('/space');
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, king: null, ox: null, ghosts: new Map() }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
+  const luckyUsed = new Map(); // 전설 축하 표 → 끝나는 때(한 번만 쓰게, GAME-94)
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
   let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n }. 잡힐 때까지 남는다(2026-12-02 사용자 요청)
   // 서버를 다시 켜도 안 잡힌 꼬마 AI는 그대로 남게 기억해 둔다
@@ -444,6 +445,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('screen:remove', (n, ack) => { if (allowed()) screenAck(ack, room.screen.remove(a.id, a.admin, n)); });
     socket.on('screen:end', (n) => { if (allowed()) room.screen.end(a.id, n); });
     socket.on('screen:watch', (on) => { if (allowed()) room.screen.watch(a.id, on === true); });
+    // 전설 캐릭터 축하(GAME-94): 사이트가 서명한 표 하나에 한 번만, 모든 마을에
+    socket.on('lucky', (ticket) => {
+      if (!allowed()) return;
+      let l;
+      try { l = verifyLucky(ticket, secret, a.id, now()); } catch { return; }
+      const t = now();
+      for (const [k, exp] of luckyUsed) if (exp <= t) luckyUsed.delete(k);
+      if (luckyUsed.has(l.n)) return;
+      luckyUsed.set(l.n, l.exp);
+      for (const r of rooms) space.to(r.key).emit('lucky', { name: me.name, char: l.char });
+    });
     // 관리자 공지: 모든 마을의 화면 가운데에 띄운다(집중 중이거나 조용한 곳이어도)
     socket.on('notice', (text, ack) => {
       if (typeof ack !== 'function') return;

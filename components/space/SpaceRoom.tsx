@@ -697,6 +697,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (bot.current) Object.assign(bot.current, { tx: b.x, ty: b.y, left: b.left });
       else { bot.current = { x: b.x, y: b.y, tx: b.x, ty: b.y, left: b.left }; setBotOn(true); }
     });
+    // 선물상자에서 전설 캐릭터가 나오면 모든 마을에 축하(GAME-94). 표는 사이트가 서명하고 마을 서버가 확인한다
+    s.on("lucky", ({ name, char }: { name: string; char: string }) => {
+      if (typeof name !== "string" || typeof char !== "string") return;
+      const text = `🎉 ${name}님이 선물상자에서 전설 캐릭터 「${char}」를 뽑았어요!`;
+      show({ kind: "notice", text, by: "🎁 선물상자" });
+      setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🎁 선물상자", text }]);
+    });
     s.on("notice", ({ text, name }: { text: string; name: string }) => {
       show({ kind: "notice", text, by: name });
       const id = ++counter.current;
@@ -1219,8 +1226,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
-            style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            data-grade={looks[lookOf(p)]?.grade} style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
+            {/* 전설 캐릭터(GAME-94): 걸을 때 발밑에 빛 가루. 그림이 아니라 효과라 모든 캐릭터·의상에 같이 붙는다 */}
+            {looks[lookOf(p)]?.grade === "전설" && <span className={styles.sparkle} aria-hidden="true"><i /><i /><i /><i /></span>}
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
               {looks[lookOf(p)] && <>
@@ -1329,7 +1338,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
-            <span className={styles.name}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
+            {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」) */}
+            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
@@ -1422,6 +1432,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               {looks[lookOf(cardOf)] && <img src={looks[lookOf(cardOf)].stand} alt={`${cardOf.name} 전신`} draggable={false} />}
             </div>
             <b>{cardOf.name}{cardOf.pid === meId && <em>나</em>}</b>
+            {looks[lookOf(cardOf)]?.grade && <span className={styles.gradeBadge} data-grade={looks[lookOf(cardOf)]?.grade}>{looks[lookOf(cardOf)]?.grade} 캐릭터</span>}
             <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"} · 캐릭터 {cardOf.n ?? 0}명</p>
             <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (cardOf.place === "office" ? "🏢 오피스" : cardOf.place === "medieval" ? "🏰 중세 왕국" : "마을")}</p>
             <div className={styles.cardActions}>
@@ -1502,7 +1513,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : "🛍️ 할인마트 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
-      {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} />}
+      {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
       {shopOpen && <ShopDialog onClose={() => setShopOpen(false)} />}
       {boardOpen && <BoardDialog data={board} admin={admin} onChange={setBoard} onClose={() => setBoardOpen(false)} />}
       {libraryOpen && <LibraryDialog onClose={() => setLibraryOpen(false)} onOutside={(href, host) => setLinkAsk({ href, host, by: "도서관" })} />}

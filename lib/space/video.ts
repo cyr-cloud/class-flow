@@ -20,3 +20,10 @@ export function videoTicket(secret: string, p: { userId: string; v: string; titl
   const data = Buffer.from(JSON.stringify({ id, v: p.v, title: p.title, exp: Date.now() + 120000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`video:${data}`).digest('base64url')}`;
 }
+
+/** 선물상자에서 새 전설 캐릭터를 뽑았다는 표(GAME-94). 마을 서버가 확인하고 모든 마을에 축하를 띄운다. 본인 계정에 묶이고 2분만 쓴다 */
+export function luckyTicket(secret: string, p: { userId: string; char: string }): string {
+  const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
+  const data = Buffer.from(JSON.stringify({ id, char: p.char, exp: Date.now() + 120000, n: createHash('sha256').update(`${Date.now()}:${Math.random()}`).digest('hex').slice(0, 16) })).toString('base64url');
+  return `${data}.${createHmac('sha256', secret).update(`lucky:${data}`).digest('base64url')}`;
+}

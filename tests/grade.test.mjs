@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('GAME-94: 마을 모습에 희귀·전설 등급이 실리고 이름표·카드·전설 반짝임에 쓰인다', () => {
+  const store = read('lib/space/store.ts'), room = read('components/space/SpaceRoom.tsx'), css = read('components/space/SpaceRoom.module.css');
+  assert.match(store, /grade\?: '희귀' \| '전설'/);
+  assert.match(room, /className=\{styles\.name\} data-grade=/);
+  assert.match(room, /grade === "전설" && <span className=\{styles\.sparkle\}/);
+  assert.match(room, /styles\.gradeBadge/);
+  assert.match(css, /\.name\[data-grade="희귀"\] \{ border: 2px solid/);
+  assert.match(css, /\.name\[data-grade="전설"\] \{ border: 2px solid/);
+  // 사용자 「✨는 빼고 테두리만」
+  assert.doesNotMatch(room, /data-grade=\{[^}]*\}>✨/);
+});
+
+test('GAME-94: 새 전설 캐릭터일 때만 축하 표를 주고, 운영의 관리자 시험 열기는 알리지 않는다', () => {
+  const route = read('app/api/space/[action]/route.ts'), server = read('chat-server/space.mjs');
+  assert.match(route, /r\.result === 'egg' && !r\.duplicate && r\.character\?\.grade === '전설' && \(me\.access !== 'admin' \|\| process\.env\.NODE_ENV !== 'production'\)/);
+  assert.match(server, /socket\.on\('lucky'/);
+  assert.match(server, /luckyUsed\.has\(l\.n\)/);
+});
