@@ -44,8 +44,9 @@ export default function CameraDialog({ photo, place, onClose }: { photo: Blob; p
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
       <div className="space-y-3 px-6 py-5 text-sm">
+        {/* 휴대폰은 세로 사진이라 미리보기가 창을 다 채워 올리기 단추가 안 보였다(2026-12-06 사용자 「여긴 왜 마을 갤러리 업로드가 없어?」) → 높이를 줄이고 단추 줄은 아래에 붙인다 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt="방금 찍은 마을 화면" className="w-full rounded-2xl border border-line" />
+        <img src={url} alt="방금 찍은 마을 화면" className="max-h-[38dvh] w-full rounded-2xl border border-line bg-cream object-contain" />
         {done ? (
           <p role="status" className="rounded-2xl bg-[#eef6e8] px-4 py-3 text-center font-semibold">마을 사진관에 올렸어요! 도서관 앞 📷 마을 사진관에서 볼 수 있어요.</p>
         ) : (
@@ -59,7 +60,7 @@ export default function CameraDialog({ photo, place, onClose }: { photo: Blob; p
               <input value={caption} maxLength={CAPTION_MAX} onChange={(e) => setCaption(e.target.value)} placeholder="예) 오늘 다 같이 집중 25분 완료!" className="mt-1 w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-mocha" />
             </label>
             {message && <p role="alert" className="text-mocha-deep">{message}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="sticky -bottom-5 -mx-6 flex flex-wrap justify-end gap-2 border-t border-line bg-paper px-6 pb-5 pt-3">
               <button type="button" onClick={save} className="rounded-full border border-line px-4 py-2 font-semibold hover:bg-cream">💾 내 기기에 저장</button>
               <button type="button" onClick={post} disabled={busy} className="rounded-full bg-ink px-5 py-2 font-bold text-white disabled:opacity-60">{busy ? "올리는 중…" : "📮 마을 갤러리에 올리기"}</button>
             </div>
