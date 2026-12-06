@@ -19,7 +19,7 @@ test('도서관 앞(책 가판대를 치운 자리)에 사진관 소품이 서�
   const world = read('lib/space/world.ts');
   assert.match(world, /\.\.\.at\('gallery', \[1220, 500\]\)/);
   assert.match(world, /export const GALLERY: Spot = \{ x: 1220, y: 500 \}/);
-  assert.match(read('lib/characters/files.ts'), /'gallery'\]/);
+  assert.match(read('lib/characters/files.ts'), /'gallery',/);
 });
 
 test('마을 화면: 📷 찍기 단추 · 사진관 이름표 · E로 열기 · 두 창', () => {

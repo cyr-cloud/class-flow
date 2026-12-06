@@ -360,3 +360,14 @@ test('판타지 모험대(2026-12-06): 서버와 값이 같고, 아치에서 모
     for (const s of f.FANTASY.seats) assert.ok(Math.hypot(s.x - c.x, s.y - c.y) > 50, `${c.id} 자리 위`);
   }
 });
+
+test('오늘의 의뢰판(2026-12-06): 마을 자습관 왼쪽 가판대 자리에 있고, 앞 가로등은 치웠고, 광장에서 걸어가 앞에 설 수 있다', () => {
+  const board = world.VILLAGE.props.find((p) => p.kind === 'questboard');
+  assert.deepEqual({ x: board.x, y: board.y }, world.QUEST_BOARD);
+  assert.ok(!world.VILLAGE.props.some((p) => p.kind === 'kiosk' && p.x === 2980 && p.y === 500), '바꾼 가판대는 없다');
+  assert.ok(!world.VILLAGE.props.some((p) => p.kind === 'lamp' && p.x === 2900 && p.y === 620), '잘 보이게 가로등을 뺐다');
+  const reach = fill(world.VILLAGE, world.START);
+  assert.ok(reach.some(([x, y]) => Math.hypot(x - world.QUEST_BOARD.x, y - world.QUEST_BOARD.y - 20) < 100), '의뢰판 앞에 설 수 있다');
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  assert.ok(files.match(/VILLAGE_FILES = \[[^\]]+\]/)[0].includes("'questboard'"), '마을 그림 목록(업로드 뒤 배포)');
+});

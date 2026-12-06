@@ -13,7 +13,9 @@ export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochai
   // 왕좌의 왕 머리 위 왕관(GAME-84, 2026-12-04 「왕이 된 사람 머리 위에 왕관도 얹어달라고」)
   'kingcrown',
   // 마을 사진관(GAME-93, 2026-12-05)
-  'gallery'];
+  'gallery',
+  // 오늘의 의뢰판(2026-12-06, 자습관 왼쪽 가판대 자리): 업로드 뒤에 배포
+  'questboard'];
 /** 판타지 모험대 존(2026-12-06). 테스트가 끝날 때까지 관리자에게만 보낸다. 없어도 마을은 열린다 */
 export const FANTASY_FILES = ['fground', 'guild', 'startower', 'alchemy', 'fshop', 'cliff', 'cave', 'treearch', 'fcottage', 'qboard', 'campfire', 'ftree', 'bigmush', 'flantern', 'ferns', 'logbridge', 'stringpole',
   'gtable', 'sdesk', 'fchair', 'mushstool', 'stump', 'logbench', 'owlchair', 'stbench',

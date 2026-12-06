@@ -1,8 +1,9 @@
 "use client";
 
-// 판타지 모험대 길드 의뢰판(2026-12-06 사용자 「일단 판타지 존부터 만들자, 길드 의뢰판이랑」).
+// 오늘의 의뢰판(2026-12-06 사용자 「일단 판타지 존부터 만들자, 길드 의뢰판이랑」 → 「의뢰판은 메인존에서 하기로 한거아냐?」).
+// 누구나 오는 마을 자습관 왼쪽에 둔다(판타지 길드 앞 의뢰판도 같은 창).
 // 매일 바뀌는 오늘의 의뢰 3개(모두에게 같다) · 진행도 · 「보상 받기」. 의뢰마다 발자국 15, 3개 모두 받으면 20 더.
-// 진행도는 DB가 이미 쌓이는 활동 기록으로 센다(my_guild_quests). 테스트가 끝날 때까지 관리자만.
+// 진행도는 DB가 이미 쌓이는 활동 기록으로 센다(my_guild_quests).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -46,7 +47,7 @@ export default function QuestDialog({ image, onClose }: { image?: string; onClos
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {image && <img src={image} alt="" className="h-16 w-16 shrink-0 object-contain" />}
         <div className="flex-1">
-          <p className="text-xs font-bold text-mocha-deep">모험가 길드</p>
+          <p className="text-xs font-bold text-mocha-deep">마을 의뢰판</p>
           <h2 id="quest-title" className="mt-1 text-2xl font-bold">📜 오늘의 의뢰</h2>
           <p className="mt-1 text-sm text-ink-soft">매일 바뀌어요. 의뢰마다 발자국 {board?.reward ?? 15}, 셋 다 끝내면 {board?.bonus ?? 20} 더!</p>
         </div>

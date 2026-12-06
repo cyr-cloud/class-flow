@@ -262,9 +262,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json({ duel: data }, { headers });
   }
 
-  // 판타지 모험대 길드 의뢰판(2026-12-06, DB 202612060003): 보기 {} · 보상 받기 { do: 'claim', id }. 열기 전까지 관리자만
+  // 오늘의 의뢰판(2026-12-06, DB 202612060003): 보기 {} · 보상 받기 { do: 'claim', id }. 마을 자습관 왼쪽, 누구나
   if (action === 'quest') {
-    if (me.access !== 'admin') return Response.json({ message: '아직 열리지 않은 존이에요.' }, { status: 403 });
     const client = await createUserClient();
     if (body.do === 'claim') {
       if (typeof body.id !== 'string' || !/^[a-z0-9]{2,20}$/.test(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
