@@ -11,6 +11,7 @@ import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
+import LiveTimer from "./lecture/LiveTimer";
 import { isSharedKey } from "@/lib/sync/pdfStore";
 import { upload } from "@vercel/blob/client";
 import { useSync } from "@/lib/sync/useSync";
@@ -352,6 +353,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
   return (
     <div className="min-h-screen bg-cream">
+      <LiveTimer sessionId={sessionId} role="teacher" />
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">

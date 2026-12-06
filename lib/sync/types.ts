@@ -16,6 +16,8 @@ export interface SessionState {
   revealAnswer: boolean;
   /** 강사가 마을의 「지금 하는 강의」에서 숨겼는지 */
   unlisted?: boolean;
+  /** 수업 타이머. 없거나 null이면 꺼진 상태 (lib/live/timer.ts) */
+  timer?: import("../live/timer").LiveTimer | null;
   updatedAt: number;
 }
 

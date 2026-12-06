@@ -13,6 +13,7 @@ import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
 import SlideStage from "./SlideStage";
 import SlideActivities from "./SlideActivities";
 import StrollCharacter from "./StrollCharacter";
+import LiveTimer from "./LiveTimer";
 import { ChatToggle, ChatPanel, useChat } from "../chat/ChatRoom";
 
 const noSubscribe = () => () => {};
@@ -122,6 +123,7 @@ export default function PresentView({
           패널을 다시 열어도 칸이 줄지 않고 패널이 화면 오른쪽 밖으로 밀려난다. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="relative min-h-0 flex-1 p-3">
+          <LiveTimer sessionId={sessionId} role={role} inside />
           <SlideStage
             sessionId={sessionId}
             pdfKey={pdfKey}

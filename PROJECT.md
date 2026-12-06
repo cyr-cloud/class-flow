@@ -54,3 +54,4 @@ $env:CLASSFLOW_LOCAL_ONLY='1'; npx next dev --hostname 127.0.0.1 --port 3311
 - Supabase 개발: `yuco-store-dev` (mexwazzzxxprsyiqwszp) · 운영: `classflow-prod` (xytojvrpsksavwjfhwwh, Seoul, 2026-11-25 생성, 마이그레이션 23개 적용)
   - GAME-83 펫 진화 (2026-12-03): https://www.notion.so/42babd06af53817292eae77165a73a31
   - GAME-84 OX 퀴즈존 (2026-12-03): https://www.notion.so/42babd06af5381bb8683c5ad73be857a
+  - TIMER-01~05 남은 시간 타이머 (2026-12-06): https://www.notion.so/42eabd06af538192901bc5cb6c422a84

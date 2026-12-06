@@ -19,6 +19,7 @@ import { cleanJournalDraft } from "../lecture/studentStats";
 import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
 import { ringBell } from "./bell";
+import { checkTimer } from "./timer";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
@@ -358,6 +359,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         if (typeof raw.unlisted !== "boolean") throw new Error("공개 강의 값을 확인해 주세요.");
         p.unlisted = raw.unlisted;
       }
+      if (raw.timer !== undefined) p.timer = raw.timer === null ? null : checkTimer(raw.timer);
       for (const [field, max] of [["pdfKey", 2000], ["pdfName", 300], ["activeActivityId", 200]] as const) {
         const value = raw[field];
         if (value === undefined) continue;
