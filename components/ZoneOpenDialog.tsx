@@ -12,7 +12,9 @@ type ZoneVideo = { src: string; poster: string; title: string; length: string };
 export const ZONE_INFO: Record<string, { icon: string; name: string; how: string; what: string; video?: ZoneVideo }> = {
   office: { icon: "🏢", name: "오피스", how: "마을 오른쪽 오피스 건물 문으로 들어가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "책상에 앉아 집중하고, 강아지 직원들이 마케팅 퀴즈를 내요. 오피스 캐릭터로 맞히면 발자국 2배!",
     video: { src: "/media/office-zone-chapter1.mp4", poster: "/media/office-zone-chapter1-poster.jpg", title: "CHAPTER 1. 우당탕탕 오피스", length: "2:18" } },
-  medieval: { icon: "🏰", name: "중세 왕국", how: "마을 맨 아래 가운데 돌 아치 문으로 내려가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "성·도서관·훈련장·주점이 있고, 고양이들이 Python 퀴즈를 내요. 중세 왕국 캐릭터로 맞히면 발자국 2배!" },
+  medieval: { icon: "🏰", name: "중세 왕국", how: "마을 맨 아래 가운데 돌 아치 문으로 내려가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "성·도서관·훈련장·주점이 있고, 고양이들이 Python 퀴즈를 내요. 중세 왕국 캐릭터로 맞히면 발자국 2배!",
+    // 2026-12-06 사용자 「영상 반영해 존 입장할때」 — CHAPTER 2 소개영상(오피스와 같은 방식)
+    video: { src: "/media/medieval-zone-chapter2.mp4", poster: "/media/medieval-zone-chapter2-poster.jpg", title: "CHAPTER 2. 왁자지껄 왕국", length: "2:24" } },
 };
 
 export default function ZoneOpenDialog({ zone, onClose }: { zone: string; onClose: () => void }) {
