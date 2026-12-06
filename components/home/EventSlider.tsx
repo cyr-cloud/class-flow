@@ -24,6 +24,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 오늘의 의뢰판(GAME-99, 2026-12-06). 보상은 DB claim_guild_quest 그대로(의뢰마다 15, 셋 다 20 더)
+    id: "quest", tag: "NEW · 오늘의 의뢰판", title: "매일 바뀌는 오늘의 의뢰 3개", village: true, tone: "bg-[#f3ead6]",
+    text: "마을 집중 자습관 왼쪽에 의뢰판이 생겼어요. 매일 의뢰 3개가 바뀌고, 다 한 의뢰는 「보상 받기」를 눌러 발자국을 받아요. 셋 다 끝내면 보너스도 있어요.",
+    chips: ["📜 매일 새 의뢰 3개", "🐾 의뢰마다 발자국 15", "🎉 셋 다 하면 20 더"],
+    art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/questboard.webp" alt="마을 의뢰판" width={420} height={350} className="h-full max-h-[240px] w-auto object-contain" /></div>,
+  },
+  {
     // 희귀·전설 캐릭터 티 나게(GAME-94, 2026-12-06). 확률은 선물상자 규칙 그대로(전설 5%)
     id: "grade", tag: "NEW · 희귀·전설 캐릭터", title: "희귀·전설 캐릭터는 이름표부터 달라요", village: true, tone: "bg-[#fff6d8]",
     text: "희귀 캐릭터는 은색, 전설 캐릭터는 금색 이름표 테두리가 생겨요. 전설은 걸을 때 발밑이 반짝이고, 선물상자에서 새로 뽑으면 마을 전체에 축하가 떠요.",
