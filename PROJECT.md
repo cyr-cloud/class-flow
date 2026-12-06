@@ -52,3 +52,5 @@ $env:CLASSFLOW_LOCAL_ONLY='1'; npx next dev --hostname 127.0.0.1 --port 3311
 ## 배포
 - Vercel: `yuco` 팀 / 프로젝트 `class-flow` (https://vercel.com/yuco/class-flow), 저장소 cyr-cloud/class-flow, 운영 브랜치 master
 - Supabase 개발: `yuco-store-dev` (mexwazzzxxprsyiqwszp) · 운영: `classflow-prod` (xytojvrpsksavwjfhwwh, Seoul, 2026-11-25 생성, 마이그레이션 23개 적용)
+  - GAME-83 펫 진화 (2026-12-03): https://www.notion.so/42babd06af53817292eae77165a73a31
+  - GAME-84 OX 퀴즈존 (2026-12-03): https://www.notion.so/42babd06af5381bb8683c5ad73be857a
