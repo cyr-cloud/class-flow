@@ -43,6 +43,7 @@ import { captureVillage } from "@/lib/space/capture";
 import LunchDialog from "./LunchDialog";
 import ZoneIntroDialog, { hasIntro, shouldShowIntro } from "./ZoneIntroDialog";
 import QuestDialog from "./QuestDialog";
+import { QUEST_BOARD_LINK, QUEST_SPOTS } from "@/lib/space/questSpots";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
@@ -602,7 +603,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("ox:done", ({ ghosts: list }: { ghosts: { pid: string; left: number }[] }) => { setOx(null); ghostsOf(list ?? []); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
-    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped"; by?: string }) => {
+    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest"; by?: string }) => {
       const p = all.get(v.pid);
       if (!p) return;
       Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
@@ -617,7 +618,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(to);
         setTalk(null); setMenu(null);
-        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
+        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : v.why === "quest" ? "📜 의뢰 장소로 왔어요" : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
       }
       sync();
     });
@@ -1162,6 +1163,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     keys.current.clear(); target.current = null;
     socket.current?.emit("jump", to, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "가지 못했어요."); });
   }
+  // 의뢰판 「이동하기」(GAME-109): 마을 서버가 정해 둔 자리로 옮겨 준다(where 이벤트로 돌아온다). 실습 게시판은 새 창
+  function goQuest(key: string) {
+    if (!QUEST_SPOTS[key]) { window.open(QUEST_BOARD_LINK, "_blank", "noopener"); return; }
+    setQuestOpen(false);
+    keys.current.clear(); target.current = null;
+    socket.current?.emit("questgo", key, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "가지 못했어요."); });
+  }
   // 이 사람에게 가기: 서버가 장소 권한을 보고 옆으로 옮겨 준다(where 이벤트로 돌아온다)
   function goTo(p: Person) {
     gotoName.current = p.name;
@@ -1699,7 +1707,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
         </div>
       </div>
-      {questOpen && <QuestDialog image={village.questboard ?? village.qboard} onClose={() => setQuestOpen(false)} />}
+      {questOpen && <QuestDialog image={village.questboard ?? village.qboard} onClose={() => setQuestOpen(false)} onGo={goQuest} />}
       {nestOpen && <NestDialog images={village} admin={admin} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
       {where === "medieval" && (ox || oxMine || (king?.pid === meId && king.until > nowMs)) && (
         <OxPanel ox={ox} now={nowMs} mine={oxMine} king={people.find((p) => p.pid === (ox?.king ?? king?.pid))?.name ?? null}

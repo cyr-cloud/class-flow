@@ -15,6 +15,14 @@ export const RUN = 510;
 export const ROOM_SIZE = 100;
 export const MAX_TEXT = 100;
 export const TOPICS = 8;
+/** 의뢰판 「이동하기」 자리(lib/space/questSpots.ts와 같은 값) */
+export const QUEST_SPOTS = {
+  vquiz: { place: 'village', x: 2270, y: 1710 },
+  photo: { place: 'village', x: 1220, y: 600 },
+  focus: { place: 'village', x: 3560, y: 680 },
+  train: { place: 'medieval', x: 4200, y: 760 },
+  forest: { place: 'fantasy', x: 3330, y: 1840 },
+};
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
@@ -570,6 +578,18 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const spot = ZONE[to]?.start ?? START;
       const r = to === 'village' ? 180 : 30;
       warp(room, me, to, spot.x + Math.random() * r * 2 - r, spot.y + Math.random() * r - r / 2, 'jump');
+      ack({ ok: true });
+    });
+    // 의뢰판 「이동하기」(GAME-109): 정해 둔 자리로만. 그 장소에 들어갈 수 있어야 하고 3초에 한 번(jump와 같은 시계)
+    socket.on('questgo', (key, ack) => {
+      if (typeof ack !== 'function') return;
+      const spot = typeof key === 'string' && Object.hasOwn(QUEST_SPOTS, key) ? QUEST_SPOTS[key] : null;
+      if (!allowed() || !spot) return ack({ ok: false, error: '가지 못했어요.' });
+      if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[spot.place]} 존에 갈 수 없어요.` });
+      const t = now();
+      if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
+      me.jumpAt = t;
+      warp(room, me, spot.place, spot.x + Math.random() * 40 - 20, spot.y + Math.random() * 20 - 10, 'quest');
       ack({ ok: true });
     });
     // 이 사람에게 가기: 같은 방 사람 옆으로 순간 이동. 다른 장소면 그 장소에 들어갈 수 있어야 한다. 3초에 한 번

@@ -381,3 +381,17 @@ test('판타지 시냇물은 다리 위로만 건넌다', async () => {
   for (let y = 3110; y <= 3290; y += 10) assert.ok(!FANTASY.walkable({x: 3900, y}), `예전 다리 자리 ${y}`);
   for (const x of [4350, 4450]) for (const y of [2880, 3100]) assert.ok(!FANTASY.walkable({x, y}), `다리 옆 물 ${x},${y}`);
 });
+
+test('의뢰판 이동하기 자리는 마을 서버와 같고 걸을 수 있는 곳이다', async () => {
+  const {QUEST_SPOTS} = await import('../lib/space/questSpots.ts');
+  const {VILLAGE} = world;
+  const {MEDIEVAL} = await import('../lib/space/medieval.ts');
+  const {FANTASY} = await import('../lib/space/fantasy.ts');
+  const {OFFICE} = await import('../lib/space/office.ts');
+  const maps = {village: VILLAGE, office: OFFICE, medieval: MEDIEVAL, fantasy: FANTASY};
+  const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
+  for (const [key, s] of Object.entries(QUEST_SPOTS)) {
+    assert.ok(server.includes(`${key}: { place: '${s.place}', x: ${s.x}, y: ${s.y} }`), `서버 자리 ${key}`);
+    for (const [dx, dy] of [[0, 0], [-20, -10], [20, 10], [-20, 10], [20, -10]]) assert.ok(maps[s.place].walkable({x: s.x + dx, y: s.y + dy}), `${key} ${dx},${dy}`);
+  }
+});
