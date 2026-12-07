@@ -724,3 +724,9 @@
 - 검증: npx.cmd tsc --noEmit 통과, npx.cmd eslint app components lib 오류 없음(기존 다른 파일 경고 4개), node --test tests/*.test.mjs 356/356 통과. 저장·복원·회원 격리·삭제·실패 테스트 6개 추가. 출력: generated/worklog/2026-12-07/GAME-118/tests.log.
 - 미확인: 실제 로그인 브라우저 새로고침·계정 전환·확인 창·축하 화면과 캡처. 과거 저장되지 않은 답안은 복구 불가. 다른 브라우저나 localStorage 삭제 후에는 복원 불가.
 - 사용자 지시로 커밋·푸시·배포·노션 미실시. 기존 다른 작업 변경 유지.
+
+## 2026-12-07 운영 배포 — CLS-60·61 · GAME-117·118 (사용자 「운영 배포」)
+- 번호 겹침: master에 다른 작업 GAME-115(발자국 음수)·GAME-116(로그인 전 소개)이 먼저 올라가 있어 이번 작업을 GAME-115 → GAME-117(치즈 기사 축하), GAME-116 → GAME-118(낸 답안 유지)로 바꿈. 캡처 폴더도 generated/worklog/2026-12-07/GAME-117
+- origin/master 위로 rebase(체크리스트 충돌 양쪽 유지) → tsc 통과 · eslint 오류 0 · 테스트 359 통과 → 2d93828 master push → Vercel success
+- 운영 확인: 학생 화면 JS에 「혼자 넘겨 보기」 포함, /space/train 비로그인 307(로그인으로)
+- DB 변경 없음. 남은 것: 로그인 훈련장에서 치즈 기사·답안 유지 눈으로 확인, 모바일 혼자 넘기기
