@@ -103,7 +103,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
 
   return (
     <dialog ref={ref} className={styles.hatch} data-step={step} aria-label="캐릭터 알 열기" onClose={closed}>
-      {letter ? <Letter onDone={finish} onLater={finish} /> : <>
+      {letter && result?.letter ? <Letter kind={result.letter} onDone={finish} onLater={finish} /> : <>
       <div className={styles.scene}>
         {step === "waiting" && (
           // eslint-disable-next-line @next/next/no-img-element

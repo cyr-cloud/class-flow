@@ -32,6 +32,16 @@ export const EVENTS: Event[] = [
     href: '/me',
   },
   {
+    // 1월 첫 알 이벤트(GAME-108): 1월에 첫 알을 열면 8명 중 하나가 나오고, 그 캐릭터의 붉은 양 의상이 쪽지로 온다(DB sheep2027_mine)
+    key: 'event-sheep2027',
+    icon: '🐑',
+    title: '1월 붉은 양 첫 알 이벤트',
+    body: '1월 1일부터 31일까지 첫 알을 열면 오피스 기본 8명 중 한 명이 나오고, 유코 강사의 새해 쪽지로 붉은 양 의상이 와요. 무료예요.',
+    from: '2027-01-01T00:00:00+09:00',
+    to: '2027-02-01T00:00:00+09:00',
+    href: '/me',
+  },
+  {
     // 유코 강사 연말모임 참석 설문(구글폼). 12월 15일이 끝나면 배너·알림 모두 사라진다
     key: 'event-yearend2026',
     icon: '🥂',
@@ -60,6 +70,7 @@ export function activeBanner(now = new Date()): Banner | null {
 const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'>> = {
   welcome: { icon: '🎉', title: '가입을 축하드립니다!', body: '도파민 터지는 수업, 함께 해볼까요?', letter: false, href: '/me' },
   xmas2026: { icon: '💌', title: '유코 강사에게서 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
+  sheep2027: { icon: '🧧', title: '유코 강사에게서 새해 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
 };
 
 // 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 100과 함께 'mvp-YYYY-MM-부문'을 넣는다

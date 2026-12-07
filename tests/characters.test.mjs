@@ -78,6 +78,17 @@ test('마을 모습 값: 기본·크리스마스·직업 의상, 그림이 없�
   const none = Array.from({length: 100}, (_, i) => i + 1).find((id) => !JOB_IDS.includes(id)); if (none) assert.equal(lookKey(none, 'job'), String(none));
 });
 
+test('붉은 양 의상(GAME-108): 오피스 기본 8명 + 유코·테리 커플룩, 마을 모습 값 끝 글자 s를 마을 API가 받는다', async () => {
+  const {lookKey, seasonOfKey, SHEEP_IDS} = await import('../lib/characters/model.ts');
+  assert.deepEqual(SHEEP_IDS, [1, 2, 3, 4, 5, 6, 7, 8, 97, 101]);
+  assert.equal(lookKey(97, 'sheep2027'), '97s'); assert.equal(lookKey(101, 'sheep2027'), '101s'); assert.equal(lookKey(9, 'sheep2027'), '9');
+  assert.equal(seasonOfKey('101s'), 'sheep2027');
+  const route = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
+  const re = new RegExp(route.match(/\/(\^\(\[1-9\][^/]+\$)\/\.test\(k\)/)[1]);
+  for (const k of ['4', '4x', '97j', '8s', '101s']) assert.ok(re.test(k), k);
+  assert.ok(!re.test('102s'));
+});
+
 test('중세 왕국 17~32번도 앉기·바닥·앞뒤 걷기 그림을 쓴다(선물상자 후보, 2026-12-03)', () => {
   assert.deepEqual(MEDIEVAL_IDS, Array.from({length: 16}, (_, i) => i + 17));
   for (const id of MEDIEVAL_IDS) { assert.ok(FRONT_BACK_IDS.includes(id)); assert.ok(SIT_IDS.includes(id)); assert.ok(VIDEO_IDS.includes(id)); }
@@ -108,4 +119,14 @@ test('앞 컬렉션 기본 캐릭터를 모두 모으면 다음 컬렉션과 그
   assert.equal(newlyOpened(roster, [1, 2, 17], 25), null);
   assert.deepEqual(openCollections(roster, [1, 2, 17]), ['오피스', '중세 왕국', '판타지 모험대']); // 중세 기본도 다 모으면 판타지
   assert.deepEqual(nextCollection(roster, [1]), { name: '중세 왕국', level: null, prev: '오피스', have: 1, total: 2 });
+});
+
+test('붉은 양 잠옷은 2027-01-01 0시(한국) 전에는 그림 주소를 만들지 않는다', async () => {
+  const {liveSeasons, SHEEP, XMAS} = await import('../lib/characters/model.ts');
+  const names = (t) => liveSeasons(Date.parse(t)).map((s) => s.costume);
+  assert.deepEqual(names('2026-12-31T23:59:59+09:00'), [XMAS]);
+  assert.deepEqual(names('2027-01-01T00:00:00+09:00'), [XMAS, SHEEP]);
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  assert.match(files, /liveSeasons\(\)\.flatMap/);
+  assert.doesNotMatch(files, /\bSEASONS\.flatMap/);
 });

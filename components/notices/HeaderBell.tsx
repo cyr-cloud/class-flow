@@ -18,7 +18,7 @@ export default function HeaderBell() {
   const hidden = IN_LESSON.test(pathname);
   const [list, setList] = useState<Notice[] | null>(null);
   const [open, setOpen] = useState(false);
-  const [letter, setLetter] = useState(false);
+  const [letter, setLetter] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -53,7 +53,7 @@ export default function HeaderBell() {
 
   function choose(n: Notice) {
     setOpen(false);
-    if (n.letter) { setLetter(true); return; } // 쪽지는 열 때 서버가 읽음으로 바꾼다
+    if (n.letter) { setLetter(n.key); return; } // 쪽지는 열 때 서버가 읽음으로 바꾼다
     if (!n.read) {
       setList((old) => old?.map((x) => (x.key === n.key ? { ...x, read: true } : x)) ?? null);
       void fetch("/api/notices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: n.key }) }).catch(() => {});
@@ -98,8 +98,9 @@ export default function HeaderBell() {
         </section>
       )}
       {letter && (
-        <dialog ref={dialog} className={styles.dialog} aria-label="쪽지" onClose={() => setLetter(false)}>
+        <dialog ref={dialog} className={styles.dialog} aria-label="쪽지" onClose={() => setLetter(null)}>
           <Letter
+            kind={letter}
             onLater={() => dialog.current?.close()}
             onDone={() => { dialog.current?.close(); router.push("/me/characters?view=start"); router.refresh(); }}
           />

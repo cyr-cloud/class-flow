@@ -17,7 +17,8 @@ test('events show only in their period and keep their read mark', () => {
   const keys = (at) => noticeList([], new Date(at)).map((n) => n.key);
   assert.deepEqual(keys('2026-11-30T23:59:59+09:00'), []);
   assert.deepEqual(keys('2026-12-01T00:00:00+09:00'), ['event-xmas2026']);
-  assert.deepEqual(keys('2027-01-01T00:00:00+09:00'), []);
+  assert.deepEqual(keys('2027-01-01T00:00:00+09:00'), ['event-sheep2027']);
+  assert.deepEqual(keys('2027-02-01T00:00:00+09:00'), []);
   assert.equal(noticeList([row('event-xmas2026', '2026-12-02', '2026-12-02')], dec).find((n) => n.key === 'event-xmas2026').read, true);
   assert.deepEqual(noticeList([row('unknown', '2026-12-02')], dec).map((n) => n.key), ['event-yearend2026', 'event-xmas2026']);
 });

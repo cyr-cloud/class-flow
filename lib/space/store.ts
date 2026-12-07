@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, XMAS, XMAS_IDS, backPath, costumePath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
+import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { PET_FILES, PET_HATCH_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
@@ -14,8 +14,8 @@ export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
   const files = await characterFiles(), url = files?.url;
   if (!url) return {};
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
-    const id = Number.parseInt(key, 10), dressed = key.endsWith('x'), job = key.endsWith('j');
-    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor', base: (n: number) => string) => url.get(dressed ? costumePath(id, m) : job ? jobPath(id, m) : base(id));
+    const id = Number.parseInt(key, 10), season = seasonOfKey(key), job = key.endsWith('j');
+    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor', base: (n: number) => string) => url.get(season ? seasonPath(season, id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
     const g = files.roster.find((c) => c.id === id)?.g;
     const grade = g === '희귀' || g === '전설' || g === '유니크' || g === '마스터' ? g : undefined;
@@ -70,7 +70,8 @@ export async function readStroll(): Promise<{ name: string; stand: string; walk:
   const name = files?.roster.find((c) => c.id === me?.char)?.name;
   if (!me || !name) return null;
   const key = lookKey(me.char, me.costume), look = (await readLooks([key]))[key];
-  const held = files?.url.get(me.costume === XMAS ? costumePath(me.char, 'held') : me.costume === JOB ? jobPath(me.char, 'held') : heldPath(me.char));
+  const season = seasonOfKey(key);
+  const held = files?.url.get(season ? seasonPath(season, me.char, 'held') : me.costume === JOB ? jobPath(me.char, 'held') : heldPath(me.char));
   return look ? { name, stand: look.stand, walk: look.walk, held: held ?? look.stand } : null;
 }
 
@@ -89,7 +90,7 @@ export async function readCloset(admin: boolean): Promise<ClosetItem[] | null> {
     // 관리자는 마을에서 모든 캐릭터를 입어 볼 수 있다(2026-12-02 사용자 요청: 테스트용)
     if (!image || (!admin && !h.owned.includes(c.id))) return [];
     const outfits: ClosetOutfit[] = [
-      { costume: XMAS, ids: XMAS_IDS, path: costumePath(c.id, 'stand') },
+      ...SEASONS.map((s) => ({ costume: s.costume, ids: s.ids, path: seasonPath(s.costume, c.id, 'stand') })),
       { costume: JOB, ids: JOB_IDS, path: jobPath(c.id) },
     ].flatMap(({ costume, ids, path }) => {
       const picture = files.url.get(path), { name, icon, how } = COSTUMES[costume];

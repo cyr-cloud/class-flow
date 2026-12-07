@@ -74,20 +74,50 @@ export const XMAS_IDS = [1, 2, 3, 4, 5, 6, STAFF_ID, ...OWNER_IDS];
 
 /** 크리스마스 의상 (GAME-28). 걷기·집기가 아직 없으면 서 있는 그림을 쓴다 */
 export const XMAS = 'xmas2026';
+/** 붉은 양 의상 (GAME-108, 2026-12-07 사용자 「1월 이벤트 의상은 붉은 양의 해니까 붉은 양 의상」): 2027 정미년.
+ *  1월(한국 시간)에 첫 알을 연 회원에게 그 캐릭터의 붉은 양 의상을 쪽지로 준다. 1월 가입 알은 오피스 기본 8명(1~8) 중에서 나온다 */
+export const SHEEP = 'sheep2027';
+/** 붉은 양 의상 그림: 오피스 기본 8명 + 유코(97)·테리(101) 커플룩(2026-12-07 사용자 「유코랑 테리까지 포함해서 10명 만들어」). 1월 첫 알 쪽지는 1~8만(DB sheep2027_mine) */
+export const SHEEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, STAFF_ID, ...OWNER_IDS];
+/** 계절 의상 그림: 폴더 이름이 의상 이름(xmas2026/stand/001.webp) */
+export type Motion = 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor';
+export const MOTIONS: readonly Motion[] = ['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'];
+export const seasonPath = (costume: string, id: number, motion: Motion) => `${costume}/${motion}/${number3(id)}.webp`;
+/** 계절 의상 묶음: 의상 이름 · 입을 수 있는 캐릭터 · 마을 모습 값 끝 글자 · 공개 시각(from).
+ *  from 전에는 그림 주소를 아예 만들지 않아 옷장·마을·강의 화면 어디에도 보이지 않는다(관리자 포함).
+ *  붉은 양은 2026-12-07 사용자 「잠옷 같은 경우는 1월에 공개해야해, 그전엔 절대 비공개!」 */
+export const SHEEP_FROM = '2027-01-01T00:00:00+09:00';
+export const SEASONS: { costume: string; ids: number[]; mark: string; from?: string }[] = [
+  { costume: XMAS, ids: XMAS_IDS, mark: 'x' },
+  { costume: SHEEP, ids: SHEEP_IDS, mark: 's', from: SHEEP_FROM },
+];
+/** 지금 공개된 계절 의상만 */
+export const liveSeasons = (now = Date.now()) => SEASONS.filter((s) => !s.from || now >= Date.parse(s.from));
 /** 직업 의상 (GAME-35). 아직 학생에게 주지 않는다. 동작 그림이 없으면 서 있는 그림을 쓴다 */
 export const JOB = 'job';
 /** 1~100 모두 직업 의상 7동작 그림이 있다(17~96은 2026-12-02 연결, GAME-35). 101 테리는 기본 옷이 직업 옷이라 없다 */
 export const JOB_IDS = Array.from({ length: 100 }, (_, i) => i + 1);
 export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor' = 'stand') => `job/${motion}/${number3(id)}.webp`;
 /** 마을에서 모습 하나를 가리키는 값: "4" 기본, "4x" 크리스마스, "4j" 직업 의상 */
-export const lookKey = (char: number, costume: string) => `${char}${costume === XMAS ? 'x' : costume === JOB && JOB_IDS.includes(char) ? 'j' : ''}`;
+export const lookKey = (char: number, costume: string) => {
+  const season = SEASONS.find((s) => s.costume === costume && s.ids.includes(char));
+  return `${char}${season ? season.mark : costume === JOB && JOB_IDS.includes(char) ? 'j' : ''}`;
+};
+/** 마을 모습 값에서 입은 계절 의상 이름(없으면 null) */
+export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.mark))?.costume ?? null;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '할인마트 · 선물상자' },
   [JOB]: { name: '직업 의상', icon: '💼', how: '할인마트에서 사요' },
+  [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지' },
+};
+/** 유코 강사의 쪽지(GAME-28 크리스마스 · GAME-108 붉은 양). key = 알림 키 = 의상 이름, rpc = 쪽지를 여는 DB 함수 */
+export const LETTERS: Record<string, { rpc: string; month: string; gift: string; marks: string[] }> = {
+  xmas2026: { rpc: 'open_xmas_letter', month: '12월에 와 준 게 고마워서', gift: '크리스마스 의상', marks: ['❄️', '✨', '⭐', '❄️', '✨', '❄️', '⭐', '✨'] },
+  [SHEEP]: { rpc: 'open_sheep_letter', month: '새해 첫 달에 와 준 게 고마워서', gift: '붉은 양 의상', marks: ['🧧', '✨', '🐑', '🧧', '✨', '⭐', '🐑', '✨'] },
 };
 export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean; /** 아직 얻지 못한 옷: 그림자로만 보인다 */ locked?: boolean }
-export const costumePath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor') => `${XMAS}/${motion}/${number3(id)}.webp`;
+export const costumePath = (id: number, motion: Motion) => seasonPath(XMAS, id, motion);
 
 /** 처음부터 보이는 컬렉션 */
 export const FIRST_COLLECTION = '오피스';

@@ -4,12 +4,15 @@
 
 import { useState } from "react";
 import type { LetterResult } from "@/lib/characters/store";
+import { LETTERS, XMAS } from "@/lib/characters/model";
 import styles from "./Letter.module.css";
 
 /** 알림을 다시 읽으라고 헤더에 알린다 */
 export const NOTICES_CHANGED = "classflow:notices";
 
-export default function Letter({ onDone, onLater }: { onDone: () => void; onLater: () => void }) {
+/** kind: 어느 쪽지인지(LETTERS 키 = 의상 이름). 크리스마스(GAME-28) · 붉은 양(GAME-108) */
+export default function Letter({ kind = XMAS, onDone, onLater }: { kind?: string; onDone: () => void; onLater: () => void }) {
+  const say = LETTERS[kind] ?? LETTERS[XMAS];
   const [busy, setBusy] = useState(false);
   const [gift, setGift] = useState<LetterResult | null>(null);
   const [shown, setShown] = useState(false);
@@ -20,7 +23,7 @@ export default function Letter({ onDone, onLater }: { onDone: () => void; onLate
     setBusy(true);
     setError("");
     try {
-      const r = await fetch("/api/characters/letter", { method: "POST" });
+      const r = await fetch("/api/characters/letter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
       const data = await r.json();
       if (!r.ok) { setError(data.message); return; }
       new Image().src = data.image;
@@ -49,7 +52,7 @@ export default function Letter({ onDone, onLater }: { onDone: () => void; onLate
         <div className={styles.paper}>
           <p className={styles.to}>첫 캐릭터를 만난 당신에게</p>
           <p>반가워요, 유코예요!<br />{gift.name} 캐릭터와 함께 시작하게 됐네요.</p>
-          <p>12월에 와 준 게 고마워서<br />작은 선물을 하나 준비했어요.</p>
+          <p>{say.month}<br />작은 선물을 하나 준비했어요.</p>
           <p className={styles.from}>유코 드림</p>
         </div>
         <button type="button" className={styles.main} autoFocus onClick={() => setShown(true)}>🎁 선물 열어 보기</button>
@@ -59,12 +62,12 @@ export default function Letter({ onDone, onLater }: { onDone: () => void; onLate
   return (
     <div className={styles.letter}>
       <div className={styles.gift}>
-        {["❄️", "✨", "⭐", "❄️", "✨", "❄️", "⭐", "✨"].map((mark, i) => <i key={i} aria-hidden="true">{mark}</i>)}
+        {say.marks.map((mark, i) => <i key={i} aria-hidden="true">{mark}</i>)}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={gift.image} alt={`크리스마스 의상을 입은 ${gift.name}`} />
+        <img src={gift.image} alt={`${say.gift}을 입은 ${gift.name}`} />
       </div>
-      <h2>크리스마스 의상 깜짝 선물!</h2>
-      <p>{gift.name} 캐릭터의 크리스마스 의상이에요.<br />옷장에서 언제든 갈아입을 수 있어요.</p>
+      <h2>{say.gift} 깜짝 선물!</h2>
+      <p>{gift.name} 캐릭터의 {say.gift}이에요.<br />옷장에서 언제든 갈아입을 수 있어요.</p>
       <button type="button" className={styles.main} autoFocus onClick={onDone}>입은 모습 보러 가기</button>
     </div>
   );

@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { characterFiles } from './files';
-import { COLLECTIONS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, XMAS_IDS, bgPath, costumePath, heldPath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
+import { COLLECTIONS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, LETTERS, SEASONS, bgPath, seasonPath, heldPath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
 
 export interface CharacterFiles {
@@ -16,9 +16,9 @@ export interface CharacterFiles {
 }
 
 export interface EggFiles { egg: string; hatch: string }
-/** letter: 아직 안 연 유코 강사의 쪽지가 있는가 */
-export interface EggResult { character: Character; image: string; opened: string | null; letter: boolean }
-export interface LetterResult { id: number; name: string; image: string }
+/** letter: 아직 안 연 유코 강사의 쪽지(알림 키 = 의상 이름, LETTERS). 없으면 null */
+export interface EggResult { character: Character; image: string; opened: string | null; letter: string | null }
+export interface LetterResult { id: number; name: string; image: string; kind: string }
 export interface Costume { id: number; costume: string; wearing: boolean }
 export interface Holdings { owned: number[]; signupOpened: boolean; costumes: Costume[]; avatar: number | null; staff: number[] }
 
@@ -68,20 +68,20 @@ export async function openEgg(kind: 'signup' | 'test'): Promise<EggResult | null
   const before = rows.map((r) => r.character_id as number).filter((id) => id !== got);
   // 첫 알 뒤에 오는 쪽지. 못 읽어도 알림에서 다시 볼 수 있다.
   const notices = kind === 'signup' ? (await client.rpc('my_notices')).data : null;
-  const letter = ((notices ?? []) as { key: string; read_at: string | null }[]).some((n) => n.key === XMAS && !n.read_at);
+  const letter = ((notices ?? []) as { key: string; read_at: string | null }[]).find((n) => Object.hasOwn(LETTERS, n.key) && !n.read_at)?.key ?? null;
   return { character, image, opened: newlyOpened(roster, before, got), letter };
 }
 
-/** 쪽지를 연다. 선물(첫 알 캐릭터의 크리스마스 의상)은 DB 함수가 준다 */
-export async function openLetter(): Promise<LetterResult> {
+/** 쪽지를 연다. 선물(첫 알 캐릭터의 계절 의상: 크리스마스 · 붉은 양)은 DB 함수가 준다. kind = LETTERS 키 */
+export async function openLetter(kind: string = XMAS): Promise<LetterResult> {
   const files = await characterFiles();
   if (!files) throw new Error('roster');
-  const { data, error } = await (await createUserClient()).rpc('open_xmas_letter');
+  const { data, error } = await (await createUserClient()).rpc(LETTERS[kind].rpc);
   if (error) throw error;
   const id = data as number;
-  const image = files.url.get(costumePath(id, 'stand')), name = files.roster.find((c) => c.id === id)?.name;
+  const image = files.url.get(seasonPath(kind, id, 'stand')), name = files.roster.find((c) => c.id === id)?.name;
   if (!image || !name) throw new Error('letter');
-  return { id, name, image };
+  return { id, name, image, kind };
 }
 
 /** 갈아입기. 받은 의상이 아니면 false */
@@ -136,11 +136,11 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
     walks: pick(owned, walkPath),
     // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
     costumes: [
-      ...[...costumes.filter((c) => c.costume === XMAS).map((c) => ({ ...c, preview: false, locked: false })), ...XMAS_IDS.filter((id) => !costumes.some((c) => c.id === id && c.costume === XMAS)).map((id) => ({ id, wearing: false, ...unowned }))]
+      ...SEASONS.flatMap(({ costume, ids }) => [...costumes.filter((c) => c.costume === costume).map((c) => ({ ...c, preview: false, locked: false })), ...ids.filter((id) => !costumes.some((c) => c.id === id && c.costume === costume)).map((id) => ({ id, wearing: false, ...unowned }))]
         .filter((c) => owned.includes(c.id)).flatMap(({ id, wearing, preview, locked }) => {
-          const image = url.get(costumePath(id, 'stand'));
-          return image ? [{ id, costume: XMAS, wearing, image, ...(locked ? {} : { walk: url.get(costumePath(id, 'walk')), held: url.get(costumePath(id, 'held')) }), preview, locked }] : [];
-        }),
+          const image = url.get(seasonPath(costume, id, 'stand'));
+          return image ? [{ id, costume, wearing, image, ...(locked ? {} : { walk: url.get(seasonPath(costume, id, 'walk')), held: url.get(seasonPath(costume, id, 'held')) }), preview, locked }] : [];
+        })),
       ...JOB_IDS.filter((id) => owned.includes(id)).flatMap((id) => {
         const image = url.get(jobPath(id)), got = costumes.find((c) => c.id === id && c.costume === JOB);
         const mine = got || jobFor.includes(id) ? { preview: false, locked: false } : unowned;
