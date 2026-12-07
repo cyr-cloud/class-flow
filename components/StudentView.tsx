@@ -129,7 +129,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [alone, presenting, move]);
-  const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm">
+  const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 pb-3 text-sm">
     {alone && <><button type="button" onClick={() => move(-1)} className="rounded-full border px-4 py-2">← 이전</button><span className="tabular-nums">{page}{total ? ` / ${total}` : ""}장{state.webDeck ? ` · ${step}단계` : ""}</span><button type="button" onClick={() => move(1)} className="rounded-full border px-4 py-2">다음 →</button></>}
     {alone && !reviewStart && <span className="text-mute">강사님은 {state.currentSlide}장</span>}
     <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>
@@ -226,6 +226,8 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-line bg-paper p-3">
+            {/* CLS-70 · 2026-12-08 사용자 「넘기는건 위에다」 「슬라이드 위로」 — 넘김 줄을 슬라이드 위에 */}
+            {reviewControls}
             <SlideStage
               sessionId={sessionId}
               pdfKey={state.pdfKey}
@@ -236,7 +238,6 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
               readOnly={page !== state.currentSlide}
               reveal={reveal}
             />
-            {reviewControls}
           </div>
         )}
 

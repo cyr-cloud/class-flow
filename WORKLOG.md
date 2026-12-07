@@ -804,3 +804,9 @@
 - 검증: tsc(.next 옛 board 타입 오류 제외) · eslint · 테스트 359 통과. 로컬 flow-check 2026-12-07 수업 중 캡처, 개발 DB에서 잠시 끝낸 상태로 바꿔 캡처 후 되돌림. 캡처 generated/worklog/2026-12-08/CLS-69/
 - 운영 배포 전
 - 2026-12-08 운영 배포: 2a991eb → master, Vercel success. 운영 새싹 27.01.07 차시: 「수업 화면 다시 보기」 있음 · 미리보기 iframe·「웹교안 ↗」·실습갤러리 칸 없음 · 실습가이드 6줄(review=1&p=). 27.01.08은 교안 미등록 차시라 미리보기 원래 없음
+
+## 2026-12-08 CLS-70 학생 화면 넘김 줄을 슬라이드 위로
+
+- components/StudentView.tsx: reviewControls를 SlideStage 앞으로(py-3 → pb-3)
+- 검증: eslint · tsc · 테스트 359, 로컬 /student/2lgxplmv9u?review=1&p=32에서 넘김 줄이 슬라이드 위 확인. 캡처 generated/worklog/2026-12-08/CLS-70/01-nav-top.jpg
+- 운영 배포 전
