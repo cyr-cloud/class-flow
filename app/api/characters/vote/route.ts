@@ -1,0 +1,30 @@
+import { checkGame } from '@/lib/auth/game';
+import { gameMessage } from '@/lib/auth/gameState';
+import { authConfig } from '@/lib/auth/config';
+import { createUserClient } from '@/lib/supabase/server';
+
+export const dynamic = 'force-dynamic';
+
+// 다음 달 신상 의상 인기투표(GAME-110, DB 202612070011). 매달 1~15일, 내가 가진 캐릭터에 3표, 1~3위 의상을 다음 달 1일에 판다.
+// {} 읽기 · { id, on } 표 주기/빼기. 기간·보유·3표 제한은 DB 함수가 지킨다.
+export async function POST(request: Request) {
+  const origin = request.headers.get('origin');
+  if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
+  if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
+  const me = await checkGame({ readOnly: false });
+  if (me.access === 'anonymous') return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
+  if (!me.open || !me.userId) return Response.json({ message: gameMessage(me.state) }, { status: 403 });
+  let body: Record<string, unknown> | null = null;
+  try { const raw = await request.text(); body = raw.length < 200 ? JSON.parse(raw) : null; } catch { /* 아래에서 막는다 */ }
+  if (!body || typeof body !== 'object') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+  const headers = { 'Cache-Control': 'private, no-store' };
+  const client = await createUserClient();
+  if ('id' in body) {
+    if (!Number.isInteger(body.id) || (body.id as number) < 1 || (body.id as number) > 100 || typeof body.on !== 'boolean') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await client.rpc('cast_costume_vote', { p_id: body.id, p_on: body.on });
+    if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '투표하지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
+    return Response.json({ board: data }, { headers });
+  }
+  const { data, error } = await client.rpc('costume_vote_board');
+  return error ? Response.json({ message: '투표판을 불러오지 못했어요.' }, { status: 503 }) : Response.json({ board: data }, { headers });
+}

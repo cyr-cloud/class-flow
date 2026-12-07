@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CharacterRoom from '@/components/characters/CharacterRoom';
+import CostumeVote from '@/components/characters/CostumeVote';
 import GameClosed from '@/components/characters/GameClosed';
 import { requireGamePage } from '@/lib/auth/game';
 import { characterFiles } from '@/lib/characters/files';
@@ -36,6 +37,8 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const files = all && start ? onlyOpened(all, owned) : all;
   // 다음에 열릴 컬렉션 안내(학생 화면만). 학생에게는 안 열린 컬렉션 명단을 보내지 않으므로 서버에서 이름과 레벨만 고른다
   const next = all && start ? nextCollection(all.roster, owned) : null;
+  // 의상 인기투표(GAME-110): 열린 컬렉션 캐릭터만 이름·그림을 넘긴다(안 열린 쪽은 「비밀 캐릭터」)
+  const voteNames = files && holdings ? Object.fromEntries(files.roster.map((c) => [c.id, { name: c.name, job: c.job, image: files.images[c.id] }])) : null;
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
       <div className="flex flex-wrap justify-between gap-3 text-sm text-mute">
@@ -47,6 +50,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}
+      {voteNames && <CostumeVote names={voteNames} />}
     </main>
   );
 }
