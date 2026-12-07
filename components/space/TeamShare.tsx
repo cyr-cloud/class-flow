@@ -115,6 +115,19 @@ export default function TeamShare({ actRef, getSocket, me, zone, zoneName, share
   const other = !!zone && !!sharer && sharer !== me;
   const watching = other && watchFor === sharer;
   const watch = () => { setLink("wait"); setWatchFor(sharer); };
+  // 크게 볼 때: ⛶ 전체화면은 모니터 전체(브라우저 막대까지 가림), Esc는 작게로 돌아오기
+  const box = useRef<HTMLDivElement>(null);
+  const full = () => { void box.current?.requestFullscreen?.().catch(() => {}); };
+  const isBig = Boolean(watching && big);
+  useEffect(() => {
+    if (!isBig) {
+      if (document.fullscreenElement && document.fullscreenElement === box.current) void document.exitFullscreen().catch(() => {});
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.fullscreenElement) setBig(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isBig]);
   useEffect(() => {
     const socket = getSocket();
     if (!socket || !other || !watching || !sharer) return;
@@ -164,13 +177,13 @@ export default function TeamShare({ actRef, getSocket, me, zone, zoneName, share
 
   if (!zone) return null;
   return (
-    <div className={styles.share} data-big={(watching && big) || undefined} onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={box} className={styles.share} data-big={isBig || undefined} onPointerDown={(e) => e.stopPropagation()}>
       {sharing ? (
         <div className={styles.shareBar}><span>🖥️ 내 화면 공유 중 · 보는 사람 <b>{count}</b>/{VIEWERS}</span><button type="button" onClick={stop}>공유 끝내기</button></div>
       ) : other ? (
         watching ? (
           <div className={styles.shareView}>
-            <div className={styles.shareBar}><span>📺 {sharerName}님 화면</span><button type="button" onClick={() => setBig((v) => !v)}>{big ? "작게" : "크게"}</button><button type="button" onClick={() => { setWatchFor(null); setBig(false); }}>닫기</button></div>
+            <div className={styles.shareBar}><span>📺 {sharerName}님 화면</span><button type="button" onClick={() => setBig((v) => !v)}>{big ? "작게" : "크게"}</button>{big && <button type="button" onClick={full} title="모니터 전체를 채워요 · Esc로 돌아와요">⛶ 전체화면</button>}<button type="button" onClick={() => { setWatchFor(null); setBig(false); }}>닫기</button></div>
             <video ref={video} autoPlay playsInline muted />
             {link !== "on" && <p className={styles.shareNote} role="status">{link === "fail" ? "연결하지 못했어요. 두 사람 네트워크(학교·회사 와이파이 등)가 막고 있을 수 있어요." : link === "connecting" ? "화면을 잇는 중…" : `${sharerName}님 응답을 기다리는 중…`}</p>}
           </div>
@@ -178,7 +191,8 @@ export default function TeamShare({ actRef, getSocket, me, zone, zoneName, share
           <div className={styles.shareBar}><span>📺 {sharerName}님이 화면을 공유하고 있어요</span><button type="button" onClick={watch}>보기</button></div>
         )
       ) : (
-        <div className={styles.shareBar}><button type="button" onClick={start} title={`${zoneName} 사람에게만 보여요 · ${VIEWERS}명까지`}>🖥️ 화면 공유</button></div>
+        // 공유 시작 버튼은 두지 않는다: 팀 책상 앞에서 E(가운데 「화면 공유하기」)로 연다 (2026-12-07 사용자 「오른쪽 밑에 있는 화면공유는 빼도될듯, 어차피 가운데 뜨니까」)
+        null
       )}
     </div>
   );
