@@ -11,9 +11,9 @@ export const FANTASY_AREA: Rect = { left: 160, right: 5280, top: 300, bottom: 34
 /** 들어오면 서는 곳(오른쪽 가운데 나무 아치 안쪽, 길드 마당 앞)과 나가는 곳(나무 아치) */
 export const FANTASY_START: Spot = { x: 5000, y: 1880 };
 export const FANTASY_EXIT: Spot = { x: 5200, y: 1880 };
-/** 중세 왕국 안 판타지 문(왕좌의 뜰 뒤 나무 아치)과, 판타지에서 나가면 서는 중세 왕국 자리 */
-export const FANTASY_DOOR: Spot = { x: 2700, y: 3470 };
-export const FANTASY_OUTSIDE: Spot = { x: 2700, y: 3330 };
+/** 중세 왕국 안 판타지 문(왼쪽 끝 길의 나무 아치, 2026-12-07 옮김)과, 판타지에서 나가면 서는 중세 왕국 자리 */
+export const FANTASY_DOOR: Spot = { x: 260, y: 1470 };
+export const FANTASY_OUTSIDE: Spot = { x: 460, y: 1490 };
 export const FANTASY_NEAR = 80;
 export const nearExit = (p: Spot) => Math.hypot(p.x - FANTASY_EXIT.x, p.y - FANTASY_EXIT.y) < FANTASY_NEAR;
 export const nearFantasyDoor = (p: Spot) => Math.hypot(p.x - FANTASY_DOOR.x, p.y - FANTASY_DOOR.y) < FANTASY_NEAR;

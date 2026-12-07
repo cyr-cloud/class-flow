@@ -65,10 +65,11 @@ export const MEDIEVAL_OUTSIDE = { x: 2080, y: 2560 };
 /** 판타지 모험대(2026-12-06). 마을이 아니라 중세 왕국 아래 가운데 나무 아치 ↔ 판타지 오른쪽 가운데 아치. 화면(lib/space/fantasy.ts)과 같은 값.
  *  door·outside는 바깥 존(중세 왕국) 좌표. 테스트가 끝날 때까지 관리자만(앱 COLLECTIONS에 space를 아직 넣지 않아 spaces에 안 들어온다) */
 export const FANTASY_AREA = { left: 160, right: 5280, top: 300, bottom: 3480 };
-export const FANTASY_DOOR = { x: 2700, y: 3470 };
+// 2026-12-07 사용자 「판타지모험대 가는길을 중세왕국존 왼쪽에, 판타지모험대에서 오른쪽에서 나오니까」: 왼쪽 끝 길로 옮김
+export const FANTASY_DOOR = { x: 260, y: 1470 };
 export const FANTASY_START = { x: 5000, y: 1880 };
 export const FANTASY_EXIT = { x: 5200, y: 1880 };
-export const FANTASY_OUTSIDE = { x: 2700, y: 3330 };
+export const FANTASY_OUTSIDE = { x: 460, y: 1490 };
 /** 존마다 넓이·바깥(parent) 쪽 문·도착 자리·나가는 문·나가면 서는 바깥 자리. parent가 없으면 마을 */
 const ZONE = {
   office: { area: OFFICE_AREA, door: OFFICE_DOOR, start: OFFICE_START, exit: OFFICE_EXIT, outside: OFFICE_OUTSIDE },
