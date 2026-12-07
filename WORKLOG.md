@@ -599,3 +599,9 @@
 - 코덱스 이미지 생성으로 퀴즈 15장 그림(assets/quiz-<장>.webp, 640px, 합 약 1.1MB) · `kit.quiz_slide()` 오른쪽 배치 · `build_11_86.small_refs()` 위첨자 (교안 폴더는 gitignore)
 - 검증: 크롬 교안 미리보기 28 · 41 · 83 · 35장
 - 노션 https://app.notion.com/p/42fabd06af53819a9250eb67a324efd7 · 캡처 generated/worklog/2026-12-07/CLS-53/
+
+## 2026-12-07 CLS-54 퀴즈 장 인포그래픽 · 원본 솔라 스티커
+- 사용자: 「퀴즈에 너무 캐릭터만 크게 넣어놧는데, 차라리 퀴즈랑 연관있는 인포그래픽을 만들어서 추가하는게 낫지않나」 · 「위에 헤더는 안넘었으면 좋겠어」 · 「솔라가 다르게생겼어, 기존 캐릭이랑」 · 「기존 ppt에 있던 솔라를 확인해」
+- `src/quiz_info.py`(15장 인포그래픽, 정답 안 드러남) · `kit.quiz_slide()` `.qinfo` 카드 · `gen.css` 카드 top 212px(가로줄 185px 아래) · 원본 PPT 스티커 8개 `assets/stk-*.webp` · 코덱스 `assets/quiz-*.webp` 삭제 (교안 폴더는 gitignore)
+- 검증: 크롬 교안 미리보기 15장 위치·넘침 스크립트 측정 + 눈 확인(52번 글자 겹침, 25·50번 상자 늘어남 고침)
+- 노션 https://app.notion.com/p/42fabd06af538163bfdcc831ccdf1706 · 캡처 generated/worklog/2026-12-07/CLS-54/
