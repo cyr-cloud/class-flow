@@ -1,0 +1,42 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {liveRanking,rankScore} from '../lib/lecture/ranking.ts';
+
+const item=(id,answers)=>({id,slideNo:1,no:1,question:'Q',options:['a','b'],answers});
+const deck={sessionId:'s',classId:null,source:'md',updatedAt:0,slides:[
+ {slideNo:1,title:'퀴즈1',kind:'quiz',labNo:null,boardId:null,items:[item('q1',[0])]},
+ {slideNo:2,title:'퀴즈2',kind:'quiz',labNo:null,boardId:null,items:[item('q2',[1])]},
+]};
+const r=(itemId,responderId,c)=>({itemId,responderId,choiceIndex:c,choiceIndices:[c],createdAt:1});
+const base={session:{currentSlide:2,revealAnswer:false},deck,posts:[],
+ roster:{a:{name:'민지',at:0},b:{name:'서준',at:0},c:{name:'하린',at:0}},
+ responses:[r('q1','a',0),r('q1','b',1),r('q2','a',0),r('q2','b',1)]};
+
+test('score formula',()=>{
+ assert.equal(rankScore({quizAnswered:2,quizCorrect:1,surveys:1,words:1,posts:1}),9);
+});
+
+test('current-slide correctness hidden until reveal',()=>{
+ // 2번 슬라이드 정답은 서준(1). 공개 전엔 서준·민지 모두 1번 문항만 반영
+ const before=liveRanking(base);
+ assert.deepEqual(before.map(x=>[x.name,x.score]),[['민지',4],['서준',2]]);
+ const after=liveRanking({...base,session:{currentSlide:2,revealAnswer:true}});
+ assert.deepEqual(after.map(x=>[x.name,x.score]),[['민지',4],['서준',4]]);
+ assert.deepEqual(after.map(x=>x.rank),[1,1]);
+});
+
+test('only named students with points, marks me, keeps me past limit, no ids',()=>{
+ const st={...base,responses:[...base.responses,r('q1','z',0)],posts:[{id:'p',slideNo:3,authorName:'하린',description:'',imageUrl:null,ownerId:'c',likes:[],createdAt:1}]};
+ const rows=liveRanking(st,'b',1);
+ assert.deepEqual(rows.map(x=>x.name),['민지','서준']);
+ assert.equal(rows[1].me,true);
+ assert.ok(rows.every(x=>Object.keys(x).every(k=>['rank','name','score','me'].includes(k))));
+ assert.ok(!liveRanking(st).some(x=>x.name.startsWith('학생')));
+});
+
+test('carries the village character look by name',()=>{
+ const st={...base,roster:{...base.roster,a:{name:'민지',at:0,look:'12x'}}};
+ const rows=liveRanking({...st,session:{currentSlide:2,revealAnswer:true}});
+ assert.equal(rows.find(x=>x.name==='민지').look,'12x');
+ assert.equal(rows.find(x=>x.name==='서준').look,undefined);
+});

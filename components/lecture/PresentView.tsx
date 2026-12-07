@@ -14,6 +14,7 @@ import SlideStage from "./SlideStage";
 import SlideActivities from "./SlideActivities";
 import StrollCharacter from "./StrollCharacter";
 import LiveTimer from "./LiveTimer";
+import LiveRanking from "./LiveRanking";
 import { ChatToggle, ChatPanel, useChat } from "../chat/ChatRoom";
 
 const noSubscribe = () => () => {};
@@ -67,7 +68,9 @@ export default function PresentView({
     useCallback(() => `${window.location.origin}/student/${sessionId}`, [sessionId]), emptyUrl);
 
   const isTeacher = role === "teacher";
-  const hasActivity = Boolean(slide && (slide.items.length > 0 || slide.kind === "lab"));
+  // 웹교안 퀴즈(web-)는 교안 안에서 답하고 응답 수·정답도 거기 보인다 — 패널에 또 띄우지 않는다
+  // (2026-12-07 사용자 「이제 참여패널이 의미없는거 아냐?」)
+  const hasActivity = Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
   const panelOpen = hasActivity && closedFor !== (slide?.slideNo ?? -1);
 
   const close = useCallback(() => {
@@ -228,16 +231,18 @@ export default function PresentView({
           />
         </aside>
       )}
-      {isTeacher && studentUrl && qrVisible && <aside aria-label="학생 입장 안내" className="order-first flex shrink-0 items-start justify-end p-3 lg:order-last lg:border-l lg:border-white/10">
-        <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-44">
+      {/* 오른쪽 끝 칸 — 강사 QR, 그 아래 참여 랭킹(랭킹을 끄면 빠진다) */}
+      <aside aria-label="학생 입장 안내와 참여 랭킹" className="order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10">
+        {isTeacher && studentUrl && qrVisible && <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-full">
           <p className="pt-1 text-xs font-bold">스캔하고 수업 참여</p>
           <button type="button" aria-label="학생 입장 QR코드 크게 보기" aria-haspopup="dialog" onClick={() => qrDialogRef.current?.showModal()} className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-mocha">
             <QRCodeSVG value={studentUrl} size={192} level="M" marginSize={4} className="h-auto w-full" role="img" aria-label="학생 입장 QR코드" />
             <span className="block pb-2 text-xs text-mocha underline">크게 보기</span>
           </button>
           <p className="break-all px-1 pb-1 text-xs text-ink-soft">{sessionId}</p>
-        </div>
-      </aside>}
+        </div>}
+        <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />
+      </aside>
       {isTeacher && studentUrl && <dialog ref={qrDialogRef} aria-label="학생 입장 QR코드 크게 보기" className="m-auto max-h-[94dvh] w-[min(92vw,600px)] overflow-auto rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/70">
         <h2 className="text-xl font-bold">QR코드를 찍고 수업에 참여하세요</h2>
         <QRCodeSVG value={studentUrl} size={512} level="M" marginSize={4} className="mx-auto my-3 h-auto max-h-[60dvh] w-full" role="img" aria-label="학생 입장 QR코드" />

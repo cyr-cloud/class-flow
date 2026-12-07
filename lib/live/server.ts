@@ -16,6 +16,7 @@ import type { Stroke } from "../lecture/inkStore";
 import type { LiveState, LiveCommand } from "./types";
 import { cleanSurvey, cleanSurveyResponse } from "../lecture/survey";
 import { cleanJournalDraft } from "../lecture/studentStats";
+import { liveRanking } from "../lecture/ranking";
 import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
 import { ringBell } from "./bell";
@@ -183,6 +184,8 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
     ink: (() => { const page = currentInkPage(state); const strokes = state.ink?.[page]; return strokes?.length ? { [page]: strokes } : {}; })(),
     // 학생 이름과 AI 일지는 강사 화면에서만 본다
     ...(teacher ? { roster: safe.roster ?? {}, studentReport: safe.studentReport ?? null } : {}),
+    // 랭킹엔 이름과 점수만 담긴다 — 탭 식별자는 내려가지 않는다
+    ...(state.session.ranking === false ? {} : { ranking: liveRanking(state, viewerId, teacher ? 10 : 5) }),
     deck: state.deck && { ...state.deck, slides: state.deck.slides.map(slide => ({
       guide: sample && slide.kind === "lab" && slide.labNo !== null ? guideFor(slide.labNo) : slide.guide ?? null,
       // 파서를 고치기 전에 저장된 수업에는 퀴즈가 아닌 슬라이드에도 문항이 남아 있다.
@@ -393,6 +396,10 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         if (typeof raw.revealAnswer !== "boolean") throw new Error("정답 공개 값을 확인해 주세요.");
         p.revealAnswer = raw.revealAnswer;
       }
+      if (raw.ranking !== undefined) {
+        if (typeof raw.ranking !== "boolean") throw new Error("랭킹 표시 값을 확인해 주세요.");
+        p.ranking = raw.ranking;
+      }
       if (raw.unlisted !== undefined) {
         if (typeof raw.unlisted !== "boolean") throw new Error("공개 강의 값을 확인해 주세요.");
         p.unlisted = raw.unlisted;
@@ -594,7 +601,16 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       const roster = state.roster ?? {};
       if (roster[command.responderId]?.name === name) break;
       if (!roster[command.responderId] && Object.keys(roster).length >= 500) throw new Error("이 수업에는 학생을 더 등록할 수 없어요.");
-      state.roster = { ...roster, [command.responderId]: { name, at: Date.now() } };
+      state.roster = { ...roster, [command.responderId]: { ...roster[command.responderId], name, at: Date.now() } };
+      break;
+    }
+    case "look": {
+      if (!validResponder(command.responderId) || typeof command.look !== "string" || !/^([1-9]\d?|10[01])[xj]?$/.test(command.look)) throw new Error("캐릭터를 확인해 주세요.");
+      const roster = state.roster ?? {};
+      if (roster[command.responderId]?.look === command.look) break;
+      if (!roster[command.responderId] && Object.keys(roster).length >= 500) throw new Error("이 수업에는 학생을 더 등록할 수 없어요.");
+      // 이름은 아직 없을 수 있다 — 채팅 입장·결과물에서 이름을 적으면 그때 붙는다
+      state.roster = { ...roster, [command.responderId]: { ...(roster[command.responderId] ?? { name: "", at: Date.now() }), look: command.look } };
       break;
     }
     case "setLabFeedback": {
@@ -626,7 +642,8 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
   }
 }
 
-export async function execute(id: string, token: string, command: LiveCommand, viewerId = ""): Promise<LiveState> {
+/** trusted: 서버가 계정에서 직접 읽어 만든 명령(지금은 «look»만). 학생 요청 본문으로는 만들 수 없다 */
+export async function execute(id: string, token: string, command: LiveCommand, viewerId = "", { trusted = false } = {}): Promise<LiveState> {
   if (!validId(id)) throw new Error("올바르지 않은 세션 코드입니다.");
 
   // 다른 응답이 먼저 저장되면 우리 쓰기가 거절된다 — 최신 상태를 다시 읽어 얹고 재시도한다.
@@ -642,7 +659,7 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     const before = structuredClone(state);
 
     const teacher = isTeacher(state, token);
-    if (!STUDENT_ACTIONS.has(command.action) && !teacher)
+    if (!STUDENT_ACTIONS.has(command.action) && !teacher && !(trusted && command.action === "look"))
       throw new Error("이 수업을 연 강사 화면에서만 변경할 수 있습니다.");
 
     // 강사 예시나 남의 가명을 자기 식별자인 것처럼 보내지 못하게

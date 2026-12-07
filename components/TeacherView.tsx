@@ -14,6 +14,7 @@ import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
+import LiveRanking from "./lecture/LiveRanking";
 import { isSharedKey } from "@/lib/sync/pdfStore";
 import { upload } from "@vercel/blob/client";
 import { useSync } from "@/lib/sync/useSync";
@@ -379,6 +380,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   return (
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="teacher" />
+      <LiveRanking sessionId={sessionId} teacher />
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">
@@ -419,6 +421,16 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 {state.unlisted ? "🔒 비공개 강의" : "🌐 공개 강의"}
               </button>
             )}
+            {/* 녹화 강의처럼 학생이 없는 수업에선 끈다 — 끄면 강사·학생 화면 모두에서 사라진다 */}
+            <button
+              type="button"
+              aria-pressed={state.ranking !== false}
+              title={state.ranking !== false ? "학생 화면과 이 화면 오른쪽에 참여 랭킹이 보여요. 녹화 강의라면 눌러서 끄세요." : "참여 랭킹이 꺼져 있어요. 실시간 수업이면 눌러서 켜세요."}
+              onClick={() => patch({ ranking: state.ranking === false })}
+              className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
+            >
+              {state.ranking !== false ? "🏆 랭킹 켜짐" : "🏆 랭킹 꺼짐"}
+            </button>
             <LessonBackups sessionId={sessionId} ready={!!deck} />
             <ChatToggle />
             {(() => {

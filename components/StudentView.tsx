@@ -13,6 +13,7 @@ import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
+import LiveRanking from "./lecture/LiveRanking";
 import LabBoardButton from "./lecture/LabBoardButton";
 import { useSync } from "@/lib/sync/useSync";
 import { useCurrentSlide, useDeckState, useLabSlides } from "@/lib/lecture/useDeck";
@@ -36,6 +37,14 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
     rememberJoinedClass({ code: sessionId, title: joinedTitle, responderId: responderId(), name });
     trackOnce("class_join", `class:${sessionId}`); // STAT-01: 세션 코드는 브라우저 표시에만 쓰고 보내지 않는다
   }, [sessionId, joinedTitle, joinable]);
+  // 참여 랭킹에 내 마을 캐릭터 얼굴을 붙인다. 마을 탭에서 모습을 바꾸고 돌아오면 다시 맞춘다 (로그인 안 했으면 서버가 그냥 넘긴다)
+  useEffect(() => {
+    if (!joinable) return;
+    const sync = () => { void fetch(`/api/live/${encodeURIComponent(sessionId)}/look`, { method: "POST", headers: { "x-responder-id": responderId() } }).catch(() => {}); };
+    sync();
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [sessionId, joinable]);
   const { responses, posts } = useDeckState(sessionId);
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const hasLabs = useLabSlides(sessionId).length > 0;
@@ -49,6 +58,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   return (
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="student" />
+      <LiveRanking sessionId={sessionId} />
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">

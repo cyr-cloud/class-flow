@@ -552,3 +552,22 @@
 - 캡처: generated/worklog/2026-12-07/CLS-44/
 - 고친 것: 빠른 연타 때 단계를 건너뛰던 문제, 끼워 넣은 교안 아래 검은 띠, 발표 시작 직후 → 가 안 먹던 문제, 개발 서버가 계속 새로고침하던 문제(이전 서버 프로세스가 남아 재시작)
 - 노션: https://app.notion.com/p/42fabd06af5381e7bfceeb9da5be303e
+
+## 2026-12-07 CLS-45 웹교안 11~86장 · 교안 안에서 퀴즈 답하기 · CLS-50 수업 발자국
+
+- 11~86장: `content/lectures/sesac2-w3d1/src/`(slides_a·slides_b·kit·gen.css·build_11_86·participation, git 밖)로 생성 → `index.html`의 GEN 구역에 넣음. 실행 순서 `python src/build_11_86.py` → `python src/participation.py`
+- 크롬으로 11~86장 전부 확인하며 고침: 1~10장 전역 클래스와 이름 충돌(20장 `.q` 질문 칸이 420px로 커짐, 22장 `.today`가 카드를 제목 위로 올림, 31장 `.out`, 55·57·59장 `.q`, 14장 `.solar`), 35장 기계 그림이 결과 칸을 덮음, 장 표지 제목이 그림과 겹침(`.chapg`), 20장 뒤 그림 흐리게. 장 표지 어두운 배경 판정이 `class="chap"`만 보던 것을 고침
+- 퀴즈(사용자: 「위쪽 웹교안에서 참여할수있게」 「휴대폰으로 답하기는 왜 있어?」 「문제랑 선택지 사이에 여백」): 학생은 교안 슬라이드의 보기를 바로 눌러 답함(`WebDeckFrame` cf-pick/cf-quiz, 교안 엔진 paintQuiz), 아래 퀴즈 카드는 강사 화면에만. 교안에 「내 선택」 · 응답 수 · (강사는 늘, 학생은 공개 뒤) 보기별 인원. 「정답 공개」 = 교안 정답·해설 단계, 마지막 단계로 넘겨도 공개. 문제 바로 아래 보기(`.qflow`)
+- 발자국(CLS-50, 사용자: 「퀴즈 맞추는거 실습참여하는거」): 정답 공개 뒤 맞힌 퀴즈 10 · 실습 결과 올리기 20, 로그인한 학생 · 정식 수업(차시 live_code)만 · 같은 것 한 번. `lib/live/reward.ts`(판정·서명) · `POST /api/live/[코드]/reward` · `LiveReward`(받으면 「🐾 퀴즈 정답 · 발자국 +10」) · `LabPostForm`. DB yuco-store `202612070007_class_live_reward.sql`(app_secrets · kind `class` · `claim_class_reward`)
+- **개발 DB에는 발자국 장부(footprints)가 없음**(게임 표는 운영 DB에만) → 0007 적용 실패, 트랜잭션이라 바뀐 것 없음. 끝까지 시험하려면 운영 DB 0005·0006·0007 + 환경변수 `CLASS_REWARD_SECRET` + app_secrets 같은 값 필요(승인 대기). 지금은 「off」로 조용히 넘어가는 것 확인
+- 검증: 테스트 300 통과(발자국 판정·서명 4개 추가), tsc·eslint 통과. 크롬 강사·학생 두 탭(2lgxplmv9u): 학생이 교안 ③ 클릭 → 내 선택·1명 응답, 강사 교안에 보기별 인원 → 정답 공개 → 학생 교안에 정답·해설·인원
+- 커밋 3745d74(로컬, push 안 함). 캡처 generated/worklog/2026-12-07/CLS-45/
+- 노션: https://app.notion.com/p/42fabd06af538188a5ddce0d958a6968 (캡처 5장 되읽어 확인)
+
+## 2026-12-07 CLS-50 운영 DB 적용 · CLS-51 실시간 참여 랭킹
+
+- CLS-50: 사용자 승인으로 운영 DB(classflow-prod)에 yuco-store 마이그레이션 0004~0007 적용, `app_secrets`에 비밀값(같은 값은 `.env.local`). 확인: 함수 있음 · anon 실행 불가 · 학생이 비밀값 못 읽음 · kind `class` · 되돌리기 시험. 남은 것: Vercel 운영 환경변수 `CLASS_REWARD_SECRET` + 브랜치 배포
+- CLS-51(사용자: 「참여도가 높은 학생들 랭킹을 오른쪽에 실시간으로」 · 「녹화강의용은 on/off」 · 「이제 참여패널이 의미없는거 아냐?」 · 「마을 들어갔던 사람은 캐릭터 프사 그대로」): `lib/lecture/ranking.ts`(퀴즈 답 1 · 정답 +2 · 설문/워드 1 · 실습 3, 이름 있는 학생만, 지금 장은 공개 전 정답 점수 안 셈) · `publicState`에 `ranking`(이름·점수만) · `LiveRanking`(오른쪽, 발표 화면은 QR 아래) · 강사 「🏆 랭킹 켜짐/꺼짐」(세션 `ranking`) · 웹교안 퀴즈 장은 발표 화면 참여 패널 뺌 · `/api/live/[코드]/look`(로그인 계정의 마을 대표 캐릭터를 서버가 읽어 명단에 열쇠만, 서버 전용 명령 `look`)
+- 검증: 테스트 304 통과, tsc·eslint 통과. 크롬 강사·학생 탭(2lgxplmv9u)에서 공개 전/후 점수, 내 순위, 끄기, 발표 화면 확인. 캐릭터 얼굴은 로컬에 그림이 없어 탭 안에서 대체 그림으로 표시만 확인 — 실제 얼굴은 운영에서 확인 필요. 학생이 `look` 직접 보내면 400
+- 캡처 generated/worklog/2026-12-07/CLS-51/
+- 노션: https://app.notion.com/p/42fabd06af5381bc9014ce4e6123b65e
