@@ -657,3 +657,11 @@
 - 남은 제약: 운영 배포 안 함 · 전문가 검토 전(법률 자문 아님)
 - 노션 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/LEGAL-23/
 - (CLS-58 이어서) 사용자 「누가 막혔는지 닉네임을 보여줘야지」 → `QuizItemCard.tsx` 강사 화면 진행 체크 카드 선택지마다 학생 이름 칩, 🙋 막힘 줄 붉게. 명단(roster)·응답 식별자는 강사에게 같은 가명. 크롬 확인, 캡처 CLS-58/05
+
+## 2026-12-07 CLS-43b 내 강의실 계정 저장 (+ LEGAL-23 2단계)
+- 무엇: 로그인한 학생이 실시간 수업에 들어오면 계정에 저장 → 다른 기기에서도 마이페이지 「내 강의실」에 보임. 「이 브라우저 기록 가져오기」, 목록에서 지우기(계정+브라우저), 학생 화면 안내 한 줄, 1년 지난 기록 정리
+- 파일: `lib/live/classJoins.ts`, `app/api/me/class-joins/route.ts`, `lib/live/joined.ts`(mergeJoins), `components/me/MyClassroom.tsx`, `app/me/page.tsx`, `components/StudentView.tsx`, `lib/live/purgeJob.ts`, 처리방침 `app/(legal)/privacy/page.tsx`
+- DB: `yuco-store/server/supabase/migrations/202612070014_class_joins.sql` — 개발 DB(yuco-store-dev)에만 적용. 확인 `checks/class_joins_verify.sql`(rollback): 다른 회원 0건, 직접 넣기·purge 호출 42501, 1년 지난 줄만 삭제
+- 검증: node --test joined·mine·webDeck 17개 통과, tsc·ESLint 오류 없음. 크롬: 가져오기 → 두 줄 「계정에 저장됨」, localStorage 지워도 계정 목록 보임(되돌림), 학생 화면 안내, /privacy 새 줄
+- 남은 제약: 실제 DB(classflow-prod) 적용·배포는 승인 후. 화면에서 계정 지우기 클릭은 안 해 봄(SQL로만 확인). 처리방침은 초안 — 전문가 검토(LEGAL-09)
+- 노션 https://app.notion.com/p/42fabd06af53819cb34ddb7a2241dea5 · LEGAL-23 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/CLS-43b/

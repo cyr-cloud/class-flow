@@ -31,12 +31,21 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
   const joinedTitle = state.title || state.pdfName || "";
   const joinable = state.totalSlides > 0;
+  const [accountJoin, setAccountJoin] = useState<"saved" | "guest" | null>(null);
+  const [joinNoteHidden, setJoinNoteHidden] = useState(false);
   useEffect(() => {
     if (!joinable) return;
     let name = "";
     try { name = localStorage.getItem(`classflow:chat-name:student:${sessionId}`) ?? ""; } catch { /* 무시 */ }
     rememberJoinedClass({ code: sessionId, title: joinedTitle, responderId: responderId(), name });
     trackOnce("class_join", `class:${sessionId}`); // STAT-01: 세션 코드는 브라우저 표시에만 쓰고 보내지 않는다
+    // 로그인했으면 계정의 「내 강의실」에도 남긴다(CLS-43b). 안 했으면 401 — 참여는 그대로, 로그인 안내만
+    let alive = true;
+    fetch("/api/me/class-joins", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "save", code: sessionId, title: joinedTitle, name, responderId: responderId() }),
+    }).then((res) => { if (alive) setAccountJoin(res.ok ? "saved" : res.status === 401 ? "guest" : null); }).catch(() => {});
+    return () => { alive = false; };
   }, [sessionId, joinedTitle, joinable]);
   // 참여 랭킹에 내 마을 캐릭터 얼굴을 붙인다. 마을 탭에서 모습을 바꾸고 돌아오면 다시 맞춘다 (로그인 안 했으면 서버가 그냥 넘긴다)
   useEffect(() => {
@@ -115,6 +124,14 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
 
       <main className="mx-auto max-w-5xl px-6 py-8 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
         <LiveStatus sessionId={sessionId} />
+        {accountJoin && !joinNoteHidden && (
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper px-4 py-2.5 text-xs text-ink-soft ring-1 ring-line">
+            {accountJoin === "saved"
+              ? <span>로그인되어 있어서 이 수업이 마이페이지 〈내 강의실〉에 저장돼요. 언제든 지울 수 있어요.</span>
+              : <span>로그인하면 다른 기기에서도 이 수업을 다시 볼 수 있어요. <a href={`/login?next=${encodeURIComponent(`/student/${sessionId}`)}`} className="font-medium text-mocha underline underline-offset-2">로그인</a> (선택)</span>}
+            <button type="button" onClick={() => setJoinNoteHidden(true)} className="ml-auto text-mute hover:text-ink" aria-label="안내 닫기">닫기</button>
+          </p>
+        )}
         {downloadNotice && <p role="status" className="mb-4 text-sm text-mocha">{downloadNotice}</p>}
         {!state.pdfKey ? (
           // updatedAt이 0이면 이 코드로 열린 수업 자체가 없다는 뜻

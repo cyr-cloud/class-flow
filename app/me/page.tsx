@@ -15,6 +15,7 @@ import { canTeach, dayTitle, periodText } from '@/lib/course/days';
 import { listMyCourses } from '@/lib/course/dayStore';
 import LogoutButton from './LogoutButton';
 import MyClassroom from '@/components/me/MyClassroom';
+import { listMyJoins } from '@/lib/live/classJoins';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
@@ -93,7 +94,7 @@ export default async function MePage() {
       )}
 
       {/* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */}
-      <MyClassroom />
+      <MyClassroom account={await listMyJoins(await createUserClient({ readOnly: true })).catch(() => null)} />
 
       {teacher && (
         <section aria-labelledby="my-courses-title" id="my-courses" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
