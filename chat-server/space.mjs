@@ -613,11 +613,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!you || !mayRelay(room.shares, { pid: me.pid, zone: teamZone(me) }, { pid: you.pid, zone: teamZone(you) })) return;
       you.socket.emit('rtc', { from: me.pid, data: m.data });
     });
-    // 오피스 팀 이름(2026-12-02 사용자 결정 「누구나 바꿀 수 있게」): 오피스 안 누구나, 12자까지, 5초에 한 번.
+    // 오피스 팀 이름(2026-12-02 「누구나 바꿀 수 있게」 → 2026-12-07 그 팀 구역 안 사람만): 12자까지, 5초에 한 번.
     // 이 방(마을 n번)에만 기억하고 모두에게 누가 바꿨는지 알린다. 빈 이름은 원래 이름으로 되돌린다
     socket.on('team:name', (m, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || me.place !== 'office' || !m || !TEAM_IDS.has(m.id)) return ack({ ok: false, error: '바꾸지 못했어요.' });
+      // 2026-12-07 사용자 「오피스 팀 안에 있는 사람만 팀 이름 바꿀수 있게」
+      if (teamZone(me) !== m.id) return ack({ ok: false, error: '그 팀 구역 안에 들어가서 바꿔 주세요.' });
       const t = now();
       if (t - (me.teamAt ?? -1e9) < 5000) return ack({ ok: false, error: '조금 뒤에 다시 바꿔 주세요.' });
       const name = tidy(m.name).replace(/\s+/g, ' ');

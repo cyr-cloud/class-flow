@@ -265,13 +265,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 오늘의 의뢰판(2026-12-06, DB 202612060003): 보기 {} · 보상 받기 { do: 'claim', id }. 마을 자습관 왼쪽, 누구나
   if (action === 'quest') {
     const client = await createUserClient();
+    // 존에서만 하는 의뢰(훈련장=중세)는 그 존을 연 사람에게만(2026-12-07, DB 202612070003). 관리자는 모든 존
+    const zones = me.access === 'admin' ? ['office', 'medieval', 'fantasy'] : (await spaceCharacter())?.spaces ?? [];
     if (body.do === 'claim') {
       if (typeof body.id !== 'string' || !/^[a-z0-9]{2,20}$/.test(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-      const { data, error } = await client.rpc('claim_guild_quest', { p_id: body.id });
+      const { data, error } = await client.rpc('claim_guild_quest', { p_id: body.id, p_zones: zones });
       if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '보상을 받지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
       return Response.json({ result: data }, { headers });
     }
-    const { data, error } = await client.rpc('my_guild_quests');
+    const { data, error } = await client.rpc('my_guild_quests', { p_zones: zones });
     return error ? Response.json({ message: '의뢰판을 불러오지 못했어요.' }, { status: 503 }) : Response.json({ board: data }, { headers });
   }
 

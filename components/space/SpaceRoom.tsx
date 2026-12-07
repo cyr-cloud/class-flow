@@ -7,9 +7,9 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
-import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
+import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
-import { FANTASY, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard } from "@/lib/space/fantasy";
+import { FANTASY, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
@@ -66,7 +66,7 @@ interface Person { pid: string; name: string; char: number; costume: string; x: 
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
 const parentOf = (w: Where): Where => (w === "fantasy" ? "medieval" : "village");
-type Stand = "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest";
+type Stand = "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen";
 const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
 type Door = VillageDoor | "out" | "fantasy";
@@ -301,6 +301,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 게시판·할인마트 앞에 서면 E로 연다(2026-12-02 사용자 요청)
   const [nearStand, setNearStand] = useState<Stand | null>(null);
   const standRef = useRef<Stand | null>(null);
+  /** 팀 책상 앞 E: 화면 공유 시작·보기·끝내기(TeamShare가 채운다) */
+  const shareAct = useRef<(() => void) | null>(null);
   // 중세 왕국 용 둥지(GAME-82): 앞에 서면 E로 드래곤 알 사기
   const [nestOpen, setNestOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
@@ -839,10 +841,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "fantasy" ? (nearQuestBoard(mine) ? "quest" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "fantasy" ? (nearQuestBoard(mine) ? "quest" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
-          setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
+          setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
           const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
@@ -1096,7 +1098,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     catch (e) { tell(e instanceof Error && e.message.includes("오래") ? e.message : "사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요."); }
     finally { setShooting(false); }
   }
-  function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else setShopOpen(true); }
+  function openStand(k: Stand) { if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else setShopOpen(true); }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
@@ -1238,6 +1240,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치: 열리기 전에는 관리자에게만 보인다 */}
+        {where === "fantasy" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GUILD_BOARD.x, top: GUILD_BOARD.y - 326 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>}
         {where === "medieval" && fantasyOn && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.prop} data-kind="treearch" data-click title="판타지 모험대 가기" src={village.treearch} alt="" draggable={false} style={{ left: FANTASY_DOOR.x - 220, top: FANTASY_DOOR.y + 90 - 361, width: 440, height: 361, zIndex: FANTASY_DOOR.y + 90 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("fantasy")} />
@@ -1389,6 +1392,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: FOUNTAIN.x, top: FOUNTAIN.y - 360 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setFortuneOpen(true); }}>⛲ 오늘의 운세</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GALLERY.x, top: GALLERY.y - 232 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setPhotosOpen(true); }}>📷 마을 사진관</button>
+        {/* 2026-12-07 「의뢰 게시판 위에 의뢰게시판 표시해줘」 */}
+        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: TODAY_BOARD.x, top: TODAY_BOARD.y - 243 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
@@ -1567,7 +1572,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {seat && !nearRoulette && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "out" ? (where === "fantasy" ? "🏰 중세 왕국으로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : "🛍️ 할인마트 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 할인마트 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
@@ -1616,7 +1621,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       )}
 
       {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
-      {where === "office" && myTeam && <TeamShare getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
+      {where === "office" && myTeam && <TeamShare actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
       {mapOpen && <MiniMap place={where} read={readMap} ctx={mapCtx}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && (

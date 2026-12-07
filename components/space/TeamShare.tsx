@@ -5,7 +5,7 @@
 // 화면은 서버를 거치지 않고 공유하는 사람 브라우저가 보는 사람 브라우저로 바로 보낸다(WebRTC).
 // 마을 서버는 연결 신호(want/offer/answer/bye)만 같은 구역 사람 사이에 건넨다(chat-server/team.mjs).
 // 신호를 아끼려고 ICE 후보를 하나씩 보내지 않고, 다 모은 뒤 SDP에 담아 한 번에 보낸다.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Socket } from "socket.io-client";
 import styles from "./SpaceRoom.module.css";
 
@@ -26,7 +26,9 @@ function gathered(pc: RTCPeerConnection) {
 
 export const canShareScreen = () => typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
 
-export default function TeamShare({ getSocket, me, zone, zoneName, sharer, sharerName, tell }: {
+export default function TeamShare({ actRef, getSocket, me, zone, zoneName, sharer, sharerName, tell }: {
+  /** 책상 앞 E로 부르는 동작(공유 중이면 끝내기, 팀원이 공유 중이면 보기, 아니면 공유 시작) */
+  actRef?: RefObject<(() => void) | null>;
   /** 마을 소켓(한 번 만들어 계속 쓴다) */
   getSocket: () => Socket | null;
   me: string;
@@ -47,6 +49,8 @@ export default function TeamShare({ getSocket, me, zone, zoneName, sharer, share
   const [big, setBig] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const viewPc = useRef<RTCPeerConnection | null>(null);
+  // 보는 쪽 연결 상태(검은 화면일 때 어디서 막혔는지 보여 준다, 2026-12-07 「검정색 화면으로밖에 안 보인대」)
+  const [link, setLink] = useState<"wait" | "connecting" | "on" | "fail">("wait");
 
   const send = useCallback((to: string, data: Signal) => getSocket()?.emit("rtc", { to, data }), [getSocket]);
   const dropPeer = useCallback((pid: string) => {
@@ -110,6 +114,7 @@ export default function TeamShare({ getSocket, me, zone, zoneName, sharer, share
   // 보는 사람: 「보기」를 누르면 공유하는 사람에게 부탁하고, 받은 화면을 띄운다
   const other = !!zone && !!sharer && sharer !== me;
   const watching = other && watchFor === sharer;
+  const watch = () => { setLink("wait"); setWatchFor(sharer); };
   useEffect(() => {
     const socket = getSocket();
     if (!socket || !other || !watching || !sharer) return;
@@ -119,7 +124,18 @@ export default function TeamShare({ getSocket, me, zone, zoneName, sharer, share
         viewPc.current?.close();
         const pc = new RTCPeerConnection(ICE);
         viewPc.current = pc;
-        pc.addEventListener("track", (e) => { if (video.current) video.current.srcObject = e.streams[0] ?? new MediaStream([e.track]); });
+        setLink("connecting");
+        pc.addEventListener("track", (e) => {
+          const v = video.current;
+          if (!v) return;
+          v.srcObject = e.streams[0] ?? new MediaStream([e.track]);
+          v.play().catch(() => {});
+        });
+        pc.addEventListener("connectionstatechange", () => {
+          if (viewPc.current !== pc) return;
+          const st = pc.connectionState;
+          setLink(st === "connected" ? "on" : st === "failed" ? "fail" : st === "closed" ? "wait" : "connecting");
+        });
         await pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
         await pc.setLocalDescription(await pc.createAnswer());
         await gathered(pc);
@@ -139,6 +155,13 @@ export default function TeamShare({ getSocket, me, zone, zoneName, sharer, share
     };
   }, [getSocket, other, watching, sharer, send, tell]);
 
+  // 책상 앞 E(2026-12-07 「컴퓨터쪽에 가까이 가면 e눌러서 뜰수있으면」)
+  useEffect(() => {
+    if (!actRef) return;
+    actRef.current = () => { if (sharing) stop(); else if (other) watch(); else void start(); };
+    return () => { actRef.current = null; };
+  });
+
   if (!zone) return null;
   return (
     <div className={styles.share} data-big={(watching && big) || undefined} onPointerDown={(e) => e.stopPropagation()}>
@@ -149,9 +172,10 @@ export default function TeamShare({ getSocket, me, zone, zoneName, sharer, share
           <div className={styles.shareView}>
             <div className={styles.shareBar}><span>📺 {sharerName}님 화면</span><button type="button" onClick={() => setBig((v) => !v)}>{big ? "작게" : "크게"}</button><button type="button" onClick={() => { setWatchFor(null); setBig(false); }}>닫기</button></div>
             <video ref={video} autoPlay playsInline muted />
+            {link !== "on" && <p className={styles.shareNote} role="status">{link === "fail" ? "연결하지 못했어요. 두 사람 네트워크(학교·회사 와이파이 등)가 막고 있을 수 있어요." : link === "connecting" ? "화면을 잇는 중…" : `${sharerName}님 응답을 기다리는 중…`}</p>}
           </div>
         ) : (
-          <div className={styles.shareBar}><span>📺 {sharerName}님이 화면을 공유하고 있어요</span><button type="button" onClick={() => setWatchFor(sharer)}>보기</button></div>
+          <div className={styles.shareBar}><span>📺 {sharerName}님이 화면을 공유하고 있어요</span><button type="button" onClick={watch}>보기</button></div>
         )
       ) : (
         <div className={styles.shareBar}><button type="button" onClick={start} title={`${zoneName} 사람에게만 보여요 · ${VIEWERS}명까지`}>🖥️ 화면 공유</button></div>

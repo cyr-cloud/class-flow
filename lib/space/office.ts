@@ -97,3 +97,7 @@ export const OFFICE_LIGHTS: Spot[] = [...PODS.map((p) => ({ x: p.x, y: p.y - 90 
 export const OFFICE_WINDOWS: Rect[] = [kr(700, 1120, 176, 420), kr(1336, 1640, 176, 420), kr(1832, 2064, 176, 420)];
 /** 벽시계 가운데. 그림의 바늘은 지우고 한국 시간으로 도는 바늘을 얹는다 */
 export const OFFICE_CLOCK: Spot & { r: number } = { x: k(309), y: k(354), r: k(66) };
+
+/** 팀 자리 모니터 책상(2026-12-07 「컴퓨터쪽에 가까이 가면 e눌러서」 화면 공유) */
+export const OFFICE_DESKS: Spot[] = PODS.flatMap((p) => [-305, 0, 305].map((d) => ({ x: p.x + d, y: p.y })));
+export const nearDesk = (p: Spot) => OFFICE_DESKS.some((d) => Math.abs(p.x - d.x) < 170 && p.y > d.y - 170 && p.y < d.y + 110);

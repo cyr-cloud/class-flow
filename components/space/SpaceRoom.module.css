@@ -20,9 +20,11 @@
 .prop { position: absolute; max-width: none; pointer-events: none; }
 .prop[data-click="true"] { pointer-events: auto; cursor: pointer; }
 /* 눌러서 여는 그림은 테두리가 은은하게 빛난다(2026-12-07 사용자 「누를수있는 건물과 누를수없는 건물이 겉으로 보기에 차이가 안나 … 테두리를 빛나게」) */
-.prop[data-click="true"] { filter: drop-shadow(0 0 3px #fff6c8) drop-shadow(0 0 7px #ffd65acc); animation: clickGlow 2.2s ease-in-out infinite alternate; }
-.prop[data-click="true"]:hover { filter: brightness(1.06) drop-shadow(0 0 4px #fffbe0) drop-shadow(0 0 12px #ffcf3a); animation: none; }
-@keyframes clickGlow { from { filter: drop-shadow(0 0 2px #fff6c8) drop-shadow(0 0 4px #ffd65a99); } to { filter: drop-shadow(0 0 4px #fff6c8) drop-shadow(0 0 10px #ffd65aee); } }
+/* 누를 수 있는 그림은 빨간 빛이 숨 쉬듯 번진다(2026-12-07 「상호작용 가능하다는걸 더 티나게, 빨간빛으로」) */
+.prop[data-click="true"] { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #ff3b3bcc); animation: clickGlow 1.6s ease-in-out infinite alternate; }
+.prop[data-click="true"]:hover { filter: brightness(1.08) drop-shadow(0 0 4px #fff) drop-shadow(0 0 16px #ff2a2a); animation: none; }
+@keyframes clickGlow { from { filter: drop-shadow(0 0 2px #ffffffcc) drop-shadow(0 0 5px #ff3b3b88); } to { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #ff2a2aee) drop-shadow(0 0 22px #ff5a5a88); } }
+@media (prefers-reduced-motion: reduce) { .prop[data-click="true"] { animation: none; } }
 .person, .tag { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .village .body { position: absolute; left: -62px; bottom: -6px; width: 124px; padding: 0; box-shadow: none; filter: none; }
 .body img { display: block; width: 100%; position: relative; pointer-events: none; }
@@ -686,6 +688,8 @@
 .shareBar:has(> button:only-child) { padding: 4px; }
 .shareBar button { padding: 6px 12px; border-radius: 99px; background: var(--color-gardenia); font-weight: 700; white-space: nowrap; }
 .shareView { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.shareView { position: relative; }
+.shareNote { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: fit-content; max-width: 330px; padding: 6px 12px; border-radius: 10px; background: #fffe; color: #333; font-size: 13px; font-weight: 700; text-align: center; }
 .shareView video { width: 360px; max-width: calc(100vw - 24px); aspect-ratio: 16 / 9; border-radius: 12px; background: #111; border: 2px solid #fff; box-shadow: 0 6px 24px #0005; object-fit: contain; }
 .share[data-big="true"] { left: 12px; top: 64px; bottom: 96px; align-items: stretch; }
 .share[data-big="true"] .shareView { height: 100%; align-items: stretch; }

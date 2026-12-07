@@ -53,3 +53,27 @@ test('서버·화면이 같은 상한(6명)을 쓰고, 잠긴 방은 걸어서�
   assert.match(room, /locksRef\.current\[z\.id\]/);
   assert.match(room, /"🔒 잠그기"/);
 });
+
+test('팀 이름은 그 팀 구역 안 사람만 바꾼다(2026-12-07)', () => {
+  const server = read('chat-server/space.mjs');
+  assert.match(server, /if \(teamZone\(me\) !== m\.id\) return ack\(\{ ok: false/);
+  const room = read('components/space/SpaceRoom.tsx');
+  assert.match(room, /z\.id\.startsWith\("team"\) && mine\.x >= z\.left && mine\.x < z\.right && mine\.y >= z\.top && mine\.y < z\.bottom/);
+});
+
+test('팀 책상 앞 E로 화면 공유·보기, 보는 쪽에 연결 상태가 뜬다(2026-12-07)', async () => {
+  const { nearDesk, OFFICE_DESKS } = await import('../lib/space/office.ts');
+  assert.equal(OFFICE_DESKS.length, 33);
+  assert.equal(nearDesk({ x: OFFICE_DESKS[0].x, y: OFFICE_DESKS[0].y - 60 }), true);
+  assert.equal(nearDesk({ x: OFFICE_DESKS[0].x, y: OFFICE_DESKS[0].y - 400 }), false);
+  const share = read('components/space/TeamShare.tsx');
+  assert.match(share, /actRef\.current = \(\) => \{ if \(sharing\) stop\(\); else if \(other\) watch\(\); else void start\(\); \}/);
+  assert.match(share, /connectionstatechange/);
+  assert.match(share, /연결하지 못했어요/);
+});
+
+test('존에서만 하는 의뢰는 그 존을 연 사람에게만(2026-12-07)', () => {
+  const route = read('app/api/space/[action]/route.ts');
+  assert.match(route, /rpc\('my_guild_quests', \{ p_zones: zones \}\)/);
+  assert.match(route, /rpc\('claim_guild_quest', \{ p_id: body\.id, p_zones: zones \}\)/);
+});
