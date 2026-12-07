@@ -53,7 +53,7 @@ export const PET_RIDE_FILES = PETS.flatMap((p) => [rideFile(p.id), rideFile(p.id
  * 폭은 드래곤마다 다르다: 사선 모습에서 몸이 좁은 드래곤(솜사탕 등)은 더 크게(2026-12-04 사용자 「베누스는 너무 좁아보이는데? 그냥 드래곤을 더 크게」) */
 export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   mercury: { x: 0.45, y: 0.43, w: 380 },
-  venus: { x: 0.47, y: 0.46, w: 400 }, // 2026-12-07 은방울처럼 45도쯤 사선으로 다시 그림(「솜사탕 성인이 약간 어색…」「너무 90도」)
+  venus: { x: 0.47, y: 0.42, w: 400 }, // 2026-12-07 은방울처럼 45도쯤 사선으로 다시 그림(「솜사탕 성인이 약간 어색…」「너무 90도」「조금더 위로 올려야겠다 캐릭터」)
   earth: { x: 0.45, y: 0.39, w: 360 },
   mars: { x: 0.41, y: 0.44, w: 340 },
   jupiter: { x: 0.49, y: 0.36, w: 340 },
