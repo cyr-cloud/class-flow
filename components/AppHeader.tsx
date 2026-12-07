@@ -10,10 +10,6 @@ import { rememberSession, useLastSession } from "@/lib/lastSession";
 import { useDeckState } from "@/lib/lecture/useDeck";
 import HeaderAccount from "./HeaderAccount";
 
-function newCode() {
-  return Math.random().toString(36).slice(2, 8);
-}
-
 export default function AppHeader() {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
@@ -32,7 +28,8 @@ export default function AppHeader() {
   // 세션은 계속 구독해 둔다: 역할을 바꿔도 같은 수업으로 이어가야 한다.
   useDeckState(sessionId);
 
-  const openTeacher = () => router.push(`/teacher/${sessionId || newCode()}`);
+  // 수업 중(강사·학생 화면)이면 같은 수업의 강사 화면으로, 아니면 「내 수업」(수업 만들기)으로 간다 (CLS-40)
+  const openTeacher = () => router.push(role && sessionId ? `/teacher/${sessionId}` : "/me/courses");
   const openStudent = () => {
     if (sessionId) router.push(`/student/${sessionId}`);
     else router.push("/");

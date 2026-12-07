@@ -12,9 +12,9 @@ import { requireTeacherPage } from '../../../guard';
 import NotTeacher from '../../../NotTeacher';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '일자 관리 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = { title: '차시 관리 — ClassFlow', robots: { index: false } };
 
-// 강사 일자 페이지 (CLS-10·12). 노션 날짜 페이지(26.11.03.Tue)를 고치는 곳: 교안 · 실습 · 추가 자료 · 강사 메모
+// 강사 차시 페이지 (CLS-10·12). 노션 날짜 페이지(26.11.03.Tue)를 고치는 곳: 교안 · 실습 · 추가 자료 · 강사 메모
 export default async function MyDayPage({ params }: { params: Promise<{ slug: string; day: string }> }) {
   const { slug, day: rawDay } = await params;
   const date = parseDate(rawDay);
@@ -52,7 +52,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
               <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
                 {l.code && <span className="rounded-md bg-ink px-2 py-0.5 text-xs font-bold text-white">{l.code}</span>}
                 <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">{l.title}</span>
-                <span className="text-xs text-mute">{l.number}차시</span>
+                <span className="text-xs text-mute">실습 {l.number}</span>
                 {isAdmin && <Link href={`/admin/courses/${course.id}/lessons/${l.id}`} className="text-sm text-mocha hover:underline">가이드 쓰기</Link>}
                 <Link href={coursePath(course.slug, null, l.number)} className="text-sm text-ink-soft hover:text-mocha">학생 화면</Link>
                 <form action={detachLessonFromDay}>
@@ -60,7 +60,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
                   <input type="hidden" name="lesson_id" value={l.id} />
                   <input type="hidden" name="day_id" value={day.id} />
                   <input type="hidden" name="day" value={day.day} />
-                  <button className="text-xs text-mute hover:text-mocha-deep" title="차시와 결과물은 남고 이 일자에서만 빠져요">일자에서 빼기</button>
+                  <button className="text-xs text-mute hover:text-mocha-deep" title="실습과 결과물은 남고 이 차시에서만 빠져요">차시에서 빼기</button>
                 </form>
               </li>
             ))}
@@ -72,7 +72,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
       </section>
 
       <section aria-labelledby="day-info" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
-        <h2 id="day-info" className="mb-5 text-sm font-bold text-ink">교안 · 일자 정보</h2>
+        <h2 id="day-info" className="mb-5 text-sm font-bold text-ink">교안 · 차시 정보</h2>
         <DayForm key={day.updated_at} slug={course.slug} day={day} />
       </section>
 
@@ -85,7 +85,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
         <input type="hidden" name="slug" value={course.slug} />
         <input type="hidden" name="id" value={day.id} />
         <input type="hidden" name="day" value={day.day} />
-        <button className="text-xs text-mute hover:text-mocha-deep">이 일자 지우기 (붙인 실습과 결과물은 남아요)</button>
+        <button className="text-xs text-mute hover:text-mocha-deep">이 차시 지우기 (붙인 실습과 결과물은 남아요)</button>
       </form>
     </main>
   );

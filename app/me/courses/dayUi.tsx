@@ -1,5 +1,5 @@
 'use client';
-// 일자 추가·편집, 일자 실습 붙이기, 강사 메모, 과정 홈 칸 폼 (CLS-03·05·08·10·12·18)
+// 차시 추가·편집, 차시 실습 붙이기, 강사 메모, 수업 홈 칸 폼 (CLS-03·05·08·10·12·18)
 import { useActionState } from 'react';
 import { BLOCK_BODY_MAX, BLOCK_KINDS, BLOCK_LINKS_MAX, DAY_KINDS, EDITABLE_BLOCK_KINDS, linksToText, NOTE_MAX, type ClassDay, type CourseBlock } from '@/lib/course/days';
 import { addBlock, addDay, addLessonToDay, saveBlock, saveDay, saveDayNote, type DayFormState } from './dayActions';
@@ -22,7 +22,7 @@ function Status({ state }: { state: DayFormState }) {
   return state.message ? <p role="status" className={`text-sm ${state.saved ? 'text-tendril' : 'text-mocha-deep'}`}>{state.message}</p> : null;
 }
 
-/** 과정 페이지: 날짜만 고르면 일자 페이지가 생긴다 */
+/** 수업 페이지: 날짜만 고르면 차시 페이지가 생긴다 */
 export function AddDayForm({ slug, suggest }: { slug: string; suggest: string }) {
   const [state, action, pending] = useActionState(addDay, {});
   const e = state.errors ?? {};
@@ -40,13 +40,13 @@ export function AddDayForm({ slug, suggest }: { slug: string; suggest: string })
       <Field label="주제 (비워도 돼요)" name="new-summary" error={e.summary}>
         <input id="new-summary" name="summary" maxLength={200} placeholder="예: 생성형 AI 이해 · 프롬프트 기초" className={inputClass} />
       </Field>
-      <button disabled={pending} className={`${primary} sm:mb-0.5`}>{pending ? '만드는 중…' : '+ 일자 추가'}</button>
+      <button disabled={pending} className={`${primary} sm:mb-0.5`}>{pending ? '만드는 중…' : '+ 차시 추가'}</button>
       <div className="sm:col-span-4"><Status state={state} /></div>
     </form>
   );
 }
 
-/** 일자 편집: 노션 날짜 페이지 맨 위(교안 PDF)와 추가 자료 */
+/** 차시 편집: 노션 날짜 페이지 맨 위(교안 PDF)와 추가 자료 */
 export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
   const [state, action, pending] = useActionState(saveDay, {});
   const e = state.errors ?? {};
@@ -75,7 +75,7 @@ export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
         <input id="summary" name="summary" maxLength={200} defaultValue={day.summary} className={inputClass} />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="교안 주소 (PDF · 구글 드라이브 · 슬라이드)" name="deck_url" error={e.deck_url} hint="학생 일자 페이지 맨 위에 나와요. 파일 올리기는 다음 작업(CLS-11).">
+        <Field label="교안 주소 (PDF · 구글 드라이브 · 슬라이드)" name="deck_url" error={e.deck_url} hint="학생 차시 페이지 맨 위에 나와요. 파일 올리기는 다음 작업(CLS-11).">
           <input id="deck_url" name="deck_url" type="url" maxLength={2000} placeholder="https://" defaultValue={day.deck_url ?? ''} className={inputClass} />
         </Field>
         <Field label="교안 이름" name="deck_name" error={e.deck_name} hint="예: 3주차 Day1 교안.pdf">
@@ -93,14 +93,14 @@ export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
         학생에게 보이기 <span className="text-xs text-mute">(끄면 나만 봐요)</span>
       </label>
       <div className="flex items-center gap-4">
-        <button disabled={pending} className={primary}>{pending ? '저장 중…' : '일자 저장'}</button>
+        <button disabled={pending} className={primary}>{pending ? '저장 중…' : '차시 저장'}</button>
         <Status state={state} />
       </div>
     </form>
   );
 }
 
-/** 일자에 실습(차시) 새로 붙이기 — 노션 「📝 실습가이드 M41~」 한 줄 */
+/** 차시에 실습 새로 붙이기 — 노션 「📝 실습가이드 M41~」 한 줄 */
 export function DayLessonForm({ slug, dayId, day }: { slug: string; dayId: string; day: string }) {
   const [state, action, pending] = useActionState(addLessonToDay, {});
   const e = state.errors ?? {};
@@ -141,15 +141,15 @@ export function NoteForm({ slug, dayId, day, body }: { slug: string; dayId: stri
 
 /** 칸마다 쓰는 법 안내 (노션 「학생 공유자료」 콜아웃과 같은 쓰임) */
 const BLOCK_HINTS: Record<(typeof EDITABLE_BLOCK_KINDS)[number], string> = {
-  notice: '강의장 · 수업 시간 · 점심 · 예외 날짜 · 출결 안내 · 슬랙/LMS 링크. 학생 과정 홈 맨 위에 펼쳐져 보여요.',
+  notice: '강의장 · 수업 시간 · 점심 · 예외 날짜 · 출결 안내 · 슬랙/LMS 링크. 학생 수업 홈 맨 위에 펼쳐져 보여요.',
   links: '팀플 링크처럼 묶음 제목을 정하고 링크를 모아요. 학생 화면에서는 접혀 있고 누르면 펼쳐져요.',
-  materials: '과정 전체에서 쓰는 수업자료 모음.',
+  materials: '수업 전체에서 쓰는 수업자료 모음.',
   curriculum: '전체 커리큘럼 · 주차별 흐름. 글이나 링크로.',
   extra: '복습 · 심화용 추가 학습자료.',
   project: '프로젝트 기간 · 지켜 줄 것 · 제출물 안내.',
 };
 
-/** 과정 홈 칸 추가: 종류(+제목)만 고르면 만들고, 만든 칸이 펼쳐진다 */
+/** 수업 홈 칸 추가: 종류(+제목)만 고르면 만들고, 만든 칸이 펼쳐진다 */
 export function AddBlockForm({ slug }: { slug: string }) {
   const [state, action, pending] = useActionState(addBlock, {});
   const e = state.errors ?? {};
@@ -170,7 +170,7 @@ export function AddBlockForm({ slug }: { slug: string }) {
   );
 }
 
-/** 과정 홈 칸 고치기: 제목 · 내용(마크다운) · 링크 · 보이기 */
+/** 수업 홈 칸 고치기: 제목 · 내용(마크다운) · 링크 · 보이기 */
 export function BlockForm({ slug, block }: { slug: string; block: CourseBlock }) {
   const [state, action, pending] = useActionState(saveBlock, {});
   const e = state.errors ?? {};

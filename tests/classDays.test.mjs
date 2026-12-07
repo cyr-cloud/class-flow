@@ -90,7 +90,7 @@ test('course home block input (CLS-03·05·08)', () => {
   assert.equal(ok.value.links.length, 2);
   assert.equal(ok.value.links[1].label, 'coolors.co');
   assert.equal(ok.value.visible, true);
-  assert.equal(parseBlockInput({kind: 'notice'}).value.title, '과정 공지');
+  assert.equal(parseBlockInput({kind: 'notice'}).value.title, '수업 공지');
   assert.equal(blockDefaultTitle('extra'), '추가 학습자료');
   assert.equal(parseBlockInput({kind: 'notice', visible: false}).value.visible, false);
   // 강사 연락처는 LEGAL-20 전까지 막는다

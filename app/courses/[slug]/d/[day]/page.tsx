@@ -41,7 +41,7 @@ export default async function DayPage({ params, searchParams }: Props) {
     .filter((l) => l.day_id === day.id)
     .sort((a, b) => (a.day_position ?? 0) - (b.day_position ?? 0) || a.number - b.number);
   const counts = await lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>());
-  const label = (l: { code?: string | null; number: number }) => l.code || `${l.number}차시`;
+  const label = (l: { code?: string | null; number: number }) => l.code || `실습 ${l.number}`;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:py-14">

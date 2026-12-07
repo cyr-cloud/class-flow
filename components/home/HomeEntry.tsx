@@ -66,16 +66,21 @@ export default function HomeEntry() {
           <span className="w-fit rounded-full bg-ink px-5 py-2 text-lg font-bold text-white sm:text-xl">
             강사
           </span>
-          <h2 className="mt-4 text-2xl font-bold text-ink">수업 열기</h2>
+          <h2 className="mt-4 text-2xl font-bold text-ink">수업 만들기</h2>
           <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">
-            PDF 강의자료를 올려 수업을 시작하세요.
-            자료가 없어도 준비된 샘플로 강의·퀴즈·실습을 체험할 수 있어요.
+            수업을 만들고 차시마다 교안을 넣어 두면, 링크 하나로 학생에게 바로 교안이 열려요.
           </p>
           <button
-            onClick={() => router.push(`/teacher/${newCode()}`)}
+            onClick={() => router.push("/me/courses")}
             className="mt-7 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-mocha-deep"
           >
-            PDF 올리러 가기 →
+            수업 만들기 →
+          </button>
+          <button
+            onClick={() => router.push(`/teacher/${newCode()}`)}
+            className="mt-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-mocha hover:underline"
+          >
+            준비 없이 PDF로 바로 수업 열기
           </button>
           </div>
         </section>

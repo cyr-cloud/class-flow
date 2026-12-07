@@ -1,5 +1,5 @@
 'use server';
-// 일자 추가·고치기·지우기, 일자 실습 붙이기, 강사 메모, 과정 홈 칸 (CLS-03·05·08·10·12·18). 강사 여부는 여기서, 과정 주인 여부는 DB RLS가 본다.
+// 차시 추가·고치기·지우기, 차시 실습 붙이기, 강사 메모, 수업 홈 칸 (CLS-03·05·08·10·12·18). 강사 여부는 여기서, 수업 주인 여부는 DB RLS가 본다.
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
@@ -22,14 +22,14 @@ function fields(form: FormData, max = 4000): Record<string, string> {
   return f;
 }
 
-/** 강사인지 보고, 주소(slug)로 내가 관리하는 과정을 찾는다. 아니면 멈춘다 */
+/** 강사인지 보고, 주소(slug)로 내가 관리하는 수업을 찾는다. 아니면 멈춘다 */
 async function managedCourse(slug: string) {
   const check = await checkAdmin({ readOnly: false });
   if (!check.userId || !canTeach(check.roles)) throw new Error('강사 계정만 할 수 있어요.');
-  if (!SLUG_PATTERN.test(slug)) throw new Error('과정을 찾지 못했어요.');
+  if (!SLUG_PATTERN.test(slug)) throw new Error('수업을 찾지 못했어요.');
   const client = await createUserClient();
   const course = await getManagedCourse(client, slug);
-  if (!course) throw new Error('이 과정을 관리하는 강사만 할 수 있어요.');
+  if (!course) throw new Error('이 수업을 관리하는 강사만 할 수 있어요.');
   return { client, course };
 }
 
@@ -43,7 +43,7 @@ function refresh(slug: string, day?: string) {
   }
 }
 
-/** 과정 페이지의 「일자 추가」: 날짜(+주제)만 받아 만들고 일자 편집 화면으로 */
+/** 수업 페이지의 「차시 추가」: 날짜(+주제)만 받아 만들고 차시 편집 화면으로 */
 export async function addDay(_prev: DayFormState, form: FormData): Promise<DayFormState> {
   const f = fields(form);
   const parsed = parseDayInput({ day: f.day, summary: f.summary, kind: f.kind });
@@ -55,11 +55,11 @@ export async function addDay(_prev: DayFormState, form: FormData): Promise<DayFo
   redirect(`/me/courses/${course.slug}/d/${parsed.value.day}`);
 }
 
-/** 일자 편집 저장. 날짜를 바꾸면 새 주소로 옮긴다 */
+/** 차시 편집 저장. 날짜를 바꾸면 새 주소로 옮긴다 */
 export async function saveDay(_prev: DayFormState, form: FormData): Promise<DayFormState> {
   const f = fields(form);
   const id = f.id && UUID.test(f.id) ? f.id : null;
-  if (!id) return { message: '일자를 찾지 못했어요.' };
+  if (!id) return { message: '차시를 찾지 못했어요.' };
   const parsed = parseDayInput({ ...f, visible: f.visible === 'on' });
   if (!parsed.ok) return { errors: parsed.errors, message: '입력을 확인해 주세요.' };
   const { client, course } = await managedCourse(f.slug ?? '');
@@ -72,7 +72,7 @@ export async function saveDay(_prev: DayFormState, form: FormData): Promise<DayF
   return { saved: true, message: '저장했어요.' };
 }
 
-/** 일자 지우기 — 붙은 실습(차시)과 결과물은 남고 일자 연결만 풀린다(DB on delete set null) */
+/** 차시 지우기 — 붙은 실습과 결과물은 남고 차시 연결만 풀린다(DB on delete set null) */
 export async function removeDay(form: FormData): Promise<void> {
   const f = fields(form);
   const id = f.id && UUID.test(f.id) ? f.id : null;
@@ -82,11 +82,11 @@ export async function removeDay(form: FormData): Promise<void> {
   redirect(`/me/courses/${course.slug}`);
 }
 
-/** 일자에 실습 새로 붙이기 (CLS-12) */
+/** 차시에 실습 새로 붙이기 (CLS-12) */
 export async function addLessonToDay(_prev: DayFormState, form: FormData): Promise<DayFormState> {
   const f = fields(form);
   const dayId = f.day_id && UUID.test(f.day_id) ? f.day_id : null;
-  if (!dayId) return { message: '일자를 찾지 못했어요.' };
+  if (!dayId) return { message: '차시를 찾지 못했어요.' };
   const parsed = parseDayLessonInput(f);
   if (!parsed.ok) return { errors: parsed.errors, message: '입력을 확인해 주세요.' };
   const { client, course } = await managedCourse(f.slug ?? '');
@@ -103,7 +103,7 @@ export async function detachLessonFromDay(form: FormData): Promise<void> {
   refresh(course.slug, parseDate(f.day) ?? undefined);
 }
 
-/** 강사 메모 — 학생에게는 보이지 않는다 (CLS-18의 일자 메모) */
+/** 강사 메모 — 학생에게는 보이지 않는다 (CLS-18의 차시 메모) */
 export async function saveDayNote(_prev: DayFormState, form: FormData): Promise<DayFormState> {
   const f = fields(form, NOTE_MAX + 100);
   const body = (f.body ?? '').replace(/\r\n/g, '\n');
@@ -116,7 +116,7 @@ export async function saveDayNote(_prev: DayFormState, form: FormData): Promise<
   return { saved: true, message: '메모를 저장했어요.' };
 }
 
-/** 과정 홈 칸 새로 만들기 (CLS-03·05·08). 만든 칸은 바로 펼쳐서 고칠 수 있게 #block-id로 */
+/** 수업 홈 칸 새로 만들기 (CLS-03·05·08). 만든 칸은 바로 펼쳐서 고칠 수 있게 #block-id로 */
 export async function addBlock(_prev: DayFormState, form: FormData): Promise<DayFormState> {
   const f = fields(form, 9000);
   const parsed = parseBlockInput({ ...f, visible: true });

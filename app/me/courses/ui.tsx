@@ -1,5 +1,5 @@
 'use client';
-// 강사 과정 만들기·고치기 폼 (CLS-02)
+// 강사 수업 만들기·고치기 폼 (CLS-02)
 import { useActionState, useState } from 'react';
 import { VISIBILITIES, suggestSlug, type Course } from '@/lib/course/model';
 import { saveMyCourse } from './actions';
@@ -26,7 +26,7 @@ export function MyCourseForm({ course }: { course?: Course }) {
   return (
     <form action={action} className="grid gap-5">
       {course && <input type="hidden" name="id" value={course.id} />}
-      <Field label="과정 이름" name="title" error={e.title} hint="예: 새싹 2기 AX 플래너 · AI 프로덕트 매니저 1회차">
+      <Field label="수업 이름" name="title" error={e.title} hint="예: 새싹 2기 AX 플래너 · AI 프로덕트 매니저 1회차">
         <input
           id="title" name="title" required maxLength={80} defaultValue={course?.title} className={inputClass}
           onChange={(ev) => { if (!slugTouched) setSlug(suggestSlug(ev.target.value)); }}
@@ -49,13 +49,13 @@ export function MyCourseForm({ course }: { course?: Course }) {
           <input id="ends_on" name="ends_on" type="date" defaultValue={course?.ends_on ?? ''} className={inputClass} />
         </Field>
       </div>
-      <Field label="공개 범위" name="visibility" error={e.visibility} hint="국비·기업 과정은 「링크 있는 사람만」을 권해요. 링크를 받은 수강생만 열 수 있어요.">
+      <Field label="공개 범위" name="visibility" error={e.visibility} hint="국비·기업 수업은 「링크 있는 사람만」을 권해요. 링크를 받은 수강생만 열 수 있어요.">
         <select id="visibility" name="visibility" defaultValue={course?.visibility ?? 'draft'} className={inputClass}>
           {Object.entries(VISIBILITIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </Field>
       <div className="flex items-center gap-4">
-        <button disabled={pending} className={primary}>{pending ? '저장 중…' : course ? '과정 저장' : '과정 만들기'}</button>
+        <button disabled={pending} className={primary}>{pending ? '저장 중…' : course ? '수업 저장' : '수업 만들기'}</button>
         {state.message && <p role="status" className={`text-sm ${state.saved ? 'text-tendril' : 'text-mocha-deep'}`}>{state.message}</p>}
       </div>
     </form>

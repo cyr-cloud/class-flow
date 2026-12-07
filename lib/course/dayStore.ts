@@ -10,7 +10,7 @@ const BLOCK_COLUMNS = 'id, course_id, kind, title, body_md, links, position, vis
 
 function dayWriteError(error: { code?: string }): WriteResult {
   if (error.code === '23505') return { ok: false, field: 'day', message: '이 날짜는 이미 있어요.' };
-  if (error.code === '42501') return { ok: false, message: '이 과정을 관리하는 강사만 할 수 있어요.' };
+  if (error.code === '42501') return { ok: false, message: '이 수업을 관리하는 강사만 할 수 있어요.' };
   if (error.code === '23514') return { ok: false, message: '입력 형식을 확인해 주세요.' };
   return { ok: false, message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' };
 }
@@ -39,7 +39,7 @@ export async function createDay(client: SupabaseClient, courseId: string, input:
 export async function updateDay(client: SupabaseClient, id: string, input: DayInput): Promise<WriteResult> {
   const { data, error } = await client.from('class_days').update(input).eq('id', id).select('id');
   if (error) return dayWriteError(error);
-  return data.length ? { ok: true, id } : { ok: false, message: '일자를 찾지 못했어요.' };
+  return data.length ? { ok: true, id } : { ok: false, message: '차시를 찾지 못했어요.' };
 }
 
 export async function deleteDay(client: SupabaseClient, id: string): Promise<boolean> {
@@ -64,7 +64,7 @@ export async function listBlocks(client: SupabaseClient, courseId: string): Prom
 }
 
 function blockWriteError(error: { code?: string }): WriteResult {
-  if (error.code === '42501') return { ok: false, message: '이 과정을 관리하는 강사만 할 수 있어요.' };
+  if (error.code === '42501') return { ok: false, message: '이 수업을 관리하는 강사만 할 수 있어요.' };
   if (error.code === '23514') return { ok: false, message: '입력 형식을 확인해 주세요.' };
   return { ok: false, message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' };
 }
@@ -146,14 +146,14 @@ export async function createMyCourse(client: SupabaseClient, input: MyCourseInpu
   const { data, error } = await client.from('courses').insert({ ...input, channel: 'live' }).select('id').single();
   if (!error) return { ok: true, id: data.id };
   if (error.code === '23505') return { ok: false, field: 'slug', message: '이미 쓰고 있는 주소예요. 다른 주소를 적어 주세요.' };
-  if (error.code === '42501') return { ok: false, message: '강사 권한이 있는 계정만 과정을 만들 수 있어요.' };
+  if (error.code === '42501') return { ok: false, message: '강사 권한이 있는 계정만 수업을 만들 수 있어요.' };
   return { ok: false, message: '만들지 못했어요. 잠시 후 다시 시도해 주세요.' };
 }
 
 export async function updateMyCourse(client: SupabaseClient, id: string, input: MyCourseInput): Promise<WriteResult> {
   const { data, error } = await client.from('courses').update(input).eq('id', id).select('id');
   if (error) return error.code === '23505' ? { ok: false, field: 'slug', message: '이미 쓰고 있는 주소예요.' } : { ok: false, message: '저장하지 못했어요.' };
-  return data.length ? { ok: true, id } : { ok: false, message: '과정을 찾지 못했어요.' };
+  return data.length ? { ok: true, id } : { ok: false, message: '수업을 찾지 못했어요.' };
 }
 
 /** 일자에 실습 새로 붙이기(CLS-12). 차시 번호는 과정 맨 뒤, 일자 안 순서도 맨 뒤 */
@@ -170,7 +170,7 @@ export async function addDayLesson(client: SupabaseClient, courseId: string, day
     .select('id')
     .single();
   if (!error) return { ok: true, id: data.id };
-  if (error.code === '42501') return { ok: false, message: '이 과정을 관리하는 강사만 할 수 있어요.' };
+  if (error.code === '42501') return { ok: false, message: '이 수업을 관리하는 강사만 할 수 있어요.' };
   if (error.code === '23514') return { ok: false, message: '입력 형식을 확인해 주세요.' };
   return { ok: false, message: '실습을 붙이지 못했어요. 잠시 후 다시 시도해 주세요.' };
 }

@@ -94,11 +94,11 @@ export default async function MePage() {
       {teacher && (
         <section aria-labelledby="my-courses-title" id="my-courses" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="flex items-center justify-between gap-3 border-b border-line bg-gardenia px-5 py-3">
-            <h2 id="my-courses-title" className="text-sm font-bold text-ink">내 과정</h2>
-            <Link href="/me/courses/new" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">+ 새 과정</Link>
+            <h2 id="my-courses-title" className="text-sm font-bold text-ink">내 수업</h2>
+            <Link href="/me/courses/new" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">+ 수업 만들기</Link>
           </div>
           {myCourses.length === 0 ? (
-            <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 과정이 없어요. 노션의 「학생 공유자료」 페이지처럼, 과정마다 수업 날짜별 자료를 모아 둘 수 있어요.</p>
+            <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 수업이 없어요. 수업을 만들고 차시(하루 수업)마다 교안 · 실습 · 갤러리를 모아 둘 수 있어요.</p>
           ) : (
             <ul className="divide-y divide-line">
               {myCourses.map((c) => (
@@ -107,7 +107,7 @@ export default async function MePage() {
                     <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
                     <span className="text-xs text-mute">{SHORT_VISIBILITY[c.visibility]}</span>
                     <span className="basis-full text-sm text-ink-soft">
-                      {[c.org, periodText(c.starts_on, c.ends_on), `일자 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(' · ')}
+                      {[c.org, periodText(c.starts_on, c.ends_on), `차시 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(' · ')}
                     </span>
                   </Link>
                 </li>

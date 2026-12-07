@@ -16,7 +16,7 @@ export type DayKind = keyof typeof DAY_KINDS;
 
 /** 과정 홈 칸 (노션 콜아웃) */
 export const BLOCK_KINDS = {
-  notice: '📌 과정 공지',
+  notice: '📌 수업 공지',
   contact: '✅ 강사 연락처',
   links: '🔗 참고 링크',
   materials: '🔖 수업자료',
@@ -196,7 +196,7 @@ export function parseMyCourseInput(f: Fields): Parsed<MyCourseInput> {
   const ends = endsRaw ? parseDate(endsRaw) : null;
   const visibility = (text(f.visibility) || 'draft') as Visibility;
 
-  if (!title || [...title].length > 80) errors.title = '과정 이름은 1~80자로 적어 주세요.';
+  if (!title || [...title].length > 80) errors.title = '수업 이름은 1~80자로 적어 주세요.';
   if (slug.length < 2 || slug.length > 60 || !SLUG_PATTERN.test(slug)) errors.slug = '주소는 영문 소문자·숫자와 하이픈(-)으로 2~60자. 예: sesac-ax-planner-2';
   if ([...org].length > 60) errors.org = '기관 이름은 60자까지 적을 수 있어요.';
   if (startsRaw && !starts) errors.starts_on = '시작일을 확인해 주세요.';
@@ -251,7 +251,7 @@ export const BLOCK_LINKS_MAX = 60;
 
 export type BlockInput = Pick<CourseBlock, 'kind' | 'title' | 'body_md' | 'links' | 'visible'>;
 
-/** 「📌 과정 공지」 → 「과정 공지」 (제목을 비웠을 때 기본 제목) */
+/** 「📌 수업 공지」 → 「수업 공지」 (제목을 비웠을 때 기본 제목) */
 export function blockDefaultTitle(kind: BlockKind): string {
   return BLOCK_KINDS[kind].replace(/^\S+\s+/, '');
 }

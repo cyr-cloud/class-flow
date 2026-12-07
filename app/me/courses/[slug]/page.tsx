@@ -12,12 +12,12 @@ import NotTeacher from '../NotTeacher';
 import { MyCourseForm } from '../ui';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '과정 관리 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = { title: '수업 관리 — ClassFlow', robots: { index: false } };
 
-// 강사 과정 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳
-export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[] }> }) {
+// 강사 수업(과정) 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳
+export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string }> }) {
   const { slug } = await params;
-  const openBlock = (await searchParams).block;
+  const { block: openBlock, new: justMade } = await searchParams;
   if (!(await requireTeacherPage(`/me/courses/${slug}`))) return <NotTeacher />;
   const client = await createUserClient({ readOnly: true });
   const course = await getManagedCourse(client, slug);
@@ -29,16 +29,17 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
   const site = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3311';
   const shareUrl = courseShareUrl(site, course);
   const period = periodText(course.starts_on, course.ends_on);
+  const firstStep = Boolean(justMade) && days.length === 0;
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16">
-      <Link href="/me#my-courses" className="text-sm text-mute hover:text-mocha">← 내 과정</Link>
+      <Link href="/me/courses" className="text-sm text-mute hover:text-mocha">← 내 수업</Link>
       <p className="eyebrow mt-3">{course.org || 'COURSE'}</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">{course.title}</h1>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
         {period && <span>{period}</span>}
         <span>{VISIBILITIES[course.visibility]}</span>
-        <span>일자 {days.length}개</span>
+        <span>차시 {days.length}개</span>
       </p>
 
       <section aria-labelledby="student-link" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-4">
@@ -53,11 +54,21 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         </Link>
       </section>
 
+      {/* 수업을 막 만들었으면 다음 할 일(첫 차시 만들기)을 맨 앞에 보여 준다 (CLS-41) */}
+      {firstStep && (
+        <section aria-labelledby="first-day" className="mt-6 rounded-2xl border-2 border-mocha bg-mocha-tint px-5 py-5">
+          <p className="text-xs font-bold text-mocha">수업을 만들었어요 · 다음 단계</p>
+          <h2 id="first-day" className="mt-1 text-lg font-bold text-ink">첫 차시 만들기</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-soft">차시는 하루 수업이에요. 날짜를 고르면 그날의 교안 · 실습 · 갤러리를 넣는 차시 페이지로 바로 넘어가요.</p>
+          <div className="mt-4"><AddDayForm slug={course.slug} suggest={suggest} /></div>
+        </section>
+      )}
+
       <section aria-labelledby="days" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-        <h2 id="days" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">수업 일자</h2>
+        <h2 id="days" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">차시 <span className="font-normal text-mute">— 하루 수업 하나가 차시 하나</span></h2>
         {days.length === 0 ? (
           <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
-            아직 일자가 없어요. 아래에서 날짜를 고르면 노션 날짜 페이지처럼 교안 · 실습가이드 · 실습갤러리가 들어갈 일자 페이지가 생겨요.
+            아직 차시가 없어요. {firstStep ? '위' : '아래'}에서 날짜를 고르면 교안 · 실습가이드 · 실습갤러리가 들어갈 차시 페이지가 생겨요.
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -74,16 +85,18 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
             ))}
           </ul>
         )}
-        <div className="border-t border-line px-5 py-4">
-          <AddDayForm slug={course.slug} suggest={suggest} />
-        </div>
+        {!firstStep && (
+          <div className="border-t border-line px-5 py-4">
+            <AddDayForm slug={course.slug} suggest={suggest} />
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="blocks" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-        <h2 id="blocks" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">과정 홈 칸 <span className="font-normal text-mute">— 공지 · 링크 묶음 · 커리큘럼 · 추가 학습자료</span></h2>
+        <h2 id="blocks" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">수업 홈 칸 <span className="font-normal text-mute">— 공지 · 링크 묶음 · 커리큘럼 · 추가 학습자료</span></h2>
         {blocks.length === 0 ? (
           <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
-            노션 「학생 공유자료」 맨 위의 공지·링크 칸이에요. 「📌 과정 공지」부터 만들어 강의장·수업 시간·출결 안내를 적어 보세요.
+            노션 「학생 공유자료」 맨 위의 공지·링크 칸이에요. 「📌 수업 공지」부터 만들어 강의장·수업 시간·출결 안내를 적어 보세요.
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -128,7 +141,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
       </section>
 
       <section aria-labelledby="info" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
-        <h2 id="info" className="mb-5 text-sm font-bold text-ink">과정 정보 고치기</h2>
+        <h2 id="info" className="mb-5 text-sm font-bold text-ink">수업 정보 고치기</h2>
         <MyCourseForm key={course.updated_at} course={course} />
       </section>
     </main>
@@ -139,7 +152,7 @@ function clock() {
   return Date.now();
 }
 
-/** 「일자 추가」 날짜 기본값: 마지막 일자 다음 날 → 없으면 과정 시작일 → 없으면 오늘 */
+/** 「차시 추가」 날짜 기본값: 마지막 차시 다음 날 → 없으면 수업 시작일 → 없으면 오늘 */
 function nextSuggestedDay(days: string[], startsOn: string | null, today: string): string {
   const last = [...days].sort().at(-1);
   if (!last) return startsOn ?? today;

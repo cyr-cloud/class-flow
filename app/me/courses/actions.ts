@@ -1,5 +1,5 @@
 'use server';
-// 강사 마이페이지 과정 만들기·고치기 (CLS-01·02). Next가 Origin을 검사하고, 여기서 강사 여부를 보고, DB RLS가 한 번 더 막는다.
+// 강사 마이페이지 수업 만들기·고치기 (CLS-01·02). Next가 Origin을 검사하고, 여기서 강사 여부를 보고, DB RLS가 한 번 더 막는다.
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
@@ -31,7 +31,7 @@ export async function saveMyCourse(_prev: MyCourseFormState, form: FormData): Pr
   const result = id ? await updateMyCourse(client, id, parsed.value) : await createMyCourse(client, parsed.value);
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };
   revalidatePath('/me');
-  if (!id) redirect(`/me/courses/${parsed.value.slug}`);
+  if (!id) redirect(`/me/courses/${parsed.value.slug}?new=1`);
   revalidatePath(`/me/courses/${parsed.value.slug}`);
   return { saved: true, message: '저장했어요.' };
 }
