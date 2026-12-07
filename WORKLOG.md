@@ -519,3 +519,9 @@
 - 캡처: generated/worklog/2026-12-07/CLS-40/, generated/worklog/2026-12-07/GAME-105/
 - 노션: https://app.notion.com/p/42fabd06af5381b59d41d5ea901e8701 (캡처 6장 이미지 블록 되읽어 확인)
 - 남은 것: 개발 DB에 확인용 수업 `flow-check`(준비 중·나만 보임)와 차시 2026-12-07이 남아 있음. 영상 강의 학생 페이지의 「N차시」는 실습=차시라 그대로 둠
+
+## 2026-12-07 GAME-105 마을 띠를 상단 전체 띠로 (사용자 「마을은 상단에 전체 띠로 넣기로 했잖아」)
+
+- 앞서 강사 화면 띠를 버튼 모양으로만 되돌리고 자리는 슬라이드 아래에 둔 것을 바로잡음
+- `components/lecture/VillageStrip.tsx`: 화면 끝에서 끝까지 포인트 색 띠(안쪽 글자는 본문 폭 max-w-5xl). `TeacherView`·`StudentView`: 수업 머리(header) 바로 아래로 옮김 — 강사·학생 같은 자리
+- 검증: 테스트 통과, tsc·eslint 통과, 크롬에서 강사·학생 화면 확인. 캡처 generated/worklog/2026-12-07/GAME-105/02·03

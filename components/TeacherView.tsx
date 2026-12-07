@@ -480,6 +480,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </div>
         </div>
       </header>
+      <VillageStrip teacher />
 
         {/* 강의 구성 요약 */}
         {deck && (
@@ -615,7 +616,6 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           <InsertSlide key={`after-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="after" disabled={!!busy}
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
-        <VillageStrip teacher />
 
         {state.pdfKey && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
