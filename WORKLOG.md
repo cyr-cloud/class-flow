@@ -748,3 +748,4 @@
 - 검증: tsc · eslint · 테스트 359 통과. 로컬 임시 페이지(확인 뒤 지움)로 묶음 화면 확인, API가 참여 흔적 없는 요청에 courseHref·dayHref null 반환 확인. 캡처 generated/worklog/2026-12-07/CLS-63/01-course-day-depth.jpg
 - 남은 것: 로그인한 마이페이지 화면은 운영 배포 뒤 확인
 
+- 운영 배포: e018ad3 master push → Vercel success. 운영 API 응답에 place 항목 있음 확인. 다만 운영의 지금 수업(2lgxplmv9u · n7utuo)은 어떤 차시에도 live_code로 붙어 있지 않아 모두 「따로 연 수업」으로 보인다. 그리고 「실시간 수업 끝내기」가 live_code를 지워서, 차시에서 연 수업도 끝나면 과정 연결이 사라진다 → 지난 수업 코드를 차시에 남기는 후속 작업 필요(DB 열 추가). 캡처 generated/worklog/2026-12-07/CLS-63/02-prod-myroom.jpg
