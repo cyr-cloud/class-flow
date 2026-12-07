@@ -769,3 +769,10 @@
 - 수정: lib/lecture/hasLecturePdf.ts(새 파일) + app/courses/[slug]/d/[day]/page.tsx — 웹교안 폴더 lecture.pdf가 있으면 「교안 PDF ↗」, 없으면 「오늘 교안은 위 웹교안으로 봐요.」
 - 검증: tsc · eslint · 테스트 359. 개발 DB flow-check 차시 deck_url 잠시 비움 → 로컬 차시 페이지에 「교안 PDF ↗」 → 되돌림. 운영 배포 전
 - 운영 배포: eba6d6e master push → Vercel success. 운영 새싹 1/7 차시에 「교안 PDF ↗」 보임, 눌러 받은 파일 200 · application/pdf · 약 9.3MB
+
+## 2026-12-07 CLS-62b · 62c · 64 실습 게시판 · 결과물 올리기 칸 · 과정별 결과물 게시판
+
+- CLS-62b: components/lecture/LabBoardButton.tsx(onGoTo · viewPage), components/StudentView.tsx(goToSlide · popstate), lib/lecture/backNav.ts. 실습 → 가이드 장, 뒤로 가기 = 창 닫기·앞 장. 캡처 generated/worklog/2026-12-07/CLS-62b/
+- CLS-62c: LabBoardButton 오른쪽 고정 칸(currentLabNo). 캡처 CLS-62c/01-floating-upload.jpg
+- CLS-64: app/board/page.tsx(계정 참여 기록 읽기) + components/board/CourseBoards.tsx, lib/live/mine.ts boards, lib/live/myClasses.ts · components/me/CourseHeader.tsx로 내 강의실과 공유, SessionBoards 삭제, 학생 화면 ?review=1&p=<장>. 캡처 CLS-64/01-board-by-course.jpg
+- 검증: tsc · eslint · 테스트 359 통과, 로컬 브라우저 확인(위 체크리스트). 운영 배포 전

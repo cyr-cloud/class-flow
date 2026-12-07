@@ -30,7 +30,7 @@ import LiveReward from "./lecture/LiveReward";
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
 const reviewKey = (sessionId: string) => `classflow:review-page:${sessionId}`;
 
-export default function StudentView({ sessionId, reviewStart = false }: { sessionId: string; reviewStart?: boolean }) {
+export default function StudentView({ sessionId, reviewStart = false, reviewPage }: { sessionId: string; reviewStart?: boolean; reviewPage?: number }) {
   const { state } = useSync(sessionId);
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
@@ -84,15 +84,15 @@ export default function StudentView({ sessionId, reviewStart = false }: { sessio
   const [reviewOpened, setReviewOpened] = useState(false);
   useEffect(() => {
     if (!reviewStart || reviewOpened || !deckId || !total) return;
-    let saved = 0;
-    try {
+    let saved = reviewPage ?? 0;
+    if (!saved) try {
       const v = JSON.parse(localStorage.getItem(reviewKey(sessionId)) ?? "null") as { url?: string; page?: number } | null;
       if (v?.url === deckId && typeof v.page === "number") saved = v.page;
     } catch { /* 무시 */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReview({ url: deckId, page: Math.max(1, Math.min(total, saved || 1)), step: 0 });
     setReviewOpened(true);
-  }, [reviewStart, reviewOpened, deckId, total, sessionId]);
+  }, [reviewStart, reviewOpened, deckId, total, sessionId, reviewPage]);
   useEffect(() => {
     if (!alone) return;
     try { localStorage.setItem(reviewKey(sessionId), JSON.stringify({ url: deckId, page })); } catch { /* 무시 */ }
