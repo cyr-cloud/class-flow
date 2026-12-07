@@ -1107,7 +1107,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (shooting || !view.current || !world.current) return;
     keys.current.clear(); target.current = null;
     setShooting(true);
-    try { setShot(await captureVillage(view.current, world.current)); }
+    try { setShot(await captureVillage(view.current, world.current, styles.trail)); }
     catch (e) { tell(e instanceof Error && e.message.includes("오래") ? e.message : "사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요."); }
     finally { setShooting(false); }
   }

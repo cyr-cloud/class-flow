@@ -6,6 +6,7 @@
 // 아이폰 브라우저는 모두 사파리 엔진이라, 라이브러리가 그림 하나마다 「다시 그리기 대기」를 쌓는다(그림 수 × 100ms + 그림 수²/2 ms).
 // 마을 전체 그림을 다 넣으면 1분 넘게 모래시계만 돈다. 그래서
 // 1) 화면 밖에 있는 맨 끝 요소(그림·장식)는 빼고 2) 대기 간격을 줄이고 3) 20초가 넘으면 그만두고 안내한다.
+// 4) 찍는 동안 view에 data-shooting을 달아 겹겹 그림자 필터·별 꼬리·움직임을 끈다(SpaceRoom.module.css, 2026-12-07 「또 느려진거같움」).
 
 /** 긴 변 1600px 안으로 */
 export const PHOTO_EDGE = 1600;
@@ -30,21 +31,26 @@ function webpOk(): boolean {
   try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch { return false; }
 }
 
-export async function captureVillage(view: HTMLElement, world: HTMLElement): Promise<Blob> {
+/** trailClass: 별 꼬리 묶음의 클래스 이름(CSS 모듈이라 부르는 쪽이 넘긴다). 찍을 때 통째로 뺀다 */
+export async function captureVillage(view: HTMLElement, world: HTMLElement, trailClass = ""): Promise<Blob> {
   const { domToBlob } = await import("modern-screenshot");
   const w = view.clientWidth, h = view.clientHeight;
   const scale = Math.min(window.devicePixelRatio || 1, PHOTO_EDGE / Math.max(w, h, 1));
   const box = view.getBoundingClientRect();
   const keep = (n: Node) => !(n instanceof Element) || n === view || n === world
     || (world.contains(n) && n.tagName !== "IFRAME" && !offscreenLeaf(n, box));
+  // 꼬리·빛 효과 끄기. 꺼진 모습이 계산된 뒤 찍도록 한 프레임 기다린다
+  view.dataset.shooting = "1";
+  await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+  const keepNode = (n: Node) => keep(n) && !(n instanceof Element && !!trailClass && n.classList.contains(trailClass));
   let stop = 0;
   const limit = new Promise<never>((_, no) => { stop = window.setTimeout(() => no(new Error("사진을 찍는 데 너무 오래 걸려요. 잠시 뒤 다시 해 주세요.")), SHOOT_LIMIT_MS); });
   try {
     const blob = await Promise.race([
-      domToBlob(view, { width: w, height: h, scale, type: webpOk() ? "image/webp" : "image/jpeg", quality: 0.85, filter: keep, font: false, timeout: 10000, drawImageInterval: 20, fetch: { requestInit: { mode: "cors", cache: "force-cache" } } }),
+      domToBlob(view, { width: w, height: h, scale, type: webpOk() ? "image/webp" : "image/jpeg", quality: 0.85, filter: keepNode, font: false, timeout: 10000, drawImageInterval: 20, fetch: { requestInit: { mode: "cors", cache: "force-cache" } } }),
       limit,
     ]);
     if (!blob || !blob.size) throw new Error("사진을 찍지 못했어요.");
     return blob;
-  } finally { window.clearTimeout(stop); }
+  } finally { window.clearTimeout(stop); delete view.dataset.shooting; }
 }

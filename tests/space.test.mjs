@@ -395,3 +395,12 @@ test('의뢰판 이동하기 자리는 마을 서버와 같고 걸을 수 있는
     for (const [dx, dy] of [[0, 0], [-20, -10], [20, 10], [-20, 10], [20, -10]]) assert.ok(maps[s.place].walkable({x: s.x + dx, y: s.y + dy}), `${key} ${dx},${dy}`);
   }
 });
+
+test('사진 찍는 동안에는 겹겹 빛 필터·별 꼬리·움직임을 끈다', () => {
+  const css = readFileSync(new URL('../components/space/SpaceRoom.module.css', import.meta.url), 'utf8');
+  const cap = readFileSync(new URL('../lib/space/capture.ts', import.meta.url), 'utf8');
+  assert.match(css, /\.village\[data-shooting\] \.prop\[data-click="true"\] \{ filter: none !important; \}/);
+  assert.match(css, /\.village\[data-shooting\] \.trail \{ display: none !important; \}/);
+  assert.match(cap, /view\.dataset\.shooting = "1"/);
+  assert.match(cap, /finally \{[^}]*delete view\.dataset\.shooting/);
+});

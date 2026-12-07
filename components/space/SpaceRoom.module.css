@@ -703,3 +703,8 @@
 .share[data-big="true"] .shareView { position: absolute; inset: 0; gap: 0; align-items: stretch; }
 .share[data-big="true"] .shareView .shareBar { position: absolute; top: 12px; right: 12px; z-index: 1; opacity: 0.92; }
 .share[data-big="true"] .shareView video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+/* 사진 찍는 동안(lib/space/capture.ts가 data-shooting을 단다): 겹겹 그림자 필터·별 꼬리·움직임은 복사·그리기가 아주 무거워 끈다
+   (2026-12-07 사용자 「사진 찍는거 또 느려진거같움」: 누를 수 있는 그림 빛·등급 꼬리가 붙은 뒤로 느려짐) */
+.village[data-shooting] *, .village[data-shooting] *::before, .village[data-shooting] *::after { animation: none !important; transition: none !important; }
+.village[data-shooting] .prop[data-click="true"] { filter: none !important; }
+.village[data-shooting] .trail { display: none !important; }
