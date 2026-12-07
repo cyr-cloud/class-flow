@@ -5,6 +5,7 @@ import { requireAdminPage } from '@/lib/auth/admin';
 import { levelOf } from '@/lib/footprints/level';
 import { createUserClient } from '@/lib/supabase/server';
 import { BanControls } from '../reports/ui';
+import TeacherRequests, { type TeacherRequestRow } from './TeacherRequests';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '가입자 — ClassFlow', robots: { index: false } };
@@ -23,6 +24,9 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
   const q = searchText(params.q), page = pageNumber(params.page), filter = memberFilter(params.filter), sort = memberSort(params.sort);
   const { data, error } = await (await createUserClient({ readOnly: true })).rpc('admin_members', { p_search: q, p_limit: MEMBER_PAGE, p_offset: (page - 1) * MEMBER_PAGE, p_filter: filter, ...(sort !== 'recent' ? { p_sort: sort } : {}) });
   const rows = (data ?? []) as MemberRow[];
+  // 강사 신청(CLS-67) — 심사 중인 것만, 오래된 것부터
+  const { data: asks } = await (await createUserClient({ readOnly: true })).rpc('admin_instructor_requests');
+  const teacherAsks = (asks ?? []) as TeacherRequestRow[];
   const total = rows[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / MEMBER_PAGE));
   return (
@@ -31,6 +35,8 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       <p className="eyebrow mt-4">ADM-04</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">가입자</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 레벨은 퀴즈·출석으로 쌓은 공부 경험치로 계산하고, 보유 발자국은 지금 가진 발자국(얻은 것에서 쓴 것을 뺀 값)이에요. 캐릭터 수는 관리자용 캐릭터를 빼고 세요. 정지하면 결과물·댓글·이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
+
+      {teacherAsks.length > 0 && <TeacherRequests rows={teacherAsks} />}
 
       <nav aria-label="보기" className="mt-6 flex flex-wrap gap-2">
         {MEMBER_FILTERS.map(([key, label]) => (

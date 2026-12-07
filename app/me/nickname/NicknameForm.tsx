@@ -11,6 +11,8 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
   const allChecked = consents.age14 && consents.terms && consents.privacy;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // 가입 후 모드 고르기(CLS-67): 기본은 학생. 강사로 바꾸면 강사 신청이 들어가고, 관리자 승인 뒤에 수업을 만들 수 있다
+  const [teacher, setTeacher] = useState(false);
 
   async function save() {
     const checked = checkNickname(nickname, staff);
@@ -28,6 +30,11 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
         body: JSON.stringify({ nickname: checked.value, next, ...(needConsent ? { consents } : {}) }),
       });
       const data = await r.json();
+      if (r.ok && first && teacher) {
+        // 신청이 안 들어가도 가입은 끝났다 — 강사 화면에서 다시 신청할 수 있다
+        await fetch('/api/profile/teacher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
+        if (next === '/me') data.next = '/me/courses';
+      }
       if (r.ok) { if (first) track('sign_up'); /* 지표(STAT-01)가 나갈 틈을 준다 */ setTimeout(() => window.location.assign(data.next), first ? 300 : 0); return; }
       if (r.status === 401) { window.location.assign('/login?next=' + encodeURIComponent('/me/nickname')); return; }
       setMessage(data.message);
@@ -54,6 +61,23 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
         </button>
       </div>
       <p className="mt-2 text-xs text-mute">추천 이름을 그대로 써도 되고, 직접 고쳐도 돼요 · 2~{NICKNAME_MAX}자 · 한글·영문·숫자, 공백·점·밑줄·하이픈</p>
+
+      {first && (
+        <fieldset className="mt-6" disabled={busy}>
+          <legend className="text-sm font-medium text-ink">어떻게 쓸 건가요?</legend>
+          <div role="radiogroup" aria-label="모드" className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-gardenia p-1">
+            {([[false, '학생'], [true, '강사']] as const).map(([value, label]) => (
+              <button key={label} type="button" role="radio" aria-checked={teacher === value} onClick={() => setTeacher(value)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${teacher === value ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-mute">
+            {teacher ? '강사 신청이 함께 들어가요. 관리자가 승인하면 수업을 만들 수 있고, 그동안은 학생으로 쓸 수 있어요.' : '수업에 참여하고 결과물을 올려요. 강사는 나중에 위쪽 「강사」 버튼에서 신청할 수 있어요.'}
+          </p>
+        </fieldset>
+      )}
 
       {needConsent && (
         <fieldset className="mt-6 rounded-2xl border border-line-strong px-4 py-4" disabled={busy}>

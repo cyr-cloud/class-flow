@@ -16,6 +16,7 @@ import { listMyCourses } from '@/lib/course/dayStore';
 import LogoutButton from './LogoutButton';
 import MyClassroom from '@/components/me/MyClassroom';
 import { listMyJoins } from '@/lib/live/classJoins';
+import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
@@ -33,7 +34,10 @@ export default async function MePage() {
   const { access, open, state } = await checkGame();
   const isAdmin = access === 'admin';
   // 강사 「내 과정」 (CLS-01) — 강사·관리자만
-  const teacher = canTeach((await checkAdmin()).roles);
+  const { roles } = await checkAdmin();
+  const teacher = canTeach(roles);
+  // 모드(CLS-67): 학생이 기본, 강사는 신청 → 관리자 승인
+  const mode = await teacherStatus(await createUserClient({ readOnly: true }), user.id, roles).catch(() => 'none' as const);
   const myCourses = teacher ? await listMyCourses(await createUserClient({ readOnly: true })) : [];
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
@@ -45,6 +49,7 @@ export default async function MePage() {
     .map((p) => PROVIDER_LABEL[p] ?? p);
   const rows: { label: string; value: string; action?: { href: string; text: string } }[] = [
     { label: '닉네임', value: nickname ?? '불러오지 못했어요', action: { href: '/me/nickname', text: '바꾸기' } },
+    { label: '모드', value: TEACHER_STATUS_TEXT[mode], ...(mode === 'teacher' ? {} : { action: { href: '/me/courses', text: mode === 'pending' ? '신청 보기' : '강사 신청' } }) },
     { label: '이메일', value: email || '이메일 없음' },
     ...(providers.length ? [{ label: '로그인 방법', value: providers.join(' · ') }] : []),
   ];

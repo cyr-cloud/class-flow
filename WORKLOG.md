@@ -784,3 +784,10 @@
 - CLS-65: lib/live/dayLive.ts(차시의 수업 코드 → 실습 목록·결과물 수), app/courses/[slug]/d/[day]/page.tsx(수업 화면 다시 보기 칸 · 실습가이드·갤러리를 수업 실습으로), app/student/[sessionId]/page.tsx `&lab=1`, StudentView reviewLab, LabBoardButton startOpen, MyClassroom 「차시 들어가기」. 캡처 generated/worklog/2026-12-08/CLS-65/
 - CLS-66: components/me/CourseHeader.tsx CourseGroup(접기·기억), MyClassroom · CourseBoards 적용. 캡처 CLS-66/01-folded.jpg
 - 검증: tsc · eslint · 테스트 359 통과, 로컬 브라우저 확인. 운영 배포 전
+
+## 2026-12-08 CLS-67 가입 후 모드 고르기 · 강사 신청 → 관리자 승인
+
+- DB: yuco-store/server/supabase/migrations/202612080001_instructor_requests.sql — 개발 DB 적용, 운영 DB 미적용(배포 때 승인 필요)
+- 앱: lib/auth/teacherRequest.ts, app/api/profile/teacher, app/api/admin/teacher-requests, components/me/TeacherApply.tsx, app/me/courses/NotTeacher.tsx(신청 칸), app/me/nickname/NicknameForm.tsx(학생|강사), app/me/page.tsx(모드 줄), app/admin/members(TeacherRequests)
+- 검증: 되돌리는 트랜잭션으로 DB 흐름 확인, tsc · 테스트 359 통과, 임시 페이지 캡처 generated/worklog/2026-12-08/CLS-67/01-screens.jpg(페이지는 삭제)
+- 남은 것: LEGAL-24 처리방침 항목, 운영 DB 적용
