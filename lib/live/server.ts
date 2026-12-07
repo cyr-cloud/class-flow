@@ -353,16 +353,24 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         break;
       }
       const web = cleanWebDeck(command.deck);
+      // 같은 교안을 다시 읽은 것이면(교안 파일을 고친 뒤) 응답·필기·현재 장은 그대로 둔다
+      const same = state.session.webDeck?.url === web.url;
       if (webOnly) {
         const titles = Array.isArray(command.titles) ? command.titles : [];
         state.deck = { sessionId: id, classId: state.deck?.classId ?? null, source: "md", updatedAt: Date.now(),
           slides: web.steps.map((_, i) => ({ slideNo: i + 1, pdfPage: i + 1, kind: "normal" as const, labNo: null, boardId: null, items: [],
             title: typeof titles[i] === "string" && titles[i].trim() ? titles[i].replace(/\s+/g, " ").trim().slice(0, 80) : `슬라이드 ${i + 1}` })) };
+        if (same) {
+          const currentSlide = Math.min(state.session.currentSlide || 1, web.steps.length);
+          const webStep = Math.min(state.session.webStep ?? 0, web.steps[currentSlide - 1] ?? 0);
+          state.session = { ...state.session, pdfName: web.title, totalSlides: web.steps.length, currentSlide, webDeck: web, webStep };
+          break;
+        }
         state.responses = []; state.posts = []; state.reactions = []; state.wordResponses = []; state.surveyResponses = [];
         state.ink = {}; state.studentReport = null;
         state.session = { ...initialSessionState, title: state.session.title ?? null, pdfKey: web.url, pdfName: web.title,
-          totalSlides: web.steps.length, currentSlide: 1, webDeck: web, webStep: 0 };
-      } else state.session = { ...state.session, webDeck: web, webStep: 0 };
+          totalSlides: web.steps.length, currentSlide: 1, webDeck: web, webStep: same ? state.session.webStep ?? 0 : 0 };
+      } else state.session = { ...state.session, webDeck: web, webStep: same ? state.session.webStep ?? 0 : 0 };
       break;
     }
     case "patch": {

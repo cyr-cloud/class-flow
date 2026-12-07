@@ -639,7 +639,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
 
 
-        <WebDeckConnect sessionId={sessionId} webDeck={state.webDeck} hasPdf={!!state.pdfKey && !webOnly} />
+        <WebDeckConnect sessionId={sessionId} webDeck={state.webDeck} />
 
         <details className="mt-4 rounded-xl border border-line bg-paper p-4">
           <summary className="cursor-pointer text-sm font-medium">퀴즈·실습 추가</summary>
