@@ -797,3 +797,9 @@
 - 새 수업 열기 강사만(app/teacher/[sessionId]/page.tsx, app/api/live/[sessionId]/route.ts), 첫 화면 바로 열기 링크 → 마이페이지 내 수업 칸, /me/courses 길 나누기만, /board·옛 게시판 삭제(→ /me#my-room), 샘플 수업 내 강의실 제외(lib/live/mine.ts sample), 헤더 세션 기억은 교안 실린 수업만, 강사 아님 화면 로그인 전 안내
 - 검증: tsc · eslint · 테스트 359 통과, 로컬 확인. 캡처 generated/worklog/2026-12-08/CLS-68/
 - 2026-12-08 운영 반영(CLS-65~68): 운영 DB에 202612080001_instructor_requests.sql 적용(표 0건 · 함수 3개 확인, 사용자 「DB 적용 + 배포」), e2683a2 → master, Vercel success. 운영 확인: 첫 화면 바로 열기 링크 없음 · /board 307 → /me#my-room · /teacher/새 코드 「강사 모드는 승인 후에 열려요」 · 수업 API 403 · 기존 수업 강사 화면 200 · 새싹 1.7 차시 「수업 화면 다시 보기」 + 실습갤러리 실습 1~6(&lab=1)
+
+## 2026-12-08 CLS-69 차시 페이지 교안 입구 하나로 · 실습 목록 하나로
+
+- app/courses/[slug]/d/[day]/page.tsx: classScreen(실시간 수업 중이거나 교안 실린 지난 수업)이면 DeckEmbed·「웹교안 ↗」 숨김, 다시 보기 카드 크게. 실습가이드·실습갤러리 → 📝 실습가이드 하나(LabRow, 결과물 N 표시). lib/live/dayLive.ts DayLive.deck 추가(교안 없는 수업이면 다시 보기 카드·숨김 안 함)
+- 검증: tsc(.next 옛 board 타입 오류 제외) · eslint · 테스트 359 통과. 로컬 flow-check 2026-12-07 수업 중 캡처, 개발 DB에서 잠시 끝낸 상태로 바꿔 캡처 후 되돌림. 캡처 generated/worklog/2026-12-08/CLS-69/
+- 운영 배포 전

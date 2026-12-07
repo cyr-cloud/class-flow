@@ -8,7 +8,8 @@ import { readSession } from './server';
 // 같은 실습이면 같은 곳(그 수업의 실습 결과물)에 모인다.
 
 export interface DayLab { slideNo: number; labNo: number | null; title: string; count: number }
-export interface DayLive { code: string; live: boolean; labs: DayLab[] }
+/** deck: 수업 화면에 교안이 올라가 있는지 — 없으면 다시 보기 화면이 비어 있다 */
+export interface DayLive { code: string; live: boolean; deck: boolean; labs: DayLab[] }
 
 const CODE = /^[a-z0-9]{8,16}$/;
 
@@ -30,7 +31,7 @@ export async function dayLive(dayId: string): Promise<DayLive | null> {
     .filter((s) => s.kind === 'lab')
     .sort((a, b) => (a.labNo ?? 0) - (b.labNo ?? 0))
     .map((s) => ({ slideNo: s.slideNo, labNo: s.labNo ?? null, title: s.title, count: posts.filter((p) => p.slideNo === s.slideNo).length }));
-  return { code, live, labs };
+  return { code, live, deck: !!state?.deck, labs };
 }
 
 /** 수업 화면을 복습으로 연다. slideNo가 있으면 그 장부터, gallery면 그 실습 결과물 창까지 연다 */

@@ -35,7 +35,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return { title: `${data.day.title} · ${data.course.title} — ClassFlow`, robots: { index: data.course.visibility === 'public' } };
 }
 
-// 학생 차시 페이지 (CLS-13·42). 노션 날짜 페이지처럼: 맨 위 교안, 아래 두 칸 📝 실습가이드 | 🖼️ 실습갤러리
+// 학생 차시 페이지 (CLS-13·42). 노션 날짜 페이지처럼: 맨 위 교안(수업 화면), 아래 📝 실습가이드 목록
 export default async function DayPage({ params, searchParams }: Props) {
   const { slug, day: rawDay } = await params;
   const data = await loadDay(slug, rawDay, (await searchParams).key);
@@ -48,6 +48,8 @@ export default async function DayPage({ params, searchParams }: Props) {
   // 실시간 수업이 붙은 차시면 그 수업의 실습을 가이드·갤러리로 쓴다 — 수업 중·복습·여기 어디서 올려도 한 곳(CLS-65)
   const live = await dayLive(day.id).catch(() => null);
   const liveLabs = live?.labs.length ? live.labs : null;
+  // 실시간 수업이 붙은 차시는 교안 입구를 수업 화면 하나로 — 교안만 보이는 미리보기·웹교안 버튼은 뺀다(CLS-69)
+  const classScreen = !!live && (live.live || live.deck);
   const label = (l: { code?: string | null; number: number }) => l.code || `실습 ${l.number}`;
   // PDF 칸이 비어도 웹교안 폴더에 lecture.pdf가 있으면 그것을 교안으로 보여 준다(CLS-63c)
   const webFolder = liveWebDeck(day.html_url);
@@ -67,17 +69,17 @@ export default async function DayPage({ params, searchParams }: Props) {
       {/* 공유 링크로 들어오면 교안이 바로 보이고, 실시간 수업 중이면 강사 화면을 따라간다 (CLS-42) */}
       <div className="mt-6 grid gap-3">
         <LiveJoin day={day} />
-        {live && !live.live && (
-          <Link href={reviewHref(live.code)} className="flex items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4 hover:border-mocha">
-            <span aria-hidden className="text-xl">▶</span>
+        {live && !live.live && live.deck && (
+          <Link href={reviewHref(live.code)} className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-6 text-white hover:bg-mocha-deep">
+            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg">▶</span>
             <span className="min-w-0 flex-1">
-              <b className="block text-[15px] text-ink">수업 화면 다시 보기 · 복습하기</b>
-              <span className="text-sm text-ink-soft">그날 수업 교안을 혼자 넘겨 보고, 내 퀴즈 답과 실습 결과물을 이어서 봐요</span>
+              <b className="block text-lg">수업 화면 다시 보기 · 복습하기</b>
+              <span className="text-sm text-white/70">그날 교안을 혼자 넘겨 보면서 퀴즈를 다시 풀고, 실습 결과물을 올리고 봐요</span>
             </span>
-            <span aria-hidden className="text-xl text-mute">›</span>
+            <span aria-hidden className="text-2xl">›</span>
           </Link>
         )}
-        <DeckEmbed day={day} course={course.slug} accessKey={key} />
+        {!classScreen && <DeckEmbed day={day} course={course.slug} accessKey={key} />}
       </div>
 
       <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
@@ -91,87 +93,40 @@ export default async function DayPage({ params, searchParams }: Props) {
             교안 PDF ↗
           </a>
         ) : webFolder ? (
-          <span className="min-w-0 flex-1 text-sm text-ink-soft">오늘 교안은 위 웹교안으로 봐요.</span>
+          <span className="min-w-0 flex-1 text-sm text-ink-soft">오늘 교안은 위 {classScreen ? '수업 화면' : '웹교안'}으로 봐요.</span>
         ) : (
           <span className="min-w-0 flex-1 text-sm text-mute">교안은 수업 전에 올라와요.</span>
         )}
-        {day.html_url && (
+        {day.html_url && !classScreen && (
           <a href={lectureIndex(day.html_url) ? lecturePassUrl(lectureIndex(day.html_url)!, { course: course.slug, day: day.day, key }) : day.html_url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
             웹교안 ↗
           </a>
         )}
       </section>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
-        <section aria-labelledby="guides" className="overflow-hidden rounded-2xl border border-line bg-paper">
-          <h2 id="guides" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
-            📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
-          </h2>
-          {live && liveLabs ? (
-            <ol className="divide-y divide-line">
-              {liveLabs.map((l) => (
-                <li key={l.slideNo}>
-                  <Link href={reviewHref(live.code, l.slideNo)} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
-                    <span className="w-12 shrink-0 text-xs font-bold text-mocha">실습 {l.labNo ?? ''}</span>
-                    <span className="min-w-0 flex-1 text-ink">{l.title}</span>
-                    <span aria-hidden className="text-mute">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          ) : dayLessons.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-mute">오늘 실습은 수업 중에 열려요.</p>
-          ) : (
-            <ol className="divide-y divide-line">
-              {dayLessons.map((l) => (
-                <li key={l.id}>
-                  <Link href={coursePath(course.slug, key, l.number)} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
-                    <span className="w-12 shrink-0 text-xs font-bold text-mocha">{label(l)}</span>
-                    <span className="min-w-0 flex-1 text-ink">{l.title}</span>
-                    <span aria-hidden className="text-mute">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        <section aria-labelledby="galleries" className="overflow-hidden rounded-2xl border border-line bg-paper">
-          <h2 id="galleries" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
-            🖼️ 실습갤러리{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
-          </h2>
-          {live && liveLabs ? (
-            <ol className="divide-y divide-line">
-              {liveLabs.map((l) => (
-                <li key={l.slideNo}>
-                  <Link href={reviewHref(live.code, l.slideNo, true)} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
-                    <span className="w-12 shrink-0 text-xs font-bold text-mocha">실습 {l.labNo ?? ''}</span>
-                    <span className="min-w-0 flex-1 truncate text-ink">{l.title}</span>
-                    <span className={`shrink-0 text-xs ${l.count ? 'font-semibold text-ink' : 'text-mute'}`}>{l.count ? `결과물 ${l.count}` : '첫 결과물 올리기'}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          ) : dayLessons.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-mute">실습이 열리면 여기에 결과물을 올려요.</p>
-          ) : (
-            <ol className="divide-y divide-line">
-              {dayLessons.map((l) => {
-                const n = counts.get(l.number) ?? 0;
-                return (
-                  <li key={l.id}>
-                    <Link href={`${coursePath(course.slug, key, l.number)}#posts`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
-                      <span className="w-12 shrink-0 text-xs font-bold text-mocha">{label(l)}</span>
-                      <span className="min-w-0 flex-1 truncate text-ink">{l.title}</span>
-                      <span className={`shrink-0 text-xs ${n ? 'font-semibold text-ink' : 'text-mute'}`}>{n ? `결과물 ${n}` : '첫 결과물 올리기'}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
-      </div>
+      {/* CLS-69 · 2026-12-08 사용자 「갤러리 올리는건 가이드를 보고 해야하니까 가이드만 따로 모아서 링크」
+          실습가이드·실습갤러리 두 칸을 실습 목록 하나로 — 가이드를 연 화면에서 결과물도 올리고 본다 */}
+      <section aria-labelledby="labs" className="mt-6 overflow-hidden rounded-2xl border border-line bg-paper">
+        <h2 id="labs" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
+          📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
+          <span className="ml-2 font-normal text-ink-soft">가이드를 열면 그 화면에서 결과물을 올리고 봐요</span>
+        </h2>
+        {live && liveLabs ? (
+          <ol className="divide-y divide-line">
+            {liveLabs.map((l) => (
+              <LabRow key={l.slideNo} href={reviewHref(live.code, l.slideNo)} tag={`실습 ${l.labNo ?? ''}`} title={l.title} count={l.count} />
+            ))}
+          </ol>
+        ) : dayLessons.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-mute">오늘 실습은 수업 중에 열려요.</p>
+        ) : (
+          <ol className="divide-y divide-line">
+            {dayLessons.map((l) => (
+              <LabRow key={l.id} href={coursePath(course.slug, key, l.number)} tag={label(l)} title={l.title} count={counts.get(l.number) ?? 0} />
+            ))}
+          </ol>
+        )}
+      </section>
 
       {day.extras.length > 0 && (
         <section aria-labelledby="extras" className="mt-6 rounded-2xl border border-line bg-paper px-5 py-4">
@@ -191,5 +146,18 @@ export default async function DayPage({ params, searchParams }: Props) {
         {next ? <Link href={dayPath(course.slug, key, next.day)} className="text-ink-soft hover:text-mocha">{next.title} →</Link> : <span />}
       </nav>
     </main>
+  );
+}
+
+function LabRow({ href, tag, title, count }: { href: string; tag: string; title: string; count: number }) {
+  return (
+    <li>
+      <Link href={href} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
+        <span className="w-12 shrink-0 text-xs font-bold text-mocha">{tag}</span>
+        <span className="min-w-0 flex-1 text-ink">{title}</span>
+        {count > 0 && <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-ink">결과물 {count}</span>}
+        <span aria-hidden className="text-mute">›</span>
+      </Link>
+    </li>
   );
 }
