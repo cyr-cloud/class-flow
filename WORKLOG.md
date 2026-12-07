@@ -803,3 +803,4 @@
 - app/courses/[slug]/d/[day]/page.tsx: classScreen(실시간 수업 중이거나 교안 실린 지난 수업)이면 DeckEmbed·「웹교안 ↗」 숨김, 다시 보기 카드 크게. 실습가이드·실습갤러리 → 📝 실습가이드 하나(LabRow, 결과물 N 표시). lib/live/dayLive.ts DayLive.deck 추가(교안 없는 수업이면 다시 보기 카드·숨김 안 함)
 - 검증: tsc(.next 옛 board 타입 오류 제외) · eslint · 테스트 359 통과. 로컬 flow-check 2026-12-07 수업 중 캡처, 개발 DB에서 잠시 끝낸 상태로 바꿔 캡처 후 되돌림. 캡처 generated/worklog/2026-12-08/CLS-69/
 - 운영 배포 전
+- 2026-12-08 운영 배포: 2a991eb → master, Vercel success. 운영 새싹 27.01.07 차시: 「수업 화면 다시 보기」 있음 · 미리보기 iframe·「웹교안 ↗」·실습갤러리 칸 없음 · 실습가이드 6줄(review=1&p=). 27.01.08은 교안 미등록 차시라 미리보기 원래 없음
