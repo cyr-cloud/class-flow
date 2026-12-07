@@ -87,7 +87,13 @@ export default function WebDeckFrame({
       const links = data as { type?: string; slide?: number; has?: boolean } | null;
       if (links?.type === "cf-links" && Number.isInteger(links.slide)) setLinkPage(links.has ? links.slide as number : null);
       const docMsg = data as { type?: string; slide?: number; ratio?: number; y?: number } | null;
-      if (docMsg?.type === "cf-doc" && Number.isInteger(docMsg.slide)) setDoc({ slide: docMsg.slide as number, ratio: Math.max(0, Math.min(40, Number(docMsg.ratio) || 0)) });
+      if (docMsg?.type === "cf-doc" && Number.isInteger(docMsg.slide)) {
+        const slide = docMsg.slide as number;
+        const ratio = Math.max(0, Math.min(40, Number(docMsg.ratio) || 0));
+        // 칸이 조금 줄면 교안 안에 세로 스크롤바가 생겨 폭이 좁아지고, 글이 다시 접혀 높이가 늘어나는 걸 되풀이한다(화면 흔들림).
+        // 같은 장에서 5% 안쪽으로 줄어드는 높이는 무시해 그 되풀이를 끊는다
+        setDoc((prev) => (prev && prev.slide === slide && ratio > 0 && ratio < prev.ratio && prev.ratio - ratio < prev.ratio * 0.05 ? prev : { slide, ratio }));
+      }
       // 왼쪽 목차를 누르면 그 자리까지 페이지를 내린다
       if (docMsg?.type === "cf-scroll" && docMsg.slide === page && frameRef.current) {
         const top = frameRef.current.getBoundingClientRect().top + window.scrollY + (Number(docMsg.y) || 0) - headerBottom() - 12;
@@ -128,6 +134,8 @@ export default function WebDeckFrame({
           className={`block h-full w-full border-0 ${interactive || quiz?.canPick || linkPage === page ? "" : "pointer-events-none"}`}
           // 같은 사이트의 교안만 띄운다(주소 검사: lib/lecture/webDeck.ts). 영상·전체화면용으로 허용만 최소로
           allow="autoplay; fullscreen"
+          // 긴 가이드 장은 바깥 페이지가 내려 읽는다 — 교안 안 스크롤바는 폭을 바꿔 흔들림을 만들므로 끈다
+          scrolling="no"
         />
       </div>
     </div>
