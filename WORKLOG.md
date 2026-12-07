@@ -673,3 +673,4 @@
 - 검증: legal 테스트 3, tsc·ESLint 통과. 크롬 로컬: /privacy 문단, 랭킹 카드, 결과물 올리기 양식(이름 칸 w-44→w-56, 자리표시 글자가 잘려서). 채팅 이름 창은 로컬 채팅이 꺼져 있어 화면 확인 못 함
 - 남은 것: 운영 배포, 전문가 검토(LEGAL-09)
 - 노션 https://app.notion.com/p/42fabd06af5381ffad61f93195688a71 · 캡처 generated/worklog/2026-12-07/LEGAL-24/
+- 2026-12-07 운영 배포(사용자 「운영 배포」): 86592af master push(cbb5ea0 위 fast-forward, 테스트 339 통과) → Vercel 완료 → 운영 /privacy 판 2026-12-07b-draft·「참여 랭킹」 문단 확인. 채팅 이름 창은 운영 수업에서 확인 남음
