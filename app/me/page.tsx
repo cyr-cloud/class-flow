@@ -49,7 +49,7 @@ export default async function MePage() {
     ...(providers.length ? [{ label: '로그인 방법', value: providers.join(' · ') }] : []),
   ];
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-16">
+    <main className="mx-auto w-full max-w-5xl px-6 py-16">
       <p className="eyebrow">MY PAGE</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">{nickname ? `${nickname}님` : '로그인되어 있어요'}</h1>
 
@@ -74,8 +74,10 @@ export default async function MePage() {
           <p className="text-sm leading-relaxed text-ink-soft"><b className="block text-[15px] text-ink">캐릭터 · 마을 — {GAME_NOTICE[state].title}</b>{GAME_NOTICE[state].text}</p>
         </section>
       )}
+      {/* 넓은 화면에서는 레벨 · 내 캐릭터 · 같이 공부하기를 한 줄로(CLS-62 「왜 이렇게 가로 너비가 좁아?」) */}
       {open && (
-        <section aria-label="레벨과 발자국" className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+      <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <section aria-label="레벨과 발자국" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
           {/* 지금은 강아지 퀴즈(GAME-49)로 쌓인다. 차시·결과물은 GAME-38에서 잇는다 */}
           <span aria-hidden="true" className="text-2xl">🐾</span>
           <div className="grid min-w-0 flex-1 basis-56 gap-1.5">
@@ -85,12 +87,9 @@ export default async function MePage() {
           <p className="basis-full text-sm text-ink-soft">마을에 출석하고 강아지의 퀴즈를 맞히면 발자국과 경험치가 함께 쌓여요. 발자국은 쓰는 것, 경험치는 레벨을 올리는 것이라 발자국을 써도 레벨은 내려가지 않아요. 발자국으로 의상과 캐릭터를 사는 것은 준비 중이에요.</p>
           <Link href="/me/footprints" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">발자국 내역</Link>
         </section>
-      )}
-      {open && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
-          <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />
-        </div>
+        <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
+        <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />
+      </div>
       )}
 
       {/* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */}

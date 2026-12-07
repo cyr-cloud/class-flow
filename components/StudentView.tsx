@@ -26,7 +26,10 @@ import { rememberJoinedClass } from "@/lib/live/joined";
 import { moveReview } from "@/lib/lecture/review";
 import LiveReward from "./lecture/LiveReward";
 
-export default function StudentView({ sessionId }: { sessionId: string }) {
+// CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
+const reviewKey = (sessionId: string) => `classflow:review-page:${sessionId}`;
+
+export default function StudentView({ sessionId, reviewStart = false }: { sessionId: string; reviewStart?: boolean }) {
   const { state } = useSync(sessionId);
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
@@ -59,17 +62,40 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   const { deck, responses, posts } = useDeckState(sessionId);
   // CLS-60 · 2026-12-07 사용자 「학생 페이지에서도 혼자 넘겨볼수있게 해야지 복습할땐」
   // 내 위치만 보관하고 강사의 실시간 위치는 복귀할 때 그대로 쓴다.
+  // 움직이는 교안은 교안 주소로, PDF 교안은 파일 키로 「같은 교안」인지 가린다(CLS-62에서 PDF도 혼자 넘겨 보기)
   const [review, setReview] = useState<{ url: string; page: number; step: number } | null>(null);
-  const alone = !!state.webDeck && review?.url === state.webDeck.url;
+  const deckId = state.webDeck?.url ?? state.pdfKey ?? "";
+  const alone = !!deckId && review?.url === deckId;
   const page = alone ? review.page : state.currentSlide;
   const step = alone ? review.step : state.webStep ?? 0;
   const reveal = page === state.currentSlide && state.revealAnswer;
   const slide = useCurrentSlide(sessionId, page);
+  const total = state.totalSlides;
   const move = useCallback((dir: number) => {
-    setReview((prev) => prev && state.webDeck && prev.url === state.webDeck.url
-      ? { ...prev, ...moveReview(state.webDeck, deck?.slides ?? [], prev, dir) } : prev);
-  }, [deck, state.webDeck]);
-  const toggleReview = () => setReview(alone ? null : state.webDeck ? { url: state.webDeck.url, page: state.currentSlide, step: state.webStep ?? 0 } : null);
+    setReview((prev) => {
+      if (!prev || prev.url !== deckId) return prev;
+      if (state.webDeck) return { ...prev, ...moveReview(state.webDeck, deck?.slides ?? [], prev, dir) };
+      return { ...prev, page: Math.max(1, Math.min(total || 1, prev.page + (dir > 0 ? 1 : -1))), step: 0 };
+    });
+  }, [deck, deckId, state.webDeck, total]);
+  const toggleReview = () => setReview(alone ? null : deckId ? { url: deckId, page: state.currentSlide || 1, step: state.webStep ?? 0 } : null);
+  // 내 강의실에서 「복습하기」로 오면 지난번 보던 장(없으면 1장)부터 혼자 넘겨 본다
+  const [reviewOpened, setReviewOpened] = useState(false);
+  useEffect(() => {
+    if (!reviewStart || reviewOpened || !deckId || !total) return;
+    let saved = 0;
+    try {
+      const v = JSON.parse(localStorage.getItem(reviewKey(sessionId)) ?? "null") as { url?: string; page?: number } | null;
+      if (v?.url === deckId && typeof v.page === "number") saved = v.page;
+    } catch { /* 무시 */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReview({ url: deckId, page: Math.max(1, Math.min(total, saved || 1)), step: 0 });
+    setReviewOpened(true);
+  }, [reviewStart, reviewOpened, deckId, total, sessionId]);
+  useEffect(() => {
+    if (!alone) return;
+    try { localStorage.setItem(reviewKey(sessionId), JSON.stringify({ url: deckId, page })); } catch { /* 무시 */ }
+  }, [alone, deckId, page, sessionId]);
   const hasLabs = useLabSlides(sessionId).length > 0;
   // 마을을 쓸 수 있는 사람만 (GAME-46)
   const [presenting, setPresenting] = useState(false);
@@ -88,9 +114,10 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [alone, presenting, move]);
-  const reviewControls = state.webDeck && <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm">
-    <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2">{alone ? "강사님 화면으로 돌아가기" : "혼자 넘겨 보기"}</button>
-    {alone && <><span>강사님은 {state.currentSlide}장</span><button type="button" onClick={() => move(-1)} className="rounded-full border px-4 py-2">← 이전</button><span>{page}장 · {step}단계</span><button type="button" onClick={() => move(1)} className="rounded-full border px-4 py-2">다음 →</button></>}
+  const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm">
+    {alone && <><button type="button" onClick={() => move(-1)} className="rounded-full border px-4 py-2">← 이전</button><span className="tabular-nums">{page}{total ? ` / ${total}` : ""}장{state.webDeck ? ` · ${step}단계` : ""}</span><button type="button" onClick={() => move(1)} className="rounded-full border px-4 py-2">다음 →</button></>}
+    {alone && !reviewStart && <span className="text-mute">강사님은 {state.currentSlide}장</span>}
+    <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>
   </div>;
 
   return (
@@ -211,7 +238,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
         />}
 
         <p className="mt-6 text-center text-xs text-mute">
-          {state.webDeck ? (alone ? "← → 키나 이전·다음 버튼으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요." : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
+          {deckId ? (alone ? (reviewStart ? "복습 중이에요. ← → 키나 이전·다음 버튼으로 넘겨 보세요. 보던 장은 다음에 열 때 이어져요." : "← → 키나 이전·다음 버튼으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
         </p>
       </main>
 

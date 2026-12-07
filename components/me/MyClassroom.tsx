@@ -148,8 +148,9 @@ function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => vo
           <p className="mt-0.5 text-xs text-mute">{[when ? `참여 ${when}` : "", joined.name ? `이름 ${joined.name}` : "", `코드 ${joined.code}`, joined.inAccount ? "계정에 저장됨" : "이 브라우저에만"].filter(Boolean).join(" · ")}</p>
         </div>
         {loaded.status !== "gone" && (
-          <Link href={`/student/${encodeURIComponent(joined.code)}`} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">
-            교안 다시 보기
+          // 내 강의실은 복습 자리 — 강사를 따라가지 않고 지난번 보던 장부터 혼자 넘겨 본다(CLS-62)
+          <Link href={`/student/${encodeURIComponent(joined.code)}?review=1`} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">
+            복습하기
           </Link>
         )}
         {pdf && (pdfOk || !pdf.startsWith("/")) && (
@@ -188,7 +189,7 @@ function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => vo
           {mine.posts.length > 0 && (
             <div>
               <p className="text-xs font-bold text-ink">내 결과물 {mine.posts.length}개</p>
-              <ul className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <ul className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {mine.posts.map((p) => (
                   <li key={p.id} className="overflow-hidden rounded-xl border border-line bg-gardenia">
                     {p.imageUrl ? (

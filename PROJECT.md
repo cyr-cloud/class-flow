@@ -61,6 +61,7 @@ $env:CLASSFLOW_LOCAL_ONLY='1'; npx next dev --hostname 127.0.0.1 --port 3311
   - CLS-44 움직이는 교안을 강사 실시간 화면에 (2026-12-07): https://app.notion.com/p/42fabd06af5381e7bfceeb9da5be303e
   - GAME-117 훈련장 정답 축하 고양이 (2026-12-07): https://app.notion.com/p/42fabd06af53812989f5c41ddd4bb250
   - CLS-60·61 학생 혼자 넘겨 보기 · 교안 첫 연결 (2026-12-07): https://app.notion.com/p/42fabd06af53816a947ffe755d73b4d1
+  - CLS-62 내 강의실 복습하기 · 마이페이지 넓히기 (2026-12-07): https://app.notion.com/p/42fabd06af5381c89270c85ee830fd26
   - GAME-118 훈련장 낸 답안 유지 (2026-12-07): https://app.notion.com/p/42fabd06af5381f79829c2db4b2a9d1d
 - 노션 기록 이름 규칙(2026-12-06): `~/.claude/skills/project-workflow-log/references/naming-rules.md` — 기능 페이지는 분류 페이지 아래에만, 제목 `작업ID 기능 이름 (YYYY-MM-DD)`, 아이콘은 분류 페이지에만
 - 분류 「과정 · 일자별 수업자료」(CLS): https://www.notion.so/42eabd06af5381c5a7ffebd40bef5453
