@@ -761,3 +761,10 @@
 - 운영 반영(사용자 「전부 진행」 · 「1.7 내가 첨 들어가는게 3주차야」): 운영 DB 0017 적용·열 확인 → 9611824 master push → Vercel success → 운영에 sesac-ax-planner-2 「새싹 2기 AX 플래너」(업스테이지, unlisted, 2027-01-07~05-18, 주인은 test1과 같은 계정) + 구글 시트 일정 차시 28개(1/7~2/24, 제목 YY.MM.DD.Ddd). 1/7 요약 「3주차 1일 · AI 골든벨 출전」, html_url /lectures/sesac2-w3d1/index.html, past_live_codes {2lgxplmv9u}. 첫 시도는 html_url 규칙(…/index.html) 위반으로 트랜잭션째 롤백 → 고쳐 재실행
 - 운영 마이페이지 확인: 과정 「새싹 2기 AX 플래너」 → 차시 1.7 (목) → 3주차 1일 · 복습하기, 차시 링크로 차시 페이지·웹교안 열림. 캡처 generated/worklog/2026-12-07/CLS-63b/01-prod-sesac-group.jpg
 - 노션: https://app.notion.com/p/42fabd06af53816e894af877b93121f4
+
+## 2026-12-07 CLS-63c 차시 교안 줄 문구
+
+- 요청: 운영 1/7 차시에 웹교안이 보이는데 아래 줄이 「교안은 수업 전에 올라와요.」 → 「이미 이게 올라온거아냐?」
+- 원인: 그 줄은 PDF 칸(deck_url)만 봤다. 새싹 1/7 차시는 웹교안(html_url)만 넣었다
+- 수정: lib/lecture/hasLecturePdf.ts(새 파일) + app/courses/[slug]/d/[day]/page.tsx — 웹교안 폴더 lecture.pdf가 있으면 「교안 PDF ↗」, 없으면 「오늘 교안은 위 웹교안으로 봐요.」
+- 검증: tsc · eslint · 테스트 359. 개발 DB flow-check 차시 deck_url 잠시 비움 → 로컬 차시 페이지에 「교안 PDF ↗」 → 되돌림. 운영 배포 전

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DAY_KINDS, dayPath, lectureIndex, parseDate } from '@/lib/course/days';
+import { DAY_KINDS, dayPath, lectureIndex, liveWebDeck, parseDate } from '@/lib/course/days';
+import { hasLecturePdf } from '@/lib/lecture/hasLecturePdf';
 import { lecturePassUrl } from '@/lib/lecture/passUrl';
 import { daysForViewer } from '@/lib/course/dayStore';
 import { coursePath } from '@/lib/course/model';
@@ -44,6 +45,11 @@ export default async function DayPage({ params, searchParams }: Props) {
     .sort((a, b) => (a.day_position ?? 0) - (b.day_position ?? 0) || a.number - b.number);
   const counts = await lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>());
   const label = (l: { code?: string | null; number: number }) => l.code || `실습 ${l.number}`;
+  // PDF 칸이 비어도 웹교안 폴더에 lecture.pdf가 있으면 그것을 교안으로 보여 준다(CLS-63c)
+  const webFolder = liveWebDeck(day.html_url);
+  const webPdf = !day.deck_url && webFolder && await hasLecturePdf(webFolder.split('/')[2]).catch(() => false)
+    ? lecturePassUrl(`${webFolder}lecture.pdf`, { course: course.slug, day: day.day, key })
+    : null;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:py-14">
@@ -66,6 +72,12 @@ export default async function DayPage({ params, searchParams }: Props) {
           <a href={day.deck_url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink hover:text-mocha">
             {day.deck_name || '오늘 교안 열기'} ↗
           </a>
+        ) : webPdf ? (
+          <a href={webPdf} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink hover:text-mocha">
+            교안 PDF ↗
+          </a>
+        ) : webFolder ? (
+          <span className="min-w-0 flex-1 text-sm text-ink-soft">오늘 교안은 위 웹교안으로 봐요.</span>
         ) : (
           <span className="min-w-0 flex-1 text-sm text-mute">교안은 수업 전에 올라와요.</span>
         )}
