@@ -662,17 +662,20 @@
 .person[data-grade="희귀"] .trail { --spark: linear-gradient(135deg, #ffffff, #c9d1da 55%, #8c98a6); filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 6px #b8c4d2); }
 .person[data-grade="전설"] .trail { --spark: linear-gradient(135deg, #fffbe6, #ffd75a 55%, #d9a520); filter: drop-shadow(0 0 3px #fff6c8) drop-shadow(0 0 7px #f0c43a); }
 /* 유니크는 무지개 별, 마스터는 아주 화려한 큰 별(2026-12-07 사용자 「유니크는 무지개별, 마스터는 엄청 화려하게 큰별」) */
-.person[data-grade="유니크"] .trail i, .person[data-grade="마스터"] .trail i { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.person[data-grade="유니크"] .trail i { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+/* 마스터는 별 대신 큰 하트(2026-12-07 사용자 「차라리 마스터는 하트가 나오게 해줘, 별 말고」) */
+.person[data-grade="마스터"] .trail i { clip-path: polygon(50% 100%, 12% 64%, 1% 44%, 2% 22%, 14% 7%, 30% 2%, 43% 8%, 50% 19%, 57% 8%, 70% 2%, 86% 7%, 98% 22%, 99% 44%, 88% 64%); }
 .person[data-grade="유니크"] .trail i { width: 18px; height: 18px; background: linear-gradient(135deg, #fff, hsl(calc(var(--n, 0) * 60deg) 100% 62%) 55%); }
 .person[data-grade="유니크"] .trail { filter: drop-shadow(0 0 3px #ffffffcc) drop-shadow(0 0 6px #c9a8ff); }
-.person[data-grade="마스터"] .trail { top: -64px; --dx: -120px; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #ffcf3a) drop-shadow(0 0 18px #ff7ad9aa); }
+.person[data-grade="마스터"] .trail { top: -64px; --dx: -120px; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #ff6fae) drop-shadow(0 0 18px #ff9ad5aa); }
 .person[data-grade="마스터"][data-left="true"] .trail { --dx: 120px; }
 .person[data-grade="마스터"][data-face="front"] .trail { --dx: 0px; --dy: -110px; top: -140px; }
 .person[data-grade="마스터"][data-face="back"] .trail { --dx: 0px; --dy: 90px; top: -10px; }
-.person[data-grade="마스터"] .trail i { width: 34px; height: 34px; margin-left: -17px; background: linear-gradient(135deg, #ffffff, #fff3b0 30%, #ffc83a 55%, #ff8ad8 80%, #b18cff); animation-duration: 1.2s; }
-.person[data-grade="마스터"] .trail i:nth-child(2n) { width: 24px; height: 24px; background: linear-gradient(135deg, #ffffff, #bdf3ff 45%, #8cb8ff); }
+.person[data-grade="마스터"] .trail i { width: 34px; height: 34px; margin-left: -17px; background: linear-gradient(160deg, #ffe3ef, #ff7eb3 35%, #ff3d7f 70%, #d81b60); animation-name: heartFly; animation-duration: 1.2s; }
+.person[data-grade="마스터"] .trail i:nth-child(2n) { width: 24px; height: 24px; background: linear-gradient(160deg, #ffffff, #ffc2dc 45%, #ff8ac0); }
 .person[data-grade="마스터"] .trail i:nth-child(5) { width: 44px; height: 44px; }
 .trail i:nth-child(2) { --n: 1; } .trail i:nth-child(3) { --n: 2; } .trail i:nth-child(4) { --n: 3; } .trail i:nth-child(5) { --n: 4; } .trail i:nth-child(6) { --n: 5; }
+@keyframes heartFly { from { transform: translate(calc(var(--dx) * 0.28), calc(var(--dy) * 0.28)) scale(0.6); opacity: 0; } 20% { transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4 - 8px)) scale(1.15); opacity: 1; } to { transform: translate(var(--dx), calc(var(--dy) - 30px)) scale(0.5); opacity: 0; } }
 @keyframes trailFly { from { transform: translate(calc(var(--dx) * 0.28), calc(var(--dy) * 0.28)) scale(1.2) rotate(0deg); opacity: 1; } 60% { opacity: 0.85; } to { transform: translate(var(--dx), var(--dy)) scale(0.25) rotate(90deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .trail { display: none !important; } }
 

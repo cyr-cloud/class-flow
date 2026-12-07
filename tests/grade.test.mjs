@@ -41,9 +41,10 @@ test('희귀·전설·유니크는 걸을 때 캐릭터 뒤로 반짝이가 따�
   assert.match(css, /\.trail \{ display: none !important; \}/);
 });
 
-test('유니크는 무지개 별, 마스터는 큰 별(2026-12-07)', () => {
+test('유니크는 무지개 별, 마스터는 큰 하트(2026-12-07)', () => {
   const store = read('lib/space/store.ts'), css = read('components/space/SpaceRoom.module.css');
   assert.match(store, /g === '마스터' \? g : undefined/);
   assert.match(css, /\.person\[data-grade="유니크"\] \.trail i \{ width: 18px; height: 18px; background: linear-gradient\(135deg, #fff, hsl\(/);
   assert.match(css, /\.person\[data-grade="마스터"\] \.trail i \{ width: 34px; height: 34px;/);
+  assert.match(css, /\.person\[data-grade="마스터"\] \.trail i \{ clip-path: polygon\(50% 100%/);
 });
