@@ -768,3 +768,4 @@
 - 원인: 그 줄은 PDF 칸(deck_url)만 봤다. 새싹 1/7 차시는 웹교안(html_url)만 넣었다
 - 수정: lib/lecture/hasLecturePdf.ts(새 파일) + app/courses/[slug]/d/[day]/page.tsx — 웹교안 폴더 lecture.pdf가 있으면 「교안 PDF ↗」, 없으면 「오늘 교안은 위 웹교안으로 봐요.」
 - 검증: tsc · eslint · 테스트 359. 개발 DB flow-check 차시 deck_url 잠시 비움 → 로컬 차시 페이지에 「교안 PDF ↗」 → 되돌림. 운영 배포 전
+- 운영 배포: eba6d6e master push → Vercel success. 운영 새싹 1/7 차시에 「교안 PDF ↗」 보임, 눌러 받은 파일 200 · application/pdf · 약 9.3MB
