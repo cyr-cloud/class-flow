@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const headers = { 'Cache-Control': 'private, no-store' };
   const client = await createUserClient();
   if ('id' in body) {
-    if (!Number.isInteger(body.id) || (body.id as number) < 1 || (body.id as number) > 100 || typeof body.on !== 'boolean') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (!Number.isInteger(body.id) || (body.id as number) < 1 || (body.id as number) > 200 || typeof body.on !== 'boolean') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const { data, error } = await client.rpc('cast_costume_vote', { p_id: body.id, p_on: body.on });
     if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '투표하지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
     return Response.json({ board: await withNames(data as Board) }, { headers });

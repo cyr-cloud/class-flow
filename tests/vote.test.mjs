@@ -20,7 +20,11 @@ test('투표 창 규칙과 붉은 양 확정 캐릭터가 DB와 같다', () => {
   assert.match(popup, /day > 15/);
   assert.match(popup, /classflow-vote-hide:\$\{month\}/);
   const vote = readFileSync(new URL('../components/characters/CostumeVote.tsx', import.meta.url), 'utf8');
-  assert.match(vote, /'2026-12-01': \{ ids: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
+  assert.match(vote, /'2026-12-01': \{ ids: \[1, 2, 3, 4, 5, 6, 7, 8, 97, 101\]/);
+  // 101 테리도 투표 요청이 막히지 않는다(2026-12-07 「테리한테 투표가 안돼」)
+  const route = readFileSync(new URL('../app/api/characters/vote/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /> 200/);
+  assert.match(readFileSync(new URL('../components/space/VotePopup.tsx', import.meta.url), 'utf8'), /href="\/me\/characters"/);
   const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
   assert.match(room, /voteOpen && !introZone && <VotePopup/);
 });

@@ -1000,3 +1000,19 @@ test('strike duel (GAME-103): after yes with strike, hits on the foe are counted
     assert.deepEqual(body.ids, [actor('sa').id, actor('sb').id]);
   } finally { await t.stop(); }
 });
+
+test('의뢰판 이동하기: 정해 둔 자리로만, 연 존만, 3초에 한 번', async () => {
+  const t = await start();
+  try {
+    const p = await t.enter(actor('quester', { spaces: ['medieval'] }));
+    const where = new Promise((ok) => p.s.once('where', ok));
+    assert.equal((await p.s.emitWithAck('questgo', 'train')).ok, true);
+    const w = await where;
+    assert.equal(w.place, 'medieval'); assert.equal(w.why, 'quest');
+    assert.ok(Math.abs(w.x - 4200) <= 20 && Math.abs(w.y - 760) <= 10);
+    assert.match((await p.s.emitWithAck('questgo', 'photo')).error, /조금 뒤/);
+    assert.equal((await p.s.emitWithAck('questgo', 'nowhere')).ok, false);
+    await wait(3100);
+    assert.match((await p.s.emitWithAck('questgo', 'forest')).error, /판타지/);
+  } finally { await t.stop(); }
+});

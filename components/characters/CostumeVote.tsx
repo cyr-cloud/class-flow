@@ -10,9 +10,9 @@ export interface VoteName { name: string; job: string; image?: string }
 interface Board { month: string; closes: string; open: boolean; votes: number; winners: number; mine: number[]; owned: number[]; people: number; top: { id: number; n: number }[]; names?: Record<number, VoteName> }
 
 /** 그 달 투표(=다음 달 판매)에서 이미 새 의상이 정해진 캐릭터. 투표하지 않고 「확정」으로 보인다(DB cast_costume_vote도 막는다)
- *  2026-12 투표(1월 판매): 오피스 기본 8명은 1월 붉은 양 의상 확정(GAME-108, 2026-12-07 사용자 「이미 붉은양 의상 확정된 애들은 확정이라고」) */
+ *  2026-12 투표(1월 판매): 오피스 기본 8명 + 97 유코·101 테리(2026-12-07 「유코랑 테리까지 포함해서 10명」)는 1월 붉은 양 의상 확정(GAME-108, 2026-12-07 사용자 「이미 붉은양 의상 확정된 애들은 확정이라고」) */
 export const DECIDED: Record<string, { ids: number[]; label: string; note: string }> = {
-  '2026-12-01': { ids: [1, 2, 3, 4, 5, 6, 7, 8], label: '🐑 붉은 양 확정', note: '🐑 오피스 기본 8명(소담·하이·이든·코디·루미·데이·보미·준)은 1월 붉은 양 의상이 이미 확정이라 「확정」으로 보여요. 그 밖의 캐릭터에 투표해 주세요.' },
+  '2026-12-01': { ids: [1, 2, 3, 4, 5, 6, 7, 8, 97, 101], label: '🐑 붉은 양 확정', note: '🐑 오피스 기본 8명(소담·하이·이든·코디·루미·데이·보미·준)과 유코·테리는 1월 붉은 양 의상이 이미 확정이라 「확정」으로 보여요. 그 밖의 캐릭터에 투표해 주세요.' },
 };
 const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 const nextMonth = (d: string) => (Number(d.slice(5, 7)) % 12) + 1;
@@ -52,7 +52,6 @@ export default function CostumeVote({ names: given, bare }: { names?: Record<num
       </p>
       {decided && <p className="mt-1 text-sm font-bold text-[#a33]">{decided.note}</p>}
       <p className="mt-1 text-sm text-ink-soft">내가 가진 캐릭터에만 한 달에 {board.votes}표까지, 서로 다른 캐릭터에 줄 수 있어요. 마감 전에는 빼고 다시 골라도 돼요.</p>
-      {error && <p role="alert" className="mt-3 text-sm font-bold text-mocha-deep">{error}</p>}
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <div>
@@ -75,6 +74,7 @@ export default function CostumeVote({ names: given, bare }: { names?: Record<num
         </div>
         <div>
           <h3 className="text-base font-bold">내 캐릭터에 투표하기 <span className="text-xs font-normal text-mute">남은 표 {left} / {board.votes}</span></h3>
+          {error && <p role="alert" className="mt-2 rounded-xl bg-[#f6dede] px-3 py-2 text-sm font-bold text-[#a33]">{error}</p>}
           {board.owned.length === 0 ? <p className="mt-2 text-sm text-mute">알을 열어 캐릭터를 모으면 투표할 수 있어요.</p> : (
             <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
               {board.owned.map((id) => {
