@@ -619,3 +619,16 @@
 - `components/lecture/ToolDialog.tsx` 새로 · `TeacherView.tsx` 머리글 단추 3개, 아래 details 3개 제거 · `TeacherLink.tsx` 창으로
 - 검증: 크롬 강사 화면 세 창 열기·Esc 닫기 · tsc·eslint
 - 노션 https://app.notion.com/p/42fabd06af538182ba77f40f009d3d4c · 캡처 generated/worklog/2026-12-07/CLS-56/
+
+## 2026-12-07 CLS-57 결과물 올리기를 가이드 장 밑으로
+- 사용자: 「결과물 올리기도 가이드 밑에다 놔줘야할듯」
+- 교안 `src/participation.py` 실습 표시 → 가이드 장(13·25·39·53·68·80) · `TeacherView.tsx` `SlideActivities`를 강의 대본 위로
+- 검증: 크롬 강사 27장 바 없음 · 28장 가이드 끝 아래 바 · 학생 화면 같음 · tsc·eslint
+- 노션 https://app.notion.com/p/42fabd06af53819995bce6fa037a496d · 캡처 generated/worklog/2026-12-07/CLS-57/
+
+## 2026-12-07 CLS-47 교안 PDF 내려받기
+- 사용자: 「학생화면에서 pdf다운받을수있는게 없네」
+- `content/lectures/sesac2-w3d1/lecture.pdf`(원본 PPT PDF, gitignore) · 라우트 `.pdf` 허용 · `LecturePdfLink.tsx` · 학생 머리글 · 강사 더보기
+- 검증: 학생 화면 단추 · lecture.pdf 200 application/pdf · tsc
+- 남은 제약: LEGAL-25 — PDF 2쪽 업스테이지 저작권 안내(공유·인쇄물 금지). 학생 배포 허락 확인 전 배포 서버에 올리지 않음
+- 노션 https://app.notion.com/p/42fabd06af5381f0b4d3e638027b9156 · 캡처 generated/worklog/2026-12-07/CLS-47/

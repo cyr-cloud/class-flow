@@ -35,6 +35,7 @@ import LessonBackups from "./lecture/LessonBackups";
 import StudentJoinQr from "./lecture/StudentJoinQr";
 import TeacherLink from "./lecture/TeacherLink";
 import ToolDialog from "./lecture/ToolDialog";
+import LecturePdfLink from "./lecture/LecturePdfLink";
 import VillageStrip from "./lecture/VillageStrip";
 import StudentReport from "./lecture/StudentReport";
 import { PDF_UPLOAD_MAX_BYTES, PDF_UPLOAD_SIZE_ERROR } from "@/lib/lecture/uploadLimits";
@@ -470,6 +471,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               } catch (error) { setNotice(error instanceof Error ? error.message : "PPTX 다운로드 실패"); }
               finally { setBusy(""); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">원본 PPTX 다운로드</button>}
+            {webOnly && state.webDeck && <LecturePdfLink deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
             {state.pdfKey && !webOnly && <button disabled={!!busy} onClick={async () => {
               setBusy("export"); setNotice("추가 페이지를 포함한 PDF를 만드는 중이에요…");
               try {
@@ -670,6 +672,16 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
 
+        {/* 실습 바(결과물 올리기)·퀴즈 카드는 슬라이드 바로 밑에 — 가이드 장이면 문서 끝 바로 아래 (2026-12-07 사용자 「결과물 올리기도 가이드 밑에다」) */}
+        <SlideActivities
+          sessionId={sessionId}
+          slide={slide}
+          posts={posts}
+          responses={responses}
+          role="teacher"
+          reveal={state.revealAnswer}
+        />
+
         {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${sessionId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} sessionId={sessionId}
           webDeckUrl={state.webDeck?.url ?? null}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
@@ -693,14 +705,6 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         />
         </ToolDialog>
 
-        <SlideActivities
-          sessionId={sessionId}
-          slide={slide}
-          posts={posts}
-          responses={responses}
-          role="teacher"
-          reveal={state.revealAnswer}
-        />
 
         {/* 학생 링크 */}
         {studentUrl && (

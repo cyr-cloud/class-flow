@@ -22,6 +22,8 @@ const TYPES: Record<string, string> = {
   ".webm": "video/webm",
   ".mp3": "audio/mpeg",
   ".woff2": "font/woff2",
+  // 교안 PDF 내려받기(CLS-47)
+  ".pdf": "application/pdf",
 };
 
 function notFound() {
