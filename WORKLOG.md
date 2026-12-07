@@ -667,3 +667,9 @@
 - 노션 https://app.notion.com/p/42fabd06af53819cb34ddb7a2241dea5 · LEGAL-23 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/CLS-43b/
 - 2026-12-07 추가: 실제 DB(classflow-prod)에 `202612070014_class_joins.sql` 적용(사용자 「실제 DB 적용」). 적용 전 표·함수 없음 확인 → 적용 → 읽기 전용 확인: RLS 켜짐, 본인 읽기·지우기 정책 2개, authenticated는 SELECT·DELETE만, anon 권한 0, save는 로그인 회원만, purge는 service_role만, 줄 0개. 가짜 회원 만드는 verify SQL은 실제 DB에서 안 돌림. 코드 배포는 아직
 - 2026-12-07 운영 배포: master에 합치면 CLS-43b만이 아니라 운영에 없던 커밋 35개(CLS-00~58 과정·일자·움직이는 교안·참여 랭킹·진행 체크·내 강의실·처리방침 새 판)가 함께 나간다고 알림 → 사용자 「35개 전부 배포」. 운영 DB에 CLS 표 이미 있음 확인, 임시 작업 폴더에서 origin/master와 합치기(충돌 없음)·테스트 339·tsc 통과·교안 원본/비밀 파일 없음 확인 → cbb5ea0 master push → Vercel 「Deployment has completed」. 운영 /privacy 판 2026-12-07-draft·새 줄, 운영 /me 「이 브라우저 기록 가져오기」로 4개 계정 저장 확인. Supabase 대시보드에서 정책 2개·함수 4개 확인(「API DISABLED」는 anon 권한 없음 표시, 개발 DB도 같음). 로컬 브랜치는 master로 fast-forward. 남은 것: LEGAL-24, 처리방침 전문가 검토(LEGAL-09), Vercel `CLASS_REWARD_SECRET`(없으면 CLS-50 발자국 꺼짐). 캡처 06~08
+
+## 2026-12-07 LEGAL-24 참여 랭킹 안내 문구 초안
+- 무엇: 참여 랭킹(CLS-51)에 이름·점수·마을 캐릭터 얼굴이 같은 수업에 보인다는 것을 처리방침(「실시간 수업」 줄 + 「참여 랭킹」 문단)과 학생이 이름 적는 두 곳(채팅 참여 이름 창, 결과물 올리기 이름 칸) · 랭킹 카드 아래에 안내. 별명 가능·강사가 끌 수 있음. 처리방침 판 2026-12-07b-draft
+- 검증: legal 테스트 3, tsc·ESLint 통과. 크롬 로컬: /privacy 문단, 랭킹 카드, 결과물 올리기 양식(이름 칸 w-44→w-56, 자리표시 글자가 잘려서). 채팅 이름 창은 로컬 채팅이 꺼져 있어 화면 확인 못 함
+- 남은 것: 운영 배포, 전문가 검토(LEGAL-09)
+- 노션 https://app.notion.com/p/42fabd06af5381ffad61f93195688a71 · 캡처 generated/worklog/2026-12-07/LEGAL-24/

@@ -19,7 +19,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>가입</td><td className={cell}>닉네임, 만 {MIN_SIGNUP_AGE}세 이상 확인·약관·처리방침 동의 기록(판·시각)</td><td className={cell}>결과물·댓글에 이름 표시, 동의 증거</td><td className={cell}>탈퇴할 때까지</td></tr>
               <tr><td className={cell}>결과물·댓글</td><td className={cell}>올린 이미지·링크·제목·소개, 댓글, 좋아요</td><td className={cell}>다른 사람에게 보여 주기</td><td className={cell}>지울 때까지(지운 결과물은 30일 뒤 완전 삭제, 안 쓰이는 이미지는 하루 뒤 삭제)</td></tr>
               <tr><td className={cell}>신고·운영</td><td className={cell}>신고 사유·내용, 업로드 정지 기록</td><td className={cell}>문제 콘텐츠 처리, 도배 방지</td><td className={cell}>처리한 날부터 1년(신고한 사람이 탈퇴하면 그 신고는 바로 삭제)</td></tr>
-              <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>
+              <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리, 참여 랭킹(강사가 켠 수업에서만 — 적은 이름·참여 점수, 로그인한 회원은 마을 대표 캐릭터 얼굴이 같은 수업 참여자에게 보여요)</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>
               <tr><td className={cell}>내 강의실(로그인 저장)</td><td className={cell}>로그인한 상태로 실시간 수업에 참여하거나 마이페이지에서 「이 브라우저 기록 가져오기」를 누를 때: 내 계정과 수업의 연결(수업 코드·제목, 처음·마지막 참여 시각, 그 수업에서 쓴 참여자 식별값, 수업에서 적은 이름)</td><td className={cell}>다른 기기에서 로그인해도 마이페이지 「내 강의실」에서 지난 수업의 교안·내 답·내 결과물을 다시 보기. 강사에게는 보이지 않아요</td><td className={cell}>「목록에서 지우기」를 누르거나 탈퇴할 때까지. 마지막으로 참여한 날부터 1년이 지나면 지워요</td></tr>
               <tr><td className={cell}>같이 공부하기 마을</td><td className={cell}>닉네임, 대표 캐릭터와 입은 의상, 접속해 있는 동안의 위치·움직임·표정, 마을 대화와 귓속말</td><td className={cell}>다른 사람에게 내 캐릭터를 보여 주고 대화 전하기, 접속자 목록</td><td className={cell}>위치·대화·귓속말은 그 순간 마을에 있는 사람에게 전하기만 하고 저장하지 않아요(나가면 사라져요)</td></tr>
               <tr><td className={cell}>발자국·레벨·캐릭터</td><td className={cell}>출석한 날, 강아지 퀴즈 정답 여부, 퀴즈 대결 상대·결과·쓴 답, 꼬마 AI를 잡은 기록, 발자국 선물(보낸 사람·받은 사람·수), 선물상자 결과, 할인마트에서 산 의상, 훈련장에서 푼 문제·단계(정답을 봤는지 포함), 마을에서 집중한 시각과 시간(분), 가진 캐릭터·의상, 발자국 내역</td><td className={cell}>발자국·경험치·레벨 계산, 명예의 전당 순위, 캐릭터·의상 지급, 부정 방지</td><td className={cell}>탈퇴할 때까지(대결에 쓴 답은 하루 뒤 지움)</td></tr>
@@ -31,6 +31,7 @@ export default function PrivacyPage() {
             </tbody>
           </table>
         </div>
+        <p><b className="text-ink">참여 랭킹</b> — 실시간 수업에서 강사가 랭킹을 켜 두면, 퀴즈·설문에 답하거나 실습 결과물을 올린 학생의 <b className="text-ink">수업에서 적은 이름과 참여 점수</b>가 같은 수업의 강사·학생·발표 화면에 보여요. 로그인한 회원은 이름 옆에 마을 대표 캐릭터 얼굴이 함께 보여요. 이름을 적지 않으면 랭킹에 오르지 않고, 실명 대신 별명을 써도 돼요. 강사는 녹화 강의처럼 보이면 안 되는 수업에서 랭킹을 끌 수 있고, 끄면 모든 화면에서 사라져요. 랭킹은 따로 저장하지 않고 그 수업의 기록(1번 「실시간 수업」)으로 그때그때 계산해요.</p>
         <p>강사는 자기 수업 안의 이름·응답·결과물만 봐요. 학생이 어떤 다른 수업을 들었는지, 「내 강의실」 목록은 강사에게 보이지 않아요.</p>
         <p>필요 없는 정보는 받지 않아요. 결과물 사진에 개인정보가 찍히지 않게 올리기 화면에서 안내해요.</p>
       </Section>

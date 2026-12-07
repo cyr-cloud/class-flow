@@ -74,7 +74,7 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
         </ol>
       )}
       <p className="mt-3 border-t border-line pt-2 text-[11px] leading-snug text-mute">
-        퀴즈 답 1 · 정답 +2 · 설문 1 · 실습 3{teacher ? " · 이름을 적은 학생만" : ""}
+        퀴즈 답 1 · 정답 +2 · 설문 1 · 실습 3{teacher ? " · 이름을 적은 학생만 · 녹화 수업은 머리말에서 끄기" : " · 같은 수업 모두에게 보여요 · 별명이어도 돼요"}
       </p>
     </aside>
   );

@@ -106,9 +106,9 @@ export default function LabPostForm({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="이름 (비우면 익명)"
+          placeholder="이름 또는 별명 (비우면 익명)"
           disabled={busy !== ""}
-          className="w-44 rounded-xl border border-line bg-cream px-4 py-2.5 text-sm text-ink outline-none placeholder:text-mute focus:border-mocha"
+          className="w-56 rounded-xl border border-line bg-cream px-4 py-2.5 text-sm text-ink outline-none placeholder:text-mute focus:border-mocha"
         />
         <label className="cursor-pointer rounded-xl border border-line-strong px-4 py-2.5 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">
           {file ? `${file.name.slice(0, 22)} 선택됨` : "화면 캡처 고르기"}
@@ -139,6 +139,7 @@ export default function LabPostForm({
       <p className="mt-3 text-xs leading-5 text-mute">
         캡처한 이미지를 Ctrl+V로 바로 붙여넣으세요. Mac은 ⌘V를 사용하세요.
         {file && " 다른 이미지를 붙여넣으면 첨부 이미지가 교체됩니다."}
+        {" 적은 이름은 결과물과, 강사가 켜 둔 참여 랭킹에 같은 수업 사람들에게 보여요. 실명 대신 별명을 써도 돼요."}
       </p>
       {attachment && (
         <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-cream p-2">

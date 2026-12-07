@@ -131,7 +131,7 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
         void join(nameDraft);
       }}>
         <h2 className="text-xl font-bold">수업에서 사용할 이름</h2>
-        <p className="my-3 text-sm text-ink-soft">채팅과 이모지 반응에 표시돼요. 같은 브라우저에서는 기억합니다.{role === 'student' && account?.signedIn && account.nickname ? ` 여기서 바꾸면 프로필 닉네임(${account.nickname})은 그대로이고 이 수업에서만 달라져요.` : ''}</p>
+        <p className="my-3 text-sm text-ink-soft">채팅과 이모지 반응에 표시되고, 강사가 참여 랭킹을 켜 두면 랭킹에도 이름이 올라 같은 수업 사람들에게 보여요. 실명 대신 별명을 써도 돼요. 같은 브라우저에서는 기억합니다.{role === 'student' && account?.signedIn && account.nickname ? ` 여기서 바꾸면 프로필 닉네임(${account.nickname})은 그대로이고 이 수업에서만 달라져요.` : ''}</p>
         {role === 'student' && <input aria-label="이름 또는 닉네임" autoFocus required maxLength={30} value={nameDraft} onChange={e => setNameDraft(e.target.value)} className="w-full rounded-lg border border-line p-3" placeholder="이름 또는 닉네임" />}
         {error && <p role="alert" className="mt-2 text-sm text-rosetan-deep">{error}</p>}
         <div className="mt-4 flex gap-2"><button disabled={joining} className="min-h-12 flex-1 rounded-full bg-ink px-6 py-3 text-white">{joining ? '연결 중…' : '채팅 입장'}</button><button type="button" onClick={() => dialog.current?.close()} className="px-3">나중에</button></div>
