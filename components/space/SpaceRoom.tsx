@@ -9,7 +9,7 @@ import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
-import { FANTASY, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
+import { FANTASY, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, campfireLevel, campfireSitters, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
@@ -1299,6 +1299,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {BULBS.map(([x, y, color], k) => <i key={k} style={{ left: `${x}%`, top: `${y}%`, color, animationDelay: `${-(k * 0.37) % 2.4}s` }} />)}
           </div>
         ))}
+        {/* 모닥불 캠프: 벤치에 앉은 사람이 많을수록 불꽃이 커지고 밝아진다(돌은 그대로, 불꽃 부분만 겹쳐 키운다) */}
+        {where === "fantasy" && (() => { const n = campfireSitters(people), lv = campfireLevel(n); return mapOf(where).props.filter((p) => p.kind === "campfire").map((p, i) => (
+          <div key={`fire${i}`} className={styles.fire} data-lv={lv} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) + 1 }}>
+            <i />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {lv > 0 && <img src={village[p.kind]} alt="" draggable={false} />}
+            {lv > 0 && <b>🔥 {n}명이 모였어요</b>}
+          </div>
+        )); })()}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
             data-grade={looks[lookOf(p)]?.grade} style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>

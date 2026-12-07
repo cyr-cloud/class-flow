@@ -90,6 +90,12 @@ export const FANTASY_ZONES: FZone[] = [
   { id: 'cave', name: '동굴 입구', left: 160, right: 1500, top: 2400, bottom: 3480 },
 ];
 export const fzoneOf = (p: Spot): FZone | null => FANTASY_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
+
+/** 모닥불 캠프(2026-12-07 사용자 「사람이 모이면 불이 커지는 기능」, 결정: 벤치에 앉은 사람 수 · 보너스 없음).
+ *  모닥불 광장 벤치(8자리)에 앉거나 앉아서 집중하는 사람 수 → 불 단계 0~3. 0~1명 그대로, 2~3명 1, 4~5명 2, 6명 이상 3 */
+export const campfireSitters = (people: (Spot & { sit?: boolean; focus?: unknown; place?: string })[]) =>
+  people.filter((p) => p.place === 'fantasy' && (p.sit || p.focus) && fzoneOf(p)?.id === 'campfire').length;
+export const campfireLevel = (n: number) => (n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0);
 /** 길드장 의자(부엉이 의자). 앉으면 「길드장 자리」로 보인다 */
 export const GUILD_SEAT: Spot = { x: 4760, y: 1562 };
 export const atGuildSeat = (p: Spot) => Math.hypot(p.x - GUILD_SEAT.x, p.y - GUILD_SEAT.y) < 12;

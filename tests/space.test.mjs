@@ -404,3 +404,15 @@ test('사진 찍는 동안에는 겹겹 빛 필터·별 꼬리·움직임을 끈
   assert.match(cap, /view\.dataset\.shooting = "1"/);
   assert.match(cap, /finally \{[^}]*delete view\.dataset\.shooting/);
 });
+
+test('모닥불 캠프: 광장 벤치에 앉은 사람 수로 불이 커진다', async () => {
+  const {FANTASY, campfireLevel, campfireSitters} = await import('../lib/space/fantasy.ts');
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 8].map(campfireLevel), [0, 0, 1, 1, 2, 2, 3, 3]);
+  const benches = FANTASY.seats.filter((s) => s.x >= 1900 && s.x < 3100 && s.y >= 1300 && s.y < 2300);
+  assert.equal(benches.length, 8);
+  const sat = benches.map((s) => ({ ...s, place: 'fantasy', sit: true }));
+  assert.equal(campfireSitters(sat), 8);
+  assert.equal(campfireSitters([{ ...sat[0], sit: false }, { ...sat[1], place: 'village' }, { x: 4100, y: 1900, place: 'fantasy', sit: true }]), 0);
+  const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
+  assert.match(room, /campfireLevel\(n\)/);
+});
