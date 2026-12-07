@@ -8,9 +8,11 @@ import SlideViewer from "../SlideViewer";
 import InkCanvas from "./InkCanvas";
 import SlideReactions, { SlideReactionButtons } from "./SlideReactions";
 import { InkTool, inkStore } from "@/lib/lecture/inkStore";
-import { useCurrentSlide } from "@/lib/lecture/useDeck";
+import { deckStore, tallyOf, useCurrentSlide, useDeckState, useResponderId } from "@/lib/lecture/useDeck";
 import WordCloudSlide from "./WordCloudSlide";
 import SurveySlide from "./SurveySlide";
+import WebDeckFrame from "./WebDeckFrame";
+import { webPage, type WebDeck } from "@/lib/lecture/webDeck";
 
 const TOOLS: { tool: InkTool; label: string; title: string }[] = [
   { tool: "pen", label: "✎", title: "펜" },
@@ -41,6 +43,10 @@ export default function SlideStage({
   className,
   pen,
   onPenChange,
+  webDeck,
+  webStep = 0,
+  onWebKey,
+  reveal = false,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -55,6 +61,13 @@ export default function SlideStage({
   /** 판서 켜짐을 밖에서 쥐면(강사 화면 도구 줄) 아래 도구 모음은 켜졌을 때만 보인다 */
   pen?: boolean;
   onPenChange?: (on: boolean) => void;
+  /** 움직이는 교안(CLS-44). 이 장이 웹교안 범위 안이면 PDF 대신 교안을 띄운다 */
+  webDeck?: WebDeck | null;
+  webStep?: number;
+  /** 강사가 교안 안을 눌렀거나 교안에 초점이 있을 때 누른 → / ← */
+  onWebKey?: (dir: number) => void;
+  /** 정답 공개 — 웹교안 퀴즈 장에서 정답 표시·집계 공개에 쓴다 */
+  reveal?: boolean;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ownPen, setOwnPen] = useState(false);
@@ -67,6 +80,23 @@ export default function SlideStage({
   const slide = useCurrentSlide(sessionId, page);
   const sourcePage = slide?.pdfPage ?? page;
   const content = slide?.content;
+  const web = webPage(webDeck, sourcePage, Boolean(content));
+  // 웹교안 퀴즈(CLS-45): 학생은 교안 슬라이드의 선택지를 바로 누른다. 문항은 장마다 하나(web-pNNN-q1)
+  const { responses } = useDeckState(sessionId);
+  const me = useResponderId();
+  const webItem = web !== null ? slide?.items.find((i) => i.id.startsWith("web-")) ?? null : null;
+  // 실습 가이드 장은 이모지 반응 대신 Step별 진행 체크를 쓴다 (CLS-58, 2026-12-07 사용자 「가이드 페이지에선 이거 빼주고 대신 step별로」)
+  const guidePage = !!slide?.items.some((i) => i.progress);
+  const webQuiz = webItem ? (() => {
+    const { counts, total, mineChoices } = tallyOf(webItem, responses, me);
+    const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
+    const open = canDraw || !hasAnswer || reveal;
+    return { picked: mineChoices, counts: open ? counts : null, total, reveal: reveal && hasAnswer, canPick: !canDraw && !(reveal && hasAnswer) };
+  })() : null;
+  const onPick = useCallback((choice: number) => {
+    if (!webItem || choice < 0 || choice >= webItem.options.length) return;
+    void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice)).catch(() => {});
+  }, [sessionId, webItem]);
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
@@ -104,7 +134,18 @@ export default function SlideStage({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={content.imageUrl} alt={slide?.title ?? "추가한 이미지"} className="max-h-full max-w-full object-contain" />
           </div>}
-      </div> : <SlideViewer
+      </div> : web !== null && webDeck ? <WebDeckFrame
+        key={webDeck.url}
+        deck={webDeck}
+        page={web}
+        step={webStep}
+        fit={fit}
+        interactive={canDraw}
+        onSize={onSize}
+        onKey={onWebKey}
+        quiz={webQuiz}
+        onPick={canDraw ? undefined : onPick}
+      /> : <SlideViewer
         pdfKey={pdfKey}
         page={sourcePage}
         fit={fit}
@@ -124,10 +165,10 @@ export default function SlideStage({
         lineWidth={width}
       />}
 
-      {pdfKey && !content && size.w > 0 && <SlideReactions key={`${sessionId}:${page}`} sessionId={sessionId} page={page} />}
+      {pdfKey && !content && size.w > 0 && !guidePage && <SlideReactions key={`${sessionId}:${page}`} sessionId={sessionId} page={page} />}
       </div>
 
-      {pdfKey && !content && size.w > 0 && !canDraw && <SlideReactionButtons sessionId={sessionId} page={page} />}
+      {pdfKey && !content && size.w > 0 && !canDraw && !guidePage && <SlideReactionButtons sessionId={sessionId} page={page} />}
 
       {canDraw && !content && size.w > 0 && (!controlled || penOn) && (
         // 도구 모음은 슬라이드 밖에 둬서 본문과 판서 좌표를 가리지 않는다

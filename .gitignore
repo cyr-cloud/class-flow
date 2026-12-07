@@ -54,3 +54,7 @@ next-env.d.ts
 /library-site/
 /output/
 /generated/
+
+# 기관 교안(저작권) — 웹교안·변환 결과는 git에 올리지 않는다 (LEGAL-21)
+/content/decks/
+/content/lectures/

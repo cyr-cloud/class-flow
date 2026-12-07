@@ -16,8 +16,14 @@ export interface SessionState {
   revealAnswer: boolean;
   /** 강사가 마을의 「지금 하는 강의」에서 숨겼는지 */
   unlisted?: boolean;
+  /** 참여 랭킹을 보여줄지. false면 끈다 — 녹화 강의처럼 학생이 없을 때. 없으면 켜진 것 */
+  ranking?: boolean;
   /** 수업 타이머. 없거나 null이면 꺼진 상태 (lib/live/timer.ts) */
   timer?: import("../live/timer").LiveTimer | null;
+  /** 슬라이드 자리에 띄운 움직이는 교안(CLS-44). 없으면 PDF만 */
+  webDeck?: import("../lecture/webDeck").WebDeck | null;
+  /** 움직이는 교안 장 안에서 「클릭하면 하나씩」 몇 번째까지 보였는지 */
+  webStep?: number;
   updatedAt: number;
 }
 

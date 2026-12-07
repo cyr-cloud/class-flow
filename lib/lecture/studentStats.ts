@@ -10,7 +10,8 @@ import type { SurveyResponse } from "./survey";
 /** 샘플 수업에 미리 올려 둔 강사 예시 결과물 (lib/live/sample.ts의 SEED_OWNER) */
 const SEED_OWNER = "seed";
 
-export type Roster = Record<string, { name: string; at: number }>;
+/** look: 마을 캐릭터 모습 열쇠(lib/characters/model lookKey). 로그인해서 캐릭터가 있는 학생만 */
+export type Roster = Record<string, { name: string; at: number; look?: string }>;
 /** 채팅 서버에서 강사 화면이 받아 둔 메시지를 이름별로 센 것 */
 export type ChatCounts = Record<string, { count: number; samples: string[] }>;
 
@@ -77,7 +78,8 @@ export function computeStudentStats(input: StudentStatsInput, chat: ChatCounts =
     ...posts.map(p => p.ownerId),
     ...surveys.map(r => r.responderId),
     ...words.map(r => r.responderId),
-    ...Object.keys(roster),
+    // 캐릭터만 붙고 이름은 아직 없는 탭은 활동이 생길 때 센다
+    ...Object.keys(roster).filter(id => roster[id].name?.trim()),
   ]);
 
   const byKey = new Map<string, StudentStat>();

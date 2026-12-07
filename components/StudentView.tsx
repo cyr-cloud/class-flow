@@ -13,7 +13,9 @@ import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
+import LiveRanking from "./lecture/LiveRanking";
 import LabBoardButton from "./lecture/LabBoardButton";
+import LecturePdfLink from "./lecture/LecturePdfLink";
 import { useSync } from "@/lib/sync/useSync";
 import { useCurrentSlide, useDeckState, useLabSlides } from "@/lib/lecture/useDeck";
 import LiveStatus from "./lecture/LiveStatus";
@@ -21,6 +23,7 @@ import StrollCharacter from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
+import LiveReward from "./lecture/LiveReward";
 
 export default function StudentView({ sessionId }: { sessionId: string }) {
   const { state } = useSync(sessionId);
@@ -28,13 +31,30 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
   const joinedTitle = state.title || state.pdfName || "";
   const joinable = state.totalSlides > 0;
+  const [accountJoin, setAccountJoin] = useState<"saved" | "guest" | null>(null);
+  const [joinNoteHidden, setJoinNoteHidden] = useState(false);
   useEffect(() => {
     if (!joinable) return;
     let name = "";
     try { name = localStorage.getItem(`classflow:chat-name:student:${sessionId}`) ?? ""; } catch { /* 무시 */ }
     rememberJoinedClass({ code: sessionId, title: joinedTitle, responderId: responderId(), name });
     trackOnce("class_join", `class:${sessionId}`); // STAT-01: 세션 코드는 브라우저 표시에만 쓰고 보내지 않는다
+    // 로그인했으면 계정의 「내 강의실」에도 남긴다(CLS-43b). 안 했으면 401 — 참여는 그대로, 로그인 안내만
+    let alive = true;
+    fetch("/api/me/class-joins", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "save", code: sessionId, title: joinedTitle, name, responderId: responderId() }),
+    }).then((res) => { if (alive) setAccountJoin(res.ok ? "saved" : res.status === 401 ? "guest" : null); }).catch(() => {});
+    return () => { alive = false; };
   }, [sessionId, joinedTitle, joinable]);
+  // 참여 랭킹에 내 마을 캐릭터 얼굴을 붙인다. 마을 탭에서 모습을 바꾸고 돌아오면 다시 맞춘다 (로그인 안 했으면 서버가 그냥 넘긴다)
+  useEffect(() => {
+    if (!joinable) return;
+    const sync = () => { void fetch(`/api/live/${encodeURIComponent(sessionId)}/look`, { method: "POST", headers: { "x-responder-id": responderId() } }).catch(() => {}); };
+    sync();
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [sessionId, joinable]);
   const { responses, posts } = useDeckState(sessionId);
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const hasLabs = useLabSlides(sessionId).length > 0;
@@ -48,6 +68,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   return (
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="student" />
+      <LiveRanking sessionId={sessionId} />
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">
@@ -69,7 +90,9 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <ChatToggle />
             <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} />
-            {state.pdfKey && <button disabled={exporting} onClick={async () => {
+            {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}
+            {state.pdfKey?.startsWith("/lectures/") && state.webDeck && <LecturePdfLink deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
+            {state.pdfKey && !state.pdfKey.startsWith("/lectures/") && <button disabled={exporting} onClick={async () => {
               setExporting(true); setDownloadNotice("PDF를 만드는 중이에요…");
               try {
                 const { downloadLessonPdf } = await import("@/lib/lecture/exportLessonPdf");
@@ -97,21 +120,29 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
           </div>
         </div>
       </header>
+      <VillageStrip />
 
-      <main className="mx-auto max-w-5xl px-6 py-8">
-        <VillageStrip />
+      <main className="mx-auto max-w-5xl px-6 py-8 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
         <LiveStatus sessionId={sessionId} />
+        {accountJoin && !joinNoteHidden && (
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper px-4 py-2.5 text-xs text-ink-soft ring-1 ring-line">
+            {accountJoin === "saved"
+              ? <span>로그인되어 있어서 이 수업이 마이페이지 〈내 강의실〉에 저장돼요. 언제든 지울 수 있어요.</span>
+              : <span>로그인하면 다른 기기에서도 이 수업을 다시 볼 수 있어요. <a href={`/login?next=${encodeURIComponent(`/student/${sessionId}`)}`} className="font-medium text-mocha underline underline-offset-2">로그인</a> (선택)</span>}
+            <button type="button" onClick={() => setJoinNoteHidden(true)} className="ml-auto text-mute hover:text-ink" aria-label="안내 닫기">닫기</button>
+          </p>
+        )}
         {downloadNotice && <p role="status" className="mb-4 text-sm text-mocha">{downloadNotice}</p>}
         {!state.pdfKey ? (
           // updatedAt이 0이면 이 코드로 열린 수업 자체가 없다는 뜻
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line-strong bg-paper text-center">
             {state.updatedAt === 0 ? (
               <>
+                {/* 수업 링크의 「실시간 수업 들어가기」로 오면 강사가 슬라이드를 올리기 전일 수 있다 (CLS-42) — 틀린 코드처럼 말하지 않는다 */}
                 <p className="text-ink-soft">
-                  <span className="font-mono text-ink">{sessionId}</span> — 이 코드로 열린 수업을
-                  찾지 못했어요.
+                  강사님이 아직 수업 화면을 열지 않았어요.
                 </p>
-                <p className="text-xs text-mute">코드를 다시 확인해 주세요.</p>
+                <p className="text-xs text-mute">열리면 이 화면이 저절로 바뀌어요. 코드를 직접 입력했다면 <span className="font-mono text-ink">{sessionId}</span>가 맞는지 확인해 주세요.</p>
                 <Link
                   href="/"
                   className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
@@ -129,11 +160,15 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
               sessionId={sessionId}
               pdfKey={state.pdfKey}
               page={state.currentSlide}
+              webDeck={state.webDeck}
+              webStep={state.webStep ?? 0}
+              reveal={state.revealAnswer}
             />
           </div>
         )}
 
         <StrollCharacter slide={slide} started={!!state.pdfKey && !presenting} />
+        <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={state.revealAnswer} />
 
         <SlideActivities
           sessionId={sessionId}
@@ -155,6 +190,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
           pdfKey={state.pdfKey}
           page={state.currentSlide}
           total={state.totalSlides}
+          webDeck={state.webDeck}
+          webStep={state.webStep ?? 0}
           slide={slide}
           posts={posts}
           responses={responses}

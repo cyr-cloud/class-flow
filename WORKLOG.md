@@ -455,3 +455,214 @@
 - 2026-12-06 TIMER-01·01b·02·03c·04·05 남은 시간 타이머(운영 반영 fd81fdb): 우측 상단 「⏱ 타이머」 → 이름표(쉬는 시간·점심시간·실습 시간)·「몇 분 동안/몇 시까지」·모두의 화면 앞 큰 팝업(작게 보기)·유튜브 음악(강사 화면만, 큰 팝업에선 영상 크게, 접어도 이어 재생)·마지막 1분 색·10초 깜빡임·종료음. `lib/live/timer.ts`, `components/lecture/LiveTimer.tsx`, 서버 patch `checkTimer`. 테스트 273·tsc·eslint 통과, 로컬 강사·학생·발표 화면 확인. 캡처 generated/worklog/2026-12-06/TIMER-01. 남은 것: 다른 기기 시계 차이·강의장 스피커 확인, LEGAL-17(유튜브 재생기 처리방침)
 - 2026-12-06 로컬 class-flow-merged가 origin/master보다 46커밋 뒤(앞선 것 0)라 옛 화면이 보이던 것 정리: 남아 있던 미커밋 변경(소개영상·자막·레오 목소리)은 master에 이미 있음을 파일별로 확인, master에 없던 기록 6줄만 d12f9d4로 올림. 옛 사본은 stash(「2026-12-06 master에 이미 있는 옛 사본…」)로 보관 후 master로 fast-forward
 - 2026-12-06 타이머 운영 배포: fd81fdb를 master에 push → Vercel 배포 성공(GitHub 상태 「Deployment has completed」), 운영 강사 화면 스크립트에 「새 타이머로 바꾸기」 포함 확인
+- 2026-12-06 3-4 노션식 과정 운영(CLS-00~32·LEGAL-20·21) 체크리스트 추가 — 기준 노션 AI PM 학생 공유자료·일자 페이지(26.11.03)·미션 가이드 M41·갤러리 구조 확인. 설계 docs/notion-style-course-design.md(과정 홈 블록·일자 class_days·차시 day_id·도전 갤러리). 타이머 LEGAL 번호를 19로 바꿈(캐릭터 영상 LEGAL-17과 겹침)
+- 2026-12-06 CLS-00 개발 DB(yuco-store-dev) 202612060004_class_days 적용: 과정 기간·기관, 일자(class_days)·과정 홈 칸(course_blocks)·강사 메모(course_notes), 차시 day_id·code, days_for_viewer·blocks_for_viewer·my_courses. 권한 확인 checks/cls_verify.sql(rollback, 남은 데이터 0). lib/course/days.ts·dayStore.ts, tests/classDays 7개, 전체 280 통과. 운영 DB는 아직
+- 2026-12-06 CLS-01·02 구현: /me 「내 과정」(강사·관리자만, my_courses) · /me/courses/new · /me/courses/[과정](학생 링크·일자 목록·과정 정보). 테스트 9개(전체 282)·tsc·eslint, 비로그인 307. 로그인한 화면 확인은 대기
+- 2026-12-06 CLS-01·02 크롬(강사 계정)에서 확인: 「내 과정」 칸, 새 과정 sesac-ax-planner-2(업스테이지·2027-01-07~05-18·준비 중) 개발 DB에 생성 → 과정 페이지 이동. 공개 범위 짧은 이름 「준비」→「준비 중」 고침. 캡처 generated/worklog/2026-12-06/CLS-01, 노션 기록
+
+## 2026-12-06 노션 기록 이름 규칙
+- 사용자 요청 「통일성 있게 좀 기록해, 규칙 만들어서」 → 규칙 `~/.claude/skills/project-workflow-log/references/naming-rules.md` (전역 CLAUDE.md·스킬에서 가리킴), 노션 프로젝트 페이지 「기록 규칙」 절
+- 프로젝트 최상위에 흩어진 기능 페이지 15개를 분류 페이지로 옮김, 새 분류 「과정 · 일자별 수업자료」(CLS) 추가, 분류 페이지 8개에 아이콘, 기능 페이지 아이콘 제거
+- 제목 고침 약 30개(부제 `—`·`:` → ` · `, `아이디어:` → `IDEA`, `추후` 삭제, ID 없던 것에 LIVE-UI-01·02, CHAR-VID-01·02, SPEC·PLAN·LOG 붙임)
+- 남은 것: 노션에서 같은 ID를 다른 일에 쓴 페이지(GAME-82·83·84·93·94·95·38) — 2026-12-07 정리함(아래)
+
+## 2026-12-06~07 CLS-10·12·13 일자 추가 · 일자 페이지 · 일자 실습
+- 강사: 과정 페이지 「+ 일자 추가」, 일자 편집 `/me/courses/[slug]/d/[day]`(교안·웹교안·추가 자료·숨김·지우기·실습 붙이기/빼기·🔒 일자 메모)
+- 학생: `/courses/[slug]/d/[day]` 교안 + 📝 실습가이드 | 🖼️ 실습갤러리, 학생 과정 페이지 「수업 일자」
+- 검증: tsc 통과, eslint 오류 0, node --test 283 통과, 크롬(관리자 계정)에서 일자 추가→실습 붙이기→학생 화면 확인
+- 캡처: generated/worklog/2026-12-06/CLS-10/
+- 노션: https://www.notion.so/42eabd06af5381848d0ac8e5bea4df1d
+- 개발 DB에 확인용 일자 2027-01-07 · 「M01 확인용 실습」 남음. 운영 DB 미적용
+
+## 2026-12-07 겹친 작업 번호 정리 (사용자 「응, 번호 정리해」)
+
+- 기준: 코드 주석·커밋·캡처 폴더에 이미 쓰인 쪽이 번호를 지키고, 다른 쪽은 새 번호(체크리스트 마지막 GAME-99 다음)
+- 노션 제목 바꿈 + 본문 맨 위에 「번호 바꿈」 한 줄
+  - GAME-82 팀 구역 화면 공유 → **GAME-100** (82는 아기 드래곤 펫)
+  - GAME-83 하루 발자국 1000 제한 → **GAME-101** (83은 펫 진화)
+  - GAME-84 의자 겹쳐 앉기 · 랜덤 닉네임 · 보유 발자국 → **GAME-102** (84는 OX 퀴즈존)
+  - GAME-84 왕관 안 보이던 문제 → **GAME-84b** (OX 퀴즈존 후속)
+  - GAME-94 숨바꼭질 → **GAME-103** (94는 희귀·전설 등급)
+  - GAME-95(12-06) 수업만 듣는 학생 발자국 쓸모 → **GAME-104** (95는 12-04 마을 손보기)
+- 체크리스트: GAME-94 숨바꼭질 → GAME-103, LEGAL-12 연말모임 설문 → **LEGAL-22**, 체크리스트에 없던 GAME-100·101·102·104 줄 추가
+- 그대로 둔 것: GAME-38 두 쪽·GAME-93 두 쪽은 같은 일(제안 → 개발)이라 규칙상 허용. 게임 분류 페이지의 빈 줄 하나 지움
+- 규칙 추가: naming-rules.md 「번호가 겹쳤을 때」
+
+## 2026-12-07 CLS-03·05·06·07·08 과정 홈 칸 · 수업 일정 표 · 이전 수업자료
+
+- 강사 `/me/courses/[slug]` 「과정 홈 칸」: 종류(공지·참고 링크·수업자료·커리큘럼·추가 학습자료·프로젝트) 고르고 「+ 칸 추가」 → 그 칸이 펼쳐짐 → 제목·내용(마크다운)·링크(「이름 | 주소」 60줄)·학생에게 보이기 → 「칸 저장」, ↑/↓ 순서, 지우기. 강사 연락처 칸은 LEGAL-20 뒤(CLS-04)
+- 학생 `/courses/[slug]`: 공지 펼친 카드 → 「수업자료」 오늘/다음 수업 카드 · 다가오는 수업 · 「🗂️ 이전 수업자료」 접힘 · 「📅 전체 수업 일정」 표(접힘) → 나머지 칸 접힘 → 차시
+- 코드: `lib/course/days.ts`(parseBlockInput · moveInOrder · scheduleDate), `lib/course/dayStore.ts`(create/update/delete/moveBlock), `app/me/courses/dayActions.ts`·`dayUi.tsx`, `app/courses/[slug]/blocks.tsx`·`page.tsx`. DB는 CLS-00 표·함수 그대로(새 마이그레이션 없음)
+- 검증: tsc 통과, 테스트 286개 통과(새 3개), eslint 오류 없음. 크롬: 공지 만들기·저장, 팀플 링크 칸 3줄, ↑ 위로, 학생 화면 공지·다음 수업·이전 수업자료·일정 표 확인, 확인용 일자 2개 만들고 「이 일자 지우기」로 지움(일자 지우기 첫 확인)
+- 캡처: generated/worklog/2026-12-07/CLS-03/
+- 개발 DB에 남은 확인용 데이터: sesac-ax-planner-2의 「과정 공지」 「팀플 링크」 칸
+- 못 본 것: 학생(비주인) 계정으로 숨긴 칸이 안 보이는지 — DB 함수(blocks_for_viewer) 규칙에 기댐, 모바일 375px
+- 노션: https://www.notion.so/42fabd06af538144b83fecc794a1bf51
+
+## 2026-12-07 움직이는 교안 시안 · 강사 흐름 태스크 정리 (CLS-40~49, GAME-105, LEGAL-23)
+- 사용자 요청을 체크리스트 「강사 흐름 · 움직이는 교안」에 모두 적음: 강사 → 수업 만들기 → 차시 만들기, 공유 링크로 학생에게 교안 바로, 참여한 수업을 학생 마이페이지에서 복습, 강사 실시간 화면에 움직이는 교안, 실습 장 뒤 실습가이드·갤러리 올리기, PDF 내려받기, 스토리 장 힉스필드, 녹화용 보기
+- 웹교안 시안: 새싹 2기 3주차 1일 1~10장 `content/lectures/sesac2-w3d1/index.html`. PPT 내용·강의 대본을 바탕으로 장마다 새로 짜고 움직임과 PPT 그림 에셋을 넣음. 처음엔 PPT를 SVG로 그대로 옮겼으나(`scripts/build-deck.py`, `content/decks/`) 사용자가 「그대로 옮기라는 게 아니라」 해서 방향 바꿈
+- `content/decks/`·`content/lectures/`는 업스테이지 저작물이라 .gitignore에 넣음(LEGAL-21)
+- GAME-105: 강사 화면 마을 띠를 학생 화면과 같은 버튼 모양으로(12-05에 얇게 줄였던 것). tsc 통과, 화면 확인 전
+- 결정 대기: 「수업 = 과정, 차시 = 하루 수업(일자)」로 이름을 맞출지
+
+## 2026-12-07 CLS-40·41 강사 → 수업 만들기 → 차시 만들기 · GAME-105 마을 버튼 확인
+
+- 사용자: 「강사를 눌렀을때 -> 수업 만들기가 나오면 가장 좋을거같고 -> 수업 만들기 다음엔 차시 만들기」, 용어 확정 「응, 그렇게」(수업 = 과정, 차시 = 하루 수업)
+- 새 화면 `app/me/courses/page.tsx` 「내 수업」: 수업 목록 + 「+ 수업 만들기」, 수업이 없으면 `/me/courses/new`로 바로. 아래에 「바로 수업 열기」(교안 없이 PDF)
+- `components/AppHeader.tsx`: 수업 화면 밖에서 「강사」 → `/me/courses`. 강사·학생 화면 안에서는 같은 세션 강사 화면으로(기존 전환 유지). 안 쓰게 된 newCode 지움
+- `components/home/HomeEntry.tsx`: 강사 카드 「수업 열기 / PDF 올리러 가기」 → 「수업 만들기 →」 + 작은 「준비 없이 PDF로 바로 수업 열기」
+- `app/me/courses/actions.ts`: 새 수업 저장 뒤 `/me/courses/[slug]?new=1` → 수업 페이지 맨 앞 「첫 차시 만들기」 칸(차시 칸의 같은 폼은 그동안 숨김) → 「+ 차시 추가」 → 차시 페이지
+- 문구: `app/me/courses/*`·`app/me/page.tsx`·`lib/course/days.ts`·`dayStore.ts` 과정→수업, 일자→차시, 실습을 부르던 「N차시」→「실습 N」(`app/courses/[slug]/d/[day]` 포함). 「📌 과정 공지」→「📌 수업 공지」(테스트 기대값도)
+- 검증: `node --test` 286 통과, `tsc` 통과, eslint 오류 0(기존 경고 3). 크롬에서 홈 강사 카드 → 머리말 강사 → 내 수업 → 수업 만들기(개발 DB 확인용 수업 `flow-check` 생성) → 첫 차시 만들기 → 차시 페이지까지 확인. 강사 실시간 화면 마을 버튼(GAME-105) 확인
+- 처음엔 `#days`로 이동시켰더니 첫 차시 칸을 지나쳐 내려가서 이동 표시를 빼고 폼 중복을 없앰
+- 캡처: generated/worklog/2026-12-07/CLS-40/, generated/worklog/2026-12-07/GAME-105/
+- 노션: https://app.notion.com/p/42fabd06af5381b59d41d5ea901e8701 (캡처 6장 이미지 블록 되읽어 확인)
+- 남은 것: 개발 DB에 확인용 수업 `flow-check`(준비 중·나만 보임)와 차시 2026-12-07이 남아 있음. 영상 강의 학생 페이지의 「N차시」는 실습=차시라 그대로 둠
+
+## 2026-12-07 GAME-105 마을 띠를 상단 전체 띠로 (사용자 「마을은 상단에 전체 띠로 넣기로 했잖아」)
+
+- 앞서 강사 화면 띠를 버튼 모양으로만 되돌리고 자리는 슬라이드 아래에 둔 것을 바로잡음
+- `components/lecture/VillageStrip.tsx`: 화면 끝에서 끝까지 포인트 색 띠(안쪽 글자는 본문 폭 max-w-5xl). `TeacherView`·`StudentView`: 수업 머리(header) 바로 아래로 옮김 — 강사·학생 같은 자리
+- 검증: 테스트 통과, tsc·eslint 통과, 크롬에서 강사·학생 화면 확인. 캡처 generated/worklog/2026-12-07/GAME-105/02·03
+
+## 2026-12-07 CLS-42 공유 링크 하나로 학생에게 교안이 바로 · 실시간 수업 따라가기
+
+- 사용자: 「세팅해놓고 학생들한테 공유하면 학생들한텐 강의교안이 바로 뜨도록」
+- DB: yuco-store `supabase/migrations/202612070005_class_day_live.sql` — class_days.live_code(영문 소문자·숫자 8~16자). **개발 DB(yuco-store-dev)만 적용**, 운영 DB 미적용. days_for_viewer(d.*)가 함께 돌려줌, 쓰기는 기존 can_manage_course 정책
+- 코드를 날짜·id에서 만들지 않은 이유: 실시간 수업은 처음 연 사람이 강사가 되므로, 학생이 알 수 있는 코드면 강사보다 먼저 /teacher/코드를 열어 강사 권한을 가져갈 수 있음 → 강사가 누를 때 서버가 randomBytes로 만듦
+- `lib/course/days.ts`: newLiveCode · cleanLiveCode · embedDeckUrl(드라이브 /preview, 슬라이드 /embed, https PDF만), `dayStore.ts` setDayLiveCode, 테스트 2개 추가(전체 288 통과)
+- 강사 차시 페이지: 「▶ 실시간 수업 시작」(startDayLive → /teacher/코드), 진행 중이면 「강사 화면 열기 → · 수업 끝내기」. 수업 페이지 차시 목록에 「오늘 수업」 「🔴 실시간」 표시
+- 학생 수업 홈(공유 링크)·차시 페이지: `app/courses/[slug]/deck.tsx` LiveJoin(실시간 수업 들어가기) + DeckEmbed(교안 바로 보기, 안 보이면 새 창). sandbox는 크롬 PDF 보기를 막아서 뺌
+- 학생 대기 문구: 「이 코드로 열린 수업을 찾지 못했어요」 → 「강사님이 아직 수업 화면을 열지 않았어요. 열리면 이 화면이 저절로 바뀌어요」(링크로 먼저 들어온 학생이 틀린 코드로 오해하지 않게)
+- 크롬 확인(개발 DB 확인용 수업 flow-check를 링크 공개로 바꿈): 공유 링크 → 교안 바로 보임 → 강사 실시간 시작 → 학생 「실시간 수업 들어가기」 → 대기 → 강사가 샘플 자료 열자 저절로 들어감 → 강사가 다음 장 → 학생 2/61로 따라감 → 수업 끝내기 → 버튼 사라짐
+- 확인 중 발견: w3.org 확인용 PDF는 그 서버가 다른 사이트 안에 보이기를 막아 빈 칸 → 「안 보이면 새 창으로 열기」 추가. 구글 드라이브·우리 PDF 올리기(CLS-11)는 문제없음
+- 캡처: generated/worklog/2026-12-07/CLS-42/
+- 노션: https://app.notion.com/p/42fabd06af538178adfbd18914e6ecfd (캡처 6장 되읽어 확인)
+- 남은 것: 강사 화면이 차시 교안을 자동으로 불러오기(CLS-11·44), 운영 DB 0005, 개발 DB flow-check(링크 공개 · 차시 1 · 확인용 PDF 주소) 남아 있음
+
+## 2026-12-07 CLS-44 움직이는 교안을 강사 실시간 화면에
+
+- 교안 파일: `app/lectures/[...path]/route.ts` — `content/lectures/` 파일을 `/lectures/...`로 내줌. 점으로 시작하는 이름·폴더 밖 경로 차단, `X-Frame-Options: SAMEORIGIN`·`frame-ancestors 'self'`·`X-Robots-Tag: noindex`. `next.config.ts`는 /lectures/ 에서만 DENY 두 줄을 뺌
+- 규칙: `lib/lecture/webDeck.ts`(주소 검사·교안 HTML에서 장/단계 읽기·→ 가 단계 먼저인지), 세션 상태 `webDeck`·`webStep`, 실시간 명령 `webDeck`(PDF 없으면 웹교안 장으로 수업 구성)
+- 화면: `WebDeckFrame`(16:9 iframe, postMessage `cf-goto`/`cf-key`/`cf-ready`), `SlideStage`·`PresentView`·`StudentView`·`TeacherView` 연결, 강사 「🎞 움직이는 교안」 칸(`WebDeckConnect`), 학생 PDF 내려받기는 웹교안만인 수업에서 숨김, 발표 시작 때 단추 초점 풀기
+- 교안 엔진(`content/lectures/sesac2-w3d1/index.html`, git 밖): `?live=1`로 끼워 넣으면 아래 막대 숨기고 넘김은 부모 화면에 맡김
+- 차시: 웹교안에 `/lectures/이름/` 허용(`lectureIndex`·`liveWebDeck`), 「▶ 실시간 수업 시작」 → `/teacher/코드?web=/lectures/이름/` → 자동 연결. DB `202612070006_class_day_local_lecture.sql` 개발 DB 적용(운영 미적용)
+- 검증: tsc·eslint 통과, 테스트 294 통과(webDeck 5 + 차시 1 추가). 크롬에서 강사·학생 두 탭으로 단계·판서·전체화면·PDF 뒤 장·차시에서 시작 확인
+- 캡처: generated/worklog/2026-12-07/CLS-44/
+- 고친 것: 빠른 연타 때 단계를 건너뛰던 문제, 끼워 넣은 교안 아래 검은 띠, 발표 시작 직후 → 가 안 먹던 문제, 개발 서버가 계속 새로고침하던 문제(이전 서버 프로세스가 남아 재시작)
+- 노션: https://app.notion.com/p/42fabd06af5381e7bfceeb9da5be303e
+
+## 2026-12-07 CLS-45 웹교안 11~86장 · 교안 안에서 퀴즈 답하기 · CLS-50 수업 발자국
+
+- 11~86장: `content/lectures/sesac2-w3d1/src/`(slides_a·slides_b·kit·gen.css·build_11_86·participation, git 밖)로 생성 → `index.html`의 GEN 구역에 넣음. 실행 순서 `python src/build_11_86.py` → `python src/participation.py`
+- 크롬으로 11~86장 전부 확인하며 고침: 1~10장 전역 클래스와 이름 충돌(20장 `.q` 질문 칸이 420px로 커짐, 22장 `.today`가 카드를 제목 위로 올림, 31장 `.out`, 55·57·59장 `.q`, 14장 `.solar`), 35장 기계 그림이 결과 칸을 덮음, 장 표지 제목이 그림과 겹침(`.chapg`), 20장 뒤 그림 흐리게. 장 표지 어두운 배경 판정이 `class="chap"`만 보던 것을 고침
+- 퀴즈(사용자: 「위쪽 웹교안에서 참여할수있게」 「휴대폰으로 답하기는 왜 있어?」 「문제랑 선택지 사이에 여백」): 학생은 교안 슬라이드의 보기를 바로 눌러 답함(`WebDeckFrame` cf-pick/cf-quiz, 교안 엔진 paintQuiz), 아래 퀴즈 카드는 강사 화면에만. 교안에 「내 선택」 · 응답 수 · (강사는 늘, 학생은 공개 뒤) 보기별 인원. 「정답 공개」 = 교안 정답·해설 단계, 마지막 단계로 넘겨도 공개. 문제 바로 아래 보기(`.qflow`)
+- 발자국(CLS-50, 사용자: 「퀴즈 맞추는거 실습참여하는거」): 정답 공개 뒤 맞힌 퀴즈 10 · 실습 결과 올리기 20, 로그인한 학생 · 정식 수업(차시 live_code)만 · 같은 것 한 번. `lib/live/reward.ts`(판정·서명) · `POST /api/live/[코드]/reward` · `LiveReward`(받으면 「🐾 퀴즈 정답 · 발자국 +10」) · `LabPostForm`. DB yuco-store `202612070007_class_live_reward.sql`(app_secrets · kind `class` · `claim_class_reward`)
+- **개발 DB에는 발자국 장부(footprints)가 없음**(게임 표는 운영 DB에만) → 0007 적용 실패, 트랜잭션이라 바뀐 것 없음. 끝까지 시험하려면 운영 DB 0005·0006·0007 + 환경변수 `CLASS_REWARD_SECRET` + app_secrets 같은 값 필요(승인 대기). 지금은 「off」로 조용히 넘어가는 것 확인
+- 검증: 테스트 300 통과(발자국 판정·서명 4개 추가), tsc·eslint 통과. 크롬 강사·학생 두 탭(2lgxplmv9u): 학생이 교안 ③ 클릭 → 내 선택·1명 응답, 강사 교안에 보기별 인원 → 정답 공개 → 학생 교안에 정답·해설·인원
+- 커밋 3745d74(로컬, push 안 함). 캡처 generated/worklog/2026-12-07/CLS-45/
+- 노션: https://app.notion.com/p/42fabd06af538188a5ddce0d958a6968 (캡처 5장 되읽어 확인)
+
+## 2026-12-07 CLS-50 운영 DB 적용 · CLS-51 실시간 참여 랭킹
+
+- CLS-50: 사용자 승인으로 운영 DB(classflow-prod)에 yuco-store 마이그레이션 0004~0007 적용, `app_secrets`에 비밀값(같은 값은 `.env.local`). 확인: 함수 있음 · anon 실행 불가 · 학생이 비밀값 못 읽음 · kind `class` · 되돌리기 시험. 남은 것: Vercel 운영 환경변수 `CLASS_REWARD_SECRET` + 브랜치 배포
+- CLS-51(사용자: 「참여도가 높은 학생들 랭킹을 오른쪽에 실시간으로」 · 「녹화강의용은 on/off」 · 「이제 참여패널이 의미없는거 아냐?」 · 「마을 들어갔던 사람은 캐릭터 프사 그대로」): `lib/lecture/ranking.ts`(퀴즈 답 1 · 정답 +2 · 설문/워드 1 · 실습 3, 이름 있는 학생만, 지금 장은 공개 전 정답 점수 안 셈) · `publicState`에 `ranking`(이름·점수만) · `LiveRanking`(오른쪽, 발표 화면은 QR 아래) · 강사 「🏆 랭킹 켜짐/꺼짐」(세션 `ranking`) · 웹교안 퀴즈 장은 발표 화면 참여 패널 뺌 · `/api/live/[코드]/look`(로그인 계정의 마을 대표 캐릭터를 서버가 읽어 명단에 열쇠만, 서버 전용 명령 `look`)
+- 검증: 테스트 304 통과, tsc·eslint 통과. 크롬 강사·학생 탭(2lgxplmv9u)에서 공개 전/후 점수, 내 순위, 끄기, 발표 화면 확인. 캐릭터 얼굴은 로컬에 그림이 없어 탭 안에서 대체 그림으로 표시만 확인 — 실제 얼굴은 운영에서 확인 필요. 학생이 `look` 직접 보내면 400
+- 캡처 generated/worklog/2026-12-07/CLS-51/
+- 노션: https://app.notion.com/p/42fabd06af5381bc9014ce4e6123b65e
+- (이어서) 발표 화면 오른쪽 패널(참여 패널·QR·랭킹)을 「오른쪽 패널 접기/펼치기」 한 버튼으로 — 커밋 eb632b2, 노션 CLS-51 페이지에 캡처 2장 추가
+
+## 2026-12-07 CLS-48 힉스필드 스토리 영상 — 장면·비용 정리(생성 전)
+
+- 후보 8장(7·11·14·28·41·54·68·85), 견적 seedance_2_5 5초 480p 15 · 720p 35 · 1080p 80, 10초 720p 70 → 8장 720p 약 350크레딧. 남은 크레딧은 이 연결로 확인 안 됨. 생성은 승인 대기
+- 노션: https://app.notion.com/p/42fabd06af538105b0b3cec616fff2c2
+
+## 2026-12-07 CLS-46 실습 가이드 장
+- 사용자: 「실습 가이드부터 실습 페이지 다음에 세팅해봐, 업스테이지 가이드를 더 가독성 좋게 화면에 정리」 · 「저 링크 첨부도 해주고」
+- 웹교안 `content/lectures/sesac2-w3d1/src/guides.py`(gitignore) — 실습 1~6 뒤 가이드 장 6장(Step 1~3 · 빈칸 클릭 공개 · ✅ 결과 · 🆘 안 될 때 · 도전 N · 링크). 교안 92장, 수업 화면 95장
+- `participation.py` 장 id로 원본 번호를 찾아 위치를 매김(퀴즈·실습 연결 유지) · 교안 엔진 링크 클릭은 장 안 넘김 + `cf-links` 알림
+- `components/lecture/WebDeckFrame.tsx` 링크 있는 장에서만 학생 iframe 클릭 허용
+- 검증: 크롬(교안 미리보기 · 강사/학생 화면 16/95), node --test 304 통과, tsc · eslint 통과
+- 노션 https://app.notion.com/p/42fabd06af5381de97e5ff7be2f49f84 · 캡처 generated/worklog/2026-12-07/CLS-46/
+- 남은 것: 갤러리 바로 올리기, Colab 링크 공유 설정 확인
+
+## 2026-12-07 CLS-52 움직이는 교안 단계 표시 · 강의 대본 맞추기
+- 사용자: 「어디까지 눌러야 이 장이 끝난건지 모르겠어」 · 「해당 장의 강의대본은 ppt에서 뽑아서 기존처럼 넣어줘야해」
+- `components/lecture/WebStepDots.tsx`(새) · TeacherView 장 번호 옆 · PresentView 아래 막대 · 교안 엔진 `paintNum()`
+- 강의 대본: CLS-46으로 장이 끼면서 12장 뒤 대본이 최대 6장 어긋나던 것 → `parseWebDeckNotes()`로 교안 장 위치대로 대본을 읽음(`SpeakerNotes` `webDeckUrl`). 가이드 장 대본 = PPT 실습 장 대본
+- 검증: 크롬 16장 가이드 대본 · 30장 퀴즈 2 대본 일치, 단계 표시 변화 확인, node --test 305 통과, tsc · eslint 통과
+- 노션 https://app.notion.com/p/42fabd06af53814fb758eec5783bf87e · 캡처 generated/worklog/2026-12-07/CLS-52/
+
+## 2026-12-07 CLS-53 퀴즈 장 그림 · 참고 문헌 위첨자
+- 사용자: 「너무 선택지 말고 비어있어서 재미없어보여, 이미지 필요한 자리는 코덱스 이용해서 만들어서 채워」 · 「[2]? 왜케 커? 작게 붙여야지 참고 문서 붙이는거면」
+- 코덱스 이미지 생성으로 퀴즈 15장 그림(assets/quiz-<장>.webp, 640px, 합 약 1.1MB) · `kit.quiz_slide()` 오른쪽 배치 · `build_11_86.small_refs()` 위첨자 (교안 폴더는 gitignore)
+- 검증: 크롬 교안 미리보기 28 · 41 · 83 · 35장
+- 노션 https://app.notion.com/p/42fabd06af53819a9250eb67a324efd7 · 캡처 generated/worklog/2026-12-07/CLS-53/
+
+## 2026-12-07 CLS-54 퀴즈 장 인포그래픽 · 원본 솔라 스티커
+- 사용자: 「퀴즈에 너무 캐릭터만 크게 넣어놧는데, 차라리 퀴즈랑 연관있는 인포그래픽을 만들어서 추가하는게 낫지않나」 · 「위에 헤더는 안넘었으면 좋겠어」 · 「솔라가 다르게생겼어, 기존 캐릭이랑」 · 「기존 ppt에 있던 솔라를 확인해」
+- `src/quiz_info.py`(15장 인포그래픽, 정답 안 드러남) · `kit.quiz_slide()` `.qinfo` 카드 · `gen.css` 카드 top 212px(가로줄 185px 아래) · 원본 PPT 스티커 8개 `assets/stk-*.webp` · 코덱스 `assets/quiz-*.webp` 삭제 (교안 폴더는 gitignore)
+- 검증: 크롬 교안 미리보기 15장 위치·넘침 스크립트 측정 + 눈 확인(52번 글자 겹침, 25·50번 상자 늘어남 고침)
+- 노션 https://app.notion.com/p/42fabd06af538163bfdcc831ccdf1706 · 캡처 generated/worklog/2026-12-07/CLS-54/
+
+## 2026-12-07 CLS-55 실습 가이드 노션식 긴 문서 · 왼쪽 목차
+- 사용자: 「줄글과 실제 캡처본을 쭉 보여주라구 노션처럼」 · 「밑으로 쭉내릴수있게 칸 밖으로 꺼내줘야지」 · 「노션처럼 왼쪽에 이런 목차눌러서 바로가는것도 추가해주고 스텝별로」 · 「가로너비 꽉차게 해줘」
+- 교안(gitignore): `src/guides.py` 본실습 노트북 → 문서, Colab 셀 캡처 14장 `assets/guide/`, 왼쪽 목차 `.gnav` · 엔진 `docmode`(폭 맞춤, 좁으면 `docnarrow`) · `cf-doc`/`cf-view`/`cf-scroll` 메시지
+- 클래스플로우: `WebDeckFrame.tsx` 가이드 장 높이만큼 칸 늘림 + 목차 이동 · `TeacherView`/`StudentView` `has-[[data-doc]]` 가로 꽉 채움 · ‹ › 따라옴
+- 검증: 크롬 교안 미리보기 39장 · 클래스플로우 강사 28장 목차 클릭 이동 · 학생 화면 스크롤 · 29장 퀴즈 16:9 그대로 · tsc·eslint
+- 남은 제약: 실행 결과 화면 캡처 없음(API 키 · 공유 노트북에 출력 저장 우려)
+- 노션 https://app.notion.com/p/42fabd06af53812e87c6d32100295141 · 캡처 generated/worklog/2026-12-07/CLS-55/
+
+## 2026-12-07 CLS-56 강사 화면 아래 도구를 창으로
+- 사용자: 「이 밑에 있는것들도 참여 랭킹처럼 별도 모달로 띄워주는게 깔끔할거같기도」
+- `components/lecture/ToolDialog.tsx` 새로 · `TeacherView.tsx` 머리글 단추 3개, 아래 details 3개 제거 · `TeacherLink.tsx` 창으로
+- 검증: 크롬 강사 화면 세 창 열기·Esc 닫기 · tsc·eslint
+- 노션 https://app.notion.com/p/42fabd06af538182ba77f40f009d3d4c · 캡처 generated/worklog/2026-12-07/CLS-56/
+
+## 2026-12-07 CLS-57 결과물 올리기를 가이드 장 밑으로
+- 사용자: 「결과물 올리기도 가이드 밑에다 놔줘야할듯」
+- 교안 `src/participation.py` 실습 표시 → 가이드 장(13·25·39·53·68·80) · `TeacherView.tsx` `SlideActivities`를 강의 대본 위로
+- 검증: 크롬 강사 27장 바 없음 · 28장 가이드 끝 아래 바 · 학생 화면 같음 · tsc·eslint
+- 노션 https://app.notion.com/p/42fabd06af53819995bce6fa037a496d · 캡처 generated/worklog/2026-12-07/CLS-57/
+
+## 2026-12-07 CLS-47 교안 PDF 내려받기
+- 사용자: 「학생화면에서 pdf다운받을수있는게 없네」
+- `content/lectures/sesac2-w3d1/lecture.pdf`(원본 PPT PDF, gitignore) · 라우트 `.pdf` 허용 · `LecturePdfLink.tsx` · 학생 머리글 · 강사 더보기
+- 검증: 학생 화면 단추 · lecture.pdf 200 application/pdf · tsc
+- 남은 제약: LEGAL-25 — PDF 2쪽 업스테이지 저작권 안내(공유·인쇄물 금지). 학생 배포 허락 확인 전 배포 서버에 올리지 않음
+- 노션 https://app.notion.com/p/42fabd06af5381f0b4d3e638027b9156 · 캡처 generated/worklog/2026-12-07/CLS-47/
+
+## 2026-12-07 CLS-58 가이드 Step별 진행 체크
+- 사용자: 「가이드 페이지에선 이거 빼주고 대신 step별로 이모지를 달게 만들어줘, 학생들이 몇번째 스텝까지 했는지 체크하게」
+- 교안 `src/guides.py`(Step 끝 버튼) · `src/participation.py`(가이드 장 진행 문항 `p: true`) · `gen.css` · `index.html` 누적 숫자·목차 배지
+- `lib/lecture/webDeck.ts`·`lib/types.ts` `progress` · `lib/live/server.ts` 진행 문항 전달 · `SlideStage.tsx` 반응 바 숨김 · `QuizItemCard.tsx` 안내 문구 · 테스트 1개 추가
+- 검증: 크롬 학생 28장 반응 버튼 0·Step 1 누르면 「여기까지 했어요」 1명·목차 1명 · 강사 카드 1명 응답 · tsc·eslint·node --test
+- 남은 제약: 진행 체크도 랭킹 「퀴즈 답 1점」에 들어감
+- 노션 https://app.notion.com/p/42fabd06af5381eba48cccbfcbdae507 · 캡처 generated/worklog/2026-12-07/CLS-58/
+- 이어서: 사용자 「다했어요 뿐 아니라 하다가 막힌 사람도 누를 버튼이 필요함」「이것도 실시간 수업에서만 사용할 기능임」 → Step마다 🙋 막혔어요 · ✅ 끝났어요(보기 순서 [막힘, 끝]), 목차 🙋N, `cflive`일 때만 표시. 🆘는 윈도우 흑백이라 🙋. 검증: 3399 단독 숨김 · 강사·학생 화면 표시 · tsc·eslint·node --test 13. 캡처 03·04
+
+## 2026-12-07 CLS-43 학생 마이페이지 「내 강의실」 1단계
+- 사용자: 「마이페이지 ㄱㄱ」
+- `lib/live/mine.ts`(내 응답·진행·결과물만 추림) · `lib/live/server.ts` `readMine` · `app/api/live/[sessionId]/mine/route.ts`(교차 사이트 403·IP당 시간 600회) · `lib/live/joined.ts` 지우기 · `components/me/MyClassroom.tsx` · `app/me/page.tsx`
+- 검증: tsc·eslint · node --test mine·joined 7개 · 크롬 /me 수업 3개·실습 진행 표시·지우기 후 2개 · API 400/403/남의 답 없음
+- 남은 제약: 이 브라우저에만 기록(계정 저장은 CLS-43b, LEGAL-23 먼저)
+- 노션 https://app.notion.com/p/42fabd06af5381009b34c645d533a701 · 캡처 generated/worklog/2026-12-07/CLS-43/
+
+## 2026-12-07 LEGAL-23 내 강의실 참여 기록 처리방침 초안
+- 사용자: 「처리방침 초안부터」
+- 1단계 반영: `app/(legal)/privacy/page.tsx` 「내 기기에 남는 것」(내 강의실이 식별값을 보내 조회, 저장 안 함) · 5번 목록 지우기 안내 · `lib/legal/documents.ts` 처리방침 판 2026-12-07-draft, 공고 12-07·시행 12-14(초안)
+- 2단계 초안: `docs/legal/LEGAL-23-privacy-draft.md` — CLS-43b 배포 때 반영
+- 검증: tsc · node --test legal 3개 · 크롬 /privacy
+- 남은 제약: 운영 배포 안 함 · 전문가 검토 전(법률 자문 아님)
+- 노션 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/LEGAL-23/
+- (CLS-58 이어서) 사용자 「누가 막혔는지 닉네임을 보여줘야지」 → `QuizItemCard.tsx` 강사 화면 진행 체크 카드 선택지마다 학생 이름 칩, 🙋 막힘 줄 붉게. 명단(roster)·응답 식별자는 강사에게 같은 가명. 크롬 확인, 캡처 CLS-58/05
+
+## 2026-12-07 CLS-43b 내 강의실 계정 저장 (+ LEGAL-23 2단계)
+- 무엇: 로그인한 학생이 실시간 수업에 들어오면 계정에 저장 → 다른 기기에서도 마이페이지 「내 강의실」에 보임. 「이 브라우저 기록 가져오기」, 목록에서 지우기(계정+브라우저), 학생 화면 안내 한 줄, 1년 지난 기록 정리
+- 파일: `lib/live/classJoins.ts`, `app/api/me/class-joins/route.ts`, `lib/live/joined.ts`(mergeJoins), `components/me/MyClassroom.tsx`, `app/me/page.tsx`, `components/StudentView.tsx`, `lib/live/purgeJob.ts`, 처리방침 `app/(legal)/privacy/page.tsx`
+- DB: `yuco-store/server/supabase/migrations/202612070014_class_joins.sql` — 개발 DB(yuco-store-dev)에만 적용. 확인 `checks/class_joins_verify.sql`(rollback): 다른 회원 0건, 직접 넣기·purge 호출 42501, 1년 지난 줄만 삭제
+- 검증: node --test joined·mine·webDeck 17개 통과, tsc·ESLint 오류 없음. 크롬: 가져오기 → 두 줄 「계정에 저장됨」, localStorage 지워도 계정 목록 보임(되돌림), 학생 화면 안내, /privacy 새 줄
+- 남은 제약: 실제 DB(classflow-prod) 적용·배포는 승인 후. 화면에서 계정 지우기 클릭은 안 해 봄(SQL로만 확인). 처리방침은 초안 — 전문가 검토(LEGAL-09)
+- 노션 https://app.notion.com/p/42fabd06af53819cb34ddb7a2241dea5 · LEGAL-23 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/CLS-43b/
+- 2026-12-07 추가: 실제 DB(classflow-prod)에 `202612070014_class_joins.sql` 적용(사용자 「실제 DB 적용」). 적용 전 표·함수 없음 확인 → 적용 → 읽기 전용 확인: RLS 켜짐, 본인 읽기·지우기 정책 2개, authenticated는 SELECT·DELETE만, anon 권한 0, save는 로그인 회원만, purge는 service_role만, 줄 0개. 가짜 회원 만드는 verify SQL은 실제 DB에서 안 돌림. 코드 배포는 아직

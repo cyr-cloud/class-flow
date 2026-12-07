@@ -7,6 +7,7 @@
 //
 // 브라우저 전체화면(Fullscreen API)이 막힌 환경에서도 오버레이만으로 동작한다.
 
+import WebStepDots, { webStepInfo } from "./WebStepDots";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
@@ -14,10 +15,13 @@ import SlideStage from "./SlideStage";
 import SlideActivities from "./SlideActivities";
 import StrollCharacter from "./StrollCharacter";
 import LiveTimer from "./LiveTimer";
+import LiveRanking from "./LiveRanking";
+import { liveClient } from "@/lib/live/client";
 import { ChatToggle, ChatPanel, useChat } from "../chat/ChatRoom";
 
 const noSubscribe = () => () => {};
 const emptyUrl = () => "";
+const noRanking = () => false;
 
 export default function PresentView({
   sessionId,
@@ -33,6 +37,8 @@ export default function PresentView({
   onNext,
   onToggleReveal,
   onClose,
+  webDeck,
+  webStep = 0,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -46,6 +52,8 @@ export default function PresentView({
   onPrev?: () => void;
   onNext?: () => void;
   onToggleReveal?: () => void;
+  webDeck?: import("@/lib/lecture/webDeck").WebDeck | null;
+  webStep?: number;
   onClose: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -57,14 +65,21 @@ export default function PresentView({
   }, [setChatFullscreen]);
   const qrDialogRef = useRef<HTMLDialogElement | null>(null);
   // 사용자가 이 슬라이드에서 패널을 접었는지. 슬라이드를 넘기면 다시 열린다.
-  const [closedFor, setClosedFor] = useState<number | null>(null);
-  const [qrVisible, setQrVisible] = useState(true);
+  // 오른쪽(참여 패널 · QR · 랭킹)을 버튼 하나로 통째로 접고 편다 (2026-12-07 사용자 「오른쪽패널 통쨰로 접었다 폈다 할수있게, QR 숨기기 말고」)
+  const [sideOpen, setSideOpen] = useState(true);
+  const rankingOn = useSyncExternalStore(
+    useCallback((l: () => void) => liveClient(sessionId).subscribe(l), [sessionId]),
+    useCallback(() => !!liveClient(sessionId).snapshot().ranking, [sessionId]),
+    noRanking);
   const studentUrl = useSyncExternalStore(noSubscribe,
     useCallback(() => `${window.location.origin}/student/${sessionId}`, [sessionId]), emptyUrl);
 
   const isTeacher = role === "teacher";
-  const hasActivity = Boolean(slide && (slide.items.length > 0 || slide.kind === "lab"));
-  const panelOpen = hasActivity && closedFor !== (slide?.slideNo ?? -1);
+  // 웹교안 퀴즈(web-)는 교안 안에서 답하고 응답 수·정답도 거기 보인다 — 패널에 또 띄우지 않는다
+  // (2026-12-07 사용자 「이제 참여패널이 의미없는거 아냐?」)
+  const hasActivity = Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
+  const panelOpen = hasActivity && sideOpen;
+  const hasSide = hasActivity || (isTeacher && !!studentUrl) || rankingOn;
 
   const close = useCallback(() => {
     if (typeof document !== "undefined" && document.fullscreenElement) {
@@ -76,6 +91,8 @@ export default function PresentView({
   // 브라우저 전체화면으로 들어가고, ESC 등으로 빠져나오면 발표 모드도 같이 닫는다
   useEffect(() => {
     const el = rootRef.current;
+    // 「전체화면 발표」 단추에 초점이 남으면 첫 → 키를 단추 입력으로 보고 무시한다 — 초점을 풀어 바로 넘기게
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     void el?.requestFullscreen?.().catch(() => {
       /* 막혀 있으면 오버레이만으로 진행 */
     });
@@ -131,6 +148,10 @@ export default function PresentView({
             fit="contain"
             canDraw={isTeacher}
             className="h-full w-full"
+            webDeck={webDeck}
+            webStep={webStep}
+            reveal={reveal}
+            onWebKey={(dir) => (dir > 0 ? onNext : onPrev)?.()}
           />
           {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}
         </div>
@@ -149,6 +170,10 @@ export default function PresentView({
               <span className="tabular-nums text-sm text-white/60">
                 {total ? `${page} / ${total}` : "–"}
               </span>
+              {(() => {
+                const info = webStepInfo(webDeck, slide?.pdfPage ?? page, Boolean(slide?.content), webStep);
+                return info && <WebStepDots max={info.max} now={info.now} dark />;
+              })()}
               <button
                 onClick={onNext}
                 disabled={!!total && page >= total}
@@ -180,18 +205,13 @@ export default function PresentView({
             </button>
           )}
 
-          {hasActivity && (
-            <button
-              onClick={() => setClosedFor(panelOpen ? (slide?.slideNo ?? null) : null)}
-              className="rounded-full border border-white/25 px-4 py-2 text-sm transition-colors hover:border-white hover:text-white"
+          {hasSide && (
+            <button type="button" aria-expanded={sideOpen} onClick={() => setSideOpen((v) => !v)}
+              className="rounded-full border border-white/25 px-4 py-2 text-sm text-white transition-colors hover:border-white"
             >
-              {panelOpen ? "참여 패널 접기" : "참여 패널 열기"}
+              {sideOpen ? "오른쪽 패널 접기 ▸" : "◂ 오른쪽 패널 펼치기"}
             </button>
           )}
-
-          {isTeacher && studentUrl && <button type="button" aria-expanded={qrVisible} aria-controls="presentation-join-qr" onClick={() => setQrVisible(value => !value)} className="rounded-full border border-white/25 px-4 py-2 text-sm text-white hover:border-white">
-            {qrVisible ? "QR 숨기기" : "QR 보기"}
-          </button>}
 
           <ChatToggle />
           <button
@@ -218,15 +238,17 @@ export default function PresentView({
           />
         </aside>
       )}
-      {isTeacher && studentUrl && qrVisible && <aside aria-label="학생 입장 안내" className="order-first flex shrink-0 items-start justify-end p-3 lg:order-last lg:border-l lg:border-white/10">
-        <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-44">
+      {/* 오른쪽 끝 칸 — 강사 QR, 그 아래 참여 랭킹(랭킹을 끄면 빠진다) */}
+      {sideOpen && <aside aria-label="학생 입장 안내와 참여 랭킹" className="order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10">
+        {isTeacher && studentUrl && <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-full">
           <p className="pt-1 text-xs font-bold">스캔하고 수업 참여</p>
           <button type="button" aria-label="학생 입장 QR코드 크게 보기" aria-haspopup="dialog" onClick={() => qrDialogRef.current?.showModal()} className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-mocha">
             <QRCodeSVG value={studentUrl} size={192} level="M" marginSize={4} className="h-auto w-full" role="img" aria-label="학생 입장 QR코드" />
             <span className="block pb-2 text-xs text-mocha underline">크게 보기</span>
           </button>
           <p className="break-all px-1 pb-1 text-xs text-ink-soft">{sessionId}</p>
-        </div>
+        </div>}
+        <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />
       </aside>}
       {isTeacher && studentUrl && <dialog ref={qrDialogRef} aria-label="학생 입장 QR코드 크게 보기" className="m-auto max-h-[94dvh] w-[min(92vw,600px)] overflow-auto rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/70">
         <h2 className="text-xl font-bold">QR코드를 찍고 수업에 참여하세요</h2>

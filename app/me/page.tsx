@@ -10,12 +10,18 @@ import { readEgg, readHoldings } from '@/lib/characters/store';
 import { readFootprints } from '@/lib/footprints/store';
 import { readNickname } from '@/lib/profile/store';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
+import { checkAdmin } from '@/lib/auth/admin';
+import { canTeach, dayTitle, periodText } from '@/lib/course/days';
+import { listMyCourses } from '@/lib/course/dayStore';
 import LogoutButton from './LogoutButton';
+import MyClassroom from '@/components/me/MyClassroom';
+import { listMyJoins } from '@/lib/live/classJoins';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
 
-// 마이페이지. 내 결과물은 GAL 작업에서 채운다.
+// 마이페이지. 학생이 참여한 수업·내 결과물은 「내 강의실」(CLS-43)에서 보인다.
+const SHORT_VISIBILITY = { draft: '준비 중', unlisted: '링크 공개', public: '공개' } as const;
 const PROVIDER_LABEL: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
 
 export default async function MePage() {
@@ -26,6 +32,9 @@ export default async function MePage() {
   if (nickname === null) redirect(nicknameSetupPath('/me'));
   const { access, open, state } = await checkGame();
   const isAdmin = access === 'admin';
+  // 강사 「내 과정」 (CLS-01) — 강사·관리자만
+  const teacher = canTeach((await checkAdmin()).roles);
+  const myCourses = teacher ? await listMyCourses(await createUserClient({ readOnly: true })) : [];
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
   const steps = open ? await readFootprints() : null;
@@ -84,7 +93,36 @@ export default async function MePage() {
         </div>
       )}
 
-      <section aria-labelledby="account" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+      {/* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */}
+      <MyClassroom account={await listMyJoins(await createUserClient({ readOnly: true })).catch(() => null)} />
+
+      {teacher && (
+        <section aria-labelledby="my-courses-title" id="my-courses" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-gardenia px-5 py-3">
+            <h2 id="my-courses-title" className="text-sm font-bold text-ink">내 수업</h2>
+            <Link href="/me/courses/new" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">+ 수업 만들기</Link>
+          </div>
+          {myCourses.length === 0 ? (
+            <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 수업이 없어요. 수업을 만들고 차시(하루 수업)마다 교안 · 실습 · 갤러리를 모아 둘 수 있어요.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {myCourses.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/me/courses/${c.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 hover:bg-gardenia">
+                    <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
+                    <span className="text-xs text-mute">{SHORT_VISIBILITY[c.visibility]}</span>
+                    <span className="basis-full text-sm text-ink-soft">
+                      {[c.org, periodText(c.starts_on, c.ends_on), `차시 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(' · ')}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="account"className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="account" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">계정 정보</h2>
         <dl className="divide-y divide-line">
           {rows.map((r) => (
@@ -96,7 +134,6 @@ export default async function MePage() {
           ))}
         </dl>
       </section>
-      <p className="mt-3 text-xs text-mute">내가 올린 결과물은 곧 이곳에 생겨요.</p>
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
         {isAdmin && (

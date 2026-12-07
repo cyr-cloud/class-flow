@@ -16,11 +16,14 @@ import type { Stroke } from "../lecture/inkStore";
 import type { LiveState, LiveCommand } from "./types";
 import { cleanSurvey, cleanSurveyResponse } from "../lecture/survey";
 import { cleanJournalDraft } from "../lecture/studentStats";
+import { liveRanking } from "../lecture/ranking";
 import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
 import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
+import { buildWebSlides, cleanWebParts, cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
+import { summarizeMine, type MineSummary } from "./mine";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
 const STUDENT_ACTIONS: ReadonlySet<LiveCommand["action"]> = new Set(["respond", "addPost", "removePost", "likePost", "react", "wordRespond", "surveyRespond", "identify"]);
@@ -141,6 +144,13 @@ export async function readSession(id: string, fresh = false): Promise<Stored | n
   return state && { ...state, ...hideIds(state, state.teacherToken, true) };
 }
 
+/** 학생 「내 강의실」(CLS-43) — 내 탭 식별자로 남긴 응답·진행·결과물만 추린다. 다른 학생 것은 나가지 않는다 */
+export async function readMine(id: string, ids: string[]): Promise<MineSummary | null> {
+  if (!validId(id) || ids.length === 0) return null;
+  const state = parse(await readRaw(id));
+  return state && summarizeMine(state, ids);
+}
+
 /** 이 열쇠를 가진 사람이 수업을 연 강사인가 */
 export async function isTeacherOf(id: string, token: string): Promise<boolean> {
   if (!validId(id) || !token) return false;
@@ -182,10 +192,12 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
     ink: (() => { const page = currentInkPage(state); const strokes = state.ink?.[page]; return strokes?.length ? { [page]: strokes } : {}; })(),
     // 학생 이름과 AI 일지는 강사 화면에서만 본다
     ...(teacher ? { roster: safe.roster ?? {}, studentReport: safe.studentReport ?? null } : {}),
+    // 랭킹엔 이름과 점수만 담긴다 — 탭 식별자는 내려가지 않는다
+    ...(state.session.ranking === false ? {} : { ranking: liveRanking(state, viewerId, teacher ? 10 : 5) }),
     deck: state.deck && { ...state.deck, slides: state.deck.slides.map(slide => ({
       guide: sample && slide.kind === "lab" && slide.labNo !== null ? guideFor(slide.labNo) : slide.guide ?? null,
       // 파서를 고치기 전에 저장된 수업에는 퀴즈가 아닌 슬라이드에도 문항이 남아 있다.
-      ...slide, items: (slide.kind === "quiz" ? slide.items : []).map(item => ({ ...item,
+      ...slide, items: slide.items.filter(item => slide.kind === "quiz" || item.progress).map(item => ({ ...item,
         hasAnswer: item.answers.length > 0,
         multiple: item.answers.length > 1,
         answers: teacher || (state.session.revealAnswer && slide.slideNo === state.session.currentSlide)
@@ -343,6 +355,43 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         totalSlides: SAMPLE.intro.length + parsed.length, currentSlide: 1 };
       break;
     }
+    case "webDeck": {
+      // 웹교안만으로 연 수업이면 자료 키가 웹교안 주소다 — 해제하면 빈 수업으로 돌아간다
+      const webOnly = !state.session.pdfKey || state.session.pdfKey.startsWith("/lectures/");
+      if (command.deck === null) {
+        if (webOnly && state.session.pdfKey) { state.deck = null; state.session = { ...initialSessionState, title: state.session.title ?? null }; }
+        else state.session = { ...state.session, webDeck: null, webStep: 0 };
+        break;
+      }
+      const web = cleanWebDeck(command.deck);
+      // 같은 교안을 다시 읽은 것이면(교안 파일을 고친 뒤) 응답·필기·현재 장은 그대로 둔다
+      const same = state.session.webDeck?.url === web.url;
+      if (webOnly) {
+        const titles = Array.isArray(command.titles) ? command.titles : [];
+        // 웹교안 장 사이에 교안이 적어 둔 워드클라우드·설문 장을 끼우고, 퀴즈·실습 장을 표시한다
+        const slides = buildWebSlides(web.steps, titles, cleanWebParts(command.parts, web.steps.length));
+        if (slides.length > 1000) throw new Error("수업에는 1,000장까지 넣을 수 있어요.");
+        state.deck = { sessionId: id, classId: state.deck?.classId ?? null, source: "md", updatedAt: Date.now(), slides };
+        if (same) {
+          const currentSlide = Math.min(state.session.currentSlide || 1, slides.length);
+          const page = slides[currentSlide - 1]?.pdfPage;
+          const webStep = page ? Math.min(state.session.webStep ?? 0, web.steps[page - 1] ?? 0) : 0;
+          // 다시 읽어서 사라진 문항·참여 장의 응답은 버린다
+          const itemIds = new Set(slides.flatMap((x) => x.items.map((q) => q.id)));
+          const contentIds = new Set(slides.flatMap((x) => (x.content ? [x.content.id] : [])));
+          state.responses = state.responses.filter((r) => itemIds.has(r.itemId));
+          state.wordResponses = (state.wordResponses ?? []).filter((r) => contentIds.has(r.slideId));
+          state.surveyResponses = (state.surveyResponses ?? []).filter((r) => contentIds.has(r.slideId));
+          state.session = { ...state.session, pdfName: web.title, totalSlides: slides.length, currentSlide, webDeck: web, webStep };
+          break;
+        }
+        state.responses = []; state.posts = []; state.reactions = []; state.wordResponses = []; state.surveyResponses = [];
+        state.ink = {}; state.studentReport = null;
+        state.session = { ...initialSessionState, title: state.session.title ?? null, pdfKey: web.url, pdfName: web.title,
+          totalSlides: slides.length, currentSlide: 1, webDeck: web, webStep: 0 };
+      } else state.session = { ...state.session, webDeck: web, webStep: same ? state.session.webStep ?? 0 : 0 };
+      break;
+    }
     case "patch": {
       const raw = command.partial;
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("바꿀 내용을 확인해 주세요.");
@@ -355,11 +404,19 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         if (typeof raw.revealAnswer !== "boolean") throw new Error("정답 공개 값을 확인해 주세요.");
         p.revealAnswer = raw.revealAnswer;
       }
+      if (raw.ranking !== undefined) {
+        if (typeof raw.ranking !== "boolean") throw new Error("랭킹 표시 값을 확인해 주세요.");
+        p.ranking = raw.ranking;
+      }
       if (raw.unlisted !== undefined) {
         if (typeof raw.unlisted !== "boolean") throw new Error("공개 강의 값을 확인해 주세요.");
         p.unlisted = raw.unlisted;
       }
       if (raw.timer !== undefined) p.timer = raw.timer === null ? null : checkTimer(raw.timer);
+      if (raw.webStep !== undefined) {
+        if (!Number.isInteger(raw.webStep) || raw.webStep < 0 || raw.webStep > 30) throw new Error("교안 단계를 확인해 주세요.");
+        p.webStep = raw.webStep;
+      }
       for (const [field, max] of [["pdfKey", 2000], ["pdfName", 300], ["activeActivityId", 200]] as const) {
         const value = raw[field];
         if (value === undefined) continue;
@@ -375,6 +432,8 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       }
       state.session = { ...state.session, ...p };
       if (p.currentSlide !== undefined) state.session.revealAnswer = false;
+      // 장을 넘기면 「클릭하면 하나씩」은 처음부터
+      if (p.currentSlide !== undefined && p.webStep === undefined) state.session.webStep = 0;
       break;
     }
     case "deck":
@@ -550,7 +609,16 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       const roster = state.roster ?? {};
       if (roster[command.responderId]?.name === name) break;
       if (!roster[command.responderId] && Object.keys(roster).length >= 500) throw new Error("이 수업에는 학생을 더 등록할 수 없어요.");
-      state.roster = { ...roster, [command.responderId]: { name, at: Date.now() } };
+      state.roster = { ...roster, [command.responderId]: { ...roster[command.responderId], name, at: Date.now() } };
+      break;
+    }
+    case "look": {
+      if (!validResponder(command.responderId) || typeof command.look !== "string" || !/^([1-9]\d?|10[01])[xj]?$/.test(command.look)) throw new Error("캐릭터를 확인해 주세요.");
+      const roster = state.roster ?? {};
+      if (roster[command.responderId]?.look === command.look) break;
+      if (!roster[command.responderId] && Object.keys(roster).length >= 500) throw new Error("이 수업에는 학생을 더 등록할 수 없어요.");
+      // 이름은 아직 없을 수 있다 — 채팅 입장·결과물에서 이름을 적으면 그때 붙는다
+      state.roster = { ...roster, [command.responderId]: { ...(roster[command.responderId] ?? { name: "", at: Date.now() }), look: command.look } };
       break;
     }
     case "setLabFeedback": {
@@ -582,7 +650,8 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
   }
 }
 
-export async function execute(id: string, token: string, command: LiveCommand, viewerId = ""): Promise<LiveState> {
+/** trusted: 서버가 계정에서 직접 읽어 만든 명령(지금은 «look»만). 학생 요청 본문으로는 만들 수 없다 */
+export async function execute(id: string, token: string, command: LiveCommand, viewerId = "", { trusted = false } = {}): Promise<LiveState> {
   if (!validId(id)) throw new Error("올바르지 않은 세션 코드입니다.");
 
   // 다른 응답이 먼저 저장되면 우리 쓰기가 거절된다 — 최신 상태를 다시 읽어 얹고 재시도한다.
@@ -598,7 +667,7 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     const before = structuredClone(state);
 
     const teacher = isTeacher(state, token);
-    if (!STUDENT_ACTIONS.has(command.action) && !teacher)
+    if (!STUDENT_ACTIONS.has(command.action) && !teacher && !(trusted && command.action === "look"))
       throw new Error("이 수업을 연 강사 화면에서만 변경할 수 있습니다.");
 
     // 강사 예시나 남의 가명을 자기 식별자인 것처럼 보내지 못하게

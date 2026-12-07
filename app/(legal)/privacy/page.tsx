@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: '개인정보처리방침 — ClassFl
 
 const cell = 'border border-line px-3 py-2 align-top';
 
-// 개인정보처리방침 초안 (LEGAL-01·02·14·16). 실제 DB 규칙(202611200001~202612020014)과 마을 서버(chat-server)에 맞춰 적었다. 확정·전문가 검토 전.
+// 개인정보처리방침 초안 (LEGAL-01·02·14·16·23). LEGAL-23(내 강의실) 계정 저장 문구는 CLS-43b와 함께 넣음(초안 docs/legal/LEGAL-23-privacy-draft.md). 실제 DB 규칙(202611200001~202612020014)과 마을 서버(chat-server)에 맞춰 적었다. 확정·전문가 검토 전.
 export default function PrivacyPage() {
   return (
     <LegalDoc title="개인정보처리방침" version={PRIVACY_VERSION} draft={PRIVACY_VERSION.endsWith('-draft')}>
@@ -20,20 +20,22 @@ export default function PrivacyPage() {
               <tr><td className={cell}>결과물·댓글</td><td className={cell}>올린 이미지·링크·제목·소개, 댓글, 좋아요</td><td className={cell}>다른 사람에게 보여 주기</td><td className={cell}>지울 때까지(지운 결과물은 30일 뒤 완전 삭제, 안 쓰이는 이미지는 하루 뒤 삭제)</td></tr>
               <tr><td className={cell}>신고·운영</td><td className={cell}>신고 사유·내용, 업로드 정지 기록</td><td className={cell}>문제 콘텐츠 처리, 도배 방지</td><td className={cell}>처리한 날부터 1년(신고한 사람이 탈퇴하면 그 신고는 바로 삭제)</td></tr>
               <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>
+              <tr><td className={cell}>내 강의실(로그인 저장)</td><td className={cell}>로그인한 상태로 실시간 수업에 참여하거나 마이페이지에서 「이 브라우저 기록 가져오기」를 누를 때: 내 계정과 수업의 연결(수업 코드·제목, 처음·마지막 참여 시각, 그 수업에서 쓴 참여자 식별값, 수업에서 적은 이름)</td><td className={cell}>다른 기기에서 로그인해도 마이페이지 「내 강의실」에서 지난 수업의 교안·내 답·내 결과물을 다시 보기. 강사에게는 보이지 않아요</td><td className={cell}>「목록에서 지우기」를 누르거나 탈퇴할 때까지. 마지막으로 참여한 날부터 1년이 지나면 지워요</td></tr>
               <tr><td className={cell}>같이 공부하기 마을</td><td className={cell}>닉네임, 대표 캐릭터와 입은 의상, 접속해 있는 동안의 위치·움직임·표정, 마을 대화와 귓속말</td><td className={cell}>다른 사람에게 내 캐릭터를 보여 주고 대화 전하기, 접속자 목록</td><td className={cell}>위치·대화·귓속말은 그 순간 마을에 있는 사람에게 전하기만 하고 저장하지 않아요(나가면 사라져요)</td></tr>
               <tr><td className={cell}>발자국·레벨·캐릭터</td><td className={cell}>출석한 날, 강아지 퀴즈 정답 여부, 퀴즈 대결 상대·결과·쓴 답, 꼬마 AI를 잡은 기록, 발자국 선물(보낸 사람·받은 사람·수), 선물상자 결과, 할인마트에서 산 의상, 훈련장에서 푼 문제·단계(정답을 봤는지 포함), 마을에서 집중한 시각과 시간(분), 가진 캐릭터·의상, 발자국 내역</td><td className={cell}>발자국·경험치·레벨 계산, 명예의 전당 순위, 캐릭터·의상 지급, 부정 방지</td><td className={cell}>탈퇴할 때까지(대결에 쓴 답은 하루 뒤 지움)</td></tr>
               <tr><td className={cell}>명예의 전당</td><td className={cell}>이번 달 참여 경험치·꼬마 AI 잡은 횟수·대결 승리 수·집중한 시간(분)으로 정한 부문별 상위 3명의 <b>닉네임과 수치</b></td><td className={cell}>마을 게시판에 모두에게 보여 주기, 매달 부문 1위에게 발자국 100과 축하 알림</td><td className={cell}>매달 1일에 새로 셈해요(따로 순위표를 보관하지 않아요). 운영자는 빠져요</td></tr>
               <tr><td className={cell}>우편함(의견·버그 신고)</td><td className={cell}>종류, 쓴 내용, 닉네임, 직접 고른 경우 브라우저 종류·화면 크기, 붙인 화면 캡처(3장까지)</td><td className={cell}>버그 고치기와 의견 처리. 운영자만 봐요</td><td className={cell}>처리가 끝난 날부터 1년(탈퇴하면 바로 지워요)</td></tr>
               <tr><td className={cell}>마을 전광판</td><td className={cell}>신청한 유튜브 영상의 주소·제목, 신청한 사람의 닉네임</td><td className={cell}>마을에서 함께 듣기(신청자 이름이 목록에 보여요)</td><td className={cell}>최근 10곡까지 마을 서버에 남고, 새 곡이 들어오면 오래된 곡부터 지워요</td></tr>
               <tr><td className={cell}>마을 사진관</td><td className={cell}>직접 찍어 올린 마을 화면 사진(화면에 보이던 다른 회원의 캐릭터·닉네임·말풍선이 함께 담길 수 있어요), 한 줄 설명, 찍은 곳, 올린 사람의 닉네임, 올린 시각, 신고 기록(신고한 사람·이유)</td><td className={cell}>마을 회원끼리 사진 보기(올린 사람 닉네임이 보여요), 신고 처리</td><td className={cell}>올린 사람이 지우거나 탈퇴할 때까지(운영자가 지울 수도 있어요)</td></tr>
-              <tr><td className={cell}>내 기기에 남는 것</td><td className={cell}>참여한 수업의 코드·제목·시각, 참여자 식별값, 채팅 이름, 마을에서 차단한 닉네임, 음악 켜기·소리 크기, 확대 비율, 마지막으로 본 레벨(브라우저 저장소)</td><td className={cell}>나중에 참여한 수업을 다시 찾기, 마을 설정 기억</td><td className={cell}>브라우저에서 지울 때까지(이 목록은 운영자에게 보내지 않아요)</td></tr>
+              <tr><td className={cell}>내 기기에 남는 것</td><td className={cell}>참여한 수업의 코드·제목·시각, 참여자 식별값, 채팅 이름, 마을에서 차단한 닉네임, 음악 켜기·소리 크기, 확대 비율, 마지막으로 본 레벨(브라우저 저장소)</td><td className={cell}>마이페이지 「내 강의실」에서 지난 수업 다시 보기, 마을 설정 기억</td><td className={cell}>브라우저에서 지우거나 「내 강의실」에서 목록을 지울 때까지. 이 목록 자체는 운영자에게 저장하지 않아요. 「내 강의실」을 열 때만 그 수업의 참여자 식별값을 보내 내 답·결과물을 찾아 오고, 보낸 값은 따로 남기지 않아요</td></tr>
             </tbody>
           </table>
         </div>
+        <p>강사는 자기 수업 안의 이름·응답·결과물만 봐요. 학생이 어떤 다른 수업을 들었는지, 「내 강의실」 목록은 강사에게 보이지 않아요.</p>
         <p>필요 없는 정보는 받지 않아요. 결과물 사진에 개인정보가 찍히지 않게 올리기 화면에서 안내해요.</p>
       </Section>
       <Section title={`2. 만 ${MIN_SIGNUP_AGE}세 미만`}>
-        <p>만 {MIN_SIGNUP_AGE}세 미만은 가입할 수 없어요. 같이 공부하기 마을·발자국·캐릭터는 가입한 회원만 쓸 수 있어요. 가입한 사실을 알게 되면 그 계정과 정보를 지워요. 가입하지 않고 강의나 결과물을 볼 때는 이름·이메일을 받지 않아요. 실시간 수업은 가입 없이 이름을 적고 참여할 수 있어요. 만 14세 미만이 참여하는 실시간 수업에서는 실명·연락처 대신 별명만 적도록 안내해요. 만 14세 미만을 대상으로 하는 수업은 그 수업을 여는 기관(학교·학원 등)이 보호자 동의를 받은 경우에만 열어요.</p>
+        <p>만 {MIN_SIGNUP_AGE}세 미만은 가입할 수 없어요. 같이 공부하기 마을·발자국·캐릭터는 가입한 회원만 쓸 수 있어요. 가입한 사실을 알게 되면 그 계정과 정보를 지워요. 가입하지 않고 강의나 결과물을 볼 때는 이름·이메일을 받지 않아요. 실시간 수업은 가입 없이 이름을 적고 참여할 수 있어요. 이때 참여한 수업은 그 브라우저에만 남고, 계정의 「내 강의실」에는 가입한 회원이 로그인했을 때만 저장돼요. 만 14세 미만이 참여하는 실시간 수업에서는 실명·연락처 대신 별명만 적도록 안내해요. 만 14세 미만을 대상으로 하는 수업은 그 수업을 여는 기관(학교·학원 등)이 보호자 동의를 받은 경우에만 열어요.</p>
       </Section>
       <Section title="3. 맡기는 곳(처리 위탁·국외 이전)">
         <ul className="list-disc pl-5">
@@ -53,7 +55,7 @@ export default function PrivacyPage() {
           <table className="w-full min-w-[560px] border-collapse text-sm">
             <thead><tr className="bg-cream text-ink"><th className={cell}>받는 곳(나라)</th><th className={cell}>옮기는 정보</th><th className={cell}>언제·어떻게</th><th className={cell}>왜</th><th className={cell}>얼마나</th></tr></thead>
             <tbody>
-              <tr><td className={cell}>Supabase Inc.(미국)</td><td className={cell}>회원·결과물·발자국 정보 전체(저장은 서울)</td><td className={cell}>서비스를 쓸 때마다, 암호화된 네트워크로</td><td className={cell}>데이터베이스·파일 운영</td><td className={cell}>위 1번 보관 기간과 같음</td></tr>
+              <tr><td className={cell}>Supabase Inc.(미국)</td><td className={cell}>회원·결과물·발자국·내 강의실 참여 기록 정보 전체(저장은 서울)</td><td className={cell}>서비스를 쓸 때마다, 암호화된 네트워크로</td><td className={cell}>데이터베이스·파일 운영</td><td className={cell}>위 1번 보관 기간과 같음</td></tr>
               <tr><td className={cell}>Vercel Inc.(미국)</td><td className={cell}>접속 기록, 수업 PDF·PPT 파일</td><td className={cell}>접속하거나 파일을 올릴 때, 암호화된 네트워크로</td><td className={cell}>웹사이트·파일 운영</td><td className={cell}>접속 기록은 Vercel 보관 기간, 파일은 수업을 지울 때까지</td></tr>
               <tr><td className={cell}>Upstash Inc.(미국)</td><td className={cell}>실시간 수업 이름·응답·실습 결과물</td><td className={cell}>수업에 참여할 때, 암호화된 네트워크로</td><td className={cell}>실시간 수업 기록</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년</td></tr>
               <tr><td className={cell}>Anthropic PBC(미국)</td><td className={cell}>발표자 노트, 실습 결과물의 설명·이미지, 학생 이름(별명)과 수업 활동 내용</td><td className={cell}>강사가 AI 기능을 누를 때, 암호화된 네트워크로</td><td className={cell}>퀴즈·실습·정리 글 만들기</td><td className={cell}>결과를 만든 뒤 Anthropic의 API 보관 정책에 따라 지움</td></tr>
@@ -68,7 +70,7 @@ export default function PrivacyPage() {
         <p>보관 기간이 끝나거나 탈퇴하면 바로 지워요. 이미지 파일은 매일 한 번 도는 정리 작업이 지워요. 백업에 남은 정보는 백업 보관 기간(최대 30일)이 지나면 함께 지워져요.</p>
       </Section>
       <Section title="5. 내 정보에 대한 권리">
-        <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
+        <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. 마이페이지 「내 강의실」의 수업은 「목록에서 지우기」로 이 브라우저에서 지울 수 있어요(수업 안에 남은 답·결과물은 1번 「실시간 수업」 보관 기간을 따르고, 강사에게 지워 달라고 하거나 아래 메일로 요청할 수 있어요). <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="6. 쿠키와 브라우저 저장소">
         <p>로그인을 유지하고 채팅 참여자를 구분하려고 쿠키를 써요. 수업 참여 상태와 참여한 수업 목록, 마을 설정은 브라우저 저장소에 둬요. 광고용 쿠키는 쓰지 않아요. 마을 전광판에서 같이 듣기를 켜면 유튜브 재생기가 유튜브의 쿠키를 쓸 수 있어요.</p>
@@ -78,7 +80,7 @@ export default function PrivacyPage() {
         <p>{OPERATOR.owner}({OPERATOR.company} 대표) · <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="8. 바뀌면">
-        <p>처리방침을 바꾸면 적용 전에 알리고 다시 동의를 받아요. 공고일: 2026년 12월 2일 · 시행일: 2026년 12월 9일</p>
+        <p>처리방침을 바꾸면 적용 전에 알리고 다시 동의를 받아요. 공고일: 2026년 12월 7일 · 시행일: 2026년 12월 14일</p>
       </Section>
     </LegalDoc>
   );

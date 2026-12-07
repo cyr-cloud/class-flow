@@ -4,6 +4,7 @@
 // 이미지는 브라우저에서 먼저 줄여서 올린다 — 스마트폰 캡처는 그대로 두면 몇 MB라
 // 공유 저장소에 넣기엔 너무 크다.
 
+import { claimLiveReward } from "@/lib/live/rewardClient";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { liveClient, sendLive } from "@/lib/live/client";
@@ -88,6 +89,7 @@ export default function LabPostForm({
         ownerId: me,
       });
       if (name.trim()) sendLive(sessionId, { action: "identify", responderId: me, name: name.trim() });
+      void claimLiveReward(sessionId, { kind: "lab", slideNo });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "올리지 못했어요. 다시 시도해 주세요.");

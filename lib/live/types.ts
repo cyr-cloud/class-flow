@@ -19,6 +19,8 @@ export interface LiveState {
   roster?: import("../lecture/studentStats").Roster;
   /** 강사가 «학생 성향 분석»을 눌러 만든 AI 일지. 강사에게만 내려간다 */
   studentReport?: import("../lecture/studentStats").StudentReport | null;
+  /** 참여 점수 상위 학생 (lib/lecture/ranking.ts). 랭킹을 끄면 없다 */
+  ranking?: import("../lecture/ranking").RankRow[];
 }
 
 export type LiveCommand =
@@ -29,6 +31,8 @@ export type LiveCommand =
   | { action: "insertSlide"; anchor: number; side: "before" | "after"; content: NonNullable<import("../types").DeckSlide["content"]>; title: string; expectedDeckUpdatedAt: number }
   | { action: "wordRespond"; slideId: string; responderId: string; word: string }
   | { action: "sample" }
+  /** 움직이는 교안 연결(null이면 해제). titles는 PDF 없이 웹교안만으로 수업할 때 장 제목 */
+  | { action: "webDeck"; deck: import("../lecture/webDeck").WebDeck | null; titles?: string[]; parts?: unknown }
   | { action: "react"; slideNo: number; emoji: string; senderId: string }
   | { action: "patch"; partial: Partial<SessionState> }
   | { action: "deck"; deck: Deck | null }
@@ -56,6 +60,8 @@ export type LiveCommand =
   | { action: "likePost"; postId: string; ownerId: string }
   // 학생이 이름을 적으면 탭 식별자와 이어 둔다 — 학생별 집계용
   | { action: "identify"; responderId: string; name: string }
+  /** 로그인한 학생의 마을 캐릭터 모습(lookKey). 서버가 계정에서 읽어 넣는다 — 학생이 직접 보낼 수 없다 */
+  | { action: "look"; responderId: string; look: string }
   // AI 결과 저장 (강사만, 버튼을 눌렀을 때 API가 보낸다)
   | { action: "setLabFeedback"; items: { postId: string; feedback: string }[] }
   | { action: "setStudentReport"; report: import("../lecture/studentStats").StudentReport }

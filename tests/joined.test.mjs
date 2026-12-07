@@ -39,3 +39,19 @@ test('parseJoined round-trips and drops broken data', () => {
   assert.deepEqual(parseJoined(JSON.stringify({classes: [{code: 1}, null, {code: 'ok', title: 't', firstAt: 'a', lastAt: 'b', responderIds: ['r', 5]}]})),
     [{code: 'ok', title: 't', firstAt: 'a', lastAt: 'b', responderIds: ['r']}]);
 });
+
+test('mergeJoins combines account and browser records by code', async () => {
+  const {mergeJoins} = await import('../lib/live/joined.ts');
+  const local = [
+    {code: 'a', title: '', firstAt: '2026-12-01T00:00:00Z', lastAt: '2026-12-07T00:00:00Z', responderIds: ['r_2', 'r_3']},
+    {code: 'b', title: 'B', firstAt: '2026-11-01T00:00:00Z', lastAt: '2026-11-02T00:00:00Z', responderIds: ['r_9']},
+  ];
+  const account = [{code: 'a', title: '수업 A', name: '나', responder_ids: ['r_1', 'r_2'], first_at: '2026-11-30T00:00:00Z', last_at: '2026-12-05T00:00:00Z'}];
+  const m = mergeJoins(local, account);
+  assert.deepEqual(m.map((c) => [c.code, c.inAccount, c.inBrowser]), [['a', true, true], ['b', false, true]]);
+  assert.equal(m[0].title, '수업 A');
+  assert.equal(m[0].firstAt, '2026-11-30T00:00:00Z');
+  assert.equal(m[0].lastAt, '2026-12-07T00:00:00Z');
+  assert.deepEqual(m[0].responderIds, ['r_1', 'r_2', 'r_3']);
+  assert.equal(m[0].name, '나');
+});

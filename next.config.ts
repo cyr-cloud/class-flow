@@ -17,7 +17,13 @@ const nextConfig: NextConfig = {
   // 이미지 최적화는 우리 정적 그림만. 학생이 올린 이미지(/api/image)는 최적화기에 넣지 않는다.
   images: { localPatterns: ["/illustrations/**", "/onboarding/**", "/media/**", "/home/**"].map((pathname) => ({ pathname, search: "" })) },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // /lectures/ 는 움직이는 교안 파일 — 실시간 수업 화면이 같은 사이트에서 끼워 넣으므로
+    // 끼워 넣기 막는 두 줄만 빼고, 그 자리는 app/lectures 라우트가 «같은 사이트만 허용»으로 채운다 (CLS-44)
+    const framing = new Set(["X-Frame-Options", "Content-Security-Policy"]);
+    return [
+      { source: "/((?!lectures/).*)", headers: securityHeaders },
+      { source: "/lectures/:path*", headers: securityHeaders.filter((h) => !framing.has(h.key)) },
+    ];
   },
   // 로컬 변환의 동적 파일 경로가 시험 자료/환경 파일을 배포 번들로 끌어들이지 않게 한다.
   outputFileTracingExcludes: {

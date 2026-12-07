@@ -8,10 +8,14 @@ import { ChatToggle } from "./chat/ChatRoom";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import SlideStage from "./lecture/SlideStage";
+import WebDeckConnect from "./lecture/WebDeckConnect";
+import { nextWebStep, webPage } from "@/lib/lecture/webDeck";
+import WebStepDots, { webStepInfo } from "@/components/lecture/WebStepDots";
 import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
+import LiveRanking from "./lecture/LiveRanking";
 import { isSharedKey } from "@/lib/sync/pdfStore";
 import { upload } from "@vercel/blob/client";
 import { useSync } from "@/lib/sync/useSync";
@@ -30,6 +34,8 @@ import SpeakerNotes from "./lecture/SpeakerNotes";
 import LessonBackups from "./lecture/LessonBackups";
 import StudentJoinQr from "./lecture/StudentJoinQr";
 import TeacherLink from "./lecture/TeacherLink";
+import ToolDialog from "./lecture/ToolDialog";
+import LecturePdfLink from "./lecture/LecturePdfLink";
 import VillageStrip from "./lecture/VillageStrip";
 import StudentReport from "./lecture/StudentReport";
 import { PDF_UPLOAD_MAX_BYTES, PDF_UPLOAD_SIZE_ERROR } from "@/lib/lecture/uploadLimits";
@@ -58,6 +64,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
    * 남았으면 «세션:uuid» 꼴이 된다. 후자면 학생 화면이 비므로 강사에게 알려줘야 한다.
    */
   const slidesShared = !state.pdfKey || isSharedKey(state.pdfKey);
+  /** PDF 없이 움직이는 교안만으로 연 수업 — 자료 키가 /lectures/ 주소다 */
+  const webOnly = !!state.pdfKey?.startsWith("/lectures/");
   const [pen, setPen] = useState(false);
   const moreRef = useRef<HTMLDetailsElement>(null);
   const [presenting, setPresenting] = useState(false);
@@ -66,6 +74,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   useEffect(() => () => { if (exportUrl) URL.revokeObjectURL(exportUrl); }, [exportUrl]);
   const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  // 아래에 접혀 있던 도구는 머리글 단추로 여는 창으로 옮겼다 (CLS-56)
+  const [tool, setTool] = useState<"compose" | "invite" | "teacherLink" | null>(null);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
@@ -323,21 +333,42 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
     setNotice(`${slideNo}쪽을 실습 ${labNo}로 만들었어요. 학생 화면에 결과물 올리기가 붙습니다.`);
   }, [labSlides, sessionId, slide, state.currentSlide]);
 
+  // 정답 공개 — 웹교안 퀴즈 장이면 교안의 정답·해설 단계도 함께 맞춘다 (CLS-45)
+  const toggleReveal = useCallback(() => {
+    const reveal = !state.revealAnswer;
+    const page = webPage(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content));
+    if (page !== null && slide?.items.some((i) => i.id.startsWith("web-"))) patch({ revealAnswer: reveal, webStep: reveal ? state.webDeck?.steps[page - 1] ?? 0 : 0 });
+    else patch({ revealAnswer: reveal });
+  }, [state.revealAnswer, state.webDeck, state.currentSlide, slide, patch]);
+
   const go = useCallback(
     (delta: number) => {
       const total = state.totalSlides || 1;
       // 응답을 기다리는 이동이 있으면 그 장에서 이어 센다(빠르게 눌러도 누른 만큼 넘어가게)
       const from = liveClient(sessionId).targetSlide();
+      // 움직이는 교안 장이면 「클릭하면 하나씩」을 먼저 넘긴다(CLS-44)
+      // 빠르게 눌러 장 이동이 아직 가는 중이면, 도착할 장의 처음 단계(0)부터 센다
+      const at = from === state.currentSlide ? slide : deck?.slides.find((s) => s.slideNo === from) ?? null;
+      const page = webPage(state.webDeck, at?.pdfPage ?? from, Boolean(at?.content));
+      const step = nextWebStep(state.webDeck, page, from === state.currentSlide ? state.webStep ?? 0 : 0, delta);
+      if (step !== null) {
+        // 웹교안 퀴즈 장(CLS-45): 마지막 단계(정답·해설)로 넘기면 정답 공개도 같이, 되돌리면 같이 숨긴다
+        const webQuiz = from === state.currentSlide && page !== null && !!at?.items.some((i) => i.id.startsWith("web-") && i.answers.length > 0);
+        if (webQuiz) patch({ webStep: step, revealAnswer: step >= (state.webDeck?.steps[page - 1] ?? 0) });
+        else if (from === state.currentSlide) patch({ webStep: step });
+        else patch({ currentSlide: from, webStep: step, revealAnswer: false });
+        return;
+      }
       const next = Math.min(Math.max(1, from + delta), total);
       if (next !== from) patch({ currentSlide: next, revealAnswer: false });
     },
-    [sessionId, state.totalSlides, patch],
+    [sessionId, state.totalSlides, state.currentSlide, state.webDeck, state.webStep, slide, deck, patch],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (presenting || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-      if ((e.target as HTMLElement | null)?.closest("dialog[open]")) return;
+      if ((e.target as HTMLElement | null)?.closest('dialog[open], [role="dialog"]')) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight" || e.key === "PageDown") go(1);
@@ -354,6 +385,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   return (
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="teacher" />
+      <LiveRanking sessionId={sessionId} teacher />
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">
@@ -394,6 +426,19 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 {state.unlisted ? "🔒 비공개 강의" : "🌐 공개 강의"}
               </button>
             )}
+            {/* 녹화 강의처럼 학생이 없는 수업에선 끈다 — 끄면 강사·학생 화면 모두에서 사라진다 */}
+            <button
+              type="button"
+              aria-pressed={state.ranking !== false}
+              title={state.ranking !== false ? "학생 화면과 이 화면 오른쪽에 참여 랭킹이 보여요. 녹화 강의라면 눌러서 끄세요." : "참여 랭킹이 꺼져 있어요. 실시간 수업이면 눌러서 켜세요."}
+              onClick={() => patch({ ranking: state.ranking === false })}
+              className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
+            >
+              {state.ranking !== false ? "🏆 랭킹 켜짐" : "🏆 랭킹 꺼짐"}
+            </button>
+            {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈·실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈·실습</button>}
+            {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">📱 학생 초대</button>}
+            <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">🔑 강사용 링크</button>
             <LessonBackups sessionId={sessionId} ready={!!deck} />
             <ChatToggle />
             {(() => {
@@ -426,7 +471,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               } catch (error) { setNotice(error instanceof Error ? error.message : "PPTX 다운로드 실패"); }
               finally { setBusy(""); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">원본 PPTX 다운로드</button>}
-            {state.pdfKey && <button disabled={!!busy} onClick={async () => {
+            {webOnly && state.webDeck && <LecturePdfLink deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
+            {state.pdfKey && !webOnly && <button disabled={!!busy} onClick={async () => {
               setBusy("export"); setNotice("추가 페이지를 포함한 PDF를 만드는 중이에요…");
               try {
                 const { downloadLessonPdf } = await import("@/lib/lecture/exportLessonPdf");
@@ -480,6 +526,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </div>
         </div>
       </header>
+      <VillageStrip teacher />
 
         {/* 강의 구성 요약 */}
         {deck && (
@@ -502,7 +549,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </section>
         )}
 
-      <main className="mx-auto max-w-5xl px-6 py-6">
+      <main className="mx-auto max-w-5xl px-6 py-6 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
         {!slidesShared && (
           <p className="mb-4 rounded-xl border border-rosetan/40 bg-rosetan/10 px-4 py-3 text-sm text-ink-soft">
             이 슬라이드는 <strong className="text-ink">이 브라우저에만</strong> 저장됐어요. 학생
@@ -522,6 +569,10 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           <span className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold tabular-nums text-white" aria-label="지금 슬라이드">
             {state.totalSlides ? `${state.currentSlide} / ${state.totalSlides}` : "–"}
           </span>
+          {(() => {
+            const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
+            return info && <WebStepDots max={info.max} now={info.now} />;
+          })()}
           {deck ? (
             <select
               aria-label="슬라이드 고르기"
@@ -564,7 +615,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             <button
               type="button"
               disabled={!hasAnswers}
-              onClick={() => patch({ revealAnswer: !state.revealAnswer })}
+              onClick={toggleReveal}
               title={hasAnswers ? "학생 화면에도 정답을 보여 줘요" : "정답이 있는 퀴즈 슬라이드에서 쓸 수 있어요"}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-30 ${
                 state.revealAnswer && hasAnswers
@@ -587,7 +638,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         </div>}
 
         {/* 슬라이드 — 양옆은 이전·다음(2026-12-05 사용자 「슬라이드 앞뒤로 넘기는 걸 양쪽 버튼으로」), 끼워 넣기 단추는 아래에(양옆 ＋를 이전/다음으로 오해) */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* 가이드 장(긴 문서)에서는 ‹ › 가 화면 가운데 높이에 붙어 따라온다 */}
+        <div className="flex items-center gap-2 sm:gap-3 has-[[data-doc]]:items-start has-[[data-doc]]:[&>button]:sticky has-[[data-doc]]:[&>button]:top-[45vh]">
         {state.pdfKey && <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-4xl leading-none text-ink-soft shadow-md transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30 sm:h-16 sm:w-16 sm:text-5xl"><span aria-hidden className="-mt-1">‹</span></button>}
         <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper p-3">
@@ -599,6 +651,10 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             pen={pen}
             onPenChange={setPen}
             keyboardActive={!presenting}
+            webDeck={state.webDeck}
+            webStep={state.webStep ?? 0}
+            reveal={state.revealAnswer}
+            onWebKey={go}
             onLoaded={(total) => {
               const count = deck?.slides.length || total;
               if (count !== state.totalSlides) patch({ totalSlides: count });
@@ -615,15 +671,26 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           <InsertSlide key={`after-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="after" disabled={!!busy}
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
-        <VillageStrip teacher />
 
-        {state.pdfKey && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
+        {/* 실습 바(결과물 올리기)·퀴즈 카드는 슬라이드 바로 밑에 — 가이드 장이면 문서 끝 바로 아래 (2026-12-07 사용자 「결과물 올리기도 가이드 밑에다」) */}
+        <SlideActivities
+          sessionId={sessionId}
+          slide={slide}
+          posts={posts}
+          responses={responses}
+          role="teacher"
+          reveal={state.revealAnswer}
+        />
+
+        {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${sessionId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} sessionId={sessionId}
+          webDeckUrl={state.webDeck?.url ?? null}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
 
 
-        <details className="mt-4 rounded-xl border border-line bg-paper p-4">
-          <summary className="cursor-pointer text-sm font-medium">퀴즈·실습 추가</summary>
+        <WebDeckConnect sessionId={sessionId} webDeck={state.webDeck} />
+
+        <ToolDialog open={tool === "compose"} title={`퀴즈·실습 추가 · ${state.currentSlide}번 슬라이드`} wide onClose={() => setTool(null)}>
         <SlideComposer
           sessionId={sessionId}
           slideNo={state.currentSlide}
@@ -636,23 +703,13 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           generating={busy === "ai"}
           generationBlockedMessage={(!isSample && !isLocalPpt && !isCloudPpt) || slide?.content ? "해당 기능은 발표자 노트가 포함된 PPT에서만 사용 가능합니다." : undefined}
         />
+        </ToolDialog>
 
-        </details>
-
-        <SlideActivities
-          sessionId={sessionId}
-          slide={slide}
-          posts={posts}
-          responses={responses}
-          role="teacher"
-          reveal={state.revealAnswer}
-        />
 
         {/* 학생 링크 */}
         {studentUrl && (
-          <details className="mt-4 rounded-2xl border border-line bg-gardenia/60 p-5">
-            <summary className="cursor-pointer text-sm font-medium">학생 초대 · 링크와 QR코드 보기</summary>
-            <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row">
+          <ToolDialog open={tool === "invite"} title="학생 초대 · 링크와 QR코드" wide onClose={() => setTool(null)}>
+            <div className="flex flex-col items-center gap-6 sm:flex-row">
             <div className="w-full min-w-0 flex-1">
             <p className="eyebrow">학생 입장 링크</p>
             <div className="mt-2 flex items-center gap-2">
@@ -673,9 +730,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             </div>
             <StudentJoinQr url={studentUrl} sessionId={sessionId} />
             </div>
-          </details>
+          </ToolDialog>
         )}
-        <TeacherLink sessionId={sessionId} />
+        <TeacherLink sessionId={sessionId} open={tool === "teacherLink"} onClose={() => setTool(null)} />
       </main>
 
       {presenting && (
@@ -691,7 +748,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           reveal={state.revealAnswer}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
-          onToggleReveal={() => patch({ revealAnswer: !state.revealAnswer })}
+          webDeck={state.webDeck}
+          webStep={state.webStep ?? 0}
+          onToggleReveal={toggleReveal}
           onClose={stopPresenting}
         />
       )}

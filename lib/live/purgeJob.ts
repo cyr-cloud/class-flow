@@ -8,6 +8,7 @@ import { kv } from './storage';
 // 보관 기간 지우기 (LEGAL-10b, 2026-12-02). Vercel Cron이 하루 한 번 부른다(app/api/cron/retention).
 // 1) 실시간 수업: 1년 동안 안 쓴 수업과 그 백업·이미지·PDF·PPT 원본 (lib/live/retention.ts)
 // 2) DB: 처리한 지 1년 지난 신고, 처리 끝난 지 1년 지난 우편함 편지와 그 캡처 (purge_expired_records)
+// 3) DB: 마지막으로 참여한 지 1년 지난 「내 강의실」 기록 (purge_old_class_joins, CLS-43b)
 // 수업 채팅은 마을 서버(chat-server/store.mjs prune)가 스스로 지운다.
 // 한쪽이 실패해도 다른 쪽은 돌고, 끝에 실패를 알린다(다음 날 다시 한다).
 
@@ -64,5 +65,20 @@ export async function runRetentionPurge() {
     console.error('[retention] records', error);
     failures.push('신고·우편함: ' + (error instanceof Error ? error.message : '실패'));
   }
-  return { live, records, failures };
+
+  // 3) 학생 「내 강의실」 계정 기록: 마지막으로 참여한 날부터 1년 (CLS-43b · LEGAL-23)
+  let classJoins: number | null = null;
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY가 설정되지 않았어요.');
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await admin.rpc('purge_old_class_joins');
+    if (error) throw new Error(error.message);
+    classJoins = Number(data) || 0;
+  } catch (error) {
+    console.error('[retention] class joins', error);
+    failures.push('내 강의실: ' + (error instanceof Error ? error.message : '실패'));
+  }
+  return { live, records, classJoins, failures };
 }

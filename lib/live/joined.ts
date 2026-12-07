@@ -97,3 +97,59 @@ export function readJoinedClasses(): JoinedClass[] {
     return [];
   }
 }
+
+// 「내 강의실」에서 학생이 직접 지운다(LEGAL-23 — 내 참여 기록은 내가 지울 수 있게).
+export function removeJoined(list: JoinedClass[], code: string): JoinedClass[] {
+  return list.filter((c) => c.code !== code);
+}
+
+export function forgetJoinedClass(code: string): JoinedClass[] {
+  try {
+    const next = removeJoined(parseJoined(window.localStorage.getItem(JOINED_KEY)), code);
+    window.localStorage.setItem(JOINED_KEY, serializeJoined(next));
+    return next;
+  } catch {
+    return readJoinedClasses();
+  }
+}
+
+// ── 계정에 저장된 참여 기록과 합치기 (CLS-43b, 2026-12-07) ─────────────────────
+// 계정 기록(DB class_joins)과 이 브라우저 기록을 수업 코드로 합친다. 식별값은 둘 다 모으고, 시각은 넓게 잡는다.
+export interface AccountJoin {
+  code: string;
+  title: string;
+  name: string | null;
+  responder_ids: string[];
+  first_at: string;
+  last_at: string;
+}
+
+export interface MergedJoin extends JoinedClass {
+  inAccount: boolean;
+  inBrowser: boolean;
+}
+
+export function mergeJoins(local: JoinedClass[], account: AccountJoin[]): MergedJoin[] {
+  const out = new Map<string, MergedJoin>();
+  for (const a of account) {
+    out.set(a.code, {
+      code: a.code, title: a.title, firstAt: a.first_at, lastAt: a.last_at,
+      responderIds: a.responder_ids.slice(-MAX_RESPONDERS), ...(a.name ? { name: a.name } : {}),
+      inAccount: true, inBrowser: false,
+    });
+  }
+  for (const l of local) {
+    const a = out.get(l.code);
+    if (!a) { out.set(l.code, { ...l, inAccount: false, inBrowser: true }); continue; }
+    out.set(l.code, {
+      ...a,
+      title: a.title || l.title,
+      firstAt: l.firstAt < a.firstAt ? l.firstAt : a.firstAt,
+      lastAt: l.lastAt > a.lastAt ? l.lastAt : a.lastAt,
+      responderIds: [...new Set([...a.responderIds, ...l.responderIds])].slice(-MAX_RESPONDERS),
+      ...(a.name || l.name ? { name: a.name || l.name } : {}),
+      inBrowser: true,
+    });
+  }
+  return [...out.values()].sort((x, y) => (x.lastAt < y.lastAt ? 1 : x.lastAt > y.lastAt ? -1 : 0));
+}
