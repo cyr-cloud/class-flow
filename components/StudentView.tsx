@@ -24,6 +24,7 @@ import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
 import { moveReview } from "@/lib/lecture/review";
+
 import LiveReward from "./lecture/LiveReward";
 
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
@@ -96,6 +97,20 @@ export default function StudentView({ sessionId, reviewStart = false }: { sessio
     if (!alone) return;
     try { localStorage.setItem(reviewKey(sessionId), JSON.stringify({ url: deckId, page })); } catch { /* 무시 */ }
   }, [alone, deckId, page, sessionId]);
+  // 실습 게시판에서 가이드 장으로 건너뛰기(CLS-62b) — 혼자 넘겨 보기로 그 장을 연다
+  const goToSlide = useCallback((no: number) => {
+    if (deckId) setReview({ url: deckId, page: Math.max(1, Math.min(total || no, no)), step: 0 });
+  }, [deckId, total]);
+  // 뒤로 가기로 돌아온 기록 칸에 적힌 장을 다시 연다
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const mark = e.state as { cfPage?: unknown; cfLive?: unknown } | null;
+      if (typeof mark?.cfPage === "number" && deckId) setReview({ url: deckId, page: mark.cfPage, step: 0 });
+      else if (mark?.cfLive === true && !reviewStart) setReview(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [deckId, reviewStart]);
   const hasLabs = useLabSlides(sessionId).length > 0;
   // 마을을 쓸 수 있는 사람만 (GAME-46)
   const [presenting, setPresenting] = useState(false);
@@ -144,7 +159,7 @@ export default function StudentView({ sessionId, reviewStart = false }: { sessio
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <ChatToggle />
-            <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} />
+            <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} />
             {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}
             {state.pdfKey?.startsWith("/lectures/") && state.webDeck && <LecturePdfLink sessionId={sessionId} deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
             {state.pdfKey && !state.pdfKey.startsWith("/lectures/") && <button disabled={exporting} onClick={async () => {
