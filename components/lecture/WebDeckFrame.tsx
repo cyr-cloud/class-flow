@@ -36,6 +36,8 @@ export default function WebDeckFrame({
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 처음 연 장으로 시작하고, 그다음부터는 메시지로만 넘긴다(주소를 바꾸면 새로 불러와 애니메이션이 끊긴다)
   const [src] = useState(() => `${deck.url}index.html?live=1#${page}`);
+  // 링크가 있는 장(실습 가이드, CLS-46)이면 학생도 그 장에서만 교안을 누를 수 있다 — 링크 말고는 눌러도 장이 넘어가지 않는다
+  const [linkPage, setLinkPage] = useState<number | null>(null);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -75,6 +77,8 @@ export default function WebDeckFrame({
       const pick = data as { type?: string; slide?: number; choice?: number } | null;
       if (pick?.type === "cf-pick" && onPick && pick.slide === page && Number.isInteger(pick.choice)) onPick(pick.choice as number);
       if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1)) onKey?.(data.dir);
+      const links = data as { type?: string; slide?: number; has?: boolean } | null;
+      if (links?.type === "cf-links" && Number.isInteger(links.slide)) setLinkPage(links.has ? links.slide as number : null);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -92,7 +96,7 @@ export default function WebDeckFrame({
           title={`${deck.title} · ${page}장`}
           onLoad={() => { send(); sendQuiz(); }}
           // 학생은 보기만 — 단, 퀴즈 장에서는 선택지를 누를 수 있게 연다
-          className={`block h-full w-full border-0 ${interactive || quiz?.canPick ? "" : "pointer-events-none"}`}
+          className={`block h-full w-full border-0 ${interactive || quiz?.canPick || linkPage === page ? "" : "pointer-events-none"}`}
           // 같은 사이트의 교안만 띄운다(주소 검사: lib/lecture/webDeck.ts). 영상·전체화면용으로 허용만 최소로
           allow="autoplay; fullscreen"
         />

@@ -577,3 +577,12 @@
 
 - 후보 8장(7·11·14·28·41·54·68·85), 견적 seedance_2_5 5초 480p 15 · 720p 35 · 1080p 80, 10초 720p 70 → 8장 720p 약 350크레딧. 남은 크레딧은 이 연결로 확인 안 됨. 생성은 승인 대기
 - 노션: https://app.notion.com/p/42fabd06af538105b0b3cec616fff2c2
+
+## 2026-12-07 CLS-46 실습 가이드 장
+- 사용자: 「실습 가이드부터 실습 페이지 다음에 세팅해봐, 업스테이지 가이드를 더 가독성 좋게 화면에 정리」 · 「저 링크 첨부도 해주고」
+- 웹교안 `content/lectures/sesac2-w3d1/src/guides.py`(gitignore) — 실습 1~6 뒤 가이드 장 6장(Step 1~3 · 빈칸 클릭 공개 · ✅ 결과 · 🆘 안 될 때 · 도전 N · 링크). 교안 92장, 수업 화면 95장
+- `participation.py` 장 id로 원본 번호를 찾아 위치를 매김(퀴즈·실습 연결 유지) · 교안 엔진 링크 클릭은 장 안 넘김 + `cf-links` 알림
+- `components/lecture/WebDeckFrame.tsx` 링크 있는 장에서만 학생 iframe 클릭 허용
+- 검증: 크롬(교안 미리보기 · 강사/학생 화면 16/95), node --test 304 통과, tsc · eslint 통과
+- 노션 https://app.notion.com/p/42fabd06af5381de97e5ff7be2f49f84 · 캡처 generated/worklog/2026-12-07/CLS-46/
+- 남은 것: 갤러리 바로 올리기, Colab 링크 공유 설정 확인
