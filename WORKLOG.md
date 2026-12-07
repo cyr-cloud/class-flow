@@ -593,3 +593,9 @@
 - 강의 대본: CLS-46으로 장이 끼면서 12장 뒤 대본이 최대 6장 어긋나던 것 → `parseWebDeckNotes()`로 교안 장 위치대로 대본을 읽음(`SpeakerNotes` `webDeckUrl`). 가이드 장 대본 = PPT 실습 장 대본
 - 검증: 크롬 16장 가이드 대본 · 30장 퀴즈 2 대본 일치, 단계 표시 변화 확인, node --test 305 통과, tsc · eslint 통과
 - 노션 https://app.notion.com/p/42fabd06af53814fb758eec5783bf87e · 캡처 generated/worklog/2026-12-07/CLS-52/
+
+## 2026-12-07 CLS-53 퀴즈 장 그림 · 참고 문헌 위첨자
+- 사용자: 「너무 선택지 말고 비어있어서 재미없어보여, 이미지 필요한 자리는 코덱스 이용해서 만들어서 채워」 · 「[2]? 왜케 커? 작게 붙여야지 참고 문서 붙이는거면」
+- 코덱스 이미지 생성으로 퀴즈 15장 그림(assets/quiz-<장>.webp, 640px, 합 약 1.1MB) · `kit.quiz_slide()` 오른쪽 배치 · `build_11_86.small_refs()` 위첨자 (교안 폴더는 gitignore)
+- 검증: 크롬 교안 미리보기 28 · 41 · 83 · 35장
+- 노션 https://app.notion.com/p/42fabd06af53819a9250eb67a324efd7 · 캡처 generated/worklog/2026-12-07/CLS-53/
