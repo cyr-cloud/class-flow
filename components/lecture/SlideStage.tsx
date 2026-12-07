@@ -47,6 +47,7 @@ export default function SlideStage({
   webStep = 0,
   onWebKey,
   reveal = false,
+  readOnly = false,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -68,6 +69,8 @@ export default function SlideStage({
   onWebKey?: (dir: number) => void;
   /** 정답 공개 — 웹교안 퀴즈 장에서 정답 표시·집계 공개에 쓴다 */
   reveal?: boolean;
+  /** CLS-60 · 2026-12-07 사용자 「복습할땐」: 다른 장의 실시간 응답은 보내지 않는다 */
+  readOnly?: boolean;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ownPen, setOwnPen] = useState(false);
@@ -91,12 +94,12 @@ export default function SlideStage({
     const { counts, total, mineChoices } = tallyOf(webItem, responses, me);
     const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
     const open = canDraw || !hasAnswer || reveal;
-    return { picked: mineChoices, counts: open ? counts : null, total, reveal: reveal && hasAnswer, canPick: !canDraw && !(reveal && hasAnswer) };
+    return { picked: mineChoices, counts: open ? counts : null, total, reveal: reveal && hasAnswer, canPick: !readOnly && !canDraw && !(reveal && hasAnswer) };
   })() : null;
   const onPick = useCallback((choice: number) => {
-    if (!webItem || choice < 0 || choice >= webItem.options.length) return;
+    if (readOnly || !webItem || choice < 0 || choice >= webItem.options.length) return;
     void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice)).catch(() => {});
-  }, [sessionId, webItem]);
+  }, [sessionId, webItem, readOnly]);
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
@@ -128,7 +131,7 @@ export default function SlideStage({
   return (
     <div className={`relative flex min-h-0 flex-col ${className ?? ""}`}>
       <div className={`relative min-h-0 ${fit === "contain" ? "flex-1" : ""}`}>
-      {content ? <div className={fit === "contain" ? "h-full w-full overflow-auto" : "w-full"}>
+      {content ? <div inert={readOnly} className={fit === "contain" ? "h-full w-full overflow-auto" : "w-full"}>
         {content.type === "survey" ? <SurveySlide key={content.id} sessionId={sessionId} content={content} teacher={canDraw} /> : content.type === "wordcloud" ? <WordCloudSlide key={content.id} sessionId={sessionId} slideId={content.id} prompt={content.prompt} teacher={canDraw} /> :
           <div className={`flex items-center justify-center rounded-xl bg-gardenia ${fit === "contain" ? "h-full" : "aspect-video"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -141,7 +144,7 @@ export default function SlideStage({
         page={web}
         step={webStep}
         fit={fit}
-        interactive={canDraw}
+        interactive={canDraw || !!onWebKey}
         onSize={onSize}
         onKey={onWebKey}
         quiz={webQuiz}

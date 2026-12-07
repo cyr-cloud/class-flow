@@ -39,6 +39,8 @@ export default function PresentView({
   onClose,
   webDeck,
   webStep = 0,
+  reviewControls,
+  readOnly = false,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -54,6 +56,9 @@ export default function PresentView({
   onToggleReveal?: () => void;
   webDeck?: import("@/lib/lecture/webDeck").WebDeck | null;
   webStep?: number;
+  /** CLS-60 · 2026-12-07 사용자 「혼자 넘겨볼수있게」: 전체화면도 같은 내 위치를 쓴다 */
+  reviewControls?: React.ReactNode;
+  readOnly?: boolean;
   onClose: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -77,7 +82,7 @@ export default function PresentView({
   const isTeacher = role === "teacher";
   // 웹교안 퀴즈(web-)는 교안 안에서 답하고 응답 수·정답도 거기 보인다 — 패널에 또 띄우지 않는다
   // (2026-12-07 사용자 「이제 참여패널이 의미없는거 아냐?」)
-  const hasActivity = Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
+  const hasActivity = !readOnly && Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
   const panelOpen = hasActivity && sideOpen;
   const hasSide = hasActivity || (isTeacher && !!studentUrl) || rankingOn;
 
@@ -110,6 +115,7 @@ export default function PresentView({
   // 발표 중 키보드
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (qrDialogRef.current?.open) return;
       if ((e.target as HTMLElement | null)?.closest('[aria-label="실시간 수업 채팅"]')) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -118,8 +124,9 @@ export default function PresentView({
         close();
         return;
       }
-      if ((e.target as HTMLElement | null)?.closest("button,a,select,[contenteditable=true]")) return;
-      if (!isTeacher) return;
+      if ((e.target as HTMLElement | null)?.closest("button,a,select,[contenteditable=true]") &&
+        (isTeacher || (e.key !== "ArrowLeft" && e.key !== "ArrowRight"))) return;
+      if (!isTeacher && !onNext && !onPrev) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
         e.preventDefault();
         onNext?.();
@@ -151,13 +158,15 @@ export default function PresentView({
             webDeck={webDeck}
             webStep={webStep}
             reveal={reveal}
-            onWebKey={(dir) => (dir > 0 ? onNext : onPrev)?.()}
+            readOnly={readOnly}
+            onWebKey={isTeacher || onNext || onPrev ? (dir) => (dir > 0 ? onNext : onPrev)?.() : undefined}
           />
           {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}
         </div>
 
         {/* 조작 바 */}
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-4 pt-1 text-white/80">
+          {!isTeacher && reviewControls}
           {isTeacher ? (
             <>
               <button
@@ -184,7 +193,7 @@ export default function PresentView({
             </>
           ) : (
             <span className="tabular-nums text-sm text-white/60">
-              {total ? `${page} / ${total}` : "대기 중"} · 강사님을 따라갑니다
+              {total ? `${page} / ${total}` : "대기 중"} · {onNext ? "혼자 보고 있어요" : "강사님을 따라갑니다"}
             </span>
           )}
 

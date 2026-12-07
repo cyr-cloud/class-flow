@@ -127,6 +127,9 @@ function createClient(id: string) {
   }
   return {
     snapshot: () => state,
+    // CLS-61 · 2026-12-07 사용자 「기존 강사 판별 방식 재사용」: 통과증도 같은 세션 토큰을 쓴다.
+    // 읽기 요청에서는 새 토큰을 만들지 않는다. 학생 화면에는 강사 헤더를 보내지 않는다.
+    teacherHeaders: () => headers(),
     /** 가려던 슬라이드. 보내는 중인 이동이 없으면 지금 슬라이드. */
     targetSlide: () => pendingSlide.from(state.session.currentSlide),
     subscribe(listener: () => void) {

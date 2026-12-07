@@ -33,7 +33,9 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
         if (webDeckUrl) {
           const { parseWebDeckNotes } = await import("@/lib/lecture/webDeck");
           const { lecturePassUrl } = await import("@/lib/lecture/passUrl");
-          const response = await fetch(lecturePassUrl(`${webDeckUrl}index.html`, { code: sessionId }), { cache: "no-store" });
+          // CLS-61 · 2026-12-07 사용자 「같은 처리가 필요한 다른 경로」: 대본 조회도 기존 강사 토큰을 전달한다.
+          const { liveClient } = await import("@/lib/live/client");
+          const response = await fetch(lecturePassUrl(`${webDeckUrl}index.html`, { code: sessionId }), { cache: "no-store", headers: liveClient(sessionId).teacherHeaders() });
           if (!response.ok) throw new Error("교안의 강의 대본을 불러오지 못했어요.");
           result = parseWebDeckNotes(await response.text()).map((text, i) => ({ slideNo: i + 1, text }));
         } else if (source === "cloud") {

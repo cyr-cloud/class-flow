@@ -57,7 +57,7 @@ export default async function DayPage({ params, searchParams }: Props) {
       {/* 공유 링크로 들어오면 교안이 바로 보이고, 실시간 수업 중이면 강사 화면을 따라간다 (CLS-42) */}
       <div className="mt-6 grid gap-3">
         <LiveJoin day={day} />
-        <DeckEmbed day={day} />
+        <DeckEmbed day={day} course={course.slug} accessKey={key} />
       </div>
 
       <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">

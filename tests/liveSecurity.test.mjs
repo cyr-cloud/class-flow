@@ -5,6 +5,7 @@ import {existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync} from 
 import os from 'node:os';
 import path from 'node:path';
 import ts from 'typescript';
+import vm from 'node:vm';
 
 // 앱 코드는 확장자 없이 import 한다. 저장소는 임시 폴더의 파일만 쓴다.
 registerHooks({resolve(spec, ctx, next) {
@@ -22,6 +23,7 @@ const {execute, readPublicState, readSession, isTeacher} = await import('../lib/
 const {readBackup, listBackups} = await import('../lib/live/backups.ts');
 const {computeStudentStats} = await import('../lib/lecture/studentStats.ts');
 const {REACTIONS} = await import('../lib/live/reactions.ts');
+const {canReadSessionLecture} = await import('../lib/live/lectureAccess.ts');
 
 const TOKEN = 'teacher-token-0123456789';
 const A = 'r_alice_secret', B = 'r_bob_secret';
@@ -216,4 +218,58 @@ test('patch accepts only known fields of the right type', async () => {
 test('teacher token comparison', () => {
   assert.ok(isTeacher({teacherToken: TOKEN}, TOKEN));
   for (const [a, b] of [[TOKEN, ''], [TOKEN, 'x'], [TOKEN, `${TOKEN}x`], ['', ''], [undefined, 'undefined']]) assert.ok(!isTeacher({teacherToken: a}, b));
+});
+
+test('CLS-61: a pass cannot create a session or accept an arbitrary token', async () => {
+  const id = 'pass-unopened';
+  assert.equal(await canReadSessionLecture(id, 'test-deck', TOKEN), false);
+  assert.equal(await readSession(id), null);
+  await teacher(id, {action: 'patch', partial: {}});
+  assert.equal(await canReadSessionLecture(id, 'test-deck', ''), false);
+  assert.equal(await canReadSessionLecture(id, 'test-deck', 'forged-token-0123456789'), false);
+  assert.equal(await canReadSessionLecture(id, 'test-deck', TOKEN), true);
+  assert.equal(await canReadSessionLecture(id, '../secret', TOKEN), false);
+  assert.equal(await canReadSessionLecture('../bad', 'test-deck', TOKEN), false);
+});
+
+test('CLS-61: tokens belong to their own sessions; students only see the attached deck', async () => {
+  const id = 'pass-owned';
+  const other = 'other-teacher-token-0123456789';
+  await execute(id, other, {action: 'patch', partial: {}});
+  assert.equal(await canReadSessionLecture(id, 'test-deck', TOKEN), false);
+  assert.equal(await canReadSessionLecture(id, 'test-deck', other), true);
+  await execute(id, other, {action: 'webDeck', deck: {url: '/lectures/test-deck/', title: 'test', steps: [0]}, titles: ['one'], parts: {}});
+  assert.equal(await canReadSessionLecture(id, 'test-deck', ''), true);
+  assert.equal(await canReadSessionLecture(id, 'other-deck', ''), false);
+  assert.equal(await canReadSessionLecture(id, 'other-deck', TOKEN), false);
+  assert.equal(await canReadSessionLecture(id, 'other-deck', other), true);
+  await assert.rejects(execute(id, TOKEN, {action: 'patch', partial: {}}));
+});
+
+test('CLS-61: pass route reads only the teacher header and still validates target paths', async () => {
+  const pass = await import('../lib/lecture/pass.ts');
+  const days = await import('../lib/course/days.ts');
+  const source = readFileSync(new URL('../app/api/lecture-pass/route.ts', import.meta.url), 'utf8');
+  const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+  const exports = {};
+  vm.runInNewContext(code, {exports, Request, Response, Headers, URL, process: {env: {}}, require(name) {
+    if (name === '@/lib/live/lectureAccess') return {canReadSessionLecture};
+    if (name === '@/lib/lecture/pass') return pass;
+    if (name === '@/lib/course/days') return days;
+    if (name === '@/lib/course/dayStore') return {daysForViewer: async () => []};
+    if (name === '@/lib/supabase/server') return {createUserClient: async () => ({})};
+    if (name === '@/app/courses/data') return {loadCourse: async () => null};
+    throw new Error(name);
+  }});
+  const id = 'pass-route-first';
+  await teacher(id, {action: 'patch', partial: {}});
+  const target = '/lectures/test-deck/index.html';
+  const url = `http://localhost/api/lecture-pass?code=${id}&to=${encodeURIComponent(target)}`;
+  assert.equal((await exports.GET(new Request(url))).status, 403);
+  assert.equal((await exports.GET(new Request(url + `&token=${TOKEN}`))).status, 403);
+  assert.equal((await exports.GET(new Request(url, {headers: {'x-teacher-token': 'wrong'}}))).status, 403);
+  const allowed = await exports.GET(new Request(url, {headers: {'x-teacher-token': TOKEN}}));
+  assert.equal(allowed.status, 302);
+  assert.equal(allowed.headers.get('location'), target);
+  assert.equal((await exports.GET(new Request(`http://localhost/api/lecture-pass?code=${id}&to=${encodeURIComponent('/lectures/test-deck/../secret')}`, {headers: {'x-teacher-token': TOKEN}}))).status, 403);
 });

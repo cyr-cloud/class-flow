@@ -23,6 +23,7 @@ import StrollCharacter from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
+import { moveReview } from "@/lib/lecture/review";
 import LiveReward from "./lecture/LiveReward";
 
 export default function StudentView({ sessionId }: { sessionId: string }) {
@@ -55,8 +56,20 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
     window.addEventListener("focus", sync);
     return () => window.removeEventListener("focus", sync);
   }, [sessionId, joinable]);
-  const { responses, posts } = useDeckState(sessionId);
-  const slide = useCurrentSlide(sessionId, state.currentSlide);
+  const { deck, responses, posts } = useDeckState(sessionId);
+  // CLS-60 · 2026-12-07 사용자 「학생 페이지에서도 혼자 넘겨볼수있게 해야지 복습할땐」
+  // 내 위치만 보관하고 강사의 실시간 위치는 복귀할 때 그대로 쓴다.
+  const [review, setReview] = useState<{ url: string; page: number; step: number } | null>(null);
+  const alone = !!state.webDeck && review?.url === state.webDeck.url;
+  const page = alone ? review.page : state.currentSlide;
+  const step = alone ? review.step : state.webStep ?? 0;
+  const reveal = page === state.currentSlide && state.revealAnswer;
+  const slide = useCurrentSlide(sessionId, page);
+  const move = useCallback((dir: number) => {
+    setReview((prev) => prev && state.webDeck && prev.url === state.webDeck.url
+      ? { ...prev, ...moveReview(state.webDeck, deck?.slides ?? [], prev, dir) } : prev);
+  }, [deck, state.webDeck]);
+  const toggleReview = () => setReview(alone ? null : state.webDeck ? { url: state.webDeck.url, page: state.currentSlide, step: state.webStep ?? 0 } : null);
   const hasLabs = useLabSlides(sessionId).length > 0;
   // 마을을 쓸 수 있는 사람만 (GAME-46)
   const [presenting, setPresenting] = useState(false);
@@ -64,6 +77,21 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
   const [exporting, setExporting] = useState(false);
   const [downloadNotice, setDownloadNotice] = useState("");
   const stopPresenting = useCallback(() => setPresenting(false), []);
+
+  useEffect(() => {
+    if (!alone || presenting) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if ((e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable=true],[role="dialog"],[aria-label="실시간 수업 채팅"]')) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); move(e.key === "ArrowRight" ? 1 : -1); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [alone, presenting, move]);
+  const reviewControls = state.webDeck && <div className="flex flex-wrap items-center justify-center gap-3 py-3 text-sm">
+    <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2">{alone ? "강사님 화면으로 돌아가기" : "혼자 넘겨 보기"}</button>
+    {alone && <><span>강사님은 {state.currentSlide}장</span><button type="button" onClick={() => move(-1)} className="rounded-full border px-4 py-2">← 이전</button><span>{page}장 · {step}단계</span><button type="button" onClick={() => move(1)} className="rounded-full border px-4 py-2">다음 →</button></>}
+  </div>;
 
   return (
     <div className="min-h-screen bg-cream">
@@ -78,7 +106,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
                 수업 참여
               </span>
               <span className="tabular-nums text-xs text-mute">
-                {state.totalSlides ? `${state.currentSlide} / ${state.totalSlides}장` : "대기 중"}
+                {state.totalSlides ? `${page} / ${state.totalSlides}장` : "대기 중"}
               </span>
               {slide?.title && <span className="min-w-0 truncate text-xs font-medium text-ink-soft">{slide.title}</span>}
             </p>
@@ -159,28 +187,31 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
             <SlideStage
               sessionId={sessionId}
               pdfKey={state.pdfKey}
-              page={state.currentSlide}
+              page={page}
               webDeck={state.webDeck}
-              webStep={state.webStep ?? 0}
-              reveal={state.revealAnswer}
+              webStep={step}
+              onWebKey={alone ? move : undefined}
+              readOnly={page !== state.currentSlide}
+              reveal={reveal}
             />
+            {reviewControls}
           </div>
         )}
 
         <StrollCharacter slide={slide} started={!!state.pdfKey && !presenting} />
-        <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={state.revealAnswer} />
+        <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={reveal} />
 
-        <SlideActivities
+        {page === state.currentSlide && <SlideActivities
           sessionId={sessionId}
           slide={slide}
           posts={posts}
           responses={responses}
           role="student"
-          reveal={state.revealAnswer}
-        />
+          reveal={reveal}
+        />}
 
         <p className="mt-6 text-center text-xs text-mute">
-          화면은 강사님을 따라 자동으로 넘어가요.{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
+          {state.webDeck ? (alone ? "← → 키나 이전·다음 버튼으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요." : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
         </p>
       </main>
 
@@ -188,15 +219,19 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
         <PresentView
           sessionId={sessionId}
           pdfKey={state.pdfKey}
-          page={state.currentSlide}
+          page={page}
           total={state.totalSlides}
           webDeck={state.webDeck}
-          webStep={state.webStep ?? 0}
+          webStep={step}
           slide={slide}
           posts={posts}
           responses={responses}
           role="student"
-          reveal={state.revealAnswer}
+          reveal={reveal}
+          reviewControls={reviewControls}
+          readOnly={page !== state.currentSlide}
+          onPrev={alone ? () => move(-1) : undefined}
+          onNext={alone ? () => move(1) : undefined}
           onClose={stopPresenting}
         />
       )}

@@ -26,7 +26,7 @@ export default function WebDeckFrame({
   page: number;
   step: number;
   fit: "width" | "contain";
-  /** 강사만 true — 교안을 눌러 넘길 수 있다. 학생은 보기만 */
+  /** CLS-60 · 2026-12-07 사용자 「혼자 넘겨볼수있게」: 강사 또는 혼자 보는 학생의 넘김 입력 */
   interactive: boolean;
   onSize: (w: number, h: number) => void;
   onKey?: (dir: number) => void;

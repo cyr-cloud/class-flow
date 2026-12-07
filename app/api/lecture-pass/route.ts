@@ -7,7 +7,7 @@
 import { lectureIndex, parseDate } from "@/lib/course/days";
 import { daysForViewer } from "@/lib/course/dayStore";
 import { cleanPassTarget, deckNameOf, makePass, passCookieName, PASS_TTL_MS } from "@/lib/lecture/pass";
-import { readSession } from "@/lib/live/server";
+import { canReadSessionLecture } from "@/lib/live/lectureAccess";
 import { createUserClient } from "@/lib/supabase/server";
 import { loadCourse } from "@/app/courses/data";
 
@@ -16,13 +16,6 @@ export const dynamic = "force-dynamic";
 const deny = () => new Response("수업에 들어온 사람만 교안을 볼 수 있어요. 실시간 수업 화면이나 과정 일자 페이지에서 다시 열어 주세요.", {
   status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
 });
-
-async function allowedByCode(code: string, deck: string) {
-  const state = await readSession(code).catch(() => null);
-  if (!state) return false;
-  const prefix = `/lectures/${deck}/`;
-  return (state.session.webDeck?.url ?? "").startsWith(prefix) || (state.session.pdfKey ?? "").startsWith(prefix);
-}
 
 async function allowedByDay(slug: string, rawDay: string, rawKey: string | null, deck: string) {
   const date = parseDate(rawDay);
@@ -41,7 +34,8 @@ export async function GET(request: Request) {
   if (!to || !deck) return deny();
   const code = q.get("code");
   const course = q.get("course");
-  const ok = code ? await allowedByCode(code, deck)
+  // CLS-61 · 2026-12-07 사용자 「강사 권한 확인 필수」 — 토큰은 URL 대신 기존 인증 헤더로만 받는다.
+  const ok = code ? await canReadSessionLecture(code, deck, request.headers.get("x-teacher-token") ?? "").catch(() => false)
     : course ? await allowedByDay(course, q.get("day") ?? "", q.get("key"), deck)
     : false;
   if (!ok) return deny();

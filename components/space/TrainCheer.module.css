@@ -1,0 +1,69 @@
+/* 치즈 기사 축하(GAME-117, 2026-12-07 사용자 「실제 npc-knight 그림을 쓴다」). 마을 NPC처럼 발밑을 축으로 눌렸다 펴지며 세 번 뛰고 칼을 흔든다 */
+.wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: pop 2.4s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.cat {
+  display: block;
+  width: auto;
+  height: 220px;
+  max-width: calc(100vw - 48px);
+  object-fit: contain;
+  transform-origin: 50% 100%;
+  animation: hop .48s ease-in-out .4s 3;
+  filter: drop-shadow(0 10px 16px rgba(60, 40, 30, .3));
+}
+.text {
+  margin: 6px 0 0;
+  border-radius: 999px;
+  background: #2b2420;
+  padding: 10px 22px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: #ffe9a8;
+  box-shadow: 0 8px 20px rgba(43, 36, 32, .3);
+}
+.spark {
+  position: absolute;
+  font-size: 1.6rem;
+  animation: spark .85s ease-out 1.5s both;
+}
+
+@keyframes pop {
+  0% { opacity: 0; transform: translateY(120px) scale(.4); }
+  14% { opacity: 1; transform: translateY(0) scale(1.08); }
+  22% { transform: translateY(0) scale(1); }
+  82% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(.9); }
+}
+@keyframes hop {
+  0%, 100% { transform: translateY(0) rotate(0) scaleY(1); }
+  15% { transform: translateY(0) rotate(-5deg) scaleY(.965); }
+  45% { transform: translateY(-24px) rotate(7deg) scaleY(1.02); }
+  75% { transform: translateY(-8px) rotate(-4deg) scaleY(1); }
+}
+@keyframes spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1); }
+}
+
+/* 움직임을 줄인 사용자: 뛰지 않고 잠깐 보였다 사라진다 */
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: fade 2.4s ease both; }
+  .cat, .spark { animation: none; }
+  .spark { display: none; }
+}
+@keyframes fade { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }

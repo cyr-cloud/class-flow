@@ -1,5 +1,21 @@
 # WORKLOG
 
+## CLS-61 웹교안 첫 연결 403 · 2026-12-07
+
+- 원인: 교안 연결 전 통과증을 요청하지만 학생용 조건(이미 연결된 교안)만 검사함. WebDeckConnect는 실패도 숨기고 다시 시도하지 않았음.
+- 변경: canReadSessionLecture에서 기존 isTeacherOf로 서버 세션 토큰 검증. WebDeckConnect는 기존 patch 명령 성공 후 같은 x-teacher-token으로 통과증 요청, 이후 webDeck 연결. 통과증 API는 세션 생성 안 함. 토큰을 쿼리/링크에 넣지 않음. SpeakerNotes에도 동일 인증 적용, 연결 실패 안내/재시도 추가.
+- 권한 범위: 기존 실시간 수업은 계정 역할이 아닌 최초 세션 토큰 소유자를 강사로 판단함. 이 모델 자체는 유지. 미생성 코드·형식만 맞는 임의 토큰·다른 세션 토큰으로 통과증을 바로 받는 것은 거부. 기존 수업 생성 API의 최초 토큰 소유 정책을 계정 기반으로 강화한 것은 아님.
+- 검증: tsc 통과, eslint app components lib 오류 0/기존 경고 4, node --test tests/*.test.mjs 350/350. 실제 저장소의 미생성/빈/연결된 세션 권한, 실제 GET 핸들러 403/302·경로 검증, 클라이언트 초기화→통과증→연결 순서 및 실패 중단 테스트 추가. diff --check 통과.
+- 남은 확인: 사용자 재현 URL에서 새로고침 후 실제 교안 렌더링·CLS-60 혼자 보기 검증. 이번 수정은 브라우저 재검증하지 않음. 교안 엔진 변경 없음. 커밋·푸시·배포·노션 수정 안 함.
+
+## CLS-60 학생 웹교안 혼자 넘기기 · 2026-12-07
+
+- 일반·전체화면에서 내 장/단계를 따로 보관, 이전/다음·화살표·강사 현재 위치 복귀. 다른 장의 퀴즈 제출과 현재 정답 공개 적용 차단. 과정 홈/일자 임베드·새 창 링크에 course/day/key 통과증 적용(live 없음).
+- 검증: tsc 성공, eslint app components lib 오류 0/기존 경고 4, 테스트 345/345, 최종 UI 수정 후 tsc·변경 컴포넌트 lint 재통과. 기존 3311 서버 학생 GET 200·무권한 통과증 GET 403. 새 서버 시작은 포트 점유로 실패.
+- 미확인: Aside Windows 인증 키 접근 오류로 실제 브라우저 조작·모바일·과정 공유키 흐름 미검증. 세션 종료 필드는 없고 저장된 교안이 남아 있는 동안 혼자 보기 가능; 삭제 후 복원은 추가 안 함.
+- 엔진 수정 없음(버킷 재업로드 불필요). 노션은 사용자 지시로 수정 안 함. 커밋·푸시·배포 안 함.
+- 재현 순서와 제약: generated/worklog/2026-12-07/CLS-60/verification.md. 체크리스트 구현 완료와 화면 미검증 분리.
+
 ## 2026-11-15 · 노션: https://www.notion.so/419abd06af5381f6a785ed349ffda58e
 
 - REPO-01~03: Desktop·OneDrive로 쪼개진 저장소를 `class-flow-merged`로 합침. npm ci·tsc·테스트 45개·로컬 화면·test-insert-slides 통과. 커밋 d7f3756 96569a0 8140b5b
@@ -687,3 +703,24 @@
 - 캡처: generated/worklog/2026-12-07/CLS-59, CLS-43c(노션 https://www.notion.so/42fabd06af538197ad74e2e59bcea7f6)
 - 남은 것: 새 교안은 버킷에 따로 올려야 운영에 보임, LEGAL-21 기관 계약 확인
 - CLS-59b 강사 화면 흔들림(가이드 장 높이 4805↔4918 되풀이 → iframe 스크롤바 끄기·5% 안쪽 줄어듦 무시)·강사 기기 아님 백업 안내. 커밋 a9b0f59 운영 배포, 운영 안내 표시 확인. 노션 https://www.notion.so/42fabd06af538194b9aacde650ed0eab
+
+## GAME-117 훈련장 정답 축하 고양이 · 2026-12-07 · 노션: https://app.notion.com/p/42fabd06af53812989f5c41ddd4bb250
+- 정답 시 직접 그린 SVG 고양이 + 「훈련 성공!」(3단계 「훈련 완료! 🎉」) 2.4초, 클릭 안 막음, reduced-motion 대응
+- 검증: tsc·eslint 통과, 헤드리스 Edge 렌더. 캡처 generated/worklog/2026-12-07/GAME-117/
+- 남은 것: 커밋·운영 배포 전, 배포 후 실제 정답 화면 확인
+
+## GAME-117 실제 치즈 기사로 교체 · 2026-12-07
+- 변경: 직접 그린 SVG 제거. train/page.tsx에서 권한·훈련 데이터 확인 후 characterFiles()의 space/npc-knight.webp 서명 URL만 TrainRoom → TrainCheer로 전달. 공개 파일 복사 없음.
+- 동작: 이미지 사전 로딩·실패 시 글자만, 높이 220px·그림자·세 번 점프·좌우 회전·반짝이·2.4초 종료. 기존 단계별 글자·Date.now() 재생·클릭 통과·reduced-motion 유지.
+- 검증: npx.cmd tsc --noEmit, npx.cmd eslint components/space app/space lib/space 통과. node --test tests/*.test.mjs 342/342 통과(기존 MODULE_TYPELESS_PACKAGE_JSON 경고). PowerShell의 npx.ps1 실행 제한 때문에 동일 명령의 npx.cmd 진입점 사용. git diff --check 통과.
+- 기록: generated/worklog/2026-12-07/GAME-117/knight-update.md. 기존 노션 https://app.notion.com/p/42fabd06af53812989f5c41ddd4bb250 읽기 성공, 갱신은 승인 필요/approval policy never로 거절. 백로그 GAME-117 행 조회 결과 없음; 행 생성도 대기.
+- 남은 것: 실제 로그인 훈련장 화면 확인·새 캡처·노션 기록 보완. Aside Windows 설치 키 접근 오류로 브라우저 확인 미실시. 이전 SVG 캡처를 새 구현의 증거로 사용하지 않음. 사용자 지시대로 커밋·푸시·배포하지 않음.
+
+## GAME-118 훈련장 회원별 답안·초안 보관 · 2026-12-07
+- 사용자 요청: 「이미 푼건 내가 제출했던 답안을 그대로 유지해주면 좋겠는데」.
+- requireGamePage의 userId 전달과 회원별 컴포넌트 key. localStorage 키는 회원·문제·단계 및 draft/correct별로 분리. 코드 서버 전송·DB 저장 없음, 채점에는 출력만 전송.
+- 빈칸·코드·Tab 입력 때 초안 저장, 정답 응답 때 실제 제출 스냅샷 보관. 초안 → 맞힌 답안 → 기본값 복원. 빈 초안 보존, 손상값·저장 실패 무시. 정답 보기 자체는 저장하지 않음.
+- 초기화 확인 후 초안만 삭제하고 현재 칸은 기본값으로 변경. 맞힌 답안은 보관하므로 새로고침하면 다시 복원됨. GAME-117 그림과 Date.now() 재생 유지, 정답 처리 함수는 useCallback으로 명시.
+- 검증: npx.cmd tsc --noEmit 통과, npx.cmd eslint app components lib 오류 없음(기존 다른 파일 경고 4개), node --test tests/*.test.mjs 356/356 통과. 저장·복원·회원 격리·삭제·실패 테스트 6개 추가. 출력: generated/worklog/2026-12-07/GAME-118/tests.log.
+- 미확인: 실제 로그인 브라우저 새로고침·계정 전환·확인 창·축하 화면과 캡처. 과거 저장되지 않은 답안은 복구 불가. 다른 브라우저나 localStorage 삭제 후에는 복원 불가.
+- 사용자 지시로 커밋·푸시·배포·노션 미실시. 기존 다른 작업 변경 유지.

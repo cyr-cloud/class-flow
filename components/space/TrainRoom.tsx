@@ -7,10 +7,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { splitBlanks, TRAIN_STAGES, type TrainStage } from "@/lib/space/trainRules";
 import type { Train, TrainAnswer, TrainProblem, TrainResult } from "@/lib/space/train";
+import TrainCheer from "./TrainCheer";
 
 type Run = { ok: boolean; out: string; error?: string };
 const RUN_LIMIT = 8000; // 끝나지 않는 코드(무한 반복)는 8초 뒤 끊는다
@@ -71,7 +73,11 @@ function usePython() {
 const doneOf = (p: TrainProblem, s: TrainStage) => p.done.find((d) => d.stage === s);
 const openStage = (p: TrainProblem): TrainStage => (Math.min(3, p.done.length + 1) as TrainStage);
 
-export default function TrainRoom({ first }: { first: Train }) {
+const subscribeReady = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
+export default function TrainRoom({ first, knightUrl, userId }: { first: Train; knightUrl?: string; userId: string }) {
   const router = useRouter();
   const [train, setTrain] = useState(first);
   const [pick, setPick] = useState(() => (first.problems.find((p) => p.done.length < 3) ?? first.problems[0])?.id ?? "");
@@ -84,8 +90,14 @@ export default function TrainRoom({ first }: { first: Train }) {
   const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
   const [wrong, setWrong] = useState<number[]>([]);
   const [capped, setCapped] = useState(false);
+  const [cheer, setCheer] = useState(0); // 정답 고양이(GAME-117). 맞힐 때마다 새 값으로 다시 튀어나온다
+  const endCheer = useCallback(() => setCheer(0), []);
   const py = usePython();
   const key = `${pick}:${stage}`;
+  // GAME-118 (2026-12-07 사용자 「이미 푼건 내가 제출했던 답안을 그대로 유지해주면 좋겠는데」).
+  // 서버 렌더와 첫 hydration은 기본값으로 맞추고, 브라우저에서만 회원별 답안을 읽는다. 복원 자체로는 저장하지 않는다.
+  const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady);
+  const storageKey = trainAnswerKey(userId, pick, stage);
   const full = train.today >= train.cap;
 
   const { boot } = py;
@@ -98,20 +110,34 @@ export default function TrainRoom({ first }: { first: Train }) {
   };
   const goStage = (s: TrainStage) => { setStage(s); setOutput(null); setNote(null); setWrong([]); };
 
-  const code = p ? codes[key] ?? (stage === 2 ? p.lineCode : p.starter) : "";
-  const myBlanks = p ? blanks[pick] ?? Array.from({ length: p.blankCount }, () => "") : [];
+  const starter = p ? (stage === 2 ? p.lineCode : p.starter) : "";
+  const emptyBlanks = Array.from({ length: p?.blankCount ?? 0 }, () => "");
+  const code = codes[key] ?? (ready && stage > 1 ? readTrainAnswer(storageKey, starter) as string : starter);
+  const myBlanks = blanks[pick] ?? (ready && stage === 1 ? readTrainAnswer(storageKey, emptyBlanks) as string[] : emptyBlanks);
+  const editCode = (value: string) => {
+    setCodes((c) => ({ ...c, [key]: value }));
+    saveTrainAnswer(storageKey, 'draft', value);
+  };
+  const resetAnswer = () => {
+    if (!confirm("작성 중인 내용을 지우고 처음으로 되돌릴까요? 맞혔던 답안은 보관해요.")) return;
+    clearTrainDraft(storageKey);
+    if (stage === 1) setBlanks((b) => ({ ...b, [pick]: emptyBlanks }));
+    else setCodes((c) => ({ ...c, [key]: starter }));
+    setOutput(null); setNote(null); setWrong([]);
+  };
 
   /** 맞힌 뒤: 진도·오늘 발자국을 고치고 알린다 */
-  const after = (r: TrainResult) => {
+  const after = useCallback((r: TrainResult) => {
     setTrain((t) => ({
       ...t, today: r.today, cap: r.cap, bonus: r.bonus,
       problems: t.problems.map((x) => (x.id !== pick ? x : !doneOf(x, stage) ? { ...x, done: [...x.done, { stage, revealed: false, owed: r.gained === 0 }] }
         : r.gained > 0 ? { ...x, done: x.done.map((d) => (d.stage === stage ? { ...d, owed: false } : d)) } : x)),
     }));
+    setCheer(Date.now());
     if (r.gained > 0) footprintsChanged();
     if (r.today >= r.cap && train.today < train.cap) setCapped(true);
     setNote({ good: true, text: r.gained > 0 ? `정답! 발자국 🐾 ${r.gained}개를 받았어요.` : r.already ? "정답! (이미 푼 단계라 발자국은 없어요)" : "정답! 오늘 발자국 한도(1000)를 다 채웠어요. 이 단계는 다른 날 다시 맞히면 받아요." });
-  };
+  }, [pick, stage, train.today, train.cap]);
 
   const submitBlanks = async () => {
     if (!p || busy) return;
@@ -120,7 +146,7 @@ export default function TrainRoom({ first }: { first: Train }) {
     try {
       const { result } = await post<{ result: TrainResult }>({ do: "submit", problem: pick, stage: 1, answer: myBlanks });
       setWrong(result.wrong);
-      if (result.correct) after(result);
+      if (result.correct) { saveTrainAnswer(storageKey, 'correct', myBlanks); after(result); }
       else setNote({ good: false, text: `${result.wrong.map((n) => `${n}번`).join(", ")} 빈칸이 달라요. 다시 생각해 볼까요?` });
     } catch (e) { setNote({ good: false, text: (e as Error).message }); }
     setBusy(false);
@@ -136,7 +162,7 @@ export default function TrainRoom({ first }: { first: Train }) {
       else {
         try {
           const { result } = await post<{ result: TrainResult }>({ do: "submit", problem: pick, stage, answer: { output: r.out.slice(0, 3000) } });
-          if (result.correct) after(result);
+          if (result.correct) { saveTrainAnswer(storageKey, 'correct', code); after(result); }
           else setNote({ good: false, text: "출력이 예시와 달라요. 실행 결과와 출력 예시를 비교해 보세요." });
         } catch (e) { setNote({ good: false, text: (e as Error).message }); }
       }
@@ -176,6 +202,7 @@ export default function TrainRoom({ first }: { first: Train }) {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "훈련 완료! 🎉" : "훈련 성공!"} onDone={endCheer} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           {/* 마을에서 새 탭으로 열었으면(2026-12-04 사용자 「마을 탭 그대로 유지하고 새 탭에서」) 이 탭만 닫는다. 닫히지 않으면 마을로 간다 */}
@@ -248,7 +275,7 @@ export default function TrainRoom({ first }: { first: Train }) {
             <pre className="mt-4 overflow-x-auto rounded-xl bg-ink p-4 font-mono text-sm leading-8 text-[#f5efe8]">
               {splitBlanks(p.blankCode).map((part, i) => typeof part === "string" ? <span key={i}>{part}</span> : (
                 <input key={i} aria-label={`${part}번 빈칸`} value={myBlanks[part - 1] ?? ""} spellCheck={false} autoCapitalize="off" autoComplete="off"
-                  onChange={(e) => { const v = [...myBlanks]; v[part - 1] = e.target.value; setBlanks((b) => ({ ...b, [pick]: v })); setWrong((w) => w.filter((n) => n !== part)); }}
+                  onChange={(e) => { const v = [...myBlanks]; v[part - 1] = e.target.value; setBlanks((b) => ({ ...b, [pick]: v })); saveTrainAnswer(storageKey, 'draft', v); setWrong((w) => w.filter((n) => n !== part)); }}
                   onKeyDown={(e) => { if (e.key === "Enter") void submitBlanks(); }}
                   placeholder={String(part)} size={Math.max(4, (myBlanks[part - 1] ?? "").length + 1)}
                   className={`mx-0.5 rounded-md border-2 bg-[#3a332e] px-1.5 py-0.5 text-center font-mono text-[#ffe9a8] outline-none focus:border-mocha ${wrong.includes(part) ? "border-[#e0392b]" : "border-[#6b5d52]"}`} />
@@ -257,17 +284,19 @@ export default function TrainRoom({ first }: { first: Train }) {
           ) : (
             <textarea aria-label={stage === 2 ? "✏️ 표시한 줄을 채워 코드 완성하기" : "코드 전부 쓰기"} value={code} spellCheck={false} autoCapitalize="off" autoComplete="off"
               rows={Math.max(8, code.split("\n").length + 2)}
-              onChange={(e) => setCodes((c) => ({ ...c, [key]: e.target.value }))}
+              onChange={(e) => editCode(e.target.value)}
               onKeyDown={(e) => {
                 // Tab은 칸을 벗어나지 않고 띄어쓰기 네 칸
                 if (e.key !== "Tab" || e.shiftKey) return;
                 e.preventDefault();
                 const t = e.currentTarget, s = t.selectionStart, v = t.value.slice(0, s) + "    " + t.value.slice(t.selectionEnd);
-                setCodes((c) => ({ ...c, [key]: v }));
+                editCode(v);
                 requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 4; });
               }}
               className="mt-4 w-full rounded-xl border-0 bg-ink p-4 font-mono text-sm leading-6 text-[#f5efe8] outline-none focus:ring-2 focus:ring-mocha" />
           )}
+
+          <button type="button" disabled={busy || !ready} onClick={resetAnswer} className="mt-2 text-xs text-mute underline hover:text-ink disabled:opacity-50">처음 코드로 되돌리기</button>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>

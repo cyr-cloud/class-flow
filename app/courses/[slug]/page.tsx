@@ -79,7 +79,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
           {(focus.day === today || focus.live_code) && (
             <div className="mt-4 grid gap-3">
               <LiveJoin day={focus} />
-              {focus.day === today && <DeckEmbed day={focus} />}
+              {focus.day === today && <DeckEmbed day={focus} course={course.slug} accessKey={key} />}
             </div>
           )}
           <Link href={dayLink(focus)} className="mt-4 flex items-center gap-4 rounded-2xl border border-mocha bg-mocha-tint px-5 py-4 hover:bg-gardenia">
