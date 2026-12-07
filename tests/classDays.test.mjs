@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blockDefaultTitle, moveInOrder, parseBlockInput, scheduleDate, dayTitle, parseDate, parseDayInput, parseLinks, linksToText, splitDays, seoulToday, dayPath} from '../lib/course/days.ts';
+import {blockDefaultTitle, moveInOrder, parseBlockInput, scheduleDate, dayTitle, parseDate, parseDayInput, parseLinks, linksToText, splitDays, seoulToday, dayPath, newLiveCode, cleanLiveCode, embedDeckUrl} from '../lib/course/days.ts';
 
 test('day title matches the Notion day pages', () => {
   assert.equal(dayTitle('2026-11-03'), '26.11.03.Tue');
@@ -111,4 +111,23 @@ test('block move keeps everything and stops at the ends', () => {
 test('schedule table date', () => {
   assert.equal(scheduleDate('2027-01-07'), '01.07 (목)');
   assert.equal(scheduleDate('2026-11-03'), '11.03 (화)');
+});
+
+test('live code is random lowercase, never derived from the day (CLS-42)', () => {
+  const code = newLiveCode((n) => Uint8Array.from({length: n}, (_, i) => i * 7));
+  assert.match(code, /^[a-z0-9]{10}$/);
+  assert.equal(cleanLiveCode(code), code);
+  assert.equal(cleanLiveCode('ABC'), null);
+  assert.equal(cleanLiveCode('short'), null);
+  assert.equal(cleanLiveCode(undefined), null);
+});
+
+test('embedDeckUrl only embeds pages that allow it (CLS-42)', () => {
+  assert.equal(embedDeckUrl('https://drive.google.com/file/d/AbC_12-x/view?usp=sharing'), 'https://drive.google.com/file/d/AbC_12-x/preview');
+  assert.equal(embedDeckUrl('https://docs.google.com/presentation/d/XyZ9/edit#slide=id.p'), 'https://docs.google.com/presentation/d/XyZ9/embed');
+  assert.equal(embedDeckUrl('https://cdn.example.com/w3d1.pdf'), 'https://cdn.example.com/w3d1.pdf');
+  assert.equal(embedDeckUrl('http://cdn.example.com/w3d1.pdf'), null);
+  assert.equal(embedDeckUrl('/lectures/w3d1/'), null);
+  assert.equal(embedDeckUrl('https://notion.so/page'), null);
+  assert.equal(embedDeckUrl(null), null);
 });

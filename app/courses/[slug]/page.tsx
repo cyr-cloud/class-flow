@@ -10,6 +10,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { loadCourse } from '../data';
 import { VisibilityNote } from '../ui';
 import { FoldedBlocks, NoticeBlocks } from './blocks';
+import { DeckEmbed, LiveJoin } from './deck';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +75,13 @@ export default async function CoursePage({ params, searchParams }: Props) {
       {focus && (
         <section aria-labelledby="days" className="mt-10">
           <h2 id="days" className="text-lg font-semibold text-ink">수업자료</h2>
+          {/* 공유 링크 하나로: 오늘 차시 교안이 바로 보이고, 실시간 수업 중이면 바로 들어간다 (CLS-42) */}
+          {(focus.day === today || focus.live_code) && (
+            <div className="mt-4 grid gap-3">
+              <LiveJoin day={focus} />
+              {focus.day === today && <DeckEmbed day={focus} />}
+            </div>
+          )}
           <Link href={dayLink(focus)} className="mt-4 flex items-center gap-4 rounded-2xl border border-mocha bg-mocha-tint px-5 py-4 hover:bg-gardenia">
             <span className="min-w-0 flex-1">
               <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-bold text-white">{focusLabel}</span>

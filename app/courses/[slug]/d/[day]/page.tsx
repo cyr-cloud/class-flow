@@ -8,6 +8,7 @@ import { lessonPostCounts } from '@/lib/gallery/store';
 import { createUserClient } from '@/lib/supabase/server';
 import { loadCourse } from '../../../data';
 import { VisibilityNote } from '../../../ui';
+import { DeckEmbed, LiveJoin } from '../../deck';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,11 +28,11 @@ async function loadDay(slug: string, rawDay: string, rawKey: unknown) {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug, day } = await params;
   const data = await loadDay(slug, day, (await searchParams).key);
-  if (!data) return { title: '수업 일자를 찾을 수 없어요 — ClassFlow', robots: { index: false } };
+  if (!data) return { title: '차시를 찾을 수 없어요 — ClassFlow', robots: { index: false } };
   return { title: `${data.day.title} · ${data.course.title} — ClassFlow`, robots: { index: data.course.visibility === 'public' } };
 }
 
-// 학생 일자 페이지 (CLS-13). 노션 날짜 페이지처럼: 맨 위 교안, 아래 두 칸 📝 실습가이드 | 🖼️ 실습갤러리
+// 학생 차시 페이지 (CLS-13·42). 노션 날짜 페이지처럼: 맨 위 교안, 아래 두 칸 📝 실습가이드 | 🖼️ 실습갤러리
 export default async function DayPage({ params, searchParams }: Props) {
   const { slug, day: rawDay } = await params;
   const data = await loadDay(slug, rawDay, (await searchParams).key);
@@ -50,9 +51,15 @@ export default async function DayPage({ params, searchParams }: Props) {
       <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? ` · ${day.time_text}` : ''}</p>
       <h1 className="mt-2 text-2xl font-bold tabular-nums text-ink sm:text-3xl">{day.title}</h1>
       {day.summary && <p className="mt-2 leading-relaxed text-ink-soft">{day.summary}</p>}
-      {!day.visible && <p className="mt-3 text-xs text-mute">숨긴 일자예요. 강사에게만 보여요.</p>}
+      {!day.visible && <p className="mt-3 text-xs text-mute">숨긴 차시예요. 강사에게만 보여요.</p>}
 
-      <section aria-label="교안" className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+      {/* 공유 링크로 들어오면 교안이 바로 보이고, 실시간 수업 중이면 강사 화면을 따라간다 (CLS-42) */}
+      <div className="mt-6 grid gap-3">
+        <LiveJoin day={day} />
+        <DeckEmbed day={day} />
+      </div>
+
+      <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
         <span aria-hidden className="text-2xl">📄</span>
         {day.deck_url ? (
           <a href={day.deck_url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink hover:text-mocha">
@@ -128,7 +135,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      <nav aria-label="다른 수업 일자" className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+      <nav aria-label="다른 차시" className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
         {prev ? <Link href={dayPath(course.slug, key, prev.day)} className="text-ink-soft hover:text-mocha">← {prev.title}</Link> : <span />}
         {next ? <Link href={dayPath(course.slug, key, next.day)} className="text-ink-soft hover:text-mocha">{next.title} →</Link> : <span />}
       </nav>

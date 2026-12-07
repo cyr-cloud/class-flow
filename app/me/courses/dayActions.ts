@@ -3,8 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
-import { canTeach, NOTE_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
-import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, getManagedCourse, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
+import { randomBytes } from 'node:crypto';
+import { canTeach, cleanLiveCode, newLiveCode, NOTE_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
+import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -153,4 +154,32 @@ export async function moveBlockAction(form: FormData): Promise<void> {
   const { client, course } = await managedCourse(f.slug ?? '');
   if (f.id && UUID.test(f.id) && (f.dir === 'up' || f.dir === 'down')) await moveBlock(client, course.id, f.id, f.dir === 'up' ? -1 : 1);
   refresh(course.slug);
+}
+
+/**
+ * 「실시간 수업 시작」(CLS-42): 이 차시에 실시간 수업 코드를 붙이고 강사 화면으로 간다.
+ * 이미 코드가 있으면 그 수업으로 다시 들어간다. 공유 링크로 들어온 학생은 이 코드로 강사 화면을 따라간다.
+ */
+export async function startDayLive(form: FormData): Promise<void> {
+  const f = fields(form);
+  const date = parseDate(f.day);
+  const { client, course } = await managedCourse(f.slug ?? '');
+  const day = date ? await getDay(client, course.id, date) : null;
+  if (!day) throw new Error('차시를 찾지 못했어요.');
+  let code = cleanLiveCode(day.live_code);
+  if (!code) {
+    code = newLiveCode((n) => randomBytes(n));
+    if (!(await setDayLiveCode(client, day.id, code))) throw new Error('실시간 수업을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
+    refresh(course.slug, day.day);
+  }
+  redirect(`/teacher/${code}`);
+}
+
+/** 「실시간 수업 끝내기」: 학생 화면에서 「실시간 수업 들어가기」가 사라진다. 다음에 시작하면 새 코드 */
+export async function endDayLive(form: FormData): Promise<void> {
+  const f = fields(form);
+  const id = f.id && UUID.test(f.id) ? f.id : null;
+  const { client, course } = await managedCourse(f.slug ?? '');
+  if (id) await setDayLiveCode(client, id, null);
+  refresh(course.slug, parseDate(f.day) ?? undefined);
 }

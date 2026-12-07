@@ -77,7 +77,8 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
                 <Link href={`/me/courses/${course.slug}/d/${d.day}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-gardenia">
                 <span className="font-semibold tabular-nums text-ink">{d.title}</span>
                 <span className="rounded-full bg-gardenia px-2 py-0.5 text-xs text-ink-soft">{DAY_KINDS[d.kind]}</span>
-                {d === focus && <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-bold text-white">다음 수업</span>}
+                {d === focus && <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-bold text-white">{d.day === today ? '오늘 수업' : d.day > today ? '다음 수업' : '최근 수업'}</span>}
+                {d.live_code && <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-white">🔴 실시간</span>}
                 {!d.visible && <span className="text-xs text-mute">숨김</span>}
                 {d.summary && <span className="min-w-0 basis-full text-sm text-ink-soft">{d.summary}</span>}
                 </Link>

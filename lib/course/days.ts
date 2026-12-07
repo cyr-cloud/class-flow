@@ -44,6 +44,8 @@ export interface ClassDay {
   html_url: string | null;
   extras: DayLink[];
   visible: boolean;
+  /** 실시간 수업 코드(CLS-42). 강사가 「실시간 수업 시작」을 누를 때만 생긴다 */
+  live_code?: string | null;
   updated_at: string;
 }
 
@@ -167,6 +169,34 @@ export function splitDays<T extends { day: string }>(days: T[], today: string): 
     upcoming: sorted.filter((d) => d !== focus && d.day > today),
     past: sorted.filter((d) => d !== focus && d.day < today).reverse(),
   };
+}
+
+/** 실시간 수업 코드 (CLS-42): 영문 소문자·숫자 10자. 날짜나 id에서 만들지 않는다(학생이 먼저 강사 화면을 열 수 없게) */
+export function newLiveCode(random: (n: number) => Uint8Array): string {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(random(10), (b) => abc[b % abc.length]).join('');
+}
+
+export function cleanLiveCode(value: unknown): string | null {
+  return typeof value === 'string' && /^[a-z0-9]{8,16}$/.test(value) ? value : null;
+}
+
+/**
+ * 학생 화면에 바로 띄울 교안 주소 (CLS-42). 끼워 넣을 수 없는 주소면 null(링크만 보인다).
+ * 구글 드라이브 파일 → /preview, 구글 슬라이드 → /embed, https PDF → 그대로.
+ * 우리 사이트 주소(/…)는 지금 다른 화면에 끼워 넣지 못하게 막혀 있어(frame-ancestors 'none') 넣지 않는다 — CLS-44에서.
+ */
+export function embedDeckUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== 'https:') return null;
+  const drive = u.hostname === 'drive.google.com' && u.pathname.match(/^\/file\/d\/([\w-]+)/);
+  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`;
+  const slides = u.hostname === 'docs.google.com' && u.pathname.match(/^\/presentation\/d\/([\w-]+)/);
+  if (slides) return `https://docs.google.com/presentation/d/${slides[1]}/embed`;
+  if (/\.pdf$/i.test(u.pathname)) return u.href;
+  return null;
 }
 
 /** 일자 주소 /courses/[과정]/d/2026-11-03 (링크 공개면 열쇠를 들고 다닌다) */

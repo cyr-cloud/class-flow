@@ -5,7 +5,7 @@ import { moveInOrder, type BlockInput, type ClassDay, type CourseBlock, type Day
 import { nextLessonNumber, type Course, type Lesson } from './model.ts';
 import type { WriteResult } from './store';
 
-const DAY_COLUMNS = 'id, course_id, day, title, time_text, kind, summary, deck_url, deck_name, html_url, extras, visible, updated_at';
+const DAY_COLUMNS = 'id, course_id, day, title, time_text, kind, summary, deck_url, deck_name, html_url, extras, visible, live_code, updated_at';
 const BLOCK_COLUMNS = 'id, course_id, kind, title, body_md, links, position, visible, updated_at';
 
 function dayWriteError(error: { code?: string }): WriteResult {
@@ -40,6 +40,12 @@ export async function updateDay(client: SupabaseClient, id: string, input: DayIn
   const { data, error } = await client.from('class_days').update(input).eq('id', id).select('id');
   if (error) return dayWriteError(error);
   return data.length ? { ok: true, id } : { ok: false, message: '차시를 찾지 못했어요.' };
+}
+
+/** 실시간 수업 코드 붙이기·떼기 (CLS-42). 쓰기는 RLS(can_manage_course)가 막는다 */
+export async function setDayLiveCode(client: SupabaseClient, id: string, code: string | null): Promise<boolean> {
+  const { data, error } = await client.from('class_days').update({ live_code: code }).eq('id', id).select('id');
+  return !error && !!data?.length;
 }
 
 export async function deleteDay(client: SupabaseClient, id: string): Promise<boolean> {

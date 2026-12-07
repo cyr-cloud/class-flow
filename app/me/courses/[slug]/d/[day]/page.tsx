@@ -6,7 +6,7 @@ import { DAY_KINDS, dayPath, parseDate } from '@/lib/course/days';
 import { getDay, getManagedCourse, getNote, listDayLessons } from '@/lib/course/dayStore';
 import { coursePath } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
-import { detachLessonFromDay, removeDay } from '../../../dayActions';
+import { detachLessonFromDay, endDayLive, removeDay, startDayLive } from '../../../dayActions';
 import { DayForm, DayLessonForm, NoteForm } from '../../../dayUi';
 import { requireTeacherPage } from '../../../guard';
 import NotTeacher from '../../../NotTeacher';
@@ -42,7 +42,32 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
         {!day.visible && <span className="rounded-full bg-gardenia px-3 py-1.5 text-xs text-ink-soft">숨김 — 학생에게 안 보여요</span>}
       </div>
 
-      <section aria-labelledby="practice" className="mt-8 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+      {/* 실시간 수업 (CLS-42): 시작하면 이 차시에 코드가 붙고, 공유 링크로 들어온 학생에게 「실시간 수업 들어가기」가 뜬다 */}
+      <section aria-labelledby="live" className="mt-8 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <h2 id="live" className="text-sm font-bold text-ink">{day.live_code ? '🔴 실시간 수업 중' : '실시간 수업'}</h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            {day.live_code
+              ? <>학생은 수업 링크에서 「실시간 수업 들어가기」로 들어와 내가 넘기는 대로 같이 봐요. 참여 코드 <code className="rounded bg-gardenia px-1.5 py-0.5 text-ink">{day.live_code}</code></>
+              : '시작하면 수업 링크를 연 학생에게 「실시간 수업 들어가기」가 떠요. 따로 코드를 알려 줄 필요가 없어요.'}
+          </p>
+        </div>
+        <form action={startDayLive}>
+          <input type="hidden" name="slug" value={course.slug} />
+          <input type="hidden" name="day" value={day.day} />
+          <button className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-mocha-deep">{day.live_code ? '강사 화면 열기 →' : '▶ 실시간 수업 시작'}</button>
+        </form>
+        {day.live_code && (
+          <form action={endDayLive}>
+            <input type="hidden" name="slug" value={course.slug} />
+            <input type="hidden" name="id" value={day.id} />
+            <input type="hidden" name="day" value={day.day} />
+            <button className="text-sm text-mute hover:text-mocha-deep">수업 끝내기</button>
+          </form>
+        )}
+      </section>
+
+      <section aria-labelledby="practice" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="practice" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">📝 실습가이드 · 🖼️ 실습갤러리</h2>
         {lessons.length === 0 ? (
           <p className="px-5 py-4 text-sm text-ink-soft">아직 붙인 실습이 없어요. 실습 하나가 학생 화면의 실습가이드 한 줄과 갤러리 한 칸이 돼요.</p>

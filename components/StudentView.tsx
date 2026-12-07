@@ -107,11 +107,11 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line-strong bg-paper text-center">
             {state.updatedAt === 0 ? (
               <>
+                {/* 수업 링크의 「실시간 수업 들어가기」로 오면 강사가 슬라이드를 올리기 전일 수 있다 (CLS-42) — 틀린 코드처럼 말하지 않는다 */}
                 <p className="text-ink-soft">
-                  <span className="font-mono text-ink">{sessionId}</span> — 이 코드로 열린 수업을
-                  찾지 못했어요.
+                  강사님이 아직 수업 화면을 열지 않았어요.
                 </p>
-                <p className="text-xs text-mute">코드를 다시 확인해 주세요.</p>
+                <p className="text-xs text-mute">열리면 이 화면이 저절로 바뀌어요. 코드를 직접 입력했다면 <span className="font-mono text-ink">{sessionId}</span>가 맞는지 확인해 주세요.</p>
                 <Link
                   href="/"
                   className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"

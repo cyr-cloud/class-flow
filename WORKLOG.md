@@ -525,3 +525,17 @@
 - 앞서 강사 화면 띠를 버튼 모양으로만 되돌리고 자리는 슬라이드 아래에 둔 것을 바로잡음
 - `components/lecture/VillageStrip.tsx`: 화면 끝에서 끝까지 포인트 색 띠(안쪽 글자는 본문 폭 max-w-5xl). `TeacherView`·`StudentView`: 수업 머리(header) 바로 아래로 옮김 — 강사·학생 같은 자리
 - 검증: 테스트 통과, tsc·eslint 통과, 크롬에서 강사·학생 화면 확인. 캡처 generated/worklog/2026-12-07/GAME-105/02·03
+
+## 2026-12-07 CLS-42 공유 링크 하나로 학생에게 교안이 바로 · 실시간 수업 따라가기
+
+- 사용자: 「세팅해놓고 학생들한테 공유하면 학생들한텐 강의교안이 바로 뜨도록」
+- DB: yuco-store `supabase/migrations/202612070005_class_day_live.sql` — class_days.live_code(영문 소문자·숫자 8~16자). **개발 DB(yuco-store-dev)만 적용**, 운영 DB 미적용. days_for_viewer(d.*)가 함께 돌려줌, 쓰기는 기존 can_manage_course 정책
+- 코드를 날짜·id에서 만들지 않은 이유: 실시간 수업은 처음 연 사람이 강사가 되므로, 학생이 알 수 있는 코드면 강사보다 먼저 /teacher/코드를 열어 강사 권한을 가져갈 수 있음 → 강사가 누를 때 서버가 randomBytes로 만듦
+- `lib/course/days.ts`: newLiveCode · cleanLiveCode · embedDeckUrl(드라이브 /preview, 슬라이드 /embed, https PDF만), `dayStore.ts` setDayLiveCode, 테스트 2개 추가(전체 288 통과)
+- 강사 차시 페이지: 「▶ 실시간 수업 시작」(startDayLive → /teacher/코드), 진행 중이면 「강사 화면 열기 → · 수업 끝내기」. 수업 페이지 차시 목록에 「오늘 수업」 「🔴 실시간」 표시
+- 학생 수업 홈(공유 링크)·차시 페이지: `app/courses/[slug]/deck.tsx` LiveJoin(실시간 수업 들어가기) + DeckEmbed(교안 바로 보기, 안 보이면 새 창). sandbox는 크롬 PDF 보기를 막아서 뺌
+- 학생 대기 문구: 「이 코드로 열린 수업을 찾지 못했어요」 → 「강사님이 아직 수업 화면을 열지 않았어요. 열리면 이 화면이 저절로 바뀌어요」(링크로 먼저 들어온 학생이 틀린 코드로 오해하지 않게)
+- 크롬 확인(개발 DB 확인용 수업 flow-check를 링크 공개로 바꿈): 공유 링크 → 교안 바로 보임 → 강사 실시간 시작 → 학생 「실시간 수업 들어가기」 → 대기 → 강사가 샘플 자료 열자 저절로 들어감 → 강사가 다음 장 → 학생 2/61로 따라감 → 수업 끝내기 → 버튼 사라짐
+- 확인 중 발견: w3.org 확인용 PDF는 그 서버가 다른 사이트 안에 보이기를 막아 빈 칸 → 「안 보이면 새 창으로 열기」 추가. 구글 드라이브·우리 PDF 올리기(CLS-11)는 문제없음
+- 캡처: generated/worklog/2026-12-07/CLS-42/
+- 남은 것: 강사 화면이 차시 교안을 자동으로 불러오기(CLS-11·44), 운영 DB 0005, 개발 DB flow-check(링크 공개 · 차시 1 · 확인용 PDF 주소) 남아 있음
