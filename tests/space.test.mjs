@@ -420,3 +420,12 @@ test('모닥불 캠프: 광장 벤치에 앉은 사람 수로 불이 커진다',
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   for (const l of CAMPFIRE_LOOKS) assert.match(files, new RegExp(`'${l.file}'`));
 });
+
+test('의뢰판은 오늘의 의뢰·이번 주 의뢰를 탭으로 나눠 보여준다(2026-12-07)', () => {
+  const src = readFileSync(new URL('../components/space/QuestDialog.tsx', import.meta.url), 'utf8');
+  assert.match(src, /role="tablist"/);
+  assert.match(src, /☀️ 오늘의 의뢰/);
+  assert.match(src, /🗓️ 이번 주 의뢰/);
+  assert.match(src, /shown === "day"/);
+  assert.match(src, /shown === "week"/);
+});

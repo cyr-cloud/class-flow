@@ -4,6 +4,7 @@
 // 누구나 오는 마을 자습관 왼쪽에 둔다(판타지 길드 앞 의뢰판도 같은 창).
 // 매일 바뀌는 오늘의 의뢰 3개(모두에게 같다) · 진행도 · 「보상 받기」. 의뢰마다 발자국 15, 3개 모두 받으면 20 더.
 // 진행도는 DB가 이미 쌓이는 활동 기록으로 센다(my_guild_quests).
+// 2026-12-07 사용자 「길게 만드는거보다 탭을 나눠줘, 주간미션과 일간미션」 → 「오늘의 의뢰 / 이번 주 의뢰」 탭.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -18,6 +19,7 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [told, setTold] = useState("");
+  const [tab, setTab] = useState<"day" | "week">("day");
   /** 의뢰판 읽기(상태는 부르는 쪽이 바꾼다) */
   const read = useCallback(async (): Promise<{ board?: Board; error?: string }> => {
     const r = await fetch("/api/space/quest", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
@@ -43,6 +45,12 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   const all = board?.quests.every((q) => q.claimed) ?? false;
   const week = board?.week;
   const weekAll = week?.quests?.every((q) => q.claimed) ?? false;
+  const ready = (qs?: Quest[] | null) => (qs ?? []).filter((q) => !q.claimed && q.now >= q.goal).length;
+  const tabs = [
+    { id: "day" as const, label: "☀️ 오늘의 의뢰", left: ready(board?.quests) },
+    ...(week?.quests?.length ? [{ id: "week" as const, label: "🗓️ 이번 주 의뢰", left: ready(week.quests) }] : []),
+  ];
+  const shown = tabs.some((t) => t.id === tab) ? tab : "day";
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   function card(q: Quest, reward: number) {
     const done = q.now >= q.goal;
@@ -66,29 +74,42 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="quest-title"
       className="m-auto max-h-[88dvh] w-[min(520px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
-      <div className="sticky top-0 z-10 flex items-start gap-3 bg-[#e9e0c8] px-6 pb-4 pt-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {image && <img src={image} alt="" className="h-16 w-16 shrink-0 object-contain" />}
-        <div className="flex-1">
-          <p className="text-xs font-bold text-mocha-deep">마을 의뢰판</p>
-          <h2 id="quest-title" className="mt-1 text-2xl font-bold">📜 의뢰판</h2>
-          <p className="mt-1 text-sm text-ink-soft">오늘의 의뢰 셋과 이번 주 의뢰. 「이동하기」를 누르면 그 장소로 가요.</p>
+      <div className="sticky top-0 z-10 bg-[#e9e0c8]">
+        <div className="flex items-start gap-3 px-6 pb-3 pt-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {image && <img src={image} alt="" className="h-16 w-16 shrink-0 object-contain" />}
+          <div className="flex-1">
+            <p className="text-xs font-bold text-mocha-deep">마을 의뢰판</p>
+            <h2 id="quest-title" className="mt-1 text-2xl font-bold">📜 의뢰판</h2>
+            <p className="mt-1 text-sm text-ink-soft">「이동하기」를 누르면 그 장소로 가요.</p>
+          </div>
+          <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
         </div>
-        <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
+        {board && tabs.length > 1 && <div role="tablist" aria-label="의뢰 종류" className="flex gap-1 px-6">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" id={`quest-tab-${t.id}`} aria-selected={shown === t.id} aria-controls="quest-panel" onClick={() => { setTab(t.id); setTold(""); }}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-t-2xl px-4 py-2.5 text-sm font-bold ${shown === t.id ? "bg-paper text-ink" : "text-ink-soft hover:bg-paper/50"}`}>
+              {t.label}{t.left > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-mocha px-1 text-[11px] text-paper" aria-label={`받을 보상 ${t.left}개`}>{t.left}</span>}
+            </button>
+          ))}
+        </div>}
       </div>
-      <div className="space-y-3 px-6 py-5 text-sm" aria-live="polite">
+      <div id="quest-panel" role={tabs.length > 1 ? "tabpanel" : undefined} aria-labelledby={tabs.length > 1 ? `quest-tab-${shown}` : undefined} className="space-y-3 px-6 py-5 text-sm" aria-live="polite">
         {error && <p role="alert" className="text-mocha-deep">{error}</p>}
         {!board && !error && <p className="text-center text-mute">의뢰서를 펼치는 중…</p>}
-        {board && <h3 className="pt-1 text-base font-bold">☀️ 오늘의 의뢰 <span className="text-xs font-normal text-mute">매일 바뀌어요 · 의뢰마다 {board.reward}, 셋 다 {board.bonus} 더</span></h3>}
-        {board?.quests.map((q) => card(q, board.reward))}
-        {board && <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{board.bonusClaimed || all ? `🎉 오늘의 의뢰 완료! 보너스 ${board.bonus} 받음` : `세 의뢰를 모두 받으면 보너스 발자국 ${board.bonus}`}</p>}
-        {week?.quests?.length ? <>
-          <h3 className="pt-3 text-base font-bold">🗓️ 이번 주 의뢰 <span className="text-xs font-normal text-mute">{md(week.start)}~{md(week.end)} · 의뢰마다 {week.reward}, 모두 {week.bonus} 더</span></h3>
+        {board && shown === "day" && <>
+          <p className="text-xs text-mute">매일 바뀌어요 · 의뢰마다 발자국 {board.reward}, 셋 다 받으면 {board.bonus} 더</p>
+          {board.quests.map((q) => card(q, board.reward))}
+          <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{board.bonusClaimed || all ? `🎉 오늘의 의뢰 완료! 보너스 ${board.bonus} 받음` : `세 의뢰를 모두 받으면 보너스 발자국 ${board.bonus}`}</p>
+          <p className="text-center text-xs text-mute">오늘(한국 시간) 한 일로 세요.</p>
+        </>}
+        {shown === "week" && week?.quests?.length ? <>
+          <p className="text-xs text-mute">{md(week.start)}~{md(week.end)} · 의뢰마다 발자국 {week.reward}, 모두 받으면 {week.bonus} 더</p>
           {week.quests.map((q) => card(q, week.reward))}
           <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{week.bonusClaimed || weekAll ? `🎉 이번 주 의뢰 완료! 보너스 ${week.bonus} 받음` : `이번 주 의뢰를 모두 받으면 보너스 발자국 ${week.bonus}`}</p>
+          <p className="text-center text-xs text-mute">월요일부터 한 일로 세요.</p>
         </> : null}
         {told && <p className="text-center font-bold text-mocha-deep">{told}</p>}
-        <p className="text-center text-xs text-mute">오늘의 의뢰는 오늘(한국 시간), 이번 주 의뢰는 월요일부터 한 일로 세요.</p>
       </div>
     </dialog>
   );
