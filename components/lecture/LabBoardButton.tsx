@@ -6,7 +6,7 @@
 // 갤러리로 갈 길이 없어진다. 늦게 끝낸 학생도 올릴 수 있고, 수업이 끝난 뒤 같은
 // 주소로 다시 들어온 학생도 결과물을 볼 수 있게 슬라이드와 무관하게 열어 둔다.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isModalEntry, markPage, pushMark, replaceMark } from "@/lib/lecture/backNav";
 import { createPortal } from "react-dom";
 import { DeckSlide, LabPost } from "@/lib/types";
@@ -21,6 +21,7 @@ export default function LabBoardButton({
   viewPage,
   onGoTo,
   currentLabNo,
+  startOpen,
 }: {
   sessionId: string;
   posts: LabPost[];
@@ -31,6 +32,8 @@ export default function LabBoardButton({
   onGoTo?: (slideNo: number) => void;
   /** 지금 보는 장의 실습 번호 — 오른쪽 「결과물 올리기」 칸이 이 실습을 연다(CLS-62c) */
   currentLabNo?: number | null;
+  /** 이 장의 실습 결과물 창을 처음에 한 번 연다 — 차시 페이지 실습갤러리에서 올 때(CLS-65) */
+  startOpen?: number;
 }) {
   const labs = useLabSlides(sessionId);
   const [listOpen, setListOpen] = useState(false);
@@ -55,6 +58,17 @@ export default function LabBoardButton({
     pushMark({ cfModal: true });
     setOpen(lab);
   };
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !startOpen) return;
+    const lab = labs.find((l) => l.slideNo === startOpen);
+    if (!lab) return;
+    started.current = true;
+    markPage(viewPage ?? startOpen);
+    pushMark({ cfModal: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 수업 교안을 받아 온 뒤에야 열 실습을 알 수 있다
+    setOpen(lab);
+  }, [startOpen, labs, viewPage]);
   const closeAll = () => {
     setListOpen(false); setOpen(null);
     if (isModalEntry()) window.history.back();

@@ -30,7 +30,7 @@ import LiveReward from "./lecture/LiveReward";
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
 const reviewKey = (sessionId: string) => `classflow:review-page:${sessionId}`;
 
-export default function StudentView({ sessionId, reviewStart = false, reviewPage }: { sessionId: string; reviewStart?: boolean; reviewPage?: number }) {
+export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean }) {
   const { state } = useSync(sessionId);
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
@@ -159,7 +159,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <ChatToggle />
-            <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} currentLabNo={slide?.labNo ?? null} />
+            <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} currentLabNo={slide?.labNo ?? null} startOpen={reviewLab ? reviewPage : undefined} />
             {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}
             {state.pdfKey?.startsWith("/lectures/") && state.webDeck && <LecturePdfLink sessionId={sessionId} deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
             {state.pdfKey && !state.pdfKey.startsWith("/lectures/") && <button disabled={exporting} onClick={async () => {

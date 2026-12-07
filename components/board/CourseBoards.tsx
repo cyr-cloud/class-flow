@@ -10,7 +10,7 @@ import { mergeJoins, readJoinedClasses, type AccountJoin, type JoinedClass, type
 import { dayText, useGroups, useMines } from "@/lib/live/myClasses";
 import { useLastSession } from "@/lib/lastSession";
 import { useDeckState } from "@/lib/lecture/useDeck";
-import CourseHeader from "@/components/me/CourseHeader";
+import { CourseGroup } from "@/components/me/CourseHeader";
 import LabPanel from "@/components/lecture/LabPanel";
 
 type Row = Pick<MergedJoin, "code" | "title" | "responderIds" | "lastAt">;
@@ -73,7 +73,7 @@ export default function CourseBoards({ account }: { account: AccountJoin[] | nul
           <ul className="divide-y divide-line">
             {withBoards.map((g) => (
               <li key={g.key}>
-                <CourseHeader place={g.place} count={g.items.length} />
+                <CourseGroup id={g.key} place={g.place} count={g.items.length}>
                 <ul className="divide-y divide-line border-t border-line">
                   {g.items.map((c) => {
                     const l = loaded[c.code];
@@ -118,6 +118,7 @@ export default function CourseBoards({ account }: { account: AccountJoin[] | nul
                     );
                   })}
                 </ul>
+                </CourseGroup>
               </li>
             ))}
           </ul>

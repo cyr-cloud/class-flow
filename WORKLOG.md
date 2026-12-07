@@ -778,3 +778,9 @@
 - 검증: tsc · eslint · 테스트 359 통과, 로컬 브라우저 확인(위 체크리스트). 운영 배포 전
 - 노션: CLS-62b https://app.notion.com/p/42fabd06af53817cb04fd479ee56dfa7 · CLS-62c https://app.notion.com/p/42fabd06af5381b2b7dfe6ab4cc67a55 · CLS-64 https://app.notion.com/p/42fabd06af5381ffae8cc124c81d83bc
 - 2026-12-08 운영 배포: f899eb1 → master, Vercel 상태 success. 운영 /board 200 · 「과정별 실습 결과물」 새 화면 확인, /student/<code>?review=1&p=28 200
+
+## 2026-12-08 CLS-65 · 66 차시 페이지 하나로 합치기 · 과정 폴더 접기
+
+- CLS-65: lib/live/dayLive.ts(차시의 수업 코드 → 실습 목록·결과물 수), app/courses/[slug]/d/[day]/page.tsx(수업 화면 다시 보기 칸 · 실습가이드·갤러리를 수업 실습으로), app/student/[sessionId]/page.tsx `&lab=1`, StudentView reviewLab, LabBoardButton startOpen, MyClassroom 「차시 들어가기」. 캡처 generated/worklog/2026-12-08/CLS-65/
+- CLS-66: components/me/CourseHeader.tsx CourseGroup(접기·기억), MyClassroom · CourseBoards 적용. 캡처 CLS-66/01-folded.jpg
+- 검증: tsc · eslint · 테스트 359 통과, 로컬 브라우저 확인. 운영 배포 전

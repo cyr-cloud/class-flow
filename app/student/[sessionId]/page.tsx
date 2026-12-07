@@ -8,7 +8,7 @@ export default async function StudentPage({
   searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ review?: string; p?: string }>;
+  searchParams: Promise<{ review?: string; p?: string; lab?: string }>;
 }) {
   const { sessionId } = await params;
   // ?review=1 — 내 강의실 「복습하기」로 들어오면 처음부터 혼자 넘겨 보기(CLS-62)
@@ -16,7 +16,9 @@ export default async function StudentPage({
   const reviewStart = sp.review === "1";
   // &p=<장> — 결과물 게시판의 「가이드」에서 그 실습 가이드 장으로 바로 연다(CLS-64)
   const reviewPage = reviewStart && /^\d{1,4}$/.test(sp.p ?? "") ? Number(sp.p) : undefined;
-  return <ChatRoom sessionId={sessionId} role="student" enabled={!!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} /></ChatRoom>;
+  // &lab=1 — 차시 페이지 실습갤러리에서 오면 그 장의 실습 결과물 창까지 연다(CLS-65)
+  const reviewLab = reviewPage !== undefined && sp.lab === "1";
+  return <ChatRoom sessionId={sessionId} role="student" enabled={!!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} /></ChatRoom>;
 }
 
 export async function generateMetadata({params}:{params:Promise<{sessionId:string}>}) {

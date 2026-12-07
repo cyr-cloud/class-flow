@@ -8,6 +8,7 @@ import { daysForViewer } from '@/lib/course/dayStore';
 import { coursePath } from '@/lib/course/model';
 import { lessonPostCounts } from '@/lib/gallery/store';
 import { createUserClient } from '@/lib/supabase/server';
+import { dayLive, reviewHref } from '@/lib/live/dayLive';
 import { loadCourse } from '../../../data';
 import { VisibilityNote } from '../../../ui';
 import { DeckEmbed, LiveJoin } from '../../deck';
@@ -44,6 +45,9 @@ export default async function DayPage({ params, searchParams }: Props) {
     .filter((l) => l.day_id === day.id)
     .sort((a, b) => (a.day_position ?? 0) - (b.day_position ?? 0) || a.number - b.number);
   const counts = await lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>());
+  // 실시간 수업이 붙은 차시면 그 수업의 실습을 가이드·갤러리로 쓴다 — 수업 중·복습·여기 어디서 올려도 한 곳(CLS-65)
+  const live = await dayLive(day.id).catch(() => null);
+  const liveLabs = live?.labs.length ? live.labs : null;
   const label = (l: { code?: string | null; number: number }) => l.code || `실습 ${l.number}`;
   // PDF 칸이 비어도 웹교안 폴더에 lecture.pdf가 있으면 그것을 교안으로 보여 준다(CLS-63c)
   const webFolder = liveWebDeck(day.html_url);
@@ -63,6 +67,16 @@ export default async function DayPage({ params, searchParams }: Props) {
       {/* 공유 링크로 들어오면 교안이 바로 보이고, 실시간 수업 중이면 강사 화면을 따라간다 (CLS-42) */}
       <div className="mt-6 grid gap-3">
         <LiveJoin day={day} />
+        {live && !live.live && (
+          <Link href={reviewHref(live.code)} className="flex items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4 hover:border-mocha">
+            <span aria-hidden className="text-xl">▶</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[15px] text-ink">수업 화면 다시 보기 · 복습하기</b>
+              <span className="text-sm text-ink-soft">그날 수업 교안을 혼자 넘겨 보고, 내 퀴즈 답과 실습 결과물을 이어서 봐요</span>
+            </span>
+            <span aria-hidden className="text-xl text-mute">›</span>
+          </Link>
+        )}
         <DeckEmbed day={day} course={course.slug} accessKey={key} />
       </div>
 
@@ -91,9 +105,21 @@ export default async function DayPage({ params, searchParams }: Props) {
       <div className="mt-6 grid gap-5 md:grid-cols-2">
         <section aria-labelledby="guides" className="overflow-hidden rounded-2xl border border-line bg-paper">
           <h2 id="guides" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
-            📝 실습가이드{dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
+            📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
           </h2>
-          {dayLessons.length === 0 ? (
+          {live && liveLabs ? (
+            <ol className="divide-y divide-line">
+              {liveLabs.map((l) => (
+                <li key={l.slideNo}>
+                  <Link href={reviewHref(live.code, l.slideNo)} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
+                    <span className="w-12 shrink-0 text-xs font-bold text-mocha">실습 {l.labNo ?? ''}</span>
+                    <span className="min-w-0 flex-1 text-ink">{l.title}</span>
+                    <span aria-hidden className="text-mute">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : dayLessons.length === 0 ? (
             <p className="px-5 py-4 text-sm text-mute">오늘 실습은 수업 중에 열려요.</p>
           ) : (
             <ol className="divide-y divide-line">
@@ -112,9 +138,21 @@ export default async function DayPage({ params, searchParams }: Props) {
 
         <section aria-labelledby="galleries" className="overflow-hidden rounded-2xl border border-line bg-paper">
           <h2 id="galleries" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
-            🖼️ 실습갤러리{dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
+            🖼️ 실습갤러리{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
           </h2>
-          {dayLessons.length === 0 ? (
+          {live && liveLabs ? (
+            <ol className="divide-y divide-line">
+              {liveLabs.map((l) => (
+                <li key={l.slideNo}>
+                  <Link href={reviewHref(live.code, l.slideNo, true)} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
+                    <span className="w-12 shrink-0 text-xs font-bold text-mocha">실습 {l.labNo ?? ''}</span>
+                    <span className="min-w-0 flex-1 truncate text-ink">{l.title}</span>
+                    <span className={`shrink-0 text-xs ${l.count ? 'font-semibold text-ink' : 'text-mute'}`}>{l.count ? `결과물 ${l.count}` : '첫 결과물 올리기'}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : dayLessons.length === 0 ? (
             <p className="px-5 py-4 text-sm text-mute">실습이 열리면 여기에 결과물을 올려요.</p>
           ) : (
             <ol className="divide-y divide-line">

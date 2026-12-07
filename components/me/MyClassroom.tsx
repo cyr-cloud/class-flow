@@ -10,7 +10,7 @@ import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { useEffect, useMemo, useState } from "react";
 import { forgetJoinedClass, mergeJoins, readJoinedClasses, type AccountJoin, type JoinedClass, type MergedJoin } from "@/lib/live/joined";
 import { dayText, useGroups, useMines, type Loaded } from "@/lib/live/myClasses";
-import CourseHeader from "./CourseHeader";
+import { CourseGroup } from "./CourseHeader";
 
 const SHOW = 12;
 
@@ -94,12 +94,13 @@ export default function MyClassroom({ account: initialAccount }: { account: Acco
         <ul className="divide-y divide-line">
           {groups.map((g) => (
             <li key={g.key}>
-              <CourseHeader place={g.place} count={g.items.length} />
+              <CourseGroup id={g.key} place={g.place} count={g.items.length}>
               <ul className="divide-y divide-line border-t border-line">
                 {g.items.map((c) => (
                   <ClassRow key={c.code} joined={c} loaded={loadedMap[c.code]} onForget={() => void forget(c)} />
                 ))}
               </ul>
+              </CourseGroup>
             </li>
           ))}
         </ul>
@@ -148,7 +149,12 @@ function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined
           <p className="text-[15px] font-bold text-ink">{title}</p>
           <p className="mt-0.5 text-xs text-mute">{[when ? `참여 ${when}` : "", joined.name ? `이름 ${joined.name}` : "", `코드 ${joined.code}`, joined.inAccount ? "계정에 저장됨" : "이 브라우저에만"].filter(Boolean).join(" · ")}</p>
         </div>
-        {loaded.status !== "gone" && (
+        {place?.dayHref ? (
+          // 차시에 붙은 수업은 입구를 차시 페이지 하나로(CLS-65) — 수업 화면·실습갤러리는 거기서 연다
+          <Link href={place.dayHref} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">
+            차시 들어가기
+          </Link>
+        ) : loaded.status !== "gone" && (
           // 내 강의실은 복습 자리 — 강사를 따라가지 않고 지난번 보던 장부터 혼자 넘겨 본다(CLS-62)
           <Link href={`/student/${encodeURIComponent(joined.code)}?review=1`} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">
             복습하기
