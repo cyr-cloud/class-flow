@@ -33,7 +33,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   // 가입 첫날은 강사 전용 캐릭터(유코)를 빼고 학생과 똑같이 보인다
   // 미리보기도 주인이 정해진 캐릭터(101 테리)는 내가 주인일 때만
   const owned = start ? (holdings?.owned ?? []).filter((id) => !holdings?.staff.includes(id)) : [...PREVIEW_OWNED, ...(holdings?.owned ?? []).filter((id) => OWNER_IDS.includes(id))];
-  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start, admin ? holdings?.owned : []);
+  const all = start && !holdings ? null : await readCharacters(owned, holdings?.costumes, !start, admin ? holdings?.owned : [], admin);
   const files = all && start ? onlyOpened(all, owned) : all;
   // 다음에 열릴 컬렉션 안내(학생 화면만). 학생에게는 안 열린 컬렉션 명단을 보내지 않으므로 서버에서 이름과 레벨만 고른다
   const next = all && start ? nextCollection(all.roster, owned) : null;

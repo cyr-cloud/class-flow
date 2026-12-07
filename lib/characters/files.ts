@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { PET_FILES, PET_HATCH_FILES, PET_RIDE_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
-import { COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, liveSeasons, backPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
+import { COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, SEASONS, liveSeasons, backPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
 
 const BUCKET = 'characters';
 const TTL = 60 * 60 * 6;
@@ -22,17 +22,29 @@ export const FANTASY_FILES = ['fground', 'guild', 'startower', 'alchemy', 'fshop
   'npc-owlmaster', 'npc-owlclerk', 'npc-foxmerchant', 'npc-foxmage', 'npc-rabbitscout', 'npc-rabbithealer'];
 
 export interface Files { roster: Character[]; url: Map<string, string> }
-let saved: { at: number; live: string; files: Promise<Files | null> } | null = null;
-/** 공개된 계절 의상이 바뀌면(1월 1일 0시 등) 들고 있던 주소를 버리고 다시 만든다 */
-const liveKey = () => liveSeasons().map((s) => s.costume).join(',');
+let saved: { at: number; files: Promise<Files | null> } | null = null;
+/** 공개 전 계절 의상(붉은 양은 2027-01-01 0시 전)을 뺀 주소. 공개 상태가 바뀌면 다시 만든다 */
+const views = new WeakMap<Files, { live: string; view: Files }>();
+function released(f: Files): Files {
+  const hidden = SEASONS.filter((s) => !liveSeasons().includes(s)).map((s) => `${s.costume}/`), live = hidden.join(',');
+  const got = views.get(f);
+  if (got && got.live === live) return got.view;
+  const view = hidden.length ? { roster: f.roster, url: new Map([...f.url].filter(([p]) => !hidden.some((h) => p.startsWith(h)))) } : f;
+  views.set(f, { live, view });
+  return view;
+}
 
 // 명단과 그림 주소는 모두에게 같으므로 서버가 2시간 동안 들고 쓴다(화면마다 DB를 여러 번 오가지 않게).
 // 반드시 볼 수 있는 사람인지 확인한 뒤에 부른다. 무엇을 브라우저로 보낼지는 부르는 쪽이 고른다.
-export function characterFiles(): Promise<Files | null> {
-  const live = liveKey();
-  if (saved && saved.live === live && Date.now() - saved.at < KEEP) return saved.files;
+// admin이 아니면 공개 전 계절 의상 그림 주소는 빠진다(2026-12-07 사용자 「1월에 공개, 그전엔 절대 비공개」 + 「나는 입어볼 수 있게」)
+export function characterFiles(admin = false): Promise<Files | null> {
+  return allFiles().then((f) => (f && !admin ? released(f) : f));
+}
+
+function allFiles(): Promise<Files | null> {
+  if (saved && Date.now() - saved.at < KEEP) return saved.files;
   const files = load();
-  const entry = { at: Date.now(), live, files };
+  const entry = { at: Date.now(), files };
   saved = entry;
   // 실패는 기억하지 않는다
   files.then((f) => { if (!f && saved === entry) saved = null; });
@@ -46,7 +58,7 @@ async function load(): Promise<Files | null> {
     const paths = [
       ...all.flatMap((id) => [imagePath(id), heldPath(id), walkPath(id)]),
       ...FRONT_BACK_IDS.flatMap((id) => [frontPath(id), backPath(id)]),
-      ...liveSeasons().flatMap((s) => s.ids.flatMap((id) => MOTIONS.map((m) => seasonPath(s.costume, id, m)))),
+      ...SEASONS.flatMap((s) => s.ids.flatMap((id) => MOTIONS.map((m) => seasonPath(s.costume, id, m)))),
       ...SIT_IDS.map(sitPath), ...SIT_IDS.map(floorPath),
       ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
       ...VILLAGE_FILES.map((n) => `space/${n}.webp`), ...FANTASY_FILES.map((n) => `space/${n}.webp`),

@@ -119,8 +119,9 @@ export function onlyOpened(files: CharacterFiles, owned: number[]): CharacterFil
 // 걷는 그림, 집는 그림, 카드 영상은 모은 캐릭터 것만 준다.
 // jobFor: 직업 의상을 바로 입을 수 있는 캐릭터(관리자가 가진 것). 저장된다.
 // everyCostume: 관리자 미리보기. 받지 않은 의상도 모두 걸어 본다. 아니면 얻지 못한 의상은 그림자(locked)로만 걸린다.
-export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false, jobFor: number[] = []): Promise<CharacterFiles | null> {
-  const files = await characterFiles();
+// admin: 공개 전 계절 의상도 보인다(관리자 확인용)
+export async function readCharacters(owned: number[], costumes: Costume[] = [], everyCostume = false, jobFor: number[] = [], admin = false): Promise<CharacterFiles | null> {
+  const files = await characterFiles(admin);
   if (!files) return null;
   const { url } = files;
   // 주인이 정해진 캐릭터는 그 주인에게만 보인다

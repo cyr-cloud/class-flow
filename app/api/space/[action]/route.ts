@@ -56,7 +56,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'looks') {
     const keys = Array.isArray(body.keys) ? body.keys : [];
     if (keys.length > 120 || !keys.every((k) => typeof k === 'string' && /^([1-9]\d?|10[01])[xjs]?$/.test(k))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    return Response.json({ looks: await readLooks(keys as string[]) }, { headers });
+    return Response.json({ looks: await readLooks(keys as string[], me.access === 'admin') }, { headers });
   }
 
   // 마을 사진 갤러리(GAME-93): list · report { id, reason } · delete { id }(올린 사람·관리자) · hide/show { id }(관리자). 올리기는 /api/space/photo
@@ -81,7 +81,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'fortune') return Response.json({ fortune: fortuneOf(me.userId, kstDate()) }, { headers });
 
   if (action === 'me') {
-    const mine = await readStroll();
+    const mine = await readStroll(me.access === 'admin');
     return Response.json({ me: mine, egg: mine ? false : await eggWaiting() }, { headers });
   }
 

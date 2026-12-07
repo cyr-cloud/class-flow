@@ -9,12 +9,14 @@ import { createUserClient } from '@/lib/supabase/server';
 /** grade: 희귀·전설·유니크일 때만(GAME-94 이름표 테두리·전설 발밑 반짝임, 유니크 무지개 이름표 2026-12-06) */
 export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string; grade?: '희귀' | '전설' | '유니크' | '마스터' }
 
-/** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다 */
-export async function readLooks(keys: string[]): Promise<Record<string, Look>> {
-  const files = await characterFiles(), url = files?.url;
+/** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다.
+ *  공개 전 계절 의상(관리자가 미리 입은 붉은 양 등)은 학생에게 기본 모습으로 보낸다 */
+export async function readLooks(keys: string[], admin = false): Promise<Record<string, Look>> {
+  const files = await characterFiles(admin), url = files?.url;
   if (!url) return {};
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
-    const id = Number.parseInt(key, 10), season = seasonOfKey(key), job = key.endsWith('j');
+    const id = Number.parseInt(key, 10), job = key.endsWith('j');
+    const worn = seasonOfKey(key), season = worn && url.has(seasonPath(worn, id, 'stand')) ? worn : null;
     const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor', base: (n: number) => string) => url.get(season ? seasonPath(season, id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
     const g = files.roster.find((c) => c.id === id)?.g;
@@ -65,11 +67,11 @@ export async function eggWaiting(): Promise<boolean> {
 }
 
 /** 수업 화면 아래를 걷는 내 캐릭터(대표, 입은 의상 그대로). 없으면 null */
-export async function readStroll(): Promise<{ name: string; stand: string; walk: string; held: string } | null> {
-  const [me, files] = await Promise.all([spaceCharacter(), characterFiles()]);
+export async function readStroll(admin = false): Promise<{ name: string; stand: string; walk: string; held: string } | null> {
+  const [me, files] = await Promise.all([spaceCharacter(), characterFiles(admin)]);
   const name = files?.roster.find((c) => c.id === me?.char)?.name;
   if (!me || !name) return null;
-  const key = lookKey(me.char, me.costume), look = (await readLooks([key]))[key];
+  const key = lookKey(me.char, me.costume), look = (await readLooks([key], admin))[key];
   const season = seasonOfKey(key);
   const held = files?.url.get(season ? seasonPath(season, me.char, 'held') : me.costume === JOB ? jobPath(me.char, 'held') : heldPath(me.char));
   return look ? { name, stand: look.stand, walk: look.walk, held: held ?? look.stand } : null;
@@ -83,7 +85,7 @@ export interface ClosetItem { id: number; name: string; col: string; image: stri
 
 /** 내가 모은 캐릭터와 의상(안 모은 캐릭터는 보내지 않는다). 직업 의상은 관리자가 바로 입는다. 읽지 못하면 null */
 export async function readCloset(admin: boolean): Promise<ClosetItem[] | null> {
-  const [h, files] = await Promise.all([readHoldings(), characterFiles()]);
+  const [h, files] = await Promise.all([readHoldings(), characterFiles(admin)]);
   if (!h || !files) return null;
   return files.roster.flatMap((c) => {
     const image = files.url.get(imagePath(c.id));

@@ -127,6 +127,10 @@ test('붉은 양 잠옷은 2027-01-01 0시(한국) 전에는 그림 주소를 �
   assert.deepEqual(names('2026-12-31T23:59:59+09:00'), [XMAS]);
   assert.deepEqual(names('2027-01-01T00:00:00+09:00'), [XMAS, SHEEP]);
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
-  assert.match(files, /liveSeasons\(\)\.flatMap/);
-  assert.doesNotMatch(files, /\bSEASONS\.flatMap/);
+  // 주소는 모두 만들되, 관리자가 아니면 공개 전 의상 주소를 뺀다(관리자는 1월 전에도 입어 본다)
+  assert.match(files, /characterFiles\(admin = false\)/);
+  assert.match(files, /!admin \? released\(f\)/);
+  const space = readFileSync(new URL('../lib/space/store.ts', import.meta.url), 'utf8');
+  assert.match(space, /readLooks\(keys: string\[\], admin = false\)/);
+  assert.match(space, /url\.has\(seasonPath\(worn, id, 'stand'\)\)/);
 });
