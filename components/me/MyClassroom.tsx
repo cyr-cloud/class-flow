@@ -9,7 +9,7 @@ import Link from "next/link";
 import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { useEffect, useMemo, useState } from "react";
 import { forgetJoinedClass, mergeJoins, readJoinedClasses, type AccountJoin, type JoinedClass, type MergedJoin } from "@/lib/live/joined";
-import type { MineSummary } from "@/lib/live/mine";
+import type { ClassPlace, MineSummary } from "@/lib/live/mine";
 
 const SHOW = 12;
 type Loaded = { status: "loading" } | { status: "ok"; mine: MineSummary } | { status: "gone" } | { status: "error" };
@@ -40,7 +40,23 @@ export default function MyClassroom({ account: initialAccount }: { account: Acco
 
   const list = useMemo<MergedJoin[] | null>(() => (local ? mergeJoins(local, account) : null), [local, account]);
   const browserOnly = list?.filter((c) => !c.inAccount) ?? [];
-  const shown = list ? (more ? list : list.slice(0, SHOW)) : [];
+  const shown = useMemo(() => (list ? (more ? list : list.slice(0, SHOW)) : []), [list, more]);
+  const [loadedMap, setLoadedMap] = useState<Record<string, Loaded>>({});
+  const wanted = shown.map((c) => `${c.code}:${c.responderIds.join(",")}`).join("|");
+
+  // 수업마다 내 기록 + 과정·차시(CLS-63)를 받아 온다. 이미 받은 수업은 다시 부르지 않는다
+  useEffect(() => {
+    let alive = true;
+    for (const c of shown) {
+      if (loadedMap[c.code]) continue;
+      void loadMine(c).then((l) => { if (alive) setLoadedMap((prev) => ({ ...prev, [c.code]: l })); });
+    }
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
+
+  const ready = shown.every((c) => loadedMap[c.code]);
+  const groups = useMemo(() => groupByCourse(shown, loadedMap), [shown, loadedMap]);
 
   async function importAll() {
     setBusy(true); setNotice("");
@@ -85,10 +101,19 @@ export default function MyClassroom({ account: initialAccount }: { account: Acco
         <p className="px-5 py-5 text-sm text-mute">불러오는 중…</p>
       ) : list.length === 0 ? (
         <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 참여한 수업이 없어요. 강사님이 알려 준 참여 코드나 QR로 수업에 들어오면 여기에 남아서, 수업이 끝난 뒤에도 교안 · 내 답 · 내 결과물을 다시 볼 수 있어요.</p>
+      ) : !ready ? (
+        <p className="px-5 py-5 text-sm text-mute">내 기록 불러오는 중…</p>
       ) : (
         <ul className="divide-y divide-line">
-          {shown.map((c) => (
-            <ClassRow key={c.code} joined={c} onForget={() => void forget(c)} />
+          {groups.map((g) => (
+            <li key={g.key}>
+              <CourseHeader place={g.place} count={g.items.length} />
+              <ul className="divide-y divide-line border-t border-line">
+                {g.items.map((c) => (
+                  <ClassRow key={c.code} joined={c} loaded={loadedMap[c.code]} onForget={() => void forget(c)} />
+                ))}
+              </ul>
+            </li>
           ))}
         </ul>
       )}
@@ -101,29 +126,62 @@ export default function MyClassroom({ account: initialAccount }: { account: Acco
   );
 }
 
-function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => void }) {
-  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
-  const ids = joined.responderIds.join(",");
-  const [pdfOk, setPdfOk] = useState(false);
-  const [asking, setAsking] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    fetch(`/api/live/${encodeURIComponent(joined.code)}/mine`, {
+async function loadMine(joined: MergedJoin): Promise<Loaded> {
+  try {
+    const res = await fetch(`/api/live/${encodeURIComponent(joined.code)}/mine`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: ids.split(",") }),
+      body: JSON.stringify({ ids: joined.responderIds }),
       cache: "no-store",
-    })
-      .then(async (res) => {
-        if (!alive) return;
-        if (res.status === 404) return setLoaded({ status: "gone" });
-        if (!res.ok) return setLoaded({ status: "error" });
-        setLoaded({ status: "ok", mine: await res.json() as MineSummary });
-      })
-      .catch(() => { if (alive) setLoaded({ status: "error" }); });
-    return () => { alive = false; };
-  }, [joined.code, ids]);
+    });
+    if (res.status === 404) return { status: "gone" };
+    if (!res.ok) return { status: "error" };
+    return { status: "ok", mine: await res.json() as MineSummary };
+  } catch { return { status: "error" }; }
+}
+
+type Group = { key: string; place: ClassPlace | null; items: MergedJoin[] };
+const placeOf = (l: Loaded | undefined) => (l?.status === "ok" ? l.mine.place ?? null : null);
+
+/** 과정 → 차시 → 수업. 과정은 최근에 참여한 순서, 과정 안은 차시 날짜가 늦은 순서. 과정에 안 붙은 수업은 맨 뒤 */
+function groupByCourse(list: MergedJoin[], loaded: Record<string, Loaded>): Group[] {
+  const groups = new Map<string, Group>();
+  for (const c of list) {
+    const place = placeOf(loaded[c.code]);
+    const key = place ? `course:${place.courseSlug}` : "other";
+    const g = groups.get(key) ?? { key, place, items: [] };
+    g.items.push(c);
+    groups.set(key, g);
+  }
+  const out = [...groups.values()];
+  for (const g of out) if (g.place) g.items.sort((a, b) => (placeOf(loaded[b.code])?.day ?? "").localeCompare(placeOf(loaded[a.code])?.day ?? ""));
+  return [...out.filter((g) => g.place), ...out.filter((g) => !g.place)];
+}
+
+const dayText = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return Number.isNaN(dt.getTime()) ? day : `${m}.${d} (${"일월화수목금토"[dt.getDay()]})`;
+};
+
+function CourseHeader({ place, count }: { place: ClassPlace | null; count: number }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-gardenia/50 px-5 py-3">
+      <span aria-hidden className="text-lg">{place ? "📚" : "🗂️"}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold tracking-wide text-mute">{place ? "과정" : "과정에 붙지 않은 수업"}</p>
+        <p className="truncate text-[15px] font-bold text-ink">{place ? place.courseTitle : "따로 연 수업"} <span className="text-xs font-normal text-mute">· 수업 {count}개</span></p>
+      </div>
+      {place?.courseHref && (
+        <Link href={place.courseHref} className="text-xs font-medium text-mocha hover:underline">과정 페이지 ›</Link>
+      )}
+    </div>
+  );
+}
+
+function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined: MergedJoin; loaded?: Loaded; onForget: () => void }) {
+  const [pdfOk, setPdfOk] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   const mine = loaded.status === "ok" ? loaded.mine : null;
   const rawPdf = mine?.pdfUrl ?? null;
@@ -140,10 +198,19 @@ function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => vo
   const title = mine?.title || joined.title || "제목 없는 수업";
   const when = [dateText(joined.firstAt), joined.lastAt.slice(0, 10) !== joined.firstAt.slice(0, 10) ? `마지막 ${dateText(joined.lastAt)}` : ""].filter(Boolean).join(" · ");
 
+  const place = mine?.place ?? null;
+
   return (
-    <li className="px-5 py-4">
+    <li className={place ? "py-4 pl-9 pr-5 sm:pl-12" : "px-5 py-4"}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
+        <div className={place ? "min-w-0 flex-1 border-l-2 border-mocha/40 pl-3" : "min-w-0 flex-1"}>
+          {place && (
+            <p className="text-xs text-mute">
+              <span className="font-semibold text-mocha">차시 {dayText(place.day)}</span>
+              {" · "}
+              {place.dayHref ? <Link href={place.dayHref} className="hover:text-mocha hover:underline">{place.dayTitle} ›</Link> : place.dayTitle}
+            </p>
+          )}
           <p className="text-[15px] font-bold text-ink">{title}</p>
           <p className="mt-0.5 text-xs text-mute">{[when ? `참여 ${when}` : "", joined.name ? `이름 ${joined.name}` : "", `코드 ${joined.code}`, joined.inAccount ? "계정에 저장됨" : "이 브라우저에만"].filter(Boolean).join(" · ")}</p>
         </div>
@@ -160,7 +227,6 @@ function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => vo
         )}
       </div>
 
-      {loaded.status === "loading" && <p className="mt-2 text-xs text-mute">내 기록 불러오는 중…</p>}
       {loaded.status === "gone" && <p className="mt-2 text-xs text-ink-soft">이 수업은 더 이상 볼 수 없어요. 보관 기간(1년)이 지났거나 강사님이 지웠어요.</p>}
       {loaded.status === "error" && <p className="mt-2 text-xs text-ink-soft">내 기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
 

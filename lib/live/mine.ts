@@ -16,6 +16,16 @@ export interface MineInput {
   posts: LabPost[];
 }
 
+/** 이 수업이 붙은 과정·차시(CLS-63). 주소가 null이면 이름만 보여 준다 */
+export interface ClassPlace {
+  courseSlug: string;
+  courseTitle: string;
+  courseHref: string | null;
+  day: string; // YYYY-MM-DD
+  dayTitle: string;
+  dayHref: string | null;
+}
+
 export interface MineSummary {
   title: string;
   totalSlides: number;
@@ -28,6 +38,8 @@ export interface MineSummary {
   /** 실습 가이드 진행 체크(CLS-58)에서 마지막으로 누른 상태 */
   progress: { slideNo: number; question: string; state: string }[];
   posts: { id: string; slideNo: number; slideTitle: string; description: string; imageUrl: string | null; createdAt: number }[];
+  /** 과정·차시 — 라우트가 채운다 */
+  place?: ClassPlace | null;
 }
 
 const sameSet = (a: number[], b: number[]) => a.length === b.length && [...a].sort().every((v, i) => v === [...b].sort()[i]);

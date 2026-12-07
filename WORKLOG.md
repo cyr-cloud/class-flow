@@ -738,3 +738,13 @@
 - 노션: https://app.notion.com/p/42fabd06af5381c89270c85ee830fd26
 - 남은 것: 넓어진 마이페이지는 로그인 필요 → 배포 뒤 확인. 커밋 · 배포 안 함
 - 운영 배포: 2f36236 master push → Vercel success. 운영 /student/revtest1207b?review=1 에서 「1 / 95장」 혼자 넘겨 보기 · 「실시간 수업 따라가기」 확인. 넓어진 마이페이지는 로그인 화면이라 사용자 확인 필요
+
+## 2026-12-07 CLS-63 내 강의실 과정 → 차시 → 복습하기
+
+- 요청: 「학생도 수업 볼때 어떤 과정-> 몇차시 -> 복습하기 이런식으로 들어가면 좋을거같은데 depth 보이게」
+- lib/live/classPlace.ts(새 파일): live_code로 차시·과정을 찾는다(서비스 키, 서버에서만). 준비 중 과정은 숨기고 숨긴 차시는 주소 없이 이름만 준다. 「링크 있는 사람만」 과정 열쇠는 참여 흔적(계정 저장 · 답 · 결과물 · 진행 체크)이 있을 때만 준다
+- app/api/live/[sessionId]/mine/route.ts: 응답에 place 추가 / lib/live/mine.ts: ClassPlace 타입
+- components/me/MyClassroom.tsx: 내 기록을 부모에서 한꺼번에 받아 과정별로 묶는다. 📚 과정 머리줄(과정 페이지 ›) → 차시 줄(차시 12.7 (월) · 차시 이름 ›) → 수업 · 복습하기
+- 검증: tsc · eslint · 테스트 359 통과. 로컬 임시 페이지(확인 뒤 지움)로 묶음 화면 확인, API가 참여 흔적 없는 요청에 courseHref·dayHref null 반환 확인. 캡처 generated/worklog/2026-12-07/CLS-63/01-course-day-depth.jpg
+- 남은 것: 로그인한 마이페이지 화면은 운영 배포 뒤 확인
+
