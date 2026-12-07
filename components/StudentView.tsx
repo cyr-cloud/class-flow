@@ -69,7 +69,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <ChatToggle />
             <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} />
-            {state.pdfKey && <button disabled={exporting} onClick={async () => {
+            {/* 움직이는 교안만으로 연 수업은 PDF가 없다(CLS-47에서 따로) */}
+            {state.pdfKey && !state.pdfKey.startsWith("/lectures/") && <button disabled={exporting} onClick={async () => {
               setExporting(true); setDownloadNotice("PDF를 만드는 중이에요…");
               try {
                 const { downloadLessonPdf } = await import("@/lib/lecture/exportLessonPdf");
@@ -129,6 +130,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
               sessionId={sessionId}
               pdfKey={state.pdfKey}
               page={state.currentSlide}
+              webDeck={state.webDeck}
+              webStep={state.webStep ?? 0}
             />
           </div>
         )}
@@ -155,6 +158,8 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
           pdfKey={state.pdfKey}
           page={state.currentSlide}
           total={state.totalSlides}
+          webDeck={state.webDeck}
+          webStep={state.webStep ?? 0}
           slide={slide}
           posts={posts}
           responses={responses}

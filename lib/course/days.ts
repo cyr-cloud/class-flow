@@ -124,7 +124,9 @@ export function parseDayInput(f: Fields): Parsed<DayInput> {
   const kind = (text(f.kind) || 'class') as DayKind;
   const summary = text(f.summary).replace(/\s+/g, ' ');
   const deck = optionalHttpsUrl(f.deck_url);
-  const html = optionalHttpsUrl(f.html_url);
+  // 웹교안은 https 주소 또는 이 사이트의 움직이는 교안(/lectures/이름/) — 후자는 실시간 수업 슬라이드 자리에 뜬다(CLS-44)
+  const local = lectureIndex(f.html_url);
+  const html = local ? { ok: true as const, value: local } : optionalHttpsUrl(f.html_url);
   const deckName = text(f.deck_name);
   const extras = parseLinks(f.extras);
 
@@ -134,7 +136,7 @@ export function parseDayInput(f: Fields): Parsed<DayInput> {
   if (!(kind in DAY_KINDS)) errors.kind = '종류를 골라 주세요.';
   if ([...summary].length > 200) errors.summary = '주제는 200자까지 적을 수 있어요.';
   if (!deck.ok) errors.deck_url = '교안은 https:// 로 시작하는 주소만 넣을 수 있어요.';
-  if (!html.ok) errors.html_url = '웹교안은 https:// 로 시작하는 주소만 넣을 수 있어요.';
+  if (!html.ok) errors.html_url = '웹교안은 https:// 주소나 /lectures/교안이름/ 만 넣을 수 있어요.';
   if ([...deckName].length > 120) errors.deck_name = '교안 이름은 120자까지 적을 수 있어요.';
   if (!extras.ok) errors.extras = `추가 자료 ${extras.line}번째 줄을 확인해 주세요. 「이름 | https://주소」 모양으로 20줄까지.`;
   if (Object.keys(errors).length || !day || !extras.ok) return { ok: false, errors };
@@ -186,8 +188,21 @@ export function cleanLiveCode(value: unknown): string | null {
  * 구글 드라이브 파일 → /preview, 구글 슬라이드 → /embed, https PDF → 그대로.
  * 우리 사이트 주소(/…)는 지금 다른 화면에 끼워 넣지 못하게 막혀 있어(frame-ancestors 'none') 넣지 않는다 — CLS-44에서.
  */
+/** /lectures/<이름>/ 꼴이면 /lectures/<이름>/index.html 로 맞춘다(끝 / 없이 열면 그림 경로가 깨진다). 아니면 null */
+export function lectureIndex(value: unknown): string | null {
+  const m = typeof value === 'string' ? value.trim().match(/^\/lectures\/([a-z0-9][a-z0-9-]{0,60})(\/|\/index\.html)?$/) : null;
+  return m ? `/lectures/${m[1]}/index.html` : null;
+}
+
+/** 실시간 수업에 띄울 움직이는 교안 폴더(/lectures/<이름>/). 차시 웹교안이 이 사이트 교안일 때만 */
+export function liveWebDeck(url: string | null | undefined): string | null {
+  return lectureIndex(url)?.replace(/index\.html$/, '') ?? null;
+}
+
 export function embedDeckUrl(url: string | null | undefined): string | null {
   if (!url) return null;
+  const local = lectureIndex(url);
+  if (local) return local;
   let u: URL;
   try { u = new URL(url); } catch { return null; }
   if (u.protocol !== 'https:') return null;

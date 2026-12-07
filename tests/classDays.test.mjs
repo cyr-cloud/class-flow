@@ -127,7 +127,20 @@ test('embedDeckUrl only embeds pages that allow it (CLS-42)', () => {
   assert.equal(embedDeckUrl('https://docs.google.com/presentation/d/XyZ9/edit#slide=id.p'), 'https://docs.google.com/presentation/d/XyZ9/embed');
   assert.equal(embedDeckUrl('https://cdn.example.com/w3d1.pdf'), 'https://cdn.example.com/w3d1.pdf');
   assert.equal(embedDeckUrl('http://cdn.example.com/w3d1.pdf'), null);
-  assert.equal(embedDeckUrl('/lectures/w3d1/'), null);
+  assert.equal(embedDeckUrl('/lectures/w3d1/'), '/lectures/w3d1/index.html'); // CLS-44: 이 사이트 교안은 끼워 넣는다
+  assert.equal(embedDeckUrl('/teacher/abc'), null);
   assert.equal(embedDeckUrl('https://notion.so/page'), null);
   assert.equal(embedDeckUrl(null), null);
+});
+
+test('day web deck accepts our moving lecture path (CLS-44)', async () => {
+  const {lectureIndex, liveWebDeck} = await import('../lib/course/days.ts');
+  assert.equal(lectureIndex('/lectures/sesac2-w3d1/'), '/lectures/sesac2-w3d1/index.html');
+  assert.equal(lectureIndex('/lectures/sesac2-w3d1'), '/lectures/sesac2-w3d1/index.html');
+  assert.equal(lectureIndex('/lectures/../x/'), null);
+  assert.equal(liveWebDeck('/lectures/sesac2-w3d1/index.html'), '/lectures/sesac2-w3d1/');
+  assert.equal(liveWebDeck('https://example.com/deck.html'), null);
+  assert.equal(embedDeckUrl('/lectures/sesac2-w3d1/index.html'), '/lectures/sesac2-w3d1/index.html');
+  const parsed = parseDayInput({day: '2026-12-07', title: '', html_url: '/lectures/sesac2-w3d1/'});
+  assert.equal(parsed.ok && parsed.value.html_url, '/lectures/sesac2-w3d1/index.html');
 });

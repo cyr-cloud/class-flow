@@ -33,6 +33,8 @@ export default function PresentView({
   onNext,
   onToggleReveal,
   onClose,
+  webDeck,
+  webStep = 0,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -46,6 +48,8 @@ export default function PresentView({
   onPrev?: () => void;
   onNext?: () => void;
   onToggleReveal?: () => void;
+  webDeck?: import("@/lib/lecture/webDeck").WebDeck | null;
+  webStep?: number;
   onClose: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -76,6 +80,8 @@ export default function PresentView({
   // 브라우저 전체화면으로 들어가고, ESC 등으로 빠져나오면 발표 모드도 같이 닫는다
   useEffect(() => {
     const el = rootRef.current;
+    // 「전체화면 발표」 단추에 초점이 남으면 첫 → 키를 단추 입력으로 보고 무시한다 — 초점을 풀어 바로 넘기게
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     void el?.requestFullscreen?.().catch(() => {
       /* 막혀 있으면 오버레이만으로 진행 */
     });
@@ -131,6 +137,9 @@ export default function PresentView({
             fit="contain"
             canDraw={isTeacher}
             className="h-full w-full"
+            webDeck={webDeck}
+            webStep={webStep}
+            onWebKey={(dir) => (dir > 0 ? onNext : onPrev)?.()}
           />
           {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}
         </div>

@@ -8,6 +8,8 @@ import { ChatToggle } from "./chat/ChatRoom";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import SlideStage from "./lecture/SlideStage";
+import WebDeckConnect from "./lecture/WebDeckConnect";
+import { nextWebStep, webPage } from "@/lib/lecture/webDeck";
 import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
@@ -58,6 +60,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
    * 남았으면 «세션:uuid» 꼴이 된다. 후자면 학생 화면이 비므로 강사에게 알려줘야 한다.
    */
   const slidesShared = !state.pdfKey || isSharedKey(state.pdfKey);
+  /** PDF 없이 움직이는 교안만으로 연 수업 — 자료 키가 /lectures/ 주소다 */
+  const webOnly = !!state.pdfKey?.startsWith("/lectures/");
   const [pen, setPen] = useState(false);
   const moreRef = useRef<HTMLDetailsElement>(null);
   const [presenting, setPresenting] = useState(false);
@@ -328,10 +332,20 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       const total = state.totalSlides || 1;
       // 응답을 기다리는 이동이 있으면 그 장에서 이어 센다(빠르게 눌러도 누른 만큼 넘어가게)
       const from = liveClient(sessionId).targetSlide();
+      // 움직이는 교안 장이면 「클릭하면 하나씩」을 먼저 넘긴다(CLS-44)
+      // 빠르게 눌러 장 이동이 아직 가는 중이면, 도착할 장의 처음 단계(0)부터 센다
+      const at = from === state.currentSlide ? slide : deck?.slides.find((s) => s.slideNo === from) ?? null;
+      const page = webPage(state.webDeck, at?.pdfPage ?? from, Boolean(at?.content));
+      const step = nextWebStep(state.webDeck, page, from === state.currentSlide ? state.webStep ?? 0 : 0, delta);
+      if (step !== null) {
+        if (from === state.currentSlide) patch({ webStep: step });
+        else patch({ currentSlide: from, webStep: step, revealAnswer: false });
+        return;
+      }
       const next = Math.min(Math.max(1, from + delta), total);
       if (next !== from) patch({ currentSlide: next, revealAnswer: false });
     },
-    [sessionId, state.totalSlides, patch],
+    [sessionId, state.totalSlides, state.currentSlide, state.webDeck, state.webStep, slide, deck, patch],
   );
 
   useEffect(() => {
@@ -426,7 +440,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               } catch (error) { setNotice(error instanceof Error ? error.message : "PPTX 다운로드 실패"); }
               finally { setBusy(""); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">원본 PPTX 다운로드</button>}
-            {state.pdfKey && <button disabled={!!busy} onClick={async () => {
+            {state.pdfKey && !webOnly && <button disabled={!!busy} onClick={async () => {
               setBusy("export"); setNotice("추가 페이지를 포함한 PDF를 만드는 중이에요…");
               try {
                 const { downloadLessonPdf } = await import("@/lib/lecture/exportLessonPdf");
@@ -600,6 +614,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             pen={pen}
             onPenChange={setPen}
             keyboardActive={!presenting}
+            webDeck={state.webDeck}
+            webStep={state.webStep ?? 0}
+            onWebKey={go}
             onLoaded={(total) => {
               const count = deck?.slides.length || total;
               if (count !== state.totalSlides) patch({ totalSlides: count });
@@ -617,10 +634,12 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
 
-        {state.pdfKey && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
+        {state.pdfKey && !webOnly && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
 
+
+        <WebDeckConnect sessionId={sessionId} webDeck={state.webDeck} hasPdf={!!state.pdfKey && !webOnly} />
 
         <details className="mt-4 rounded-xl border border-line bg-paper p-4">
           <summary className="cursor-pointer text-sm font-medium">퀴즈·실습 추가</summary>
@@ -691,6 +710,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           reveal={state.revealAnswer}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
+          webDeck={state.webDeck}
+          webStep={state.webStep ?? 0}
           onToggleReveal={() => patch({ revealAnswer: !state.revealAnswer })}
           onClose={stopPresenting}
         />

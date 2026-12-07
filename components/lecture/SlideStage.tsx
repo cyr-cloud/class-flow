@@ -11,6 +11,8 @@ import { InkTool, inkStore } from "@/lib/lecture/inkStore";
 import { useCurrentSlide } from "@/lib/lecture/useDeck";
 import WordCloudSlide from "./WordCloudSlide";
 import SurveySlide from "./SurveySlide";
+import WebDeckFrame from "./WebDeckFrame";
+import { webPage, type WebDeck } from "@/lib/lecture/webDeck";
 
 const TOOLS: { tool: InkTool; label: string; title: string }[] = [
   { tool: "pen", label: "✎", title: "펜" },
@@ -41,6 +43,9 @@ export default function SlideStage({
   className,
   pen,
   onPenChange,
+  webDeck,
+  webStep = 0,
+  onWebKey,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -55,6 +60,11 @@ export default function SlideStage({
   /** 판서 켜짐을 밖에서 쥐면(강사 화면 도구 줄) 아래 도구 모음은 켜졌을 때만 보인다 */
   pen?: boolean;
   onPenChange?: (on: boolean) => void;
+  /** 움직이는 교안(CLS-44). 이 장이 웹교안 범위 안이면 PDF 대신 교안을 띄운다 */
+  webDeck?: WebDeck | null;
+  webStep?: number;
+  /** 강사가 교안 안을 눌렀거나 교안에 초점이 있을 때 누른 → / ← */
+  onWebKey?: (dir: number) => void;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ownPen, setOwnPen] = useState(false);
@@ -67,6 +77,7 @@ export default function SlideStage({
   const slide = useCurrentSlide(sessionId, page);
   const sourcePage = slide?.pdfPage ?? page;
   const content = slide?.content;
+  const web = webPage(webDeck, sourcePage, Boolean(content));
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
@@ -104,7 +115,16 @@ export default function SlideStage({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={content.imageUrl} alt={slide?.title ?? "추가한 이미지"} className="max-h-full max-w-full object-contain" />
           </div>}
-      </div> : <SlideViewer
+      </div> : web !== null && webDeck ? <WebDeckFrame
+        key={webDeck.url}
+        deck={webDeck}
+        page={web}
+        step={webStep}
+        fit={fit}
+        interactive={canDraw}
+        onSize={onSize}
+        onKey={onWebKey}
+      /> : <SlideViewer
         pdfKey={pdfKey}
         page={sourcePage}
         fit={fit}

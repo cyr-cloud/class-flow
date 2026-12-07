@@ -20,6 +20,7 @@ import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
 import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
+import { cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
@@ -343,6 +344,27 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         totalSlides: SAMPLE.intro.length + parsed.length, currentSlide: 1 };
       break;
     }
+    case "webDeck": {
+      // 웹교안만으로 연 수업이면 자료 키가 웹교안 주소다 — 해제하면 빈 수업으로 돌아간다
+      const webOnly = !state.session.pdfKey || state.session.pdfKey.startsWith("/lectures/");
+      if (command.deck === null) {
+        if (webOnly && state.session.pdfKey) { state.deck = null; state.session = { ...initialSessionState, title: state.session.title ?? null }; }
+        else state.session = { ...state.session, webDeck: null, webStep: 0 };
+        break;
+      }
+      const web = cleanWebDeck(command.deck);
+      if (webOnly) {
+        const titles = Array.isArray(command.titles) ? command.titles : [];
+        state.deck = { sessionId: id, classId: state.deck?.classId ?? null, source: "md", updatedAt: Date.now(),
+          slides: web.steps.map((_, i) => ({ slideNo: i + 1, pdfPage: i + 1, kind: "normal" as const, labNo: null, boardId: null, items: [],
+            title: typeof titles[i] === "string" && titles[i].trim() ? titles[i].replace(/\s+/g, " ").trim().slice(0, 80) : `슬라이드 ${i + 1}` })) };
+        state.responses = []; state.posts = []; state.reactions = []; state.wordResponses = []; state.surveyResponses = [];
+        state.ink = {}; state.studentReport = null;
+        state.session = { ...initialSessionState, title: state.session.title ?? null, pdfKey: web.url, pdfName: web.title,
+          totalSlides: web.steps.length, currentSlide: 1, webDeck: web, webStep: 0 };
+      } else state.session = { ...state.session, webDeck: web, webStep: 0 };
+      break;
+    }
     case "patch": {
       const raw = command.partial;
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("바꿀 내용을 확인해 주세요.");
@@ -360,6 +382,10 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         p.unlisted = raw.unlisted;
       }
       if (raw.timer !== undefined) p.timer = raw.timer === null ? null : checkTimer(raw.timer);
+      if (raw.webStep !== undefined) {
+        if (!Number.isInteger(raw.webStep) || raw.webStep < 0 || raw.webStep > 30) throw new Error("교안 단계를 확인해 주세요.");
+        p.webStep = raw.webStep;
+      }
       for (const [field, max] of [["pdfKey", 2000], ["pdfName", 300], ["activeActivityId", 200]] as const) {
         const value = raw[field];
         if (value === undefined) continue;
@@ -375,6 +401,8 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       }
       state.session = { ...state.session, ...p };
       if (p.currentSlide !== undefined) state.session.revealAnswer = false;
+      // 장을 넘기면 「클릭하면 하나씩」은 처음부터
+      if (p.currentSlide !== undefined && p.webStep === undefined) state.session.webStep = 0;
       break;
     }
     case "deck":

@@ -540,3 +540,14 @@
 - 캡처: generated/worklog/2026-12-07/CLS-42/
 - 노션: https://app.notion.com/p/42fabd06af538178adfbd18914e6ecfd (캡처 6장 되읽어 확인)
 - 남은 것: 강사 화면이 차시 교안을 자동으로 불러오기(CLS-11·44), 운영 DB 0005, 개발 DB flow-check(링크 공개 · 차시 1 · 확인용 PDF 주소) 남아 있음
+
+## 2026-12-07 CLS-44 움직이는 교안을 강사 실시간 화면에
+
+- 교안 파일: `app/lectures/[...path]/route.ts` — `content/lectures/` 파일을 `/lectures/...`로 내줌. 점으로 시작하는 이름·폴더 밖 경로 차단, `X-Frame-Options: SAMEORIGIN`·`frame-ancestors 'self'`·`X-Robots-Tag: noindex`. `next.config.ts`는 /lectures/ 에서만 DENY 두 줄을 뺌
+- 규칙: `lib/lecture/webDeck.ts`(주소 검사·교안 HTML에서 장/단계 읽기·→ 가 단계 먼저인지), 세션 상태 `webDeck`·`webStep`, 실시간 명령 `webDeck`(PDF 없으면 웹교안 장으로 수업 구성)
+- 화면: `WebDeckFrame`(16:9 iframe, postMessage `cf-goto`/`cf-key`/`cf-ready`), `SlideStage`·`PresentView`·`StudentView`·`TeacherView` 연결, 강사 「🎞 움직이는 교안」 칸(`WebDeckConnect`), 학생 PDF 내려받기는 웹교안만인 수업에서 숨김, 발표 시작 때 단추 초점 풀기
+- 교안 엔진(`content/lectures/sesac2-w3d1/index.html`, git 밖): `?live=1`로 끼워 넣으면 아래 막대 숨기고 넘김은 부모 화면에 맡김
+- 차시: 웹교안에 `/lectures/이름/` 허용(`lectureIndex`·`liveWebDeck`), 「▶ 실시간 수업 시작」 → `/teacher/코드?web=/lectures/이름/` → 자동 연결. DB `202612070006_class_day_local_lecture.sql` 개발 DB 적용(운영 미적용)
+- 검증: tsc·eslint 통과, 테스트 294 통과(webDeck 5 + 차시 1 추가). 크롬에서 강사·학생 두 탭으로 단계·판서·전체화면·PDF 뒤 장·차시에서 시작 확인
+- 캡처: generated/worklog/2026-12-07/CLS-44/
+- 고친 것: 빠른 연타 때 단계를 건너뛰던 문제, 끼워 넣은 교안 아래 검은 띠, 발표 시작 직후 → 가 안 먹던 문제, 개발 서버가 계속 새로고침하던 문제(이전 서버 프로세스가 남아 재시작)

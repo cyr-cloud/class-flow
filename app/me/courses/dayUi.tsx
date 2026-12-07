@@ -82,8 +82,8 @@ export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
           <input id="deck_name" name="deck_name" maxLength={120} defaultValue={day.deck_name ?? ''} className={inputClass} />
         </Field>
       </div>
-      <Field label="웹교안 주소" name="html_url" error={e.html_url} hint="HTML 웹교안이 있으면 넣어요(CLS-16에서 수업 화면과 이어요).">
-        <input id="html_url" name="html_url" type="url" maxLength={2000} placeholder="https://" defaultValue={day.html_url ?? ''} className={inputClass} />
+      <Field label="웹교안 주소" name="html_url" error={e.html_url} hint="움직이는 교안은 /lectures/교안이름/ 으로 넣으면 실시간 수업 슬라이드 자리에 바로 떠요. 다른 사이트 교안은 https:// 주소.">
+        <input id="html_url" name="html_url" type="text" maxLength={2000} placeholder="/lectures/교안이름/ 또는 https://" defaultValue={day.html_url ?? ''} className={inputClass} />
       </Field>
       <Field label="추가 자료" name="extras" error={e.extras} hint="한 줄에 하나씩 「이름 | https://주소」. 20줄까지.">
         <textarea id="extras" name="extras" rows={4} defaultValue={linksToText(day.extras)} placeholder={'실습 데이터 | https://drive.google.com/...\n참고 영상 | https://youtu.be/...'} className={inputClass} />
