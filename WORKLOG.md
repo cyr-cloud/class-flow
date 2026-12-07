@@ -686,3 +686,4 @@
 - 테스트 342개·tsc·eslint(앱) 통과. 운영: 통과증 없음 403 / 통과증 200, 운영 학생 화면 교안 표시 확인. 커밋 02151e7 운영 배포(CLS-43c 46a4625 함께)
 - 캡처: generated/worklog/2026-12-07/CLS-59, CLS-43c(노션 https://www.notion.so/42fabd06af538197ad74e2e59bcea7f6)
 - 남은 것: 새 교안은 버킷에 따로 올려야 운영에 보임, LEGAL-21 기관 계약 확인
+- CLS-59b 강사 화면 흔들림(가이드 장 높이 4805↔4918 되풀이 → iframe 스크롤바 끄기·5% 안쪽 줄어듦 무시)·강사 기기 아님 백업 안내. 커밋 a9b0f59 운영 배포, 운영 안내 표시 확인. 노션 https://www.notion.so/42fabd06af538194b9aacde650ed0eab
