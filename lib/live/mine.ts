@@ -11,7 +11,7 @@ export const MAX_MINE_IDS = 20;
 
 export interface MineInput {
   session: Pick<SessionState, "title" | "pdfName" | "pdfKey" | "totalSlides" | "webDeck" | "updatedAt">;
-  deck: { slides: Pick<DeckSlide, "slideNo" | "title" | "items">[] } | null;
+  deck: { slides: (Pick<DeckSlide, "slideNo" | "title" | "items"> & Partial<Pick<DeckSlide, "labNo">>)[] } | null;
   responses: QuizResponse[];
   posts: LabPost[];
 }
@@ -23,6 +23,8 @@ export interface MineSummary {
   /** 교안 PDF 주소(있을 때만). 움직이는 교안은 폴더의 lecture.pdf — 실제로 있는지는 화면이 확인한다 */
   pdfUrl: string | null;
   quiz: { total: number; answered: number; correct: number };
+  /** 실습(실습 번호 기준) 몇 개 중 몇 개에 결과물을 올렸는지 */
+  labs: { total: number; posted: number };
   /** 실습 가이드 진행 체크(CLS-58)에서 마지막으로 누른 상태 */
   progress: { slideNo: number; question: string; state: string }[];
   posts: { id: string; slideNo: number; slideTitle: string; description: string; imageUrl: string | null; createdAt: number }[];
@@ -75,12 +77,17 @@ export function summarizeMine(state: MineInput, ids: string[]): MineSummary {
     .filter((p) => me.has(p.ownerId))
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((p) => ({ id: p.id, slideNo: p.slideNo, slideTitle: titleOf.get(p.slideNo) ?? "", description: p.description.slice(0, 300), imageUrl: p.imageUrl, createdAt: p.createdAt }));
+  // 실습은 실습 번호로 센다 — 실습 장과 가이드 장이 같은 번호를 쓰므로 장 수로 세면 두 번 센다
+  const labOf = new Map(slides.filter((s) => s.labNo !== null && s.labNo !== undefined).map((s) => [s.slideNo, s.labNo as number]));
+  const labNos = new Set(labOf.values());
+  const postedLabs = new Set(posts.map((p) => labOf.get(p.slideNo)).filter((n): n is number => n !== undefined));
   return {
     title: state.session.title || state.session.webDeck?.title || state.session.pdfName || "제목 없는 수업",
     totalSlides: state.session.totalSlides,
     updatedAt: state.session.updatedAt,
     pdfUrl: pdfUrlOf(state.session),
     quiz,
+    labs: { total: labNos.size, posted: postedLabs.size },
     progress,
     posts,
   };

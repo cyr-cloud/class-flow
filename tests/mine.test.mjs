@@ -8,7 +8,8 @@ const state = {
   session: {title: '3주차', pdfName: null, pdfKey: null, totalSlides: 3, updatedAt: 5, webDeck: {url: '/lectures/x/', title: 'X', steps: [1]}},
   deck: {slides: [
     {slideNo: 1, title: '퀴즈', items: [item('a', 1, [1]), item('b', 1, [0, 2]), item('s', 1, [])]},
-    {slideNo: 2, title: '실습 가이드', items: [item('p', 2, [], {question: '실습 2 어디까지 했나요?', options: ['🙋 Step 1 하다가 막힘', '✅ Step 1. 하기'], progress: true})]},
+    {slideNo: 2, title: '실습 가이드', labNo: 2, items: [item('p', 2, [], {question: '실습 2 어디까지 했나요?', options: ['🙋 Step 1 하다가 막힘', '✅ Step 1. 하기'], progress: true})]},
+    {slideNo: 3, title: '실습 3', labNo: 3, items: []},
   ]},
   responses: [
     {itemId: 'a', responderId: 'me1', choiceIndex: 0, createdAt: 1},
@@ -29,6 +30,7 @@ test('summarizeMine keeps only my answers, progress and posts', () => {
   assert.deepEqual(m.quiz, {total: 2, answered: 2, correct: 2}); // a: 나중 답(1) 정답, b: 복수 정답 순서 무관
   assert.deepEqual(m.progress, [{slideNo: 2, question: '실습 2 어디까지 했나요?', state: '✅ Step 1. 하기'}]);
   assert.deepEqual(m.posts.map((p) => p.id), ['x']);
+  assert.deepEqual(m.labs, {total: 2, posted: 1}); // 실습 2에 올림, 실습 3은 아직
   assert.equal(m.posts[0].slideTitle, '실습 가이드');
   assert.equal(m.pdfUrl, '/lectures/x/lecture.pdf');
 });
@@ -38,6 +40,7 @@ test('summarizeMine with an unknown id shows nothing of others', () => {
   assert.deepEqual(m.quiz, {total: 2, answered: 0, correct: 0});
   assert.deepEqual(m.progress, []);
   assert.deepEqual(m.posts, []);
+  assert.deepEqual(m.labs, {total: 2, posted: 0});
 });
 
 test('cleanMineIds and pdfUrlOf', () => {

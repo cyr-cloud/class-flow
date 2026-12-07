@@ -168,12 +168,17 @@ function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => vo
                 퀴즈 <b className="text-ink">{mine.quiz.answered}</b>/{mine.quiz.total}문항 답함 · 정답 <b className="text-ink">{mine.quiz.correct}</b>
               </span>
             )}
+            {mine.labs?.total > 0 && (
+              <span className="rounded-full bg-gardenia px-3 py-1 text-ink-soft">
+                실습 <b className="text-ink">{mine.labs.posted}</b>/{mine.labs.total}개 결과물 올림
+              </span>
+            )}
             {mine.progress.map((p) => (
               <span key={p.slideNo} className="rounded-full bg-gardenia px-3 py-1 text-ink-soft">
                 {p.question.replace(/\s*어디까지 했나요\?$/, "")} · <b className="text-ink">{p.state.replace(/^(✅|🙋)\s*/, "$1 ")}</b>
               </span>
             ))}
-            {mine.quiz.total === 0 && mine.progress.length === 0 && mine.posts.length === 0 && (
+            {mine.quiz.total === 0 && !mine.labs?.total && mine.progress.length === 0 && mine.posts.length === 0 && (
               <span className="text-mute">이 수업에서 남긴 답·결과물은 없어요.</span>
             )}
           </div>
