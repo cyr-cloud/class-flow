@@ -737,3 +737,4 @@
 - tsc 통과 · eslint 오류 0 · 테스트 359 통과 · 로컬 복습 화면과 이어 열기(4장) 확인. 캡처 generated/worklog/2026-12-07/CLS-62/review-mode.jpg
 - 노션: https://app.notion.com/p/42fabd06af5381c89270c85ee830fd26
 - 남은 것: 넓어진 마이페이지는 로그인 필요 → 배포 뒤 확인. 커밋 · 배포 안 함
+- 운영 배포: 2f36236 master push → Vercel success. 운영 /student/revtest1207b?review=1 에서 「1 / 95장」 혼자 넘겨 보기 · 「실시간 수업 따라가기」 확인. 넓어진 마이페이지는 로그인 화면이라 사용자 확인 필요
