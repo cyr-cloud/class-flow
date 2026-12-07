@@ -111,7 +111,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
       </header>
       <VillageStrip />
 
-      <main className="mx-auto max-w-5xl px-6 py-8">
+      <main className="mx-auto max-w-5xl px-6 py-8 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
         <LiveStatus sessionId={sessionId} />
         {downloadNotice && <p role="status" className="mb-4 text-sm text-mocha">{downloadNotice}</p>}
         {!state.pdfKey ? (

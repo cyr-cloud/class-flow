@@ -605,3 +605,17 @@
 - `src/quiz_info.py`(15장 인포그래픽, 정답 안 드러남) · `kit.quiz_slide()` `.qinfo` 카드 · `gen.css` 카드 top 212px(가로줄 185px 아래) · 원본 PPT 스티커 8개 `assets/stk-*.webp` · 코덱스 `assets/quiz-*.webp` 삭제 (교안 폴더는 gitignore)
 - 검증: 크롬 교안 미리보기 15장 위치·넘침 스크립트 측정 + 눈 확인(52번 글자 겹침, 25·50번 상자 늘어남 고침)
 - 노션 https://app.notion.com/p/42fabd06af538163bfdcc831ccdf1706 · 캡처 generated/worklog/2026-12-07/CLS-54/
+
+## 2026-12-07 CLS-55 실습 가이드 노션식 긴 문서 · 왼쪽 목차
+- 사용자: 「줄글과 실제 캡처본을 쭉 보여주라구 노션처럼」 · 「밑으로 쭉내릴수있게 칸 밖으로 꺼내줘야지」 · 「노션처럼 왼쪽에 이런 목차눌러서 바로가는것도 추가해주고 스텝별로」 · 「가로너비 꽉차게 해줘」
+- 교안(gitignore): `src/guides.py` 본실습 노트북 → 문서, Colab 셀 캡처 14장 `assets/guide/`, 왼쪽 목차 `.gnav` · 엔진 `docmode`(폭 맞춤, 좁으면 `docnarrow`) · `cf-doc`/`cf-view`/`cf-scroll` 메시지
+- 클래스플로우: `WebDeckFrame.tsx` 가이드 장 높이만큼 칸 늘림 + 목차 이동 · `TeacherView`/`StudentView` `has-[[data-doc]]` 가로 꽉 채움 · ‹ › 따라옴
+- 검증: 크롬 교안 미리보기 39장 · 클래스플로우 강사 28장 목차 클릭 이동 · 학생 화면 스크롤 · 29장 퀴즈 16:9 그대로 · tsc·eslint
+- 남은 제약: 실행 결과 화면 캡처 없음(API 키 · 공유 노트북에 출력 저장 우려)
+- 노션 https://app.notion.com/p/42fabd06af53812e87c6d32100295141 · 캡처 generated/worklog/2026-12-07/CLS-55/
+
+## 2026-12-07 CLS-56 강사 화면 아래 도구를 창으로
+- 사용자: 「이 밑에 있는것들도 참여 랭킹처럼 별도 모달로 띄워주는게 깔끔할거같기도」
+- `components/lecture/ToolDialog.tsx` 새로 · `TeacherView.tsx` 머리글 단추 3개, 아래 details 3개 제거 · `TeacherLink.tsx` 창으로
+- 검증: 크롬 강사 화면 세 창 열기·Esc 닫기 · tsc·eslint
+- 노션 https://app.notion.com/p/42fabd06af538182ba77f40f009d3d4c · 캡처 generated/worklog/2026-12-07/CLS-56/

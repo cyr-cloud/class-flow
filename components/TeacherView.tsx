@@ -34,6 +34,7 @@ import SpeakerNotes from "./lecture/SpeakerNotes";
 import LessonBackups from "./lecture/LessonBackups";
 import StudentJoinQr from "./lecture/StudentJoinQr";
 import TeacherLink from "./lecture/TeacherLink";
+import ToolDialog from "./lecture/ToolDialog";
 import VillageStrip from "./lecture/VillageStrip";
 import StudentReport from "./lecture/StudentReport";
 import { PDF_UPLOAD_MAX_BYTES, PDF_UPLOAD_SIZE_ERROR } from "@/lib/lecture/uploadLimits";
@@ -72,6 +73,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   useEffect(() => () => { if (exportUrl) URL.revokeObjectURL(exportUrl); }, [exportUrl]);
   const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  // 아래에 접혀 있던 도구는 머리글 단추로 여는 창으로 옮겼다 (CLS-56)
+  const [tool, setTool] = useState<"compose" | "invite" | "teacherLink" | null>(null);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
@@ -364,7 +367,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (presenting || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-      if ((e.target as HTMLElement | null)?.closest("dialog[open]")) return;
+      if ((e.target as HTMLElement | null)?.closest('dialog[open], [role="dialog"]')) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight" || e.key === "PageDown") go(1);
@@ -432,6 +435,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             >
               {state.ranking !== false ? "🏆 랭킹 켜짐" : "🏆 랭킹 꺼짐"}
             </button>
+            {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈·실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈·실습</button>}
+            {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">📱 학생 초대</button>}
+            <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">🔑 강사용 링크</button>
             <LessonBackups sessionId={sessionId} ready={!!deck} />
             <ChatToggle />
             {(() => {
@@ -541,7 +547,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </section>
         )}
 
-      <main className="mx-auto max-w-5xl px-6 py-6">
+      <main className="mx-auto max-w-5xl px-6 py-6 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
         {!slidesShared && (
           <p className="mb-4 rounded-xl border border-rosetan/40 bg-rosetan/10 px-4 py-3 text-sm text-ink-soft">
             이 슬라이드는 <strong className="text-ink">이 브라우저에만</strong> 저장됐어요. 학생
@@ -630,7 +636,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         </div>}
 
         {/* 슬라이드 — 양옆은 이전·다음(2026-12-05 사용자 「슬라이드 앞뒤로 넘기는 걸 양쪽 버튼으로」), 끼워 넣기 단추는 아래에(양옆 ＋를 이전/다음으로 오해) */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* 가이드 장(긴 문서)에서는 ‹ › 가 화면 가운데 높이에 붙어 따라온다 */}
+        <div className="flex items-center gap-2 sm:gap-3 has-[[data-doc]]:items-start has-[[data-doc]]:[&>button]:sticky has-[[data-doc]]:[&>button]:top-[45vh]">
         {state.pdfKey && <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-4xl leading-none text-ink-soft shadow-md transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30 sm:h-16 sm:w-16 sm:text-5xl"><span aria-hidden className="-mt-1">‹</span></button>}
         <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper p-3">
@@ -671,8 +678,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
         <WebDeckConnect sessionId={sessionId} webDeck={state.webDeck} />
 
-        <details className="mt-4 rounded-xl border border-line bg-paper p-4">
-          <summary className="cursor-pointer text-sm font-medium">퀴즈·실습 추가</summary>
+        <ToolDialog open={tool === "compose"} title={`퀴즈·실습 추가 · ${state.currentSlide}번 슬라이드`} wide onClose={() => setTool(null)}>
         <SlideComposer
           sessionId={sessionId}
           slideNo={state.currentSlide}
@@ -685,8 +691,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           generating={busy === "ai"}
           generationBlockedMessage={(!isSample && !isLocalPpt && !isCloudPpt) || slide?.content ? "해당 기능은 발표자 노트가 포함된 PPT에서만 사용 가능합니다." : undefined}
         />
-
-        </details>
+        </ToolDialog>
 
         <SlideActivities
           sessionId={sessionId}
@@ -699,9 +704,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
         {/* 학생 링크 */}
         {studentUrl && (
-          <details className="mt-4 rounded-2xl border border-line bg-gardenia/60 p-5">
-            <summary className="cursor-pointer text-sm font-medium">학생 초대 · 링크와 QR코드 보기</summary>
-            <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row">
+          <ToolDialog open={tool === "invite"} title="학생 초대 · 링크와 QR코드" wide onClose={() => setTool(null)}>
+            <div className="flex flex-col items-center gap-6 sm:flex-row">
             <div className="w-full min-w-0 flex-1">
             <p className="eyebrow">학생 입장 링크</p>
             <div className="mt-2 flex items-center gap-2">
@@ -722,9 +726,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             </div>
             <StudentJoinQr url={studentUrl} sessionId={sessionId} />
             </div>
-          </details>
+          </ToolDialog>
         )}
-        <TeacherLink sessionId={sessionId} />
+        <TeacherLink sessionId={sessionId} open={tool === "teacherLink"} onClose={() => setTool(null)} />
       </main>
 
       {presenting && (

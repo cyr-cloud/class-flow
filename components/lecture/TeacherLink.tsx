@@ -8,12 +8,13 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { emptyLive, liveClient } from "@/lib/live/client";
+import ToolDialog from "./ToolDialog";
 
 const KEY = /^#key=([a-f0-9]{20,100})$/;
 const storageKey = (sessionId: string) => `classflow:teacher:${sessionId}`;
 const emptySnapshot = () => emptyLive;
 
-export default function TeacherLink({ sessionId }: { sessionId: string }) {
+export default function TeacherLink({ sessionId, open = false, onClose }: { sessionId: string; open?: boolean; onClose?: () => void }) {
   const client = liveClient(sessionId);
   const live = useSyncExternalStore(client.subscribe, client.snapshot, emptySnapshot);
   // 명단(roster)은 강사에게만 내려온다 — 이 브라우저가 강사인지 그걸로 안다
@@ -80,9 +81,8 @@ export default function TeacherLink({ sessionId }: { sessionId: string }) {
         </div>
       )}
       {isTeacher && (
-        <details className="mt-4 rounded-2xl border border-line bg-paper p-5">
-          <summary className="cursor-pointer text-sm font-medium">다른 기기에서 강사로 열기 · 강사용 링크</summary>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <ToolDialog open={open} title="다른 기기에서 강사로 열기 · 강사용 링크" onClose={() => onClose?.()}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <p className="min-w-0 flex-1 basis-72 text-sm leading-6 text-ink-soft">
               수업을 미리 만들어 두고 강의장 PC 같은 다른 기기에서 진행할 때 쓰세요.
               복사한 링크를 그 기기에서 열면 강사 화면으로 들어갑니다.
@@ -98,10 +98,10 @@ export default function TeacherLink({ sessionId }: { sessionId: string }) {
           </div>
           <p className="mt-3 rounded-xl bg-gardenia/60 px-4 py-3 text-xs leading-5 text-ink-soft">
             이 링크를 가진 사람은 누구나 슬라이드를 넘기고 수업 자료를 바꿀 수 있어요. 학생에게는
-            위의 <span className="font-semibold text-ink">학생 입장 링크</span>만 보내고, 강사용 링크는 본인 메모나 메일에만 보관하세요.
+            «📱 학생 초대»의 <span className="font-semibold text-ink">학생 입장 링크</span>만 보내고, 강사용 링크는 본인 메모나 메일에만 보관하세요.
             화면에 띄워도 보이지 않도록 링크 내용은 표시하지 않습니다.
           </p>
-        </details>
+        </ToolDialog>
       )}
     </>
   );

@@ -38,6 +38,9 @@ export default function WebDeckFrame({
   const [src] = useState(() => `${deck.url}index.html?live=1#${page}`);
   // 링크가 있는 장(실습 가이드, CLS-46)이면 학생도 그 장에서만 교안을 누를 수 있다 — 링크 말고는 눌러도 장이 넘어가지 않는다
   const [linkPage, setLinkPage] = useState<number | null>(null);
+  // 가이드 장(CLS-55)은 긴 문서 — 교안이 알려 준 높이(폭 대비 비율)만큼 칸을 아래로 늘려 페이지 전체를 내려 읽는다
+  const [doc, setDoc] = useState<{ slide: number; ratio: number } | null>(null);
+  const docRatio = fit === "width" && doc && doc.slide === page ? doc.ratio : 0;
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -79,16 +82,38 @@ export default function WebDeckFrame({
       if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1)) onKey?.(data.dir);
       const links = data as { type?: string; slide?: number; has?: boolean } | null;
       if (links?.type === "cf-links" && Number.isInteger(links.slide)) setLinkPage(links.has ? links.slide as number : null);
+      const docMsg = data as { type?: string; slide?: number; ratio?: number; y?: number } | null;
+      if (docMsg?.type === "cf-doc" && Number.isInteger(docMsg.slide)) setDoc({ slide: docMsg.slide as number, ratio: Math.max(0, Math.min(40, Number(docMsg.ratio) || 0)) });
+      // 왼쪽 목차를 누르면 그 자리까지 페이지를 내린다
+      if (docMsg?.type === "cf-scroll" && docMsg.slide === page && frameRef.current) {
+        const top = frameRef.current.getBoundingClientRect().top + window.scrollY + (Number(docMsg.y) || 0) - headerBottom() - 12;
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [interactive, onKey, send, sendQuiz, onPick, page]);
 
+  // 늘어난 칸에서는 페이지 스크롤 위치를 교안에 알려 목차가 보이는 곳을 따라오게 한다
+  useEffect(() => {
+    if (!docRatio) return;
+    const tell = () => {
+      const frame = frameRef.current;
+      if (!frame) return;
+      const top = Math.max(0, headerBottom() - frame.getBoundingClientRect().top);
+      frame.contentWindow?.postMessage({ type: "cf-view", top }, window.location.origin);
+    };
+    tell();
+    window.addEventListener("scroll", tell, { passive: true });
+    window.addEventListener("resize", tell);
+    return () => { window.removeEventListener("scroll", tell); window.removeEventListener("resize", tell); };
+  }, [docRatio]);
+
   return (
-    <div ref={wrapRef} className={fit === "contain" ? "flex h-full w-full items-center justify-center" : "flex w-full justify-center"}>
+    <div ref={wrapRef} data-doc={docRatio ? "" : undefined} className={fit === "contain" ? "flex h-full w-full items-center justify-center" : "flex w-full justify-center"}>
       <div
         className="overflow-hidden rounded-lg bg-[#0b0d12]"
-        style={box.w > 0 ? { width: box.w, height: box.h } : { width: "100%", aspectRatio: "16 / 9" }}
+        style={box.w > 0 ? { width: box.w, height: docRatio ? Math.ceil(box.w * docRatio) : box.h } : { width: "100%", aspectRatio: "16 / 9" }}
       >
         <iframe
           ref={frameRef}
@@ -103,4 +128,14 @@ export default function WebDeckFrame({
       </div>
     </div>
   );
+}
+
+/** 화면 위에 붙어 있는 머리글이 끝나는 높이 — 목차로 이동할 때 그 아래로 맞춘다 */
+function headerBottom() {
+  let bottom = 0;
+  document.querySelectorAll("header").forEach((el) => {
+    const style = window.getComputedStyle(el);
+    if (style.position === "sticky" || style.position === "fixed") bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+  });
+  return Math.max(0, bottom);
 }
