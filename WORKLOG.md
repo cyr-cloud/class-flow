@@ -632,3 +632,11 @@
 - 검증: 학생 화면 단추 · lecture.pdf 200 application/pdf · tsc
 - 남은 제약: LEGAL-25 — PDF 2쪽 업스테이지 저작권 안내(공유·인쇄물 금지). 학생 배포 허락 확인 전 배포 서버에 올리지 않음
 - 노션 https://app.notion.com/p/42fabd06af5381f0b4d3e638027b9156 · 캡처 generated/worklog/2026-12-07/CLS-47/
+
+## 2026-12-07 CLS-58 가이드 Step별 진행 체크
+- 사용자: 「가이드 페이지에선 이거 빼주고 대신 step별로 이모지를 달게 만들어줘, 학생들이 몇번째 스텝까지 했는지 체크하게」
+- 교안 `src/guides.py`(Step 끝 버튼) · `src/participation.py`(가이드 장 진행 문항 `p: true`) · `gen.css` · `index.html` 누적 숫자·목차 배지
+- `lib/lecture/webDeck.ts`·`lib/types.ts` `progress` · `lib/live/server.ts` 진행 문항 전달 · `SlideStage.tsx` 반응 바 숨김 · `QuizItemCard.tsx` 안내 문구 · 테스트 1개 추가
+- 검증: 크롬 학생 28장 반응 버튼 0·Step 1 누르면 「여기까지 했어요」 1명·목차 1명 · 강사 카드 1명 응답 · tsc·eslint·node --test
+- 남은 제약: 진행 체크도 랭킹 「퀴즈 답 1점」에 들어감
+- 노션 https://app.notion.com/p/42fabd06af5381eba48cccbfcbdae507 · 캡처 generated/worklog/2026-12-07/CLS-58/

@@ -98,7 +98,8 @@ export function nextWebStep(deck: WebDeck | null | undefined, page: number | nul
 // lab    = 그 장을 실습 장으로 — 학생이 결과물을 올린다
 
 export type WebAfter = { type: "wordcloud"; prompt: string } | { type: "survey"; display: SurveyDisplay; prompt: string; options: string[]; multiple: boolean };
-export interface WebQuiz { q: string; o: string[]; a: number[] }
+/** p = 실습 진행 체크(CLS-58) — 정답 없이 「Step 몇까지 했는지」 하나를 고른다 */
+export interface WebQuiz { q: string; o: string[]; a: number[]; p?: boolean }
 export interface WebPart { after?: WebAfter[]; quiz?: WebQuiz[]; lab?: number }
 export type WebParts = Record<string, WebPart>;
 
@@ -135,7 +136,7 @@ export function cleanWebParts(raw: unknown, pages: number): WebParts {
         const options = Array.isArray(q?.o) ? (q.o as unknown[]).filter((o): o is string => typeof o === "string" && !!o.trim()).map((o) => o.trim().slice(0, 200)) : [];
         if (!question || options.length < 2 || options.length > 9) throw new Error(`${page}장 퀴즈 문항을 확인해 주세요.`);
         const answers = [...new Set(Array.isArray(q.a) ? q.a as number[] : [])].filter((n) => Number.isInteger(n) && n >= 0 && n < options.length).sort((x, y) => x - y);
-        return { q: question, o: options, a: answers };
+        return q.p === true ? { q: question, o: options, a: [], p: true } : { q: question, o: options, a: answers };
       });
     }
     if (v.lab !== undefined) {
@@ -163,7 +164,7 @@ export const webQuizId = (page: number, index: number) => `web-p${String(page).p
 export function buildWebSlides(steps: number[], titles: string[], parts: WebParts) {
   const slides: {
     slideNo: number; pdfPage?: number; title: string; kind: "normal" | "quiz" | "lab"; labNo: number | null; boardId: null;
-    items: { id: string; slideNo: number; no: number; question: string; options: string[]; answers: number[] }[];
+    items: { id: string; slideNo: number; no: number; question: string; options: string[]; answers: number[]; progress?: boolean }[];
     content?: SurveyContent | { id: string; type: "wordcloud"; prompt: string };
   }[] = [];
   steps.forEach((_, i) => {
@@ -172,7 +173,7 @@ export function buildWebSlides(steps: number[], titles: string[], parts: WebPart
     const slideNo = slides.length + 1;
     const raw = titles[i];
     const title = typeof raw === "string" && raw.trim() ? raw.replace(/\s+/g, " ").trim().slice(0, 80) : `슬라이드 ${page}`;
-    const items = (part.quiz ?? []).map((q, n) => ({ id: webQuizId(page, n), slideNo, no: n + 1, question: q.q, options: q.o, answers: q.a }));
+    const items = (part.quiz ?? []).map((q, n) => ({ id: webQuizId(page, n), slideNo, no: n + 1, question: q.q, options: q.o, answers: q.a, ...(q.p ? { progress: true } : {}) }));
     slides.push({ slideNo, pdfPage: page, title, boardId: null, items,
       kind: part.lab !== undefined ? "lab" : items.length ? "quiz" : "normal", labNo: part.lab ?? null });
     (part.after ?? []).forEach((a, n) => {

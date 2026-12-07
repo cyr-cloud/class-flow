@@ -189,7 +189,7 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
     deck: state.deck && { ...state.deck, slides: state.deck.slides.map(slide => ({
       guide: sample && slide.kind === "lab" && slide.labNo !== null ? guideFor(slide.labNo) : slide.guide ?? null,
       // 파서를 고치기 전에 저장된 수업에는 퀴즈가 아닌 슬라이드에도 문항이 남아 있다.
-      ...slide, items: (slide.kind === "quiz" ? slide.items : []).map(item => ({ ...item,
+      ...slide, items: slide.items.filter(item => slide.kind === "quiz" || item.progress).map(item => ({ ...item,
         hasAnswer: item.answers.length > 0,
         multiple: item.answers.length > 1,
         answers: teacher || (state.session.revealAnswer && slide.slideNo === state.session.currentSlide)

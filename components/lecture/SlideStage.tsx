@@ -85,6 +85,8 @@ export default function SlideStage({
   const { responses } = useDeckState(sessionId);
   const me = useResponderId();
   const webItem = web !== null ? slide?.items.find((i) => i.id.startsWith("web-")) ?? null : null;
+  // 실습 가이드 장은 이모지 반응 대신 Step별 진행 체크를 쓴다 (CLS-58, 2026-12-07 사용자 「가이드 페이지에선 이거 빼주고 대신 step별로」)
+  const guidePage = !!slide?.items.some((i) => i.progress);
   const webQuiz = webItem ? (() => {
     const { counts, total, mineChoices } = tallyOf(webItem, responses, me);
     const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
@@ -163,10 +165,10 @@ export default function SlideStage({
         lineWidth={width}
       />}
 
-      {pdfKey && !content && size.w > 0 && <SlideReactions key={`${sessionId}:${page}`} sessionId={sessionId} page={page} />}
+      {pdfKey && !content && size.w > 0 && !guidePage && <SlideReactions key={`${sessionId}:${page}`} sessionId={sessionId} page={page} />}
       </div>
 
-      {pdfKey && !content && size.w > 0 && !canDraw && <SlideReactionButtons sessionId={sessionId} page={page} />}
+      {pdfKey && !content && size.w > 0 && !canDraw && !guidePage && <SlideReactionButtons sessionId={sessionId} page={page} />}
 
       {canDraw && !content && size.w > 0 && (!controlled || penOn) && (
         // 도구 모음은 슬라이드 밖에 둬서 본문과 판서 좌표를 가리지 않는다

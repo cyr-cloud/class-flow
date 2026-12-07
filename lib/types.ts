@@ -97,6 +97,8 @@ export interface QuizItem {
   /** 정답 내용은 공개 전 서버에 두고, 문항 종류만 전달한다. */
   hasAnswer?: boolean;
   multiple?: boolean;
+  /** 실습 가이드의 Step 진행 체크(CLS-58) — 정답 없음, 학생마다 「어디까지 했는지」 하나 */
+  progress?: boolean;
 }
 
 export interface DeckSlide {

@@ -82,3 +82,12 @@ test('deck notes follow section order, so inserted guide slides keep scripts ali
 <section class="other"><template class="notes">무시</template></section>`;
   assert.deepEqual(parseWebDeckNotes(html), ['실습 1 대본 & 키', '실습 1 대본', '']);
 });
+
+test('step progress quiz keeps no answer and marks items as progress', () => {
+  const parts = cleanWebParts({'2': {lab: 1, quiz: [{q: '실습 1 어디까지 했나요?', o: ['Step 1', 'Step 2'], a: [0], p: true}]}}, 3);
+  assert.deepEqual(parts['2'].quiz[0], {q: '실습 1 어디까지 했나요?', o: ['Step 1', 'Step 2'], a: [], p: true});
+  const slides = buildWebSlides([1, 1, 1], ['a', 'b', 'c'], parts);
+  const item = slides[1].items[0];
+  assert.equal(item.progress, true);
+  assert.deepEqual(item.answers, []);
+});
