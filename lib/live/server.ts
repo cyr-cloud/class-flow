@@ -20,7 +20,7 @@ import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
 import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
-import { cleanWebDeck } from "../lecture/webDeck";
+import { buildWebSlides, cleanWebParts, cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
@@ -357,19 +357,27 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       const same = state.session.webDeck?.url === web.url;
       if (webOnly) {
         const titles = Array.isArray(command.titles) ? command.titles : [];
-        state.deck = { sessionId: id, classId: state.deck?.classId ?? null, source: "md", updatedAt: Date.now(),
-          slides: web.steps.map((_, i) => ({ slideNo: i + 1, pdfPage: i + 1, kind: "normal" as const, labNo: null, boardId: null, items: [],
-            title: typeof titles[i] === "string" && titles[i].trim() ? titles[i].replace(/\s+/g, " ").trim().slice(0, 80) : `슬라이드 ${i + 1}` })) };
+        // 웹교안 장 사이에 교안이 적어 둔 워드클라우드·설문 장을 끼우고, 퀴즈·실습 장을 표시한다
+        const slides = buildWebSlides(web.steps, titles, cleanWebParts(command.parts, web.steps.length));
+        if (slides.length > 1000) throw new Error("수업에는 1,000장까지 넣을 수 있어요.");
+        state.deck = { sessionId: id, classId: state.deck?.classId ?? null, source: "md", updatedAt: Date.now(), slides };
         if (same) {
-          const currentSlide = Math.min(state.session.currentSlide || 1, web.steps.length);
-          const webStep = Math.min(state.session.webStep ?? 0, web.steps[currentSlide - 1] ?? 0);
-          state.session = { ...state.session, pdfName: web.title, totalSlides: web.steps.length, currentSlide, webDeck: web, webStep };
+          const currentSlide = Math.min(state.session.currentSlide || 1, slides.length);
+          const page = slides[currentSlide - 1]?.pdfPage;
+          const webStep = page ? Math.min(state.session.webStep ?? 0, web.steps[page - 1] ?? 0) : 0;
+          // 다시 읽어서 사라진 문항·참여 장의 응답은 버린다
+          const itemIds = new Set(slides.flatMap((x) => x.items.map((q) => q.id)));
+          const contentIds = new Set(slides.flatMap((x) => (x.content ? [x.content.id] : [])));
+          state.responses = state.responses.filter((r) => itemIds.has(r.itemId));
+          state.wordResponses = (state.wordResponses ?? []).filter((r) => contentIds.has(r.slideId));
+          state.surveyResponses = (state.surveyResponses ?? []).filter((r) => contentIds.has(r.slideId));
+          state.session = { ...state.session, pdfName: web.title, totalSlides: slides.length, currentSlide, webDeck: web, webStep };
           break;
         }
         state.responses = []; state.posts = []; state.reactions = []; state.wordResponses = []; state.surveyResponses = [];
         state.ink = {}; state.studentReport = null;
         state.session = { ...initialSessionState, title: state.session.title ?? null, pdfKey: web.url, pdfName: web.title,
-          totalSlides: web.steps.length, currentSlide: 1, webDeck: web, webStep: same ? state.session.webStep ?? 0 : 0 };
+          totalSlides: slides.length, currentSlide: 1, webDeck: web, webStep: 0 };
       } else state.session = { ...state.session, webDeck: web, webStep: same ? state.session.webStep ?? 0 : 0 };
       break;
     }

@@ -30,7 +30,7 @@ export type LiveCommand =
   | { action: "wordRespond"; slideId: string; responderId: string; word: string }
   | { action: "sample" }
   /** 움직이는 교안 연결(null이면 해제). titles는 PDF 없이 웹교안만으로 수업할 때 장 제목 */
-  | { action: "webDeck"; deck: import("../lecture/webDeck").WebDeck | null; titles?: string[] }
+  | { action: "webDeck"; deck: import("../lecture/webDeck").WebDeck | null; titles?: string[]; parts?: unknown }
   | { action: "react"; slideNo: number; emoji: string; senderId: string }
   | { action: "patch"; partial: Partial<SessionState> }
   | { action: "deck"; deck: Deck | null }

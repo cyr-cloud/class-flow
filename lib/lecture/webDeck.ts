@@ -2,6 +2,9 @@
 // 교안 파일은 content/lectures/<이름>/index.html 에 있고 /lectures/<이름>/ 주소로 같은 사이트에서 연다.
 // 장마다 「클릭하면 하나씩」 단계 수(data-steps)가 있어, 강사 화살표가 단계를 먼저 넘기고 다 보이면 다음 장으로 간다.
 
+import type { SurveyContent, SurveyDisplay } from "./survey.ts";
+import { cleanSurvey } from "./survey.ts";
+
 export interface WebDeck {
   /** /lectures/<이름>/ — 같은 사이트 주소만 */
   url: string;
@@ -41,7 +44,7 @@ export function cleanWebDeck(raw: unknown): WebDeck {
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 /** 교안 HTML에서 장 목록을 읽는다. <section class="s" data-title=".." data-steps="n"> */
-export function parseWebDeckHtml(html: string): { title: string; slides: { title: string; steps: number }[] } {
+export function parseWebDeckHtml(html: string): { title: string; slides: { title: string; steps: number }[]; parts: unknown } {
   const title = decode(/<title>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? "");
   const slides: { title: string; steps: number }[] = [];
   for (const m of html.matchAll(/<section\b([^>]*)>/gi)) {
@@ -51,7 +54,7 @@ export function parseWebDeckHtml(html: string): { title: string; slides: { title
     const steps = Number(/data-steps="(\d+)"/.exec(attrs)?.[1] ?? 0);
     slides.push({ title: decode(t).slice(0, 80) || `슬라이드 ${slides.length + 1}`, steps: Math.min(MAX_STEPS, steps) });
   }
-  return { title, slides };
+  return { title, slides, parts: parseWebParts(html) };
 }
 
 /** 지금 장이 웹교안 장이면 그 장 번호(1부터), 아니면 null(→ PDF로 보여 준다) */
@@ -71,4 +74,101 @@ export function nextWebStep(deck: WebDeck | null | undefined, page: number | nul
   if (delta > 0 && now < max) return now + 1;
   if (delta < 0 && now > 0) return now - 1;
   return null;
+}
+
+// ── 참여 장 (CLS-45) ────────────────────────────────────────────────
+// 교안 HTML 안의 <script type="application/json" id="classflow"> 에 장 번호별로 적는다.
+//   { "5":  { "after": [ { "type": "wordcloud", "prompt": "..." },
+//                        { "type": "survey", "display": "bar", "prompt": "...", "options": ["..",".."], "multiple": false } ] },
+//     "24": { "quiz": [ { "q": "...", "o": ["..",".."], "a": [1] } ] },
+//     "12": { "lab": 1 } }
+// after  = 그 장 바로 뒤에 끼우는 워드클라우드·설문 장(학생이 실제로 답한다)
+// quiz   = 그 장을 퀴즈 장으로 — 학생이 고르고 강사가 정답을 연다
+// lab    = 그 장을 실습 장으로 — 학생이 결과물을 올린다
+
+export type WebAfter = { type: "wordcloud"; prompt: string } | { type: "survey"; display: SurveyDisplay; prompt: string; options: string[]; multiple: boolean };
+export interface WebQuiz { q: string; o: string[]; a: number[] }
+export interface WebPart { after?: WebAfter[]; quiz?: WebQuiz[]; lab?: number }
+export type WebParts = Record<string, WebPart>;
+
+/** 서버에 넣기 전에 검사한다. 모르는 칸은 버리고, 틀린 값이 있으면 그 장 전체를 알려 준다 */
+export function cleanWebParts(raw: unknown, pages: number): WebParts {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== "object" || Array.isArray(raw)) throw new Error("교안 참여 정보를 확인해 주세요.");
+  const out: WebParts = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const page = Number(key);
+    if (!Number.isInteger(page) || page < 1 || page > pages) throw new Error(`교안 참여 정보의 장 번호(${key})를 확인해 주세요.`);
+    const v = value as Record<string, unknown>;
+    if (!v || typeof v !== "object") continue;
+    const part: WebPart = {};
+    if (Array.isArray(v.after)) {
+      if (v.after.length > 5) throw new Error(`${page}장 뒤에는 참여 장을 다섯 개까지 넣을 수 있어요.`);
+      part.after = v.after.map((a: Record<string, unknown>, i) => {
+        if (a?.type === "wordcloud") {
+          if (typeof a.prompt !== "string" || !a.prompt.trim() || a.prompt.length > 160) throw new Error(`${page}장 뒤 워드클라우드 질문을 확인해 주세요.`);
+          return { type: "wordcloud" as const, prompt: a.prompt.trim() };
+        }
+        if (a?.type === "survey") {
+          const s = cleanSurvey({ id: `x${i}`, type: "survey", prompt: a.prompt as string, display: a.display as SurveyDisplay,
+            options: Array.isArray(a.options) ? a.options as string[] : [], multiple: a.multiple === true });
+          return { type: "survey" as const, display: s.display, prompt: s.prompt, options: s.options, multiple: s.multiple };
+        }
+        throw new Error(`${page}장 뒤 참여 장 종류를 확인해 주세요.`);
+      });
+    }
+    if (Array.isArray(v.quiz)) {
+      if (v.quiz.length > 10) throw new Error(`${page}장 퀴즈는 열 개까지 넣을 수 있어요.`);
+      part.quiz = v.quiz.map((q: Record<string, unknown>) => {
+        const question = typeof q?.q === "string" ? q.q.trim().slice(0, 300) : "";
+        const options = Array.isArray(q?.o) ? (q.o as unknown[]).filter((o): o is string => typeof o === "string" && !!o.trim()).map((o) => o.trim().slice(0, 200)) : [];
+        if (!question || options.length < 2 || options.length > 9) throw new Error(`${page}장 퀴즈 문항을 확인해 주세요.`);
+        const answers = [...new Set(Array.isArray(q.a) ? q.a as number[] : [])].filter((n) => Number.isInteger(n) && n >= 0 && n < options.length).sort((x, y) => x - y);
+        return { q: question, o: options, a: answers };
+      });
+    }
+    if (v.lab !== undefined) {
+      if (!Number.isInteger(v.lab) || (v.lab as number) < 0 || (v.lab as number) > 99) throw new Error(`${page}장 실습 번호를 확인해 주세요.`);
+      part.lab = v.lab as number;
+    }
+    if (part.after?.length || part.quiz?.length || part.lab !== undefined) out[String(page)] = part;
+  }
+  return out;
+}
+
+/** 교안 HTML에서 참여 정보를 꺼낸다. 없으면 빈 값 */
+export function parseWebParts(html: string): unknown {
+  const m = /<script[^>]*type="application\/json"[^>]*id="classflow"[^>]*>([\s\S]*?)<\/script>/i.exec(html)
+    ?? /<script[^>]*id="classflow"[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/i.exec(html);
+  if (!m) return {};
+  try { return JSON.parse(m[1]); } catch { throw new Error("교안의 참여 정보(JSON)를 읽지 못했어요."); }
+}
+
+/** 참여 장 ID — 같은 교안을 다시 읽어도 같아야 학생 응답이 이어진다 */
+export const webAfterId = (page: number, index: number) => `web-p${String(page).padStart(3, "0")}-a${index + 1}`;
+export const webQuizId = (page: number, index: number) => `web-p${String(page).padStart(3, "0")}-q${index + 1}`;
+
+/** 웹교안 장 + 끼워 넣은 참여 장으로 수업 장 목록을 만든다 */
+export function buildWebSlides(steps: number[], titles: string[], parts: WebParts) {
+  const slides: {
+    slideNo: number; pdfPage?: number; title: string; kind: "normal" | "quiz" | "lab"; labNo: number | null; boardId: null;
+    items: { id: string; slideNo: number; no: number; question: string; options: string[]; answers: number[] }[];
+    content?: SurveyContent | { id: string; type: "wordcloud"; prompt: string };
+  }[] = [];
+  steps.forEach((_, i) => {
+    const page = i + 1;
+    const part = parts[String(page)] ?? {};
+    const slideNo = slides.length + 1;
+    const raw = titles[i];
+    const title = typeof raw === "string" && raw.trim() ? raw.replace(/\s+/g, " ").trim().slice(0, 80) : `슬라이드 ${page}`;
+    const items = (part.quiz ?? []).map((q, n) => ({ id: webQuizId(page, n), slideNo, no: n + 1, question: q.q, options: q.o, answers: q.a }));
+    slides.push({ slideNo, pdfPage: page, title, boardId: null, items,
+      kind: part.lab !== undefined ? "lab" : items.length ? "quiz" : "normal", labNo: part.lab ?? null });
+    (part.after ?? []).forEach((a, n) => {
+      const id = webAfterId(page, n);
+      slides.push({ slideNo: slides.length + 1, title: a.prompt.slice(0, 80), kind: "normal", labNo: null, boardId: null, items: [],
+        content: a.type === "wordcloud" ? { id, type: "wordcloud", prompt: a.prompt } : { id, type: "survey", prompt: a.prompt, display: a.display, options: a.options, multiple: a.multiple } });
+    });
+  });
+  return slides;
 }
