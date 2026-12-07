@@ -24,6 +24,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 맞짱 타격 대결(GAME-103, 2026-12-07). 판정은 마을 서버, 정산은 DB duel_strike_settle. 대결왕에는 퀴즈만
+    id: "strike", tag: "NEW · 맞짱", title: "10초 동안 더 많이 때리면 이겨요", village: true, tone: "bg-[#fdecd8]",
+    text: "마을에서 친구를 눌러 「⚔️ 대결」 → 「🥊 타격」을 고르면 맞짱이 시작돼요. 10초 동안 6번(🥊)으로 상대를 치고, 움직여서 피하세요. 발자국을 걸고 겨뤄요(대결왕 순위는 퀴즈 대결만).",
+    chips: ["🥊 6번으로 치기", "🏃 움직여서 피하기", "🐾 발자국 1·2·5 걸기"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[88px] leading-none motion-safe:animate-bounce">🥊</span><span aria-hidden="true" className="text-[56px] font-black leading-none text-[#d97a00]">VS</span><span aria-hidden="true" className="text-[88px] leading-none">🥊</span></div>,
+  },
+  {
     // 오피스 팀 방 잠그기·팀 화면 공유(GAME-101, 2026-12-07). 숫자는 chat-server/team.mjs 그대로(보는 사람 6명)
     id: "teamroom", tag: "NEW · 오피스 팀플", title: "팀 방을 잠그고 화면을 같이 봐요", village: true, tone: "bg-[#e6eef6]",
     text: "오피스 팀 구역 안에서 「🔒 잠그기」를 누르면 지금 있는 팀원만 드나들어요. 「🖥️ 화면 공유」로 내 화면을 같은 팀 구역 사람에게 보여 줄 수 있어요(PC에서).",
