@@ -139,6 +139,7 @@ export default function PresentView({
             className="h-full w-full"
             webDeck={webDeck}
             webStep={webStep}
+            reveal={reveal}
             onWebKey={(dir) => (dir > 0 ? onNext : onPrev)?.()}
           />
           {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}

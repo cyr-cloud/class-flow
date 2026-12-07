@@ -21,6 +21,7 @@ import StrollCharacter from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
+import LiveReward from "./lecture/LiveReward";
 
 export default function StudentView({ sessionId }: { sessionId: string }) {
   const { state } = useSync(sessionId);
@@ -132,11 +133,13 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
               page={state.currentSlide}
               webDeck={state.webDeck}
               webStep={state.webStep ?? 0}
+              reveal={state.revealAnswer}
             />
           </div>
         )}
 
         <StrollCharacter slide={slide} started={!!state.pdfKey && !presenting} />
+        <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={state.revealAnswer} />
 
         <SlideActivities
           sessionId={sessionId}

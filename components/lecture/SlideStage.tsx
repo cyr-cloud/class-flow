@@ -8,7 +8,7 @@ import SlideViewer from "../SlideViewer";
 import InkCanvas from "./InkCanvas";
 import SlideReactions, { SlideReactionButtons } from "./SlideReactions";
 import { InkTool, inkStore } from "@/lib/lecture/inkStore";
-import { useCurrentSlide } from "@/lib/lecture/useDeck";
+import { deckStore, tallyOf, useCurrentSlide, useDeckState, useResponderId } from "@/lib/lecture/useDeck";
 import WordCloudSlide from "./WordCloudSlide";
 import SurveySlide from "./SurveySlide";
 import WebDeckFrame from "./WebDeckFrame";
@@ -46,6 +46,7 @@ export default function SlideStage({
   webDeck,
   webStep = 0,
   onWebKey,
+  reveal = false,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -65,6 +66,8 @@ export default function SlideStage({
   webStep?: number;
   /** 강사가 교안 안을 눌렀거나 교안에 초점이 있을 때 누른 → / ← */
   onWebKey?: (dir: number) => void;
+  /** 정답 공개 — 웹교안 퀴즈 장에서 정답 표시·집계 공개에 쓴다 */
+  reveal?: boolean;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ownPen, setOwnPen] = useState(false);
@@ -78,6 +81,20 @@ export default function SlideStage({
   const sourcePage = slide?.pdfPage ?? page;
   const content = slide?.content;
   const web = webPage(webDeck, sourcePage, Boolean(content));
+  // 웹교안 퀴즈(CLS-45): 학생은 교안 슬라이드의 선택지를 바로 누른다. 문항은 장마다 하나(web-pNNN-q1)
+  const { responses } = useDeckState(sessionId);
+  const me = useResponderId();
+  const webItem = web !== null ? slide?.items.find((i) => i.id.startsWith("web-")) ?? null : null;
+  const webQuiz = webItem ? (() => {
+    const { counts, total, mineChoices } = tallyOf(webItem, responses, me);
+    const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
+    const open = canDraw || !hasAnswer || reveal;
+    return { picked: mineChoices, counts: open ? counts : null, total, reveal: reveal && hasAnswer, canPick: !canDraw && !(reveal && hasAnswer) };
+  })() : null;
+  const onPick = useCallback((choice: number) => {
+    if (!webItem || choice < 0 || choice >= webItem.options.length) return;
+    void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice)).catch(() => {});
+  }, [sessionId, webItem]);
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
@@ -124,6 +141,8 @@ export default function SlideStage({
         interactive={canDraw}
         onSize={onSize}
         onKey={onWebKey}
+        quiz={webQuiz}
+        onPick={canDraw ? undefined : onPick}
       /> : <SlideViewer
         pdfKey={pdfKey}
         page={sourcePage}

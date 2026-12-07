@@ -327,6 +327,14 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
     setNotice(`${slideNo}쪽을 실습 ${labNo}로 만들었어요. 학생 화면에 결과물 올리기가 붙습니다.`);
   }, [labSlides, sessionId, slide, state.currentSlide]);
 
+  // 정답 공개 — 웹교안 퀴즈 장이면 교안의 정답·해설 단계도 함께 맞춘다 (CLS-45)
+  const toggleReveal = useCallback(() => {
+    const reveal = !state.revealAnswer;
+    const page = webPage(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content));
+    if (page !== null && slide?.items.some((i) => i.id.startsWith("web-"))) patch({ revealAnswer: reveal, webStep: reveal ? state.webDeck?.steps[page - 1] ?? 0 : 0 });
+    else patch({ revealAnswer: reveal });
+  }, [state.revealAnswer, state.webDeck, state.currentSlide, slide, patch]);
+
   const go = useCallback(
     (delta: number) => {
       const total = state.totalSlides || 1;
@@ -338,7 +346,10 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       const page = webPage(state.webDeck, at?.pdfPage ?? from, Boolean(at?.content));
       const step = nextWebStep(state.webDeck, page, from === state.currentSlide ? state.webStep ?? 0 : 0, delta);
       if (step !== null) {
-        if (from === state.currentSlide) patch({ webStep: step });
+        // 웹교안 퀴즈 장(CLS-45): 마지막 단계(정답·해설)로 넘기면 정답 공개도 같이, 되돌리면 같이 숨긴다
+        const webQuiz = from === state.currentSlide && page !== null && !!at?.items.some((i) => i.id.startsWith("web-") && i.answers.length > 0);
+        if (webQuiz) patch({ webStep: step, revealAnswer: step >= (state.webDeck?.steps[page - 1] ?? 0) });
+        else if (from === state.currentSlide) patch({ webStep: step });
         else patch({ currentSlide: from, webStep: step, revealAnswer: false });
         return;
       }
@@ -579,7 +590,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             <button
               type="button"
               disabled={!hasAnswers}
-              onClick={() => patch({ revealAnswer: !state.revealAnswer })}
+              onClick={toggleReveal}
               title={hasAnswers ? "학생 화면에도 정답을 보여 줘요" : "정답이 있는 퀴즈 슬라이드에서 쓸 수 있어요"}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-30 ${
                 state.revealAnswer && hasAnswers
@@ -616,6 +627,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             keyboardActive={!presenting}
             webDeck={state.webDeck}
             webStep={state.webStep ?? 0}
+            reveal={state.revealAnswer}
             onWebKey={go}
             onLoaded={(total) => {
               const count = deck?.slides.length || total;
@@ -712,7 +724,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           onNext={() => go(1)}
           webDeck={state.webDeck}
           webStep={state.webStep ?? 0}
-          onToggleReveal={() => patch({ revealAnswer: !state.revealAnswer })}
+          onToggleReveal={toggleReveal}
           onClose={stopPresenting}
         />
       )}

@@ -30,6 +30,8 @@ export default function SlideActivities({
 
   if (!slide) return null;
 
+  // 웹교안 퀴즈(CLS-45)는 학생이 위 교안 슬라이드에서 바로 고른다 — 아래 카드는 강사 화면에만
+  const items = role === "student" ? slide.items.filter((i) => !i.id.startsWith("web-")) : slide.items;
   const showLab = slide.kind === "lab";
   const postCount = posts.filter((p) => p.slideNo === slide.slideNo).length;
 
@@ -38,7 +40,7 @@ export default function SlideActivities({
   const missingItems = slide.items.length === 0 && slide.kind === "quiz";
   const showHint = role === "teacher" && missingItems;
 
-  if (!showLab && slide.items.length === 0 && !showHint) return null;
+  if (!showLab && items.length === 0 && !showHint) return null;
 
   return (
     <div className="mt-5 space-y-3">
@@ -85,7 +87,7 @@ export default function SlideActivities({
         </p>
       )}
 
-      {slide.items.map((item) => (
+      {items.map((item) => (
         <QuizItemCard
           key={item.id}
           sessionId={sessionId}

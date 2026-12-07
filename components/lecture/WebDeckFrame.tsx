@@ -15,6 +15,8 @@ export default function WebDeckFrame({
   interactive,
   onSize,
   onKey,
+  quiz,
+  onPick,
 }: {
   deck: WebDeck;
   page: number;
@@ -24,6 +26,10 @@ export default function WebDeckFrame({
   interactive: boolean;
   onSize: (w: number, h: number) => void;
   onKey?: (dir: number) => void;
+  /** 웹교안 퀴즈 장(CLS-45): 내 선택 · 집계(가릴 때 null) · 정답 공개 여부 · 고를 수 있는지 */
+  quiz?: { picked: number[]; counts: number[] | null; total: number; reveal: boolean; canPick: boolean } | null;
+  /** 학생이 교안 안의 선택지를 눌렀을 때 */
+  onPick?: (choice: number) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -54,16 +60,25 @@ export default function WebDeckFrame({
 
   useEffect(send, [send]);
 
+  // 퀴즈 상태는 내용이 바뀔 때만 다시 보낸다(매 렌더마다 새 객체라 글자로 비교)
+  const quizText = JSON.stringify(quiz ?? null);
+  const sendQuiz = useCallback(() => {
+    frameRef.current?.contentWindow?.postMessage({ type: "cf-quiz", slide: page, quiz: JSON.parse(quizText) }, window.location.origin);
+  }, [page, quizText]);
+  useEffect(sendQuiz, [sendQuiz]);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
       const data = event.data as { type?: string; dir?: number } | null;
-      if (data?.type === "cf-ready") send();
+      if (data?.type === "cf-ready") { send(); sendQuiz(); }
+      const pick = data as { type?: string; slide?: number; choice?: number } | null;
+      if (pick?.type === "cf-pick" && onPick && pick.slide === page && Number.isInteger(pick.choice)) onPick(pick.choice as number);
       if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1)) onKey?.(data.dir);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [interactive, onKey, send]);
+  }, [interactive, onKey, send, sendQuiz, onPick, page]);
 
   return (
     <div ref={wrapRef} className={fit === "contain" ? "flex h-full w-full items-center justify-center" : "flex w-full justify-center"}>
@@ -75,8 +90,9 @@ export default function WebDeckFrame({
           ref={frameRef}
           src={src}
           title={`${deck.title} · ${page}장`}
-          onLoad={send}
-          className={`block h-full w-full border-0 ${interactive ? "" : "pointer-events-none"}`}
+          onLoad={() => { send(); sendQuiz(); }}
+          // 학생은 보기만 — 단, 퀴즈 장에서는 선택지를 누를 수 있게 연다
+          className={`block h-full w-full border-0 ${interactive || quiz?.canPick ? "" : "pointer-events-none"}`}
           // 같은 사이트의 교안만 띄운다(주소 검사: lib/lecture/webDeck.ts). 영상·전체화면용으로 허용만 최소로
           allow="autoplay; fullscreen"
         />
