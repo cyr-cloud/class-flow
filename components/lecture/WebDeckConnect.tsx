@@ -8,10 +8,11 @@
 
 import { useEffect, useRef } from "react";
 import { liveClient } from "@/lib/live/client";
+import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { parseWebDeckHtml, webDeckUrl, type WebDeck } from "@/lib/lecture/webDeck";
 
 async function connect(sessionId: string, url: string) {
-  const response = await fetch(`${url}index.html`, { cache: "no-store" });
+  const response = await fetch(lecturePassUrl(`${url}index.html`, { code: sessionId }), { cache: "no-store" });
   if (!response.ok) return;
   const parsed = parseWebDeckHtml(await response.text());
   if (!parsed.slides.length) return;

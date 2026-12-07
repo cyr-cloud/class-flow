@@ -5,9 +5,11 @@
 // 교안 폴더에 lecture.pdf(원본 PPT를 PDF로 바꾼 것)가 있을 때만 단추가 보인다.
 
 import { useEffect, useState } from "react";
+import { lecturePassUrl } from "@/lib/lecture/passUrl";
 
-export default function LecturePdfLink({ deckUrl, title }: { deckUrl: string; title: string }) {
-  const href = `${deckUrl.replace(/\/?$/, "/")}lecture.pdf`;
+export default function LecturePdfLink({ sessionId, deckUrl, title }: { sessionId: string; deckUrl: string; title: string }) {
+  // 교안 파일은 통과증을 받고 연다(CLS-59)
+  const href = lecturePassUrl(`${deckUrl.replace(/\/?$/, "/")}lecture.pdf`, { code: sessionId });
   const [ok, setOk] = useState(false);
 
   useEffect(() => {

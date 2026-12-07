@@ -471,7 +471,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               } catch (error) { setNotice(error instanceof Error ? error.message : "PPTX 다운로드 실패"); }
               finally { setBusy(""); }
             }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">원본 PPTX 다운로드</button>}
-            {webOnly && state.webDeck && <LecturePdfLink deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
+            {webOnly && state.webDeck && <LecturePdfLink sessionId={sessionId} deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
             {state.pdfKey && !webOnly && <button disabled={!!busy} onClick={async () => {
               setBusy("export"); setNotice("추가 페이지를 포함한 PDF를 만드는 중이에요…");
               try {

@@ -5,9 +5,11 @@
 // 화면 비율은 늘 16:9로 잡아 강사·학생 화면에서 판서 좌표가 같은 자리에 오게 한다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import type { WebDeck } from "@/lib/lecture/webDeck";
 
 export default function WebDeckFrame({
+  sessionId,
   deck,
   page,
   step,
@@ -18,6 +20,8 @@ export default function WebDeckFrame({
   quiz,
   onPick,
 }: {
+  /** 실시간 수업 코드 — 교안 통과증(CLS-59)을 받을 때 쓴다 */
+  sessionId: string;
   deck: WebDeck;
   page: number;
   step: number;
@@ -35,7 +39,7 @@ export default function WebDeckFrame({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 처음 연 장으로 시작하고, 그다음부터는 메시지로만 넘긴다(주소를 바꾸면 새로 불러와 애니메이션이 끊긴다)
-  const [src] = useState(() => `${deck.url}index.html?live=1#${page}`);
+  const [src] = useState(() => `${lecturePassUrl(`${deck.url}index.html?live=1`, { code: sessionId })}#${page}`);
   // 링크가 있는 장(실습 가이드, CLS-46)이면 학생도 그 장에서만 교안을 누를 수 있다 — 링크 말고는 눌러도 장이 넘어가지 않는다
   const [linkPage, setLinkPage] = useState<number | null>(null);
   // 가이드 장(CLS-55)은 긴 문서 — 교안이 알려 준 높이(폭 대비 비율)만큼 칸을 아래로 늘려 페이지 전체를 내려 읽는다

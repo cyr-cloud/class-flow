@@ -91,7 +91,7 @@ export default function StudentView({ sessionId }: { sessionId: string }) {
             <ChatToggle />
             <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} />
             {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}
-            {state.pdfKey?.startsWith("/lectures/") && state.webDeck && <LecturePdfLink deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
+            {state.pdfKey?.startsWith("/lectures/") && state.webDeck && <LecturePdfLink sessionId={sessionId} deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
             {state.pdfKey && !state.pdfKey.startsWith("/lectures/") && <button disabled={exporting} onClick={async () => {
               setExporting(true); setDownloadNotice("PDF를 만드는 중이에요…");
               try {

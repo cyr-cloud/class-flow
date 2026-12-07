@@ -32,7 +32,8 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
         let result: SlideNote[];
         if (webDeckUrl) {
           const { parseWebDeckNotes } = await import("@/lib/lecture/webDeck");
-          const response = await fetch(`${webDeckUrl}index.html`, { cache: "no-store" });
+          const { lecturePassUrl } = await import("@/lib/lecture/passUrl");
+          const response = await fetch(lecturePassUrl(`${webDeckUrl}index.html`, { code: sessionId }), { cache: "no-store" });
           if (!response.ok) throw new Error("교안의 강의 대본을 불러오지 못했어요.");
           result = parseWebDeckNotes(await response.text()).map((text, i) => ({ slideNo: i + 1, text }));
         } else if (source === "cloud") {

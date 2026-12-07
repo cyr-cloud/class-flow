@@ -1,0 +1,56 @@
+// 움직이는 교안 통과증 주기 (CLS-59). 수업에 들어온 사람만 교안 파일을 열 수 있게 한다.
+// ?to=/lectures/<교안>/파일 과 함께
+//   code=<실시간 수업 코드>  — 그 수업이 이 교안을 띄우고 있으면
+//   course=<과정>&day=<날짜>[&key=] — 그 일자를 볼 수 있는 사람이고 일자의 웹교안이 이 교안이면
+// 12시간짜리 쿠키(그 교안 폴더에만)를 주고 원래 주소로 넘긴다.
+
+import { lectureIndex, parseDate } from "@/lib/course/days";
+import { daysForViewer } from "@/lib/course/dayStore";
+import { cleanPassTarget, deckNameOf, makePass, passCookieName, PASS_TTL_MS } from "@/lib/lecture/pass";
+import { readSession } from "@/lib/live/server";
+import { createUserClient } from "@/lib/supabase/server";
+import { loadCourse } from "@/app/courses/data";
+
+export const dynamic = "force-dynamic";
+
+const deny = () => new Response("수업에 들어온 사람만 교안을 볼 수 있어요. 실시간 수업 화면이나 과정 일자 페이지에서 다시 열어 주세요.", {
+  status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+});
+
+async function allowedByCode(code: string, deck: string) {
+  const state = await readSession(code).catch(() => null);
+  if (!state) return false;
+  const prefix = `/lectures/${deck}/`;
+  return (state.session.webDeck?.url ?? "").startsWith(prefix) || (state.session.pdfKey ?? "").startsWith(prefix);
+}
+
+async function allowedByDay(slug: string, rawDay: string, rawKey: string | null, deck: string) {
+  const date = parseDate(rawDay);
+  const data = date ? await loadCourse(slug, rawKey).catch(() => null) : null;
+  if (!data || !date) return false;
+  const days = await daysForViewer(await createUserClient({ readOnly: true }), data.course.slug, data.key);
+  const day = days.find((d) => d.day === date);
+  const index = day ? lectureIndex(day.html_url) : null;
+  return !!index && deckNameOf(index) === deck;
+}
+
+export async function GET(request: Request) {
+  const q = new URL(request.url).searchParams;
+  const to = cleanPassTarget(q.get("to"));
+  const deck = to && deckNameOf(to);
+  if (!to || !deck) return deny();
+  const code = q.get("code");
+  const course = q.get("course");
+  const ok = code ? await allowedByCode(code, deck)
+    : course ? await allowedByDay(course, q.get("day") ?? "", q.get("key"), deck)
+    : false;
+  if (!ok) return deny();
+  const headers = new Headers({ Location: to, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+  // 서명 열쇠가 없으면(로컬 개발: 교안 파일이 디스크에 있음) 쿠키 없이 넘긴다
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) {
+    const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
+    headers.append("Set-Cookie", `${passCookieName(deck)}=${makePass(secret, deck)}; Path=/lectures/${deck}/; Max-Age=${PASS_TTL_MS / 1000}; HttpOnly; SameSite=Lax${secure}`);
+  }
+  return new Response(null, { status: 302, headers });
+}

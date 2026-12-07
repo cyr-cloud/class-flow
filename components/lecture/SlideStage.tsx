@@ -136,6 +136,7 @@ export default function SlideStage({
           </div>}
       </div> : web !== null && webDeck ? <WebDeckFrame
         key={webDeck.url}
+        sessionId={sessionId}
         deck={webDeck}
         page={web}
         step={webStep}

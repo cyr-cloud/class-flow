@@ -6,6 +6,7 @@
 // 「목록에서 지우기」는 이 브라우저와 계정 양쪽에서 지운다. 수업 안의 답·결과물은 그대로 남는다.
 
 import Link from "next/link";
+import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { useEffect, useMemo, useState } from "react";
 import { forgetJoinedClass, mergeJoins, readJoinedClasses, type AccountJoin, type JoinedClass, type MergedJoin } from "@/lib/live/joined";
 import type { MineSummary } from "@/lib/live/mine";
@@ -125,7 +126,9 @@ function ClassRow({ joined, onForget }: { joined: MergedJoin; onForget: () => vo
   }, [joined.code, ids]);
 
   const mine = loaded.status === "ok" ? loaded.mine : null;
-  const pdf = mine?.pdfUrl ?? null;
+  const rawPdf = mine?.pdfUrl ?? null;
+  // 움직이는 교안 PDF는 통과증을 받고 연다(CLS-59)
+  const pdf = rawPdf?.startsWith("/lectures/") ? lecturePassUrl(rawPdf, { code: joined.code }) : rawPdf;
   // 같은 사이트 파일(움직이는 교안 lecture.pdf)은 실제로 있을 때만 단추를 보인다
   useEffect(() => {
     if (!pdf || !pdf.startsWith("/")) return;

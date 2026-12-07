@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DAY_KINDS, dayPath, parseDate } from '@/lib/course/days';
+import { DAY_KINDS, dayPath, lectureIndex, parseDate } from '@/lib/course/days';
+import { lecturePassUrl } from '@/lib/lecture/passUrl';
 import { daysForViewer } from '@/lib/course/dayStore';
 import { coursePath } from '@/lib/course/model';
 import { lessonPostCounts } from '@/lib/gallery/store';
@@ -69,7 +70,7 @@ export default async function DayPage({ params, searchParams }: Props) {
           <span className="min-w-0 flex-1 text-sm text-mute">교안은 수업 전에 올라와요.</span>
         )}
         {day.html_url && (
-          <a href={day.html_url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
+          <a href={lectureIndex(day.html_url) ? lecturePassUrl(lectureIndex(day.html_url)!, { course: course.slug, day: day.day, key }) : day.html_url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
             웹교안 ↗
           </a>
         )}
