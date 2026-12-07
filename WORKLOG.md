@@ -678,3 +678,11 @@
 ## 2026-12-07 CLS-43c 내 강의실 실습 올린 수
 - 무엇: 「실습 N/M개 결과물 올림」 칩. 실습 번호 기준(실습 장과 가이드 장이 같은 번호라 장 수로 세면 두 번 셈)
 - 검증: mine 테스트 4개(labs 확인 추가)·tsc·ESLint 통과, 로컬 /me에 「실습 0/6개 결과물 올림」. 캡처 generated/worklog/2026-12-07/CLS-43c/
+
+## CLS-59 웹교안 비공개 저장소·수업 참여자만 보기 · 2026-12-07 · 노션: https://www.notion.so/42fabd06af53811baf3dcc3ac8634513
+
+- 운영에 웹교안이 없던 원인: content/lectures는 git 제외. Supabase 비공개 버킷 lecture-decks(개발·운영)에 sesac2-w3d1 106개 파일(src 제외) 업로드
+- /api/lecture-pass(수업 코드·과정 일자 권한 확인 → 교안 폴더 한정 12시간 서명 쿠키), /lectures 디스크 없으면 버킷+통과증, 링크 전부 통과증 주소로
+- 테스트 342개·tsc·eslint(앱) 통과. 운영: 통과증 없음 403 / 통과증 200, 운영 학생 화면 교안 표시 확인. 커밋 02151e7 운영 배포(CLS-43c 46a4625 함께)
+- 캡처: generated/worklog/2026-12-07/CLS-59, CLS-43c(노션 https://www.notion.so/42fabd06af538197ad74e2e59bcea7f6)
+- 남은 것: 새 교안은 버킷에 따로 올려야 운영에 보임, LEGAL-21 기관 계약 확인
