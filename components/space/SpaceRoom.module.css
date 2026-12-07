@@ -19,7 +19,10 @@
 .ground[data-kind="deck"] { background-size: 560px; filter: saturate(0.75) brightness(1.12); }
 .prop { position: absolute; max-width: none; pointer-events: none; }
 .prop[data-click="true"] { pointer-events: auto; cursor: pointer; }
-.prop[data-click="true"]:hover { filter: brightness(1.06) drop-shadow(0 0 6px #fff8); }
+/* 눌러서 여는 그림은 테두리가 은은하게 빛난다(2026-12-07 사용자 「누를수있는 건물과 누를수없는 건물이 겉으로 보기에 차이가 안나 … 테두리를 빛나게」) */
+.prop[data-click="true"] { filter: drop-shadow(0 0 3px #fff6c8) drop-shadow(0 0 7px #ffd65acc); animation: clickGlow 2.2s ease-in-out infinite alternate; }
+.prop[data-click="true"]:hover { filter: brightness(1.06) drop-shadow(0 0 4px #fffbe0) drop-shadow(0 0 12px #ffcf3a); animation: none; }
+@keyframes clickGlow { from { filter: drop-shadow(0 0 2px #fff6c8) drop-shadow(0 0 4px #ffd65a99); } to { filter: drop-shadow(0 0 4px #fff6c8) drop-shadow(0 0 10px #ffd65aee); } }
 .person, .tag { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .village .body { position: absolute; left: -62px; bottom: -6px; width: 124px; padding: 0; box-shadow: none; filter: none; }
 .body img { display: block; width: 100%; position: relative; pointer-events: none; }
@@ -206,8 +209,8 @@
 .lookGrid button:hover { background: var(--color-gardenia); }
 .lookGrid button[aria-pressed="true"] { border-color: var(--color-mocha-deep); background: var(--color-mocha-tint); }
 /* 등급 카드 배경(GAME-94): 희귀 은색 · 전설 금색. 고른 카드는 테두리만 진하게 */
-.lookGrid button[data-grade="희귀"] { background: linear-gradient(160deg, #f7f9fb, #e3e8ee); border-color: #c3cbd5; }
-.lookGrid button[data-grade="전설"] { background: linear-gradient(160deg, #fff8df, #f8e3a6); border-color: #e2bf5a; }
+.lookGrid button[data-grade="희귀"] { background: linear-gradient(160deg, #f7f9fb, #e3e8ee); border: 3px solid #a9b3bf; }
+.lookGrid button[data-grade="전설"] { background: linear-gradient(160deg, #fff8df, #f8e3a6); border: 3px solid #d9a520; }
 .lookGrid button[data-grade]:hover { filter: brightness(1.03); }
 .lookGrid button[data-grade][aria-pressed="true"] { border-color: var(--color-mocha-deep); }
 /* 유니크 캐릭터 무지개 뱃지(2026-12-06 사용자 「유니크캐릭은 무지개 뱃지」) */
@@ -612,12 +615,12 @@
 .introChip:hover { border-color: var(--color-mocha); }
 
 /* 희귀·전설 캐릭터(GAME-94, 2026-12-06 사용자 「1단계부터, ✨는 빼고 테두리만」): 이름표 테두리 은색·금색 */
-.name[data-grade="희귀"] { border: 2px solid #a9b3bf; box-shadow: 0 0 0 1px #ffffffb0, 0 1px 4px #6b778440; }
-.name[data-grade="전설"] { border: 2px solid #d9a520; box-shadow: 0 0 0 1px #fff6d8, 0 0 8px #f0c43a99; }
+.name[data-grade="희귀"] { border: 3.5px solid #a9b3bf; box-shadow: 0 0 0 1.5px #ffffffc0, 0 0 6px #8c98a6aa; }
+.name[data-grade="전설"] { border: 3.5px solid #d9a520; box-shadow: 0 0 0 1.5px #fff6d8, 0 0 12px #f0c43acc; }
 .tag[data-me="true"] .name[data-grade="희귀"] { border-color: #c4ccd5; }
 .tag[data-me="true"] .name[data-grade="전설"] { border-color: #f0c43a; }
 /* 유니크(2026-12-06 사용자 「유니크캐릭터는 여기서도 무지개로 보여야하는거아냐?」): 이름표 테두리가 무지개로 흐른다. 바탕색은 그대로 두고 테두리 칸에만 무지개를 깐다 */
-.tag .name[data-grade="유니크"] { --tag-bg: #ffffffe6; border: 2.5px solid transparent; background: linear-gradient(var(--tag-bg), var(--tag-bg)) padding-box, linear-gradient(90deg, #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d) border-box; background-size: 100% 100%, 200% 100%; box-shadow: 0 0 6px #8e6cf066; animation: tagRainbow 4s linear infinite; }
+.tag .name[data-grade="유니크"] { --tag-bg: #ffffffe6; border: 4px solid transparent; background: linear-gradient(var(--tag-bg), var(--tag-bg)) padding-box, linear-gradient(90deg, #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d) border-box; background-size: 100% 100%, 200% 100%; box-shadow: 0 0 10px #8e6cf099; animation: tagRainbow 4s linear infinite; }
 .tag[data-me="true"] .name[data-grade="유니크"] { --tag-bg: var(--color-ink); }
 @keyframes tagRainbow { to { background-position: 0 0, 200% 0; } }
 @media (prefers-reduced-motion: reduce) { .tag .name[data-grade="유니크"] { animation: none; } }

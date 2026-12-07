@@ -1086,6 +1086,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (p.kind === "marchgate") return { title: "중세 왕국 가기", go: () => openDoor.current("medieval") };
     if (p.kind === "qboard" || p.kind === "questboard") return { title: "오늘의 의뢰판 보기", go: () => setQuestOpen(true) };
     if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
+    if (p.kind === "stall") return { title: "시장 노점 · 펫 영양제 사기", go: () => setFeedOpen(true) };
     if (p.kind === "rack" || p.kind === "dummy") return { title: "훈련장 · 파이썬 훈련", go: () => setTrainOpen(true) };
     return null;
   }

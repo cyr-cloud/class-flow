@@ -12,12 +12,17 @@ export const PHOTO_EDGE = 1600;
 /** 이 시간이 넘으면 찍기를 그만두고 다시 해 달라고 안내한다 */
 export const SHOOT_LIMIT_MS = 20000;
 
-/** 화면(view)과 겹치지 않는 맨 끝 요소인지. 자식이 있는 묶음은 자식이 화면 안으로 튀어나올 수 있어 남긴다 */
+/** 묶음(자식이 있는 요소)은 자식이 조금 튀어나올 수 있어(이름표·말풍선·큰 건물) 이만큼 넓혀서 본다 */
+export const GROUP_MARGIN = 400;
+
+/** 화면(view) 밖이라 찍지 않아도 되는 요소인지.
+ *  맨 끝 요소는 화면과 겹치지 않으면 뺀다. 묶음도 GROUP_MARGIN만큼 넓혀도 화면과 안 겹치면 통째로 뺀다
+ *  (2026-12-07 사용자 「사진 찍기 버튼 누르면 모래시계 모양에서 거의 1분 기다려야 찍힘」: 화면 밖 건물·사람 묶음까지 복사하느라 느렸다) */
 export function offscreenLeaf(el: { childElementCount: number; getBoundingClientRect(): { left: number; top: number; right: number; bottom: number; width: number; height: number } }, box: { left: number; top: number; right: number; bottom: number }): boolean {
-  if (el.childElementCount > 0) return false;
-  const r = el.getBoundingClientRect();
-  if (!r.width && !r.height) return false;
-  return r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom;
+  const group = el.childElementCount > 0, r = el.getBoundingClientRect();
+  if (!group && !r.width && !r.height) return false;
+  const m = group ? GROUP_MARGIN : 0;
+  return r.right + m < box.left || r.left - m > box.right || r.bottom + m < box.top || r.top - m > box.bottom;
 }
 
 /** 이 브라우저가 webp로 저장할 수 있는지(아이폰 사파리는 못 해서 jpeg로) */

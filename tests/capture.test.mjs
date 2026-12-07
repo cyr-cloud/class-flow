@@ -12,7 +12,9 @@ test('화면 밖 맨 끝 그림은 뺀다', () => {
 });
 test('화면에 걸친 그림, 자식이 있는 묶음, 크기 없는 요소는 남긴다', () => {
   assert.equal(offscreenLeaf(el(0, { left: 380, top: 780, right: 480, bottom: 880 }), box), false);
-  assert.equal(offscreenLeaf(el(3, { left: 900, top: 0, right: 1000, bottom: 100 }), box), false);
+  assert.equal(offscreenLeaf(el(3, { left: 700, top: 0, right: 800, bottom: 100 }), box), false); // 묶음은 400px 넓혀 본다
+  assert.equal(offscreenLeaf(el(3, { left: 1300, top: 0, right: 1400, bottom: 100 }), box), true); // 그보다 멀면 통째로 뺀다
+  assert.equal(offscreenLeaf(el(3, { left: 0, top: 2000, right: 0, bottom: 2000 }), box), true); // 크기 없는 묶음(자리 표시)도 멀면 뺀다
   assert.equal(offscreenLeaf(el(0, { left: 900, top: 0, right: 900, bottom: 0 }), box), false);
 });
 test('찍기는 20초 안에 끝나거나 안내한다', () => { assert.equal(SHOOT_LIMIT_MS, 20000); });
