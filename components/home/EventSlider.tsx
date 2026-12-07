@@ -24,6 +24,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 오피스 팀 방 잠그기·팀 화면 공유(GAME-101, 2026-12-07). 숫자는 chat-server/team.mjs 그대로(보는 사람 6명)
+    id: "teamroom", tag: "NEW · 오피스 팀플", title: "팀 방을 잠그고 화면을 같이 봐요", village: true, tone: "bg-[#e6eef6]",
+    text: "오피스 팀 구역 안에서 「🔒 잠그기」를 누르면 지금 있는 팀원만 드나들어요. 「🖥️ 화면 공유」로 내 화면을 같은 팀 구역 사람에게 보여 줄 수 있어요(PC에서).",
+    chips: ["🔒 팀원만 들어와요", "🖥️ 같은 구역에만 공유", "👀 6명까지 보기"],
+    art: <div className="flex h-full items-center justify-center gap-2"><span aria-hidden="true" className="text-[96px] leading-none">🖥️</span><span aria-hidden="true" className="text-[72px] leading-none motion-safe:animate-bounce">🔒</span></div>,
+  },
+  {
     // 오늘의 의뢰판(GAME-99, 2026-12-06). 보상은 DB claim_guild_quest 그대로(의뢰마다 15, 셋 다 20 더)
     id: "quest", tag: "NEW · 오늘의 의뢰판", title: "매일 바뀌는 오늘의 의뢰 3개", village: true, tone: "bg-[#f3ead6]",
     text: "마을 집중 자습관 왼쪽에 의뢰판이 생겼어요. 매일 의뢰 3개가 바뀌고, 다 한 의뢰는 「보상 받기」를 눌러 발자국을 받아요. 셋 다 끝내면 보너스도 있어요.",
