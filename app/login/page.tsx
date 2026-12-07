@@ -6,6 +6,7 @@ import { safeReturnPath } from '@/lib/auth/input';
 import { currentUser } from '@/lib/supabase/server';
 import LoginForm from './LoginForm';
 import OAuthButtons from './OAuthButtons';
+import WelcomeIntro from '@/components/auth/WelcomeIntro';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '로그인 — ClassFlow', robots: { index: false } };
@@ -34,6 +35,8 @@ export default async function LoginPage({
 
   return (
     <main className="mx-auto w-full max-w-md px-6 py-20">
+      {/* 처음 온 브라우저에는 로그인 전에 세 장짜리 소개를 먼저(2026-12-07) */}
+      <WelcomeIntro />
       <p className="eyebrow">LOGIN</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">로그인</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
