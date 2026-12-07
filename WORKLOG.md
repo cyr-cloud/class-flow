@@ -586,3 +586,10 @@
 - 검증: 크롬(교안 미리보기 · 강사/학생 화면 16/95), node --test 304 통과, tsc · eslint 통과
 - 노션 https://app.notion.com/p/42fabd06af5381de97e5ff7be2f49f84 · 캡처 generated/worklog/2026-12-07/CLS-46/
 - 남은 것: 갤러리 바로 올리기, Colab 링크 공유 설정 확인
+
+## 2026-12-07 CLS-52 움직이는 교안 단계 표시 · 강의 대본 맞추기
+- 사용자: 「어디까지 눌러야 이 장이 끝난건지 모르겠어」 · 「해당 장의 강의대본은 ppt에서 뽑아서 기존처럼 넣어줘야해」
+- `components/lecture/WebStepDots.tsx`(새) · TeacherView 장 번호 옆 · PresentView 아래 막대 · 교안 엔진 `paintNum()`
+- 강의 대본: CLS-46으로 장이 끼면서 12장 뒤 대본이 최대 6장 어긋나던 것 → `parseWebDeckNotes()`로 교안 장 위치대로 대본을 읽음(`SpeakerNotes` `webDeckUrl`). 가이드 장 대본 = PPT 실습 장 대본
+- 검증: 크롬 16장 가이드 대본 · 30장 퀴즈 2 대본 일치, 단계 표시 변화 확인, node --test 305 통과, tsc · eslint 통과
+- 노션 https://app.notion.com/p/42fabd06af53814fb758eec5783bf87e · 캡처 generated/worklog/2026-12-07/CLS-52/

@@ -8,8 +8,11 @@ const SIZE_KEY = "classflow:notes-size";
 const SIZES = [16, 18, 21, 24, 28, 33];
 
 // 강의 대본. 화면을 공유해도 보이지 않게 별도 창으로 떼어낼 수 있다.
-export default function SpeakerNotes({ sessionId, page, slideNo, total, added, source, onStep }: {
+// 움직이는 교안이 붙어 있으면 교안 장마다 넣어 둔 대본(<template class="notes">, PPT 대본에서 뽑은 것)을 쓴다.
+// 교안에 장을 끼우면(실습 가이드 등) PPT 쪽 번호와 교안 장 위치가 어긋나기 때문이다 (2026-12-07)
+export default function SpeakerNotes({ sessionId, page, slideNo, total, added, source, onStep, webDeckUrl }: {
   sessionId: string; page: number; slideNo: number; total: number; added: boolean; source: "sample" | "cloud" | "local" | "pdf"; onStep: (delta: number) => void;
+  webDeckUrl?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<SlideNote[] | null>(null);
@@ -22,12 +25,17 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
   useEffect(() => { step.current = onStep; });
 
   useEffect(() => {
-    if ((!open && !popup) || notes || source === "pdf") return;
+    if ((!open && !popup) || notes || (source === "pdf" && !webDeckUrl)) return;
     let active = true;
     async function load() {
       try {
         let result: SlideNote[];
-        if (source === "cloud") {
+        if (webDeckUrl) {
+          const { parseWebDeckNotes } = await import("@/lib/lecture/webDeck");
+          const response = await fetch(`${webDeckUrl}index.html`, { cache: "no-store" });
+          if (!response.ok) throw new Error("교안의 강의 대본을 불러오지 못했어요.");
+          result = parseWebDeckNotes(await response.text()).map((text, i) => ({ slideNo: i + 1, text }));
+        } else if (source === "cloud") {
           const { originalSharedPpt } = await import("@/lib/conversion/client");
           const { extractNotes } = await import("@/lib/lecture/pptxNotes");
           result = extractNotes(await originalSharedPpt(sessionId));
@@ -45,7 +53,7 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
     }
     void load();
     return () => { active = false; };
-  }, [open, popup, notes, source, sessionId, attempt]);
+  }, [open, popup, notes, source, sessionId, attempt, webDeckUrl]);
 
   // 강사 화면을 닫거나 자료를 바꾸면 대본 창도 닫는다
   useEffect(() => {
@@ -91,7 +99,7 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
   const text = notes?.find(note => note.slideNo === page)?.text.trim();
   const retry = () => { setError(""); setAttempt(a => a + 1); };
   const state = added ? "추가한 참여형·이미지 페이지에는 발표자 노트가 없어요."
-    : source === "pdf" ? "PDF에는 발표자 노트가 없어요. 대본이 포함된 PPTX를 올려 주세요."
+    : source === "pdf" && !webDeckUrl ? "PDF에는 발표자 노트가 없어요. 대본이 포함된 PPTX를 올려 주세요."
     : error ? error
     : !notes ? "PPT에서 강의 대본을 불러오는 중이에요…"
     : text ? "" : "이 슬라이드에는 발표자 노트가 없어요.";

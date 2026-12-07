@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {webDeckUrl, cleanWebDeck, parseWebDeckHtml, webPage, nextWebStep, cleanWebParts, buildWebSlides} from '../lib/lecture/webDeck.ts';
+import {webDeckUrl, cleanWebDeck, parseWebDeckHtml, webPage, nextWebStep, cleanWebParts, buildWebSlides, parseWebDeckNotes} from '../lib/lecture/webDeck.ts';
 
 test('web deck url keeps only our /lectures/<name>/ path', () => {
   assert.equal(webDeckUrl('/lectures/sesac2-w3d1/'), '/lectures/sesac2-w3d1/');
@@ -73,4 +73,12 @@ test('CLS-45 참여 정보가 틀리면 받지 않는다', () => {
   assert.throws(() => parseWebDeckHtml('<script type="application/json" id="classflow">{깨짐</script>'));
   // 정답 번호가 선택지 밖이면 버린다
   assert.deepEqual(cleanWebParts({'1': {quiz: [{q: 'x', o: ['O', 'X'], a: [5, 1, 1]}]}}, 3)['1'].quiz[0].a, [1]);
+});
+
+test('deck notes follow section order, so inserted guide slides keep scripts aligned', () => {
+  const html = `<section class="s" id="s12"><h2>실습</h2><template class="notes">실습 1 대본 &amp; 키</template></section>
+<section class="s guide" id="s12g"><template class="notes">실습 1 대본</template></section>
+<section class="s" id="s13"><p>표지</p></section>
+<section class="other"><template class="notes">무시</template></section>`;
+  assert.deepEqual(parseWebDeckNotes(html), ['실습 1 대본 & 키', '실습 1 대본', '']);
 });

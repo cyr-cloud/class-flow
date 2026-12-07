@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import SlideStage from "./lecture/SlideStage";
 import WebDeckConnect from "./lecture/WebDeckConnect";
 import { nextWebStep, webPage } from "@/lib/lecture/webDeck";
+import WebStepDots, { webStepInfo } from "@/components/lecture/WebStepDots";
 import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
@@ -560,6 +561,10 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           <span className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold tabular-nums text-white" aria-label="지금 슬라이드">
             {state.totalSlides ? `${state.currentSlide} / ${state.totalSlides}` : "–"}
           </span>
+          {(() => {
+            const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
+            return info && <WebStepDots max={info.max} now={info.now} />;
+          })()}
           {deck ? (
             <select
               aria-label="슬라이드 고르기"
@@ -658,7 +663,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
 
-        {state.pdfKey && !webOnly && <SpeakerNotes key={`${sessionId}:${state.pdfKey}`} sessionId={sessionId}
+        {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${sessionId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} sessionId={sessionId}
+          webDeckUrl={state.webDeck?.url ?? null}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
 

@@ -7,6 +7,7 @@
 //
 // 브라우저 전체화면(Fullscreen API)이 막힌 환경에서도 오버레이만으로 동작한다.
 
+import WebStepDots, { webStepInfo } from "./WebStepDots";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
@@ -169,6 +170,10 @@ export default function PresentView({
               <span className="tabular-nums text-sm text-white/60">
                 {total ? `${page} / ${total}` : "–"}
               </span>
+              {(() => {
+                const info = webStepInfo(webDeck, slide?.pdfPage ?? page, Boolean(slide?.content), webStep);
+                return info && <WebStepDots max={info.max} now={info.now} dark />;
+              })()}
               <button
                 onClick={onNext}
                 disabled={!!total && page >= total}

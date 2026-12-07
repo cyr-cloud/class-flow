@@ -57,6 +57,17 @@ export function parseWebDeckHtml(html: string): { title: string; slides: { title
   return { title, slides, parts: parseWebParts(html) };
 }
 
+/** 교안 HTML에서 장마다 강의 대본(<template class="notes">)을 읽는다. 배열 순서 = 웹교안 장 위치(1부터면 [0]) */
+export function parseWebDeckNotes(html: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/gi)) {
+    if (!/class="[^"]*\bs\b[^"]*"/.test(m[1])) continue;
+    const t = /<template class="notes">([\s\S]*?)<\/template>/i.exec(m[2])?.[1] ?? "";
+    out.push(decode(t).trim());
+  }
+  return out;
+}
+
 /** 지금 장이 웹교안 장이면 그 장 번호(1부터), 아니면 null(→ PDF로 보여 준다) */
 export function webPage(deck: WebDeck | null | undefined, sourcePage: number, added: boolean): number | null {
   if (!deck || added || !Number.isInteger(sourcePage) || sourcePage < 1 || sourcePage > deck.steps.length) return null;
