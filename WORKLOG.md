@@ -665,3 +665,4 @@
 - 검증: node --test joined·mine·webDeck 17개 통과, tsc·ESLint 오류 없음. 크롬: 가져오기 → 두 줄 「계정에 저장됨」, localStorage 지워도 계정 목록 보임(되돌림), 학생 화면 안내, /privacy 새 줄
 - 남은 제약: 실제 DB(classflow-prod) 적용·배포는 승인 후. 화면에서 계정 지우기 클릭은 안 해 봄(SQL로만 확인). 처리방침은 초안 — 전문가 검토(LEGAL-09)
 - 노션 https://app.notion.com/p/42fabd06af53819cb34ddb7a2241dea5 · LEGAL-23 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/CLS-43b/
+- 2026-12-07 추가: 실제 DB(classflow-prod)에 `202612070014_class_joins.sql` 적용(사용자 「실제 DB 적용」). 적용 전 표·함수 없음 확인 → 적용 → 읽기 전용 확인: RLS 켜짐, 본인 읽기·지우기 정책 2개, authenticated는 SELECT·DELETE만, anon 권한 0, save는 로그인 회원만, purge는 service_role만, 줄 0개. 가짜 회원 만드는 verify SQL은 실제 DB에서 안 돌림. 코드 배포는 아직
