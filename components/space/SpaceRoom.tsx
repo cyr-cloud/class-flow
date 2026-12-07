@@ -42,6 +42,7 @@ import CameraDialog from "./CameraDialog";
 import { captureVillage } from "@/lib/space/capture";
 import LunchDialog from "./LunchDialog";
 import ZoneIntroDialog, { hasIntro, shouldShowIntro } from "./ZoneIntroDialog";
+import VotePopup, { shouldShowVote } from "./VotePopup";
 import QuestDialog from "./QuestDialog";
 import { QUEST_BOARD_LINK, QUEST_SPOTS } from "@/lib/space/questSpots";
 import MiniMap from "./MiniMap";
@@ -364,6 +365,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lunchOpen, setLunchOpen] = useState(false);
   /** 지금 틀고 있는 존 소개 영상(ZoneIntroDialog). 영상이 나오는 동안 존 노래는 멈춘다 */
   const [introZone, setIntroZone] = useState<Where | null>(null);
+  /** 의상 인기투표 창(GAME-110): 마을에 들어와 3초 뒤 한 번. 존 소개 영상이 떠 있으면 그 뒤에 */
+  const [voteOpen, setVoteOpen] = useState(false);
+  useEffect(() => { if (!shouldShowVote()) return; const t = window.setTimeout(() => setVoteOpen(true), 3000); return () => window.clearTimeout(t); }, []);
   const lunchRef = useRef(false);
   useEffect(() => { lunchRef.current = nearRoulette; }, [nearRoulette]);
   const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
@@ -1445,6 +1449,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       {/* 오피스에서는 유튜브 화면을 끄고 차분한 배경음만(2026-12-02 사용자 요청) */}
       {introZone && <ZoneIntroDialog zone={introZone} onClose={() => setIntroZone(null)} />}
+      {voteOpen && !introZone && <VotePopup onClose={() => setVoteOpen(false)} />}
       {music.on && where === "office" && !introZone && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
       {music.on && where === "medieval" && !introZone && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}

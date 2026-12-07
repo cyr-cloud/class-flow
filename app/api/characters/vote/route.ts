@@ -2,6 +2,20 @@ import { checkGame } from '@/lib/auth/game';
 import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { createUserClient } from '@/lib/supabase/server';
+import { characterFiles } from '@/lib/characters/files';
+import { imagePath, openCollections } from '@/lib/characters/model';
+
+type Board = { owned: number[]; top: { id: number }[] } & Record<string, unknown>;
+/** 마을 팝업처럼 캐릭터 목록이 없는 화면을 위해 이름·그림을 붙인다. 아직 안 연 컬렉션 캐릭터는 빼서 「비밀 캐릭터」로 보이게 한다 */
+async function withNames(board: Board) {
+  const files = await characterFiles();
+  if (!files || !Array.isArray(board?.owned)) return board;
+  const open = new Set(openCollections(files.roster, board.owned));
+  const want = new Set([...board.owned, ...(board.top ?? []).map((t) => t.id)]);
+  const names = Object.fromEntries(files.roster.filter((c) => want.has(c.id) && (board.owned.includes(c.id) || open.has(c.col)))
+    .map((c) => [c.id, { name: c.name, job: c.job, image: files.url.get(imagePath(c.id)) }]));
+  return { ...board, names };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -23,8 +37,8 @@ export async function POST(request: Request) {
     if (!Number.isInteger(body.id) || (body.id as number) < 1 || (body.id as number) > 100 || typeof body.on !== 'boolean') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const { data, error } = await client.rpc('cast_costume_vote', { p_id: body.id, p_on: body.on });
     if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '투표하지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
-    return Response.json({ board: data }, { headers });
+    return Response.json({ board: await withNames(data as Board) }, { headers });
   }
   const { data, error } = await client.rpc('costume_vote_board');
-  return error ? Response.json({ message: '투표판을 불러오지 못했어요.' }, { status: 503 }) : Response.json({ board: data }, { headers });
+  return error ? Response.json({ message: '투표판을 불러오지 못했어요.' }, { status: 503 }) : Response.json({ board: await withNames(data as Board) }, { headers });
 }
