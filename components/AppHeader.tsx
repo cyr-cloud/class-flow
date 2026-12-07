@@ -20,13 +20,15 @@ export default function AppHeader() {
   const role = match?.[1] as "teacher" | "student" | undefined;
   const sessionId = match?.[2] ?? lastSession;
 
-  useEffect(() => {
-    if (match?.[2]) rememberSession(match[2]);
-  }, [match]);
-
   // 결과물은 수업 안에 담겨 있다 — 실습 슬라이드에서 바로 열린다.
   // 세션은 계속 구독해 둔다: 역할을 바꿔도 같은 수업으로 이어가야 한다.
-  useDeckState(sessionId);
+  const { deck } = useDeckState(sessionId);
+
+  // 교안이 실린 수업만 기억한다 — 없는 코드·막힌 새 수업(CLS-68)이 「세션」 칸에 남지 않게
+  const here = match?.[2];
+  useEffect(() => {
+    if (here && deck) rememberSession(here);
+  }, [here, deck]);
 
   // 수업 중(강사·학생 화면)이면 같은 수업의 강사 화면으로, 아니면 「내 수업」(수업 만들기)으로 간다 (CLS-40)
   const openTeacher = () => router.push(role && sessionId ? `/teacher/${sessionId}` : "/me/courses");

@@ -1,12 +1,7 @@
-// 결과물 게시판 첫 화면 — 과정 → 차시 → 수업 → 실습(CLS-64).
-// 로그인했으면 계정에 저장된 수업도 함께 묶는다.
-import CourseBoards from "@/components/board/CourseBoards";
-import { listMyJoins } from "@/lib/live/classJoins";
-import { createUserClient } from "@/lib/supabase/server";
+import { redirect } from 'next/navigation';
 
-export const dynamic = "force-dynamic";
-
-export default async function BoardHomePage() {
-  const account = await createUserClient({ readOnly: true }).then((c) => listMyJoins(c)).catch(() => null);
-  return <CourseBoards account={account} />;
+// 결과물 게시판은 없앴다(CLS-68 중복 정리) — 과정 → 차시 → 실습은 내 강의실과 차시 페이지에서 본다.
+// 예전 링크·마을 퀘스트로 들어오면 내 강의실로 보낸다.
+export default function Board() {
+  redirect('/me#my-room');
 }

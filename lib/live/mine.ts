@@ -8,6 +8,8 @@ import type { DeckSlide, LabPost, QuizResponse } from "../types";
 import type { SessionState } from "../sync/types";
 
 export const MAX_MINE_IDS = 20;
+/** 샘플 수업 PDF(lib/live/server.ts SAMPLE.pdf와 같다) */
+export const SAMPLE_PDF = "/samples/jeonju-vibecoding-day-02.pdf";
 
 export interface MineInput {
   session: Pick<SessionState, "title" | "pdfName" | "pdfKey" | "totalSlides" | "webDeck" | "updatedAt">;
@@ -38,8 +40,8 @@ export interface MineSummary {
   /** 실습 가이드 진행 체크(CLS-58)에서 마지막으로 누른 상태 */
   progress: { slideNo: number; question: string; state: string }[];
   posts: { id: string; slideNo: number; slideTitle: string; description: string; imageUrl: string | null; createdAt: number }[];
-  /** 결과물 게시판(CLS-64): 수업의 실습 장과 올라온 결과물 수(모든 학생 합계, 이름은 없음) */
-  boards: { slideNo: number; labNo: number | null; title: string; count: number }[];
+  /** 「샘플 수업」으로 연 체험 수업 — 내 강의실에 남기지 않는다(CLS-68) */
+  sample: boolean;
   /** 과정·차시 — 라우트가 채운다 */
   place?: ClassPlace | null;
 }
@@ -104,9 +106,6 @@ export function summarizeMine(state: MineInput, ids: string[]): MineSummary {
     labs: { total: labNos.size, posted: postedLabs.size },
     progress,
     posts,
-    boards: slides
-      .filter((s) => s.kind === "lab")
-      .sort((a, b) => (a.labNo ?? 0) - (b.labNo ?? 0))
-      .map((s) => ({ slideNo: s.slideNo, labNo: s.labNo ?? null, title: s.title, count: state.posts.filter((p) => p.slideNo === s.slideNo).length })),
+    sample: state.session.pdfKey === SAMPLE_PDF,
   };
 }

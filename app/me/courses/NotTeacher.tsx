@@ -13,7 +13,9 @@ export default async function NotTeacher() {
       <p className="eyebrow">TEACHER</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">강사 모드는 승인 후에 열려요</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">가입하면 학생 모드로 시작해요. 수업을 만들려면 강사 신청을 하고 관리자 승인을 받아 주세요. 강사가 돼도 학생으로 수업에 참여할 수 있어요.</p>
-      {status !== 'teacher' && <TeacherApply status={status} />}
+      {!check.userId ? (
+        <Link href="/login?next=/me/courses" className="mt-6 block rounded-full bg-ink px-5 py-3 text-center text-sm font-medium text-white hover:bg-mocha-deep">로그인하고 강사 신청하기</Link>
+      ) : status !== 'teacher' && <TeacherApply status={status} />}
       <Link href="/me" className="mt-8 inline-block rounded-full border border-line-strong px-5 py-2.5 text-sm text-ink-soft hover:border-mocha hover:text-mocha">
         마이페이지로
       </Link>

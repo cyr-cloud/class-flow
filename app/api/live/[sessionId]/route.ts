@@ -1,8 +1,9 @@
+import { canTeach } from "@/lib/course/days";
 import { after } from "next/server";
 import { checkAdmin } from "@/lib/auth/admin";
 import { markOpen, shouldMark } from "@/lib/live/village";
 import { bellUrl } from "@/lib/live/bell";
-import { execute, isTeacherOf, readPublicState, validId } from "@/lib/live/server";
+import { execute, isTeacherOf, readPublicState, readSession, validId } from "@/lib/live/server";
 import { validResponder } from "@/lib/live/pseudonym";
 import type { LiveCommand } from "@/lib/live/types";
 
@@ -43,6 +44,10 @@ export async function POST(request: Request, context: Context) {
   if (!validId(sessionId)) return Response.json({ error: "잘못된 세션 코드입니다." }, { status: 400 });
   try {
     const command = await request.json() as LiveCommand;
+    // 새 실시간 수업은 승인된 강사만 연다(CLS-68). 이미 열린 수업의 강사·학생 명령은 그대로
+    const token = request.headers.get("x-teacher-token") ?? "";
+    if (token && !(await readSession(sessionId, true)) && !canTeach((await checkAdmin()).roles))
+      return Response.json({ error: "새 수업은 승인된 강사만 열 수 있어요. 마이페이지에서 강사 신청을 해 주세요." }, { status: 403 });
     return Response.json(await execute(sessionId, request.headers.get("x-teacher-token") ?? "", command, viewerOf(request)));
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "요청을 처리하지 못했어요." }, { status: 400 });

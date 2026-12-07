@@ -59,7 +59,7 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
         <div className="flex items-center justify-between gap-2">
           <b className="flex-1 text-base">{q.title}</b>
           {q.go && onGo && !q.claimed && !done && <button type="button" onClick={() => { const go = q.go!; ref.current?.close(); onGo(go); }}
-            className="shrink-0 rounded-full border border-mocha px-3 py-1.5 text-xs font-bold text-mocha-deep hover:bg-mocha-tint">{q.go === "board" ? "게시판 열기 ↗" : "이동하기 👣"}</button>}
+            className="shrink-0 rounded-full border border-mocha px-3 py-1.5 text-xs font-bold text-mocha-deep hover:bg-mocha-tint">{q.go === "board" ? "내 강의실 열기 ↗" : "이동하기 👣"}</button>}
           {q.claimed ? <span className="shrink-0 rounded-full bg-[#e5eedc] px-3 py-1 text-xs font-bold text-tendril">받음 ✓</span>
             : <button type="button" disabled={!done || !!busy} onClick={() => claim(q.id)}
                 className="shrink-0 rounded-full bg-mocha px-3 py-1.5 text-xs font-bold text-paper disabled:bg-line-strong disabled:text-paper">{busy === q.id ? "받는 중…" : done ? `보상 받기 +${reward}` : "진행 중"}</button>}

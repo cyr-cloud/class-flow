@@ -46,7 +46,10 @@ export const placeOf = (l: Loaded | undefined) => (l?.status === "ok" ? l.mine.p
 export function groupByCourse<T extends { code: string }>(list: T[], loaded: Record<string, Loaded>): Group<T>[] {
   const groups = new Map<string, Group<T>>();
   for (const c of list) {
-    const place = placeOf(loaded[c.code]);
+    // 샘플 수업(체험)은 내 강의실에 보이지 않는다(CLS-68) — 같은 샘플이 코드만 달리 여러 줄 쌓였다
+    const l = loaded[c.code];
+    if (l?.status === "ok" && l.mine.sample) continue;
+    const place = placeOf(l);
     const key = place ? `course:${place.courseSlug}` : "other";
     const g = groups.get(key) ?? { key, place, items: [] };
     g.items.push(c);

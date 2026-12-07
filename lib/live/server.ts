@@ -23,7 +23,7 @@ import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
 import { buildWebSlides, cleanWebParts, cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
-import { summarizeMine, type MineSummary } from "./mine";
+import { SAMPLE_PDF, summarizeMine, type MineSummary } from "./mine";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
 const STUDENT_ACTIONS: ReadonlySet<LiveCommand["action"]> = new Set(["respond", "addPost", "removePost", "likePost", "react", "wordRespond", "surveyRespond", "identify"]);
@@ -93,7 +93,7 @@ const RETRIES = 6;
  */
 const SAMPLE = {
   deck: "data/samples/jeonju-day-02.md",
-  pdf: "/samples/jeonju-vibecoding-day-02.pdf",
+  pdf: SAMPLE_PDF,
   name: "ICT 전주 바이브코딩 2회차 (샘플)",
   intro: ["출석 확인 · 접속 직후 할 일", "DAY 2 — Claude 데스크탑 앱으로 문서 작업하기"],
 } as const;

@@ -791,3 +791,8 @@
 - 앱: lib/auth/teacherRequest.ts, app/api/profile/teacher, app/api/admin/teacher-requests, components/me/TeacherApply.tsx, app/me/courses/NotTeacher.tsx(신청 칸), app/me/nickname/NicknameForm.tsx(학생|강사), app/me/page.tsx(모드 줄), app/admin/members(TeacherRequests)
 - 검증: 되돌리는 트랜잭션으로 DB 흐름 확인, tsc · 테스트 359 통과, 임시 페이지 캡처 generated/worklog/2026-12-08/CLS-67/01-screens.jpg(페이지는 삭제)
 - 남은 것: LEGAL-26 처리방침 항목, 운영 DB 적용
+
+## 2026-12-08 CLS-68 중복·어색한 흐름 정리
+
+- 새 수업 열기 강사만(app/teacher/[sessionId]/page.tsx, app/api/live/[sessionId]/route.ts), 첫 화면 바로 열기 링크 → 마이페이지 내 수업 칸, /me/courses 길 나누기만, /board·옛 게시판 삭제(→ /me#my-room), 샘플 수업 내 강의실 제외(lib/live/mine.ts sample), 헤더 세션 기억은 교안 실린 수업만, 강사 아님 화면 로그인 전 안내
+- 검증: tsc · eslint · 테스트 359 통과, 로컬 확인. 캡처 generated/worklog/2026-12-08/CLS-68/

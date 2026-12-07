@@ -123,6 +123,11 @@ export default async function MePage() {
               ))}
             </ul>
           )}
+          {/* 교안 없이 PDF 하나로 바로 여는 실시간 수업 — 승인된 강사만(CLS-68, 첫 화면에서 옮김) */}
+          <p className="border-t border-line px-5 py-3 text-sm text-ink-soft">
+            수업 준비 없이 PDF 하나로 바로 시작하려면{' '}
+            <Link href={`/teacher/${quickCode()}`} className="font-medium text-mocha underline-offset-2 hover:underline">바로 수업 열기 →</Link>
+          </p>
         </section>
       )}
 
@@ -150,6 +155,11 @@ export default async function MePage() {
       </p>
     </main>
   );
+}
+
+/** 교안 없이 바로 여는 실시간 수업 코드 */
+function quickCode() {
+  return Math.random().toString(36).slice(2, 8);
 }
 
 function MenuLink({ href, title, text, strong }: { href: string; title: string; text: string; strong?: boolean }) {

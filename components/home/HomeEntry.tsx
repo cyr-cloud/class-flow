@@ -8,10 +8,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import VillageButton from "./VillageButton";
 
-function newCode() {
-  return Math.random().toString(36).slice(2, 8);
-}
-
 export default function HomeEntry() {
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -75,12 +71,6 @@ export default function HomeEntry() {
             className="mt-7 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-mocha-deep"
           >
             수업 만들기 →
-          </button>
-          <button
-            onClick={() => router.push(`/teacher/${newCode()}`)}
-            className="mt-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-mocha hover:underline"
-          >
-            준비 없이 PDF로 바로 수업 열기
           </button>
           </div>
         </section>
