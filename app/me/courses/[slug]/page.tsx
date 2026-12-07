@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DAY_KINDS, periodText, seoulToday, splitDays } from '@/lib/course/days';
-import { AddDayForm } from '../dayUi';
-import { getManagedCourse, listDays } from '@/lib/course/dayStore';
+import { BLOCK_KINDS, DAY_KINDS, periodText, seoulToday, splitDays } from '@/lib/course/days';
+import { moveBlockAction, removeBlock } from '../dayActions';
+import { AddBlockForm, AddDayForm, BlockForm } from '../dayUi';
+import { getManagedCourse, listBlocks, listDays } from '@/lib/course/dayStore';
 import { VISIBILITIES, courseShareUrl } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 import { requireTeacherPage } from '../guard';
@@ -13,14 +14,15 @@ import { MyCourseForm } from '../ui';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '과정 관리 — ClassFlow', robots: { index: false } };
 
-// 강사 과정 페이지 (CLS-02·10). 노션 「학생 공유자료」를 강사가 고치는 곳. 과정 홈 칸(CLS-03~)은 다음 작업
-export default async function MyCoursePage({ params }: { params: Promise<{ slug: string }> }) {
+// 강사 과정 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳
+export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[] }> }) {
   const { slug } = await params;
+  const openBlock = (await searchParams).block;
   if (!(await requireTeacherPage(`/me/courses/${slug}`))) return <NotTeacher />;
   const client = await createUserClient({ readOnly: true });
   const course = await getManagedCourse(client, slug);
   if (!course) notFound();
-  const days = await listDays(client, course.id);
+  const [days, blocks] = await Promise.all([listDays(client, course.id), listBlocks(client, course.id)]);
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
   const suggest = nextSuggestedDay(days.map((d) => d.day), course.starts_on ?? null, today);
@@ -74,6 +76,54 @@ export default async function MyCoursePage({ params }: { params: Promise<{ slug:
         )}
         <div className="border-t border-line px-5 py-4">
           <AddDayForm slug={course.slug} suggest={suggest} />
+        </div>
+      </section>
+
+      <section aria-labelledby="blocks" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+        <h2 id="blocks" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">과정 홈 칸 <span className="font-normal text-mute">— 공지 · 링크 묶음 · 커리큘럼 · 추가 학습자료</span></h2>
+        {blocks.length === 0 ? (
+          <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
+            노션 「학생 공유자료」 맨 위의 공지·링크 칸이에요. 「📌 과정 공지」부터 만들어 강의장·수업 시간·출결 안내를 적어 보세요.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {blocks.map((b, i) => (
+              <li key={b.id} id={`block-${b.id}`}>
+                <details open={openBlock === b.id} className="group">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-gardenia">
+                    <span className="text-xs text-mute">{BLOCK_KINDS[b.kind]}</span>
+                    <span className="min-w-0 flex-1 font-semibold text-ink">{b.title}</span>
+                    {!b.visible && <span className="text-xs text-mute">숨김</span>}
+                    {b.links.length > 0 && <span className="text-xs text-mute">링크 {b.links.length}</span>}
+                    <span aria-hidden className="text-mute transition-transform group-open:rotate-90">›</span>
+                  </summary>
+                  <div className="border-t border-line bg-cream px-5 py-4">
+                    <BlockForm key={b.updated_at} slug={course.slug} block={b} />
+                    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-xs">
+                      {(['up', 'down'] as const).map((dir) => (
+                        <form key={dir} action={moveBlockAction}>
+                          <input type="hidden" name="slug" value={course.slug} />
+                          <input type="hidden" name="id" value={b.id} />
+                          <input type="hidden" name="dir" value={dir} />
+                          <button disabled={dir === 'up' ? i === 0 : i === blocks.length - 1} className="rounded-full border border-line-strong px-3 py-1 text-ink-soft hover:border-mocha hover:text-mocha disabled:opacity-40">
+                            {dir === 'up' ? '↑ 위로' : '↓ 아래로'}
+                          </button>
+                        </form>
+                      ))}
+                      <form action={removeBlock} className="ml-auto">
+                        <input type="hidden" name="slug" value={course.slug} />
+                        <input type="hidden" name="id" value={b.id} />
+                        <button className="text-mute hover:text-mocha-deep">이 칸 지우기</button>
+                      </form>
+                    </div>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="border-t border-line px-5 py-4">
+          <AddBlockForm slug={course.slug} />
         </div>
       </section>
 

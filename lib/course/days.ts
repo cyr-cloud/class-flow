@@ -241,3 +241,52 @@ export function parseDayLessonInput(f: Fields): Parsed<DayLessonInput> {
 
 /** 강사 메모 길이 (DB 검사 20000자) */
 export const NOTE_MAX = 20000;
+
+/** 과정 홈 칸 (CLS-03·05·08). 강사 연락처(contact)는 LEGAL-20 확인 뒤 연다(CLS-04) */
+export const EDITABLE_BLOCK_KINDS = ['notice', 'links', 'materials', 'curriculum', 'extra', 'project'] as const satisfies readonly BlockKind[];
+/** 학생 과정 홈에서 일자 목록보다 위에 두는 칸 */
+export const TOP_BLOCK_KINDS: readonly BlockKind[] = ['notice'];
+export const BLOCK_BODY_MAX = 8000;
+export const BLOCK_LINKS_MAX = 60;
+
+export type BlockInput = Pick<CourseBlock, 'kind' | 'title' | 'body_md' | 'links' | 'visible'>;
+
+/** 「📌 과정 공지」 → 「과정 공지」 (제목을 비웠을 때 기본 제목) */
+export function blockDefaultTitle(kind: BlockKind): string {
+  return BLOCK_KINDS[kind].replace(/^\S+\s+/, '');
+}
+
+export function parseBlockInput(f: Fields): Parsed<BlockInput> {
+  const errors: Record<string, string> = {};
+  const kind = text(f.kind) as BlockKind;
+  const known = (EDITABLE_BLOCK_KINDS as readonly string[]).includes(kind);
+  const title = text(f.title).replace(/\s+/g, ' ') || (known ? blockDefaultTitle(kind) : '');
+  const body = text(f.body_md);
+  const links = parseLinks(f.links, BLOCK_LINKS_MAX);
+
+  if (!known) errors.kind = '칸 종류를 골라 주세요.';
+  if (!title || [...title].length > 60) errors.title = '칸 제목은 1~60자로 적어 주세요.';
+  if ([...body].length > BLOCK_BODY_MAX) errors.body_md = `내용은 ${BLOCK_BODY_MAX.toLocaleString()}자까지 적을 수 있어요.`;
+  if (!links.ok) errors.links = `링크 ${links.line}번째 줄을 확인해 주세요. 「이름 | https://주소」 모양으로 ${BLOCK_LINKS_MAX}줄까지.`;
+  if (Object.keys(errors).length || !links.ok) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { kind, title, body_md: body, links: links.value, visible: f.visible === undefined ? true : f.visible === true || f.visible === 'on' || f.visible === 'true' },
+  };
+}
+
+/** 칸 순서 바꾸기: id를 위(-1)·아래(+1)로 한 칸 옮긴 새 순서. 못 옮기면 null */
+export function moveInOrder(ids: readonly string[], id: string, dir: -1 | 1): string[] | null {
+  const i = ids.indexOf(id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return null;
+  const out = [...ids];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}
+
+/** 수업 일정 표의 날짜 칸: 2027-01-07 → 「01.07 (목)」 */
+export function scheduleDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  return `${date.slice(5, 7)}.${date.slice(8, 10)} (${'일월화수목금토'[d.getUTCDay()]})`;
+}

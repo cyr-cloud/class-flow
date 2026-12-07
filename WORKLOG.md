@@ -487,3 +487,14 @@
 - 체크리스트: GAME-94 숨바꼭질 → GAME-103, LEGAL-12 연말모임 설문 → **LEGAL-22**, 체크리스트에 없던 GAME-100·101·102·104 줄 추가
 - 그대로 둔 것: GAME-38 두 쪽·GAME-93 두 쪽은 같은 일(제안 → 개발)이라 규칙상 허용. 게임 분류 페이지의 빈 줄 하나 지움
 - 규칙 추가: naming-rules.md 「번호가 겹쳤을 때」
+
+## 2026-12-07 CLS-03·05·06·07·08 과정 홈 칸 · 수업 일정 표 · 이전 수업자료
+
+- 강사 `/me/courses/[slug]` 「과정 홈 칸」: 종류(공지·참고 링크·수업자료·커리큘럼·추가 학습자료·프로젝트) 고르고 「+ 칸 추가」 → 그 칸이 펼쳐짐 → 제목·내용(마크다운)·링크(「이름 | 주소」 60줄)·학생에게 보이기 → 「칸 저장」, ↑/↓ 순서, 지우기. 강사 연락처 칸은 LEGAL-20 뒤(CLS-04)
+- 학생 `/courses/[slug]`: 공지 펼친 카드 → 「수업자료」 오늘/다음 수업 카드 · 다가오는 수업 · 「🗂️ 이전 수업자료」 접힘 · 「📅 전체 수업 일정」 표(접힘) → 나머지 칸 접힘 → 차시
+- 코드: `lib/course/days.ts`(parseBlockInput · moveInOrder · scheduleDate), `lib/course/dayStore.ts`(create/update/delete/moveBlock), `app/me/courses/dayActions.ts`·`dayUi.tsx`, `app/courses/[slug]/blocks.tsx`·`page.tsx`. DB는 CLS-00 표·함수 그대로(새 마이그레이션 없음)
+- 검증: tsc 통과, 테스트 286개 통과(새 3개), eslint 오류 없음. 크롬: 공지 만들기·저장, 팀플 링크 칸 3줄, ↑ 위로, 학생 화면 공지·다음 수업·이전 수업자료·일정 표 확인, 확인용 일자 2개 만들고 「이 일자 지우기」로 지움(일자 지우기 첫 확인)
+- 캡처: generated/worklog/2026-12-07/CLS-03/
+- 개발 DB에 남은 확인용 데이터: sesac-ax-planner-2의 「과정 공지」 「팀플 링크」 칸
+- 못 본 것: 학생(비주인) 계정으로 숨긴 칸이 안 보이는지 — DB 함수(blocks_for_viewer) 규칙에 기댐, 모바일 375px
+- 노션: https://www.notion.so/42fabd06af538144b83fecc794a1bf51

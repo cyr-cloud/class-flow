@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dayTitle, parseDate, parseDayInput, parseLinks, linksToText, splitDays, seoulToday, dayPath} from '../lib/course/days.ts';
+import {blockDefaultTitle, moveInOrder, parseBlockInput, scheduleDate, dayTitle, parseDate, parseDayInput, parseLinks, linksToText, splitDays, seoulToday, dayPath} from '../lib/course/days.ts';
 
 test('day title matches the Notion day pages', () => {
   assert.equal(dayTitle('2026-11-03'), '26.11.03.Tue');
@@ -81,4 +81,34 @@ test('parseDayLessonInput takes a title and an optional screen code', async () =
   const bad = parseDayLessonInput({title: '', code: 'M 41'});
   assert.equal(bad.ok, false);
   assert.ok(bad.errors.title && bad.errors.code);
+});
+
+test('course home block input (CLS-03·05·08)', () => {
+  const ok = parseBlockInput({kind: 'links', title: '  팀플   링크 ', body_md: '데이터 · 디자인', links: 'ERD | https://dbdiagram.io\nhttps://coolors.co'});
+  assert.equal(ok.ok, true);
+  assert.equal(ok.value.title, '팀플 링크');
+  assert.equal(ok.value.links.length, 2);
+  assert.equal(ok.value.links[1].label, 'coolors.co');
+  assert.equal(ok.value.visible, true);
+  assert.equal(parseBlockInput({kind: 'notice'}).value.title, '과정 공지');
+  assert.equal(blockDefaultTitle('extra'), '추가 학습자료');
+  assert.equal(parseBlockInput({kind: 'notice', visible: false}).value.visible, false);
+  // 강사 연락처는 LEGAL-20 전까지 막는다
+  assert.equal(parseBlockInput({kind: 'contact', title: '연락처'}).ok, false);
+  assert.equal(parseBlockInput({kind: 'links', links: 'http://not-https.example'}).errors.links.includes('1번째'), true);
+  assert.equal(parseBlockInput({kind: 'notice', body_md: 'a'.repeat(8001)}).ok, false);
+  assert.equal(parseBlockInput({kind: 'notice', title: 'x'.repeat(61)}).ok, false);
+});
+
+test('block move keeps everything and stops at the ends', () => {
+  assert.deepEqual(moveInOrder(['a', 'b', 'c'], 'b', -1), ['b', 'a', 'c']);
+  assert.deepEqual(moveInOrder(['a', 'b', 'c'], 'b', 1), ['a', 'c', 'b']);
+  assert.equal(moveInOrder(['a', 'b'], 'a', -1), null);
+  assert.equal(moveInOrder(['a', 'b'], 'b', 1), null);
+  assert.equal(moveInOrder(['a'], 'z', 1), null);
+});
+
+test('schedule table date', () => {
+  assert.equal(scheduleDate('2027-01-07'), '01.07 (목)');
+  assert.equal(scheduleDate('2026-11-03'), '11.03 (화)');
 });

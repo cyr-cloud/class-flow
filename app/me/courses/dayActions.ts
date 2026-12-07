@@ -1,10 +1,10 @@
 'use server';
-// 일자 추가·고치기·지우기, 일자 실습 붙이기, 강사 메모 (CLS-10·12·18). 강사 여부는 여기서, 과정 주인 여부는 DB RLS가 본다.
+// 일자 추가·고치기·지우기, 일자 실습 붙이기, 강사 메모, 과정 홈 칸 (CLS-03·05·08·10·12·18). 강사 여부는 여기서, 과정 주인 여부는 DB RLS가 본다.
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
-import { canTeach, NOTE_MAX, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
-import { addDayLesson, createDay, deleteDay, detachDayLesson, getManagedCourse, saveNote, updateDay } from '@/lib/course/dayStore';
+import { canTeach, NOTE_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
+import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, getManagedCourse, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -114,4 +114,43 @@ export async function saveDayNote(_prev: DayFormState, form: FormData): Promise<
   if (!ok) return { message: '메모를 저장하지 못했어요.' };
   refresh(course.slug, parseDate(f.day) ?? undefined);
   return { saved: true, message: '메모를 저장했어요.' };
+}
+
+/** 과정 홈 칸 새로 만들기 (CLS-03·05·08). 만든 칸은 바로 펼쳐서 고칠 수 있게 #block-id로 */
+export async function addBlock(_prev: DayFormState, form: FormData): Promise<DayFormState> {
+  const f = fields(form, 9000);
+  const parsed = parseBlockInput({ ...f, visible: true });
+  if (!parsed.ok) return { errors: parsed.errors, message: '입력을 확인해 주세요.' };
+  const { client, course } = await managedCourse(f.slug ?? '');
+  const result = await createBlock(client, course.id, parsed.value);
+  if (!result.ok) return { message: result.message };
+  refresh(course.slug);
+  redirect(`/me/courses/${course.slug}?block=${result.id}#block-${result.id}`);
+}
+
+export async function saveBlock(_prev: DayFormState, form: FormData): Promise<DayFormState> {
+  const f = fields(form, 9000);
+  const id = f.id && UUID.test(f.id) ? f.id : null;
+  if (!id) return { message: '칸을 찾지 못했어요.' };
+  const parsed = parseBlockInput({ ...f, visible: f.visible === 'on' });
+  if (!parsed.ok) return { errors: parsed.errors, message: '입력을 확인해 주세요.' };
+  const { client, course } = await managedCourse(f.slug ?? '');
+  const result = await updateBlock(client, course.id, id, parsed.value);
+  if (!result.ok) return { message: result.message };
+  refresh(course.slug);
+  return { saved: true, message: '저장했어요.' };
+}
+
+export async function removeBlock(form: FormData): Promise<void> {
+  const f = fields(form);
+  const { client, course } = await managedCourse(f.slug ?? '');
+  if (f.id && UUID.test(f.id)) await deleteBlock(client, course.id, f.id);
+  refresh(course.slug);
+}
+
+export async function moveBlockAction(form: FormData): Promise<void> {
+  const f = fields(form);
+  const { client, course } = await managedCourse(f.slug ?? '');
+  if (f.id && UUID.test(f.id) && (f.dir === 'up' || f.dir === 'down')) await moveBlock(client, course.id, f.id, f.dir === 'up' ? -1 : 1);
+  refresh(course.slug);
 }

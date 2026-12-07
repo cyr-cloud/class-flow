@@ -1,7 +1,7 @@
 // 일자 · 과정 홈 칸 · 강사 메모 DB 읽기·쓰기 (CLS-00). 사용자 세션 클라이언트로 부르므로
 // 쓰기는 RLS(can_manage_course: 관리자 또는 주인 강사)가 막는다. 학생은 *_for_viewer 함수로만 읽는다.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { ClassDay, CourseBlock, DayInput, DayLessonInput, MyCourse, MyCourseInput } from './days';
+import { moveInOrder, type BlockInput, type ClassDay, type CourseBlock, type DayInput, type DayLessonInput, type MyCourse, type MyCourseInput } from './days.ts';
 import { nextLessonNumber, type Course, type Lesson } from './model.ts';
 import type { WriteResult } from './store';
 
@@ -61,6 +61,45 @@ export async function listDayLessons(client: SupabaseClient, dayId: string): Pro
 export async function listBlocks(client: SupabaseClient, courseId: string): Promise<CourseBlock[]> {
   const { data } = await client.from('course_blocks').select(BLOCK_COLUMNS).eq('course_id', courseId).order('position').order('updated_at');
   return (data as CourseBlock[] | null) ?? [];
+}
+
+function blockWriteError(error: { code?: string }): WriteResult {
+  if (error.code === '42501') return { ok: false, message: '이 과정을 관리하는 강사만 할 수 있어요.' };
+  if (error.code === '23514') return { ok: false, message: '입력 형식을 확인해 주세요.' };
+  return { ok: false, message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+}
+
+/** 과정 홈 칸 만들기 (CLS-03·05·08). 순서는 맨 뒤 */
+export async function createBlock(client: SupabaseClient, courseId: string, input: BlockInput): Promise<WriteResult> {
+  const blocks = await listBlocks(client, courseId);
+  const position = Math.min(999, blocks.reduce((max, b) => Math.max(max, b.position), 0) + 1);
+  const { data, error } = await client.from('course_blocks').insert({ ...input, course_id: courseId, position }).select('id').single();
+  return error ? blockWriteError(error) : { ok: true, id: data.id };
+}
+
+export async function updateBlock(client: SupabaseClient, courseId: string, id: string, input: BlockInput): Promise<WriteResult> {
+  const { data, error } = await client.from('course_blocks').update(input).eq('id', id).eq('course_id', courseId).select('id');
+  if (error) return blockWriteError(error);
+  return data.length ? { ok: true, id } : { ok: false, message: '칸을 찾지 못했어요.' };
+}
+
+export async function deleteBlock(client: SupabaseClient, courseId: string, id: string): Promise<boolean> {
+  const { data, error } = await client.from('course_blocks').delete().eq('id', id).eq('course_id', courseId).select('id');
+  return !error && data.length > 0;
+}
+
+/** 칸 한 칸 위·아래로. 순서를 1부터 다시 매긴다 */
+export async function moveBlock(client: SupabaseClient, courseId: string, id: string, dir: -1 | 1): Promise<boolean> {
+  const blocks = await listBlocks(client, courseId);
+  const order = moveInOrder(blocks.map((b) => b.id), id, dir);
+  if (!order) return false;
+  const results = await Promise.all(
+    order.map((bid, i) => {
+      const was = blocks.find((b) => b.id === bid);
+      return was && was.position === i + 1 ? null : client.from('course_blocks').update({ position: i + 1 }).eq('id', bid).eq('course_id', courseId);
+    }),
+  );
+  return results.every((r) => !r || !r.error);
 }
 
 /** 학생용: 강의 보기 규칙 그대로(공개 · 열쇠 링크 · 주인 미리보기). 숨긴 일자·칸은 관리하는 사람에게만 */
