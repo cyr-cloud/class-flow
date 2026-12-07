@@ -11,8 +11,8 @@ test('GAME-94: 마을 모습에 희귀·전설 등급이 실리고 이름표·�
   assert.match(room, /grade === "전설" && <span className=\{styles\.sparkle\}/);
   assert.match(room, /styles\.gradeBadge/);
   // 2026-12-07 사용자 「희귀, 전설, 유니크캐릭터 테두리를 좀더 두껍게」: 2px → 3.5px
-  assert.match(css, /\.name\[data-grade="희귀"\] \{ border: 3.5px solid/);
-  assert.match(css, /\.name\[data-grade="전설"\] \{ border: 3.5px solid/);
+  assert.match(css, /\.tag \.name\[data-grade="희귀"\] \{ border: 4px solid/);
+  assert.match(css, /\.tag \.name\[data-grade="전설"\] \{ border: 4px solid/);
   // 사용자 「✨는 빼고 테두리만」
   assert.doesNotMatch(room, /data-grade=\{[^}]*\}>✨/);
 });

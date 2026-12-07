@@ -4,7 +4,7 @@ import { track } from "@/lib/analytics";
 // 같이 공부하기 마을 (GAME-31). 캐릭터를 고르고 들어가 방향키로 걷고, 말풍선으로 이야기하고, 앉아서 집중한다.
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
@@ -1327,8 +1327,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "village" && <>
         {/* 시간대 덧칠: 땅·물건·사람 위, 이름표·말풍선·건물 이름표 아래. 밤에는 가로등 불빛만 따로 빛난다 */}
         <div className={styles.dusk} aria-hidden="true" />
-        {phase === "night" && VILLAGE.props.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (
-          <span key={`glow${i}`} className={styles.glow} aria-hidden="true" style={{ left: p.x, top: p.y - p.h * 0.86 }} />
+        {/* 어두워지면(저녁·밤) 가로등 머리와 발밑 바닥이 밝다(2026-12-07 우편함 「어두워졌을 때 가로등 근처도 밝았으면」).
+            예전에는 오피스 조명과 같은 이름(glow)을 써서 오피스 규칙에 덮여 어둠 아래로 깔렸다 */}
+        {(phase === "night" || phase === "evening") && VILLAGE.props.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (
+          <Fragment key={`glow${i}`}>
+            <span className={styles.lampPool} aria-hidden="true" style={{ left: p.x, top: p.y - 10 }} />
+            <span className={styles.lampGlow} aria-hidden="true" style={{ left: p.x, top: p.y - p.h * 0.86 }} />
+          </Fragment>
         ))}
         <Billboard screen={screen?.state ?? null} on={music.on} slot={screenSlot} onOn={(on) => setMusic({ ...music, on })} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }} />
         {botOn && (
