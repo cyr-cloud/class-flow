@@ -46,6 +46,7 @@ import QuestDialog from "./QuestDialog";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
+import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, RIDE_WIDTH, rideFile } from "@/lib/space/pets";
@@ -99,7 +100,7 @@ const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ?
 /** 판타지 장소 이름(위치 표시·카드) */
 const forestName = (p: Spot & { sit?: boolean }) => (p.sit && atGuildSeat(p) ? "길드장 자리" : fzoneOf(p)?.name ?? "숲길");
 interface Stats { people: number; focusing: number; minutes: number }
-interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -206,6 +207,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [status, setStatus] = useState("마을에 들어가는 중…");
   const [place, setPlace] = useState("");
   const [teams, setTeams] = useState<Record<string, string>>({});
+  // 오피스 팀 구역 잠그기·화면 공유(2026-12-07). 잠금 = 구역 id → 들어갈 수 있는 pid, 공유 = 구역 id → 공유하는 pid
+  const [locks, setLocks] = useState<Record<string, string[]>>({});
+  const locksRef = useRef<Record<string, string[]>>({});
+  const [shares, setShares] = useState<Record<string, string>>({});
   const [renaming, setRenaming] = useState<string | null>(null);
   const renameInput = useRef<HTMLInputElement | null>(null);
   /** E키로 열었으면 E를 뗀 뒤에 입력칸에 들어간다(누른 E가 칸에 적히지 않게, 2026-12-02 사용자 신고) */
@@ -440,6 +445,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [replay, setReplay] = useState<Step[] | null>(null);
 
   const socket = useRef<Socket | null>(null);
+  const getSocket = useCallback(() => socket.current, []);
   const live = useRef(new Map<string, Live>());
   const me = useRef("");
   const view = useRef<HTMLDivElement>(null);
@@ -553,6 +559,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setAdmin(w.admin);
       setRoom(w.room);
       setTeams(w.teams ?? {});
+      locksRef.current = w.locks ?? {};
+      setLocks(locksRef.current);
+      setShares(w.shares ?? {});
       setStats(w.stats);
       setStatus("");
       bot.current = w.bot ? { ...w.bot, tx: w.bot.x, ty: w.bot.y } : null;
@@ -648,6 +657,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!m || whereRef.current !== "office") return;
       setTimeout(() => say(pid, `🎡 오늘 점심 추천: ${m.icon} ${m.name}!`), pid === me.current ? 3200 : 0);
     });
+    s.on("locks", (next: Record<string, string[]>, info?: { zone: string; by: string; on: boolean }) => {
+      locksRef.current = next ?? {};
+      setLocks(locksRef.current);
+      const z = info && OFFICE_ZONES.find((x) => x.id === info.zone);
+      if (z && info && whereRef.current === "office") {
+        const text = info.on ? `${info.by}님이 ${z.name} 방을 잠갔어요. 지금 안에 있는 사람만 드나들 수 있어요.` : `${info.by}님이 ${z.name} 방을 열었어요.`;
+        tell(text);
+        setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🔒 팀 방", text }]);
+      }
+    });
+    s.on("shares", (next: Record<string, string>) => setShares(next ?? {}));
     s.on("teams", ({ teams: next, id, by, name }: { teams: Record<string, string>; id: string; by: string; name: string }) => {
       setTeams(next ?? {});
       const z = OFFICE_ZONES.find((x) => x.id === id);
@@ -782,7 +802,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
           const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1);
-          const next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
+          let next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
+          // 잠긴 팀 방(2026-12-07): 잠글 때 안에 없던 사람은 문턱에서 멈춘다(벽처럼 옆으로는 미끄러진다)
+          if (whereRef.current === "office") {
+            const shut = (q: Spot) => { const z = zoneOf(q), was = zoneOf(mine); const allow = z && z.id !== was?.id ? locksRef.current[z.id] : null; return !!allow && !allow.includes(me.current); };
+            if (shut(next)) next = !shut({ x: next.x, y: mine.y }) ? { x: next.x, y: mine.y } : !shut({ x: mine.x, y: next.y }) ? { x: mine.x, y: next.y } : { x: mine.x, y: mine.y };
+          }
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           moved = next.x !== mine.x || next.y !== mine.y;
           mine.x = mine.tx = next.x;
@@ -1223,10 +1248,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "medieval" && (["O", "X"] as const).map((k) => { const z = OX_ZONES[k]; return <div key={`ox${k}`} className={styles.oxZone} data-side={k} data-live={!!ox || undefined} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }}><b>{k}</b></div>; })}
         {/* 구역 이름표는 가로등·가구보다 위에 따로 그린다(2026-12-04 사용자 「ox 퀴즈존 지역 이름도 가려졌다」) */}
         {where === "medieval" && <span className={styles.oxTag} aria-hidden="true" style={{ left: (OX_ZONES.O.left + OX_ZONES.O.right) / 2, top: OX_ZONES.O.top - 58 }}>OX 퀴즈존</span>}
-        {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
+        {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} data-locked={!!locks[z.id] || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
-          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}</span>)}
+          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}{shares[z.id] && <small> · 🖥️ 공유 중</small>}</span>)}
         {mapOf(where).props.map((p, i) => p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
@@ -1253,6 +1278,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 전설 캐릭터(GAME-94): 걸을 때 발밑에 빛 가루. 그림이 아니라 효과라 모든 캐릭터·의상에 같이 붙는다 */}
             {looks[lookOf(p)]?.grade === "전설" && <span className={styles.sparkle} aria-hidden="true"><i /><i /><i /><i /></span>}
+            {/* 희귀·전설·유니크(2026-12-07): 걸을 때 캐릭터 뒤로 반짝이가 따라온다 */}
+            {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
             <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
               {looks[lookOf(p)] && <>
@@ -1417,7 +1444,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
-          {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}</div>
+          {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
+          {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
+          {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
         {renameZone && (
           <form className={styles.teamForm} onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => {
             e.preventDefault();
@@ -1586,6 +1615,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       )}
 
+      {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
+      {where === "office" && myTeam && <TeamShare getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
       {mapOpen && <MiniMap place={where} read={readMap} ctx={mapCtx}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && (

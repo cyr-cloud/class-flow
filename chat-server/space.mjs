@@ -3,6 +3,7 @@
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
+import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
@@ -98,7 +99,7 @@ const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costum
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, king: null, ox: null, ghosts: new Map() }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, shares: {}, king: null, ox: null, ghosts: new Map() }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   const luckyUsed = new Map(); // 전설 축하 표 → 끝나는 때(한 번만 쓰게, GAME-94)
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
@@ -216,6 +217,15 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     tellStats(room);
   }
   // 순간 이동(GAME-73 사람 목록 「이 사람에게 가기」·관리자 「모두 모으기」): 집중·앉기를 끝내고 장소와 자리를 옮겨 방 모두에게 알린다
+  /** 오피스 팀 구역에 있는 사람들(잠그기·화면 공유용) */
+  const teamZone = (p) => { const z = zoneOf(p); return z && TEAM_IDS.has(z) ? z : null; };
+  const teamPeople = (room) => [...room.people.values()].map((p) => ({ pid: p.pid, zone: teamZone(p) })).filter((p) => p.zone);
+  /** 아무도 없는 잠금은 풀고, 구역을 떠난 사람의 공유는 끝낸다 */
+  function tidyTeam(room) {
+    const people = teamPeople(room);
+    if (tidyLocks(room.locks, people).length) space.to(room.key).emit('locks', room.locks);
+    if (tidyShares(room.shares, people).length) space.to(room.key).emit('shares', room.shares);
+  }
   function warp(room, p, place, x, y, why, extra) {
     endFocus(room, p);
     if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
@@ -223,6 +233,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
     room.dirty.delete(p);
     space.to(room.key).emit('where', { ...view(p), why, ...extra });
+    tidyTeam(room);
   }
   /** 그 장소에 들어갈 수 있는 사람인가(마을은 누구나, 오피스는 컬렉션을 연 사람·관리자) */
   const mayEnter = (p, place) => place === 'village' || p.admin === true || (p.spaces ?? []).includes(place);
@@ -233,6 +244,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     for (const [id, f] of room.fights) if (f.a === p.pid || f.b === p.pid) endFight(room, id);
     room.dirty.delete(p);
     space.to(room.key).emit('leave', p.pid);
+    tidyTeam(room);
     tellStats(room);
   }
 
@@ -273,7 +285,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.join(room.key);
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, king: kingView(room), ox: oxView(room), ghosts: ghostView(room) });
+    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), ghosts: ghostView(room) });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -293,9 +305,14 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const k = far > me.reach ? me.reach / far : 1;
       me.reach -= far * k;
       me.at = t;
-      const area = areaOf(me);
-      me.x = clamp(me.x + dx * k, area.left, area.right);
-      me.y = clamp(me.y + dy * k, area.top, area.bottom);
+      const area = areaOf(me), was = teamZone(me);
+      const nx = clamp(me.x + dx * k, area.left, area.right), ny = clamp(me.y + dy * k, area.top, area.bottom);
+      // 잠긴 팀 구역에는 잠글 때 안에 있던 사람만 들어간다(밖에서 들어오려 하면 제자리)
+      const into = me.place === 'office' ? teamZone({ place: 'office', x: nx, y: ny }) : null;
+      if (into && into !== was && lockedOut(room.locks, into, me.pid)) { socket.emit('place', { x: me.x, y: me.y }); return; }
+      me.x = nx;
+      me.y = ny;
+      if (teamZone(me) !== was) tidyTeam(room);
       me.left = m.left === true;
       me.go = m.go === true;
       room.dirty.add(me);
@@ -513,6 +530,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       Object.assign(me, { place: to, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15, go: false, reach: 0, at: now() });
       room.dirty.delete(me);
       space.to(room.key).emit('where', view(me));
+      tidyTeam(room);
       ack({ ok: true });
     });
     // 존 바로 가기(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」): 문까지 걷지 않고 그 존 시작점으로. 권한은 문과 같고 3초에 한 번
@@ -538,6 +556,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       if (t - (me.gotoAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       if (!mayEnter(me, you.place)) return ack({ ok: false, error: `${SPACE_COLLECTION[you.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      if (lockedOut(room.locks, teamZone(you), me.pid)) return ack({ ok: false, error: '그 사람은 잠긴 팀 방에 있어요.' });
       me.gotoAt = t;
       const side = Math.random() < 0.5 ? -1 : 1;
       warp(room, me, you.place, you.x + side * (50 + Math.random() * 20), you.y + 12, 'goto');
@@ -561,6 +580,39 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true, moved, door });
     });
     // 감정 표현(번호)
+    // 팀 구역 잠그기(team.mjs): 그 구역 안에 있는 사람만 잠그고 푼다. 잠글 때 안에 있던 사람만 드나든다
+    socket.on('team:lock', (on, ack) => {
+      if (typeof ack !== 'function') return;
+      const zone = teamZone(me);
+      if (!allowed() || !zone) return ack({ ok: false, error: '팀 구역 안에서 잠글 수 있어요.' });
+      if (on === true) room.locks[zone] = teamPeople(room).filter((p) => p.zone === zone).map((p) => p.pid);
+      else if (on === false) delete room.locks[zone];
+      else return ack({ ok: false, error: '바꾸지 못했어요.' });
+      space.to(room.key).emit('locks', room.locks, { zone, by: me.name, on });
+      ack({ ok: true });
+    });
+    // 팀 화면 공유: 한 구역에 한 명. 신호(rtc)는 같은 구역 사람 사이에서만 건넨다
+    socket.on('share:start', (ack) => {
+      if (typeof ack !== 'function') return;
+      const zone = teamZone(me);
+      if (!allowed() || !zone) return ack({ ok: false, error: '팀 구역 안에서 공유할 수 있어요.' });
+      if (room.shares[zone] && room.shares[zone] !== me.pid) return ack({ ok: false, error: '이 구역에서 이미 다른 사람이 화면을 공유하고 있어요.' });
+      room.shares[zone] = me.pid;
+      space.to(room.key).emit('shares', room.shares);
+      ack({ ok: true, max: SHARE_VIEWERS });
+    });
+    socket.on('share:stop', () => {
+      const zone = Object.keys(room.shares).find((z) => room.shares[z] === me.pid);
+      if (!zone) return;
+      delete room.shares[zone];
+      space.to(room.key).emit('shares', room.shares);
+    });
+    socket.on('rtc', (m) => {
+      if (!allowed() || !m || typeof m.to !== 'string' || !okSignal(m.data)) return;
+      const you = [...room.people.values()].find((p) => p.pid === m.to);
+      if (!you || !mayRelay(room.shares, { pid: me.pid, zone: teamZone(me) }, { pid: you.pid, zone: teamZone(you) })) return;
+      you.socket.emit('rtc', { from: me.pid, data: m.data });
+    });
     // 오피스 팀 이름(2026-12-02 사용자 결정 「누구나 바꿀 수 있게」): 오피스 안 누구나, 12자까지, 5초에 한 번.
     // 이 방(마을 n번)에만 기억하고 모두에게 누가 바꿨는지 알린다. 빈 이름은 원래 이름으로 되돌린다
     socket.on('team:name', (m, ack) => {

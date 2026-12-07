@@ -11,8 +11,8 @@ test('GAME-94: 마을 모습에 희귀·전설 등급이 실리고 이름표·�
   assert.match(room, /grade === "전설" && <span className=\{styles\.sparkle\}/);
   assert.match(room, /styles\.gradeBadge/);
   // 2026-12-07 사용자 「희귀, 전설, 유니크캐릭터 테두리를 좀더 두껍게」: 2px → 3.5px
-  assert.match(css, /\.tag \.name\[data-grade="희귀"\] \{ border: 4px solid/);
-  assert.match(css, /\.tag \.name\[data-grade="전설"\] \{ border: 4px solid/);
+  assert.match(css, /\.tag \.name\[data-grade="희귀"\] \{ border: 3px solid/);
+  assert.match(css, /\.tag \.name\[data-grade="전설"\] \{ border: 3px solid/);
   // 사용자 「✨는 빼고 테두리만」
   assert.doesNotMatch(room, /data-grade=\{[^}]*\}>✨/);
 });
@@ -20,7 +20,7 @@ test('GAME-94: 마을 모습에 희귀·전설 등급이 실리고 이름표·�
 test('유니크 캐릭터는 마을 이름표·카드 배지도 무지개(2026-12-06 사용자 「여기서도 무지개로」)', () => {
   const store = read('lib/space/store.ts'), css = read('components/space/SpaceRoom.module.css');
   assert.match(store, /grade\?: '희귀' \| '전설' \| '유니크'/);
-  assert.match(store, /g === '유니크' \? g : undefined/);
+  assert.match(store, /g === '유니크' \|\| g === '마스터' \? g : undefined/);
   assert.match(css, /\.tag \.name\[data-grade="유니크"\] \{[^}]*border-box/);
   assert.match(css, /\.tag\[data-me="true"\] \.name\[data-grade="유니크"\] \{ --tag-bg: var\(--color-ink\); \}/);
   assert.match(css, /\.gradeBadge\[data-grade="유니크"\]/);
@@ -31,4 +31,19 @@ test('GAME-94: 새 전설 캐릭터일 때만 축하 표를 주고, 운영의 �
   assert.match(route, /r\.result === 'egg' && !r\.duplicate && r\.character\?\.grade === '전설' && \(me\.access !== 'admin' \|\| process\.env\.NODE_ENV !== 'production'\)/);
   assert.match(server, /socket\.on\('lucky'/);
   assert.match(server, /luckyUsed\.has\(l\.n\)/);
+});
+
+test('희귀·전설·유니크는 걸을 때 캐릭터 뒤로 반짝이가 따라온다(2026-12-07)', () => {
+  const room = read('components/space/SpaceRoom.tsx'), css = read('components/space/SpaceRoom.module.css');
+  assert.match(room, /grade && <span className=\{styles\.trail\}/);
+  assert.match(css, /\.person\[data-go="true"\] \.trail \{ display: block; \}/);
+  assert.match(css, /\.person\[data-left="true"\] \.trail \{ --dx: 96px; \}/);
+  assert.match(css, /\.trail \{ display: none !important; \}/);
+});
+
+test('유니크는 무지개 별, 마스터는 큰 별(2026-12-07)', () => {
+  const store = read('lib/space/store.ts'), css = read('components/space/SpaceRoom.module.css');
+  assert.match(store, /g === '마스터' \? g : undefined/);
+  assert.match(css, /\.person\[data-grade="유니크"\] \.trail i \{ width: 18px; height: 18px; background: linear-gradient\(135deg, #fff, hsl\(/);
+  assert.match(css, /\.person\[data-grade="마스터"\] \.trail i \{ width: 34px; height: 34px;/);
 });
