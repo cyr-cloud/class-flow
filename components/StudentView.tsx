@@ -159,7 +159,7 @@ export default function StudentView({ sessionId, reviewStart = false }: { sessio
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <ChatToggle />
-            <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} />
+            <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} currentLabNo={slide?.labNo ?? null} />
             {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}
             {state.pdfKey?.startsWith("/lectures/") && state.webDeck && <LecturePdfLink sessionId={sessionId} deckUrl={state.webDeck.url} title={state.title || state.pdfName || state.webDeck.title || "교안"} />}
             {state.pdfKey && !state.pdfKey.startsWith("/lectures/") && <button disabled={exporting} onClick={async () => {

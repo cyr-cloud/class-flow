@@ -20,6 +20,7 @@ export default function LabBoardButton({
   currentSlide,
   viewPage,
   onGoTo,
+  currentLabNo,
 }: {
   sessionId: string;
   posts: LabPost[];
@@ -28,6 +29,8 @@ export default function LabBoardButton({
   viewPage?: number;
   /** 움직이는 교안이면 실습을 누를 때 그 실습 가이드 장으로 간다(CLS-62b) */
   onGoTo?: (slideNo: number) => void;
+  /** 지금 보는 장의 실습 번호 — 오른쪽 「결과물 올리기」 칸이 이 실습을 연다(CLS-62c) */
+  currentLabNo?: number | null;
 }) {
   const labs = useLabSlides(sessionId);
   const [listOpen, setListOpen] = useState(false);
@@ -46,6 +49,12 @@ export default function LabBoardButton({
     pushMark({ cfModal: true });
     setListOpen(true);
   };
+  // CLS-62c · 2026-12-07 사용자 「갤러리 올리기가 오른쪽 배너쪽에 계속 떠있으면 좋을듯」
+  const openPanel = (lab: DeckSlide) => {
+    markPage(viewPage ?? 0);
+    pushMark({ cfModal: true });
+    setOpen(lab);
+  };
   const closeAll = () => {
     setListOpen(false); setOpen(null);
     if (isModalEntry()) window.history.back();
@@ -57,6 +66,7 @@ export default function LabBoardButton({
   };
 
   if (labs.length === 0) return null;
+  const hereLab = currentLabNo != null ? labs.find((l) => l.labNo === currentLabNo) ?? null : null;
   // 가이드가 고쳐지면 열려 있는 화면에도 반영되게 최신 슬라이드를 다시 찾는다
   const opened = open && (labs.find((s) => s.slideNo === open.slideNo) ?? open);
 
@@ -69,6 +79,22 @@ export default function LabBoardButton({
       >
         실습 게시판 · {labs.length}
       </button>
+
+      {/* 오른쪽에 늘 떠 있는 결과물 올리기 — 실습 장이면 그 실습, 아니면 실습 게시판 목록 */}
+      {!anyOpen && createPortal(
+        <div className="fixed bottom-24 right-4 z-30 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-line-strong bg-paper p-3 shadow-md">
+          <p className="text-xs font-bold text-ink">🖼️ 결과물 올리기</p>
+          {hereLab ? (
+            <button type="button" onClick={() => openPanel(hereLab)} className="mt-2 w-full rounded-full bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-mocha-deep">
+              실습 {hereLab.labNo} 결과물 올리기
+            </button>
+          ) : (
+            <p className="mt-1 text-xs leading-relaxed text-mute">실습 장에서는 바로 올릴 수 있어요.</p>
+          )}
+          <button type="button" onClick={openList} className="mt-2 w-full text-xs text-mocha hover:underline">실습 {labs.length}개 모두 보기 ›</button>
+        </div>,
+        document.body,
+      )}
 
       {/* 상단 바(sticky)가 자기 층을 만들어서, 그 안에 두면 앱 헤더 밑에 깔린다 — body에 붙인다 */}
       {listOpen && !opened && createPortal(
