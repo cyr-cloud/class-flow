@@ -48,6 +48,18 @@ export async function setDayLiveCode(client: SupabaseClient, id: string, code: s
   return !error && !!data?.length;
 }
 
+/** 「실시간 수업 끝내기」(CLS-63b): 지금 코드를 지난 수업 코드(past_live_codes)로 옮긴다.
+ *  끝난 수업도 학생 「내 강의실」에서 과정 → 차시로 묶이게 한다. 쓰기는 RLS(can_manage_course)가 막는다 */
+export async function endDayLiveCode(client: SupabaseClient, id: string): Promise<boolean> {
+  const { data } = await client.from('class_days').select('live_code, past_live_codes').eq('id', id).maybeSingle();
+  if (!data) return false;
+  const row = data as { live_code: string | null; past_live_codes: string[] | null };
+  const past = row.past_live_codes ?? [];
+  const next = row.live_code && !past.includes(row.live_code) ? [...past, row.live_code].slice(-200) : past;
+  const { data: done, error } = await client.from('class_days').update({ live_code: null, past_live_codes: next }).eq('id', id).select('id');
+  return !error && !!done?.length;
+}
+
 export async function deleteDay(client: SupabaseClient, id: string): Promise<boolean> {
   const { data, error } = await client.from('class_days').delete().eq('id', id).select('id');
   return !error && data.length > 0;

@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
 import { randomBytes } from 'node:crypto';
 import { canTeach, cleanLiveCode, liveWebDeck, newLiveCode, NOTE_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
-import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
+import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, endDayLiveCode, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -182,6 +182,6 @@ export async function endDayLive(form: FormData): Promise<void> {
   const f = fields(form);
   const id = f.id && UUID.test(f.id) ? f.id : null;
   const { client, course } = await managedCourse(f.slug ?? '');
-  if (id) await setDayLiveCode(client, id, null);
+  if (id) await endDayLiveCode(client, id);
   refresh(course.slug, parseDate(f.day) ?? undefined);
 }
