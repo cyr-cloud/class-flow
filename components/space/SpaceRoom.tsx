@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { FANTASY, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
@@ -133,6 +133,13 @@ function focusLog(what: "start" | "end", minutes?: number) {
 
 /** 마을에 들어온 것을 한 번만 센다(STAT-01) */
 let villageEntered = false;
+
+/** 판타지 모험대에 떠다니는 반딧불(2026-12-07 사용자 「반딧불같이 반짝거리는 것들이 존에 떠다니도록」). 자리는 늘 같게(씨앗 고정) 존 전체에 흩는다 */
+const FIREFLIES = (() => {
+  let seed = 20261207;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  return Array.from({ length: 150 }, () => ({ x: Math.round(160 + rnd() * 5080), y: Math.round(300 + rnd() * 3180), dx: Math.round(rnd() * 160 - 80), dy: Math.round(rnd() * 120 - 90), drift: +(7 + rnd() * 8).toFixed(1), blink: +(1.6 + rnd() * 2.4).toFixed(1), delay: +(rnd() * 12).toFixed(1), size: +(0.7 + rnd() * 0.8).toFixed(2) }));
+})();
 
 export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: Record<string, Look>; village: Record<string, string>; steps: string[] | null }) {
   const [session, setSession] = useState<{ ticket: string; url: string } | null>(null);
@@ -832,9 +839,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if ((mine.go && t - sentAt.current > 95) || (!mine.go && !still)) send(mine);
         still = !mine.go;
         // 문은 매 화면마다 본다: 걸어서 문에 들어오면(멈췄든 지나가든) 바로 들어간다. 이미 서 있던 자리면 E로 들어간다
-        const d: Door | null = mine.focus ? null : whereRef.current === "village" ? doorAt(mine) : whereRef.current === "medieval" && fantasyRef.current && nearFantasyDoor(mine) ? "fantasy" : (whereRef.current === "medieval" ? nearKingdomExit(mine) : whereRef.current === "fantasy" ? nearForestExit(mine) : nearExit(mine)) ? "out" : null;
+        const gate: Door | null = mine.focus || whereRef.current !== "village" ? null : gateAt(mine); // 오피스·중세 경계선을 넘으면(2026-12-07)
+        const d: Door | null = mine.focus ? null : whereRef.current === "village" ? gate ?? doorAt(mine) : whereRef.current === "medieval" && fantasyRef.current && nearFantasyDoor(mine) ? "fantasy" : (whereRef.current === "medieval" ? nearKingdomExit(mine) : whereRef.current === "fantasy" ? nearForestExit(mine) : nearExit(mine)) ? "out" : null;
         // 마을 건물은 문 바로 앞(DOOR_ENTER)까지 와야 저절로 열린다. 그 밖(DOOR_NEAR 안)에서는 E 안내만
-        const close: Door | null = d && whereRef.current === "village" ? doorAt(mine, DOOR_ENTER) : d;
+        const close: Door | null = d && whereRef.current === "village" ? gate ?? doorAt(mine, DOOR_ENTER) : d;
         if (d !== doorRef.current) { doorRef.current = d; setDoor(d); }
         if (close !== enterRef.current) { if (close && moved) openDoor.current(close); enterRef.current = close; }
         if (t - sinceCheck > 250) {
@@ -1357,6 +1365,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {mutter?.id === n.id && talk?.id !== n.id && !(n.id === GUIDE && current === "talk") && <span className={styles.bubble} style={{ bottom: n.h + 12 }}>{mutter.text}</span>}
           </div>
         ))}
+        {where === "fantasy" && <div className={styles.fireflies} aria-hidden="true">{FIREFLIES.map((f, i) => <span key={i} style={{ left: f.x, top: f.y, animationDuration: `${f.drift}s, ${f.blink}s`, animationDelay: `-${f.delay}s, -${f.delay / 2}s`, ["--dx" as string]: `${f.dx}px`, ["--dy" as string]: `${f.dy}px`, ["--s" as string]: f.size }} />)}</div>}
         {/* 마을에만 있는 것: 시간대·전광판·꼬마 AI·이름표 */}
         {where === "village" && <>
         {/* 시간대 덧칠: 땅·물건·사람 위, 이름표·말풍선·건물 이름표 아래. 밤에는 가로등 불빛만 따로 빛난다 */}

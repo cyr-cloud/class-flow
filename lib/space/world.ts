@@ -77,7 +77,7 @@ const KINDS = {
   // 판타지 모험대(2026-12-06, generated/characters/fantasy): 건물 · 소품. 입구 나무 아치(treearch)는 지나갈 수 있다
   guild: [820, 680, 760, 180], startower: [780, 700, 720, 160], alchemy: [540, 495, 500, 120], fshop: [440, 331, 420, 80], cliff: [900, 462, 880, 200],
   cave: [600, 395, 560, 120], treearch: [440, 361, 0, 0], fcottage: [400, 330, 360, 100], qboard: [360, 300, 340, 40], campfire: [300, 318, 200, 70],
-  ftree: [260, 250, 70, 40], bigmush: [200, 205, 60, 30], flantern: [70, 192, 30, 20], ferns: [180, 126, 0, 0], logbridge: [240, 137, 0, 0], stringpole: [190, 226, 30, 20],
+  ftree: [260, 250, 70, 40], bigmush: [200, 205, 60, 30], flantern: [70, 192, 30, 20], ferns: [180, 126, 0, 0], logbridge: [320, 182, 0, 0], stringpole: [190, 226, 30, 20],
   // 판타지 좌석(seatmock.py · 사용자가 후보 seat-pick에서 고른 높이): 책상은 의자(뒤)와 사람 앞, 버섯 의자는 그루터기 탁자 양옆, 벤치·길드장 의자는 사람이 앞
   gtable: [300, 83, 280, 100], sdesk: [300, 97, 280, 100], fchair: [84, 141, 0, 0], mushstool: [76, 68, 48, 24], stump: [110, 76, 90, 40],
   logbench: [230, 143, 210, 30], stbench: [230, 97, 210, 30], owlchair: [150, 183, 130, 40],
@@ -166,7 +166,8 @@ const PLACED = [
   // 크리스마스 동안 옮겨 온 분수를 문에서 위로 올리고(2540 → 2330), 꽃밭은 분수에 겹치지 않게 바깥으로
   ...at('pond', [1630, 2640], [2570, 2640]),
   ...at('bench', [1680, 2280], [2520, 2280]),
-  ...at('tree', [1480, 2560], [2740, 2560]), ...at('flowers', [1840, 2180], [2360, 2180]), ...at('poplar', [1560, 2180], [2650, 2180]),
+  // 분수 양옆 위 꽃밭 둘은 뺐다(2026-12-07 사용자 「이거 두개 치워줘 걸리적거려」)
+  ...at('tree', [1480, 2560], [2740, 2560]), ...at('poplar', [1560, 2180], [2650, 2180]),
   // 오피스(GAME-73, 2026-12-02 사용자 결정 「오피스 건물 세워줘」): 광장 북쪽 아치로 곧장 올라가면 정면
   ...at('office', [2100, 570]),
   // 중세 왕국 문(GAME-81, 2026-12-03 사용자 「아래쪽으로 쭉 내려가면 중세 왕국」): 두 연못 사이 울타리 틈의 돌 아치
@@ -200,6 +201,12 @@ export const DOOR_ENTER = 40;
 export const GIFT_BOXES: Spot[] = [{ x: 1960, y: 1480 }, { x: 2260, y: 1490 }];
 export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < 130);
 export const doorAt = (p: Spot, near: number = DOOR_NEAR): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < near) ?? null;
+/** 띠 안인지(경계선을 넘었는지) */
+export const inBand = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+/** 존으로 넘어가는 경계선(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」).
+ *  작은 원(문 앞 80) 대신 이 선을 넘으면 어디서든 넘어간다: 오피스 건물 앞 폭 전체, 마을 맨 아래 줄 전체. 서버(chat-server/space.mjs GATE_BANDS)와 같은 값 */
+export const VILLAGE_GATES = { office: { left: 1830, right: 2370, top: 0, bottom: 650 }, medieval: { left: 0, right: WORLD.width, top: 2690, bottom: WORLD.height } } as const satisfies Partial<Record<Door, Rect>>;
+export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (keyof typeof VILLAGE_GATES)[]).find((d) => inBand(p, VILLAGE_GATES[d])) ?? null;
 
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
 export interface GameMap {

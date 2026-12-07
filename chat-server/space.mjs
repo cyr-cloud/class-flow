@@ -70,6 +70,15 @@ export const FANTASY_DOOR = { x: 260, y: 1470 };
 export const FANTASY_START = { x: 5000, y: 1880 };
 export const FANTASY_EXIT = { x: 5200, y: 1880 };
 export const FANTASY_OUTSIDE = { x: 460, y: 1490 };
+/** 넘어가는 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 문 앞 작은 원 대신 이 띠 안 어디서든 넘어간다.
+ *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
+export const GATE_BANDS = {
+  office: { doorBand: { left: 1830, right: 2370, top: 0, bottom: 650 }, exitBand: { left: 300, right: 1400, top: 3420, bottom: 3600 } },
+  medieval: { doorBand: { left: 0, right: 4200, top: 2690, bottom: 2800 }, exitBand: { left: 0, right: 5400, top: 0, bottom: 470 } },
+  fantasy: { doorBand: { left: 0, right: 300, top: 0, bottom: 3600 }, exitBand: { left: 5160, right: 5400, top: 0, bottom: 3600 } },
+};
+/** 띠 안인지. 서버 자리는 화면보다 조금 늦으니 slack만큼 넉넉히 본다 */
+const inBand = (p, r, slack = 0) => p.x >= r.left - slack && p.x <= r.right + slack && p.y >= r.top - slack && p.y <= r.bottom + slack;
 /** 존마다 넓이·바깥(parent) 쪽 문·도착 자리·나가는 문·나가면 서는 바깥 자리. parent가 없으면 마을 */
 const ZONE = {
   office: { area: OFFICE_AREA, door: OFFICE_DOOR, start: OFFICE_START, exit: OFFICE_EXIT, outside: OFFICE_OUTSIDE },
@@ -536,7 +545,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const out = me.place !== 'village' && to === parentOf(me.place);
       const door = out ? from?.exit : ZONE[to]?.door;
       if (!door || (!out && me.place !== parentOf(to))) return ack({ ok: false, error: '들어가지 못했어요.' });
-      if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
+      const band = out ? GATE_BANDS[me.place]?.exitBand : GATE_BANDS[to]?.doorBand;
+      if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40 && !(band && inBand(me, band, 40))) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
       // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
       if (!out && !mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       endFocus(room, me);

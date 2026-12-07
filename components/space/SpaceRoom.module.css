@@ -374,7 +374,13 @@
 .world[data-time="evening"] .lampPool { opacity: 0.5; } /* 저녁엔 머리 빛은 숨쉬듯 그대로, 바닥 빛만 옅게 */
 /* 밤에는 트리 불빛도 덧칠 위로 */
 .world[data-time="night"] .lights { z-index: 96000 !important; mix-blend-mode: screen; }
-@media (prefers-reduced-motion: reduce) { .dusk { transition: none; } .lampGlow { animation: none; } }
+/* 판타지 반딧불: 밝은 풀밭 위에서도 보이게 하얀 심 + 연두·노란 번짐. 천천히 떠다니며 깜빡이고, 저녁·밤엔 번짐을 키운다 */
+.fireflies { position: absolute; inset: 0; z-index: 96000; pointer-events: none; }
+.fireflies span { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; scale: var(--s); background: radial-gradient(closest-side, #ffffff 0%, #fdffc4 40%, #eaff6e 70%, #d8ff4a00 100%); box-shadow: 0 0 14px 6px #f6ff8acc, 0 0 34px 14px #e4ff5a66; animation-name: ff-drift, ff-blink; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+.world[data-time="evening"] .fireflies span, .world[data-time="night"] .fireflies span { box-shadow: 0 0 18px 8px #f6ff8add, 0 0 46px 20px #e4ff5a88; }
+@keyframes ff-drift { from { translate: 0 0; } to { translate: var(--dx) var(--dy); } }
+@keyframes ff-blink { 0%, 25% { opacity: 0.25; } 65%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dusk { transition: none; } .lampGlow { animation: none; } .fireflies span { animation: none; opacity: 0.8; } }
 
 /* 귓속말 말풍선: 주고받는 두 사람 화면에만 뜬다 */
 .whisperBubble { background: #f1ebfa; color: #5b3f8a; border: 1px dashed #b9a3dc; }

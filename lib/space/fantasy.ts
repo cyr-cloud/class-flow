@@ -4,7 +4,7 @@
 // 마을이 아니라 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 나무 아치로 들어온다(사용자 「입구는 중세왕국이랑 이어도 되지않아?」).
 // 테스트가 끝날 때까지 관리자만 들어간다(사용자 「아직 판타지 마을 존과 캐릭터는 아무에게도 열지 말아줘」).
 // 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
-import { at, buildMap, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
+import { at, buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
 
 export const FANTASY_WORLD = { width: 5400, height: 3600 };
 export const FANTASY_AREA: Rect = { left: 160, right: 5280, top: 300, bottom: 3480 };
@@ -15,8 +15,11 @@ export const FANTASY_EXIT: Spot = { x: 5200, y: 1880 };
 export const FANTASY_DOOR: Spot = { x: 260, y: 1470 };
 export const FANTASY_OUTSIDE: Spot = { x: 460, y: 1490 };
 export const FANTASY_NEAR = 80;
-export const nearExit = (p: Spot) => Math.hypot(p.x - FANTASY_EXIT.x, p.y - FANTASY_EXIT.y) < FANTASY_NEAR;
-export const nearFantasyDoor = (p: Spot) => Math.hypot(p.x - FANTASY_DOOR.x, p.y - FANTASY_DOOR.y) < FANTASY_NEAR;
+/** 넘어가는 선(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」): 판타지 오른쪽 끝 세로줄 어디서든 나가고, 중세 왕국 왼쪽 끝 세로줄 어디서든 들어간다. 서버와 같은 값 */
+export const FANTASY_EXIT_BAND: Rect = { left: 5160, right: FANTASY_WORLD.width, top: 0, bottom: FANTASY_WORLD.height };
+export const FANTASY_DOOR_BAND: Rect = { left: 0, right: 300, top: 0, bottom: FANTASY_WORLD.height };
+export const nearExit = (p: Spot) => inBand(p, FANTASY_EXIT_BAND) || Math.hypot(p.x - FANTASY_EXIT.x, p.y - FANTASY_EXIT.y) < FANTASY_NEAR;
+export const nearFantasyDoor = (p: Spot) => inBand(p, FANTASY_DOOR_BAND) || Math.hypot(p.x - FANTASY_DOOR.x, p.y - FANTASY_DOOR.y) < FANTASY_NEAR;
 
 /** 책상 하나 = 의자 둘(뒤) + 책상(앞) */
 const desks = (kind: Kind, ...spots: [number, number][]) => [...at('fchair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 62], [x + 54, y - 62]])), ...at(kind, ...spots)];
@@ -40,20 +43,38 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   // 연금술 공방 · 여우 상점(아래): 버섯 의자 탁자 셋(6자리)
   ...at('alchemy', [2150, 2860]), ...at('fshop', [2950, 2840]), ...mush([1900, 3200], [2550, 3200], [3200, 3200]),
   // 동굴(왼쪽 아래, 다음 단계 협동 보스 자리) · 오두막 · 다리
-  ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [3900, 3200]),
+  ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [4370, 3020]),
   ...at('ftree', [300, 640], [1900, 620], [3700, 560], [5150, 1300], [5150, 2350], [250, 1950], [1700, 2200], [3300, 2500], [1350, 3380], [4400, 3450], [4300, 950]),
   ...at('bigmush', [1950, 900], [3150, 2620], [1300, 2500], [4500, 2650], [300, 3400]), ...at('ferns', [900, 2050], [3100, 2300], [5200, 2700]),
 ];
 
-/** 바닥 그림의 샘(연못)과 시냇물은 걸어 들어가지 못한다. 시냇물은 통나무 다리(x 3800~4000)로만 건넌다 */
+/** 바닥 그림의 샘(연못)과 시냇물은 걸어 들어가지 못한다. 시냇물은 통나무 다리로만 건넌다.
+ * 다리는 처음에 물이 가로로 흐르는 곳(3900, 3200)에 가로로 놓여 물가에 걸쳐 있었다 → 2026-12-07 사용자 「다리가 왜이래」로
+ * 물이 세로로 꺾이는 굽이(4370, 3020)로 옮기고 크게 했다. 물 칸은 바닥 그림의 물빛을 100px 줄마다 재서 잡고, 다리 위(y 2930~3000)만 비운다 */
 const WATER: Rect[] = [
   { left: 2440, right: 3430, top: 440, bottom: 870 },
   { left: 2500, right: 2950, top: 3330, bottom: 3600 },
   { left: 2950, right: 3400, top: 3180, bottom: 3470 },
-  { left: 3400, right: 3800, top: 3060, bottom: 3330 },
-  { left: 4000, right: 4450, top: 2880, bottom: 3170 },
-  { left: 4450, right: 4950, top: 2700, bottom: 3000 },
-  { left: 4950, right: 5400, top: 2520, bottom: 2840 },
+  { left: 3400, right: 3500, top: 3342, bottom: 3545 },
+  { left: 3500, right: 3600, top: 3234, bottom: 3514 },
+  { left: 3600, right: 3700, top: 3173, bottom: 3476 },
+  { left: 3700, right: 3800, top: 3140, bottom: 3404 },
+  { left: 3800, right: 3900, top: 3116, bottom: 3314 },
+  { left: 3900, right: 4000, top: 3098, bottom: 3295 },
+  { left: 4000, right: 4100, top: 3077, bottom: 3268 },
+  { left: 4100, right: 4200, top: 3048, bottom: 3257 },
+  { left: 4200, right: 4300, top: 3000, bottom: 3245 },
+  { left: 4300, right: 4400, top: 2816, bottom: 2930 }, { left: 4300, right: 4400, top: 3000, bottom: 3207 },
+  { left: 4400, right: 4500, top: 2771, bottom: 2930 }, { left: 4400, right: 4500, top: 3000, bottom: 3173 },
+  { left: 4500, right: 4600, top: 2737, bottom: 2930 }, { left: 4500, right: 4600, top: 3000, bottom: 3071 },
+  { left: 4600, right: 4700, top: 2719, bottom: 2892 },
+  { left: 4700, right: 4800, top: 2684, bottom: 2860 },
+  { left: 4800, right: 4900, top: 2626, bottom: 2827 },
+  { left: 4900, right: 5000, top: 2599, bottom: 2801 },
+  { left: 5000, right: 5100, top: 2575, bottom: 2765 },
+  { left: 5100, right: 5200, top: 2564, bottom: 2704 },
+  { left: 5200, right: 5300, top: 2548, bottom: 2686 },
+  { left: 5300, right: 5400, top: 2533, bottom: 2672 },
 ];
 
 export const FANTASY: GameMap = buildMap(PLACED, FANTASY_AREA, { blocks: WATER });

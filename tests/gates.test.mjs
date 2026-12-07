@@ -1,0 +1,49 @@
+// 존 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 화면과 서버 값이 같고, 도착 자리가 다시 선 안이 아니다
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as world from '../lib/space/world.ts';
+import * as o from '../lib/space/office.ts';
+import * as m from '../lib/space/medieval.ts';
+import * as f from '../lib/space/fantasy.ts';
+import {GATE_BANDS} from '../chat-server/space.mjs';
+
+test('화면과 서버의 경계선 값이 같다', () => {
+  assert.deepEqual(GATE_BANDS.office.doorBand, world.VILLAGE_GATES.office);
+  assert.deepEqual(GATE_BANDS.medieval.doorBand, world.VILLAGE_GATES.medieval);
+  assert.deepEqual(GATE_BANDS.office.exitBand, o.OFFICE_EXIT_BAND);
+  assert.deepEqual(GATE_BANDS.medieval.exitBand, m.MEDIEVAL_EXIT_BAND);
+  assert.deepEqual(GATE_BANDS.fantasy.doorBand, f.FANTASY_DOOR_BAND);
+  assert.deepEqual(GATE_BANDS.fantasy.exitBand, f.FANTASY_EXIT_BAND);
+});
+
+test('도착 자리는 선 밖이라 바로 되돌아가지 않는다', () => {
+  assert.equal(world.gateAt(o.OFFICE_OUTSIDE), null);
+  assert.equal(world.gateAt(m.MEDIEVAL_OUTSIDE), null);
+  assert.ok(!o.nearExit(o.OFFICE_START));
+  assert.ok(!m.nearExit(m.MEDIEVAL_START));
+  assert.ok(!f.nearExit(f.FANTASY_START));
+  assert.ok(!f.nearFantasyDoor(f.FANTASY_OUTSIDE));
+});
+
+test('문 자리와 선 위아래·옆 어디서든 넘어간다', () => {
+  assert.equal(world.gateAt(world.DOORS.office), 'office');
+  assert.equal(world.gateAt({x: world.DOORS.office.x + 250, y: 640}), 'office');
+  assert.equal(world.gateAt(world.DOORS.medieval), 'medieval');
+  assert.equal(world.gateAt({x: 300, y: 2730}), 'medieval');
+  assert.equal(world.gateAt({x: 3900, y: 2730}), 'medieval');
+  assert.equal(world.gateAt(world.DOORS.library), null);
+  assert.ok(m.nearExit({x: 900, y: 450}));
+  assert.ok(f.nearFantasyDoor({x: 200, y: 600}) && f.nearFantasyDoor({x: 200, y: 3000}));
+  assert.ok(f.nearExit({x: 5200, y: 500}) && f.nearExit({x: 5200, y: 3300}));
+  assert.ok(o.nearExit({x: 1200, y: 3460}));
+});
+
+test('선 안에 걸어서 닿는 자리가 있다', () => {
+  const some = (map, r) => { for (let x = r.left; x <= r.right; x += 20) for (let y = r.top; y <= r.bottom; y += 10) if (map.walkable({x, y})) return true; return false; };
+  assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.office), '오피스 앞');
+  assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.medieval), '마을 아래');
+  assert.ok(some(o.OFFICE, o.OFFICE_EXIT_BAND), '오피스 입구');
+  assert.ok(some(m.MEDIEVAL, m.MEDIEVAL_EXIT_BAND), '중세 위');
+  assert.ok(some(m.MEDIEVAL, f.FANTASY_DOOR_BAND), '중세 왼쪽');
+  assert.ok(some(f.FANTASY, f.FANTASY_EXIT_BAND), '판타지 오른쪽');
+});

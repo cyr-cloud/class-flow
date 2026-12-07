@@ -2,7 +2,7 @@
 // 빈 방 그림(officeroom) 위에 부품을 놓는다. 책상은 모두 앞(아래)을 봐서 지금 앉기 그림이 그대로 맞는다.
 // 2026-12-02 「메인존만큼 키워줘」「6명 × 10팀 이상」: 6자리 팀 11개. 「다닥다닥 붙어 있어 이동하기 힘들어」로 5400×3600까지 키워 팀 사이 통로를 넓혔다.
 // 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
-import { at, buildMap, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
+import { at, buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
 
 /** 방 그림(1536×1024)을 마을 크기로 늘려 그린다. 그림에서 잰 값(옛 3072 기준)은 K배 */
 export const OFFICE_WORLD = { width: 5400, height: 3600 };
@@ -82,7 +82,9 @@ export const zoneOf = (p: Spot): Zone | null => OFFICE_ZONES.find((z) => p.x >= 
 /** 대표 자리(사장님 책상 의자). 여기 앉아서 말하면 오피스 전체에 공지된다(2026-12-02 사용자 아이디어). 서버와 같은 값 */
 export const OFFICE_BOSS_SEAT: Spot = { x: 2350, y: 1130 };
 export const atBossSeat = (p: Spot) => Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
-export const nearExit = (p: Spot) => Math.hypot(p.x - OFFICE_EXIT.x, p.y - OFFICE_EXIT.y) < OFFICE_NEAR;
+/** 나가는 선: 왼쪽 아래 입구 맨 아래 줄 폭 전체(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」). 서버와 같은 값 */
+export const OFFICE_EXIT_BAND: Rect = { left: 300, right: 1400, top: 3420, bottom: OFFICE_WORLD.height };
+export const nearExit = (p: Spot) => inBand(p, OFFICE_EXIT_BAND) || Math.hypot(p.x - OFFICE_EXIT.x, p.y - OFFICE_EXIT.y) < OFFICE_NEAR;
 
 /** 바닥 러그(팀 자리 밑 · 라운지 · 회의실). 부품보다 먼저 깔린다 */
 export const OFFICE_RUGS: Rect[] = [

@@ -1,7 +1,7 @@
 // 중세 왕국 존(GAME-81, 2026-12-03 사용자 「아래쪽으로 쭉 내려가면 야외 스타일 중세 왕국」「왕국은 성을 포함한 다양한 건물」).
 // 빈 바닥 그림(mground, 길·광장만 그린 풀밭) 위에 건물·소품·좌석을 놓는다. 크기는 오피스와 같은 5400×3600(「존은 전부 메인존 기준으로」).
 // 좌석은 앉기 그림에 맞춘 앞을 보는 부품만 쓴다(seatmock.py로 확인). 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
-import { at, buildMap, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
+import { at, buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
 
 export const MEDIEVAL_WORLD = { width: 5400, height: 3600 };
 export const MEDIEVAL_AREA: Rect = { left: 120, right: 5280, top: 420, bottom: 3500 };
@@ -11,7 +11,9 @@ export const MEDIEVAL_EXIT: Spot = { x: 2700, y: 450 };
 /** 마을로 나가면 서는 곳(마을 아래 가운데 돌 아치 앞) */
 export const MEDIEVAL_OUTSIDE: Spot = { x: 2080, y: 2560 };
 export const MEDIEVAL_NEAR = 80;
-export const nearExit = (p: Spot) => Math.hypot(p.x - MEDIEVAL_EXIT.x, p.y - MEDIEVAL_EXIT.y) < MEDIEVAL_NEAR;
+/** 나가는 선: 맨 위 줄 어디서든(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」). 서버와 같은 값 */
+export const MEDIEVAL_EXIT_BAND: Rect = { left: 0, right: MEDIEVAL_WORLD.width, top: 0, bottom: 470 };
+export const nearExit = (p: Spot) => inBand(p, MEDIEVAL_EXIT_BAND) || Math.hypot(p.x - MEDIEVAL_EXIT.x, p.y - MEDIEVAL_EXIT.y) < MEDIEVAL_NEAR;
 
 /** 도서관 책상 하나 = 높은 의자 둘(뒤) + 책상(앞) */
 const desks = (...spots: [number, number][]) => [...at('mchair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 62], [x + 54, y - 62]])), ...at('mdesk', ...spots)];

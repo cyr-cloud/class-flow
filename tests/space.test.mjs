@@ -371,3 +371,13 @@ test('오늘의 의뢰판(2026-12-06): 마을 자습관 왼쪽 가판대 자리�
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   assert.ok(files.match(/VILLAGE_FILES = \[[^\]]+\]/)[0].includes("'questboard'"), '마을 그림 목록(업로드 뒤 배포)');
 });
+
+// 판타지 시냇물 다리(2026-12-07 사용자 「다리가 왜이래」): 물이 세로로 꺾이는 굽이에 놓인 다리 위로만 건너고, 예전 자리(물가)로는 못 건넌다
+test('판타지 시냇물은 다리 위로만 건넌다', async () => {
+  const {FANTASY} = await import('../lib/space/fantasy.ts');
+  const bridge = FANTASY.props.find((p) => p.kind === 'logbridge');
+  assert.deepEqual([bridge.x, bridge.y], [4370, 3020]);
+  for (let x = 4150; x <= 4620; x += 10) assert.ok(FANTASY.walkable({x, y: 2965}), `다리 위 ${x}`);
+  for (let y = 3110; y <= 3290; y += 10) assert.ok(!FANTASY.walkable({x: 3900, y}), `예전 다리 자리 ${y}`);
+  for (const x of [4350, 4450]) for (const y of [2880, 3100]) assert.ok(!FANTASY.walkable({x, y}), `다리 옆 물 ${x},${y}`);
+});
