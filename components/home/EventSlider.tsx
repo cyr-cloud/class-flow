@@ -21,6 +21,9 @@ interface Slide { id: string; /** 배너를 올린 날(한국 시간) */ posted:
 const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
 
 // 2026-12-07 사용자 「모서리에 올린 날짜도 작게 적어두고, 일주일 지난건 내려」 → posted·keep, lib/home/news.ts
+/** 「NEW · 맞짱」 → 「NEW 12/7 · 맞짱」 (2026-12-07 사용자 「그냥 NEW 옆에 12/7 정도로만」). 구분점이 없으면 끝에 붙인다 */
+const tagWithDate = (tag: string, date: string) => { const i = tag.indexOf(" · "); return i < 0 ? `${tag} · ${date}` : `${tag.slice(0, i)} ${date}${tag.slice(i)}`; };
+
 const SLIDES: Slide[] = [
   // 최신 소식이 앞에(2026-12-03 사용자 「지금까지 작업한거 메인페이지 배너에도 최신거위주로」)
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
@@ -196,9 +199,8 @@ export default function EventSlider() {
             <Slot village={s.village} href={villageHref} label={`${s.title} — 마을로 가기`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
               className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
-              <div className="relative flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
-                <span className={`absolute right-3 top-2 text-[11px] md:left-6 md:right-auto md:top-4 ${s.dark ? "text-white/60" : "text-mute"}`}>{monthDay(s.posted)} 올림</span>
-                <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{s.tag}</p>
+              <div className="flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
+                <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{tagWithDate(s.tag, monthDay(s.posted))}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
                 <p className={`mt-2 text-sm leading-6 break-keep ${s.dark ? "text-white/80" : "text-ink-soft"}`}>{s.text}</p>
                 {s.chips && (
