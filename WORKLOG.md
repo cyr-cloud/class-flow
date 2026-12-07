@@ -749,3 +749,12 @@
 - 남은 것: 로그인한 마이페이지 화면은 운영 배포 뒤 확인
 
 - 운영 배포: e018ad3 master push → Vercel success. 운영 API 응답에 place 항목 있음 확인. 다만 운영의 지금 수업(2lgxplmv9u · n7utuo)은 어떤 차시에도 live_code로 붙어 있지 않아 모두 「따로 연 수업」으로 보인다. 그리고 「실시간 수업 끝내기」가 live_code를 지워서, 차시에서 연 수업도 끝나면 과정 연결이 사라진다 → 지난 수업 코드를 차시에 남기는 후속 작업 필요(DB 열 추가). 캡처 generated/worklog/2026-12-07/CLS-63/02-prod-myroom.jpg
+
+## 2026-12-07 CLS-63b 끝낸 수업도 과정·차시에 묶기
+
+- 요청: 「응 고쳐」(끝내기가 live_code를 지워 과정 연결이 사라지는 문제) · 「진행 체크는 굳이 없어도 될거같음」
+- DB: yuco-store/server/supabase/migrations/202612070017_class_day_past_live.sql — class_days.past_live_codes text[] (최대 200, GIN 색인). 개발 DB 적용·열 확인. 운영 미적용
+- 코드: lib/course/dayStore.ts endDayLiveCode, app/me/courses/dayActions.ts 끝내기에서 사용, lib/live/classPlace.ts가 live_code 또는 past_live_codes로 찾음(코드 형식 먼저 검사), MyClassroom 진행 체크 칩 제거
+- 검증: tsc · eslint · 테스트 359 통과. 개발 DB에서 2lgxplmv9u를 끝낸 상태로 바꿔도 로컬 API가 flow-check 2026-12-07을 돌려줌 → 원래대로 되돌림
+- 주의: 운영 DB에 0017을 먼저 적용한 뒤 배포해야 한다(안 그러면 끝내기 실패)
+- 확인한 사실: 운영에는 새싹 과정이 없다(관리자 강의 목록에 test1뿐). 개발 DB에만 sesac-ax-planner-2(준비 중, 차시 1개 2027-01-07). 구글 시트상 새싹 2기 수업은 2027-01-07부터
