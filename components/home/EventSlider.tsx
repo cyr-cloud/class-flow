@@ -13,40 +13,42 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import PromoVideo from "@/components/PromoVideo";
 import { accountStatus } from "@/lib/auth/statusStore";
+import { fresh, monthDay } from "@/lib/home/news";
 
-interface Slide { id: string; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 이때만 보인다 */ when?: () => boolean }
+interface Slide { id: string; /** 배너를 올린 날(한국 시간) */ posted: string; /** 상시 안내·기간 이벤트라 일주일이 지나도 둔다 */ keep?: boolean; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 이때만 보인다 */ when?: () => boolean }
 
 /** 2026년 12월(한국 시간) */
 const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
 
+// 2026-12-07 사용자 「모서리에 올린 날짜도 작게 적어두고, 일주일 지난건 내려」 → posted·keep, lib/home/news.ts
 const SLIDES: Slide[] = [
   // 최신 소식이 앞에(2026-12-03 사용자 「지금까지 작업한거 메인페이지 배너에도 최신거위주로」)
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
     // 맞짱 타격 대결(GAME-103, 2026-12-07). 판정은 마을 서버, 정산은 DB duel_strike_settle. 대결왕에는 퀴즈만
-    id: "strike", tag: "NEW · 맞짱", title: "10초 동안 더 많이 때리면 이겨요", village: true, tone: "bg-[#fdecd8]",
+    id: "strike", posted: "2026-12-07", tag: "NEW · 맞짱", title: "10초 동안 더 많이 때리면 이겨요", village: true, tone: "bg-[#fdecd8]",
     text: "마을에서 친구를 눌러 「⚔️ 대결」 → 「🥊 타격」을 고르면 맞짱이 시작돼요. 10초 동안 6번(🥊)으로 상대를 치고, 움직여서 피하세요. 발자국을 걸고 겨뤄요(대결왕 순위는 퀴즈 대결만).",
     chips: ["🥊 6번으로 치기", "🏃 움직여서 피하기", "🐾 발자국 1·2·5 걸기"],
     art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[88px] leading-none motion-safe:animate-bounce">🥊</span><span aria-hidden="true" className="text-[56px] font-black leading-none text-[#d97a00]">VS</span><span aria-hidden="true" className="text-[88px] leading-none">🥊</span></div>,
   },
   {
     // 오피스 팀 방 잠그기·팀 화면 공유(GAME-101, 2026-12-07). 숫자는 chat-server/team.mjs 그대로(보는 사람 6명)
-    id: "teamroom", tag: "NEW · 오피스 팀플", title: "팀 방을 잠그고 화면을 같이 봐요", village: true, tone: "bg-[#e6eef6]",
+    id: "teamroom", posted: "2026-12-07", tag: "NEW · 오피스 팀플", title: "팀 방을 잠그고 화면을 같이 봐요", village: true, tone: "bg-[#e6eef6]",
     text: "오피스 팀 구역 안에서 「🔒 잠그기」를 누르면 지금 있는 팀원만 드나들어요. 「🖥️ 화면 공유」로 내 화면을 같은 팀 구역 사람에게 보여 줄 수 있어요(PC에서).",
     chips: ["🔒 팀원만 들어와요", "🖥️ 같은 구역에만 공유", "👀 6명까지 보기"],
     art: <div className="flex h-full items-center justify-center gap-2"><span aria-hidden="true" className="text-[96px] leading-none">🖥️</span><span aria-hidden="true" className="text-[72px] leading-none motion-safe:animate-bounce">🔒</span></div>,
   },
   {
     // 오늘의 의뢰판(GAME-99, 2026-12-06). 보상은 DB claim_guild_quest 그대로(의뢰마다 15, 셋 다 20 더)
-    id: "quest", tag: "NEW · 오늘의 의뢰판", title: "매일 바뀌는 오늘의 의뢰 3개", village: true, tone: "bg-[#f3ead6]",
+    id: "quest", posted: "2026-12-06", tag: "NEW · 오늘의 의뢰판", title: "매일 바뀌는 오늘의 의뢰 3개", village: true, tone: "bg-[#f3ead6]",
     text: "마을 집중 자습관 왼쪽에 의뢰판이 생겼어요. 매일 의뢰 3개가 바뀌고, 다 한 의뢰는 「보상 받기」를 눌러 발자국을 받아요. 셋 다 끝내면 보너스도 있어요.",
     chips: ["📜 매일 새 의뢰 3개", "🐾 의뢰마다 발자국 15", "🎉 셋 다 하면 20 더"],
     art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/questboard.webp" alt="마을 의뢰판" width={420} height={350} className="h-full max-h-[240px] w-auto object-contain" /></div>,
   },
   {
     // 희귀·전설 캐릭터 티 나게(GAME-94, 2026-12-06). 확률은 선물상자 규칙 그대로(전설 5%)
-    id: "grade", tag: "NEW · 희귀·전설 캐릭터", title: "희귀·전설 캐릭터는 이름표부터 달라요", village: true, tone: "bg-[#fff6d8]",
+    id: "grade", posted: "2026-12-06", tag: "NEW · 희귀·전설 캐릭터", title: "희귀·전설 캐릭터는 이름표부터 달라요", village: true, tone: "bg-[#fff6d8]",
     text: "희귀 캐릭터는 은색, 전설 캐릭터는 금색 이름표 테두리가 생겨요. 전설은 걸을 때 발밑이 반짝이고, 선물상자에서 새로 뽑으면 마을 전체에 축하가 떠요.",
     chips: ["🥈 희귀 · 은색 테두리", "🥇 전설 · 금색 테두리", "🎉 전설 뽑기 축하"],
     art: <div className="flex h-full flex-col items-center justify-center gap-4 py-6" aria-hidden="true">
@@ -56,98 +58,98 @@ const SLIDES: Slide[] = [
   },
   {
     // 마을 사진관(GAME-93, 2026-12-05)
-    id: "photos", tag: "NEW · 마을 사진관", title: "찰칵! 마을 사진을 찍어 걸어 두세요", village: true, tone: "bg-cream",
+    id: "photos", posted: "2026-12-05", tag: "NEW · 마을 사진관", title: "찰칵! 마을 사진을 찍어 걸어 두세요", village: true, tone: "bg-cream",
     text: "마을 아래 📷 단추로 지금 화면을 찍고, 도서관 앞 마을 사진관에 올려요. 친구들과 함께 집중한 순간을 남겨 보세요.",
     chips: ["📷 화면 그대로 찍기", "🖼️ 광장 마을 사진관", "💾 내 기기에 저장"],
     art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/gallery.webp" alt="사진이 걸린 마을 사진관" width={349} height={360} className="h-full max-h-[260px] w-auto object-contain" /></div>,
   },
   {
-    id: "fortune", tag: "NEW · 소원 분수 오늘의 운세", title: "분수에 동전을 던지면 오늘의 운세가!", village: true, tone: "bg-[#dcefee]",
+    id: "fortune", posted: "2026-12-05", tag: "NEW · 소원 분수 오늘의 운세", title: "분수에 동전을 던지면 오늘의 운세가!", village: true, tone: "bg-[#dcefee]",
     text: "마을 광장 아래 소원 분수를 눌러 보세요. 별점과 한마디, 공부 운, 행운의 색·숫자·장소까지 알려 줘요. 운세는 하루에 한 번 바뀌어요.",
     chips: ["⛲ 광장 아래 분수", "⭐ 별점 1~5", "🍀 행운의 색·숫자·장소"],
     art: <div className="flex h-full items-center justify-center py-3"><Image src="/media/fountain-coin-end.jpg" alt="분수에 동전이 떨어진 모습" width={480} height={480} className="h-full max-h-[260px] w-auto rounded-3xl object-cover shadow-[0_6px_24px_#0002]" /></div>,
   },
   {
-    id: "focus", tag: "NEW · 명예의 전당 집중왕", title: "이번 달 가장 오래 집중한 사람은?", village: true, tone: "bg-mocha-tint",
+    id: "focus", posted: "2026-12-05", tag: "NEW · 명예의 전당 집중왕", title: "이번 달 가장 오래 집중한 사람은?", village: true, tone: "bg-mocha-tint",
     text: "마을에서 「📖 집중하기」로 집중한 시간이 쌓여요. 매달 집중왕 1위는 다음 달 1일에 발자국 100을 받아요. 광장 게시판에서 순위를 볼 수 있어요.",
     chips: ["⏱️ 집중한 시간(분)", "🏆 1위 발자국 100", "📋 게시판 상위 3명"],
     art: <div className="flex h-full items-center justify-center gap-2"><span aria-hidden="true" className="text-[110px] leading-none">🏆</span><span aria-hidden="true" className="text-[72px] leading-none motion-safe:animate-bounce">⏱️</span></div>,
   },
   {
-    id: "train", tag: "NEW · 중세 훈련장", title: "파이썬을 단계별로 훈련해요", village: true, tone: "bg-cream",
+    id: "train", posted: "2026-12-05", tag: "NEW · 중세 훈련장", title: "파이썬을 단계별로 훈련해요", village: true, tone: "bg-cream",
     text: "중세 왕국 훈련장에서 빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기 순서로 풀어요. 앞 단계를 풀면 다음 단계가 열리고, 단계가 높을수록 발자국을 더 받아요.",
     chips: ["✏️ 빈칸 +2", "📝 한 줄 +4", "💻 코드 전부 +8"],
     art: <div className="flex h-full items-end justify-center gap-6 pb-6"><Image src="/home/dummy.webp" alt="훈련장 허수아비" width={136} height={200} className="h-[62%] w-auto object-contain" /><Image src="/home/target.webp" alt="" width={220} height={156} className="h-[44%] w-auto object-contain" /></div>,
   },
   {
-    id: "ox", tag: "NEW · 중세 왕국 OX 퀴즈존", title: "왕좌에 앉으면 5분 동안 왕이 돼요", village: true, tone: "bg-[#fff1cf]",
+    id: "ox", posted: "2026-12-05", tag: "NEW · 중세 왕국 OX 퀴즈존", title: "왕좌에 앉으면 5분 동안 왕이 돼요", village: true, tone: "bg-[#fff1cf]",
     text: "왕이 된 사람은 OX 문제를 낼 수 있어요. 다른 사람들은 O 또는 X 칸으로 달려가 답하고, 맞히면 발자국 2개를 받아요.",
     chips: ["👑 왕은 5분", "⭕❌ 칸으로 이동", "🐾 맞히면 +2"],
     art: <div className="flex h-full flex-col items-center justify-center"><Image src="/home/crown.webp" alt="" width={176} height={116} className="h-auto w-[90px] object-contain motion-safe:animate-bounce" /><Image src="/home/throne.webp" alt="중세 왕국의 왕좌" width={235} height={320} className="h-[62%] w-auto object-contain" /></div>,
   },
   {
-    id: "dragon", tag: "NEW · 용 둥지 아기 드래곤", title: "아기 드래곤을 키워서 타고 다녀요", village: true, tone: "bg-[#f6e3dd]",
+    id: "dragon", posted: "2026-12-05", tag: "NEW · 용 둥지 아기 드래곤", title: "아기 드래곤을 키워서 타고 다녀요", village: true, tone: "bg-[#f6e3dd]",
     text: "중세 왕국 용 둥지에서 드래곤 알을 데려오세요(발자국 150). 영양제를 먹이면 아기 → 꼬마 → 청소년 → 성인으로 자라고, 다 자라면 등에 타고 다닐 수 있어요.",
     chips: ["🥚 알 150", "🍼 영양제 100", "🐉 4단계 성장", "🏇 성인은 타기"],
     art: <div className="flex h-full items-end justify-center gap-[2%] px-4 pb-3">{[0, 1, 2, 3].map((i) => <Image key={i} src={`/home/dragon${i}.webp`} alt={i === 3 ? "아기부터 성인까지 자라는 드래곤" : ""} width={280} height={410} className="min-w-0 max-w-[24%] object-contain object-bottom" style={{ height: `${46 + i * 14}%` }} />)}</div>,
   },
   {
-    id: "medieval", tag: "NEW · 중세 왕국 존", title: "중세 왕국 존이 열렸어요", village: true, tone: "bg-gardenia",
+    id: "medieval", posted: "2026-12-05", tag: "NEW · 중세 왕국 존", title: "중세 왕국 존이 열렸어요", village: true, tone: "bg-gardenia",
     text: "중세 왕국 컬렉션 캐릭터가 있으면 마을 아래 문으로 들어갈 수 있어요. 성·왕립 도서관·훈련장·시장·용 둥지를 둘러보세요.",
     chips: ["🏰 성과 왕좌", "📚 왕립 도서관", "🗡️ 훈련장", "🐉 용 둥지"],
     art: <div className="flex h-full items-end justify-center pb-2"><Image src="/home/castle.webp" alt="중세 왕국의 성" width={440} height={434} className="h-[88%] w-auto object-contain" /><Image src="/home/knight.webp" alt="" width={245} height={300} className="-ml-10 h-[48%] w-auto object-contain" /></div>,
   },
   {
-    id: "lunch", tag: "NEW · 오피스 점심 룰렛", title: "오늘 점심 뭐 먹지? 룰렛에 맡겨요", village: true, tone: "bg-[#fff1cf]",
+    id: "lunch", posted: "2026-12-03", tag: "NEW · 오피스 점심 룰렛", title: "오늘 점심 뭐 먹지? 룰렛에 맡겨요", village: true, tone: "bg-[#fff1cf]",
     text: "오피스 룰렛 앞에서 E를 누르면 메뉴 37가지 중 하나를 추천해요. 지금 있는 동네를 적으면 근처 밥집도 지도에서 바로 찾아요.",
     chips: ["🎡 메뉴 37가지", "📍 근처 밥집 찾기", "💬 오피스 사람들과 공유"],
     art: <div className="flex h-full items-center justify-center py-3"><Image src="/home/roulette.webp" alt="음식 아이콘이 그려진 점심 메뉴 룰렛판" width={359} height={420} className="h-full max-h-[280px] w-auto object-contain" /></div>,
   },
   {
-    id: "office", tag: "NEW · 마을 오피스", title: "팀끼리 모이는 오피스가 열렸어요", village: true, tone: "bg-cream",
+    id: "office", posted: "2026-12-03", tag: "NEW · 마을 오피스", title: "팀끼리 모이는 오피스가 열렸어요", village: true, tone: "bg-cream",
     text: "팀 구역 안에서 한 말은 우리 팀에게만, 복도에서 한 말은 오피스 모두에게 보여요. 팀 이름을 바꾸고, 회의실에 모이고, 미니맵으로 길을 찾아요. 오피스 컬렉션 캐릭터가 있으면 들어갈 수 있어요.",
     chips: ["👥 팀 구역 11개", "✏️ 팀 이름 바꾸기", "🚪 자동문 게이트", "🗺️ 오피스 미니맵"],
     art: <Image src="/home/office.webp" alt="팀 책상·점심 룰렛·회의실이 있는 마을 오피스" width={880} height={563} className="h-full w-full object-cover" />,
   },
   {
-    id: "village", tag: "같이 공부하기 마을", title: "내 캐릭터로 모여서 같이 공부해요", village: true, dark: true, tone: "bg-mocha-deep",
+    id: "village", posted: "2026-12-02", keep: true, tag: "같이 공부하기 마을", title: "내 캐릭터로 모여서 같이 공부해요", village: true, dark: true, tone: "bg-mocha-deep",
     text: "광장에서 친구들과 이야기하고, 벤치나 책상에 앉아 25분 같이 집중해요.",
     chips: ["🪑 같이 집중", "🐶 강아지 퀴즈", "⚔️ 퀴즈 대결", "✨ 꼬마 AI"],
     art: <Image src="/home/village.webp" alt="크리스마스 트리가 있는 마을 광장에 캐릭터와 강아지가 있는 모습" width={880} height={496} priority className="h-full w-full object-cover" />,
   },
   {
     // 12월에 첫 알을 연 회원에게 그 캐릭터의 크리스마스 의상을 준다(DB xmas2026_mine, 2026-12-01 사용자 결정)
-    id: "xmas", tag: "12월 한정 · 크리스마스 의상 선물", title: "12월에 첫 캐릭터를 만나면 크리스마스 옷까지!", village: true, tone: "bg-[#f6e3dd]", when: december2026,
+    id: "xmas", posted: "2026-12-02", keep: true, tag: "12월 한정 · 크리스마스 의상 선물", title: "12월에 첫 캐릭터를 만나면 크리스마스 옷까지!", village: true, tone: "bg-[#f6e3dd]", when: december2026,
     text: "12월 31일까지 마이페이지에서 첫 캐릭터 알을 열면, 그 캐릭터의 크리스마스 의상을 선물로 드려요. 옷장에서 갈아입고 마을을 걸어 보세요.",
     chips: ["🎄 12월 31일까지", "🎁 첫 알 캐릭터 의상", "👗 옷장에서 갈아입기"],
     art: <div className="flex h-full items-end justify-center px-4 pb-2"><Image src="/home/xmas2.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /><Image src="/home/xmas1.webp" alt="크리스마스 의상을 입은 캐릭터들" width={360} height={360} className="-mx-[3%] h-auto max-h-[92%] w-[40%] max-w-[260px] object-contain" /><Image src="/home/xmas3.webp" alt="" width={360} height={360} className="h-auto max-h-[72%] w-[30%] max-w-[190px] object-contain" /></div>,
   },
   {
-    id: "box", tag: "12월 한정 · 매일 선물상자", title: "트리 밑 선물상자를 매일 열어 보세요", village: true, tone: "bg-[#f6e3dd]", when: december2026,
+    id: "box", posted: "2026-12-02", keep: true, tag: "12월 한정 · 매일 선물상자", title: "트리 밑 선물상자를 매일 열어 보세요", village: true, tone: "bg-[#f6e3dd]", when: december2026,
     text: "마을 크리스마스 트리 밑 선물상자를 하루 한 번 열 수 있어요. 새 캐릭터, 내 캐릭터의 의상, 발자국, 아니면 꽝! 이미 있는 캐릭터가 나오면 발자국으로 바꿔 줘요.",
     chips: ["🎉 캐릭터 20%", "👗 의상 10%", "🐾 발자국 40%", "💨 꽝 30%"],
     art: <div className="flex h-full items-center justify-center"><span aria-hidden="true" className="text-[120px] leading-none motion-safe:animate-bounce">🎁</span></div>,
   },
   {
-    id: "visit", tag: "EVENT · 매일 출석 도장", title: "마을에 들어오면 도장이 쾅!", village: true, tone: "bg-mocha-tint",
+    id: "visit", posted: "2026-12-02", keep: true, tag: "EVENT · 매일 출석 도장", title: "마을에 들어오면 도장이 쾅!", village: true, tone: "bg-mocha-tint",
     text: "하루 한 번 출석하면 발자국 2개. 도장 7개마다 5개, 한 달을 모두 채우면 20개를 더 받아요.",
     chips: ["📅 매일 +2", "🎁 7개마다 +5", "🏅 개근 +20"],
     art: <div className="flex h-full items-end justify-center overflow-hidden pt-6"><Image src="/home/calendar.webp" alt="12월 출석 달력에 발자국 도장이 찍힌 모습" width={420} height={460} className="h-auto w-[78%] max-w-[300px] rounded-t-2xl shadow-[0_6px_24px_#0002]" /></div>,
   },
   {
-    id: "bot", tag: "EVENT · 꼬마 AI를 잡아라", title: "4시간마다 꼬마 AI가 나타나요", village: true, tone: "bg-gardenia",
+    id: "bot", posted: "2026-12-02", keep: true, tag: "EVENT · 꼬마 AI를 잡아라", title: "4시간마다 꼬마 AI가 나타나요", village: true, tone: "bg-gardenia",
     text: "마을 어딘가에 나타난 꼬마 AI에게 가까이 가서 잡아 보세요. 가장 먼저 잡은 사람이 발자국 10개!",
     chips: ["⏰ 4시간마다", "🏃 먼저 잡으면 +10", "📢 등장 알림"],
     art: <div className="relative flex h-full items-center justify-center"><span aria-hidden="true" className="absolute h-40 w-40 rounded-full bg-paper/70 blur-2xl" /><Image src="/home/bot.webp" alt="마을을 돌아다니는 꼬마 AI" width={240} height={320} className="relative h-[82%] w-auto object-contain motion-safe:animate-bounce" /></div>,
   },
   {
-    id: "duel", tag: "EVENT · 퀴즈 대결", title: "친구에게 퀴즈 대결 신청!", village: true, tone: "bg-cream",
+    id: "duel", posted: "2026-12-02", keep: true, tag: "EVENT · 퀴즈 대결", title: "친구에게 퀴즈 대결 신청!", village: true, tone: "bg-cream",
     text: "AI 기초·트렌드 문제를 먼저 맞히면 이겨요. 발자국 1개부터 ×2, ×5까지 걸 수 있어요.",
     chips: ["⚔️ 1 : 1", "🐾 ×1 · ×2 · ×5", "🏆 WIN / LOSE"],
     art: <div className="flex h-full items-end justify-center gap-1 pb-2"><Image src="/home/yuko.webp" alt="" width={360} height={360} className="h-[78%] w-auto object-contain" /><b aria-hidden="true" className="mb-[30%] rounded-full bg-ink px-3 py-1 text-lg font-black italic text-white">VS</b><Image src="/home/rival.webp" alt="" width={360} height={360} className="h-[78%] w-auto -scale-x-100 object-contain" /></div>,
   },
   {
-    id: "video", tag: "VIDEO · ClassFlow 1분 소개", title: "보여주는 수업에서, 함께하는 수업으로", tone: "bg-paper",
+    id: "video", posted: "2026-12-02", keep: true, tag: "VIDEO · ClassFlow 1분 소개", title: "보여주는 수업에서, 함께하는 수업으로", tone: "bg-paper",
     text: "강사가 슬라이드를 넘기면 학생 화면도 같이 넘어가고, 퀴즈·투표·실습 결과물까지 한 화면에서 이어져요.",
     art: <PromoVideo variant="slide" />,
   },
@@ -162,7 +164,7 @@ export default function EventSlider() {
   const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const still = useSyncExternalStore(followReduced, reduced, () => true);
   const closed = !!status?.signedIn && !status.game;
-  const slides = SLIDES.filter((s) => !(closed && s.village) && (!s.when || s.when()));
+  const slides = SLIDES.filter((s) => !(closed && s.village) && (!s.when || s.when()) && fresh(s));
   const [at, setAt] = useState(0);
   const [stopped, setStopped] = useState(false);
   const [hold, setHold] = useState(false);
@@ -194,7 +196,8 @@ export default function EventSlider() {
             <Slot village={s.village} href={villageHref} label={`${s.title} — 마을로 가기`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
               className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
-              <div className="flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
+              <div className="relative flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
+                <span className={`absolute right-3 top-2 text-[11px] md:left-6 md:right-auto md:top-4 ${s.dark ? "text-white/60" : "text-mute"}`}>{monthDay(s.posted)} 올림</span>
                 <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{s.tag}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
                 <p className={`mt-2 text-sm leading-6 break-keep ${s.dark ? "text-white/80" : "text-ink-soft"}`}>{s.text}</p>
