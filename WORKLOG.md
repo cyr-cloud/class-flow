@@ -790,4 +790,4 @@
 - DB: yuco-store/server/supabase/migrations/202612080001_instructor_requests.sql — 개발 DB 적용, 운영 DB 미적용(배포 때 승인 필요)
 - 앱: lib/auth/teacherRequest.ts, app/api/profile/teacher, app/api/admin/teacher-requests, components/me/TeacherApply.tsx, app/me/courses/NotTeacher.tsx(신청 칸), app/me/nickname/NicknameForm.tsx(학생|강사), app/me/page.tsx(모드 줄), app/admin/members(TeacherRequests)
 - 검증: 되돌리는 트랜잭션으로 DB 흐름 확인, tsc · 테스트 359 통과, 임시 페이지 캡처 generated/worklog/2026-12-08/CLS-67/01-screens.jpg(페이지는 삭제)
-- 남은 것: LEGAL-24 처리방침 항목, 운영 DB 적용
+- 남은 것: LEGAL-26 처리방침 항목, 운영 DB 적용
