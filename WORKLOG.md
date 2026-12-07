@@ -656,3 +656,4 @@
 - 검증: tsc · node --test legal 3개 · 크롬 /privacy
 - 남은 제약: 운영 배포 안 함 · 전문가 검토 전(법률 자문 아님)
 - 노션 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/LEGAL-23/
+- (CLS-58 이어서) 사용자 「누가 막혔는지 닉네임을 보여줘야지」 → `QuizItemCard.tsx` 강사 화면 진행 체크 카드 선택지마다 학생 이름 칩, 🙋 막힘 줄 붉게. 명단(roster)·응답 식별자는 강사에게 같은 가명. 크롬 확인, 캡처 CLS-58/05

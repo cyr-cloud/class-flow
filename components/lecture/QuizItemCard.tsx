@@ -8,9 +8,12 @@
 // 정답은 강사가 "정답 공개"를 눌러야 표시된다.
 
 import { QuizItem, QuizResponse } from "@/lib/types";
-import { useState } from "react";
-import { liveClient } from "@/lib/live/client";
+import { useState, useSyncExternalStore } from "react";
+import { emptyLive, liveClient } from "@/lib/live/client";
 import { deckStore, tallyOf, useResponderId } from "@/lib/lecture/useDeck";
+
+const emptySnapshot = () => emptyLive;
+const STUCK = /^🙋/;
 
 const CIRCLES = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
 
@@ -31,6 +34,19 @@ export default function QuizItemCard({
 }) {
   const responderId = useResponderId();
   const { counts, total, mine, mineChoices } = tallyOf(item, responses, responderId);
+  // 실습 진행 체크(CLS-58): 강사는 선택지마다 누가 있는지 이름을 본다 (2026-12-07 사용자 「누가 막혔는지 닉네임을 보여줘야지」).
+  // 명단(roster)은 강사에게만 내려오고, 응답 식별자와 같은 가명으로 맞춰져 있다
+  const live = useSyncExternalStore(liveClient(sessionId).subscribe, liveClient(sessionId).snapshot, emptySnapshot);
+  const showNames = role === "teacher" && !!item.progress;
+  const namesOf = (index: number): string[] => {
+    if (!showNames) return [];
+    const roster = live.roster ?? {};
+    return responses
+      .filter((r) => r.itemId === item.id && r.choiceIndex === index)
+      .map((r) => roster[r.responderId]?.name?.trim()
+        || [...live.posts].reverse().find((p) => p.ownerId === r.responderId && p.authorName.trim())?.authorName.trim()
+        || "이름 없는 학생");
+  };
   const isStudent = role === "student";
   const hasAnswer = item.hasAnswer ?? item.answers.length > 0;
   const closed = reveal && hasAnswer;
@@ -73,13 +89,18 @@ export default function QuizItemCard({
           const correct = reveal && hasAnswer && item.answers.includes(i);
           const wrongPick = reveal && hasAnswer && picked && !item.answers.includes(i);
 
+          const stuckRow = showNames && STUCK.test(option) && count > 0;
+          const names = namesOf(i);
+
           const tone = correct
             ? "border-tendril"
             : wrongPick
               ? "border-rosetan"
               : picked
                 ? "border-mocha"
-                : "border-line";
+                : stuckRow
+                  ? "border-rosetan bg-rosetan-tint"
+                  : "border-line";
           const fill = correct
             ? "bg-tendril-tint"
             : picked
@@ -130,6 +151,15 @@ export default function QuizItemCard({
                     </span>
                   )}
                 </span>
+                {names.length > 0 && (
+                  <span className="relative mt-2 flex flex-wrap gap-1.5 pl-7">
+                    {names.map((name, k) => (
+                      <span key={k} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${stuckRow ? "bg-rosetan-deep text-white" : "bg-paper text-ink-soft ring-1 ring-line"}`}>
+                        {name}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </button>
             </li>
           );
