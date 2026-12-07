@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: '개인정보처리방침 — ClassFl
 
 const cell = 'border border-line px-3 py-2 align-top';
 
-// 개인정보처리방침 초안 (LEGAL-01·02·14·16). 실제 DB 규칙(202611200001~202612020014)과 마을 서버(chat-server)에 맞춰 적었다. 확정·전문가 검토 전.
+// 개인정보처리방침 초안 (LEGAL-01·02·14·16·23). LEGAL-23(내 강의실) 계정 저장 문구는 docs/legal/LEGAL-23-privacy-draft.md — CLS-43b 배포 때 넣는다. 실제 DB 규칙(202611200001~202612020014)과 마을 서버(chat-server)에 맞춰 적었다. 확정·전문가 검토 전.
 export default function PrivacyPage() {
   return (
     <LegalDoc title="개인정보처리방침" version={PRIVACY_VERSION} draft={PRIVACY_VERSION.endsWith('-draft')}>
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>우편함(의견·버그 신고)</td><td className={cell}>종류, 쓴 내용, 닉네임, 직접 고른 경우 브라우저 종류·화면 크기, 붙인 화면 캡처(3장까지)</td><td className={cell}>버그 고치기와 의견 처리. 운영자만 봐요</td><td className={cell}>처리가 끝난 날부터 1년(탈퇴하면 바로 지워요)</td></tr>
               <tr><td className={cell}>마을 전광판</td><td className={cell}>신청한 유튜브 영상의 주소·제목, 신청한 사람의 닉네임</td><td className={cell}>마을에서 함께 듣기(신청자 이름이 목록에 보여요)</td><td className={cell}>최근 10곡까지 마을 서버에 남고, 새 곡이 들어오면 오래된 곡부터 지워요</td></tr>
               <tr><td className={cell}>마을 사진관</td><td className={cell}>직접 찍어 올린 마을 화면 사진(화면에 보이던 다른 회원의 캐릭터·닉네임·말풍선이 함께 담길 수 있어요), 한 줄 설명, 찍은 곳, 올린 사람의 닉네임, 올린 시각, 신고 기록(신고한 사람·이유)</td><td className={cell}>마을 회원끼리 사진 보기(올린 사람 닉네임이 보여요), 신고 처리</td><td className={cell}>올린 사람이 지우거나 탈퇴할 때까지(운영자가 지울 수도 있어요)</td></tr>
-              <tr><td className={cell}>내 기기에 남는 것</td><td className={cell}>참여한 수업의 코드·제목·시각, 참여자 식별값, 채팅 이름, 마을에서 차단한 닉네임, 음악 켜기·소리 크기, 확대 비율, 마지막으로 본 레벨(브라우저 저장소)</td><td className={cell}>나중에 참여한 수업을 다시 찾기, 마을 설정 기억</td><td className={cell}>브라우저에서 지울 때까지(이 목록은 운영자에게 보내지 않아요)</td></tr>
+              <tr><td className={cell}>내 기기에 남는 것</td><td className={cell}>참여한 수업의 코드·제목·시각, 참여자 식별값, 채팅 이름, 마을에서 차단한 닉네임, 음악 켜기·소리 크기, 확대 비율, 마지막으로 본 레벨(브라우저 저장소)</td><td className={cell}>마이페이지 「내 강의실」에서 지난 수업 다시 보기, 마을 설정 기억</td><td className={cell}>브라우저에서 지우거나 「내 강의실」에서 목록을 지울 때까지. 이 목록 자체는 운영자에게 저장하지 않아요. 「내 강의실」을 열 때만 그 수업의 참여자 식별값을 보내 내 답·결과물을 찾아 오고, 보낸 값은 따로 남기지 않아요</td></tr>
             </tbody>
           </table>
         </div>
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <p>보관 기간이 끝나거나 탈퇴하면 바로 지워요. 이미지 파일은 매일 한 번 도는 정리 작업이 지워요. 백업에 남은 정보는 백업 보관 기간(최대 30일)이 지나면 함께 지워져요.</p>
       </Section>
       <Section title="5. 내 정보에 대한 권리">
-        <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
+        <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. 마이페이지 「내 강의실」의 수업은 「목록에서 지우기」로 이 브라우저에서 지울 수 있어요(수업 안에 남은 답·결과물은 1번 「실시간 수업」 보관 기간을 따르고, 강사에게 지워 달라고 하거나 아래 메일로 요청할 수 있어요). <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="6. 쿠키와 브라우저 저장소">
         <p>로그인을 유지하고 채팅 참여자를 구분하려고 쿠키를 써요. 수업 참여 상태와 참여한 수업 목록, 마을 설정은 브라우저 저장소에 둬요. 광고용 쿠키는 쓰지 않아요. 마을 전광판에서 같이 듣기를 켜면 유튜브 재생기가 유튜브의 쿠키를 쓸 수 있어요.</p>
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
         <p>{OPERATOR.owner}({OPERATOR.company} 대표) · <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
       </Section>
       <Section title="8. 바뀌면">
-        <p>처리방침을 바꾸면 적용 전에 알리고 다시 동의를 받아요. 공고일: 2026년 12월 2일 · 시행일: 2026년 12월 9일</p>
+        <p>처리방침을 바꾸면 적용 전에 알리고 다시 동의를 받아요. 공고일: 2026년 12월 7일 · 시행일: 2026년 12월 14일</p>
       </Section>
     </LegalDoc>
   );

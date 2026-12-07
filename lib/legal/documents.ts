@@ -3,7 +3,8 @@
 // 지금 판은 초안이다(LEGAL-02·03에서 확정하고 전문가 검토 후 '-draft'를 뗀다).
 // 2026-12-02 판: 같이 공부하기 마을·발자국·캐릭터·명예의 전당·우편함·전광판을 넣음(사용자 요청 「처리방침 약관 초안 만들어줘」)
 export const TERMS_VERSION = '2026-12-02-draft';
-export const PRIVACY_VERSION = '2026-12-02-draft';
+// 2026-12-07 판: 「내 기기에 남는 것」을 내 강의실(CLS-43) 동작에 맞게 고침, 내 강의실 목록 지우기 안내(LEGAL-23 1단계)
+export const PRIVACY_VERSION = '2026-12-07-draft';
 // 운영자는 유코스토어와 같은 사업자, 주소는 적지 않는다(2026-11-29 사용자 결정. 주소 표기 필요 여부는 전문가 검토 때 확인).
 export const OPERATOR = { company: '유니크코딩', owner: '최유라', businessNo: '401-60-01088', email: 'rkdldk37@gmail.com' } as const;
 export const MIN_SIGNUP_AGE = 14; // 클래스플로우는 만 14세 이상만 가입(2026-11-20 결정)

@@ -648,3 +648,11 @@
 - 검증: tsc·eslint · node --test mine·joined 7개 · 크롬 /me 수업 3개·실습 진행 표시·지우기 후 2개 · API 400/403/남의 답 없음
 - 남은 제약: 이 브라우저에만 기록(계정 저장은 CLS-43b, LEGAL-23 먼저)
 - 노션 https://app.notion.com/p/42fabd06af5381009b34c645d533a701 · 캡처 generated/worklog/2026-12-07/CLS-43/
+
+## 2026-12-07 LEGAL-23 내 강의실 참여 기록 처리방침 초안
+- 사용자: 「처리방침 초안부터」
+- 1단계 반영: `app/(legal)/privacy/page.tsx` 「내 기기에 남는 것」(내 강의실이 식별값을 보내 조회, 저장 안 함) · 5번 목록 지우기 안내 · `lib/legal/documents.ts` 처리방침 판 2026-12-07-draft, 공고 12-07·시행 12-14(초안)
+- 2단계 초안: `docs/legal/LEGAL-23-privacy-draft.md` — CLS-43b 배포 때 반영
+- 검증: tsc · node --test legal 3개 · 크롬 /privacy
+- 남은 제약: 운영 배포 안 함 · 전문가 검토 전(법률 자문 아님)
+- 노션 https://app.notion.com/p/42fabd06af5381aaa624efecc6e015b9 · 캡처 generated/worklog/2026-12-07/LEGAL-23/
