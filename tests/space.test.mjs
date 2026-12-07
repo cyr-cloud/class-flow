@@ -415,4 +415,8 @@ test('모닥불 캠프: 광장 벤치에 앉은 사람 수로 불이 커진다',
   assert.equal(campfireSitters([{ ...sat[0], sit: false }, { ...sat[1], place: 'village' }, { x: 4100, y: 1900, place: 'fantasy', sit: true }]), 0);
   const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
   assert.match(room, /campfireLevel\(n\)/);
+  const {CAMPFIRE_LOOKS} = await import('../lib/space/fantasy.ts');
+  assert.deepEqual(CAMPFIRE_LOOKS.map((l) => l.file), ['campfire', 'campfire2', 'campfire3', 'campfire4']);
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  for (const l of CAMPFIRE_LOOKS) assert.match(files, new RegExp(`'${l.file}'`));
 });

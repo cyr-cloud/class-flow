@@ -17,7 +17,7 @@ export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochai
   // 오늘의 의뢰판(2026-12-06, 자습관 왼쪽 가판대 자리): 업로드 뒤에 배포
   'questboard'];
 /** 판타지 모험대 존(2026-12-06). 테스트가 끝날 때까지 관리자에게만 보낸다. 없어도 마을은 열린다 */
-export const FANTASY_FILES = ['fground', 'guild', 'startower', 'alchemy', 'fshop', 'cliff', 'cave', 'treearch', 'fcottage', 'qboard', 'campfire', 'ftree', 'bigmush', 'flantern', 'ferns', 'logbridge', 'stringpole',
+export const FANTASY_FILES = ['fground', 'guild', 'startower', 'alchemy', 'fshop', 'cliff', 'cave', 'treearch', 'fcottage', 'qboard', 'campfire', 'campfire2', 'campfire3', 'campfire4', 'ftree', 'bigmush', 'flantern', 'ferns', 'logbridge', 'stringpole',
   'gtable', 'sdesk', 'fchair', 'mushstool', 'stump', 'logbench', 'owlchair', 'stbench',
   'npc-owlmaster', 'npc-owlclerk', 'npc-foxmerchant', 'npc-foxmage', 'npc-rabbitscout', 'npc-rabbithealer'];
 

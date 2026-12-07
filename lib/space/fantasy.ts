@@ -96,6 +96,14 @@ export const fzoneOf = (p: Spot): FZone | null => FANTASY_ZONES.find((z) => p.x 
 export const campfireSitters = (people: (Spot & { sit?: boolean; focus?: unknown; place?: string })[]) =>
   people.filter((p) => p.place === 'fantasy' && (p.sit || p.focus) && fzoneOf(p)?.id === 'campfire').length;
 export const campfireLevel = (n: number) => (n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0);
+/** 단계별 모닥불 그림(2026-12-07 사용자 「그냥 크기별로 이미지를 뽑는게 나을거같은데」). 돌·장작은 같고 불꽃만 커진다.
+ *  w·h·cx는 campfire.webp(245×260)와 같은 비율의 그림 픽셀: 화면에는 지도 크기(300×318)에 맞춰 같은 배율로 키운다. cx = 돌 둘레 가운데 */
+export const CAMPFIRE_LOOKS = [
+  { file: 'campfire', w: 245, h: 260, cx: 121 },
+  { file: 'campfire2', w: 245, h: 288, cx: 121 },
+  { file: 'campfire3', w: 246, h: 330, cx: 121 },
+  { file: 'campfire4', w: 248, h: 416, cx: 123 },
+] as const;
 /** 길드장 의자(부엉이 의자). 앉으면 「길드장 자리」로 보인다 */
 export const GUILD_SEAT: Spot = { x: 4760, y: 1562 };
 export const atGuildSeat = (p: Spot) => Math.hypot(p.x - GUILD_SEAT.x, p.y - GUILD_SEAT.y) < 12;
