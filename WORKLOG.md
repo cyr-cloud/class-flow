@@ -641,3 +641,10 @@
 - 남은 제약: 진행 체크도 랭킹 「퀴즈 답 1점」에 들어감
 - 노션 https://app.notion.com/p/42fabd06af5381eba48cccbfcbdae507 · 캡처 generated/worklog/2026-12-07/CLS-58/
 - 이어서: 사용자 「다했어요 뿐 아니라 하다가 막힌 사람도 누를 버튼이 필요함」「이것도 실시간 수업에서만 사용할 기능임」 → Step마다 🙋 막혔어요 · ✅ 끝났어요(보기 순서 [막힘, 끝]), 목차 🙋N, `cflive`일 때만 표시. 🆘는 윈도우 흑백이라 🙋. 검증: 3399 단독 숨김 · 강사·학생 화면 표시 · tsc·eslint·node --test 13. 캡처 03·04
+
+## 2026-12-07 CLS-43 학생 마이페이지 「내 강의실」 1단계
+- 사용자: 「마이페이지 ㄱㄱ」
+- `lib/live/mine.ts`(내 응답·진행·결과물만 추림) · `lib/live/server.ts` `readMine` · `app/api/live/[sessionId]/mine/route.ts`(교차 사이트 403·IP당 시간 600회) · `lib/live/joined.ts` 지우기 · `components/me/MyClassroom.tsx` · `app/me/page.tsx`
+- 검증: tsc·eslint · node --test mine·joined 7개 · 크롬 /me 수업 3개·실습 진행 표시·지우기 후 2개 · API 400/403/남의 답 없음
+- 남은 제약: 이 브라우저에만 기록(계정 저장은 CLS-43b, LEGAL-23 먼저)
+- 노션 https://app.notion.com/p/42fabd06af5381009b34c645d533a701 · 캡처 generated/worklog/2026-12-07/CLS-43/

@@ -97,3 +97,18 @@ export function readJoinedClasses(): JoinedClass[] {
     return [];
   }
 }
+
+// 「내 강의실」에서 학생이 직접 지운다(LEGAL-23 — 내 참여 기록은 내가 지울 수 있게).
+export function removeJoined(list: JoinedClass[], code: string): JoinedClass[] {
+  return list.filter((c) => c.code !== code);
+}
+
+export function forgetJoinedClass(code: string): JoinedClass[] {
+  try {
+    const next = removeJoined(parseJoined(window.localStorage.getItem(JOINED_KEY)), code);
+    window.localStorage.setItem(JOINED_KEY, serializeJoined(next));
+    return next;
+  } catch {
+    return readJoinedClasses();
+  }
+}

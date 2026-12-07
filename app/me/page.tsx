@@ -14,11 +14,12 @@ import { checkAdmin } from '@/lib/auth/admin';
 import { canTeach, dayTitle, periodText } from '@/lib/course/days';
 import { listMyCourses } from '@/lib/course/dayStore';
 import LogoutButton from './LogoutButton';
+import MyClassroom from '@/components/me/MyClassroom';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
 
-// 마이페이지. 내 결과물은 GAL 작업에서 채운다.
+// 마이페이지. 학생이 참여한 수업·내 결과물은 「내 강의실」(CLS-43)에서 보인다.
 const SHORT_VISIBILITY = { draft: '준비 중', unlisted: '링크 공개', public: '공개' } as const;
 const PROVIDER_LABEL: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
 
@@ -91,6 +92,9 @@ export default async function MePage() {
         </div>
       )}
 
+      {/* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */}
+      <MyClassroom />
+
       {teacher && (
         <section aria-labelledby="my-courses-title" id="my-courses" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="flex items-center justify-between gap-3 border-b border-line bg-gardenia px-5 py-3">
@@ -129,7 +133,6 @@ export default async function MePage() {
           ))}
         </dl>
       </section>
-      <p className="mt-3 text-xs text-mute">내가 올린 결과물은 곧 이곳에 생겨요.</p>
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
         {isAdmin && (

@@ -23,6 +23,7 @@ import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
 import { buildWebSlides, cleanWebParts, cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
+import { summarizeMine, type MineSummary } from "./mine";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
 const STUDENT_ACTIONS: ReadonlySet<LiveCommand["action"]> = new Set(["respond", "addPost", "removePost", "likePost", "react", "wordRespond", "surveyRespond", "identify"]);
@@ -141,6 +142,13 @@ export async function readSession(id: string, fresh = false): Promise<Stored | n
   if (!validId(id)) return null;
   const state = parse(await (fresh ? kv().get(key(id)) : readRaw(id)));
   return state && { ...state, ...hideIds(state, state.teacherToken, true) };
+}
+
+/** 학생 「내 강의실」(CLS-43) — 내 탭 식별자로 남긴 응답·진행·결과물만 추린다. 다른 학생 것은 나가지 않는다 */
+export async function readMine(id: string, ids: string[]): Promise<MineSummary | null> {
+  if (!validId(id) || ids.length === 0) return null;
+  const state = parse(await readRaw(id));
+  return state && summarizeMine(state, ids);
 }
 
 /** 이 열쇠를 가진 사람이 수업을 연 강사인가 */
