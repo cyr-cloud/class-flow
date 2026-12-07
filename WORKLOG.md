@@ -776,3 +776,5 @@
 - CLS-62c: LabBoardButton 오른쪽 고정 칸(currentLabNo). 캡처 CLS-62c/01-floating-upload.jpg
 - CLS-64: app/board/page.tsx(계정 참여 기록 읽기) + components/board/CourseBoards.tsx, lib/live/mine.ts boards, lib/live/myClasses.ts · components/me/CourseHeader.tsx로 내 강의실과 공유, SessionBoards 삭제, 학생 화면 ?review=1&p=<장>. 캡처 CLS-64/01-board-by-course.jpg
 - 검증: tsc · eslint · 테스트 359 통과, 로컬 브라우저 확인(위 체크리스트). 운영 배포 전
+- 노션: CLS-62b https://app.notion.com/p/42fabd06af53817cb04fd479ee56dfa7 · CLS-62c https://app.notion.com/p/42fabd06af5381b2b7dfe6ab4cc67a55 · CLS-64 https://app.notion.com/p/42fabd06af5381ffae8cc124c81d83bc
+- 2026-12-08 운영 배포: f899eb1 → master, Vercel 상태 success. 운영 /board 200 · 「과정별 실습 결과물」 새 화면 확인, /student/<code>?review=1&p=28 200
