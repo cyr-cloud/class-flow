@@ -19,6 +19,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { deletePhoto, listPhotos, reportPhoto, setPhoto } from '@/lib/space/photoStore';
 import { isPhotoReason } from '@/lib/space/photos';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
+import { settleStrike } from '@/lib/duel/strikeStore';
 import { videoId } from '@/lib/space/screen';
 import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
@@ -247,9 +248,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   if (action === 'duel') {
     const client = await createUserClient(), id = body.id, what = body.do;
-    if (what === 'create' ? !isQuizTopic(body.category) || !DUEL_STAKES.some((n) => n === body.stake) : !isDuelId(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const strike = what === 'create' && body.mode === 'strike';
+    if (what === 'create' ? (!strike && !isQuizTopic(body.category)) || !DUEL_STAKES.some((n) => n === body.stake) : !isDuelId(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    // 타격 대결(GAME-103) 결과: 마을 서버 서명을 확인하고 정산한 뒤 지금 모습을 돌려준다
+    if (what === 'strike') {
+      const secret = process.env.CHAT_TOKEN_SECRET;
+      if (!secret) return Response.json({ message: '지금은 결과를 정리할 수 없어요.' }, { status: 503 });
+      const r = await settleStrike(secret, me.userId, id as string, body.token);
+      if ('error' in r) return Response.json({ message: r.error }, { status: r.status });
+      const { data, error } = await client.rpc('duel_state', { p_id: id });
+      return error ? Response.json({ message: '결과를 읽지 못했어요.' }, { status: 503 }) : Response.json({ duel: data }, { headers });
+    }
     if (what === 'answer' && (typeof body.text !== 'string' || body.text.length > 60)) return Response.json({ message: '답은 60자까지 쓸 수 있어요.' }, { status: 400 });
-    const call = what === 'create' ? client.rpc('duel_create', { p_category: body.category, p_stake: body.stake })
+    const call = strike ? client.rpc('duel_create_strike', { p_stake: body.stake }) : what === 'create' ? client.rpc('duel_create', { p_category: body.category, p_stake: body.stake })
       : what === 'state' ? client.rpc('duel_state', { p_id: id })
       : what === 'accept' ? client.rpc('duel_accept', { p_id: id })
       : what === 'giveup' ? client.rpc('duel_giveup', { p_id: id })

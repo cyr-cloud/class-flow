@@ -961,3 +961,42 @@ test('fantasy: only admins, only from the medieval arch, and leaving goes back t
     assert.ok(Math.hypot(v.x - FANTASY_OUTSIDE.x, v.y - FANTASY_OUTSIDE.y) < 60 && Math.hypot(v.x - FANTASY_DOOR.x, v.y - FANTASY_DOOR.y) > 80, 'outside the arch, not on it');
   } finally { await t.stop(); }
 });
+
+test('strike duel (GAME-103): after yes with strike, hits on the foe are counted and both get a signed result, even if one leaves', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('sa'));
+    const b = await t.enter(actor('sb'));
+    const pa = b.people.find((p) => p.pid === a.me), pb = { ...b.people.find((p) => p.pid === b.me) };
+    await wait(400);
+    for (let i = 0; i < 20 && Math.hypot(pa.x - pb.x, pa.y - pb.y) > 60; i++) {
+      const d = Math.hypot(pa.x - pb.x, pa.y - pb.y), k = Math.min(1, 70 / d);
+      Object.assign(pb, { x: pb.x + (pa.x - pb.x) * k, y: pb.y + (pa.y - pb.y) * k });
+      b.s.emit('move', { x: pb.x, y: pb.y, go: true, left: false });
+      await wait(300);
+    }
+    b.s.emit('move', { x: pb.x, y: pb.y, go: false, left: false });
+    await wait(300);
+    const id = '12345678-1234-1234-1234-123456789abc';
+    assert.equal((await a.s.timeout(3000).emitWithAck('duel', { to: b.me, id, what: 'ask' })).ok, true);
+    const on = once(a.s, 'fight', (f) => f.on);
+    assert.equal((await b.s.timeout(3000).emitWithAck('duel', { to: a.me, id, what: 'yes', strike: true })).ok, true);
+    assert.ok((await on).strike);
+    b.s.emit('punch'); await wait(200); // 카운트다운 중에는 세지 않는다
+    await wait(3800);
+    const score = once(a.s, 'strike');
+    b.s.emit('punch');
+    assert.equal((await score).hits[b.me], 1);
+    await wait(200); b.s.emit('punch'); await wait(200); a.s.emit('punch'); await wait(200);
+    a.s.disconnect(); // 지고 있는 쪽이 나가도 결과는 남은 사람에게 간다
+    const end = await new Promise((res, rej) => { const x = setTimeout(() => rej(Error('strike:end timeout')), 12000); b.s.once('strike:end', (d) => { clearTimeout(x); res(d); }); });
+    assert.equal(end.id, id);
+    assert.equal(end.hits[b.me], 2);
+    assert.equal(end.hits[a.me], 1);
+    const [data, sig] = end.token.split('.');
+    assert.equal(sig, createHmac('sha256', secret).update(`space:strike:${data}`).digest('base64url'));
+    const body = JSON.parse(Buffer.from(data, 'base64url').toString());
+    assert.deepEqual(body.hits, [1, 2]);
+    assert.deepEqual(body.ids, [actor('sa').id, actor('sb').id]);
+  } finally { await t.stop(); }
+});

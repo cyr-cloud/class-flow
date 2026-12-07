@@ -4,6 +4,7 @@ import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotO
 import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
+import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
@@ -143,6 +144,16 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     room.fights.delete(id);
     space.to(room.key).emit('fight', { ...fightView(f), on: false, win });
   }
+  // 타격 대결(GAME-103)이 끝나면 서명한 결과를 두 사람에게 준다. 한 사람이 나갔어도 남은 사람에게 준다(나가서 지는 걸 피하지 못한다)
+  function finishStrike(room, id) {
+    const f = room.fights.get(id);
+    if (!f?.strike || f.sent) return;
+    f.sent = true;
+    const { win, body } = strikeResult(f, id, now());
+    const token = oxSign('strike', body);
+    for (const p of room.people.values()) if (p.pid === f.a || p.pid === f.b) p.socket.emit('strike:end', { id, hits: f.hits, token });
+    endFight(room, id, win);
+  }
 
   const december = () => new Date(now() + 9 * 3600 * 1000).getUTCMonth() === 11;
   for (const r of rooms) r.screen = createScreen({ now, december, send: (v) => space.to(r.key).emit('screen', v), save: (v) => { store?.remember?.(`screen:${r.key}`, v).catch((e) => console.error('screen save', e.message)); } });
@@ -241,7 +252,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     endFocus(room, p);
     room.people.delete(p.id);
     room.screen.leave(p.id);
-    for (const [id, f] of room.fights) if (f.a === p.pid || f.b === p.pid) endFight(room, id);
+    for (const [id, f] of room.fights) if ((f.a === p.pid || f.b === p.pid) && !f.strike) endFight(room, id);
     room.dirty.delete(p);
     space.to(room.key).emit('leave', p.pid);
     tidyTeam(room);
@@ -437,11 +448,14 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 신청받은 사람이 받아들였을 때만 겨루는 표시를 켠다
       if (m.what === 'yes' && asked?.to === me.pid && asked.from === you.pid) {
         room.asks.delete(m.id);
-        room.fights.set(m.id, { a: you.pid, b: me.pid, until: now() + 45000 });
-        space.to(room.key).emit('fight', { a: you.pid, b: me.pid, on: true });
+        // 타격 대결(GAME-103): 마을 서버가 10초 동안 때린 수를 센다
+        const f = m.strike === true ? newStrike({ a: you.pid, b: me.pid, aid: you.id, bid: me.id }, now()) : { a: you.pid, b: me.pid, until: now() + 45000 };
+        room.fights.set(m.id, f);
+        space.to(room.key).emit('fight', { a: you.pid, b: me.pid, on: true, ...(f.strike ? { strike: { start: f.start - now(), ms: f.end - f.start } } : {}) });
+        if (f.strike) setTimeout(() => finishStrike(room, m.id), f.end - now() + 50);
       }
       if (m.what === 'no' || m.what === 'poor') room.asks.delete(m.id);
-      if (m.what === 'end' && f && [f.a, f.b].includes(me.pid)) endFight(room, m.id, m.draw === true ? null : m.lost === true ? (f.a === me.pid ? f.b : f.a) : me.pid);
+      if (m.what === 'end' && f && !f.strike && [f.a, f.b].includes(me.pid)) endFight(room, m.id, m.draw === true ? null : m.lost === true ? (f.a === me.pid ? f.b : f.a) : me.pid);
       you.socket.emit('duel', { from: me.pid, id: m.id, what: m.what });
       ack({ ok: true });
     });
@@ -680,12 +694,20 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.punches.length >= 40 || t - (me.punches.at(-1) ?? -1e9) < 150) return;
       me.punches.push(t);
       let to = null, best = PUNCH_NEAR;
-      for (const p of room.people.values()) {
+      // 타격 대결 중이면 닿는 거리 안의 상대를 먼저 친다
+      const fight = [...room.fights.entries()].find(([, f]) => strikeFoe(f, me.pid, t));
+      const foe = fight && [...room.people.values()].find((p) => p.pid === strikeFoe(fight[1], me.pid, t));
+      if (foe && foe.place === me.place && !foe.focus && Math.hypot(foe.x - me.x, foe.y - me.y) <= PUNCH_NEAR) to = foe;
+      else for (const p of room.people.values()) {
         if (p === me || p.pid === me.pid || p.place !== me.place || p.focus) continue;
         const d = Math.hypot(p.x - me.x, p.y - me.y);
         if (d <= best) { best = d; to = p; }
       }
       space.to(room.key).emit('punch', { from: me.pid, to: to?.pid ?? null });
+      if (fight && strikeHit(fight[1], me.pid, to?.pid, t)) {
+        const [id, f] = fight;
+        for (const p of room.people.values()) if (p.pid === f.a || p.pid === f.b) p.socket.emit('strike', { id, hits: f.hits });
+      }
     });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다

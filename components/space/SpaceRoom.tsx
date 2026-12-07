@@ -19,7 +19,7 @@ import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextSte
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
-import DuelDialog, { DuelInvite } from "./DuelDialog";
+import DuelDialog, { DuelInvite, type StrikeLive } from "./DuelDialog";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -384,6 +384,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [gift, setGift] = useState<{ pid: string; name: string } | null>(null);
   const [present, setPresent] = useState<string | null>(null);
   const [duelNotice, setDuelNotice] = useState<DuelNotice | null>(null);
+  // 맞짱 타격 대결(GAME-103) 점수와 끝난 뒤 결과
+  const [strike, setStrike] = useState<StrikeLive | null>(null);
   const duelOn = useRef(false);
   useEffect(() => { duelOn.current = !!duel; }, [duel]);
   const lastLesson = useLastSession();
@@ -764,6 +766,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         setTimeout(() => clear("win"), 6000);
       }
     });
+    s.on("strike", ({ id, hits }: { id: string; hits: Record<string, number> }) => setStrike({ id, hits }));
+    s.on("strike:end", ({ id, hits, token }: { id: string; hits: Record<string, number>; token: string }) => setStrike({ id, hits, token }));
     s.on("duel", (n: DuelNotice) => {
       const who = all.get(n.from);
       if (n.what !== "ask") { setDuelNotice(n); setInvite((v) => (v?.id === n.id ? null : v)); return; }
@@ -1204,7 +1208,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   };
   useEffect(() => { grabRef.current = () => void grab(); });
   const fighter = (pid: string, name: string) => { const p = people.find((x) => x.pid === pid); return { pid, name: p?.name ?? name, face: p && looks[lookOf(p)]?.stand }; };
-  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string; draw?: boolean }): Promise<{ ok: boolean; error?: string }> => {
+  const sendDuel = async (m: Omit<DuelNotice, "from"> & { to: string; draw?: boolean; strike?: boolean }): Promise<{ ok: boolean; error?: string }> => {
     try { return await socket.current!.timeout(6000).emitWithAck("duel", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
   };
   const chosen = people.find((p) => p.pid === menu);
@@ -1605,7 +1609,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <div className={styles.menuActions}>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}
-          <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 퀴즈 대결</button>
+          <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 대결 (퀴즈·타격)</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
           <button type="button" onClick={() => {
             const n = new Set(muted), off = n.delete(chosen.name);
@@ -1699,7 +1703,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
         onAccept={() => { keys.current.clear(); target.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
-      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} send={sendDuel} onClose={() => setDuel(null)} />}
+      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} strike={strike} send={sendDuel} onClose={() => setDuel(null)} />}
       {gift && <GiftDialog key={gift.pid} you={fighter(gift.pid, gift.name)} onClose={() => setGift(null)}
         balance={async () => { const r = await fetch("/api/space/footprints", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); return r.ok ? (await r.json()).footprints?.balance ?? null : null; }}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("gift", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}

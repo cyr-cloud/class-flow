@@ -20,10 +20,10 @@
 .prop { position: absolute; max-width: none; pointer-events: none; }
 .prop[data-click="true"] { pointer-events: auto; cursor: pointer; }
 /* 눌러서 여는 그림은 테두리가 은은하게 빛난다(2026-12-07 사용자 「누를수있는 건물과 누를수없는 건물이 겉으로 보기에 차이가 안나 … 테두리를 빛나게」) */
-/* 누를 수 있는 그림은 빨간 빛이 숨 쉬듯 번진다(2026-12-07 「상호작용 가능하다는걸 더 티나게, 빨간빛으로」) */
-.prop[data-click="true"] { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #ff3b3bcc); animation: clickGlow 1.6s ease-in-out infinite alternate; }
-.prop[data-click="true"]:hover { filter: brightness(1.08) drop-shadow(0 0 4px #fff) drop-shadow(0 0 16px #ff2a2a); animation: none; }
-@keyframes clickGlow { from { filter: drop-shadow(0 0 2px #ffffffcc) drop-shadow(0 0 5px #ff3b3b88); } to { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px #ff2a2aee) drop-shadow(0 0 22px #ff5a5a88); } }
+/* 누를 수 있는 그림은 금빛이 숨 쉬듯 번진다(2026-12-07 「더 티나게」 → 「붉은색 말고 금색으로」) */
+.prop[data-click="true"] { filter: drop-shadow(0 0 3px #fff8d6) drop-shadow(0 0 9px #ffc400dd); animation: clickGlow 1.6s ease-in-out infinite alternate; }
+.prop[data-click="true"]:hover { filter: brightness(1.08) drop-shadow(0 0 4px #fffbe6) drop-shadow(0 0 16px #ffb800); animation: none; }
+@keyframes clickGlow { from { filter: drop-shadow(0 0 2px #fff8d6cc) drop-shadow(0 0 5px #ffc40088); } to { filter: drop-shadow(0 0 4px #fff8d6) drop-shadow(0 0 14px #ffb800ee) drop-shadow(0 0 24px #ffd54a99); } }
 @media (prefers-reduced-motion: reduce) { .prop[data-click="true"] { animation: none; } }
 .person, .tag { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .village .body { position: absolute; left: -62px; bottom: -6px; width: 124px; padding: 0; box-shadow: none; filter: none; }

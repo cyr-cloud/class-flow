@@ -1,6 +1,7 @@
 "use client";
 
 // 마을 퀴즈 대결 (GAME-34). 분야와 걸 발자국을 골라 신청하고, 단답형 한 문제를 먼저 맞히면 이긴다.
+// 맞짱 타격 대결(GAME-103, 2026-12-07): 10초 동안 6번 치기로 상대를 더 많이 때리면 이긴다. 겨루는 동안은 창 대신 작은 점수판만 띄워 움직이며 피할 수 있게 한다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DUEL_STAKES, type DuelNotice, type DuelState } from "@/lib/duel/model";
@@ -18,15 +19,18 @@ export async function duelPost<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 export interface Fighter { pid: string; name: string; face?: string }
-type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boolean }) => Promise<{ ok: boolean; error?: string }>;
+type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boolean; strike?: boolean }) => Promise<{ ok: boolean; error?: string }>;
+/** 마을 서버가 세는 타격 점수와 끝난 뒤 서명한 결과 */
+export interface StrikeLive { id: string; hits: Record<string, number>; token?: string }
 
 /** id가 없으면 분야 고르기부터, 있으면 그 대결을 보여 준다 */
-export default function DuelDialog({ id: first, me, you, hideYours, notice, send, onClose }: {
-  id: string | null; me: Fighter; hideYours: boolean; you: Fighter; notice: DuelNotice | null; send: Send; onClose: () => void;
+export default function DuelDialog({ id: first, me, you, hideYours, notice, strike, send, onClose }: {
+  id: string | null; me: Fighter; hideYours: boolean; you: Fighter; notice: DuelNotice | null; strike: StrikeLive | null; send: Send; onClose: () => void;
 }) {
   const touch = useTouch(), ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
   const [id, setId] = useState(first);
   const [category, setCategory] = useState<QuizTopic>("ai-basic");
+  const [mode, setMode] = useState<"quiz" | "strike">("quiz");
   const [stake, setStake] = useState<number>(1);
   const [duel, setDuel] = useState<DuelState | null>(null);
   const [until, setUntil] = useState(0);
@@ -46,14 +50,17 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
       if ("left" in d) setUntil(performance.now() + d.left);
     } catch { /* 곧 다시 읽는다 */ }
   }, [id]);
-  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   const state = duel?.state;
+  const isStrike = (duel?.mode ?? mode) === "strike";
+  // 타격 대결을 겨루는 동안은 창(모달)을 닫고 작은 점수판만 띄운다 → 마을에서 움직이고 6번으로 칠 수 있다
+  const hud = !!id && isStrike && (state === "ready" || state === "strike" || state === "counting");
+  useEffect(() => { if (!hud && !ref.current?.open) ref.current?.showModal(); }, [hud]);
   // 기다리는 동안과 겨루는 동안 다시 읽는다. 알림이 오면 바로 읽는다
   useEffect(() => {
     if (!id || state === "done" || state === "closed") return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 열자마자 지금 모습을 받아 온다
     void load();
-    const t = setInterval(() => void load(), state === "ask" ? 1200 : 2000);
+    const t = setInterval(() => void load(), state === "ask" || state === "counting" ? 1200 : 2000);
     return () => clearInterval(t);
   }, [id, state, load]);
   useEffect(() => {
@@ -62,7 +69,7 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
   }, [notice, id, load]);
   // 남은 시간. 다 되면 바로 다시 읽는다(문제가 열리거나 끝난다)
   useEffect(() => {
-    if (state !== "open" && state !== "ready" && state !== "ask") return;
+    if (state !== "open" && state !== "ready" && state !== "ask" && state !== "strike") return;
     let done = false;
     const t = setInterval(() => {
       const left = until - performance.now();
@@ -77,12 +84,23 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
   useEffect(() => { tell.current = send; });
   useEffect(() => { if (tie && id) void tell.current({ to: you.pid, id, what: "end", draw: true }); }, [tie, id, you.pid]);
 
+  // 마을 서버가 결과를 주면 사이트에 보내 정산한다(두 사람 모두 보내도 한 번만 정산된다)
+  const settled = useRef("");
+  useEffect(() => {
+    if (!id || !strike?.token || strike.id !== id || settled.current === id) return;
+    settled.current = id;
+    const token = strike.token;
+    const go = (again: number): Promise<void> => duelPost<DuelState>({ do: "strike", id, token }).then((d) => setDuel(d))
+      .catch(() => (again > 0 ? new Promise((r) => setTimeout(r, 1500)).then(() => go(again - 1)) : load()));
+    void go(2);
+  }, [id, strike, load]);
+
   async function ask() {
     if (busy) return;
     setBusy(true);
     setMessage("");
     try {
-      const made = await duelPost<{ id: string }>({ do: "create", category, stake });
+      const made = await duelPost<{ id: string }>(mode === "strike" ? { do: "create", mode, stake } : { do: "create", category, stake });
       const r = await send({ to: you.pid, id: made.id, what: "ask" });
       if (!r.ok) {
         void duelPost({ do: "close", id: made.id }).catch(() => {});
@@ -129,29 +147,46 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
       <i>{f.face && <img src={f.face} alt="" draggable={false} />}</i><b>{f.name}</b>
     </span>
   );
-  const playing = state === "ready" || state === "ask";
+  const playing = state === "ready" || state === "ask" || state === "strike" || state === "counting";
+  const mineHits = (strike?.id === id ? strike?.hits[me.pid] : 0) ?? 0, yourHits = (strike?.id === id ? strike?.hits[you.pid] : 0) ?? 0;
+  if (hud) return (
+    <section className={styles.hud} role="status" aria-live="polite" onPointerDown={(e) => e.stopPropagation()}>
+      <b className={styles.hudTitle}>🥊 맞짱 · 발자국 {duel?.stake}</b>
+      <div className={styles.hudScore}><span>{me.name} <strong>{mineHits}</strong></span><em>:</em><span><strong>{yourHits}</strong> {you.name}</span></div>
+      {state === "ready" ? <p className={styles.hudBig}>{Math.max(1, clock)}</p>
+        : state === "strike" ? <><div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / 10) * 100)}%` }} /></div><p className={styles.hudNote}>{clock}초 · 가까이 가서 <kbd>6</kbd>으로 치고, 움직여서 피하세요!</p></>
+        : <p className={styles.hudNote}>결과를 정리하는 중…</p>}
+    </section>
+  );
   return (
-    <dialog ref={ref} className={styles.duel} aria-label="퀴즈 대결" onClose={closed} onCancel={(e) => { if (playing && !(duel?.state === "ask" && duel.quit)) e.preventDefault(); }} onPointerDown={(e) => e.stopPropagation()}>
+    <dialog ref={ref} className={styles.duel} aria-label={isStrike ? "타격 대결" : "퀴즈 대결"} onClose={closed} onCancel={(e) => { if (playing && !(duel?.state === "ask" && duel.quit)) e.preventDefault(); }} onPointerDown={(e) => e.stopPropagation()}>
       <div className={styles.head}>
-        <h2>⚔️ 퀴즈 대결</h2>
+        <h2>{isStrike ? "🥊 타격 대결" : "⚔️ 퀴즈 대결"}</h2>
         {(!playing || (duel?.state === "ask" && duel.quit)) && <button type="button" aria-label="닫기" onClick={() => ref.current?.close()}>✕</button>}
       </div>
       <div className={styles.vs}>{face(me)}<em>VS</em>{face(you)}</div>
 
       {!id && <>
-        <p className={styles.label}>퀴즈 분야</p>
-        <div className={styles.picks} role="group" aria-label="퀴즈 분야">
-          {(Object.keys(QUIZ_TOPICS) as QuizTopic[]).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{QUIZ_TOPICS[c]}</button>)}
+        <p className={styles.label}>대결 종류</p>
+        <div className={styles.picks} role="group" aria-label="대결 종류">
+          <button type="button" aria-pressed={mode === "quiz"} onClick={() => setMode("quiz")}>⚔️ 퀴즈</button>
+          <button type="button" aria-pressed={mode === "strike"} onClick={() => setMode("strike")}>🥊 타격</button>
         </div>
+        {mode === "quiz" ? <>
+          <p className={styles.label}>퀴즈 분야</p>
+          <div className={styles.picks} role="group" aria-label="퀴즈 분야">
+            {(Object.keys(QUIZ_TOPICS) as QuizTopic[]).map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{QUIZ_TOPICS[c]}</button>)}
+          </div>
+        </> : <p className={styles.hint}>10초 동안 <kbd>6</kbd>(🥊)으로 상대를 더 많이 때린 사람이 이겨요. 움직여서 피할 수 있어요. 대결왕 순위에는 들어가지 않아요.</p>}
         <p className={styles.label}>걸 발자국</p>
         <div className={styles.picks} role="group" aria-label="걸 발자국">
           {DUEL_STAKES.map((n) => <button key={n} type="button" aria-pressed={stake === n} onClick={() => setStake(n)}>{n === 1 ? "기본" : `×${n}`} <b>🐾 {n}</b></button>)}
         </div>
-        <p className={styles.hint}>먼저 정답을 쓴 사람이 상대의 발자국 {stake}을 가져가요. 레벨은 내려가지 않아요.</p>
+        <p className={styles.hint}>{mode === "quiz" ? "먼저 정답을 쓴 사람이" : "더 많이 때린 사람이"} 상대의 발자국 {stake}을 가져가요. 레벨은 내려가지 않아요.</p>
         <button type="button" className={styles.go} disabled={busy} onClick={() => void ask()}>{busy ? "신청하는 중…" : "대결 신청"}</button>
       </>}
 
-      {duel && id && <p className={styles.terms}>{QUIZ_TOPICS[duel.category]} · 발자국 {duel.stake}</p>}
+      {duel && id && <p className={styles.terms}>{duel.mode === "strike" ? "🥊 타격 10초" : QUIZ_TOPICS[duel.category]} · 발자국 {duel.stake}</p>}
       {id && (state === "open" || !state) && <>
         <p className={styles.big}>{you.name}님의 답을 기다려요… {clock > 0 && `${clock}초`}</p>
         <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>신청 취소</button>
@@ -176,7 +211,14 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, send
           ? <div className={styles.quit}><span>기권하면 더 답할 수 없어요. {you.name}님이 맞히면 져요.</span><button type="button" disabled={busy} onClick={() => void giveUp()}>기권</button><button type="button" onClick={() => { setQuit(false); input.current?.focus(); }}>계속하기</button></div>
           : <button type="button" className={styles.giveup} onClick={() => setQuit(true)}>🏳️ 기권하기</button>}
       </form>}
-      {duel?.state === "done" && <div className={styles.end} data-result={duel.result} role="status">
+      {duel?.state === "done" && duel.mode === "strike" && <div className={styles.end} data-result={duel.result} role="status">
+        <p className={styles.big}>{duel.gave === "both" ? "🏳️ 둘 다 그만뒀어요. 무승부!" : duel.result === "win" ? `🎉 이겼어요! 발자국 +${duel.moved}` : duel.result === "lose" ? `${you.name}님이 더 많이 때렸어요. 발자국 -${duel.moved}` : "🤝 무승부!"}</p>
+        <div className={styles.hudScore}><span>나 <strong>{duel.hits ?? "-"}</strong></span><em>:</em><span><strong>{duel.youHits ?? "-"}</strong> {you.name}</span></div>
+        {duel.hits === null && <p className={styles.hint}>결과가 들어오지 않아 무승부로 끝났어요.</p>}
+        <p className={styles.hint}>🐾 내 발자국 {duel.balance}</p>
+        <button type="button" className={styles.go} autoFocus onClick={() => ref.current?.close()}>닫기</button>
+      </div>}
+      {duel?.state === "done" && duel.mode !== "strike" && <div className={styles.end} data-result={duel.result} role="status">
         <p className={styles.big}>{duel.gave === "both" ? "🏳️ 둘 다 기권했어요. 무승부!" : duel.result === "win" ? `🎉 이겼어요! 발자국 +${duel.moved}` : duel.result === "lose" ? `${you.name}님이 먼저 맞혔어요. 발자국 -${duel.moved}` : duel.gave === "me" ? `⏰ ${you.name}님도 못 맞혔어요. 무승부!` : duel.gave === "you" ? `⏰ ${you.name}님은 기권했고 나도 못 맞혔어요. 무승부!` : "⏰ 아무도 못 맞혔어요. 무승부!"}</p>
         <p className={styles.question}>{duel.question}</p>
         <p>정답 <b>{duel.answer}</b> {duel.why}</p>
@@ -225,19 +267,19 @@ export function DuelInvite({ id, you, send, onAccept, onClose }: { id: string; y
   if (!duel) return null;
   const yes = async () => {
     setBusy(true);
-    try { await duelPost({ do: "accept", id }); void send({ to: you.pid, id, what: "yes" }); onAccept(); }
+    try { await duelPost({ do: "accept", id }); void send({ to: you.pid, id, what: "yes", ...(duel.mode === "strike" ? { strike: true } : {}) }); onAccept(); }
     catch (e) { setMessage(e instanceof Error ? e.message : "수락하지 못했어요."); setBusy(false); }
   };
   const no = () => { void duelPost({ do: "close", id }).catch(() => {}); void send({ to: you.pid, id, what: "no" }); onClose(); };
   return (
-    <section className={styles.invite} role="alertdialog" aria-label="퀴즈 대결 신청" onPointerDown={(e) => e.stopPropagation()}>
+    <section className={styles.invite} role="alertdialog" aria-label={duel.mode === "strike" ? "타격 대결 신청" : "퀴즈 대결 신청"} onPointerDown={(e) => e.stopPropagation()}>
       <span className={styles.fighter}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <i>{you.face && <img src={you.face} alt="" draggable={false} />}</i>
       </span>
       <div>
-        <b>{you.name}님의 퀴즈 대결 신청</b>
-        <p>{QUIZ_TOPICS[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾 (내 발자국 {duel.balance})</p>
+        <b>{you.name}님의 {duel.mode === "strike" ? "🥊 타격" : "퀴즈"} 대결 신청</b>
+        <p>{duel.mode === "strike" ? "10초 동안 6번으로 더 많이 때리기" : QUIZ_TOPICS[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾 (내 발자국 {duel.balance})</p>
         {message && <p role="alert">{message}</p>}
         <div className={styles.answer}>
           <button type="button" disabled={busy} onClick={() => void yes()}>받아들이기</button>
