@@ -21,6 +21,8 @@ export const QUEST_SPOTS = {
   photo: { place: 'village', x: 1220, y: 600 },
   focus: { place: 'village', x: 3560, y: 680 },
   train: { place: 'medieval', x: 4200, y: 760 },
+  oquiz: { place: 'office', x: 2875, y: 1380 },
+  mquiz: { place: 'medieval', x: 2380, y: 1530 },
   forest: { place: 'fantasy', x: 3330, y: 1840 },
 };
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */

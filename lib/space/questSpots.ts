@@ -10,6 +10,9 @@ export const QUEST_SPOTS: Record<string, QuestSpot> = {
   photo: { place: 'village', x: 1220, y: 600, label: '마을 사진관' },
   focus: { place: 'village', x: 3560, y: 680, label: '마을 자습관' },
   train: { place: 'medieval', x: 4200, y: 760, label: '중세 훈련장' },
+  // GAME-124 존마다 퀴즈 의뢰 — 그 존 퀴즈 NPC 앞
+  oquiz: { place: 'office', x: 2875, y: 1380, label: '오피스 백 사장님' },
+  mquiz: { place: 'medieval', x: 2380, y: 1530, label: '중세 별님 대마법사' },
   forest: { place: 'fantasy', x: 3330, y: 1840, label: '판타지 부엉 길드장' },
 };
 export const QUEST_BOARD_LINK = '/me#my-room';
