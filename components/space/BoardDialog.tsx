@@ -6,7 +6,9 @@
 import { useEffect, useRef, useState } from "react";
 import { noticePage, noticePages } from "@/lib/space/noticePage";
 
-export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", { name: string; value: number }[]> & { focus?: { name: string; value: number }[] } }
+export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", MvpRow[]> & { focus?: MvpRow[] } }
+/** rank: 같은 수치면 같은 등수(1·1·3, GAME-127). 예전 DB면 없어서 줄 순서로 센다 */
+export interface MvpRow { name: string; value: number; rank?: number }
 
 /** 탭마다 아래 설명이 바뀐다(2026-12-04 「설명은 탭에 맞게 바뀌는 게 낫지 않나」) */
 const MVP: { key: "study" | "catch" | "duel" | "focus"; title: string; unit: string; about: string }[] = [
@@ -128,8 +130,8 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                   : (
                     <ol className="mt-4 grid gap-2">
                       {rows.map((r, i) => (
-                        <li key={i} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${i === 0 ? "bg-[#fff4d6]" : "bg-cream"}`}>
-                          <span aria-hidden="true" className="text-2xl">{MEDAL[i]}</span>
+                        <li key={i} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${(r.rank ?? i + 1) === 1 ? "bg-[#fff4d6]" : "bg-cream"}`}>
+                          <span aria-hidden="true" className="text-2xl">{MEDAL[(r.rank ?? i + 1) - 1]}</span>
                           <b className="min-w-0 flex-1 break-all text-base">{r.name}</b>
                           <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-soft">{m.key === "focus" ? minutes(r.value) : `${r.value} ${m.unit}`}</span>
                         </li>
@@ -137,7 +139,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                     </ol>
                   );
               })()}
-              <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별 1위 100 · 2위 50 · 3위 30 발자국을 선물해요! 다음 달 1일에 발자국 내역으로 들어와요.</p>
+              <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별 1위 100 · 2위 50 · 3위 30 발자국을 선물해요(같은 수치면 같은 등수)! 다음 달 1일에 발자국 내역으로 들어와요.</p>
               <p className="mt-2 text-xs text-mute">{MVP.find((x) => x.key === kind)!.about} 매달 1일에 초기화돼요.</p>
             </section>
           )}

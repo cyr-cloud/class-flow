@@ -18,3 +18,8 @@ test('게시판 화면이 공지를 쪽으로 나눠 최신부터 1번을 붙인
   assert.match(ui, /aria-label="공지 쪽"/);
   assert.doesNotMatch(ui, /data\.notices\.length - i/);
 });
+
+test('명예의 전당 동점(GAME-127): 메달은 줄 순서가 아니라 DB가 준 등수로', () => {
+  const ui = readFileSync(new URL('../components/space/BoardDialog.tsx', import.meta.url), 'utf8');
+  assert.match(ui, /MEDAL\[\(r\.rank \?\? i \+ 1\) - 1\]/);
+});
