@@ -19,7 +19,7 @@ import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextSte
 import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
-import DuelDialog, { DuelInvite, type StrikeLive } from "./DuelDialog";
+import DuelDialog, { DuelInvite, duelPost, type StrikeLive } from "./DuelDialog";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -400,6 +400,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [strike, setStrike] = useState<StrikeLive | null>(null);
   const duelOn = useRef(false);
   useEffect(() => { duelOn.current = !!duel; }, [duel]);
+  // 내가 지금 고르거나 보내 둔 신청(GAME-122) — 둘이 동시에 신청하면 서로 거절하지 않고 한쪽 신청을 보여 준다
+  const myAsk = useRef<{ to: string; id: string | null } | null>(null);
   const lastLesson = useLastSession();
   const [bubbles, setBubbles] = useState<Record<string, { text: string; id: number; whisper?: boolean }>>({});
   const [pops, setPops] = useState<{ id: number; pid: string; mark: string }[]>([]);
@@ -782,10 +784,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("strike:end", ({ id, hits, token }: { id: string; hits: Record<string, number>; token: string }) => setStrike({ id, hits, token }));
     s.on("duel", (n: DuelNotice) => {
       const who = all.get(n.from);
-      if (n.what !== "ask") { setDuelNotice(n); setInvite((v) => (v?.id === n.id ? null : v)); return; }
+      if (n.what !== "ask") { if (n.what === "yes" && myAsk.current?.id === n.id) myAsk.current = null; setDuelNotice(n); setInvite((v) => (v?.id === n.id ? null : v)); return; }
       // 차단한 사람의 신청은 안 보이고, 겨루는 중에는 바로 거절한다
       if (!who || mutedRef.current.has(who.name)) return;
-      if (duelOn.current) { s.emit("duel", { to: n.from, id: n.id, what: "no" }, () => {}); return; }
+      // GAME-122 · 2026-12-08 사용자 「동시에 신청할때도 확인」 — 같은 사람에게 고르는 중이었거나,
+      // 둘 다 보냈으면 번호가 작은 신청 하나만 남긴다(양쪽이 같은 규칙이라 한쪽 창만 뜬다)
+      const mine = myAsk.current;
+      if (duelOn.current && mine?.to === n.from && (!mine.id || n.id < mine.id)) {
+        if (mine.id) { const id = mine.id; void duelPost({ do: "close", id }).catch(() => {}); s.emit("duel", { to: n.from, id, what: "no" }, () => {}); }
+        myAsk.current = null;
+        setDuel(null);
+      } else if (duelOn.current) { s.emit("duel", { to: n.from, id: n.id, what: "no" }, () => {}); return; }
       setInvite({ from: n.from, name: who.name, id: n.id });
     });
     s.on("bye", (why: string) => { s.disconnect(); leaveRef.current(why); });
@@ -1639,7 +1648,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <div className={styles.menuActions}>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}
-          <button type="button" onClick={() => { keys.current.clear(); target.current = null; setInvite(null); setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>⚔️ 대결 (퀴즈·타격)</button>
+          {/* GAME-122 · 집중 중인 사람은 마을 서버가 신청을 막는다 — 고르기 전에 미리 알려 준다 */}
+          <button type="button" disabled={!!chosen.focus} title={chosen.focus ? "집중이 끝나면 신청할 수 있어요" : undefined} onClick={() => { keys.current.clear(); target.current = null; setInvite(null); myAsk.current = { to: chosen.pid, id: null }; setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>{chosen.focus ? "⚔️ 대결 (집중이 끝난 뒤에)" : "⚔️ 대결 (퀴즈·타격)"}</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
           <button type="button" onClick={() => {
             const n = new Set(muted), off = n.delete(chosen.name);
@@ -1732,8 +1742,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
-        onAccept={() => { keys.current.clear(); target.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
-      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} strike={strike} send={sendDuel} onClose={() => setDuel(null)} />}
+        onAccept={() => { keys.current.clear(); target.current = null; myAsk.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
+      {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} strike={strike} send={sendDuel} onAsked={(id) => { if (myAsk.current && myAsk.current.to === duel.with) myAsk.current = { to: duel.with, id }; }} onClose={() => { myAsk.current = null; setDuel(null); }} />}
       {gift && <GiftDialog key={gift.pid} you={fighter(gift.pid, gift.name)} onClose={() => setGift(null)}
         balance={async () => { const r = await fetch("/api/space/footprints", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); return r.ok ? (await r.json()).footprints?.balance ?? null : null; }}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("gift", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}

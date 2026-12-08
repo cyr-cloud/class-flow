@@ -24,8 +24,8 @@ type Send = (m: { to: string; id: string; what: DuelNotice["what"]; draw?: boole
 export interface StrikeLive { id: string; hits: Record<string, number>; token?: string }
 
 /** id가 없으면 분야 고르기부터, 있으면 그 대결을 보여 준다 */
-export default function DuelDialog({ id: first, me, you, hideYours, notice, strike, send, onClose }: {
-  id: string | null; me: Fighter; hideYours: boolean; you: Fighter; notice: DuelNotice | null; strike: StrikeLive | null; send: Send; onClose: () => void;
+export default function DuelDialog({ id: first, me, you, hideYours, notice, strike, send, onAsked, onClose }: {
+  id: string | null; me: Fighter; hideYours: boolean; you: Fighter; notice: DuelNotice | null; strike: StrikeLive | null; send: Send; onAsked?: (id: string | null) => void; onClose: () => void;
 }) {
   const touch = useTouch(), ref = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
   const [id, setId] = useState(first);
@@ -101,9 +101,11 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, stri
     setMessage("");
     try {
       const made = await duelPost<{ id: string }>(mode === "strike" ? { do: "create", mode, stake } : { do: "create", category, stake });
+      onAsked?.(made.id); // 보내는 사이에 상대 신청이 와도 번호로 가린다(GAME-122)
       const r = await send({ to: you.pid, id: made.id, what: "ask" });
       if (!r.ok) {
         void duelPost({ do: "close", id: made.id }).catch(() => {});
+        onAsked?.(null);
         setMessage(r.error ?? "신청하지 못했어요.");
       } else setId(made.id);
     } catch (e) { setMessage(e instanceof Error ? e.message : "신청하지 못했어요."); } finally { setBusy(false); }
