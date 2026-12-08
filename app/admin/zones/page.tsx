@@ -29,7 +29,7 @@ export default async function AdminZonesPage() {
       <h1 className="mt-2 text-2xl font-bold text-ink">존 열림 현황</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
         존은 <b className="text-ink">그 컬렉션 캐릭터를 하나라도 가지면</b> 열려요. 마을과 오피스는 모두에게 열려 있어요.
-        관리자 계정은 빼고, 누구인지 없이 숫자만 세요.
+        관리자 계정은 빼고 세요. 컬렉션마다 「누가 열었나」를 펼치면 연 회원 닉네임이 보여요(★ = 다 모음).
       </p>
       {failed && <p className="mt-4 rounded-xl bg-cream px-4 py-3 text-sm text-mocha-deep">일부를 불러오지 못했어요. 새로 고침해 주세요.</p>}
 
@@ -61,6 +61,18 @@ export default async function AdminZonesPage() {
               <span className="text-right text-xs tabular-nums text-ink-soft">
                 <b className="text-sm text-ink">{c.opened}</b> · {percentOf(c.opened, s.members)}% · 다 모음 {c.completed}
               </span>
+              {c.who.length > 0 && (
+                <details className="col-span-3 -mt-1 mb-1 rounded-xl bg-paper px-3 py-2 text-xs text-ink-soft">
+                  <summary className="cursor-pointer select-none text-mute hover:text-mocha">누가 열었나 · {c.who.length}명</summary>
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {c.who.map((name, i) => (
+                      <li key={`${name}-${i}`} className="rounded-full border border-line bg-white px-2 py-0.5 text-ink">
+                        {c.done.includes(name) && <span aria-label="다 모음" className="mr-0.5 text-mocha">★</span>}{name}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </li>
           ))}
         </ul>
