@@ -74,8 +74,8 @@ const SLIDES: Slide[] = [
   },
   {
     id: "focus", posted: "2026-12-05", tag: "NEW · 명예의 전당 집중왕", title: "이번 달 가장 오래 집중한 사람은?", village: true, tone: "bg-mocha-tint",
-    text: "마을에서 「📖 집중하기」로 집중한 시간이 쌓여요. 매달 집중왕 1위는 다음 달 1일에 발자국 100을 받아요. 광장 게시판에서 순위를 볼 수 있어요.",
-    chips: ["⏱️ 집중한 시간(분)", "🏆 1위 발자국 100", "📋 게시판 상위 3명"],
+    text: "마을에서 「📖 집중하기」로 집중한 시간이 쌓여요. 매달 집중왕 1위는 발자국 100, 2위 50, 3위 30을 다음 달 1일에 받아요. 광장 게시판에서 순위를 볼 수 있어요.",
+    chips: ["⏱️ 집중한 시간(분)", "🏆 1~3위 발자국 100·50·30", "📋 게시판 상위 3명"],
     art: <div className="flex h-full items-center justify-center gap-2"><span aria-hidden="true" className="text-[110px] leading-none">🏆</span><span aria-hidden="true" className="text-[72px] leading-none motion-safe:animate-bounce">⏱️</span></div>,
   },
   {
