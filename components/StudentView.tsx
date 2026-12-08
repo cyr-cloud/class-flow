@@ -29,6 +29,12 @@ import LiveReward from "./lecture/LiveReward";
 
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
 const reviewKey = (sessionId: string) => `classflow:review-page:${sessionId}`;
+function savedReviewPage(sessionId: string, deckId: string): number {
+  try {
+    const v = JSON.parse(localStorage.getItem(reviewKey(sessionId)) ?? "null") as { url?: string; page?: number } | null;
+    return v?.url === deckId && typeof v.page === "number" ? v.page : 0;
+  } catch { return 0; }
+}
 
 export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean }) {
   const { state } = useSync(sessionId);
@@ -66,12 +72,20 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   // 움직이는 교안은 교안 주소로, PDF 교안은 파일 키로 「같은 교안」인지 가린다(CLS-62에서 PDF도 혼자 넘겨 보기)
   const [review, setReview] = useState<{ url: string; page: number; step: number } | null>(null);
   const deckId = state.webDeck?.url ?? state.pdfKey ?? "";
-  const alone = !!deckId && review?.url === deckId;
-  const page = alone ? review.page : state.currentSlide;
-  const step = alone ? review.step : state.webStep ?? 0;
+  const total = state.totalSlides;
+  // 내 강의실에서 「복습하기」·실습 가이드로 오면 지난번 보던 장(가이드면 그 장, 없으면 1장)부터 혼자 넘겨 본다.
+  // CLS-71 · 2026-12-08 사용자 「가이드를 누르면 왜 바로 안들어가지고 잠깐 교안이 떠?」
+  // 효과에서 나중에 옮기면 강사님이 멈춘 장이 한 번 그려졌다 — 첫 화면부터 그 장으로 그린다
+  const [reviewOpened, setReviewOpened] = useState(false);
+  const boot = reviewStart && !reviewOpened && !!deckId && !!total
+    ? { url: deckId, page: Math.max(1, Math.min(total, reviewPage || savedReviewPage(sessionId, deckId) || 1)), step: 0 }
+    : null;
+  const view = review ?? boot;
+  const alone = !!deckId && view?.url === deckId;
+  const page = alone ? view.page : state.currentSlide;
+  const step = alone ? view.step : state.webStep ?? 0;
   const reveal = page === state.currentSlide && state.revealAnswer;
   const slide = useCurrentSlide(sessionId, page);
-  const total = state.totalSlides;
   const move = useCallback((dir: number) => {
     setReview((prev) => {
       if (!prev || prev.url !== deckId) return prev;
@@ -80,19 +94,14 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     });
   }, [deck, deckId, state.webDeck, total]);
   const toggleReview = () => setReview(alone ? null : deckId ? { url: deckId, page: state.currentSlide || 1, step: state.webStep ?? 0 } : null);
-  // 내 강의실에서 「복습하기」로 오면 지난번 보던 장(없으면 1장)부터 혼자 넘겨 본다
-  const [reviewOpened, setReviewOpened] = useState(false);
+  // 첫 화면에 그린 시작 장을 넘김 상태로 넘겨받는다(화면은 이미 그 장이라 바뀌는 게 없다)
+  const bootPage = boot?.page ?? 0;
   useEffect(() => {
-    if (!reviewStart || reviewOpened || !deckId || !total) return;
-    let saved = reviewPage ?? 0;
-    if (!saved) try {
-      const v = JSON.parse(localStorage.getItem(reviewKey(sessionId)) ?? "null") as { url?: string; page?: number } | null;
-      if (v?.url === deckId && typeof v.page === "number") saved = v.page;
-    } catch { /* 무시 */ }
+    if (!bootPage || !deckId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReview({ url: deckId, page: Math.max(1, Math.min(total, saved || 1)), step: 0 });
+    setReview((prev) => prev ?? { url: deckId, page: bootPage, step: 0 });
     setReviewOpened(true);
-  }, [reviewStart, reviewOpened, deckId, total, sessionId, reviewPage]);
+  }, [bootPage, deckId]);
   useEffect(() => {
     if (!alone) return;
     try { localStorage.setItem(reviewKey(sessionId), JSON.stringify({ url: deckId, page })); } catch { /* 무시 */ }
