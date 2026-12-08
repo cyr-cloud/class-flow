@@ -4,6 +4,7 @@
 // 관리자는 여기서 공지를 쓰고 지운다(DB 함수가 다시 확인한다).
 
 import { useEffect, useRef, useState } from "react";
+import { noticePage, noticePages } from "@/lib/space/noticePage";
 
 export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", { name: string; value: number }[]> & { focus?: { name: string; value: number }[] } }
 
@@ -33,6 +34,9 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"notice" | "fame">("notice");
   const [kind, setKind] = useState<"study" | "catch" | "duel" | "focus">("study");
+  const [pageWant, setPage] = useState(1);
+  const pages = noticePages(data?.notices.length ?? 0);
+  const page = Math.min(pageWant, pages); // 지워서 쪽이 줄면 마지막 쪽으로
   useEffect(() => { ref.current?.showModal(); }, []);
   const act = async (body: object) => {
     setBusy(true); setError("");
@@ -74,9 +78,9 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                     </tr>
                   </thead>
                   <tbody>
-                    {data.notices.map((n, i) => (
+                    {noticePage(data.notices, page).map(({ notice: n, no }) => (
                       <tr key={n.id} className="border-b border-line align-top">
-                        <td className="py-3 text-center tabular-nums text-mute">{data.notices.length - i}</td>
+                        <td className="py-3 text-center tabular-nums text-mute">{no}</td>
                         <td className="whitespace-pre-wrap break-words py-3 pr-2 leading-6">{n.body}</td>
                         <td className="py-3 text-center text-xs tabular-nums text-mute">{DAY.format(new Date(n.at))}</td>
                         {admin && (
@@ -89,6 +93,16 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                     ))}
                   </tbody>
                 </table>
+              )}
+              {pages > 1 && (
+                <nav aria-label="공지 쪽" className="mt-3 flex flex-wrap items-center justify-center gap-1">
+                  <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="rounded-full px-3 py-1 text-sm text-ink-soft hover:bg-gardenia disabled:opacity-30">‹ 이전</button>
+                  {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
+                    <button key={p} type="button" aria-current={p === page ? "page" : undefined} onClick={() => setPage(p)}
+                      className={`h-8 min-w-8 rounded-full px-2 text-sm tabular-nums ${p === page ? "bg-ink font-bold text-white" : "text-ink-soft hover:bg-gardenia"}`}>{p}</button>
+                  ))}
+                  <button type="button" disabled={page === pages} onClick={() => setPage(page + 1)} className="rounded-full px-3 py-1 text-sm text-ink-soft hover:bg-gardenia disabled:opacity-30">다음 ›</button>
+                </nav>
               )}
               {admin && (
                 <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void act({ do: "add", body: draft }); }}>
