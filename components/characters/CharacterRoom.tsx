@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { COLLECTIONS, FIRST_COLLECTION, GRADES, type Character, type CostumeFile } from "@/lib/characters/model";
+import { COLLECTIONS, FIRST_COLLECTION, GRADES, cardMeta, type Character, type CostumeFile } from "@/lib/characters/model";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { guideSteps, guideStore, withRo } from "@/lib/characters/guide";
 import type { EggFiles } from "@/lib/characters/store";
@@ -386,7 +386,7 @@ export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAs
           <button type="button" className={styles.close} aria-label="닫기" onClick={() => ref.current?.close()}>×</button>
           <div className={styles.meta}>{c.col === c.g ? c.g : `${c.col} · ${c.g}`}</div>
           <h2>{c.name}</h2>
-          <div className={styles.meta}>{[c.age && `${c.age}세`, c.job, c.mbti].filter(Boolean).join(" · ")}</div>
+          <div className={styles.meta}>{cardMeta(c)}</div>
           {got ? <><p className={styles.say}>“{c.say}”</p><p>{c.story}</p></> : <p className={styles.meta}>데려오면 이야기가 열려요.</p>}
           <div className={styles.how} data-coach={!!coach}>
             {coach && <p className={styles.coachHere}><b>👇 {coach.title}</b>{coach.text}</p>}

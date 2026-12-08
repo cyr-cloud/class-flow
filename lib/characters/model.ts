@@ -174,6 +174,17 @@ export function newlyOpened(roster: Character[], before: readonly number[], got:
 const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'price'];
 
 /** 우리가 올린 파일이지만, 모양이 다르면 화면이 깨지는 대신 "준비 전"으로 둔다 */
+/** 성별(2026-12-08 사용자 「캐릭터카드에 전부 성별좀 추가해줘」). 1~48은 음성·설정 문서, 49~101은 그림을 보고 사용자가 확인(80 로아 여, 98 아르카 남).
+ *  명단(roster.json)을 다시 올리지 않도록 번호로 둔다. 여기 없는 번호는 남자다 */
+export const FEMALE_IDS = [1, 2, 5, 6, 7, 9, 12, 15, 16, 17, 21, 23, 26, 28, 29, 31, 32, 34, 37, 40, 42, 45, 46, 48,
+  50, 53, 54, 59, 61, 62, 63, 64, 65, 67, 69, 70, 71, 73, 74, 76, 79, 80, 81, 87, 88, 91, 93, 95, 96, 97, 99];
+const FEMALE = new Set(FEMALE_IDS);
+export const sexMark = (id: number) => (FEMALE.has(id) ? '♀' : '♂');
+/** 카드 한 줄 설명: 나이 · 성별 · 직업 · MBTI */
+export function cardMeta(c: { id: number; age?: string; job?: string; mbti?: string }): string {
+  return [c.age && `${c.age}세`, sexMark(c.id), c.job, c.mbti].filter(Boolean).join(' · ');
+}
+
 export function parseRoster(text: string): Character[] | null {
   try {
     const list: unknown = JSON.parse(text);

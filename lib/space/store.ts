@@ -80,7 +80,7 @@ export async function readStroll(admin = false): Promise<{ name: string; stand: 
 /** 의상 한 벌. 아직 얻지 못했으면 그림 없이 얻는 방법(how)만 */
 export interface ClosetOutfit { costume: string; name: string; image?: string; how?: string }
 /** 마을에서 고를 수 있는 내 캐릭터 하나. wearing: 지금 입은 의상(없으면 '') */
-export interface ClosetItem { id: number; name: string; col: string; image: string; outfits: ClosetOutfit[]; wearing: string; /** 나이 · 직업 · MBTI(내 모습 바꾸기에서 보인다) */ age: string; job: string; mbti: string;
+export interface ClosetItem { id: number; name: string; col: string; image: string; outfits: ClosetOutfit[]; wearing: string; /** 나이 · 성별 · 직업 · MBTI(내 모습 바꾸기에서 보인다) */ age: string; job: string; mbti: string;
   /** 소개 카드(2026-12-03 사용자 「보유 캐릭터 목록에서 바로 소개 카드」): 이야기·얻는 법과 소개 영상·컬렉션 배경 */ card: Character; video?: string; bg: string }
 
 /** 내가 모은 캐릭터와 의상(안 모은 캐릭터는 보내지 않는다). 직업 의상은 관리자가 바로 입는다. 읽지 못하면 null */

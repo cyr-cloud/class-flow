@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { tellProfileChanged } from "@/lib/characters/mine";
+import { cardMeta } from "@/lib/characters/model";
 import type { EggFiles, EggResult } from "@/lib/characters/store";
 import Letter, { NOTICES_CHANGED } from "@/components/notices/Letter";
 import styles from "./EggGift.module.css";
@@ -131,7 +132,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
           <>
             <span>{shown.character.col} · {shown.character.g}</span>
             <h2>{shown.character.name}</h2>
-            <p>{[shown.character.job, shown.character.mbti].filter(Boolean).join(" · ")}</p>
+            <p>{cardMeta({ ...shown.character, age: "" })}</p>
             <p>“{shown.character.say}”</p>
             {shown.opened && <strong className={styles.opened}>{shown.opened} 컬렉션이 열렸습니다!</strong>}
             <div className={styles.row}>

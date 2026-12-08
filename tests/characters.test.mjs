@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {FRONT_BACK_IDS, MEDIEVAL_IDS, PREVIEW_OWNED, SIT_IDS, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, newlyOpened, openCollections, parseRoster, walkPath} from '../lib/characters/model.ts';
+import {FRONT_BACK_IDS, MEDIEVAL_IDS, PREVIEW_OWNED, SIT_IDS, VIDEO_IDS, videoPath, hideLocked, heldPath, imagePath, newlyOpened, openCollections, parseRoster, walkPath, cardMeta, sexMark, FEMALE_IDS, LAST_ID} from '../lib/characters/model.ts';
 
 const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: '기획자', mbti: 'INFJ', say: '말', story: '이야기', how: '방법', odds: '1%', price: '200'};
 
@@ -133,4 +133,15 @@ test('붉은 양 잠옷은 2027-01-01 0시(한국) 전에는 그림 주소를 �
   const space = readFileSync(new URL('../lib/space/store.ts', import.meta.url), 'utf8');
   assert.match(space, /readLooks\(keys: string\[\], admin = false\)/);
   assert.match(space, /url\.has\(seasonPath\(worn, id, 'stand'\)\)/);
+});
+
+test('every character card shows a sex mark between age and job', () => {
+  assert.equal(cardMeta(one), '29세 · ♀ · 기획자 · INFJ');
+  assert.equal(cardMeta({...one, id: 3}), '29세 · ♂ · 기획자 · INFJ');
+  assert.equal(cardMeta({id: 98, age: '', job: '잠들지 않는 AI', mbti: ''}), '♂ · 잠들지 않는 AI');
+  assert.equal(sexMark(80), '♀');
+  assert.equal(sexMark(97), '♀');
+  assert.equal(sexMark(101), '♂');
+  assert.equal(new Set(FEMALE_IDS).size, FEMALE_IDS.length);
+  assert.ok(FEMALE_IDS.every((n) => n >= 1 && n <= LAST_ID));
 });

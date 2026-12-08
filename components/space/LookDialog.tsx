@@ -7,7 +7,7 @@ import { track } from "@/lib/analytics";
 
 import { joinPayload } from "@/lib/space/petTest";
 import { useEffect, useRef, useState } from "react";
-import { COLLECTIONS } from "@/lib/characters/model";
+import { COLLECTIONS, cardMeta } from "@/lib/characters/model";
 import { Detail as CharacterCard } from "@/components/characters/CharacterRoom";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { accountStatus } from "@/lib/auth/statusStore";
@@ -131,7 +131,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               {pet && petImage(petImages, "stand", pet, stageOf(pet)) && <img className={styles.lookPet} data-adult={stageOf(pet) === MAX_STAGE || undefined} src={(stageOf(pet) === MAX_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, stageOf(pet))} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
-            {picked && <small className={styles.lookMeta}>{[picked.age && `${picked.age}세`, picked.job, picked.mbti].filter(Boolean).join(" · ")}</small>}
+            {picked && <small className={styles.lookMeta}>{cardMeta(picked)}</small>}
             {!!picked?.outfits.length && (
               <div className={styles.lookWear} role="group" aria-label="입을 옷">
                 <button type="button" aria-pressed={costume === ""} onClick={() => setOn((w) => ({ ...w, [picked.id]: "" }))}>기본 옷</button>
