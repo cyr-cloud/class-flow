@@ -26,6 +26,13 @@ export function offscreenLeaf(el: { childElementCount: number; getBoundingClient
   return r.right + m < box.left || r.left - m > box.right || r.bottom + m < box.top || r.top - m > box.bottom;
 }
 
+/** 아직 안 받아진 그림인지. 숨은 그림(display: none)은 loading="lazy"라 끝내 안 받아지는데,
+ *  라이브러리가 그 그림을 10초(timeout)까지 기다렸다(GAME-125 · 2026-12-08 사용자 「사진 또 왜케 늦게 찍혀」 — 펫 걷기·앉기 그림 15장).
+ *  안 받아진 그림은 어차피 화면에 안 보이니 뺀다 */
+export function unloadedImage(el: { tagName: string; complete?: boolean; naturalWidth?: number }): boolean {
+  return el.tagName === "IMG" && (!el.complete || !el.naturalWidth);
+}
+
 /** 이 브라우저가 webp로 저장할 수 있는지(아이폰 사파리는 못 해서 jpeg로) */
 function webpOk(): boolean {
   try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch { return false; }
@@ -38,7 +45,7 @@ export async function captureVillage(view: HTMLElement, world: HTMLElement, trai
   const scale = Math.min(window.devicePixelRatio || 1, PHOTO_EDGE / Math.max(w, h, 1));
   const box = view.getBoundingClientRect();
   const keep = (n: Node) => !(n instanceof Element) || n === view || n === world
-    || (world.contains(n) && n.tagName !== "IFRAME" && !offscreenLeaf(n, box));
+    || (world.contains(n) && n.tagName !== "IFRAME" && !unloadedImage(n as HTMLImageElement) && !offscreenLeaf(n, box));
   // 꼬리·빛 효과 끄기. 꺼진 모습이 계산된 뒤 찍도록 한 프레임 기다린다
   view.dataset.shooting = "1";
   await new Promise((ok) => requestAnimationFrame(() => ok(null)));

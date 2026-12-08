@@ -28,6 +28,22 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
     setBusy(true);
     try { apply(await send(body)); return true; } catch (e) { setError((e as Error).message); return false; } finally { setBusy(false); }
   }
+  // GAME-125 · 2026-12-08 사용자 「다운로드 버튼도 없네」 — 사진 주소가 다른 출처라 받아서 파일로 내려준다
+  async function download(p: VillagePhoto) {
+    setBusy(true);
+    try {
+      const r = await fetch(p.url);
+      if (!r.ok) throw new Error();
+      const blob = await r.blob();
+      const ext = blob.type.includes("webp") ? "webp" : blob.type.includes("png") ? "png" : "jpg";
+      const t = new Date(p.createdAt).toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).slice(0, 16).replace(/[-: ]/g, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `마을사진-${t}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch { setError("사진을 내려받지 못했어요. 잠시 뒤 다시 해 주세요."); } finally { setBusy(false); }
+  }
   async function act(body: Record<string, unknown>, sure?: string) {
     if (sure && !window.confirm(sure)) return;
     if (await call(body)) { setOpen(null); setReporting(false); }
@@ -62,6 +78,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p><b>{open.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">· {PLACE_NAME[open.place]} · {when(open.createdAt)}</span>{open.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? ` · 신고 ${open.reportCount}` : ""}</em>}</p>
               <div className="flex flex-wrap gap-1.5">
+                <button type="button" disabled={busy} onClick={() => void download(open)} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">⬇️ 내려받기</button>
                 {(open.mine || admin) && <button type="button" disabled={busy} onClick={() => act({ do: "delete", id: open.id }, "이 사진을 지울까요? 지우면 되돌릴 수 없어요.")} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">🗑️ 지우기</button>}
                 {admin && <button type="button" disabled={busy} onClick={() => act({ do: open.status === "hidden" ? "show" : "hide", id: open.id })} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">{open.status === "hidden" ? "👀 다시 보이기" : "🙈 숨기기"}</button>}
                 {!open.mine && open.status === "visible" && (open.reported
