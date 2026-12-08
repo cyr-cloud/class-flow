@@ -5,7 +5,7 @@ import { track } from "@/lib/analytics";
 // 위쪽 「캐릭터 · 🐉 펫」 탭으로 나눠 데리고 다닐 아기 드래곤도 고른다(GAME-82, 2026-12-03 사용자 「여기는 펫 없네」
 // 「탭을 따로 두는 게 좋을 것 같은데, 펫도 종류가 추가될 예정이고 캐릭터랑 구분해 주는 게 맞지」).
 
-import { joinPayload } from "@/lib/space/petTest";
+import { joinPayload, readTestPet, writeTestPet } from "@/lib/space/petTest";
 import { useEffect, useRef, useState } from "react";
 import { COLLECTIONS, cardMeta } from "@/lib/characters/model";
 import { Detail as CharacterCard } from "@/components/characters/CharacterRoom";
@@ -15,7 +15,7 @@ import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import type { Nest } from "@/lib/space/nest";
-import { MAX_STAGE, PETS, petImage, rideFile, type PetId } from "@/lib/space/pets";
+import { MAX_STAGE, PET_STAGES, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -47,7 +47,12 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const [consents, setConsents] = useState({ age14: false, terms: false, privacy: false });
   // 내 드래곤과 지금 데리고 다니는 드래곤. petPick이 undefined면 그대로
   const [nest, setNest] = useState<Nest | null>(null);
-  const [petPick, setPetPick] = useState<PetId | null | undefined>(undefined);
+  // 고른 펫은 'mars'·'mars3' 꼴(빈 값은 둥지에 두기). undefined면 그대로
+  const [petPick, setPetPick] = useState<string | undefined>(undefined);
+  // 관리자는 여섯 드래곤의 네 단계를 모두 골라 본다(2026-12-08 사용자 「왜 모든 단계가 다 안보여? 관리자인데」).
+  // 용 둥지의 관리자 드래곤 테스트와 같은 값(이 탭 sessionStorage)을 쓰고, DB의 내 드래곤 단계는 바꾸지 않는다
+  const [admin] = useState(() => !!accountStatus.read()?.admin);
+  const [testNow] = useState(() => (admin ? readTestPet() : ""));
   const [kind, setKind] = useState<"char" | "pet">("char");
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
@@ -73,10 +78,17 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const costume = picked ? wears(picked) : "";
   const carded = items?.find((c) => c.id === cardId) ?? null;
   const stageOf = (id: string) => nest?.pets.find((x) => x.pet === id)?.stage ?? 0;
-  const myPets = PETS.filter((p) => nest?.pets.some((x) => x.pet === p.id) && petImage(petImages, "stand", p.id));
+  const owns = (id: string) => !!nest?.pets.some((x) => x.pet === id);
+  const myPets = PETS.filter((p) => owns(p.id) && petImage(petImages, "stand", p.id));
   const petNow = nest?.pets.find((x) => x.following)?.pet ?? null;
-  const pet = petPick === undefined ? petNow : petPick;
-  const petChanged = petPick !== undefined && petPick !== petNow;
+  const tagNow = testNow || (petNow ? petTag(petNow, stageOf(petNow)) : "");
+  // 고를 수 있는 펫 칸: 관리자는 드래곤마다 네 단계, 아니면 내 드래곤의 지금 단계
+  const petTiles = admin
+    ? PETS.filter((p) => petImage(petImages, "stand", p.id)).flatMap((p) => PET_STAGES.map((st, i) => ({ id: p.id, stage: i, tag: petTag(p.id, i), label: `${p.name} ${st}` })))
+    : myPets.map((p) => ({ id: p.id, stage: stageOf(p.id), tag: petTag(p.id, stageOf(p.id)), label: p.name }));
+  const chosen = parsePetTag(petPick === undefined ? tagNow : petPick);
+  const pet = chosen?.id ?? null, petStage = chosen?.stage ?? 0;
+  const petChanged = petPick !== undefined && petPick !== tagNow;
   const changed = name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume) || petChanged;
 
   async function save() {
@@ -89,7 +101,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
       // 이미 쓰던 값은 다시 저장하지 않는다. 닉네임을 저장하지 못해도 캐릭터와 옷은 바뀌게 닉네임은 나중에 한다
       if (char !== mine.char) { await post("/api/characters/avatar", { id: char }); track("character_pick", { from: "village" }); }
       if (costume !== picked.wearing) await post("/api/characters/wear", costume ? { id: char, on: true, costume } : { id: char, on: false, costume: picked.wearing });
-      if (petChanged) await post("/api/space/nest", { do: "follow", pet: petPick });
+      if (petChanged) {
+        // 가진 드래곤이면 DB에서도 데리고 다닌다. 관리자가 지금 단계가 아닌 것을 고르면 테스트 값으로 입장권에만 싣는다
+        if ((chosen ? chosen.id : null) !== petNow && (!chosen || owns(chosen.id))) await post("/api/space/nest", { do: "follow", pet: chosen?.id ?? null });
+        if (admin) writeTestPet(chosen && (!owns(chosen.id) || chosen.stage !== stageOf(chosen.id)) ? petTag(chosen.id, chosen.stage) : "");
+      }
       let consent = false;
       if (checked?.ok) {
         try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
@@ -120,7 +136,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         </div>
         <div className={styles.lookBody}>
           <div className={styles.lookMe}>
-            <div className={styles.lookStage} data-adult={(pet && stageOf(pet) === MAX_STAGE) || undefined}>
+            <div className={styles.lookStage} data-adult={(pet && petStage === MAX_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
@@ -128,7 +144,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                   모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」).
                   몸이 잘리지 않게 드래곤과 캐릭터를 나란히 가운데쯤에(「몸이 잘리잖아, 다 보이게 그냥 가운데 쯤에 놔줘」) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {pet && petImage(petImages, "stand", pet, stageOf(pet)) && <img className={styles.lookPet} data-adult={stageOf(pet) === MAX_STAGE || undefined} src={(stageOf(pet) === MAX_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, stageOf(pet))} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
+              {pet && petImage(petImages, "stand", pet, petStage) && <img className={styles.lookPet} data-adult={petStage === MAX_STAGE || undefined} src={(petStage === MAX_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, petStage)} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{cardMeta(picked)}</small>}
@@ -147,10 +163,10 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               <input value={name} maxLength={NICKNAME_MAX} autoComplete="nickname" disabled={busy} onChange={(e) => setName(e.target.value)} />
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
-            {myPets.length > 0 && (
+            {petTiles.length > 0 && (
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
-                <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫<i>{myPets.length}</i></button>
+                <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫<i>{admin ? PETS.length : myPets.length}</i></button>
               </div>
             )}
             {kind === "char" && cols.length > 1 && (
@@ -161,19 +177,19 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             {kind === "pet" ? (
               <div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
                 <div className={styles.lookTile}>
-                  <button type="button" aria-pressed={pet === null} disabled={busy} onClick={() => setPetPick(null)}>
+                  <button type="button" aria-pressed={pet === null} disabled={busy} onClick={() => setPetPick("")}>
                     <b className={styles.lookNone} aria-hidden="true">🪺</b>
                     <span>둥지에 두기</span>
-                    {petNow === null && <i>지금</i>}
+                    {tagNow === "" && <i>지금</i>}
                   </button>
                 </div>
-                {myPets.map((p) => (
-                  <div key={p.id} className={styles.lookTile}>
-                    <button type="button" aria-pressed={pet === p.id} disabled={busy} onClick={() => setPetPick(p.id)}>
+                {petTiles.map((p) => (
+                  <div key={p.tag} className={styles.lookTile}>
+                    <button type="button" aria-pressed={pet === p.id && petStage === p.stage} disabled={busy} onClick={() => setPetPick(p.tag)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={petImage(petImages, "stand", p.id, stageOf(p.id))} alt="" loading="lazy" draggable={false} />
-                      <span>{p.name}</span>
-                      {p.id === petNow && <i>지금</i>}
+                      <img src={petImage(petImages, "stand", p.id, p.stage)} alt="" loading="lazy" draggable={false} />
+                      <span>{p.label}</span>
+                      {p.tag === tagNow && <i>지금</i>}
                     </button>
                   </div>
                 ))}
