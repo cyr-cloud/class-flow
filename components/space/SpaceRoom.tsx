@@ -1438,7 +1438,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               const puff = petImage(village, "puff", tag.id, tag.stage);
               return (
                 <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage >= ADULT_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
-                  onPointerDown={(e) => e.stopPropagation()} onClick={() => { hopPet.current(p.pid); socket.current?.emit("pethop", p.pid); }}>
+                  onPointerDown={(e) => e.stopPropagation()} onClick={() => {
+                    // 타고 있으면 드래곤 그림이 사람을 덮는다. 그때 누르면 사람을 누른 것으로 친다(2026-12-09 「드래곤 타고있을때는 캐릭터가 안눌려」)
+                    if (tag.stage >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk) { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); return; }
+                    hopPet.current(p.pid); socket.current?.emit("pethop", p.pid);
+                  }}>
                   <span className={styles.petShadow} />
                   {PET_LOOKS.map((m) => (
                     // eslint-disable-next-line @next/next/no-img-element
