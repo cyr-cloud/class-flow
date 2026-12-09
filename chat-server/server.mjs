@@ -3,10 +3,11 @@ import { Server } from 'socket.io';
 import { verifyTicket, validateCommand } from './auth.mjs';
 import { attachSpace } from './space.mjs';
 import { attachLive } from './live.mjs';
+import { transcriptHandler } from './transcript.mjs';
 
 export function createChatServer(store, { secret, origins, space: spaceOptions }) {
   if (!secret || secret.length < 32 || !origins.length) throw Error('Chat secret/origins are required');
-  const http = createServer((req, res) => { if (req.url === '/ring' && req.method === 'POST') return live.handle(req, res); res.writeHead(req.url === '/health' ? 200 : 404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: req.url === '/health' })); });
+  const http = createServer((req, res) => { if (req.url === '/ring' && req.method === 'POST') return live.handle(req, res); if (req.url === '/transcript' && req.method === 'POST') return transcript(req, res); res.writeHead(req.url === '/health' ? 200 : 404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: req.url === '/health' })); });
   const io = new Server(http, { cors: { origin: origins }, maxHttpBufferSize: 16384,
     allowRequest: (req, done) => done(null, origins.includes(req.headers.origin)) });
   const limits = new Map();
@@ -60,5 +61,6 @@ export function createChatServer(store, { secret, origins, space: spaceOptions }
   });
   const space = attachSpace(io, { secret, store, ...spaceOptions });
   const live = attachLive(io, { secret });
+  const transcript = transcriptHandler(store, secret);
   return { http, io, space, close: () => { clearInterval(cleanup); space.close(); live.close(); return new Promise(resolve => io.close(resolve)); } };
 }
