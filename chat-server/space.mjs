@@ -742,6 +742,15 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         for (const p of room.people.values()) if (p.pid === f.a || p.pid === f.b) p.socket.emit('strike', { id, hits: f.hits });
       }
     });
+    // 드래곤 누르면 펄쩍(2026-12-09 사용자 「용 클릭할 때 점프하는 거 … 남들 눈에도 보이게 해줘」). 누구의 드래곤이든 같은 방 모두에게
+    socket.on('pethop', (pid) => {
+      if (!allowed() || typeof pid !== 'string') return;
+      const t = now();
+      me.hops = (me.hops ?? []).filter((s) => t - s < 10000);
+      if (me.hops.length >= 8 || ![...room.people.values()].some((p) => p.pid === pid)) return;
+      me.hops.push(t);
+      space.to(room.key).emit('pethop', { from: me.pid, pid });
+    });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다
     let fresh = a.exp;

@@ -333,6 +333,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [trainOpen, setTrainOpen] = useState(false);
   // 눌러서 잠깐 들어 올린 펫(내 화면에서만)
   const [heldPet, setHeldPet] = useState<string | null>(null);
+  /** 드래곤을 잠깐 들어 올린다(누르면 펄쩍). 같은 방 사람이 눌러도 마을 서버 pethop으로 함께 뛴다 */
+  const hopPet = useRef((pid: string) => { setHeldPet(pid); window.setTimeout(() => setHeldPet((h) => (h === pid ? null : h)), 1400); });
   useEffect(() => { standRef.current = nearStand; }, [nearStand]);
   const [onSale, setOnSale] = useState(false);
   useEffect(() => {
@@ -729,6 +731,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (to === me.current) tell(`🥊 ${all.get(from)?.name ?? "누군가"}님이 툭 쳤어요!`);
       }, 220);
     });
+    // 남이 누른 드래곤도 펄쩍(2026-12-09). 내가 누른 것은 이미 뛰었다
+    s.on("pethop", ({ from, pid }: { from: string; pid: string }) => { if (from !== me.current && !blocked(from)) hopPet.current(pid); });
     s.on("cheer", ({ from, to, kind }: { from: string; to: string; kind?: "congrats" }) => {
       if (blocked(from)) return;
       const congrats = kind === "congrats";
@@ -1360,7 +1364,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               const puff = petImage(village, "puff", tag.id, tag.stage);
               return (
                 <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage === MAX_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
-                  onPointerDown={(e) => e.stopPropagation()} onClick={() => { setHeldPet(p.pid); window.setTimeout(() => setHeldPet((h) => (h === p.pid ? null : h)), 1400); }}>
+                  onPointerDown={(e) => e.stopPropagation()} onClick={() => { hopPet.current(p.pid); socket.current?.emit("pethop", p.pid); }}>
                   <span className={styles.petShadow} />
                   {PET_LOOKS.map((m) => (
                     // eslint-disable-next-line @next/next/no-img-element
