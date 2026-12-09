@@ -1,11 +1,11 @@
-// 마을 꼬마 AI (GAME-56). 4시간마다 나타나(처음 30분 안 아무 때) 누가 잡을 때까지 떠다니고, 가까이에서 먼저 누른 사람이 잡는다.
+// 마을 꼬마 AI (GAME-56). 4시간마다 정각에 나타나 누가 잡을 때까지 떠다니고, 가까이에서 먼저 누른 사람이 잡는다.
 // 잡은 사람에게만 그 판의 값(해시 사슬의 다음 칸)을 준다. 사이트 DB는 사슬의 끝만 알고 맞춰 본다.
 import { createHash, createHmac } from 'node:crypto';
 
 export const SLOT = 4 * 3600 * 1000;
 export const BASE = Date.UTC(2026, 11, 1); // DB의 village_bot.base와 같다
 export const LENGTH = 20000;
-export const STAY = 10 * 60 * 1000; // 나타날 수 있는 늦음 한도(판 시작 30분 + 10분). 한 번 나오면 잡힐 때까지 남는다
+export const STAY = 10 * 60 * 1000; // 나타날 수 있는 늦음 한도(판 시작 + 10분). 한 번 나오면 잡힐 때까지 남는다
 export const CATCH = 140; // 걸음 전달이 0.1초쯤 늦는 것을 감안한 거리
 export const FLEE = 420; // 걷기(300)보다 빠르고 달리기(510)보다 느리다
 
@@ -27,11 +27,9 @@ export function callCode(secret, n) {
   return h.toString('hex');
 }
 export const slotOf = (t) => Math.floor((t - BASE) / SLOT);
-/** 그 판에 나타나는 때. 처음 30분 안에서 정해지고 다시 켜도 같다 */
-export function appearAt(secret, k) {
-  const r = createHmac('sha256', secret).update(`village-bot-when:${k}`).digest().readUInt32BE(0) / 2 ** 32;
-  return BASE + k * SLOT + Math.floor(r * 29 * 60 * 1000);
-}
+/** 그 판에 나타나는 때. 판이 시작하는 정각(KST 1·5·9·13·17·21시)이다.
+ *  예전엔 처음 30분 안 아무 때였지만 카운트다운이 어차피 정확한 시각을 보여 줘서 의미가 없었다(2026-12-09 사용자 요청) */
+export const appearAt = (_secret, k) => BASE + k * SLOT;
 
 /** 떠다니기 한 걸음. 사람이 가까우면 반대로 달아나고, 벽과 조용한 곳에서는 돌아선다 */
 export function drift(b, people, dt, area, quiet, rnd = Math.random) {

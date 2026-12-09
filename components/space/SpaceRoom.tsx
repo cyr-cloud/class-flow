@@ -402,7 +402,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const runTip = useRef({ ran: true, told: false, far: 0 });
   useEffect(() => { try { runTip.current.ran = localStorage.getItem(RAN) === "1"; } catch { runTip.current.ran = false; } }, []);
   const [nearBot, setNearBot] = useState(false);
-  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {});
+  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {}), rideRef = useRef(() => {});
   const bot = useRef<(Spot & { left: boolean; tx: number; ty: number }) | null>(null);
   const botEl = useRef<HTMLButtonElement>(null);
   // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
@@ -1076,10 +1076,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (e.code === "Escape") { clearTimeout(newsOff.current); setNews(null); setBotWon(null); setTalk(null); setRenaming(null); setCard(null); setListOpen(false); setZonesOpen(false); setMenu(null); return; }
       // 지도 안 버튼(내 캐릭터·사람·강아지)은 눌러도 포커스가 남는다. 그대로 두면 스페이스가 앉기 대신 그 버튼을 다시 눌러
       // 내 캐릭터 창이 열렸다(2026-12-02 사용자 신고). 지도 안 버튼이면 포커스를 풀고 게임 키로 쓴다. 화면 위 버튼(메뉴 등)은 그대로
-      if (e.target instanceof HTMLButtonElement) {
-        if (!world.current?.contains(e.target)) return;
+      // 화면 위 버튼(메뉴·타기 등)에 포커스가 남아 있어도 스페이스·Z·숫자키는 게임 키로 쓴다. 그대로 두면 스페이스가
+      // 마지막에 누른 버튼을 다시 눌렀다(2026-12-09 사용자 신고). 화면 위 버튼에서는 Enter만 그 버튼 몫으로 남긴다
+      if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement || e.target instanceof HTMLSelectElement) {
+        if (!world.current?.contains(e.target) && e.code === "Enter") return;
         e.target.blur();
       }
+      if (e.code === "KeyZ") { e.preventDefault(); if (!e.repeat) rideRef.current(); return; }
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { const p = live.current.get(me.current); if (p?.sit) stand(); else if (!p?.focus) sit(); } }
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
@@ -1260,6 +1263,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // (2026-12-09 「내리기 - 날기만 있어야하는데 맨처음엔 타기 모드네」)
   const rideOnly = canFly && rideNow && !mine?.fly;
   useEffect(() => { if (rideOnly) socket.current?.emit("fly", true); }, [rideOnly]);
+  // 타기·내리기(날기) 버튼과 Z키가 같이 쓴다(2026-12-09 「Z 드래곤 타기 내리기 단축키로」)
+  const toggleRide = () => {
+    const s = socket.current;
+    if (!s || !canRide) return;
+    if (!canFly) { s.emit("ride", !rideNow); return; }
+    if (flyNow) { s.emit("ride", false); return; }
+    if (!rideNow) s.emit("ride", true);
+    s.emit("fly", true);
+  };
+  useEffect(() => { rideRef.current = toggleRide; });
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
     grabAt.current = Date.now();
@@ -1775,9 +1788,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊</button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
-          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "성인 드래곤에 올라타요"} onClick={() => socket.current?.emit("ride", !rideNow)}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
-          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "드래곤을 타고 날아올라 무엇이든 넘어 가요"}
-            onClick={() => { const s = socket.current; if (!s) return; if (flyNow) { s.emit("ride", false); return; } if (!rideNow) s.emit("ride", true); s.emit("fly", true); }}>{flyNow ? "🐉 내리기" : "🪽 날기"}</button>}
+          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
+          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
+            onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
