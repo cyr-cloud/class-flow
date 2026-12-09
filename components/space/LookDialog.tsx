@@ -15,7 +15,7 @@ import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import type { Nest } from "@/lib/space/nest";
-import { ADULT_STAGE, PET_STAGES, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
+import { ADULT_STAGE, FLY_STAGE, PET_STAGES, flyFile, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -82,7 +82,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const myPets = PETS.filter((p) => owns(p.id) && petImage(petImages, "stand", p.id));
   const petNow = nest?.pets.find((x) => x.following)?.pet ?? null;
   const tagNow = testNow || (petNow ? petTag(petNow, stageOf(petNow)) : "");
-  // 고를 수 있는 펫 칸: 관리자는 드래곤마다 네 단계, 아니면 내 드래곤의 지금 단계
+  // 고를 수 있는 펫 칸: 관리자는 드래곤마다 다섯 단계(4 비행은 날개 편 그림), 아니면 내 드래곤의 지금 단계
   const petTiles = admin
     ? PETS.filter((p) => petImage(petImages, "stand", p.id)).flatMap((p) => PET_STAGES.map((st, i) => ({ id: p.id, stage: i, tag: petTag(p.id, i), label: `${p.name} ${st}` })))
     : myPets.map((p) => ({ id: p.id, stage: stageOf(p.id), tag: petTag(p.id, stageOf(p.id)), label: p.name }));
@@ -144,7 +144,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                   모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」).
                   몸이 잘리지 않게 드래곤과 캐릭터를 나란히 가운데쯤에(「몸이 잘리잖아, 다 보이게 그냥 가운데 쯤에 놔줘」) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {pet && petImage(petImages, "stand", pet, petStage) && <img className={styles.lookPet} data-adult={petStage >= ADULT_STAGE || undefined} src={(petStage >= ADULT_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, petStage)} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
+              {pet && petImage(petImages, "stand", pet, petStage) && <img className={styles.lookPet} data-adult={petStage >= ADULT_STAGE || undefined} src={(petStage >= FLY_STAGE && petImages[flyFile(pet, true)]) || (petStage >= ADULT_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, petStage)} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{cardMeta(picked)}</small>}
@@ -187,7 +187,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                   <div key={p.tag} className={styles.lookTile}>
                     <button type="button" aria-pressed={pet === p.id && petStage === p.stage} disabled={busy} onClick={() => setPetPick(p.tag)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={petImage(petImages, "stand", p.id, p.stage)} alt="" loading="lazy" draggable={false} />
+                      <img src={(p.stage >= FLY_STAGE && petImages[flyFile(p.id, true)]) || petImage(petImages, "stand", p.id, p.stage)} alt="" loading="lazy" draggable={false} />
                       <span>{p.label}</span>
                       {p.tag === tagNow && <i>지금</i>}
                     </button>
