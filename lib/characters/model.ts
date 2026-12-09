@@ -67,7 +67,8 @@ export const levelText = (how: string): string | null => (how.startsWith('가입
  * 중세 왕국부터는 카드에 Lv.39 등이 적혀 있지만 아직 레벨로 주지 않으므로 상점에는 레벨을 쓰지 않는다 */
 export const LEVEL_GIVEN_LAST = 32; // 2026-12-09 GAME-142 중세 왕국 17~32도 레벨만으로(「추가 보상 조건 지금 달성 못하니까 레벨만으로」)
 export const forSale = (id: number) => Number.isInteger(id) && id >= 1 && id <= SALE_LAST;
-export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, 97, ...OWNER_IDS];
+// 판타지 모험대(33~48) 앞·뒤·앉기·바닥 그림은 12-02에 만들어 두고 올리지 않았다(2026-12-09 「앉기 상태인데 왜 이렇게 나와?」)
+export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
 /** 앉은 그림(눈 깜빡임)이 있는 캐릭터 (GAME-44). 없으면 서 있는 그림을 쓴다 */
