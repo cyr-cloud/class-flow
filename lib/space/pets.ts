@@ -59,6 +59,8 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   jupiter: { x: 0.49, y: 0.36, w: 340 },
   saturn: { x: 0.44, y: 0.43, w: 380 },
 };
+/** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
+export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {
   for (let st = stage; st >= 0; st--) { const u = images[petFile(m, id, st)]; if (u) return u; }

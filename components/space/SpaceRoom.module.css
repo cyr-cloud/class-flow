@@ -68,8 +68,8 @@
 .focus + .bubble { bottom: 160px; }
 /* 용을 타면(성인 드래곤, 앉아 있지 않을 때) 말풍선·집중·대결 표시·이모지를 안장 위 머리 쪽으로. 앉은 그림을 옮기는 거리(--rx·--ry)와 같게, 앉아서 낮아진 키만큼(20px) 덜 올린다.
    이름표는 발밑 그대로(2026-12-09 사용자 「용타니까 말풍선 위치가 이상해」) */
-.tag[data-ride="true"]:not([data-rest="true"]) :is(.bubble, .focus, .fight, .pop) { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 20px); }
-.tag[data-ride="true"][data-left="true"]:not([data-rest="true"]) :is(.bubble, .focus, .fight, .pop) { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 20px); }
+.tag[data-ride="true"]:not([data-rest="true"]) :is(.bubble, .focus, .fight, .pop, .glove) { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 20px); }
+.tag[data-ride="true"][data-left="true"]:not([data-rest="true"]) :is(.bubble, .focus, .fight, .pop, .glove) { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 20px); }
 .pop { position: absolute; bottom: 116px; left: 0; font-size: 36px; animation: rise 2.2s ease-out forwards; pointer-events: none; }
 @keyframes rise { from { transform: translate(-50%, 20px) scale(0.5); opacity: 0; } 20% { transform: translate(-50%, 0) scale(1.15); opacity: 1; } to { transform: translate(-50%, -70px); opacity: 0; } }
 

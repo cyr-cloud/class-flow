@@ -51,7 +51,7 @@ import LookDialog from "./LookDialog";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, RIDE_WIDTH, rideFile } from "@/lib/space/pets";
+import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, PET_WIDTH, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -353,7 +353,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const doorRef = useRef<Door | null>(null);
   const enterRef = useRef<Door | null>(null);
   /** 내가 다 자란 드래곤을 타고 있나(걸음 빠르기 RIDE_BOOST) */
-  const riding = useRef(false);
+  /** 용을 탔으면 부딪힘 판정 반폭(px), 안 탔으면 0 */
+  const riding = useRef(0);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
   // 소원 분수 · 오늘의 운세(GAME-98)
@@ -833,7 +834,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
           const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1);
-          let next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt);
+          let next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt, riding.current);
           // 잠긴 팀 방(2026-12-07): 잠글 때 안에 없던 사람은 문턱에서 멈춘다(벽처럼 옆으로는 미끄러진다)
           if (whereRef.current === "office") {
             const shut = (q: Spot) => { const z = zoneOf(q), was = zoneOf(mine); const allow = z && z.id !== was?.id ? locksRef.current[z.id] : null; return !!allow && !allow.includes(me.current); };
@@ -1224,7 +1225,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }
   const mine = people.find((p) => p.pid === meId);
   const rideNow = !!mine && parsePetTag(mine.pet)?.stage === MAX_STAGE && !!looks[lookOf(mine)]?.sit;
-  useEffect(() => { riding.current = rideNow; }, [rideNow]);
+  const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
+  useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
     grabAt.current = Date.now();

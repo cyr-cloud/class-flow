@@ -429,3 +429,17 @@ test('의뢰판은 오늘의 의뢰·이번 주 의뢰를 탭으로 나눠 보�
   assert.match(src, /shown === "day"/);
   assert.match(src, /shown === "week"/);
 });
+
+test('용을 타면 몸 폭(half)만큼 부품에 먼저 닿는다', () => {
+  const map = world.buildMap([{ kind: 'bench', x: 500, y: 500 }], { left: 0, top: 0, right: 1000, bottom: 1000 });
+  const b = map.props[0].block;
+  const y = (b.top + b.bottom) / 2;
+  const start = { x: b.left - 120, y };
+  // 맨몸: 발 한 점이라 120px 오른쪽으로 가도 막히지 않는다(옆 여유 18 밖)
+  assert.deepEqual(map.stepTo(start, 60, 0), { x: start.x + 60, y });
+  // 탔으면(반폭 100) 몸 끝이 벤치에 닿아 멈춘다
+  assert.deepEqual(map.stepTo(start, 60, 0, 100), start);
+  // 이미 겹친 자리에서는 빠져나갈 수 있다
+  const inside = { x: b.left - 50, y };
+  assert.notDeepEqual(map.stepTo(inside, -10, 0, 100), inside);
+});
