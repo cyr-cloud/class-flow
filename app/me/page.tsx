@@ -148,6 +148,9 @@ export default async function MePage() {
         {isAdmin && (
           <Link href="/admin" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">관리자 화면</Link>
         )}
+        {roles.includes('operator') && (
+          <Link href="/ops" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">수업 참여 현황</Link>
+        )}
         <LogoutButton />
       </div>
       <p className="mt-12 border-t border-line pt-4 text-xs text-mute">

@@ -1,0 +1,141 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { checkAdmin } from '@/lib/auth/admin';
+import { readSession } from '@/lib/live/server';
+import { canSeeOps, opsSession, type OpsSession } from '@/lib/ops/participation';
+import { createUserClient } from '@/lib/supabase/server';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: '수업 참여 현황 — ClassFlow', robots: { index: false, follow: false } };
+
+// CLS-72 운영진 화면: 맡은 과정의 실시간 수업 참여도를 숫자로만. 이름·결과물·채팅·마을은 보여 주지 않는다.
+// 어떤 과정이 보이는지는 DB(ops_courses·ops_days, course_operators)가 정한다.
+
+type Course = { id: string; slug: string; title: string; org: string; starts_on: string | null; ends_on: string | null };
+type Day = { id: string; day: string; title: string; live_code: string | null; past_live_codes: string[] | null };
+type Row = { code: string; live: boolean; title: string; stats: OpsSession | null };
+
+const pctText = (n: number | null) => (n === null ? '—' : `${n}%`);
+
+async function sessionsOf(day: Day): Promise<Row[]> {
+  const codes = [...(day.past_live_codes ?? [])].reverse();
+  if (day.live_code) codes.unshift(day.live_code);
+  const seen = new Set<string>();
+  const rows: Row[] = [];
+  for (const code of codes) {
+    if (seen.has(code)) continue;
+    seen.add(code);
+    const state = await readSession(code).catch(() => null);
+    rows.push({
+      code, live: code === day.live_code,
+      title: state?.session.title || state?.session.pdfName || '제목 없는 수업',
+      stats: state ? opsSession(state) : null,
+    });
+  }
+  return rows;
+}
+
+export default async function OpsPage() {
+  const check = await checkAdmin();
+  if (check.access === 'anonymous') redirect('/login?next=' + encodeURIComponent('/ops'));
+  if (!canSeeOps(check.roles)) {
+    return (
+      <main className="mx-auto w-full max-w-md px-6 py-20">
+        <p className="eyebrow">OPS</p>
+        <h1 className="mt-3 text-2xl font-bold text-ink">운영진만 볼 수 있는 화면이에요</h1>
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">지금 계정에는 운영 권한이 없어요. 권한이 필요하면 강사에게 가입한 이메일을 알려 주세요.</p>
+        <Link href="/me" className="mt-8 inline-block rounded-full border border-line-strong px-5 py-2.5 text-sm text-ink-soft hover:border-mocha hover:text-mocha">마이페이지로</Link>
+      </main>
+    );
+  }
+
+  const client = await createUserClient({ readOnly: true });
+  const { data: courseRows } = await client.rpc('ops_courses');
+  const courses = (courseRows ?? []) as Course[];
+  const blocks = await Promise.all(courses.map(async (c) => {
+    const { data } = await client.rpc('ops_days', { p_course: c.id });
+    const days = ((data ?? []) as Day[]).filter((d) => d.live_code || (d.past_live_codes ?? []).length > 0);
+    return { course: c, days: await Promise.all(days.map(async (d) => ({ day: d, rows: await sessionsOf(d) }))) };
+  }));
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+      <p className="eyebrow">OPS</p>
+      <h1 className="mt-3 text-2xl font-bold text-ink">수업 참여 현황</h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+        맡은 과정의 실시간 수업마다 참여 인원과 퀴즈 응답을 숫자로만 보여 줘요. 학생 이름과 결과물 내용은 보이지 않아요. 새로 고침하면 지금 숫자로 바뀌어요.
+      </p>
+
+      {blocks.length === 0 && <p className="mt-10 rounded-2xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">아직 맡은 과정이 없어요. 강사가 과정을 연결하면 여기에 보여요.</p>}
+
+      {blocks.map(({ course, days }) => (
+        <section key={course.id} className="mt-10">
+          <h2 className="text-lg font-semibold text-ink">{course.title}</h2>
+          {course.org && <p className="text-xs text-mute">{course.org}</p>}
+          {days.length === 0 && <p className="mt-3 text-sm text-mute">아직 열린 실시간 수업이 없어요.</p>}
+          {days.map(({ day, rows }) => (
+            <div key={day.id} className="mt-4 rounded-2xl border border-line bg-paper">
+              <h3 className="border-b border-line px-4 py-3 font-medium text-ink">{day.title}</h3>
+              {rows.map((r) => (
+                <div key={r.code} className="border-b border-line px-4 py-4 last:border-b-0">
+                  <p className="flex flex-wrap items-center gap-2 text-sm">
+                    {r.live && <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-medium text-white">진행 중</span>}
+                    <span className="font-medium text-ink">{r.title}</span>
+                  </p>
+                  {!r.stats ? (
+                    <p className="mt-2 text-xs text-mute">기록이 없어요(보관 기간이 지났을 수 있어요).</p>
+                  ) : (
+                    <>
+                      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                        {[
+                          ['참여 인원', `${r.stats.students}명`],
+                          ['진행한 활동', `${r.stats.activitiesRun}개`],
+                          ['평균 참여율', pctText(r.stats.averageParticipation)],
+                          ['평균 정답률', pctText(r.stats.averageAccuracy)],
+                          ['실습 결과물', `${r.stats.posts}개`],
+                        ].map(([label, value]) => (
+                          <div key={label} className="rounded-xl bg-cream px-3 py-2">
+                            <dt className="text-xs text-mute">{label}</dt>
+                            <dd className="mt-0.5 text-lg font-bold tabular-nums text-ink">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {r.stats.items.length > 0 && (
+                        <details className="mt-3">
+                          <summary className="cursor-pointer text-sm text-mocha">퀴즈 문항별 응답 {r.stats.items.length}개 보기</summary>
+                          <div className="mt-2 overflow-x-auto">
+                            <table className="w-full min-w-[480px] text-sm">
+                              <thead>
+                                <tr className="text-xs text-mute">
+                                  <th scope="col" className="px-2 py-1.5 text-left font-normal">문항</th>
+                                  <th scope="col" className="px-2 py-1.5 text-right font-normal">응답</th>
+                                  <th scope="col" className="px-2 py-1.5 text-right font-normal">정답</th>
+                                  <th scope="col" className="px-2 py-1.5 text-right font-normal">정답률</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {r.stats.items.map((it) => (
+                                  <tr key={`${it.slideNo}-${it.no}`} className="border-t border-line">
+                                    <th scope="row" className="px-2 py-1.5 text-left font-normal text-ink-soft"><span className="text-mute">{it.slideNo}쪽 {it.no}번</span> {it.question}</th>
+                                    <td className="px-2 py-1.5 text-right tabular-nums">{it.answered}</td>
+                                    <td className="px-2 py-1.5 text-right tabular-nums">{it.correct ?? '설문'}</td>
+                                    <td className="px-2 py-1.5 text-right tabular-nums">{pctText(it.rate)}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </details>
+                      )}
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      ))}
+    </main>
+  );
+}
