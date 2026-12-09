@@ -1256,6 +1256,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
   const flyNow = canFly && rideNow && !!mine?.fly;
   useEffect(() => { flying.current = flyNow; }, [flyNow]);
+  // 날 수 있는 드래곤은 「걷기」와 「날기」 둘뿐: 들어오자마자·드래곤을 바꾼 뒤 타고만 있으면 바로 날아오른다
+  // (2026-12-09 「내리기 - 날기만 있어야하는데 맨처음엔 타기 모드네」)
+  const rideOnly = canFly && rideNow && !mine?.fly;
+  useEffect(() => { if (rideOnly) socket.current?.emit("fly", true); }, [rideOnly]);
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
     grabAt.current = Date.now();
