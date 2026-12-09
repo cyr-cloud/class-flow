@@ -1238,8 +1238,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const rideNow = canRide && !mine?.walk;
   const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
   useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
-  const canFly = rideNow && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(rideId ?? "")] && !!village[flyFile(rideId ?? "", true)];
-  const flyNow = canFly && !!mine?.fly;
+  // 비행 드래곤은 버튼 하나(2026-12-09 사용자 「타기랑 날기 중 하나만 나오는게 맞지」): 날기 = 올라타서 바로 날기, 날 때는 내리기
+  const flyId = canRide ? parsePetTag(mine?.pet)?.id ?? "" : "";
+  const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
+  const flyNow = canFly && rideNow && !!mine?.fly;
   useEffect(() => { flying.current = flyNow; }, [flyNow]);
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
@@ -1754,8 +1756,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊</button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
-          {canRide && <button type="button" aria-pressed={rideNow} title={rideNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "성인 드래곤에 올라타요"} onClick={() => socket.current?.emit("ride", !rideNow)}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
-          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "땅으로 내려와요" : "하늘로 날아올라 무엇이든 넘어 가요"} onClick={() => socket.current?.emit("fly", !flyNow)}>{flyNow ? "🛬 내려앉기" : "🪽 날기"}</button>}
+          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "성인 드래곤에 올라타요"} onClick={() => socket.current?.emit("ride", !rideNow)}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
+          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "드래곤을 타고 날아올라 무엇이든 넘어 가요"}
+            onClick={() => { const s = socket.current; if (!s) return; if (flyNow) { s.emit("ride", false); return; } if (!rideNow) s.emit("ride", true); s.emit("fly", true); }}>{flyNow ? "🐉 내리기" : "🪽 날기"}</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
