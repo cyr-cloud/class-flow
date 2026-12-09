@@ -62,6 +62,10 @@ export const oxSide = (p) => (p.place === 'medieval' ? Object.keys(OX_ZONES).fin
 const atThrone = (p) => p.place === 'medieval' && p.sit && Math.hypot(p.x - THRONE_SEAT.x, p.y - THRONE_SEAT.y) < 12;
 const atBossSeat = (p) => p.place === 'office' && p.sit && Math.hypot(p.x - OFFICE_BOSS_SEAT.x, p.y - OFFICE_BOSS_SEAT.y) < 12;
 const PUNCH_NEAR = 160; // 치기가 닿는 거리(캐릭터 약 1.3명 너비)
+// 비행 드래곤을 타고 나는 사람(GAME-141)은 화면에서 이만큼 위(탄 사람 몸 가운데: 안장 높이 약 220 + 둥실 77)에 있다. 치기 거리는 이 공중 자리로 잰다
+// (2026-12-09 「권투는 위에서 나가는데 밑에서 맞음」)
+export const FLY_LIFT = 290;
+const airY = (p) => p.y - (p.fly && !p.walk ? FLY_LIFT : 0);
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
@@ -736,10 +740,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 타격 대결 중이면 닿는 거리 안의 상대를 먼저 친다
       const fight = [...room.fights.entries()].find(([, f]) => strikeFoe(f, me.pid, t));
       const foe = fight && [...room.people.values()].find((p) => p.pid === strikeFoe(fight[1], me.pid, t));
-      if (foe && foe.place === me.place && !foe.focus && Math.hypot(foe.x - me.x, foe.y - me.y) <= PUNCH_NEAR) to = foe;
+      if (foe && foe.place === me.place && !foe.focus && Math.hypot(foe.x - me.x, airY(foe) - airY(me)) <= PUNCH_NEAR) to = foe;
       else for (const p of room.people.values()) {
         if (p === me || p.pid === me.pid || p.place !== me.place || p.focus) continue;
-        const d = Math.hypot(p.x - me.x, p.y - me.y);
+        const d = Math.hypot(p.x - me.x, airY(p) - airY(me));
         if (d <= best) { best = d; to = p; }
       }
       space.to(room.key).emit('punch', { from: me.pid, to: to?.pid ?? null });

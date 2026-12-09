@@ -86,9 +86,16 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   const fly: Record<string, string> = fs ? { "--fw": `${fw}px`, "--fx": `${Math.round((fs.x - 0.5) * fw)}px`, "--fy": `${Math.round(6 - fh * (0.875 - fs.y))}px` } : {};
   return { ...fly, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
-/** 비행 드래곤을 타고 나는 중인가(GAME-141). 화면에서는 FLY_LIFT만큼 떠 있다(CSS flyBob 70~84px의 가운데) */
+/** 비행 드래곤을 타고 나는 중인가(GAME-141). 화면에서는 드래곤째 떠 있다(CSS flyBob) */
 const isFlying = (p: { pet?: string; walk?: boolean; fly?: boolean } | null | undefined) => !!p && !!p.fly && !p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE;
-const FLY_LIFT = 77;
+/** 나는 사람의 말풍선·장갑 자리(땅 발밑 기준 px). CSS .tag[data-fly] translate(--fx, --fy - 57px)와 같은 계산 */
+function flyOffset(p: { pet?: string; left?: boolean }): { x: number; y: number } {
+  const tag = parsePetTag(p.pet), fs = tag && FLY_SEAT[tag.id];
+  if (!tag || !fs) return { x: 0, y: 0 };
+  const rw = RIDE_SEAT[tag.id]?.w ?? RIDE_WIDTH, fh = rw * FLY_TALL * FLY_SCALE, fw = Math.round(fh * FLY_CANVAS);
+  const fx = Math.round((fs.x - 0.5) * fw);
+  return { x: p.left ? -fx : fx, y: Math.round(6 - fh * (0.875 - fs.y)) - 57 };
+}
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
 const TAG_NEAR = 260;
 /** 새로 고침해도 같은 장소로: 탭마다 기억(sessionStorage) */
@@ -732,7 +739,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!a) return;
       const id = ++counter.current;
       // 나는 사람에게는 위로 날아간다(2026-12-09 「권투 날렸을때 위로 날라오게, 흔들리게」). 던진 사람이 날고 있으면 장갑도 거기서 출발한다
-      const dx = b ? b.x - a.x : a.left ? -110 : 110, dy = b ? b.y - a.y - (isFlying(b) ? FLY_LIFT : 0) + (isFlying(a) ? FLY_LIFT : 0) : 0;
+      // 장갑은 던진 사람 말풍선 자리에서 나가 맞는 사람 말풍선 자리로 간다(나는 사람은 둘 다 공중. 2026-12-09 「권투는 위에서 나가는데 밑에서 맞음」)
+      const oa = isFlying(a) ? flyOffset(a) : { x: 0, y: 0 }, ob = b && isFlying(b) ? flyOffset(b) : { x: 0, y: 0 };
+      const dx = b ? b.x + ob.x - a.x - oa.x : a.left ? -110 : 110, dy = b ? b.y + ob.y - a.y - oa.y : 0;
       setGloves((v) => [...v.slice(-20), { id, from, dx, dy }]);
       setTimeout(() => setGloves((v) => v.filter((g) => g.id !== id)), 700);
       if (!to) return;
