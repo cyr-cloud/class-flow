@@ -60,13 +60,14 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
-/** 옆에 있을 때 단계별 폭(px). 아기 64에서 성인(탈 때와 같은 크기)까지 단계마다 같은 비율로 커진다.
+/** 옆에 있을 때 단계별 폭(px). 아기 64에서 성인(탈 때와 같은 크기)까지 단계마다 같은 크기만큼 커진다.
+ * 처음엔 같은 배율(약 1.8배)이었으나 마지막에 갑자기 커 보여서 바꿈(2026-12-09 「너무 갑자기 커지지않아?」 → 「같은 크기만큼씩」).
  * 2026-12-09 사용자 「드래곤이 내렸을때 너무 작아짐, 탔을때랑 비슷한 크기로」「진화할수록 크기 비율이 일정하게 늘어나도록」.
  * 그림(480칸)마다 드래곤이 차지하는 비율이 비슷해서, 성인 폭을 탈 때 폭(RIDE_SEAT.w)과 같게 두면 키가 탈 때와 비슷해진다 */
 export const PET_BABY_WIDTH = 64;
 export function petWidth(id: string, stage: number): number {
   const adult = RIDE_SEAT[id]?.w ?? RIDE_WIDTH, st = Math.max(0, Math.min(MAX_STAGE, stage));
-  return Math.round(PET_BABY_WIDTH * (adult / PET_BABY_WIDTH) ** (st / MAX_STAGE));
+  return Math.round(PET_BABY_WIDTH + (adult - PET_BABY_WIDTH) * (st / MAX_STAGE));
 }
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {

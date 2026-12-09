@@ -6,12 +6,12 @@ import { MEDIEVAL } from '../lib/space/medieval.ts';
 test('드래곤 진화: 네 단계, 영양제 100발자국, 단계마다 커진다', () => {
   assert.deepEqual([...PET_STAGES], ['아기', '꼬마', '청소년', '성인']);
   assert.equal(MAX_STAGE, 3); assert.equal(FEED_PRICE, 100);
-  // 진화할수록 같은 비율로 커지고, 성인은 탈 때 폭과 같다(2026-12-09)
+  // 진화할수록 같은 크기만큼 커지고, 성인은 탈 때 폭과 같다(2026-12-09)
   for (const p of PETS) {
     const w = [0, 1, 2, 3].map((st) => petWidth(p.id, st));
     assert.equal(w[0], 64); assert.equal(w[MAX_STAGE], RIDE_SEAT[p.id].w);
-    const r = w.slice(1).map((v, i) => v / w[i]);
-    for (const x of r) assert.ok(Math.abs(x - r[0]) < 0.02, `${p.id} ${w}`);
+    const d = w.slice(1).map((v, i) => v - w[i]);
+    for (const x of d) assert.ok(Math.abs(x - d[0]) <= 1, `${p.id} ${w}`);
   }
   assert.deepEqual(PETS.map((p) => p.name), ['은방울', '솜사탕', '새싹이', '불꽃이', '통통이', '링링이']);
 });
