@@ -724,7 +724,8 @@
 /* 날기(GAME-141): 날개 편 그림을 탈 때 그림보다 넓게(--fw) 띄우고, 드래곤과 탄 사람을 함께 위아래로 둥실 */
 .pet img[data-m="fly"], .pet img[data-m="flys"] { display: none; }
 .person[data-fly="true"]:not([data-rest="true"]) .pet { left: calc(var(--fw) / -2); width: var(--fw); }
-.person[data-fly="true"]:not([data-rest="true"]) .pet[data-saddle="true"] img[data-m] { display: none !important; }
+/* 탈 때 그림 보이기 규칙(.person[data-ride]…img[data-m="rides"])보다 세게: 안 그러면 날 때 탈 때 그림이 넓은 칸으로 커져 용이 두 마리로 보인다(2026-12-09) */
+.person[data-fly="true"][data-ride="true"]:not([data-rest="true"]):not([data-go="x"]) .pet[data-saddle="true"] img[data-m]:not([data-m="fly"]):not([data-m="flys"]) { display: none !important; animation: none !important; }
 .person[data-fly="true"]:not([data-rest="true"]):not([data-go="true"]) .pet img[data-m="flys"],
 .person[data-fly="true"][data-go="true"]:not([data-rest="true"]) .pet img[data-m="fly"] { display: block !important; }
 .person[data-fly="true"][data-left="true"] .pet img[data-m="fly"], .person[data-fly="true"][data-left="true"] .pet img[data-m="flys"] { transform: scaleX(-1); }
