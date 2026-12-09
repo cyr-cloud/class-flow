@@ -53,17 +53,20 @@ export const PET_STAGE_FILES = PETS.flatMap((p) => [0, 1, 2, 3].flatMap((st) => 
  * 성인만: 안장 단 사선 모습 걷기(pet-ride-<id>)·서기(pet-ridestand-<id>). 탈 때는 위·아래로 가도 앞·뒤 모습을 쓰지 않는다 */
 export const rideFile = (id: string, still = false) => `pet-${still ? 'ridestand' : 'ride'}-${id}`;
 export const PET_RIDE_FILES = PETS.flatMap((p) => [rideFile(p.id), rideFile(p.id, true)]);
-/** 날 때 그림(GAME-141): 날개 편 사선 모습 날갯짓(pet-fly-<id>)·떠 있기(pet-flystand-<id>). 칸 840x480(탈 때 480칸의 1.75배 폭) */
+/** 날 때 그림(GAME-141): 날개 편 사선 모습 날갯짓(pet-fly-<id>)·떠 있기(pet-flystand-<id>). 칸 840x540(탈 때 480칸보다 폭 1.75배·높이 1.125배).
+ * 처음엔 840x480이라 날갯짓하며 뿔이 칸 위에서 잘렸다(2026-12-09 「뿔도 잘려보여」「다위로 공간 넓혀야할듯」) */
 export const flyFile = (id: string, still = false) => `pet-${still ? 'flystand' : 'fly'}-${id}`;
 export const PET_FLY_FILES = PETS.flatMap((p) => [flyFile(p.id), flyFile(p.id, true)]);
-export const FLY_CANVAS = 840 / 480;
+export const FLY_CANVAS = 840 / 540;
+/** 날 그림 칸 높이 / 탈 그림 칸 높이: 같은 배율로 그리면 탈 때와 같은 크기 */
+export const FLY_TALL = 540 / 480;
 /** 날 때 그림 배율. 1.15로 키워 봤다가 사용자가 「크기는 맞네」(지금 크기 그대로)라고 해서 1로 둔다(2026-12-09) */
 export const FLY_SCALE = 1;
-/** 날 때 안장 자리(날 그림 840x480 기준 비율). generated/characters/pet/site/fly/seats.json */
-// 통통이는 둥근 몸이라 앉은 자리가 낮아 보여서 0.371 → 0.29로 올림(2026-12-09 「통통이 같은 경우 앉아있는 위치도 … 좀더 위로」)
+/** 날 때 안장 자리(날 그림 840x540 기준 비율). 솜사탕·통통이는 사용자 말대로 재어 둔 자리보다 조금 위로. generated/characters/pet/site/fly/seats.json */
+// 통통이는 둥근 몸이라 앉은 자리가 낮아 보여서 0.371 → 0.29로 올림(840x480 기준, 840x540에서는 0.369)(2026-12-09 「통통이 같은 경우 앉아있는 위치도 … 좀더 위로」)
 export const FLY_SEAT: Record<string, { x: number; y: number }> = {
-  mercury: { x: 0.491, y: 0.358 }, venus: { x: 0.457, y: 0.4 }, earth: { x: 0.52, y: 0.354 },
-  mars: { x: 0.408, y: 0.373 }, jupiter: { x: 0.426, y: 0.29 }, saturn: { x: 0.473, y: 0.394 },
+  mercury: { x: 0.491, y: 0.429 }, venus: { x: 0.457, y: 0.466 }, earth: { x: 0.52, y: 0.426 },
+  mars: { x: 0.408, y: 0.443 }, jupiter: { x: 0.426, y: 0.369 }, saturn: { x: 0.473, y: 0.461 },
 };
 /** 안장 자리(탈 때 그림 480칸 기준 비율, 오른쪽을 볼 때)와 탈 때 드래곤 폭(px). 캐릭터 앉은 그림의 밑이 안장에 오게 올린다.
  * 폭은 드래곤마다 다르다: 사선 모습에서 몸이 좁은 드래곤(솜사탕 등)은 더 크게(2026-12-04 사용자 「베누스는 너무 좁아보이는데? 그냥 드래곤을 더 크게」) */
