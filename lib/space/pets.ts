@@ -57,8 +57,8 @@ export const PET_RIDE_FILES = PETS.flatMap((p) => [rideFile(p.id), rideFile(p.id
 export const flyFile = (id: string, still = false) => `pet-${still ? 'flystand' : 'fly'}-${id}`;
 export const PET_FLY_FILES = PETS.flatMap((p) => [flyFile(p.id), flyFile(p.id, true)]);
 export const FLY_CANVAS = 840 / 480;
-/** 날 때 그림을 탈 때보다 조금 크게(2026-12-09 사용자 「크기가 좀더 작아진듯」): 날개를 펴느라 몸이 작게 그려져서 */
-export const FLY_SCALE = 1.15;
+/** 날 때 그림 배율. 1.15로 키워 봤다가 사용자가 「크기는 맞네」(지금 크기 그대로)라고 해서 1로 둔다(2026-12-09) */
+export const FLY_SCALE = 1;
 /** 날 때 안장 자리(날 그림 840x480 기준 비율). generated/characters/pet/site/fly/seats.json */
 export const FLY_SEAT: Record<string, { x: number; y: number }> = {
   mercury: { x: 0.491, y: 0.358 }, venus: { x: 0.457, y: 0.4 }, earth: { x: 0.52, y: 0.354 },
