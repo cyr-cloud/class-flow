@@ -64,6 +64,12 @@ export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WID
  * 처음엔 같은 배율(약 1.8배)이었으나 마지막에 갑자기 커 보여서 바꿈(2026-12-09 「너무 갑자기 커지지않아?」 → 「같은 크기만큼씩」).
  * 2026-12-09 사용자 「드래곤이 내렸을때 너무 작아짐, 탔을때랑 비슷한 크기로」「진화할수록 크기 비율이 일정하게 늘어나도록」.
  * 그림(480칸)마다 드래곤이 차지하는 비율이 비슷해서, 성인 폭을 탈 때 폭(RIDE_SEAT.w)과 같게 두면 키가 탈 때와 비슷해진다 */
+/** 뿜기 그림을 서 있는 그림 키에 맞추는 배율(키 비율, 그림 밑 96% 기준). 뿜기 그림이 몇몇은 더 작게 그려져서
+ * 가만히 있다 뿜을 때 갑자기 작아 보였다(2026-12-09 사용자 「앉아서 하품하는 이미지에서 갑자기 크기가 작아져」). 키 = 단계(0~3) */
+export const PUFF_SCALE: Record<string, number> = {
+  'mercury-3': 1.09, 'venus-3': 1.14, 'mars-3': 1.17, 'jupiter-0': 1.18, 'jupiter-1': 1.2, 'jupiter-2': 1.04, 'jupiter-3': 1.04, 'saturn-0': 1.13,
+};
+export const puffScale = (id: string, stage: number) => PUFF_SCALE[`${id}-${stage}`] ?? 1;
 export const PET_BABY_WIDTH = 64;
 export function petWidth(id: string, stage: number): number {
   const adult = RIDE_SEAT[id]?.w ?? RIDE_WIDTH, st = Math.max(0, Math.min(MAX_STAGE, stage));

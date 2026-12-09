@@ -59,3 +59,10 @@ test('탈 때 그림: 드래곤마다 안장 단 걷기·서기 그림, 안장 �
     assert.ok(s && s.x > 0 && s.x < 1 && s.y > 0 && s.y < 1, p.id);
   }
 });
+
+test('뿜기 그림 배율: 없으면 1, 있으면 1~1.3', async () => {
+  const { puffScale, PUFF_SCALE } = await import('../lib/space/pets.ts');
+  assert.equal(puffScale('earth', 3), 1);
+  assert.equal(puffScale('mars', 3), PUFF_SCALE['mars-3']);
+  for (const v of Object.values(PUFF_SCALE)) assert.ok(v > 1 && v < 1.3);
+});

@@ -51,7 +51,7 @@ import LookDialog from "./LookDialog";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
+import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -81,7 +81,7 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   const seat = RIDE_SEAT[tag.id];
   const saddle = tag.stage === MAX_STAGE && seat && images[rideFile(tag.id)] && images[rideFile(tag.id, true)];
   const pw = petWidth(tag.id, tag.stage), rw = saddle ? seat.w : RIDE_WIDTH;
-  return { "--pw": `${pw}px`, ...(tag.stage === MAX_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
+  return { "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage === MAX_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
 const TAG_NEAR = 260;

@@ -546,7 +546,7 @@
 .pet[data-held="true"] img[data-m="held"] { display: block !important; animation: petLift 1.4s ease-in-out; }
 .pet[data-held="true"] .petShadow { opacity: 0.4; }
 /* 가만히 서 있으면 몇 초마다 뿜기(GAME-83): 서기 그림과 뿜기 그림을 번갈아 보인다 */
-.pet img[data-m="puff"] { position: absolute; left: 0; bottom: 0; }
+.pet img[data-m="puff"] { position: absolute; left: 0; bottom: 0; transform-origin: 50% 96%; scale: var(--puff, 1); } /* 서 있는 그림 키에 맞춘다(PUFF_SCALE) */
 .person:not([data-go="true"]):not([data-rest="true"]) .pet[data-puff="true"] img[data-m="stand"] { animation: petCalm 7s infinite; }
 .person:not([data-go="true"]):not([data-rest="true"]) .pet[data-puff="true"] img[data-m="puff"] { display: block; animation: petPuff 7s infinite; }
 @keyframes petCalm { 0%, 54% { opacity: 1; } 55%, 84% { opacity: 0; } 85%, 100% { opacity: 1; } }
