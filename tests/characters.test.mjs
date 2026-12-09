@@ -145,3 +145,10 @@ test('every character card shows a sex mark between age and job', () => {
   assert.equal(new Set(FEMALE_IDS).size, FEMALE_IDS.length);
   assert.ok(FEMALE_IDS.every((n) => n >= 1 && n <= LAST_ID));
 });
+
+test('발자국으로 데려오기는 공개된 컬렉션(1~32)만(GAME-139)', async () => {
+  const { forSale, SALE_LAST } = await import('../lib/characters/model.ts');
+  assert.equal(SALE_LAST, 32);
+  for (const id of [1, 16, 17, 32]) assert.ok(forSale(id), String(id));
+  for (const id of [0, 33, 97, 101, 1.5, NaN]) assert.ok(!forSale(id), String(id));
+});

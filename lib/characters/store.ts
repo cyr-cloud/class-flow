@@ -98,6 +98,12 @@ export async function setAvatar(id: number): Promise<boolean> {
   return data === true;
 }
 
+/** 발자국으로 캐릭터 데려오기(GAME-139). 값·잔액·판매 범위는 DB가 정한다. 막히면 오류 글 */
+export async function buyCharacter(id: number): Promise<string | null> {
+  const { error } = await (await createUserClient()).rpc('buy_character', { p_character: id });
+  return error ? (error.code === 'P0001' ? error.message : '데려오지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
+}
+
 export async function resetMyCharacters(): Promise<void> {
   const { error } = await (await createUserClient()).rpc('reset_my_characters');
   if (error) throw error;

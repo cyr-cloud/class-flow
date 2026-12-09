@@ -6,7 +6,8 @@ import { track } from "@/lib/analytics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { COLLECTIONS, FIRST_COLLECTION, GRADES, cardMeta, type Character, type CostumeFile } from "@/lib/characters/model";
+import { COLLECTIONS, FIRST_COLLECTION, GRADES, cardMeta, forSale, type Character, type CostumeFile } from "@/lib/characters/model";
+import { footprintsChanged } from "@/lib/footprints/changed";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { guideSteps, guideStore, withRo } from "@/lib/characters/guide";
 import type { EggFiles } from "@/lib/characters/store";
@@ -143,6 +144,18 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     if (r?.ok) { tellProfileChanged(); track("character_pick", { from: "room" }); return; }
     setRep(before);
     alert("대표 캐릭터를 정하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  }
+
+  // 발자국으로 데려오기(GAME-139). 값·잔액은 DB가 다시 확인한다
+  const [buying, setBuying] = useState(false);
+  async function buy(c: Character) {
+    if (buying || !confirm(`발자국 ${c.price}개로 ${c.name}을(를) 데려올까요?`)) return;
+    setBuying(true);
+    const r = await fetch("/api/characters/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id }) }).catch(() => null);
+    const msg = r ? ((await r.json().catch(() => null))?.message as string | undefined) : undefined;
+    setBuying(false);
+    if (!r?.ok) { alert(msg ?? "데려오지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+    footprintsChanged(); tellProfileChanged(); router.refresh();
   }
 
   async function reset() {
@@ -298,6 +311,8 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
           bg={backgrounds[opened.col]}
           coach={step?.key === "how" ? { title: step.title, text: step.text } : undefined}
           onRep={() => void choose(opened.id)}
+          onBuy={real && forSale(opened.id) ? () => void buy(opened) : undefined}
+          buying={buying}
           onClose={close}
         />
       )}
@@ -306,9 +321,9 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
 }
 
 /** 캐릭터 소개 카드. 마을 「내 모습 바꾸기」에서도 쓴다(2026-12-03 사용자 요청) */
-export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAsk, bg, coach, onWardrobe, onRep, onClose }: {
+export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAsk, bg, coach, onWardrobe, onRep, onBuy, buying, onClose }: {
   /** videoOnAsk: 의상을 입고 있어 처음엔 그 옷 그림을 보여 주고, 「소개 영상 보기」를 눌러야 (기본 옷) 영상을 튼다(2026-12-03 사용자 요청) */
-  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; videoOnAsk?: boolean; bg: string; coach?: { title: string; text: string }; onWardrobe?: () => void; onRep: () => void; onClose: () => void;
+  c: Character; got: boolean; points: number; isRep: boolean; image: string; video?: string; videoOnAsk?: boolean; bg: string; coach?: { title: string; text: string }; onWardrobe?: () => void; onRep: () => void; onBuy?: () => void; buying?: boolean; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
@@ -408,7 +423,7 @@ export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAs
           )}
           <div className={styles.actions}>
             {got && <button type="button" className={styles.cta} disabled={isRep} onClick={onRep}>{isRep ? "지금 대표 캐릭터예요" : "대표 캐릭터로 정하기"}</button>}
-            {!got && !master && <button type="button" className={styles.cta} disabled>{lack > 0 ? `발자국 ${lack} 더 필요해요` : "발자국으로 데려오기 (준비 중)"}</button>}
+            {!got && !master && <button type="button" className={styles.cta} disabled={!onBuy || lack > 0 || buying} onClick={onBuy}>{!onBuy ? "아직 데려올 수 없어요" : lack > 0 ? `발자국 ${lack} 더 필요해요` : buying ? "데려오는 중…" : `🐾 발자국 ${c.price}로 데려오기`}</button>}
             {onWardrobe && <button type="button" className={cx(styles.cta, styles.ghost)} onClick={onWardrobe}>👗 옷장 열기</button>}
           </div>
         </div>

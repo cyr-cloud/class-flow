@@ -58,6 +58,10 @@ export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 /** 주인이 정해진 마스터(GAME-76, 2026-12-02): 101 테리. 주인 말고는 명단에도 보이지 않는다(DB owner_characters가 막는다) */
 export const OWNER_IDS = [101];
 export const LAST_ID = 101;
+/** 발자국으로 데려올 수 있는 마지막 번호(GAME-139, 2026-12-09). 공개된 컬렉션만: 오피스 1~16 · 중세 왕국 17~32.
+ * DB character_sale(202612090003_buy_character.sql)과 같아야 한다. 값은 카드의 price(기본 200 · 희귀 500 · 전설 1500)와 같다 */
+export const SALE_LAST = 32;
+export const forSale = (id: number) => Number.isInteger(id) && id >= 1 && id <= SALE_LAST;
 export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;

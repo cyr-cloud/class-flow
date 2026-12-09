@@ -1,16 +1,17 @@
 import { adminApiGuard } from '@/lib/auth/admin';
 import { gameApiGuard } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
-import { COSTUMES, JOB, JOB_IDS, LAST_ID, LETTERS, XMAS } from '@/lib/characters/model';
-import { openEgg, openLetter, resetMyCharacters, setAvatar, wearCostume } from '@/lib/characters/store';
+import { COSTUMES, forSale, JOB, JOB_IDS, LAST_ID, LETTERS, XMAS } from '@/lib/characters/model';
+import { buyCharacter, openEgg, openLetter, resetMyCharacters, setAvatar, wearCostume } from '@/lib/characters/store';
 
 export const dynamic = 'force-dynamic';
 
 // 알 열기 (GAME-29). 캐릭터를 열어 둔 사람만, 확인용(test·reset)은 관리자만. 추첨과 "계정당 한 번"은 DB 함수가 지킨다.
 // avatar: 대표 캐릭터 정하기 { id }
 // letter: 유코 강사의 쪽지 열기 { kind: 'xmas2026' | 'sheep2027' }(없으면 크리스마스) · wear: 의상 갈아입기 { id, on, costume }
+// buy: 발자국으로 캐릭터 데려오기 { id }(GAME-139)
 // signup: 가입 첫 알 · test: 관리자 확인용 알 · reset: 관리자 본인 기록 처음으로
-const ACTIONS = ['signup', 'test', 'reset', 'letter', 'wear', 'avatar'] as const;
+const ACTIONS = ['signup', 'test', 'reset', 'letter', 'wear', 'avatar', 'buy'] as const;
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
@@ -32,6 +33,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const kind = raw ? (raw.length < 100 ? JSON.parse(raw)?.kind : null) : XMAS;
       if (typeof kind !== 'string' || !Object.hasOwn(LETTERS, kind)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       return Response.json(await openLetter(kind), { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    if (action === 'buy') {
+      const raw = await request.text();
+      const body = raw.length < 100 ? JSON.parse(raw) : null;
+      if (!forSale(body?.id)) return Response.json({ message: '아직 데려올 수 없는 캐릭터예요.' }, { status: 400 });
+      const err = await buyCharacter(body.id);
+      return Response.json({ message: err ?? '데려왔어요!' }, { status: err ? 409 : 200, headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (action === 'wear' || action === 'avatar') {
       const raw = await request.text();
