@@ -63,7 +63,7 @@ import { nearTrain } from "@/lib/space/trainRules";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
@@ -658,6 +658,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       Object.assign(p, { x, y, tx: x, ty: y });
     });
     s.on("sit", ({ pid, sit }: { pid: string; sit: boolean }) => { const p = all.get(pid); if (p) { p.sit = sit; sync(); } });
+    s.on("ride", ({ pid, walk }: { pid: string; walk: boolean }) => { const p = all.get(pid); if (p) { p.walk = walk; sync(); } });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -1224,7 +1225,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current?.emit("focus", { topic, minutes });
   }
   const mine = people.find((p) => p.pid === meId);
-  const rideNow = !!mine && parsePetTag(mine.pet)?.stage === MAX_STAGE && !!looks[lookOf(mine)]?.sit;
+  const canRide = !!mine && parsePetTag(mine.pet)?.stage === MAX_STAGE && !!looks[lookOf(mine)]?.sit;
+  const rideNow = canRide && !mine?.walk;
   const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
   useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
   const grab = async () => {
@@ -1325,7 +1327,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ); }) : null; })()}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit}
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-grade={looks[lookOf(p)]?.grade} style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 전설 캐릭터(GAME-94): 걸을 때 발밑에 빛 가루. 그림이 아니라 효과라 모든 캐릭터·의상에 같이 붙는다 */}
@@ -1447,7 +1449,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
+          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
             <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
@@ -1732,6 +1734,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊</button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
+          {canRide && <button type="button" aria-pressed={rideNow} title={rideNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "성인 드래곤에 올라타요"} onClick={() => socket.current?.emit("ride", !rideNow)}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}

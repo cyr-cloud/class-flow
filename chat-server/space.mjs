@@ -116,7 +116,7 @@ export function verifySpaceTicket(ticket, secret) {
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** lv·n: 레벨과 모은 캐릭터 수(입장 때 앱이 넣는다, 예전 입장권에는 없다). 사람 메뉴에 보인다 */
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place });
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -750,6 +750,16 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.hops.length >= 8 || ![...room.people.values()].some((p) => p.pid === pid)) return;
       me.hops.push(t);
       space.to(room.key).emit('pethop', { from: me.pid, pid });
+    });
+    // 성인 드래곤 타기·내리기(2026-12-09 사용자 「드래곤 타기/내리기 버튼 … 성인 드래곤일때만」). walk=true면 내려서 옆에 둔다. 모두에게 같게 보이게 방에 알린다
+    socket.on('ride', (on) => {
+      if (!allowed() || typeof on !== 'boolean') return;
+      const t = now();
+      me.rides = (me.rides ?? []).filter((s) => t - s < 10000);
+      if (me.rides.length >= 6 || me.walk === !on) return;
+      me.rides.push(t);
+      me.walk = !on;
+      space.to(room.key).emit('ride', { pid: me.pid, walk: me.walk });
     });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다
