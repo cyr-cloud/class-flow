@@ -126,8 +126,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
   let botSlot = -1, botDone = false, active = null, lastCall = -1; // active: 지금 나와 있는 것 { kind, n }. 잡힐 때까지 남는다(2026-12-02 사용자 요청)
   // 서버를 다시 켜도 안 잡힌 꼬마 AI는 그대로 남게 기억해 둔다
-  const keepBot = () => { store?.remember?.('bot', active ?? {}).catch((e) => console.error('bot save', e.message)); };
-  store?.recall?.('bot').then((v) => { if (!active && v && (v.kind === 'slot' || v.kind === 'call') && Number.isInteger(v.n)) { active = { kind: v.kind, n: v.n }; if (v.kind === 'call') lastCall = Math.max(lastCall, v.n); botSlot = slotOf(now()); botDone = true; } }).catch((e) => console.error('bot load', e.message));
+  // 이번 판(slot)이 이미 나왔는지도 같이 기억한다: 안 그러면 잡힌 뒤 서버를 다시 켤 때 같은 판 꼬마 AI가 또 나온다
+  // (2026-12-09 17:21 잡힘 → 17:23 서버 배포로 다시 켬 → 또 나옴. 사용자 「30분동안 AI봇이 세마리 나왔다는데」)
+  const keepBot = () => { store?.remember?.('bot', { ...(active ?? {}), slot: botSlot, done: botDone }).catch((e) => console.error('bot save', e.message)); };
+  let botReady = !store?.recall; // 기억을 다 읽기 전에는 새로 내보내지 않는다(읽기가 늦으면 같은 판이 또 나온다)
+  store?.recall?.('bot').then((v) => {
+    if (v && Number.isInteger(v.slot) && v.done && v.slot === slotOf(now()) && (botSlot === -1 || botSlot === v.slot)) { botSlot = v.slot; botDone = true; }
+    if (!active && v && (v.kind === 'slot' || v.kind === 'call') && Number.isInteger(v.n)) { active = { kind: v.kind, n: v.n }; if (v.kind === 'call') lastCall = Math.max(lastCall, v.n); botSlot = slotOf(now()); botDone = true; } }).catch((e) => console.error('bot load', e.message)).finally(() => { botReady = true; });
   const bots = new Map(); // 마을 → 자리. 하루 한 번 제한은 없다(2026-12-02 사용자 요청)
   const botView = (room) => { const b = bots.get(room.key); return b ? { x: Math.round(b.x), y: Math.round(b.y), left: b.left } : null; };
   // 다음 꼬마 AI가 나오기까지 남은 시간(ms). 마을 위에 작은 카운트다운으로 보인다(2026-12-02 사용자 요청)
@@ -138,6 +143,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     for (const r of rooms) if (bots.delete(r.key)) space.to(r.key).emit('bot', { gone: true, by: by?.pid ?? null, name: by?.name ?? null, next: botIn() });
   }
   function botTick(t) {
+    if (!botReady) return;
     const k = slotOf(t), from = appearAt(secret, k);
     if (k !== botSlot) { botSlot = k; botDone = t > from + STAY; }
     if (!active && !botDone && t >= from && t <= from + STAY) { active = { kind: 'slot', n: k }; botDone = true; keepBot(); }

@@ -544,7 +544,18 @@ test('little AI: a bot nobody caught survives a server restart and still gives i
     let r = { ok: false };
     for (let i = 0; i < 40 && !r.ok; i++) { const p = await once(a.s, 'bot'); if (p.gone) break; Object.assign(me, { x: p.x, y: p.y }); r = await a.s.emitWithAck('catch'); }
     assert.equal(r.code, chainCode(secret, 10));
-    assert.deepEqual(saved.at(-1), {});
+    assert.equal(saved.at(-1).kind, undefined); // 잡혔으니 나와 있는 것은 없고, 이번 판은 끝났다고만 남는다
+  } finally { await t.stop(); }
+});
+
+test('little AI: once caught, a server restart in the same slot does not bring it back', async () => {
+  const k = 12, t0 = appearAt(secret, k) + 60 * 1000; // 그 판이 나올 수 있는 시간 안
+  const store = { async recall(key) { return key === 'bot' ? { slot: k, done: true } : null; }, async remember() {} };
+  const t = await start({ now: () => t0, store });
+  try {
+    const a = await t.enter(actor('a', { exp: Math.max(Date.now(), t0) + 3600000 }));
+    const got = await Promise.race([once(a.s, 'bot').then(() => 'bot'), wait(800).then(() => 'none')]);
+    assert.equal(got, 'none');
   } finally { await t.stop(); }
 });
 
