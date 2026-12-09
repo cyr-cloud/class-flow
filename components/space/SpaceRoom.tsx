@@ -51,7 +51,7 @@ import LookDialog from "./LookDialog";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { ADULT_STAGE, FLY_CANVAS, FLY_SEAT, FLY_STAGE, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
+import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_SEAT, FLY_STAGE, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -82,8 +82,8 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   const saddle = tag.stage >= ADULT_STAGE && seat && images[rideFile(tag.id)] && images[rideFile(tag.id, true)];
   const pw = petWidth(tag.id, tag.stage), rw = saddle ? seat.w : RIDE_WIDTH;
   // 날 때(GAME-141): 날 그림 칸이 탈 때보다 FLY_CANVAS배 넓다(높이는 같다). 안장 자리는 날 그림 기준
-  const fs = tag.stage >= FLY_STAGE ? FLY_SEAT[tag.id] : undefined, fw = Math.round(rw * FLY_CANVAS);
-  const fly: Record<string, string> = fs ? { "--fw": `${fw}px`, "--fx": `${Math.round((fs.x - 0.5) * fw)}px`, "--fy": `${Math.round(6 - rw * (0.875 - fs.y))}px` } : {};
+  const fs = tag.stage >= FLY_STAGE ? FLY_SEAT[tag.id] : undefined, fh = rw * FLY_SCALE, fw = Math.round(fh * FLY_CANVAS);
+  const fly: Record<string, string> = fs ? { "--fw": `${fw}px`, "--fx": `${Math.round((fs.x - 0.5) * fw)}px`, "--fy": `${Math.round(6 - fh * (0.875 - fs.y))}px` } : {};
   return { ...fly, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
