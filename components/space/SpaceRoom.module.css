@@ -736,4 +736,14 @@
 .person[data-fly="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--fx, 0px) * -1) calc(var(--fy, 0px) - 66px); }
 .person[data-fly="true"]:not([data-rest="true"]) :is(.petShadow, .shadow) { display: none; }
 @keyframes flyBob { 0%, 100% { translate: 0 -70px; } 50% { translate: 0 -84px; } }
+/* 날 때 땅 그림자: 사람 발밑(이름표 바로 위)에 남아 떠 있는 게 보이게. 높이 오를 때 작고 옅게 */
+.flyShadow { display: none; position: absolute; left: calc(var(--fw, 300px) * -0.22); bottom: -8px; width: calc(var(--fw, 300px) * 0.44); height: 26px; border-radius: 50%; background: radial-gradient(closest-side, #0000004d, #0000002e 60%, #0000 100%); pointer-events: none; }
+.person[data-fly="true"]:not([data-rest="true"]) .flyShadow { display: block; animation: flyShade 1.6s ease-in-out infinite; }
+@keyframes flyShade { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: 0.88; opacity: 0.75; } }
+/* 말풍선·집중·대결·반응·장갑도 나는 사람 머리 쪽으로(이름표는 땅 그림자 곁에 남긴다) */
+.tag[data-fly="true"]:not([data-rest="true"]) :is(.bubble, .focus, .fight, .pop, .glove) { translate: var(--fx, 0px) calc(var(--fy, 0px) - 57px); }
+.tag[data-fly="true"][data-left="true"]:not([data-rest="true"]) :is(.bubble, .focus, .fight, .pop, .glove) { translate: calc(var(--fx, 0px) * -1) calc(var(--fy, 0px) - 57px); }
+/* 날다가 맞으면 드래곤째 흔들린다(떠 있는 건 translate, 흔들림은 transform이라 함께 돈다) */
+.person[data-fly="true"][data-hit="0"]:not([data-rest="true"]) :is(.pet, .body) { animation: flyBob 1.6s ease-in-out infinite, hitA 0.6s ease-out; }
+.person[data-fly="true"][data-hit="1"]:not([data-rest="true"]) :is(.pet, .body) { animation: flyBob 1.6s ease-in-out infinite, hitB 0.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .person[data-fly="true"]:not([data-rest="true"]) :is(.pet, .body) { animation: none; translate: 0 -70px; } }
