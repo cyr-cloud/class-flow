@@ -89,7 +89,7 @@ export default async function MePage() {
             <LevelBar earned={steps?.earned ?? 0} className="text-xl text-ink" />
             <p className="text-ink"><span className="text-sm text-mute">발자국</span> <b className="text-xl tabular-nums">{steps?.balance ?? 0}</b></p>
           </div>
-          <p className="basis-full text-sm text-ink-soft">마을에 출석하고 강아지의 퀴즈를 맞히면 발자국과 경험치가 함께 쌓여요. 발자국은 쓰는 것, 경험치는 레벨을 올리는 것이라 발자국을 써도 레벨은 내려가지 않아요. 발자국으로 의상과 캐릭터를 사는 것은 준비 중이에요.</p>
+          <p className="basis-full text-sm text-ink-soft">마을에 출석하고 강아지의 퀴즈를 맞히거나 길드 의뢰를 끝내면 발자국과 경험치가 함께 쌓여요. 발자국은 쓰는 것, 경험치는 레벨을 올리는 것이라 발자국을 써도 레벨은 내려가지 않아요. 발자국으로 의상과 캐릭터를 사는 것은 준비 중이에요.</p>
           <Link href="/me/footprints" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">발자국 내역</Link>
         </section>
         <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
