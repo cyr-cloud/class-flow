@@ -13,7 +13,7 @@ import styles from "./CharacterRoom.module.css";
 async function shopPost(body: object): Promise<Shop> {
   const r = await fetch("/api/space/shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const d = await r?.json().catch(() => null);
-  if (!r?.ok) throw new Error(d?.message ?? "할인마트에 닿지 못했어요. 잠시 뒤 다시 해 주세요.");
+  if (!r?.ok) throw new Error(d?.message ?? "발자국 상점에 닿지 못했어요. 잠시 뒤 다시 해 주세요.");
   return d.shop as Shop;
 }
 
@@ -115,7 +115,7 @@ export default function Wardrobe({ costumes, roster, bases, focus, onWear, onBou
 }
 
 function Outfit({ image, name, worn, preview, locked, sale, canPay, balance, onBuy, onClick }: { image: string; name: string; worn: boolean; preview?: boolean; /** 얻지 못한 옷이면 얻는 방법 */ locked?: string;
-  /** 할인마트에 진열된 옷이면 그 상품 */ sale?: ShopItem; canPay?: boolean; balance?: number; onBuy?: (i: ShopItem) => void; onClick: () => void }) {
+  /** 발자국 상점에 진열된 옷이면 그 상품 */ sale?: ShopItem; canPay?: boolean; balance?: number; onBuy?: (i: ShopItem) => void; onClick: () => void }) {
   if (locked !== undefined) return (
     <div className={`${styles.card} ${styles.locked}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

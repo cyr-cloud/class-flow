@@ -125,7 +125,7 @@ function saveBlocked(names: Set<string>) {
 }
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
-/** 게시판·할인마트 그림 자리(E로 여는 곳) */
+/** 게시판·발자국 상점 그림 자리(E로 여는 곳) */
 const STANDS = { board: { x: 1700, y: 1100 }, shop: { x: 2480, y: 1110 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
 
 /** 집중 시작·끝을 기록한다(명예의 전당 집중왕). 창을 닫는 중에도 가도록 keepalive */
@@ -305,9 +305,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 광장 게시판(GAME-71): 그림 위에 최신 공지·MVP를 적고, 누르면 창
   const [board, setBoard] = useState<BoardData | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
-  // 광장 할인마트(GAME-72). 신상이 있으면 이름표에 「파격세일」
+  // 광장 발자국 상점(GAME-72, 예전 이름 할인마트). 신상이 있으면 이름표에 「파격세일」
   const [shopOpen, setShopOpen] = useState(false);
-  // 게시판·할인마트 앞에 서면 E로 연다(2026-12-02 사용자 요청)
+  // 게시판·발자국 상점 앞에 서면 E로 연다(2026-12-02 사용자 요청)
   const [nearStand, setNearStand] = useState<Stand | null>(null);
   const standRef = useRef<Stand | null>(null);
   /** 팀 책상 앞 E: 화면 공유 시작·보기·끝내기(TeamShare가 채운다) */
@@ -1139,7 +1139,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (p.kind === "fountain") return { title: "소원 분수 · 오늘의 운세 보기", go: () => setFortuneOpen(true) };
     if (p.kind === "gallery") return { title: "마을 사진관 보기", go: () => setPhotosOpen(true) };
     if (p.kind === "board" && p.x === 1700 && p.y === 1080) return { title: "마을 게시판 보기", go: () => setBoardOpen(true) };
-    if (p.kind === "kiosk" && p.x === 2480 && p.y === 1090) return { title: "할인마트 들어가기", go: () => setShopOpen(true) };
+    if (p.kind === "kiosk" && p.x === 2480 && p.y === 1090) return { title: "발자국 상점 들어가기", go: () => setShopOpen(true) };
     if (p.kind === "gifts" && CHRISTMAS && GIFT_BOXES.some((g) => g.x === p.x && g.y === p.y)) return { title: "오늘의 선물상자 열기", go: () => setBoxOpen(true) };
     if (p.kind === "library") return { title: "책장 열기", go: () => openDoor.current("library") };
     if (p.kind === "liveroom") return { title: "라이브 강의실 들어가기", go: () => openDoor.current("live") };
@@ -1433,7 +1433,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <p className={styles.boardHead}>🏆 {board?.month ?? ""}월 MVP</p>
           <p className={styles.boardMvp}>🏅 {board?.mvp.study[0]?.name ?? "-"} · ✨ {board?.mvp.catch[0]?.name ?? "-"}</p>
         </div>
-        <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: 2480, top: 1090 - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 할인마트{onSale && <em>파격세일</em>}</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: 2480, top: 1090 - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 발자국 상점{onSale && <em>파격세일</em>}</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: 1700, top: 1080 - 270 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setBoardOpen(true)}>📋 마을 게시판</button>
         {/* 건물 이름표(누르면 그 건물 창) */}
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.library.x, top: DOORS.library.y - 500 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("library")}>📚 강의 도서관</button>
@@ -1625,7 +1625,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {seat && !nearRoulette && !nearMail && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "out" ? (where === "fantasy" ? "🏰 중세 왕국으로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 할인마트 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}

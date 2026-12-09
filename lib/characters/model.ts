@@ -111,8 +111,8 @@ export const lookKey = (char: number, costume: string) => {
 export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.mark))?.costume ?? null;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
-  [XMAS]: { name: '크리스마스', icon: '🎄', how: '할인마트 · 선물상자' },
-  [JOB]: { name: '직업 의상', icon: '💼', how: '할인마트에서 사요' },
+  [XMAS]: { name: '크리스마스', icon: '🎄', how: '발자국 상점 · 선물상자' },
+  [JOB]: { name: '직업 의상', icon: '💼', how: '발자국 상점에서 사요' },
   [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지' },
 };
 /** 유코 강사의 쪽지(GAME-28 크리스마스 · GAME-108 붉은 양). key = 알림 키 = 의상 이름, rpc = 쪽지를 여는 DB 함수 */

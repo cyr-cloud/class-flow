@@ -9,7 +9,8 @@ import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
 import { changeNotice, readBoard } from '@/lib/space/board';
-import { buyCostume, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
+import { buyCostume, buyShopCharacter, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
+import { forSale } from '@/lib/characters/model';
 import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
 import { isPet, parsePetTag } from '@/lib/space/pets';
@@ -123,15 +124,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const books = await readLibrary();
     return books ? Response.json({ books }, { headers }) : Response.json({ message: '책장을 불러오지 못했어요.' }, { status: 503 });
   }
-  // 할인마트(GAME-72): 읽기 | buy { character, costume }. 값·잔액은 DB 함수가 정한다
+  // 발자국 상점(GAME-72·140): 읽기 | buy { character, costume } | char { character }. 값·잔액은 DB 함수가 정한다
   if (action === 'shop') {
     if (body.do === 'buy') {
       if (!Number.isInteger(body.character) || typeof body.costume !== 'string' || !SHOP_COSTUMES.includes(body.costume)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const err = await buyCostume(body.character as number, body.costume);
       if (err) return Response.json({ message: err }, { status: 409 });
     }
+    if (body.do === 'char') {
+      if (!forSale(body.character as number)) return Response.json({ message: '아직 데려올 수 없는 캐릭터예요.' }, { status: 400 });
+      const err = await buyShopCharacter(body.character as number);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    }
     const shop = await readShop();
-    return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '할인마트를 불러오지 못했어요.' }, { status: 503 });
+    return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '발자국 상점을 불러오지 못했어요.' }, { status: 503 });
   }
   // 중세 훈련장 파이썬 훈련(GAME-88): 읽기 | submit { problem, stage, answer } | reveal { problem, stage }. 채점·발자국·하루 상한은 DB 함수가 정한다
   if (action === 'train') {
