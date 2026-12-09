@@ -933,6 +933,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.el.dataset.left = String(p.left);
         p.el.dataset.face = p.face;
         p.el.dataset.rest = String(!!(p.focus || p.sit));
+        // 용을 탄 사람의 말풍선은 안장 위 머리 쪽으로(2026-12-09 사용자 「용타니까 말풍선 위치가 이상해」)
+        if (p.tag) { p.tag.dataset.left = p.el.dataset.left; p.tag.dataset.rest = p.el.dataset.rest; }
       }
     };
     frame = requestAnimationFrame(loop);
@@ -1439,7 +1441,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
+          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
             <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
