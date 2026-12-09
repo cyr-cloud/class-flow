@@ -65,7 +65,7 @@ export const SALE_LAST = 32;
 export const levelText = (how: string): string | null => (how.startsWith('가입 알') ? 'Lv.2~6' : how.match(/Lv\.\d+/)?.[0] ?? null);
 /** 레벨에 닿으면 실제로 주는 마지막 번호. DB claim_level_characters(202612070001)가 오피스 1~16만 준다(Lv.2~34).
  * 중세 왕국부터는 카드에 Lv.39 등이 적혀 있지만 아직 레벨로 주지 않으므로 상점에는 레벨을 쓰지 않는다 */
-export const LEVEL_GIVEN_LAST = 16;
+export const LEVEL_GIVEN_LAST = 32; // 2026-12-09 GAME-142 중세 왕국 17~32도 레벨만으로(「추가 보상 조건 지금 달성 못하니까 레벨만으로」)
 export const forSale = (id: number) => Number.isInteger(id) && id >= 1 && id <= SALE_LAST;
 export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;

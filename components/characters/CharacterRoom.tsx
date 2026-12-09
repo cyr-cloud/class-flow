@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { COLLECTIONS, FIRST_COLLECTION, GRADES, cardMeta, forSale, type Character, type CostumeFile } from "@/lib/characters/model";
+import { COLLECTIONS, FIRST_COLLECTION, GRADES, cardMeta, forSale, LEVEL_GIVEN_LAST, levelText, type Character, type CostumeFile } from "@/lib/characters/model";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { guideSteps, guideStore, withRo } from "@/lib/characters/guide";
@@ -57,8 +57,11 @@ interface Props {
 const NO_COSTUMES: CostumeFile[] = [];
 
 /** 얻는 방법 글을 짧게: 가입 알 6명은 「가입 첫 알(6명 중 1명) · 못 받으면 Lv.2~6에 차례로」 */
-function gainText(how: string): string {
+function gainText(how: string, id: number): string {
   if (how.startsWith("가입 알")) return "가입 첫 알(6명 중 1명) · 못 받은 캐릭터는 Lv.2~6에 차례로";
+  // 레벨로 주는 캐릭터(GAME-142): 함께 채울 조건은 아직 없어서 레벨만 보여 준다
+  const lv = id <= LEVEL_GIVEN_LAST ? levelText(how) : null;
+  if (lv) return `${lv}에 받아요 · 발자국 상점에서 먼저 데려올 수도 있어요`;
   return how;
 }
 
@@ -408,7 +411,7 @@ export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAs
             {/* 얻는 길을 줄마다 나눠 보여 준다(2026-12-02 사용자 요청: 획득 · 구매) */}
             {master ? <><b>얻는 방법</b> · {c.how}</> : (
               <dl className={styles.ways}>
-                <dt>획득</dt><dd>{gainText(c.how)}</dd>
+                <dt>획득</dt><dd>{gainText(c.how, c.id)}</dd>
                 <dt>알</dt><dd>나올 확률 {c.odds}</dd>
                 <dt>구매</dt><dd>발자국 {c.price}</dd>
               </dl>
