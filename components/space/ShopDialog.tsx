@@ -82,6 +82,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
                 {c.image ? <img src={c.image} alt="" className={`mx-auto h-28 w-28 object-contain ${c.owned ? "" : "brightness-0 opacity-60"}`} /> : <span aria-hidden="true" className="text-5xl">❔</span>}
                 <b className="mt-1 text-sm">{c.name}</b>
                 <span className="text-xs text-mute">{c.col}</span>
+                {c.level && <span className="mt-0.5 text-xs font-semibold text-mocha-deep">⬆️ {c.level}{c.level.includes("~") ? " 중 하나로" : "에"} 받아요</span>}
                 <b className="mt-1 text-sm">🐾 {c.price.toLocaleString()}</b>
                 <button type="button" disabled={c.owned || busy !== null || shop.balance < c.price} onClick={() => void getChar(c)}
                   className="mt-2 rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white disabled:bg-gardenia disabled:text-mute">

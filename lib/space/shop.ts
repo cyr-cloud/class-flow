@@ -1,6 +1,6 @@
 import 'server-only';
 import { characterFiles } from '@/lib/characters/files';
-import { COSTUMES, costumePath, forSale, imagePath, jobPath, XMAS } from '@/lib/characters/model';
+import { COSTUMES, costumePath, forSale, imagePath, jobPath, LEVEL_GIVEN_LAST, levelText, XMAS } from '@/lib/characters/model';
 import { buyCharacter, readHoldings } from '@/lib/characters/store';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -11,7 +11,8 @@ export interface ShopItem { character: number; name: string; job: string; costum
 export type ShopCostume = 'job' | 'xmas2026';
 export const SHOP_COSTUMES: readonly string[] = ['job', XMAS];
 /** 발자국으로 데려올 수 있는 캐릭터(공개 컬렉션 1~32, GAME-139). 안 모은 캐릭터는 그림을 까맣게 보여 준다(컬렉션 화면과 같게) */
-export interface ShopCharacter { id: number; name: string; col: string; grade: string; price: number; owned: boolean; image: string | null }
+/** level: 레벨로 받는 때(카드의 얻는 방법 글에서, 2026-12-09 사용자 「LV 몇 달성했을때 나오는지도」). 가입 알 6명은 'Lv.2~6' */
+export interface ShopCharacter { id: number; name: string; col: string; grade: string; price: number; owned: boolean; image: string | null; level: string | null }
 export interface Shop { balance: number; items: ShopItem[]; characters: ShopCharacter[] }
 
 export async function readShop(): Promise<Shop | null> {
@@ -20,7 +21,7 @@ export async function readShop(): Promise<Shop | null> {
     if (error || !data) return null;
     const owned = new Set(holdings?.owned ?? []);
     const characters = (files?.roster ?? []).filter((c) => forSale(c.id) && Number(c.price) > 0).map((c) => ({
-      id: c.id, name: c.name, col: c.col, grade: c.g, price: Number(c.price), owned: owned.has(c.id), image: files?.url.get(imagePath(c.id)) ?? null,
+      id: c.id, name: c.name, col: c.col, grade: c.g, price: Number(c.price), owned: owned.has(c.id), image: files?.url.get(imagePath(c.id)) ?? null, level: c.id <= LEVEL_GIVEN_LAST ? levelText(c.how) : null,
     })).sort((a, b) => Number(a.owned) - Number(b.owned) || a.price - b.price || a.id - b.id);
     // 내가 가진 캐릭터의 의상만 보낸다. 안 모은 캐릭터의 이름·그림이 미리 보이지 않게(2026-12-02 사용자 요청: 캐릭터 스포)
     const items = (data.items as Omit<ShopItem, 'name' | 'job' | 'label' | 'image' | 'face'>[]).filter((i) => i.mine).map((i) => {

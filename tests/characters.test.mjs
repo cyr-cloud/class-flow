@@ -152,3 +152,10 @@ test('발자국으로 데려오기는 공개된 컬렉션(1~32)만(GAME-139)', a
   for (const id of [1, 16, 17, 32]) assert.ok(forSale(id), String(id));
   for (const id of [0, 33, 97, 101, 1.5, NaN]) assert.ok(!forSale(id), String(id));
 });
+
+test('상점 캐릭터 칸: 얻는 방법 글에서 받는 레벨을 뽑는다', async () => {
+  const { levelText } = await import('../lib/characters/model.ts');
+  assert.equal(levelText('가입 알(6명 중 1명)'), 'Lv.2~6');
+  assert.equal(levelText('Lv.13 달성'), 'Lv.13');
+  assert.equal(levelText('선물상자'), null);
+});
