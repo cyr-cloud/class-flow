@@ -561,7 +561,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk })));
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
