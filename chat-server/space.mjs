@@ -106,7 +106,7 @@ export function verifySpaceTicket(ticket, secret) {
   if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
   const a = JSON.parse(Buffer.from(data, 'base64url').toString());
   if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 101 ||
-    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || (a.pet !== undefined && !/^[a-z]{1,12}[0-3]?$/.test(a.pet)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
+    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || (a.pet !== undefined && !/^[a-z]{1,12}[0-4]?$/.test(a.pet)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
   a.spaces ??= []; // 예전 입장권에는 없다 → 마을만
   a.pet ??= ''; // 데리고 다니는 드래곤(GAME-82)과 단계(GAME-83, 'mars3' 성인). 예전 입장권에는 없다
   return a;
@@ -116,7 +116,7 @@ export function verifySpaceTicket(ticket, secret) {
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** lv·n: 레벨과 모은 캐릭터 수(입장 때 앱이 넣는다, 예전 입장권에는 없다). 사람 메뉴에 보인다 */
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}) });
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -759,7 +759,19 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.rides.length >= 6 || me.walk === !on) return;
       me.rides.push(t);
       me.walk = !on;
+      if (me.walk) me.fly = false; // 내리면 날기도 끝
       space.to(room.key).emit('ride', { pid: me.pid, walk: me.walk });
+    });
+    // 비행 드래곤 타고 날기·내려앉기(GAME-141 「날아다닐수있게」). 장애물 무시는 각자 화면이 하고, 서버는 모두에게 같게 보이게 알리기만 한다.
+    // 단계는 입장권의 pet 끝 숫자(4 비행)로 본다. 내려서 걷는 중이면 날 수 없다
+    socket.on('fly', (on) => {
+      if (!allowed() || typeof on !== 'boolean' || !/4$/.test(me.pet ?? '') || me.walk || !!me.fly === on) return;
+      const t = now();
+      me.flies = (me.flies ?? []).filter((s) => t - s < 10000);
+      if (me.flies.length >= 6) return;
+      me.flies.push(t);
+      me.fly = on;
+      space.to(room.key).emit('fly', { pid: me.pid, fly: on });
     });
     socket.on('react', (n) => { if (allowed() && Number.isInteger(n) && n >= 0 && n < 5) space.to(room.key).emit('react', { pid: me.pid, n }); });
     // 내 모습 바꾸기: 사이트가 새로 준 입장권의 닉네임·캐릭터·의상만 쓴다. 남의 입장권이나 지금 것보다 오래된 입장권은 안 받는다
@@ -776,6 +788,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.changes.push(t);
       fresh = n.exp;
       Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, spaces: n.spaces, lv: n.lv, n: n.n });
+      if (me.fly && !/4$/.test(me.pet ?? '')) { me.fly = false; space.to(room.key).emit('fly', { pid: me.pid, fly: false }); } // 다른 드래곤으로 바꾸면 내려앉는다
       space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume, pet: me.pet, lv: me.lv, n: me.n });
       ack({ ok: true });
     });

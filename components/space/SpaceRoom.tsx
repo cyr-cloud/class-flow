@@ -51,7 +51,7 @@ import LookDialog from "./LookDialog";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { MAX_STAGE, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
+import { ADULT_STAGE, FLY_CANVAS, FLY_SEAT, FLY_STAGE, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -63,7 +63,7 @@ import { nearTrain } from "@/lib/space/trainRules";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
@@ -79,9 +79,12 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   const tag = parsePetTag(pet);
   if (!tag) return undefined;
   const seat = RIDE_SEAT[tag.id];
-  const saddle = tag.stage === MAX_STAGE && seat && images[rideFile(tag.id)] && images[rideFile(tag.id, true)];
+  const saddle = tag.stage >= ADULT_STAGE && seat && images[rideFile(tag.id)] && images[rideFile(tag.id, true)];
   const pw = petWidth(tag.id, tag.stage), rw = saddle ? seat.w : RIDE_WIDTH;
-  return { "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage === MAX_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
+  // 날 때(GAME-141): 날 그림 칸이 탈 때보다 FLY_CANVAS배 넓다(높이는 같다). 안장 자리는 날 그림 기준
+  const fs = tag.stage >= FLY_STAGE ? FLY_SEAT[tag.id] : undefined, fw = Math.round(rw * FLY_CANVAS);
+  const fly: Record<string, string> = fs ? { "--fw": `${fw}px`, "--fx": `${Math.round((fs.x - 0.5) * fw)}px`, "--fy": `${Math.round(6 - rw * (0.875 - fs.y))}px` } : {};
+  return { ...fly, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
 const TAG_NEAR = 260;
@@ -355,6 +358,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 내가 다 자란 드래곤을 타고 있나(걸음 빠르기 RIDE_BOOST) */
   /** 용을 탔으면 부딪힘 판정 반폭(px), 안 탔으면 0 */
   const riding = useRef(0);
+  const flying = useRef(false);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
   // 소원 분수 · 오늘의 운세(GAME-98)
@@ -561,7 +565,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk, fly }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk, fly })));
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
@@ -658,7 +662,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       Object.assign(p, { x, y, tx: x, ty: y });
     });
     s.on("sit", ({ pid, sit }: { pid: string; sit: boolean }) => { const p = all.get(pid); if (p) { p.sit = sit; sync(); } });
-    s.on("ride", ({ pid, walk }: { pid: string; walk: boolean }) => { const p = all.get(pid); if (p) { p.walk = walk; sync(); } });
+    s.on("ride", ({ pid, walk }: { pid: string; walk: boolean }) => { const p = all.get(pid); if (p) { p.walk = walk; if (walk) p.fly = false; sync(); } });
+    s.on("fly", ({ pid, fly }: { pid: string; fly: boolean }) => { const p = all.get(pid); if (p) { p.fly = fly; sync(); } });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -835,7 +840,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
           const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1);
-          let next = mapOf(whereRef.current).stepTo(mine, (dx / size) * speed * dt, (dy / size) * speed * dt, riding.current);
+          // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
+          const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
+          let next = flying.current
+            ? { x: Math.max(map.area.left, Math.min(map.area.right, mine.x + mx)), y: Math.max(map.area.top, Math.min(map.area.bottom, mine.y + my)) }
+            : map.stepTo(mine, mx, my, riding.current);
           // 잠긴 팀 방(2026-12-07): 잠글 때 안에 없던 사람은 문턱에서 멈춘다(벽처럼 옆으로는 미끄러진다)
           if (whereRef.current === "office") {
             const shut = (q: Spot) => { const z = zoneOf(q), was = zoneOf(mine); const allow = z && z.id !== was?.id ? locksRef.current[z.id] : null; return !!allow && !allow.includes(me.current); };
@@ -1225,10 +1234,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current?.emit("focus", { topic, minutes });
   }
   const mine = people.find((p) => p.pid === meId);
-  const canRide = !!mine && parsePetTag(mine.pet)?.stage === MAX_STAGE && !!looks[lookOf(mine)]?.sit;
+  const canRide = !!mine && (parsePetTag(mine.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(mine)]?.sit;
   const rideNow = canRide && !mine?.walk;
   const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
   useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
+  const canFly = rideNow && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(rideId ?? "")] && !!village[flyFile(rideId ?? "", true)];
+  const flyNow = canFly && !!mine?.fly;
+  useEffect(() => { flying.current = flyNow; }, [flyNow]);
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
     grabAt.current = Date.now();
@@ -1327,7 +1339,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ); }) : null; })()}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
+          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
+            data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
             data-grade={looks[lookOf(p)]?.grade} style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 전설 캐릭터(GAME-94): 걸을 때 발밑에 빛 가루. 그림이 아니라 효과라 모든 캐릭터·의상에 같이 붙는다 */}
@@ -1353,7 +1366,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
                 {/* 다 자란 드래곤(GAME-83)을 타면 앉은 그림을 드래곤 등에 올린다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {parsePetTag(p.pet)?.stage === MAX_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
+                {(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
               </>}
             </button>
             {/* 왕좌의 왕(GAME-84): 머리 위에 왕관. 모두에게 보이고, 왕 시간이 끝나거나 왕이 바뀌면 사라진다.
@@ -1367,7 +1380,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               if (!tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
               const puff = petImage(village, "puff", tag.id, tag.stage);
               return (
-                <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage === MAX_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
+                <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage >= ADULT_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
                   onPointerDown={(e) => e.stopPropagation()} onClick={() => { hopPet.current(p.pid); socket.current?.emit("pethop", p.pid); }}>
                   <span className={styles.petShadow} />
                   {PET_LOOKS.map((m) => (
@@ -1377,11 +1390,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {puff && <img data-m="puff" src={puff} alt="" draggable={false} loading="lazy" />}
                   {/* 탈 때는 안장 단 사선 모습만(앞·뒤 모습 없이). 그림이 아직 없으면 예전처럼 */}
-                  {tag.stage === MAX_STAGE && village[rideFile(tag.id)] && village[rideFile(tag.id, true)] && <>
+                  {tag.stage >= ADULT_STAGE && village[rideFile(tag.id)] && village[rideFile(tag.id, true)] && <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img data-m="ride" src={village[rideFile(tag.id)]} alt="" draggable={false} loading="lazy" />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img data-m="rides" src={village[rideFile(tag.id, true)]} alt="" draggable={false} loading="lazy" />
+                  </>}
+                  {/* 날 때(GAME-141): 날개 편 그림. 날갯짓(움직일 때)·떠 있기(멈췄을 때) */}
+                  {tag.stage >= FLY_STAGE && village[flyFile(tag.id)] && village[flyFile(tag.id, true)] && <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img data-m="fly" src={village[flyFile(tag.id)]} alt="" draggable={false} loading="lazy" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img data-m="flys" src={village[flyFile(tag.id, true)]} alt="" draggable={false} loading="lazy" />
                   </>}
                 </button>
               );
@@ -1449,7 +1469,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={parsePetTag(p.pet)?.stage === MAX_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
+          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
             <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
@@ -1735,6 +1755,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
           {canRide && <button type="button" aria-pressed={rideNow} title={rideNow ? "드래곤에서 내려 옆에 데리고 다녀요" : "성인 드래곤에 올라타요"} onClick={() => socket.current?.emit("ride", !rideNow)}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
+          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "땅으로 내려와요" : "하늘로 날아올라 무엇이든 넘어 가요"} onClick={() => socket.current?.emit("fly", !flyNow)}>{flyNow ? "🛬 내려앉기" : "🪽 날기"}</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}

@@ -1,17 +1,17 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import { isPet, type PetId } from './pets';
+import { MAX_STAGE, isPet, type PetId } from './pets';
 
 // 용 둥지(GAME-82): 내 드래곤 · 알 사기 · 데리고 다니기. 값·뽑기·잔액은 DB 함수가 정한다.
 
-export interface NestPet { pet: PetId; following: boolean; /** 0 아기 · 1 꼬마 · 2 청소년 · 3 성인(GAME-83) */ stage: number }
+export interface NestPet { pet: PetId; following: boolean; /** 0 아기 · 1 꼬마 · 2 청소년 · 3 성인(GAME-83) · 4 비행(GAME-141) */ stage: number }
 export interface Nest { balance: number; price: number; /** 영양제 값(0031 전이면 없다) */ feed?: number; pets: NestPet[] }
 
 export async function readNest(): Promise<Nest | null> {
   try {
     const { data, error } = await (await createUserClient({ readOnly: true })).rpc('my_pets');
     if (error || !data) return null;
-    const pets = (data.pets as { pet: string; following: boolean; stage?: number }[]).flatMap((p): NestPet[] => isPet(p.pet) ? [{ pet: p.pet, following: p.following, stage: Math.min(3, Math.max(0, Number(p.stage ?? 0))) }] : []);
+    const pets = (data.pets as { pet: string; following: boolean; stage?: number }[]).flatMap((p): NestPet[] => isPet(p.pet) ? [{ pet: p.pet, following: p.following, stage: Math.min(MAX_STAGE, Math.max(0, Number(p.stage ?? 0))) }] : []);
     return { balance: Number(data.balance), price: Number(data.price), feed: data.feed == null ? undefined : Number(data.feed), pets };
   } catch {
     return null;

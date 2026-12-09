@@ -15,7 +15,7 @@ import { MIN_SIGNUP_AGE } from "@/lib/legal/documents";
 import { checkNickname, NICKNAME_MAX } from "@/lib/profile/nickname";
 import type { ClosetItem } from "@/lib/space/store";
 import type { Nest } from "@/lib/space/nest";
-import { MAX_STAGE, PET_STAGES, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
+import { ADULT_STAGE, PET_STAGES, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -136,7 +136,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         </div>
         <div className={styles.lookBody}>
           <div className={styles.lookMe}>
-            <div className={styles.lookStage} data-adult={(pet && petStage === MAX_STAGE) || undefined}>
+            <div className={styles.lookStage} data-adult={(pet && petStage >= ADULT_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
@@ -144,7 +144,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                   모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」).
                   몸이 잘리지 않게 드래곤과 캐릭터를 나란히 가운데쯤에(「몸이 잘리잖아, 다 보이게 그냥 가운데 쯤에 놔줘」) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {pet && petImage(petImages, "stand", pet, petStage) && <img className={styles.lookPet} data-adult={petStage === MAX_STAGE || undefined} src={(petStage === MAX_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, petStage)} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
+              {pet && petImage(petImages, "stand", pet, petStage) && <img className={styles.lookPet} data-adult={petStage >= ADULT_STAGE || undefined} src={(petStage >= ADULT_STAGE && petImages[rideFile(pet, true)]) || petImage(petImages, "stand", pet, petStage)} alt={`데리고 다니는 ${PETS.find((p) => p.id === pet)?.name}`} draggable={false} />}
             </div>
             <b>{picked?.name ?? " "}</b>
             {picked && <small className={styles.lookMeta}>{cardMeta(picked)}</small>}

@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
-import { PET_FILES, PET_HATCH_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
+import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
 /** grade: 희귀·전설·유니크일 때만(GAME-94 이름표 테두리·전설 발밑 반짝임, 유니크 무지개 이름표 2026-12-06) */
@@ -29,7 +29,7 @@ export async function readLooks(keys: string[], admin = false): Promise<Record<s
 export async function readVillage(admin = false): Promise<Record<string, string> | null> {
   const url = (await characterFiles())?.url;
   // 펫 그림(GAME-82)은 있으면 같이 보낸다. 없다고 마을을 막지는 않는다
-  const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES, ...PET_FLY_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
   const fantasy = admin ? FANTASY_FILES.map((n) => [n, url?.get(`space/${n}.webp`)] as const) : [];
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;

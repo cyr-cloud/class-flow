@@ -721,3 +721,18 @@
 @keyframes fireFlicker { from { filter: brightness(1); } to { filter: brightness(1.12) saturate(1.1); } }
 @media (prefers-reduced-motion: reduce) { .fire > img { animation: none; } }
 .village[data-shooting] .fire > img { animation: none; }
+/* 날기(GAME-141): 날개 편 그림을 탈 때 그림보다 넓게(--fw) 띄우고, 드래곤과 탄 사람을 함께 위아래로 둥실 */
+.pet img[data-m="fly"], .pet img[data-m="flys"] { display: none; }
+.person[data-fly="true"]:not([data-rest="true"]) .pet { left: calc(var(--fw) / -2); width: var(--fw); }
+.person[data-fly="true"]:not([data-rest="true"]) .pet[data-saddle="true"] img[data-m] { display: none !important; }
+.person[data-fly="true"]:not([data-rest="true"]):not([data-go="true"]) .pet img[data-m="flys"],
+.person[data-fly="true"][data-go="true"]:not([data-rest="true"]) .pet img[data-m="fly"] { display: block !important; }
+.person[data-fly="true"][data-left="true"] .pet img[data-m="fly"], .person[data-fly="true"][data-left="true"] .pet img[data-m="flys"] { transform: scaleX(-1); }
+.person[data-fly="true"]:not([data-rest="true"]) .body .rider { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
+.person[data-fly="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--fx, 0px) * -1), var(--fy, 0px)) scaleX(-1); }
+.person[data-fly="true"]:not([data-rest="true"]) :is(.pet, .body) { animation: flyBob 1.6s ease-in-out infinite; }
+.person[data-fly="true"]:not([data-rest="true"]) .headCrown { translate: var(--fx, 0px) calc(var(--fy, 0px) - 66px); }
+.person[data-fly="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--fx, 0px) * -1) calc(var(--fy, 0px) - 66px); }
+.person[data-fly="true"]:not([data-rest="true"]) :is(.petShadow, .shadow) { display: none; }
+@keyframes flyBob { 0%, 100% { translate: 0 -70px; } 50% { translate: 0 -84px; } }
+@media (prefers-reduced-motion: reduce) { .person[data-fly="true"]:not([data-rest="true"]) :is(.pet, .body) { animation: none; translate: 0 -70px; } }

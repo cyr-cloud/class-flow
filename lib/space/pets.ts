@@ -34,8 +34,13 @@ export const PET_HATCH_FILES = PETS.map((p) => petHatch(p.id));
 
 /** 진화 단계(GAME-83, 2026-12-03 사용자 「아기 - 꼬마 - 청소년 - 성인」「영양제를 사서 멕이면 펫이 진화」「영양제는 100발자국 정도」
  * 「성인이 되면 드래곤을 타고 다닐 수 있게, 드래곤 위에 캐릭터가 앉아 있도록」). DB feed_pet과 같아야 한다 */
-export const PET_STAGES = ['아기', '꼬마', '청소년', '성인'] as const;
+export const PET_STAGES = ['아기', '꼬마', '청소년', '성인', '비행'] as const;
+/** 영양제로 자랄 수 있는 끝 단계. 2026-12-09 GAME-141 「한단계 더 추가해줘 드래곤, 날아다닐수있게」 → 성인에게 한 번 더 먹이면 4 비행 */
 export const MAX_STAGE = PET_STAGES.length - 1;
+/** 탈 수 있는 단계(성인 이상). 비행 단계도 걸을 때·옆에 있을 때는 성인 그림·크기를 쓴다 */
+export const ADULT_STAGE = 3;
+/** 타고 날 수 있는 단계. 날면 장애물을 모두 지나간다(마을 구역 밖으로는 못 나간다) */
+export const FLY_STAGE = 4;
 export const FEED_PRICE = 100;
 /** 마을에서 펫 폭(px). 아기는 캐릭터의 1/3쯤, 성인은 캐릭터가 올라탈 만큼 */
 /** 탈 때 폭(안장 그림이 아직 없을 때). 안장 그림이 있으면 드래곤마다 RIDE_SEAT.w */
@@ -48,6 +53,15 @@ export const PET_STAGE_FILES = PETS.flatMap((p) => [0, 1, 2, 3].flatMap((st) => 
  * 성인만: 안장 단 사선 모습 걷기(pet-ride-<id>)·서기(pet-ridestand-<id>). 탈 때는 위·아래로 가도 앞·뒤 모습을 쓰지 않는다 */
 export const rideFile = (id: string, still = false) => `pet-${still ? 'ridestand' : 'ride'}-${id}`;
 export const PET_RIDE_FILES = PETS.flatMap((p) => [rideFile(p.id), rideFile(p.id, true)]);
+/** 날 때 그림(GAME-141): 날개 편 사선 모습 날갯짓(pet-fly-<id>)·떠 있기(pet-flystand-<id>). 칸 840x480(탈 때 480칸의 1.75배 폭) */
+export const flyFile = (id: string, still = false) => `pet-${still ? 'flystand' : 'fly'}-${id}`;
+export const PET_FLY_FILES = PETS.flatMap((p) => [flyFile(p.id), flyFile(p.id, true)]);
+export const FLY_CANVAS = 840 / 480;
+/** 날 때 안장 자리(날 그림 840x480 기준 비율). generated/characters/pet/site/fly/seats.json */
+export const FLY_SEAT: Record<string, { x: number; y: number }> = {
+  mercury: { x: 0.491, y: 0.358 }, venus: { x: 0.457, y: 0.4 }, earth: { x: 0.52, y: 0.354 },
+  mars: { x: 0.408, y: 0.373 }, jupiter: { x: 0.426, y: 0.371 }, saturn: { x: 0.473, y: 0.394 },
+};
 /** 안장 자리(탈 때 그림 480칸 기준 비율, 오른쪽을 볼 때)와 탈 때 드래곤 폭(px). 캐릭터 앉은 그림의 밑이 안장에 오게 올린다.
  * 폭은 드래곤마다 다르다: 사선 모습에서 몸이 좁은 드래곤(솜사탕 등)은 더 크게(2026-12-04 사용자 「베누스는 너무 좁아보이는데? 그냥 드래곤을 더 크게」) */
 export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
@@ -60,30 +74,30 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
-/** 옆에 있을 때 단계별 폭(px). 아기 64에서 성인(탈 때와 같은 크기)까지 단계마다 같은 크기만큼 커진다.
- * 처음엔 같은 배율(약 1.8배)이었으나 마지막에 갑자기 커 보여서 바꿈(2026-12-09 「너무 갑자기 커지지않아?」 → 「같은 크기만큼씩」).
- * 2026-12-09 사용자 「드래곤이 내렸을때 너무 작아짐, 탔을때랑 비슷한 크기로」「진화할수록 크기 비율이 일정하게 늘어나도록」.
- * 그림(480칸)마다 드래곤이 차지하는 비율이 비슷해서, 성인 폭을 탈 때 폭(RIDE_SEAT.w)과 같게 두면 키가 탈 때와 비슷해진다 */
 /** 뿜기 그림을 서 있는 그림 키에 맞추는 배율(키 비율, 그림 밑 96% 기준). 뿜기 그림이 몇몇은 더 작게 그려져서
  * 가만히 있다 뿜을 때 갑자기 작아 보였다(2026-12-09 사용자 「앉아서 하품하는 이미지에서 갑자기 크기가 작아져」). 키 = 단계(0~3) */
 export const PUFF_SCALE: Record<string, number> = {
   'mercury-3': 1.09, 'venus-3': 1.14, 'mars-3': 1.17, 'jupiter-0': 1.18, 'jupiter-1': 1.2, 'jupiter-2': 1.04, 'jupiter-3': 1.04, 'saturn-0': 1.13,
 };
-export const puffScale = (id: string, stage: number) => PUFF_SCALE[`${id}-${stage}`] ?? 1;
+export const puffScale = (id: string, stage: number) => PUFF_SCALE[`${id}-${Math.min(stage, ADULT_STAGE)}`] ?? 1;
+/** 옆에 있을 때 단계별 폭(px). 아기 64에서 성인(탈 때와 같은 크기)까지 단계마다 같은 크기만큼 커진다.
+ * 처음엔 같은 배율(약 1.8배)이었으나 마지막에 갑자기 커 보여서 바꿈(2026-12-09 「너무 갑자기 커지지않아?」 → 「같은 크기만큼씩」).
+ * 2026-12-09 사용자 「드래곤이 내렸을때 너무 작아짐, 탔을때랑 비슷한 크기로」「진화할수록 크기 비율이 일정하게 늘어나도록」.
+ * 그림(480칸)마다 드래곤이 차지하는 비율이 비슷해서, 성인 폭을 탈 때 폭(RIDE_SEAT.w)과 같게 두면 키가 탈 때와 비슷해진다 */
 export const PET_BABY_WIDTH = 64;
 export function petWidth(id: string, stage: number): number {
-  const adult = RIDE_SEAT[id]?.w ?? RIDE_WIDTH, st = Math.max(0, Math.min(MAX_STAGE, stage));
-  return Math.round(PET_BABY_WIDTH + (adult - PET_BABY_WIDTH) * (st / MAX_STAGE));
+  const adult = RIDE_SEAT[id]?.w ?? RIDE_WIDTH, st = Math.max(0, Math.min(ADULT_STAGE, stage));
+  return Math.round(PET_BABY_WIDTH + (adult - PET_BABY_WIDTH) * (st / ADULT_STAGE));
 }
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {
   for (let st = stage; st >= 0; st--) { const u = images[petFile(m, id, st)]; if (u) return u; }
   return undefined;
 }
-/** 마을 입장권·실시간 서버에 싣는 값: 'mars'(아기) · 'mars3'(성인) */
+/** 마을 입장권·실시간 서버에 싣는 값: 'mars'(아기) · 'mars3'(성인) · 'mars4'(비행) */
 export const petTag = (id: string, stage: number) => (stage > 0 ? `${id}${stage}` : id);
 export function parsePetTag(tag: string | undefined): { id: PetId; stage: number } | null {
-  const m = /^([a-z]+)([0-3]?)$/.exec(tag ?? '');
+  const m = /^([a-z]+)([0-4]?)$/.exec(tag ?? '');
   return m && isPet(m[1]) ? { id: m[1], stage: Number(m[2] || 0) } : null;
 }
 

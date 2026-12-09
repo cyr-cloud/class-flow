@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import type { Nest } from "@/lib/space/nest";
-import { FEED_PRICE, MAX_STAGE, PETS, PET_STAGES, petImage, petKind, petName, type PetId } from "@/lib/space/pets";
+import { ADULT_STAGE, FEED_PRICE, FLY_STAGE, MAX_STAGE, PETS, PET_STAGES, petImage, petKind, petName, type PetId } from "@/lib/space/pets";
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/space/nest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -63,7 +63,8 @@ export default function FeedDialog({ images, onGrown, onClose }: { images: Recor
             {petImage(images, "stand", grown.pet, grown.stage) && <img src={petImage(images, "stand", grown.pet, grown.stage)} alt={petName(grown.pet)} className="h-56 w-56 object-contain motion-safe:animate-bounce" />}
             <p className="text-sm font-bold text-mocha-deep">쑥쑥 자랐어요!</p>
             <h3 className="text-2xl font-black">{petName(grown.pet)} <span className="text-base font-bold text-mute">{PET_STAGES[grown.stage]}</span></h3>
-            {grown.stage === MAX_STAGE && <p className="text-sm text-ink-soft">다 자랐어요! 데리고 다니면 등에 타고 다녀요 🐉</p>}
+            {grown.stage === ADULT_STAGE && <p className="text-sm text-ink-soft">다 자랐어요! 데리고 다니면 등에 타고 다녀요 🐉 영양제를 한 번 더 먹이면 날 수 있어요</p>}
+            {grown.stage === FLY_STAGE && <p className="text-sm text-ink-soft">날 수 있게 됐어요! 타고 「🪽 날기」를 누르면 무엇이든 넘어 날아가요</p>}
             <button type="button" autoFocus onClick={() => setGrown(null)} className="mt-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">좋아요!</button>
           </div>
         ) : nest && <>
@@ -88,7 +89,7 @@ export default function FeedDialog({ images, onGrown, onClose }: { images: Recor
                     </span>
                     <button type="button" disabled={busy || done || nest.balance < price} onClick={() => void feed(p.id, p.stage)}
                       className="mt-2 rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white disabled:bg-gardenia disabled:text-mute">
-                      {done ? "다 자랐어요" : nest.balance < price ? "발자국이 모자라요" : `먹이기 → ${PET_STAGES[p.stage + 1]}`}
+                      {done ? "날 수 있어요 🪽" : nest.balance < price ? "발자국이 모자라요" : `먹이기 → ${PET_STAGES[p.stage + 1]}`}
                     </button>
                   </li>
                 );

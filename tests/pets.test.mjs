@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { FEED_PRICE, MAX_STAGE, PETS, PET_STAGES, petWidth, nearFeed, parsePetTag, petFile, petImage, petTag, PET_RIDE_FILES, RIDE_SEAT, rideFile } from '../lib/space/pets.ts';
 import { MEDIEVAL } from '../lib/space/medieval.ts';
 
-test('드래곤 진화: 네 단계, 영양제 100발자국, 단계마다 커진다', () => {
-  assert.deepEqual([...PET_STAGES], ['아기', '꼬마', '청소년', '성인']);
-  assert.equal(MAX_STAGE, 3); assert.equal(FEED_PRICE, 100);
+test('드래곤 진화: 다섯 단계(4 비행), 영양제 100발자국, 단계마다 커진다', () => {
+  assert.deepEqual([...PET_STAGES], ['아기', '꼬마', '청소년', '성인', '비행']);
+  assert.equal(MAX_STAGE, 4); assert.equal(FEED_PRICE, 100);
   // 진화할수록 같은 크기만큼 커지고, 성인은 탈 때 폭과 같다(2026-12-09)
   for (const p of PETS) {
     const w = [0, 1, 2, 3].map((st) => petWidth(p.id, st));
-    assert.equal(w[0], 64); assert.equal(w[MAX_STAGE], RIDE_SEAT[p.id].w);
+    assert.equal(w[0], 64); assert.equal(w[3], RIDE_SEAT[p.id].w);
     const d = w.slice(1).map((v, i) => v - w[i]);
     for (const x of d) assert.ok(Math.abs(x - d[0]) <= 1, `${p.id} ${w}`);
   }
@@ -20,9 +20,9 @@ test('입장권 펫 값: 아기는 이름만, 그 위는 끝에 단계 숫자, �
   assert.equal(petTag('mars', 0), 'mars'); assert.equal(petTag('mars', 3), 'mars3');
   assert.deepEqual(parsePetTag('mars3'), { id: 'mars', stage: 3 });
   assert.deepEqual(parsePetTag('venus'), { id: 'venus', stage: 0 });
-  for (const bad of ['', undefined, 'mars4', 'pluto', 'mars33', 'Mars']) assert.equal(parsePetTag(bad), null, String(bad));
+  for (const bad of ['', undefined, 'mars5', 'pluto', 'mars33', 'Mars']) assert.equal(parsePetTag(bad), null, String(bad));
   // 마을 서버(space.mjs)가 받는 모양과 같다
-  for (const p of PETS) for (let s = 0; s <= MAX_STAGE; s++) assert.match(petTag(p.id, s), /^[a-z]{1,12}[0-3]?$/);
+  for (const p of PETS) for (let s = 0; s <= MAX_STAGE; s++) assert.match(petTag(p.id, s), /^[a-z]{1,12}[0-4]?$/);
 });
 
 test('단계 그림이 아직 없으면 아래 단계 그림을 쓴다', () => {
@@ -65,4 +65,13 @@ test('뿜기 그림 배율: 없으면 1, 있으면 1~1.3', async () => {
   assert.equal(puffScale('earth', 3), 1);
   assert.equal(puffScale('mars', 3), PUFF_SCALE['mars-3']);
   for (const v of Object.values(PUFF_SCALE)) assert.ok(v > 1 && v < 1.3);
+});
+
+test('비행 단계(GAME-141): 태그 mars4, 크기·뿜기는 성인과 같다', async () => {
+  const { parsePetTag, petTag, petWidth, puffScale, MAX_STAGE, ADULT_STAGE, FLY_STAGE, PET_STAGES, RIDE_SEAT } = await import('../lib/space/pets.ts');
+  assert.equal(MAX_STAGE, 4); assert.equal(FLY_STAGE, 4); assert.equal(ADULT_STAGE, 3); assert.equal(PET_STAGES[4], '비행');
+  assert.deepEqual(parsePetTag(petTag('mars', 4)), { id: 'mars', stage: 4 });
+  assert.equal(parsePetTag('mars5'), null);
+  assert.equal(petWidth('mars', 4), RIDE_SEAT.mars.w);
+  assert.equal(puffScale('mars', 4), puffScale('mars', 3));
 });
