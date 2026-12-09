@@ -492,6 +492,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
   const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0 });
+  const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
   const counter = useRef(0);
@@ -972,6 +973,28 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, [tell]);
 
   // 확대·축소: 스크롤, 두 손가락. 창이나 대화 목록 위에서는 그것만 움직인다
+  // 휴대폰에서 아래 판(채팅·버튼)의 높이를 재어 조이스틱·앉기 버튼을 그 위에 둔다. 판 높이는 대화창을 열고 닫거나
+  // 버튼이 줄바꿈되면 달라져서 고정값으로는 겹쳤다(2026-12-09 사용자 휴대폰 캡처)
+  useEffect(() => {
+    const box = view.current, d = dock.current;
+    if (!box || !d) return;
+    const put = () => box.style.setProperty("--dock", `${Math.max(0, Math.round(box.getBoundingClientRect().bottom - d.getBoundingClientRect().top))}px`);
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(d);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  // iOS는 지도 밖(위 칩·아래 판)에서 두 손가락을 벌리면 페이지 전체를 확대해 버린다. 그러면 오른쪽 버튼이 잘리고
+  // 위 메뉴가 화면 밖으로 밀린다(2026-12-09 「모바일 비율이 안 맞아」). 마을에서는 페이지 확대를 막고 지도 확대만 쓴다
+  useEffect(() => {
+    const stop = (e: Event) => e.preventDefault();
+    const two = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+    document.addEventListener("gesturestart", stop);
+    document.addEventListener("gesturechange", stop);
+    document.addEventListener("touchmove", two, { passive: false });
+    return () => { document.removeEventListener("gesturestart", stop); document.removeEventListener("gesturechange", stop); document.removeEventListener("touchmove", two); };
+  }, []);
   useEffect(() => {
     const box = view.current;
     if (!box) return;
@@ -1748,7 +1771,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       <div className={styles.bottom}>
         {/* 대화창은 채팅 바 바로 위에 붙여 「여기서 쓴 말이 여기 올라온다」가 보이게 한다 (2026-12-02 사용자 요청) */}
-        <div className={styles.dock} data-log={logOpen && !talker}>
+        <div className={styles.dock} data-log={logOpen && !talker} ref={dock}>
         {logOpen && !talker && (
           <section className={styles.log} aria-label="마을 대화" onPointerDown={(e) => e.stopPropagation()}>
             <header><b>💬 대화</b><button type="button" aria-label="대화창 닫기" title="닫기" onClick={() => setLogOpen(false)}>✕</button></header>

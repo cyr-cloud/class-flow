@@ -265,7 +265,13 @@
 .village .zoom button:hover { box-shadow: none; background: var(--color-mocha-tint); }
 .village .zoom button:focus-visible { outline-offset: -3px; }
 @media (max-width: 640px) { .zoom { right: 10px; top: 40%; } .zoom button { width: 38px; height: 38px; } }
-@media (max-width: 640px) { .village[data-log="true"] .sit { bottom: 254px; } .village[data-log="true"] .stick { bottom: 256px; } .village[data-log="true"] .zoom { top: 34%; } }
+/* 휴대폰: 조이스틱·앉기 버튼은 아래 판(--dock, JS가 잰다) 바로 위. 채팅 칸은 16px이어야 iOS가 누를 때 화면을 확대하지 않는다 */
+@media (max-width: 640px) {
+  .stick { bottom: calc(var(--dock, 150px) + 12px); }
+  .sit { bottom: calc(var(--dock, 120px) + 10px); }
+  .tools input { font-size: 16px; }
+  .village[data-log="true"] .zoom { top: 34%; }
+}
 .roster { position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; width: 300px; max-width: 100%; border-radius: 18px; background: #fff; border: 1px solid var(--color-line-strong); box-shadow: 0 6px 22px #0000002b; overflow: hidden; }
 .roster header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 14px; border-bottom: 1px solid var(--color-line); }
 .roster header button { width: 34px; height: 34px; border-radius: 50%; font-size: 14px; color: var(--color-ink-soft); }
