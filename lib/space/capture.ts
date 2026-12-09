@@ -33,6 +33,20 @@ export function unloadedImage(el: { tagName: string; complete?: boolean; natural
   return el.tagName === "IMG" && (!el.complete || !el.naturalWidth);
 }
 
+/** 찍기 전에 안 받아진 그림의 src를 잠깐 떼어 둔다. 되돌리는 함수를 돌려준다.
+ *  라이브러리는 복사(filter)하기 전에 화면 안 「모든」 img가 받아질 때까지 기다린다(waitUntilLoad, filter와 상관없이).
+ *  숨은 lazy 그림은 끝내 안 받아져 매번 10초를 꽉 채웠다 — GAME-125에서 filter로만 빼서 다시 느려졌다
+ *  (2026-12-09 사용자 「사진 찍는거 다시 느려짐」「왜 자꾸 고쳐도 다시 느려지냐」, 운영에서 잰 값 11.2초).
+ *  src가 없으면 라이브러리가 바로 넘어간다. 찍고 나면 같은 src를 다시 달아 lazy 그대로 둔다 */
+export function parkUnloaded(root: { querySelectorAll(s: string): ArrayLike<Element> }): () => void {
+  const parked: [Element, string][] = [];
+  for (const el of Array.from(root.querySelectorAll("img"))) {
+    const src = el.getAttribute("src");
+    if (src && unloadedImage(el as unknown as { tagName: string; complete?: boolean; naturalWidth?: number })) { parked.push([el, src]); el.removeAttribute("src"); }
+  }
+  return () => { for (const [el, src] of parked) if (!el.hasAttribute("src")) el.setAttribute("src", src); };
+}
+
 /** 이 브라우저가 webp로 저장할 수 있는지(아이폰 사파리는 못 해서 jpeg로) */
 function webpOk(): boolean {
   try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch { return false; }
@@ -48,6 +62,7 @@ export async function captureVillage(view: HTMLElement, world: HTMLElement, trai
     || (world.contains(n) && n.tagName !== "IFRAME" && !unloadedImage(n as HTMLImageElement) && !offscreenLeaf(n, box));
   // 꼬리·빛 효과 끄기. 꺼진 모습이 계산된 뒤 찍도록 한 프레임 기다린다
   view.dataset.shooting = "1";
+  const unpark = parkUnloaded(view);
   await new Promise((ok) => requestAnimationFrame(() => ok(null)));
   const keepNode = (n: Node) => keep(n) && !(n instanceof Element && !!trailClass && n.classList.contains(trailClass));
   let stop = 0;
@@ -59,5 +74,5 @@ export async function captureVillage(view: HTMLElement, world: HTMLElement, trai
     ]);
     if (!blob || !blob.size) throw new Error("사진을 찍지 못했어요.");
     return blob;
-  } finally { window.clearTimeout(stop); delete view.dataset.shooting; }
+  } finally { window.clearTimeout(stop); unpark(); delete view.dataset.shooting; }
 }

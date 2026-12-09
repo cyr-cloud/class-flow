@@ -29,3 +29,17 @@ test('사진 찍기(GAME-125): 아직 안 받아진 그림(숨은 lazy 그림)�
   const src = readFileSync(new URL('../lib/space/capture.ts', import.meta.url), 'utf8');
   assert.match(src, /!unloadedImage\(n as HTMLImageElement\)/);
 });
+
+test('unloaded images lose src while shooting so the library does not wait 10s, then get it back', async () => {
+  const { parkUnloaded } = await import('../lib/space/capture.ts');
+  const img = (src, complete, naturalWidth) => {
+    const a = new Map([['src', src]]);
+    return { tagName: 'IMG', complete, naturalWidth, getAttribute: (k) => a.get(k) ?? null, removeAttribute: (k) => a.delete(k), setAttribute: (k, v) => a.set(k, v), hasAttribute: (k) => a.has(k) };
+  };
+  const lazy = img('a.webp', false, 0), shown = img('b.webp', true, 64);
+  const restore = parkUnloaded({ querySelectorAll: () => [lazy, shown] });
+  assert.equal(lazy.getAttribute('src'), null);
+  assert.equal(shown.getAttribute('src'), 'b.webp');
+  restore();
+  assert.equal(lazy.getAttribute('src'), 'a.webp');
+});
