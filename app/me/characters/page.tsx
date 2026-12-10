@@ -12,6 +12,7 @@ import { readFootprints } from '@/lib/footprints/store';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
 import { readNest } from '@/lib/space/nest';
 import { PET_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
@@ -40,7 +41,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   // 의상 인기투표(GAME-110): 열린 컬렉션 캐릭터만 이름·그림을 넘긴다(안 열린 쪽은 「비밀 캐릭터」)
   const voteNames = files && holdings ? Object.fromEntries(files.roster.map((c) => [c.id, { name: c.name, job: c.job, image: files.images[c.id] }])) : null;
   return (
-    <main className="mx-auto w-full max-w-[1160px] px-5 pt-8 pb-20">
+    <PageContainer className="pt-8 pb-20">
       <div className="flex flex-wrap justify-between gap-3 text-sm text-mute">
         <Link href="/me" className="hover:text-mocha">← 마이페이지</Link>
         {admin && <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>}
@@ -51,6 +52,6 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}
       {voteNames && <CostumeVote names={voteNames} />}
-    </main>
+    </PageContainer>
   );
 }

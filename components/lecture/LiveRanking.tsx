@@ -45,13 +45,13 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
 
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)}
-      className="fixed right-4 top-44 z-30 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:border-mocha">
+      className="fixed right-[var(--page-gutter)] top-44 z-30 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:border-mocha">
       🏆 랭킹
     </button>
   );
 
   return (
-    <aside aria-label="참여 랭킹" className={inline ? "hidden w-full rounded-xl border border-line bg-paper p-3 text-ink shadow-lg lg:block" : "fixed right-4 top-44 z-30 w-56 rounded-2xl border border-line-strong bg-paper p-4 shadow-md"}>
+    <aside aria-label="참여 랭킹" className={inline ? "hidden w-full rounded-xl border border-line bg-paper p-3 text-ink shadow-lg lg:block" : "rail-fixed fixed top-44 z-30 rounded-2xl border border-line-strong bg-paper p-4 shadow-md"}>
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-bold text-ink">🏆 참여 랭킹 <span className="ml-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-tendril align-middle" aria-hidden /></p>
         {!inline && <button type="button" onClick={() => setOpen(false)} aria-label="랭킹 접기" className="rounded-full px-2 text-mute hover:bg-gardenia hover:text-ink">–</button>}

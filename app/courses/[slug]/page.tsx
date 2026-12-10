@@ -11,6 +11,7 @@ import { loadCourse } from '../data';
 import { VisibilityNote } from '../ui';
 import { FoldedBlocks, NoticeBlocks } from './blocks';
 import { DeckEmbed, LiveJoin } from './deck';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   const dayLink = (d: ClassDay) => dayPath(course.slug, key, d.day);
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-16">
+    <PageContainer className="py-10 sm:py-16">
       <VisibilityNote course={course} />
       {course.cover_url && (
         // eslint-disable-next-line @next/next/no-img-element -- 강사가 넣은 외부 주소라 next/image 도메인 설정을 쓰지 않는다
@@ -151,7 +152,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
         )}
         <p className="mt-3 text-xs text-mute">차시마다 실습 안내를 보고, 내 결과물을 올리고, 다른 사람 결과물을 구경할 수 있어요.</p>
       </section>
-    </main>
+    </PageContainer>
   );
 }
 

@@ -3,6 +3,7 @@ import { requireAdminPage } from '@/lib/auth/admin';
 import { CHANNELS } from '@/lib/course/model';
 import { listCourses } from '@/lib/course/store';
 import { createUserClient } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 // 강의 목록 (COURSE-01b)
 export default async function AdminCourses() {
@@ -10,7 +11,7 @@ export default async function AdminCourses() {
   if (access !== 'admin') return null;
   const courses = await listCourses(await createUserClient({ readOnly: true }));
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <div className="mt-3 flex items-end justify-between gap-4">
         <div>
@@ -40,6 +41,6 @@ export default async function AdminCourses() {
           ))}
         </ul>
       )}
-    </main>
+    </PageContainer>
   );
 }

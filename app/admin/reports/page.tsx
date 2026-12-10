@@ -5,6 +5,7 @@ import { galleryImageUrl, linkLabel, postPath, REPORT_HIDE_AT, reportReasonLabel
 import { adminReportAlerts, adminUploadBans } from '@/lib/gallery/store';
 import { createUserClient } from '@/lib/supabase/server';
 import { BanControls, ModerationButtons } from './ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function AdminReportsPage() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">ADM-02</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">신고 처리</h1>
@@ -105,6 +106,6 @@ export default async function AdminReportsPage() {
           </ul>
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }

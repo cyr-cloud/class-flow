@@ -21,7 +21,7 @@ export default async function Home() {
       <EventSlider />
       <HomeEntry />
 
-      <section aria-labelledby="home-courses" className="mx-auto mt-20 w-full max-w-5xl px-6">
+      <section aria-labelledby="home-courses" className="page-shell mt-20">
         <p className="eyebrow">COURSES</p>
         <h2 id="home-courses" className="mt-2 text-2xl font-bold text-ink">공개 강의</h2>
         <p className="mt-1 text-sm text-ink-soft">차시마다 실습 안내를 보고, 내 결과물을 올리고, 다른 사람 결과물을 구경해요.</p>
@@ -30,7 +30,7 @@ export default async function Home() {
             공개 강의를 준비하고 있어요. 영상이나 수업에서 받은 링크·QR로 들어오면 바로 볼 수 있어요.
           </p>
         ) : (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {courses.map((c) => (
               <li key={c.slug}>
                 <Link href={coursePath(c.slug, null)} className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-colors hover:border-mocha">
@@ -56,10 +56,10 @@ export default async function Home() {
       </section>
 
       {posts.length > 0 && (
-        <section aria-labelledby="home-posts" className="mx-auto mt-16 w-full max-w-5xl px-6">
+        <section aria-labelledby="home-posts" className="page-shell mt-16">
           <p className="eyebrow">GALLERY</p>
           <h2 id="home-posts" className="mt-2 text-2xl font-bold text-ink">최근 결과물</h2>
-          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {posts.map((p) => (
               <li key={p.id}>
                 <Link href={postPath(coursePath(p.course_slug, null, p.lesson_number), p.id)}

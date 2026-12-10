@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { checkAdmin } from '@/lib/auth/admin';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '관리자 — ClassFlow', robots: { index: false, follow: false } };
@@ -12,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const check = await checkAdmin();
   if (check.access === 'forbidden') {
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-20">
+      <PageContainer width="narrow" className="py-20">
         <p className="eyebrow">ADMIN</p>
         <h1 className="mt-3 text-2xl font-bold text-ink">관리자만 볼 수 있는 화면이에요</h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/me" className="mt-8 inline-block rounded-full border border-line-strong px-5 py-2.5 text-sm text-ink-soft hover:border-mocha hover:text-mocha">
           마이페이지로
         </Link>
-      </main>
+      </PageContainer>
     );
   }
   return children;

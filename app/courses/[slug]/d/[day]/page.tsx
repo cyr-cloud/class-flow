@@ -12,6 +12,7 @@ import { dayLive, reviewHref } from '@/lib/live/dayLive';
 import { loadCourse } from '../../../data';
 import { VisibilityNote } from '../../../ui';
 import { DeckEmbed, LiveJoin } from '../../deck';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,7 +59,7 @@ export default async function DayPage({ params, searchParams }: Props) {
     : null;
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:py-14">
+    <PageContainer className="py-10 sm:py-14">
       <VisibilityNote course={course} />
       <Link href={coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {course.title}</Link>
       <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? ` · ${day.time_text}` : ''}</p>
@@ -145,7 +146,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         {prev ? <Link href={dayPath(course.slug, key, prev.day)} className="text-ink-soft hover:text-mocha">← {prev.title}</Link> : <span />}
         {next ? <Link href={dayPath(course.slug, key, next.day)} className="text-ink-soft hover:text-mocha">{next.title} →</Link> : <span />}
       </nav>
-    </main>
+    </PageContainer>
   );
 }
 

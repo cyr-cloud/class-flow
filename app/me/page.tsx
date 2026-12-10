@@ -18,6 +18,7 @@ import MyClassroom from '@/components/me/MyClassroom';
 import RankingHideToggle from '@/components/ranking/RankingHideToggle';
 import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
@@ -57,7 +58,7 @@ export default async function MePage() {
     ...(providers.length ? [{ label: '로그인 방법', value: providers.join(' · ') }] : []),
   ];
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-16">
+    <PageContainer className="py-16">
       <p className="eyebrow">MY PAGE</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">{nickname ? `${nickname}님` : '로그인되어 있어요'}</h1>
 
@@ -167,7 +168,7 @@ export default async function MePage() {
       <p className="mt-12 border-t border-line pt-4 text-xs text-mute">
         <Link href="/me/delete" className="hover:text-mocha hover:underline">탈퇴하기</Link>
       </p>
-    </main>
+    </PageContainer>
   );
 }
 

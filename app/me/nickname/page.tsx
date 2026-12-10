@@ -7,6 +7,7 @@ import { randomNickname } from '@/lib/profile/nickname';
 import { signupState } from '@/lib/profile/setup';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import NicknameForm from './NicknameForm';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '닉네임 — ClassFlow', robots: { index: false } };
@@ -25,7 +26,7 @@ export default async function NicknamePage({ searchParams }: { searchParams: Pro
   const initial = current ?? randomNickname(); // 처음이면 귀여운 랜덤 이름을 채워 둔다(실명 대신)
 
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-20">
+    <PageContainer width="narrow" className="py-20">
       <p className="eyebrow">{first ? 'WELCOME' : 'MY PAGE'}</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">{first ? '닉네임을 정해주세요' : needConsent ? '약관 동의가 필요해요' : '닉네임 바꾸기'}</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
@@ -36,6 +37,6 @@ export default async function NicknamePage({ searchParams }: { searchParams: Pro
         <p className="mt-3 rounded-xl bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">결과물·댓글을 올리려면 아래 내용을 확인하고 동의해 주세요. 한 번만 하면 돼요.</p>
       )}
       <NicknameForm initial={initial} next={next} first={first} needConsent={needConsent} staff={(await checkAdmin()).access === 'admin'} />
-    </main>
+    </PageContainer>
   );
 }

@@ -10,6 +10,7 @@ import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
 import { createUserClient } from '@/lib/supabase/server';
 import { loadCourse } from '../../data';
 import { VisibilityNote } from '../../ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,7 +73,7 @@ export default async function LessonPage(props: Props) {
   const sorts: [PostSort, string][] = [['new', '최신순'], ['popular', '인기순']];
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-8 sm:py-14">
+    <PageContainer className="py-8 sm:py-14">
       <VisibilityNote course={course} />
       <Link href={coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {course.title}</Link>
       <p className="eyebrow mt-4">{lesson.number}차시 / {lessons.length}</p>
@@ -183,6 +184,6 @@ export default async function LessonPage(props: Props) {
           </Link>
         ) : <span />}
       </nav>
-    </main>
+    </PageContainer>
   );
 }

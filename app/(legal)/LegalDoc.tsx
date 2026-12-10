@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import PageContainer from '@/components/PageContainer';
 
 // 이용약관·개인정보처리방침 공통 틀. 지금은 초안이라 맨 위에 눈에 띄게 알린다(LEGAL-02·03에서 확정).
 export default function LegalDoc({ title, version, draft, children }: { title: string; version: string; draft: boolean; children: React.ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-14">
+    <PageContainer width="read" className="py-14">
       <p className="eyebrow">ClassFlow</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">{title}</h1>
       <p className="mt-2 text-xs text-mute">판: {version}</p>
@@ -17,7 +18,7 @@ export default function LegalDoc({ title, version, draft, children }: { title: s
       <p className="mt-10 text-sm text-mute">
         <Link href="/terms" className="hover:text-mocha">이용약관</Link> · <Link href="/privacy" className="hover:text-mocha">개인정보처리방침</Link>
       </p>
-    </main>
+    </PageContainer>
   );
 }
 

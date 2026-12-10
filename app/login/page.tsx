@@ -7,6 +7,7 @@ import { currentUser } from '@/lib/supabase/server';
 import LoginForm from './LoginForm';
 import OAuthButtons from './OAuthButtons';
 import WelcomeIntro from '@/components/auth/WelcomeIntro';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '로그인 — ClassFlow', robots: { index: false } };
@@ -34,7 +35,7 @@ export default async function LoginPage({
       : null;
 
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-20">
+    <PageContainer width="narrow" className="py-20">
       {/* 처음 온 브라우저에는 로그인 전에 세 장짜리 소개를 먼저(2026-12-07) */}
       <WelcomeIntro />
       <p className="eyebrow">LOGIN</p>
@@ -59,6 +60,6 @@ export default async function LoginPage({
       <p className="mt-10 text-sm text-mute">
         <Link href="/" className="transition-colors hover:text-mocha">← 처음 화면으로</Link>
       </p>
-    </main>
+    </PageContainer>
   );
 }

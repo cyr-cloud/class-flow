@@ -45,7 +45,7 @@ export default function AppHeader() {
   return (
     // 이름표 줄. 수업 내내 위에 붙어 있으므로 여기가 이 앱의 얼굴이다
     <header className="sticky top-0 z-40 border-b border-line-strong bg-ink text-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-3 sm:px-6">
+      <div className="page-x flex h-14 items-center gap-1">
         <Link
           href="/"
           aria-label="ClassFlow 첫 화면"

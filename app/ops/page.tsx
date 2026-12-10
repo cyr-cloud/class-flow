@@ -6,6 +6,7 @@ import { readSession } from '@/lib/live/server';
 import { readTranscript, type OpsChat } from '@/lib/ops/chat';
 import { canSeeOps, chatCountsOf, opsSession, type OpsSession } from '@/lib/ops/participation';
 import { createUserClient } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '수업 참여 현황 — ClassFlow', robots: { index: false, follow: false } };
@@ -44,12 +45,12 @@ export default async function OpsPage() {
   if (check.access === 'anonymous') redirect('/login?next=' + encodeURIComponent('/ops'));
   if (!canSeeOps(check.roles)) {
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-20">
+      <PageContainer width="narrow" className="py-20">
         <p className="eyebrow">OPS</p>
         <h1 className="mt-3 text-2xl font-bold text-ink">운영진만 볼 수 있는 화면이에요</h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">지금 계정에는 운영 권한이 없어요. 권한이 필요하면 강사에게 가입한 이메일을 알려 주세요.</p>
         <Link href="/me" className="mt-8 inline-block rounded-full border border-line-strong px-5 py-2.5 text-sm text-ink-soft hover:border-mocha hover:text-mocha">마이페이지로</Link>
-      </main>
+      </PageContainer>
     );
   }
 
@@ -63,7 +64,7 @@ export default async function OpsPage() {
   }));
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <p className="eyebrow">OPS</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">수업 참여 현황</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -202,6 +203,6 @@ export default async function OpsPage() {
           ))}
         </section>
       ))}
-    </main>
+    </PageContainer>
   );
 }

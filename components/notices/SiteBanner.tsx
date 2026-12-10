@@ -33,7 +33,7 @@ export default function SiteBanner() {
 
   return (
     <aside aria-label="이벤트 안내" className="border-b border-line bg-mocha-tint text-ink">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 text-sm sm:px-6">
+      <div className="page-x flex items-center gap-2 py-2 text-sm">
         <p className="min-w-0 flex-1">
           <span className="font-medium">{banner.text}</span>{" "}
           <a

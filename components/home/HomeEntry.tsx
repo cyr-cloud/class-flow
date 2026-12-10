@@ -27,7 +27,7 @@ export default function HomeEntry() {
   };
 
   return (
-    <section aria-label="수업 열기 · 참여" className="mx-auto w-full max-w-5xl px-6 pt-12 sm:pt-16">
+    <section aria-label="수업 열기 · 참여" className="page-shell pt-12 sm:pt-16">
       {/* 제목 옆에 마을 단추 하나(2026-12-02 사용자 배치) */}
       <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
         <div>

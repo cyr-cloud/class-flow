@@ -150,7 +150,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       <LiveRanking sessionId={sessionId} />
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">
+        <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2">
               <span className="rounded-full bg-mocha px-2.5 py-1 text-xs font-semibold text-white">
@@ -201,7 +201,8 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       </header>
       <VillageStrip />
 
-      <main className="mx-auto max-w-5xl px-6 py-8 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
+      {/* 넓이: 공통 여백 + 떠 있는 카드 자리, 슬라이드는 화면 높이에 맞춘 폭·가이드 장은 본문 폭 전체 (LAY-01) */}
+      <main className="page-x page-rail lesson-stage py-8">
         <LiveStatus sessionId={sessionId} />
         {accountJoin && !joinNoteHidden && (
           <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper px-4 py-2.5 text-xs text-ink-soft ring-1 ring-line">

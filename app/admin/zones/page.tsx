@@ -3,6 +3,7 @@ import { percentOf, zoneSummary, type ZoneStatsRaw } from '@/lib/admin/zones';
 import { requireAdminPage } from '@/lib/auth/admin';
 import { characterFiles } from '@/lib/characters/files';
 import { createUserClient } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export default async function AdminZonesPage() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">GAME-92</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">존 열림 현황</h1>
@@ -93,6 +94,6 @@ export default async function AdminZonesPage() {
           </ul>
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }
