@@ -16,6 +16,8 @@ import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
 import LiveRanking from "./lecture/LiveRanking";
+import GuideTocCard from "./lecture/GuideTocCard";
+import { useDragMove } from "@/lib/ui/useDragMove";
 import { isSharedKey } from "@/lib/sync/pdfStore";
 import { upload } from "@vercel/blob/client";
 import { useSync } from "@/lib/sync/useSync";
@@ -44,6 +46,8 @@ const noSubscribe = () => () => {};
 const emptyString = () => "";
 
 export default function TeacherView({ sessionId, localUploads = false, cloudConversion = false }: { sessionId: string; localUploads?: boolean; cloudConversion?: boolean }) {
+  // 오른쪽 열(참여 랭킹·목차)은 통째로 끌어 옮긴다. 위치는 이 브라우저에 기억
+  const { ref: railRef, style: railStyle, handle: railHandle } = useDragMove<HTMLDivElement>("cf-drag-teacher-rail");
   const { state, patch } = useSync(sessionId);
   const { deck, responses, posts } = useDeckState(sessionId);
   const slide = useCurrentSlide(sessionId, state.currentSlide);
@@ -385,7 +389,15 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   return (
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="teacher" />
-      <LiveRanking sessionId={sessionId} teacher />
+      {/* 오른쪽 열 떠 있는 카드: 참여 랭킹 → 가이드 장 목차(CLS-74) — 학생 화면과 같은 짜임.
+          2026-12-10 사용자 「목차가 왜 아직도 하얀색 안에 있어?」: 목차 카드를 학생 화면에만 붙여 강사 화면은 교안 안 목차가 그대로였다 */}
+      <div ref={railRef} style={railStyle} className="rail-fixed pointer-events-none fixed top-44 z-30 flex max-h-[calc(100svh-11rem-1rem)] flex-col items-end gap-1.5">
+        <span {...railHandle} aria-hidden className="pointer-events-auto mr-2.5 flex h-3 w-14 select-none items-center justify-center self-end rounded-full bg-line-strong/70 hover:bg-mocha/60"><span className="h-0.5 w-6 rounded-full bg-paper" /></span>
+        <div className="flex min-h-0 w-full flex-col items-end gap-3">
+          <LiveRanking sessionId={sessionId} teacher docked />
+          <GuideTocCard />
+        </div>
+      </div>
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="page-x page-rail flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
