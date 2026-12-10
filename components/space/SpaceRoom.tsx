@@ -30,6 +30,7 @@ import XmasBoxDialog from "./XmasBoxDialog";
 import BoardDialog, { type BoardData } from "./BoardDialog";
 import ShopDialog from "./ShopDialog";
 import { splitLinks } from "@/lib/space/links";
+import { webpStrip, type Strip } from "@/lib/space/webpStrip";
 import { pickDaytime, type Daytime } from "@/lib/space/daytime";
 import Billboard, { ScreenPlayer, readMusic, saveMusic } from "./Billboard";
 import ScreenDialog from "./ScreenDialog";
@@ -51,7 +52,7 @@ import LookDialog from "./LookDialog";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_TALL, FLY_SEAT, FLY_STAGE, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
+import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -84,7 +85,11 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   // 날 때(GAME-141): 날 그림 칸이 탈 때보다 FLY_CANVAS배 넓다(높이는 같다). 안장 자리는 날 그림 기준
   const fs = tag.stage >= FLY_STAGE ? FLY_SEAT[tag.id] : undefined, fh = rw * FLY_TALL * FLY_SCALE, fw = Math.round(fh * FLY_CANVAS);
   const fly: Record<string, string> = fs ? { "--fw": `${fw}px`, "--fx": `${Math.round((fs.x - 0.5) * fw)}px`, "--fy": `${Math.round(6 - fh * (0.875 - fs.y))}px` } : {};
-  return { ...fly, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
+  // 걷기·날갯짓 장마다 안장이 옮겨 간 만큼 탄 캐릭터도 옮긴다(--s0x… 탈 때, --t0x… 날 때). CSS seatRide·seatFly가 장 넘김과 같이 넘긴다
+  const steps: Record<string, string> = {};
+  if (saddle) RIDE_STEPS[tag.id]?.forEach(([x, y], k) => { steps[`--s${k}x`] = `${Math.round(x * rw)}px`; steps[`--s${k}y`] = `${Math.round(y * rw)}px`; });
+  if (fs) FLY_STEPS[tag.id]?.forEach(([x, y], k) => { steps[`--t${k}x`] = `${Math.round(x * fw)}px`; steps[`--t${k}y`] = `${Math.round(y * fh)}px`; });
+  return { ...fly, ...steps, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 /** 비행 드래곤을 타고 나는 중인가(GAME-141). 화면에서는 드래곤째 떠 있다(CSS flyBob) */
 const isFlying = (p: { pet?: string; walk?: boolean; fly?: boolean } | null | undefined) => !!p && !!p.fly && !p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE;
@@ -1277,6 +1282,26 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const rideNow = canRide && !mine?.walk;
   const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
   useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
+  // 탈 때·날 때 움직이는 그림을 띠로 바꿔 둔다(2026-12-10). 띠가 생기면 드래곤 장 넘김과 탄 캐릭터 위치가 같은 CSS 시계로 움직인다
+  const [strips, setStrips] = useState<Record<string, Strip>>({});
+  const stripKeys = [...new Set(people.flatMap((p) => {
+    const t = parsePetTag(p.pet);
+    return t && t.stage >= ADULT_STAGE ? [rideFile(t.id), ...(t.stage >= FLY_STAGE ? [flyFile(t.id)] : [])] : [];
+  }))].filter((n) => village[n]).sort().join(" ");
+  useEffect(() => {
+    let on = true;
+    for (const n of stripKeys.split(" ").filter(Boolean)) {
+      void webpStrip(village[n]).then((st) => { if (on && st && st.n === 4) setStrips((m) => (m[n] ? m : { ...m, [n]: st })); });
+    }
+    return () => { on = false; };
+  }, [stripKeys, village]);
+  const stripOf = (pet: string | undefined) => {
+    const t = parsePetTag(pet), ride = t && strips[rideFile(t.id)], fly = t && t.stage >= FLY_STAGE ? strips[flyFile(t.id)] : undefined;
+    return {
+      sync: [ride && "ride", fly && "fly"].filter(Boolean).join(" ") || undefined,
+      vars: { ...(ride && { "--rideT": `${ride.ms}ms` }), ...(fly && { "--flyT": `${fly.ms}ms` }) } as React.CSSProperties,
+    };
+  };
   // 비행 드래곤은 버튼 하나(2026-12-09 사용자 「타기랑 날기 중 하나만 나오는게 맞지」): 날기 = 올라타서 바로 날기, 날 때는 내리기
   const flyId = canRide ? parsePetTag(mine?.pet)?.id ?? "" : "";
   const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
@@ -1396,7 +1421,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
-            data-grade={looks[lookOf(p)]?.grade} style={petVars(p.pet, village)} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars }} data-sync={stripOf(p.pet).sync} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 날 때 땅에 남는 그림자(2026-12-09 「그림자라도 넣어서 날고있다는거 티나게」) */}
             <span className={styles.flyShadow} aria-hidden="true" />
@@ -1453,14 +1478,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   {/* 탈 때는 안장 단 사선 모습만(앞·뒤 모습 없이). 그림이 아직 없으면 예전처럼 */}
                   {tag.stage >= ADULT_STAGE && village[rideFile(tag.id)] && village[rideFile(tag.id, true)] && <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img data-m="ride" src={village[rideFile(tag.id)]} alt="" draggable={false} loading="lazy" />
+                    <img data-m="ride" src={strips[rideFile(tag.id)]?.src ?? village[rideFile(tag.id)]} data-strip={!!strips[rideFile(tag.id)] || undefined} style={strips[rideFile(tag.id)] && { aspectRatio: `${strips[rideFile(tag.id)].w} / ${strips[rideFile(tag.id)].h}` }} alt="" draggable={false} loading="lazy" />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img data-m="rides" src={village[rideFile(tag.id, true)]} alt="" draggable={false} loading="lazy" />
                   </>}
                   {/* 날 때(GAME-141): 날개 편 그림. 날갯짓(움직일 때)·떠 있기(멈췄을 때) */}
                   {tag.stage >= FLY_STAGE && village[flyFile(tag.id)] && village[flyFile(tag.id, true)] && <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img data-m="fly" src={village[flyFile(tag.id)]} alt="" draggable={false} loading="lazy" />
+                    <img data-m="fly" src={strips[flyFile(tag.id)]?.src ?? village[flyFile(tag.id)]} data-strip={!!strips[flyFile(tag.id)] || undefined} style={strips[flyFile(tag.id)] && { aspectRatio: `${strips[flyFile(tag.id)].w} / ${strips[flyFile(tag.id)].h}` }} alt="" draggable={false} loading="lazy" />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img data-m="flys" src={village[flyFile(tag.id, true)]} alt="" draggable={false} loading="lazy" />
                   </>}

@@ -753,3 +753,22 @@
 .person[data-fly="true"][data-hit="0"]:not([data-rest="true"]) :is(.pet, .body) { animation: flyBob 1.6s ease-in-out infinite, hitA 0.6s ease-out; }
 .person[data-fly="true"][data-hit="1"]:not([data-rest="true"]) :is(.pet, .body) { animation: flyBob 1.6s ease-in-out infinite, hitB 0.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .person[data-fly="true"]:not([data-rest="true"]) :is(.pet, .body) { animation: none; translate: 0 -70px; } }
+/* 탄 캐릭터가 드래곤 장 넘김을 따라간다(2026-12-10 「캐릭터는 가만 있고 드래곤만 움직이니까 이상해」).
+   걷기·날갯짓 그림을 띠(data-strip)로 바꿔 장을 CSS로 넘기고, 같은 길이·같은 시작으로 캐릭터를 장마다 안장 자리(--s·--t)로 옮긴다.
+   둘 다 .person의 data-go가 바뀌는 순간 함께 시작해서 어긋나지 않는다. 띠를 못 만들면 예전처럼 움직이는 그림 그대로 */
+.person { --dir: 1; }
+.person[data-left="true"] { --dir: -1; }
+.pet img[data-strip] { object-fit: cover; object-position: 0% 0; }
+.person[data-ride="true"][data-go="true"][data-sync~="ride"]:not([data-rest="true"]) .pet[data-saddle="true"] img[data-m="ride"][data-strip] { animation: strip4 var(--rideT, 640ms) steps(1, end) infinite !important; }
+.person[data-fly="true"][data-ride="true"][data-go="true"][data-sync~="fly"]:not([data-rest="true"]) .pet[data-saddle="true"] img[data-m="fly"][data-strip] { animation: strip4 var(--flyT, 560ms) steps(1, end) infinite !important; }
+.person[data-ride="true"][data-go="true"][data-sync~="ride"]:not([data-fly="true"]):not([data-rest="true"]) .body .rider { animation: seatRide var(--rideT, 640ms) steps(1, end) infinite; }
+.person[data-fly="true"][data-go="true"][data-sync~="fly"]:not([data-rest="true"]) .body .rider { animation: seatFly var(--flyT, 560ms) steps(1, end) infinite; }
+@keyframes strip4 { 0% { object-position: 0% 0; } 25% { object-position: 33.3333% 0; } 50% { object-position: 66.6667% 0; } 75%, 100% { object-position: 100% 0; } }
+@keyframes seatRide {
+  0% { translate: calc(var(--s0x, 0px) * var(--dir)) var(--s0y, 0px); } 25% { translate: calc(var(--s1x, 0px) * var(--dir)) var(--s1y, 0px); }
+  50% { translate: calc(var(--s2x, 0px) * var(--dir)) var(--s2y, 0px); } 75%, 100% { translate: calc(var(--s3x, 0px) * var(--dir)) var(--s3y, 0px); }
+}
+@keyframes seatFly {
+  0% { translate: calc(var(--t0x, 0px) * var(--dir)) var(--t0y, 0px); } 25% { translate: calc(var(--t1x, 0px) * var(--dir)) var(--t1y, 0px); }
+  50% { translate: calc(var(--t2x, 0px) * var(--dir)) var(--t2y, 0px); } 75%, 100% { translate: calc(var(--t3x, 0px) * var(--dir)) var(--t3y, 0px); }
+}
