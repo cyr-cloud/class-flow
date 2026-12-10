@@ -5,6 +5,7 @@ import { getCourse, getLesson } from '@/lib/course/store';
 import { createUserClient } from '@/lib/supabase/server';
 import { removeLesson } from '../../../actions';
 import { ConfirmButton, LessonForm } from '../../../ui';
+import PageContainer from '@/components/PageContainer';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -19,7 +20,7 @@ export default async function EditLesson({ params }: { params: Promise<{ courseI
   if (!course || !lesson || lesson.course_id !== course.id) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href={`/admin/courses/${course.id}`} className="text-sm text-mute hover:text-mocha">← {course.title}</Link>
       <p className="eyebrow mt-3">{lesson.number}차시</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">{lesson.title}</h1>
@@ -31,6 +32,6 @@ export default async function EditLesson({ params }: { params: Promise<{ courseI
           <ConfirmButton label="차시 삭제" message={`${lesson.number}차시 '${lesson.title}'를 지울까요? 되돌릴 수 없어요.`} />
         </form>
       </section>
-    </main>
+    </PageContainer>
   );
 }

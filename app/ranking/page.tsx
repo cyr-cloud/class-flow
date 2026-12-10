@@ -6,6 +6,7 @@ import { RANKING_TOP, type RankingRow } from '@/lib/ranking/model';
 import { readLevelRanking } from '@/lib/ranking/store';
 import { readLooks } from '@/lib/space/store';
 import { currentUser } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '레벨 랭킹 — ClassFlow', robots: { index: false } };
@@ -24,7 +25,7 @@ export default async function RankingPage() {
   const inTop = data?.top.some((r) => r.me) ?? false;
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/me" className="text-sm text-mute hover:text-mocha hover:underline">← 마이페이지</Link>
       <p className="eyebrow mt-4">LEVEL RANKING</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">🏆 레벨 랭킹</h1>
@@ -68,6 +69,6 @@ export default async function RankingPage() {
       <p className="mt-5 rounded-xl bg-gardenia px-4 py-3 text-xs leading-relaxed text-ink-soft">
         로그인한 회원에게만 보여요(닉네임 · 레벨 · 경험치 · 대표 캐릭터). 운영자는 빠져요. 이름을 빼고 싶으면 <Link href="/me#ranking" className="font-bold text-mocha underline">마이페이지</Link>에서 「레벨 랭킹에 내 이름 숨기기」를 켜 주세요. 이번 달 부문별 순위는 마을 게시판 「명예의 전당」에서 볼 수 있어요.
       </p>
-    </main>
+    </PageContainer>
   );
 }

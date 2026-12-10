@@ -185,7 +185,7 @@ export default function EventSlider() {
   const swiped = useRef(false);
   const villageHref = status && !status.signedIn ? "/login?next=%2Fspace" : "/space";
   return (
-    // 헤더처럼 화면 전체 너비. 안의 글·그림만 가운데 폭(max-w-5xl)에 맞춘다 (2026-12-02 사용자 요청)
+    // 헤더처럼 화면 전체 너비 (2026-12-02 사용자 요청). 글은 사이트 공통 여백(page-x)에 맞춰 머리글과 왼쪽 끝이 같다 (LAY-01)
     <section aria-roledescription="carousel" aria-label="마을 소식과 이벤트" className="relative overflow-hidden border-b border-line"
       onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
       onFocus={() => setHold(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}
@@ -197,9 +197,9 @@ export default function EventSlider() {
           <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
             className={`w-full shrink-0 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
             <Slot village={s.village} href={villageHref} label={`${s.title} — 마을로 가기`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
-              className="mx-auto grid w-full max-w-5xl grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
+              className="grid w-full grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
-              <div className="flex flex-col justify-center px-6 pb-16 pt-6 md:py-10 md:pb-16">
+              <div className="page-x flex flex-col justify-center pb-16 pt-6 md:py-10 md:pb-16">
                 <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{tagWithDate(s.tag, monthDay(s.posted))}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
                 <p className={`mt-2 text-sm leading-6 break-keep ${s.dark ? "text-white/80" : "text-ink-soft"}`}>{s.text}</p>
@@ -216,7 +216,7 @@ export default function EventSlider() {
 
       {n > 1 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-3">
-          <div className="pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-1 px-6">
+          <div className="page-x pointer-events-auto flex w-full items-center gap-1">
             <button type="button" aria-label="이전 소식" onClick={() => go(now - 1)} className="grid h-8 w-8 place-items-center rounded-full bg-paper/90 text-ink shadow-sm hover:bg-paper">‹</button>
             <div role="group" aria-label="소식 고르기" className="flex items-center gap-1 rounded-full bg-paper/90 px-2.5 py-3 shadow-sm">
               {slides.map((s, i) => (

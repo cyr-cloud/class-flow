@@ -3,6 +3,7 @@ import { requireAdminPage } from '@/lib/auth/admin';
 import { PURGE_SESSIONS_PER_DAY, RETENTION_DAYS, recentPurges, retentionReport, type PurgeLog, type RetentionReport } from '@/lib/live/retention';
 import { kv, isShared } from '@/lib/live/storage';
 import { createUserClient } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -48,7 +49,7 @@ export default async function AdminRetentionPage({ searchParams }: { searchParam
     : [];
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">LEGAL-10</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">보관 기간 점검</h1>
@@ -96,6 +97,6 @@ export default async function AdminRetentionPage({ searchParams }: { searchParam
           </p>
         </section>
       )}
-    </main>
+    </PageContainer>
   );
 }

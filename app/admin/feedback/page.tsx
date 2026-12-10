@@ -4,6 +4,7 @@ import { requireAdminPage } from '@/lib/auth/admin';
 import { FEEDBACK_BUCKET, FEEDBACK_KIND, FEEDBACK_STATUS, type Feedback, type FeedbackStatus } from '@/lib/feedback';
 import { createUserClient } from '@/lib/supabase/server';
 import { setFeedback } from './actions';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '우편함 — ClassFlow', robots: { index: false } };
@@ -22,7 +23,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
   const signed = paths.length ? (await client.storage.from(FEEDBACK_BUCKET).createSignedUrls(paths, 3600)).data ?? [] : [];
   const url = new Map(signed.flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])));
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <h1 className="mt-3 text-2xl font-bold text-ink">우편함</h1>
       <p className="mt-2 text-sm text-ink-soft">마을 우편함으로 온 버그 신고와 의견이에요. 최근 200통까지 보여요.</p>
@@ -61,6 +62,6 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
           </li>
         ))}
       </ul>
-    </main>
+    </PageContainer>
   );
 }

@@ -9,6 +9,7 @@ import { signupState } from '@/lib/profile/setup';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { loadCourse } from '../../../../../data';
 import NewPostForm from '../../../new/NewPostForm';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '결과물 고치기 — ClassFlow', robots: { index: false } };
@@ -37,7 +38,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-8 sm:py-14">
+    <PageContainer width="read" className="py-8 sm:py-14">
       <Link href={detail} className="text-sm text-mute hover:text-mocha">← 고치지 않고 돌아가기</Link>
       <p className="eyebrow mt-4">{course.title} · {lesson.number}차시</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">결과물 고치기</h1>
@@ -50,6 +51,6 @@ export default async function EditPostPage({ params, searchParams }: Props) {
             images: post.images.map((path) => ({ path, url: galleryImageUrl(supabaseUrl, path) })) }} />
       </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

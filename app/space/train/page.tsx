@@ -15,7 +15,7 @@ export default async function TrainPage() {
   if (state === 'paused' || state === 'banned' || state === 'setup') return <GameClosed state={state} next="/space/train" />;
   if (!open || !userId) notFound();
   const train = await readTrain();
-  if (!train) return <main className="mx-auto max-w-md px-6 py-20 text-sm text-mocha-deep" role="alert">훈련장을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</main>;
+  if (!train) return <main className="page-shell page-narrow py-20 text-sm text-mocha-deep" role="alert">훈련장을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</main>;
   // 실제 치즈 기사 그림을 쓴다(GAME-117, 2026-12-07 사용자 「SVG 고양이는 없애고 실제 npc-knight 그림을 쓴다」). 권한 확인 뒤 서버에서 서명하고 이 그림 주소만 보낸다.
   const files = await characterFiles();
   // GAME-118 (2026-12-07 사용자 「이미 푼건 내가 제출했던 답안을 그대로 유지해주면 좋겠는데」). 계정 변경 시 메모리 답안도 새로 시작한다.

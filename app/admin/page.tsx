@@ -4,6 +4,7 @@ import { coursePath } from '@/lib/course/model';
 import { postPath, REPORT_HIDE_AT, reportReasonLabel } from '@/lib/gallery/model';
 import { adminReportAlerts } from '@/lib/gallery/store';
 import { createUserClient } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
@@ -28,7 +29,7 @@ export default async function AdminHome() {
   const alerts = await adminReportAlerts(await createUserClient({ readOnly: true })).catch(() => []);
   const hidden = alerts.filter((a) => a.status === 'hidden').length;
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <p className="eyebrow">ADMIN</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">관리자</h1>
       <p className="mt-2 text-sm text-ink-soft">{nickname ?? '관리자'}님으로 들어왔어요.</p>
@@ -91,6 +92,6 @@ export default async function AdminHome() {
           </li>
         ))}
       </ul>
-    </main>
+    </PageContainer>
   );
 }

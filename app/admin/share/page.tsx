@@ -6,6 +6,7 @@ import { isPostId } from '@/lib/gallery/model';
 import { LINK_SOURCES } from '@/lib/share/source';
 import { createUserClient } from '@/lib/supabase/server';
 import { FillCodes, ShareQr } from './ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export default async function AdminSharePage({ searchParams }: { searchParams: P
   const courseUrl = course ? courseShareUrl(siteUrl, course) : null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">SHARE-01 · 02</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">링크 · QR 공유</h1>
@@ -101,6 +102,6 @@ export default async function AdminSharePage({ searchParams }: { searchParams: P
           )}
         </>
       )}
-    </main>
+    </PageContainer>
   );
 }

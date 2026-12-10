@@ -10,6 +10,7 @@ import { detachLessonFromDay, endDayLive, removeDay, startDayLive } from '../../
 import { DayForm, DayLessonForm, NoteForm } from '../../../dayUi';
 import { requireTeacherPage } from '../../../guard';
 import NotTeacher from '../../../NotTeacher';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '차시 관리 — ClassFlow', robots: { index: false } };
@@ -30,7 +31,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
   const isAdmin = check.access === 'admin';
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href={`/me/courses/${course.slug}`} className="text-sm text-mute hover:text-mocha">← {course.title}</Link>
       <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? ` · ${day.time_text}` : ''}</p>
       <h1 className="mt-2 text-2xl font-bold tabular-nums text-ink">{day.title}</h1>
@@ -112,6 +113,6 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
         <input type="hidden" name="day" value={day.day} />
         <button className="text-xs text-mute hover:text-mocha-deep">이 차시 지우기 (붙인 실습과 결과물은 남아요)</button>
       </form>
-    </main>
+    </PageContainer>
   );
 }

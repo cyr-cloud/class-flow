@@ -10,6 +10,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { requireTeacherPage } from '../guard';
 import NotTeacher from '../NotTeacher';
 import { MyCourseForm } from '../ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '수업 관리 — ClassFlow', robots: { index: false } };
@@ -32,7 +33,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
   const firstStep = Boolean(justMade) && days.length === 0;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/me/courses" className="text-sm text-mute hover:text-mocha">← 내 수업</Link>
       <p className="eyebrow mt-3">{course.org || 'COURSE'}</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">{course.title}</h1>
@@ -145,7 +146,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <h2 id="info" className="mb-5 text-sm font-bold text-ink">수업 정보 고치기</h2>
         <MyCourseForm key={course.updated_at} course={course} />
       </section>
-    </main>
+    </PageContainer>
   );
 }
 

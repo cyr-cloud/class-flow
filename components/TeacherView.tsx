@@ -388,7 +388,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       <LiveRanking sessionId={sessionId} teacher />
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-5">
+        <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2">
               <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
@@ -531,7 +531,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         {/* 강의 구성 요약 */}
         {deck && (
           <section aria-label="강의 구성" className="w-full border-b border-line bg-paper">
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3">
+            <div className="page-x page-rail flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <p className="eyebrow">강의 구성</p>
               <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
                 <span className="rounded-full bg-mocha-tint px-3 py-1 text-mocha-deep">슬라이드 {deck.slides.length}장</span>{" "}<span className="rounded-full bg-tendril-tint px-3 py-1 text-tendril-deep">실습 {labSlides.length}개</span>{" "}<span className="rounded-full bg-viola-tint px-3 py-1 text-viola-deep">참여요소{" "}
@@ -549,7 +549,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </section>
         )}
 
-      <main className="mx-auto max-w-5xl px-6 py-6 has-[[data-doc]]:max-w-none has-[[data-doc]]:xl:pr-64">
+      {/* 넓이: 공통 여백 + 떠 있는 카드 자리, 슬라이드(양옆 넘김 단추 포함)는 화면 높이에 맞춘 폭·가이드 장은 본문 폭 전체 (LAY-01) */}
+      <main className="page-x page-rail lesson-stage lesson-stage--sides py-6">
         {!slidesShared && (
           <p className="mb-4 rounded-xl border border-rosetan/40 bg-rosetan/10 px-4 py-3 text-sm text-ink-soft">
             이 슬라이드는 <strong className="text-ink">이 브라우저에만</strong> 저장됐어요. 학생

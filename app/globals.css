@@ -158,3 +158,43 @@ h2 {
 
 /* 크리스마스 선물상자가 흔들린다(GAME-65) */
 @keyframes wiggle { from { transform: rotate(-12deg) scale(1.05); } to { transform: rotate(12deg) scale(1.05); } }
+
+/*
+  사이트 공통 너비 (LAY-01 · 2026-12-10 사용자 「기본 전체 너비로 하되 반응형으로」).
+  - 모든 화면은 화면 전체 너비를 쓰고 양옆 여백만 화면 크기에 따라 넓힌다: 휴대폰 16 → 태블릿 24 → 데스크톱 32 → 아주 넓은 화면 48px.
+  - 머리글(AppHeader)·공지 띠·본문이 같은 --page-gutter를 써서 양쪽 끝이 맞는다.
+  - 긴 글(약관 등)은 page-read로 글줄 폭만 제한하고 왼쪽 끝은 그대로 둔다. 작은 입력 화면(로그인 등)은 page-narrow로 가운데 카드.
+  - 수업 화면은 오른쪽에 떠 있는 카드(참여 랭킹·결과물 올리기, --rail-w) 자리를 page-rail로 비운다.
+  쓰는 법: components/PageContainer.tsx
+*/
+:root {
+  --page-gutter: 1rem;
+  --page-read: 48rem;
+  --page-narrow: 28rem;
+  --rail-w: 14rem;
+}
+@media (width >= 40rem) { :root { --page-gutter: 1.5rem; } }
+@media (width >= 64rem) { :root { --page-gutter: 2rem; } }
+@media (width >= 96rem) { :root { --page-gutter: 3rem; } }
+
+@layer components {
+  .page-x { padding-inline: var(--page-gutter); }
+  .page-shell { width: 100%; padding-inline: var(--page-gutter); }
+  /* 왼쪽 끝은 머리글과 맞추고, 오른쪽 여백만 늘려 글줄 폭을 --page-read로 묶는다 */
+  .page-read { padding-inline-end: max(var(--page-gutter), calc(100% - var(--page-read) - var(--page-gutter))); }
+  .page-narrow { max-width: calc(var(--page-narrow) + 2 * var(--page-gutter)); margin-inline: auto; }
+  /* 떠 있는 카드: 오른쪽 끝을 본문 여백과 같은 선에 둔다 */
+  .rail-fixed { right: var(--page-gutter); width: var(--rail-w); max-width: calc(100vw - 2 * var(--page-gutter)); }
+  @media (width >= 80rem) {
+    .page-rail { padding-inline-end: calc(var(--page-gutter) + var(--rail-w) + 1.5rem); }
+  }
+}
+
+/* 수업 화면 본문(main.lesson-stage): 16:9 슬라이드가 화면 높이 안에 들어오도록 안쪽 줄들의 폭을 묶는다. 왼쪽 끝은 머리글과 같은 선.
+   가이드 장(data-doc, 긴 문서)이 있으면 본문 폭 전체를 쓴다 */
+@layer components {
+  .lesson-stage { --stage-w: max(40rem, calc((100svh - 19rem) * 16 / 9)); }
+  .lesson-stage--sides { --stage-w: max(40rem, calc((100svh - 19rem) * 16 / 9 + 9.5rem)); }
+  .lesson-stage > * { margin-inline-end: auto; max-width: var(--stage-w); }
+  .lesson-stage:has([data-doc]) > * { max-width: none; }
+}

@@ -15,6 +15,7 @@ import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { loadCourse } from '../../../../data';
 import { VisibilityNote } from '../../../../ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,7 +81,7 @@ export default async function PostPage(props: Props) {
   const updated = (await props.searchParams).updated === '1';
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-8 sm:py-14">
+    <PageContainer width="read" className="py-8 sm:py-14">
       <VisibilityNote course={course} />
       <Link href={backPath} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {lesson.number}차시 {lesson.title}</Link>
 
@@ -160,6 +161,6 @@ export default async function PostPage(props: Props) {
       <Link href={backPath} className="mt-10 block rounded-2xl border border-line-strong px-6 py-3 text-center text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
         이 차시 결과물 더 보기
       </Link>
-    </main>
+    </PageContainer>
   );
 }

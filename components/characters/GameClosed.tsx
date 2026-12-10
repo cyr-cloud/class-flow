@@ -5,7 +5,7 @@ import { GAME_NOTICE } from '@/lib/auth/gameState';
 export default function GameClosed({ state, next }: { state: keyof typeof GAME_NOTICE; next: string }) {
   const { icon, title, text } = GAME_NOTICE[state];
   return (
-    <main className="mx-auto grid w-full max-w-md justify-items-center px-6 py-24 text-center break-keep">
+    <main className="page-shell page-narrow grid justify-items-center py-24 text-center break-keep">
       <span aria-hidden="true" className="text-5xl">{icon}</span>
       <h1 className="mt-5 text-2xl font-bold text-ink">{title}</h1>
       <p className="mt-3 leading-relaxed text-ink-soft">{text}</p>

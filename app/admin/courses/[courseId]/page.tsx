@@ -6,6 +6,7 @@ import { getCourse, listLessons } from '@/lib/course/store';
 import { createUserClient } from '@/lib/supabase/server';
 import { moveLesson, newAccessKey, removeCourse } from '../actions';
 import { AddLessonForm, ConfirmButton, CopyLink, CourseForm } from '../ui';
+import PageContainer from '@/components/PageContainer';
 
 const arrow = 'rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:border-mocha hover:text-mocha disabled:opacity-30';
 
@@ -21,7 +22,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
   const shareUrl = courseShareUrl(process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3311', course);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin/courses" className="text-sm text-mute hover:text-mocha">← 강의 목록</Link>
       <p className="eyebrow mt-3">COURSE</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">{course.title}</h1>
@@ -86,6 +87,6 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
           <ConfirmButton label="강의 삭제" message={`'${course.title}' 강의와 차시 ${lessons.length}개를 완전히 지울까요? 되돌릴 수 없어요.`} />
         </form>
       </section>
-    </main>
+    </PageContainer>
   );
 }

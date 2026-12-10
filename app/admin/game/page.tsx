@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireAdminPage } from '@/lib/auth/admin';
 import { createUserClient } from '@/lib/supabase/server';
 import GameSwitch from './ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '캐릭터 · 마을 열기 — ClassFlow', robots: { index: false } };
@@ -12,7 +13,7 @@ export default async function AdminGamePage() {
   if (access !== 'admin') return null;
   const { data, error } = await (await createUserClient({ readOnly: true })).rpc('admin_game_open');
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <h1 className="mt-3 text-2xl font-bold text-ink">캐릭터 · 마을 열기</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">열면 약관에 동의하고 닉네임을 정한 회원이 첫 알 뽑기, 내 캐릭터, 옷장, 마을, 수업 화면의 걷는 캐릭터, 알림을 써요. 로그인하지 않은 학생의 수업 화면은 그대로예요. 닫으면 회원에게 점검 중으로 보이고, 모은 캐릭터와 의상은 지워지지 않아요.</p>
@@ -26,6 +27,6 @@ export default async function AdminGamePage() {
           <li>동시 접속 시험과 자동 백업이 있는 요금제</li>
         </ul>
       </section>
-    </main>
+    </PageContainer>
   );
 }

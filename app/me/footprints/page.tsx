@@ -7,6 +7,7 @@ import { checkGame } from '@/lib/auth/game';
 import { footprintLabel, levelOf } from '@/lib/footprints/level';
 import { readFootprintLog, readFootprints } from '@/lib/footprints/store';
 import { currentUser } from '@/lib/supabase/server';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '발자국 내역 — ClassFlow', robots: { index: false } };
@@ -26,7 +27,7 @@ export default async function FootprintsPage({ searchParams }: { searchParams: P
     days.set(day, [...(days.get(day) ?? []), r]);
   }
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-16">
+    <PageContainer className="py-16">
       <Link href="/me" className="text-sm text-mute hover:text-mocha hover:underline">← 마이페이지</Link>
       <h1 className="mt-3 text-2xl font-bold text-ink">발자국 내역</h1>
       {mine && (
@@ -64,6 +65,6 @@ export default async function FootprintsPage({ searchParams }: { searchParams: P
         </nav>
       )}
       <p className="mt-8 text-xs leading-relaxed text-mute">레벨은 출석과 강아지 퀴즈로 얻은 발자국으로만 올라요. 대결·선물·꼬마 AI로 얻은 발자국은 쓸 수 있지만 레벨에는 들어가지 않아요.</p>
-    </main>
+    </PageContainer>
   );
 }

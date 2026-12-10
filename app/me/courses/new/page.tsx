@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireTeacherPage } from '../guard';
 import NotTeacher from '../NotTeacher';
 import { MyCourseForm } from '../ui';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '새 수업 — ClassFlow', robots: { index: false } };
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: '새 수업 — ClassFlow', robots: {
 export default async function NewMyCourse() {
   if (!(await requireTeacherPage('/me/courses/new'))) return <NotTeacher />;
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-16">
+    <PageContainer width="read" className="py-16">
       <Link href="/me#my-courses" className="text-sm text-mute hover:text-mocha">← 내 수업</Link>
       <p className="eyebrow mt-3">NEW COURSE</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">새 수업 만들기</h1>
@@ -19,6 +20,6 @@ export default async function NewMyCourse() {
         처음엔 「준비 중」이라 나만 보여요.
       </p>
       <div className="mt-8"><MyCourseForm /></div>
-    </main>
+    </PageContainer>
   );
 }

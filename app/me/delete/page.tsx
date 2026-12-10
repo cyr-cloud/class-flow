@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/supabase/server';
 import WithdrawForm from './WithdrawForm';
+import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '탈퇴 — ClassFlow', robots: { index: false } };
@@ -12,7 +13,7 @@ export default async function WithdrawPage() {
   const user = await currentUser();
   if (!user) redirect('/login?next=/me/delete');
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-20">
+    <PageContainer width="narrow" className="py-20">
       <Link href="/me" className="text-sm text-mute hover:text-mocha">← 마이페이지</Link>
       <h1 className="mt-4 text-2xl font-bold text-ink">탈퇴하기</h1>
       <div className="mt-6 grid gap-3 rounded-2xl border border-line bg-cream px-5 py-4 text-sm leading-relaxed text-ink-soft">
@@ -29,6 +30,6 @@ export default async function WithdrawPage() {
         <p className="text-xs text-mute">같은 구글·네이버 계정으로 다시 로그인하면 새로 가입한 것으로 처리돼요.</p>
       </div>
       <WithdrawForm />
-    </main>
+    </PageContainer>
   );
 }
