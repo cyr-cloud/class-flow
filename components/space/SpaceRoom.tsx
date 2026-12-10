@@ -421,7 +421,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const runTip = useRef({ ran: true, told: false, far: 0 });
   useEffect(() => { try { runTip.current.ran = localStorage.getItem(RAN) === "1"; } catch { runTip.current.ran = false; } }, []);
   const [nearBot, setNearBot] = useState(false);
-  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {}), rideRef = useRef(() => {}), lastRide = useRef(-1e9);
+  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {}), rideRef = useRef(() => {}), againRef = useRef(() => {}), lastRide = useRef(-1e9);
   const bot = useRef<(Spot & { left: boolean; tx: number; ty: number }) | null>(null);
   const botEl = useRef<HTMLButtonElement>(null);
   // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
@@ -1128,6 +1128,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         e.target.blur();
       }
       if (e.code === "KeyZ") { e.preventDefault(); if (!e.repeat) rideRef.current(); return; }
+      if (e.code === "KeyX") { e.preventDefault(); if (!e.repeat) againRef.current(); return; }
       if (e.code === "Enter") { e.preventDefault(); input.current?.focus(); }
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { const p = live.current.get(me.current); if (p?.sit) stand(); else if (!p?.focus) sit(); } }
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
@@ -1293,7 +1294,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   function startFocus(topic: number, minutes: number) {
     setFocusOpen(false);
     socket.current?.emit("focus", { topic, minutes });
+    try { localStorage.setItem(LAST_FOCUS, JSON.stringify({ topic, minutes })); } catch {}
   }
+  // X키: 가장 최근에 했던 집중(공부할 것·시간)을 그대로 다시 시작한다. 처음이면 고르는 창을 연다. 이미 집중 중이면 그대로 둔다
+  // (2026-12-10 사용자 「단축키 x -> 가장 최근에 했던 집중 모드 반복」)
+  function focusAgain() {
+    if (live.current.get(me.current)?.focus) return;
+    const last = readLastFocus();
+    if (last) startFocus(last.topic, last.minutes); else { keys.current.clear(); target.current = null; setFocusOpen(true); }
+  }
+  useEffect(() => { againRef.current = focusAgain; });
   const mine = people.find((p) => p.pid === meId);
   const canRide = !!mine && (parsePetTag(mine.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(mine)]?.sit;
   const rideNow = canRide && !mine?.walk;
@@ -1872,7 +1882,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
-            : <button type="button" className={styles.main} onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
+            : <button type="button" className={styles.main} title="X · 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
         </div>
         </div>
       </div>
@@ -1905,6 +1915,15 @@ function left(f: Focus): string {
   return m > 0 ? `${Math.min(m, f.minutes)}분 남음` : "곧 끝나요";
 }
 
+const LAST_FOCUS = "cf-space-last-focus";
+/** 지난번에 시작한 집중(이 브라우저에만 기억) */
+function readLastFocus(): { topic: number; minutes: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_FOCUS) ?? "null");
+    return v && Number.isInteger(v.topic) && v.topic >= 0 && v.topic < TOPICS.length && (v.minutes === 25 || v.minutes === 50) ? { topic: v.topic, minutes: v.minutes } : null;
+  } catch { return null; }
+}
+
 function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: number) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [topic, setTopic] = useState(0);
@@ -1915,7 +1934,7 @@ function FocusDialog({ onStart, onClose }: { onStart: (topic: number, minutes: n
       <div className={styles.topics} role="group" aria-label="공부할 것">
         {TOPICS.map((t, i) => <button key={t} type="button" aria-pressed={i === topic} onClick={() => setTopic(i)}>{t}</button>)}
       </div>
-      <p>집중하는 동안 머리 위에 남은 시간이 보여요. 걸으면 끝나요.</p>
+      <p>집중하는 동안 머리 위에 남은 시간이 보여요. 걸으면 끝나요. 다음부터는 <kbd>X</kbd>로 같은 집중을 바로 시작해요.</p>
       <div className={styles.starts}>
         <button type="button" onClick={() => onStart(topic, 25)}>25분 시작</button>
         <button type="button" onClick={() => onStart(topic, 50)}>50분 시작</button>
