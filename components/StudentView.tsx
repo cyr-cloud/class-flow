@@ -151,9 +151,10 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="student" />
       {/* 오른쪽 열 떠 있는 카드: 참여 랭킹 → 가이드 장 목차(CLS-74) 순서로 쌓는다. 결과물 올리기 카드(bottom-24) 위에서 멈춘다 */}
-      {/* 열째 끌어서 옮길 수 있다 — 위 손잡이(2026-12-10 사용자 「모달은 드래그해서 옮길수 있도록 해줘」) */}
+      {/* 열째 끌어서 옮길 수 있다 — 위 손잡이(2026-12-10 사용자 「모달은 드래그해서 옮길수 있도록 해줘」).
+          손잡이는 오른쪽 끝에 — 좁은 화면에서 «🏆 랭킹»·«📑 목차» 버튼만 있을 때 그 위에 오도록 */}
       <div ref={railRef} style={railStyle} className="rail-fixed pointer-events-none fixed top-44 z-30 flex max-h-[calc(100svh-11rem-1rem)] flex-col items-end gap-1.5 xl:max-h-[calc(100svh-11rem-15rem)]">
-        <span {...railHandle} aria-hidden className="pointer-events-auto flex h-3 w-14 select-none items-center justify-center self-center rounded-full bg-line-strong/70 hover:bg-mocha/60"><span className="h-0.5 w-6 rounded-full bg-paper" /></span>
+        <span {...railHandle} aria-hidden className="pointer-events-auto mr-2.5 flex h-3 w-14 select-none items-center justify-center self-end rounded-full bg-line-strong/70 hover:bg-mocha/60"><span className="h-0.5 w-6 rounded-full bg-paper" /></span>
         <div className="flex min-h-0 w-full flex-col items-end gap-3">
           <LiveRanking sessionId={sessionId} docked />
           <GuideTocCard />
