@@ -110,8 +110,11 @@ export default function WebDeckFrame({
     const tell = () => {
       const frame = frameRef.current;
       if (!frame) return;
-      const top = Math.max(0, headerBottom() - frame.getBoundingClientRect().top);
-      frame.contentWindow?.postMessage({ type: "cf-view", top }, window.location.origin);
+      const rect = frame.getBoundingClientRect();
+      const top = Math.max(0, headerBottom() - rect.top);
+      // h: 칸 중 지금 화면에 보이는 높이 — 교안 목차 카드가 그보다 길면 카드 안에서 스크롤한다(CLS-73)
+      const h = Math.max(0, Math.min(window.innerHeight, rect.bottom) - Math.max(headerBottom(), rect.top));
+      frame.contentWindow?.postMessage({ type: "cf-view", top, h }, window.location.origin);
     };
     tell();
     window.addEventListener("scroll", tell, { passive: true });
