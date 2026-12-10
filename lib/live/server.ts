@@ -152,6 +152,13 @@ export async function readMine(id: string, ids: string[]): Promise<MineSummary |
 }
 
 /** 이 열쇠를 가진 사람이 수업을 연 강사인가 */
+/** 진행권 가져오기(CLS-76)용: 저장된 강사 열쇠. 권한 확인은 부른 쪽(claim 라우트)이 먼저 한다 */
+export async function teacherTokenOf(id: string): Promise<string | null> {
+  if (!validId(id)) return null;
+  const state = parse(await kv().get(key(id)));
+  return state && typeof state.teacherToken === "string" && state.teacherToken ? state.teacherToken : null;
+}
+
 export async function isTeacherOf(id: string, token: string): Promise<boolean> {
   if (!validId(id) || !token) return false;
   const state = parse(await readRaw(id, 20_000));

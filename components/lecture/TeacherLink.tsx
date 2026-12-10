@@ -58,6 +58,30 @@ export default function TeacherLink({ sessionId, open = false, onClose }: { sess
     return () => { cancelled = true; };
   }, [sessionId]);
 
+  // 진행권 가져오기(CLS-76): 이 창에 강사 열쇠가 없으면(다른 창·기기에서 연 수업) 로그인 권한으로 받아 온다
+  const [claiming, setClaiming] = useState(false);
+  const claim = useCallback(async () => {
+    setClaiming(true);
+    try {
+      const res = await fetch(`/api/live/${encodeURIComponent(sessionId)}/claim`, { method: "POST", cache: "no-store" });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || typeof body.token !== "string") throw new Error(body.error ?? "진행권을 가져오지 못했어요.");
+      window.localStorage.setItem(storageKey(sessionId), body.token);
+      try { window.sessionStorage.setItem(`classflow:teacher-claimed:${sessionId}`, "1"); } catch { /* 안내만 생략된다 */ }
+      window.location.reload();
+    } catch (e) {
+      setClaiming(false);
+      setMessage({ kind: "error", text: e instanceof Error ? e.message : "진행권을 가져오지 못했어요." });
+    }
+  }, [sessionId]);
+  useEffect(() => {
+    const CLAIMED = `classflow:teacher-claimed:${sessionId}`;
+    let claimed = false;
+    try { claimed = window.sessionStorage.getItem(CLAIMED) === "1"; window.sessionStorage.removeItem(CLAIMED); } catch { /* 저장소를 못 써도 수업은 열린다 */ }
+    if (claimed) queueMicrotask(() => setMessage({ kind: "ok", text: "진행권을 가져왔어요. 이제 이 창에서 슬라이드를 넘기고 바꿀 수 있어요." }));
+  }, [sessionId]);
+  const needsClaim = live.revision >= 0 && !isTeacher;
+
   const copy = useCallback(async () => {
     try {
       const token = window.localStorage.getItem(storageKey(sessionId));
@@ -78,6 +102,17 @@ export default function TeacherLink({ sessionId, open = false, onClose }: { sess
           className={`fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border px-5 py-4 text-sm font-medium shadow-xl ${message.kind === "error" ? "border-rosetan bg-paper text-rosetan" : "border-mocha bg-mocha-tint text-mocha-deep"}`}>
           <span className="min-w-0 flex-1">{message.text}</span>
           <button type="button" onClick={() => setMessage(null)} className="shrink-0 rounded-full border border-current px-3 py-1 text-xs">확인</button>
+        </div>
+      )}
+      {needsClaim && (
+        <div role="status" className="fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-2xl border border-rosetan bg-paper px-5 py-4 text-sm shadow-xl">
+          <span className="min-w-0 flex-1 basis-60 text-ink-soft">
+            <b className="text-ink">이 창에는 진행권이 없어요.</b> 수업을 연 창에서만 넘기고 바꿀 수 있어요. 관리자나 이 과정 강사라면 여기서 이어서 진행할 수 있어요.
+          </span>
+          <button type="button" onClick={() => void claim()} disabled={claiming}
+            className="shrink-0 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-mocha-deep disabled:opacity-60">
+            {claiming ? "가져오는 중…" : "여기서 진행하기"}
+          </button>
         </div>
       )}
       {isTeacher && (
