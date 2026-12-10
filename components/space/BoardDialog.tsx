@@ -12,7 +12,7 @@ export interface MvpRow { name: string; value: number; rank?: number }
 
 /** 탭마다 아래 설명이 바뀐다(2026-12-04 「설명은 탭에 맞게 바뀌는 게 낫지 않나」) */
 const MVP: { key: "study" | "catch" | "duel" | "focus"; title: string; unit: string; about: string }[] = [
-  { key: "study", title: "🏅 참여 MVP", unit: "경험치", about: "출석·강아지 퀴즈 같은 공부로 이번 달에 쌓은 경험치 순위예요." },
+  { key: "study", title: "🏅 참여 MVP", unit: "경험치", about: "출석·강아지 퀴즈·길드 의뢰로 이번 달에 쌓은 경험치 순위예요. 전체 레벨 순위는 사이트 「레벨 랭킹」에서 볼 수 있어요." },
   { key: "catch", title: "✨ 꼬마 AI 사냥꾼", unit: "번 잡음", about: "마을에 가끔 나타나는 꼬마 AI를 가까이 가서 잡은 횟수 순위예요." },
   { key: "duel", title: "⚔️ 대결왕", unit: "승", about: "마을에서 다른 친구와 퀴즈 대결을 해서 이긴 횟수 순위예요." },
   { key: "focus", title: "⏱️ 집중왕", unit: "분", about: "마을에서 「📖 집중하기」로 끝까지(또는 끝내기 전까지) 집중한 시간 순위예요." },

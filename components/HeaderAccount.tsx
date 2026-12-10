@@ -74,6 +74,8 @@ export default function HeaderAccount() {
     <div className="flex items-center gap-1">
       {status.game && <HeaderFootprints pathname={pathname} newTab={newTab} />}
       {status.game && <HeaderBell />}
+      {/* 레벨 랭킹(GAME-144). 휴대폰 폭에서는 자리가 모자라 마이페이지 안의 칸으로 간다 */}
+      {status.game && <Link href="/ranking" {...newTab} aria-label="레벨 랭킹" title="레벨 랭킹" className="hidden h-9 w-9 items-center justify-center rounded-full text-lg transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha sm:flex">🏆</Link>}
       {/* 휴대폰 폭에서는 자리가 모자라 「관리자」는 마이페이지 안의 버튼으로 간다 */}
       {status.admin && <Link href="/admin" {...newTab} className={`${linkClass} hidden sm:inline-flex`}>관리자</Link>}
       <div className="relative">

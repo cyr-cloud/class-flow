@@ -15,6 +15,7 @@ import { canTeach, dayTitle, periodText } from '@/lib/course/days';
 import { listMyCourses } from '@/lib/course/dayStore';
 import LogoutButton from './LogoutButton';
 import MyClassroom from '@/components/me/MyClassroom';
+import RankingHideToggle from '@/components/ranking/RankingHideToggle';
 import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
 
@@ -42,6 +43,8 @@ export default async function MePage() {
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
   const steps = open ? await readFootprints() : null;
+  // 레벨 랭킹 숨기기(GAME-144). 칸이 아직 없으면(DB 반영 전) 스위치를 보이지 않는다
+  const rankingHidden = open ? await readRankingHidden(user.id) : null;
   const egg = holdings && !holdings.signupOpened ? await readEgg() : null;
   const meta = user.user_metadata ?? {};
   const email = user.email || (typeof meta.email === 'string' ? meta.email : '');
@@ -95,6 +98,14 @@ export default async function MePage() {
         <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
         <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />
       </div>
+      )}
+      {open && (
+        <section id="ranking" aria-label="레벨 랭킹" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+          <span aria-hidden="true" className="text-2xl">🏆</span>
+          <Link href="/ranking" className="text-[17px] font-bold text-ink hover:text-mocha">레벨 랭킹 →</Link>
+          <span className="text-sm text-ink-soft">경험치로 줄 세운 전체 순위와 내 등수</span>
+          {rankingHidden !== null && <div className="basis-full"><RankingHideToggle initial={rankingHidden} /></div>}
+        </section>
       )}
 
       {/* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */}
@@ -172,4 +183,14 @@ function MenuLink({ href, title, text, strong }: { href: string; title: string; 
       <span className={`mt-1 block text-sm ${strong ? 'text-white/85' : 'text-ink-soft'}`}>{text}</span>
     </Link>
   );
+}
+
+/** 레벨 랭킹에서 숨겼는가. 못 읽으면(칸이 아직 없을 때 포함) null */
+async function readRankingHidden(id: string): Promise<boolean | null> {
+  try {
+    const { data, error } = await (await createUserClient({ readOnly: true })).from('profiles').select('ranking_hidden').eq('id', id).maybeSingle();
+    return error || !data ? null : data.ranking_hidden === true;
+  } catch {
+    return null;
+  }
 }
