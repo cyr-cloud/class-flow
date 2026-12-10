@@ -18,6 +18,7 @@ import MyClassroom from '@/components/me/MyClassroom';
 import RankingHideToggle from '@/components/ranking/RankingHideToggle';
 import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
+import { canSeeOps } from '@/lib/ops/participation';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -160,7 +161,8 @@ export default async function MePage() {
         {isAdmin && (
           <Link href="/admin" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">관리자 화면</Link>
         )}
-        {roles.includes('operator') && (
+        {/* 운영자 + 관리자(2026-12-10 사용자 「마이페이지에 운영자 화면 버튼 관리자도 보이게 해줘」) — /ops 문과 같은 조건 */}
+        {canSeeOps(roles) && (
           <Link href="/ops" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">수업 참여 현황</Link>
         )}
         <LogoutButton />
