@@ -628,8 +628,10 @@
 .headCrown { position: absolute; left: -22px; bottom: 96px; width: 44px; max-width: none; z-index: 3; pointer-events: none; transform-origin: 50% 100%; animation: crownBob 1.6s ease-in-out infinite; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .headCrown { translate: 0 calc(var(--lift, 0px) + 4px); }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .headCrown { translate: 0 12px; }
-.person[data-ride="true"]:not([data-rest="true"]) .headCrown { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
-.person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--rx, 0px) * -1) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 4px); }
+/* 탈 때·날 때 왕관 자리는 left·bottom으로 옮기고, translate는 탄 캐릭터와 같은 움직임(seatRide·flyBob) 몫으로 비워 둔다
+   (2026-12-10 「왕관이 날라다닌다. 날아다닐때」: 날갯짓 장마다 캐릭터는 옮겨 가는데 왕관만 제자리라 떨어져 보였다) */
+.person[data-ride="true"]:not([data-rest="true"]) .headCrown { left: calc(-22px + var(--rx, 0px) * var(--dir)); bottom: calc(92px - var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
+.person[data-ride="true"][data-go="true"][data-sync~="ride"]:not([data-fly="true"]):not([data-rest="true"]) .headCrown { animation: seatRide var(--rideT, 640ms) steps(1, end) infinite, crownBob 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .headCrown { animation: none; } }
 
 /* 누르는 범위는 몸 가운데만(2026-12-04 「여러 요소가 가까이 있을 때 가끔 다른 요소가 눌리는 경우가 있어서 최대한 범위 좁게」).
@@ -752,8 +754,14 @@
 .person[data-fly="true"]:not([data-rest="true"]) .body .rider { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
 .person[data-fly="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--fx, 0px) * -1), var(--fy, 0px)) scaleX(-1); }
 .person[data-fly="true"]:not([data-rest="true"]) :is(.pet, .body) { animation: flyBob 1.6s ease-in-out infinite; }
-.person[data-fly="true"]:not([data-rest="true"]) .headCrown { translate: var(--fx, 0px) calc(var(--fy, 0px) - 66px); }
-.person[data-fly="true"][data-left="true"]:not([data-rest="true"]) .headCrown { translate: calc(var(--fx, 0px) * -1) calc(var(--fy, 0px) - 66px); }
+/* 날 때 왕관: 드래곤·캐릭터와 같은 flyBob(translate)으로 뜨고, 날갯짓 장 넘김(seatFly)은 transform으로 따라간다 */
+.person[data-fly="true"]:not([data-rest="true"]) .headCrown { left: calc(-22px + var(--fx, 0px) * var(--dir)); bottom: calc(85px - var(--fy, 0px)); animation: flyBob 1.6s ease-in-out infinite; }
+.person[data-fly="true"][data-go="true"][data-sync~="fly"]:not([data-rest="true"]) .headCrown { animation: flyBob 1.6s ease-in-out infinite, crownFly var(--flyT, 560ms) steps(1, end) infinite; }
+@keyframes crownFly {
+  0% { transform: translate(calc(var(--t0x, 0px) * var(--dir)), var(--t0y, 0px)); } 25% { transform: translate(calc(var(--t1x, 0px) * var(--dir)), var(--t1y, 0px)); }
+  50% { transform: translate(calc(var(--t2x, 0px) * var(--dir)), var(--t2y, 0px)); } 75%, 100% { transform: translate(calc(var(--t3x, 0px) * var(--dir)), var(--t3y, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .person[data-fly="true"]:not([data-rest="true"]) .headCrown { animation: none; translate: 0 -70px; } }
 .person[data-fly="true"]:not([data-rest="true"]) :is(.petShadow, .shadow) { display: none; }
 @keyframes flyBob { 0%, 100% { translate: 0 -70px; } 50% { translate: 0 -84px; } }
 /* 날 때 땅 그림자: 사람 발밑(이름표 바로 위)에 남아 떠 있는 게 보이게. 높이 오를 때 작고 옅게 */
