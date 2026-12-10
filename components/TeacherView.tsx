@@ -388,7 +388,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       <LiveRanking sessionId={sessionId} teacher />
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
-        <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
+        <div className="page-x page-rail flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2">
               <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
@@ -550,7 +550,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         )}
 
       {/* 넓이: 공통 여백 + 떠 있는 카드 자리, 슬라이드(양옆 넘김 단추 포함)는 화면 높이에 맞춘 폭·가이드 장은 본문 폭 전체 (LAY-01) */}
-      <main className="page-x page-rail lesson-stage lesson-stage--sides py-6">
+      <main className="page-x page-rail py-6">
         {!slidesShared && (
           <p className="mb-4 rounded-xl border border-rosetan/40 bg-rosetan/10 px-4 py-3 text-sm text-ink-soft">
             이 슬라이드는 <strong className="text-ink">이 브라우저에만</strong> 저장됐어요. 학생
@@ -565,7 +565,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         )}
 
         {/* 지금 슬라이드 한 줄 — 왼쪽은 몇 쪽·쪽 고르기, 오른쪽은 이 슬라이드에 쓰는 도구.
-            넘기기는 슬라이드 양옆 ‹ › 가 맡는다(2026-12-05 사용자 「위쪽 이전/다음은 빼도 되잖아」) */}
+            넘기기는 쪽 고르기 칸 앞뒤 ‹ › (2026-12-10 사용자 「가운데 ppt제목 칸을 줄이고 앞뒤에 이전 다음 버튼을 넣으면 좋겠어」) */}
         {state.pdfKey && <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold tabular-nums text-white" aria-label="지금 슬라이드">
             {state.totalSlides ? `${state.currentSlide} / ${state.totalSlides}` : "–"}
@@ -574,13 +574,15 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
             return info && <WebStepDots max={info.max} now={info.now} />;
           })()}
+          <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-3xl leading-none text-ink-soft transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30"><span aria-hidden className="-mt-1">‹</span></button>
           {deck ? (
             <select
               aria-label="슬라이드 고르기"
               title="눌러서 다른 슬라이드로 바로 가기"
               value={state.currentSlide}
               onChange={(e) => patch({ currentSlide: Number(e.target.value), revealAnswer: false })}
-              className="min-w-0 flex-1 basis-60 cursor-pointer rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha"
+              className="min-w-0 max-w-2xl flex-1 basis-48 cursor-pointer rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha"
             >
               {deck.slides.map((s) => {
                 // 표시는 제목 앞에 둔다 — 제목 길이가 제각각이라 뒤에 붙이면 눈으로 못 훑는다
@@ -599,6 +601,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           ) : (
             <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">{slide?.title}</span>
           )}
+          <button type="button" onClick={() => go(1)} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} aria-label="다음 슬라이드" title="다음 슬라이드 (→)"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-3xl leading-none text-ink-soft transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30"><span aria-hidden className="-mt-1">›</span></button>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
@@ -638,11 +642,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </div>
         </div>}
 
-        {/* 슬라이드 — 양옆은 이전·다음(2026-12-05 사용자 「슬라이드 앞뒤로 넘기는 걸 양쪽 버튼으로」), 끼워 넣기 단추는 아래에(양옆 ＋를 이전/다음으로 오해) */}
-        {/* 가이드 장(긴 문서)에서는 ‹ › 가 화면 가운데 높이에 붙어 따라온다 */}
-        <div className="flex items-center gap-2 sm:gap-3 has-[[data-doc]]:items-start has-[[data-doc]]:[&>button]:sticky has-[[data-doc]]:[&>button]:top-[45vh]">
-        {state.pdfKey && <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-4xl leading-none text-ink-soft shadow-md transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30 sm:h-16 sm:w-16 sm:text-5xl"><span aria-hidden className="-mt-1">‹</span></button>}
+        {/* 슬라이드 — 화면 너비 가득(2026-12-10 사용자 「기존에 ppt 앞뒤에 있던 버튼은 빼고 학생 화면이랑 동일하게 보이도록 전체화면으로」). 넘기기는 위 줄 ‹ › */}
+        <div>
         <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper p-3">
           <SlideStage
             sessionId={sessionId}
@@ -662,8 +663,6 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             }}
           />
         </div>
-        {state.pdfKey && <button type="button" onClick={() => go(1)} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} aria-label="다음 슬라이드" title="다음 슬라이드 (→)"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-4xl leading-none text-ink-soft shadow-md transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30 sm:h-16 sm:w-16 sm:text-5xl"><span aria-hidden className="-mt-1">›</span></button>}
         </div>
         {state.pdfKey && <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2">
           <InsertSlide key={`before-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="before" disabled={!!busy}

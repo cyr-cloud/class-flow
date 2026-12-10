@@ -25,6 +25,7 @@ import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
 import { moveReview } from "@/lib/lecture/review";
+import { useDragMove } from "@/lib/ui/useDragMove";
 
 import LiveReward from "./lecture/LiveReward";
 
@@ -39,6 +40,7 @@ function savedReviewPage(sessionId: string, deckId: string): number {
 
 export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean }) {
   const { state } = useSync(sessionId);
+  const { ref: railRef, style: railStyle, handle: railHandle } = useDragMove<HTMLDivElement>("cf-drag-student-rail");
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
   const joinedTitle = state.title || state.pdfName || "";
@@ -149,9 +151,13 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="student" />
       {/* 오른쪽 열 떠 있는 카드: 참여 랭킹 → 가이드 장 목차(CLS-74) 순서로 쌓는다. 결과물 올리기 카드(bottom-24) 위에서 멈춘다 */}
-      <div className="rail-fixed pointer-events-none fixed top-44 z-30 flex max-h-[calc(100svh-11rem-1rem)] flex-col items-end gap-3 xl:max-h-[calc(100svh-11rem-15rem)]">
-        <LiveRanking sessionId={sessionId} docked />
-        <GuideTocCard />
+      {/* 열째 끌어서 옮길 수 있다 — 위 손잡이(2026-12-10 사용자 「모달은 드래그해서 옮길수 있도록 해줘」) */}
+      <div ref={railRef} style={railStyle} className="rail-fixed pointer-events-none fixed top-44 z-30 flex max-h-[calc(100svh-11rem-1rem)] flex-col items-end gap-1.5 xl:max-h-[calc(100svh-11rem-15rem)]">
+        <span {...railHandle} aria-hidden className="pointer-events-auto flex h-3 w-14 select-none items-center justify-center self-center rounded-full bg-line-strong/70 hover:bg-mocha/60"><span className="h-0.5 w-6 rounded-full bg-paper" /></span>
+        <div className="flex min-h-0 w-full flex-col items-end gap-3">
+          <LiveRanking sessionId={sessionId} docked />
+          <GuideTocCard />
+        </div>
       </div>
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
@@ -207,7 +213,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       <VillageStrip />
 
       {/* 넓이: 공통 여백 + 떠 있는 카드 자리, 슬라이드는 화면 높이에 맞춘 폭·가이드 장은 본문 폭 전체 (LAY-01) */}
-      <main className="page-x page-rail lesson-stage py-8">
+      <main className="page-x page-rail py-8">
         <LiveStatus sessionId={sessionId} />
         {accountJoin && !joinNoteHidden && (
           <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper px-4 py-2.5 text-xs text-ink-soft ring-1 ring-line">

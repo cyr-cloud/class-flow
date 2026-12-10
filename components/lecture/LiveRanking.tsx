@@ -4,6 +4,7 @@
 // 넓은 화면에선 펼쳐 두고, 좁은 화면에선 «🏆 랭킹» 버튼만 두었다가 눌러서 연다.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { emptyLive, liveClient } from "@/lib/live/client";
+import { useDragMove } from "@/lib/ui/useDragMove";
 
 const serverSnapshot = () => emptyLive;
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -22,6 +23,9 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
   // 직접 펴거나 접기 전엔 화면 너비대로
   const [choice, setOpen] = useState<boolean | null>(null);
   const open = inline || (choice ?? wide);
+  // 떠 있을 때(강사 화면)만 끌어서 옮긴다. 학생 화면은 오른쪽 열째로 옮긴다
+  const move = useDragMove<HTMLElement>("cf-drag-ranking");
+  const floating = !inline && !docked;
 
   const rows = state.ranking;
   // 마을 캐릭터 얼굴 그림 — 열쇠만 내려오므로 주소는 따로 받는다 (서명 주소라 상태에 담지 않는다)
@@ -45,15 +49,15 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
   if (!rows || open === null) return null;
 
   if (!open) return (
-    <button type="button" onClick={() => setOpen(true)}
+    <button type="button" onClick={() => setOpen(true)} ref={floating ? move.ref : undefined} style={floating ? move.style : undefined}
       className={`${docked ? "pointer-events-auto" : "fixed right-[var(--page-gutter)] top-44 z-30"} rounded-full border border-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:border-mocha`}>
       🏆 랭킹
     </button>
   );
 
   return (
-    <aside aria-label="참여 랭킹" className={inline ? "hidden w-full rounded-xl border border-line bg-paper p-3 text-ink shadow-lg lg:block" : `${docked ? "pointer-events-auto w-full shrink-0" : "rail-fixed fixed top-44 z-30"} rounded-2xl border border-line-strong bg-paper p-4 shadow-md`}>
-      <div className="mb-3 flex items-center justify-between">
+    <aside aria-label="참여 랭킹" ref={floating ? move.ref : undefined} style={floating ? move.style : undefined} className={inline ? "hidden w-full rounded-xl border border-line bg-paper p-3 text-ink shadow-lg lg:block" : `${docked ? "pointer-events-auto w-full shrink-0" : "rail-fixed fixed top-44 z-30"} rounded-2xl border border-line-strong bg-paper p-4 shadow-md`}>
+      <div className="mb-3 flex select-none items-center justify-between" {...(floating ? move.handle : {})}>
         <p className="text-sm font-bold text-ink">🏆 참여 랭킹 <span className="ml-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-tendril align-middle" aria-hidden /></p>
         {!inline && <button type="button" onClick={() => setOpen(false)} aria-label="랭킹 접기" className="rounded-full px-2 text-mute hover:bg-gardenia hover:text-ink">–</button>}
       </div>
