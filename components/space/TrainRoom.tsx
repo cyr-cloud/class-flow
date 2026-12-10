@@ -13,6 +13,7 @@ import { footprintsChanged } from "@/lib/footprints/changed";
 import { splitBlanks, TRAIN_STAGES, type TrainStage } from "@/lib/space/trainRules";
 import type { Train, TrainAnswer, TrainProblem, TrainResult } from "@/lib/space/train";
 import TrainCheer from "./TrainCheer";
+import FocusBar from "./FocusBar";
 
 type Run = { ok: boolean; out: string; error?: string };
 const RUN_LIMIT = 8000; // 끝나지 않는 코드(무한 반복)는 8초 뒤 끊는다
@@ -215,6 +216,9 @@ export default function TrainRoom({ first, knightUrl, userId }: { first: Train; 
           <p className="text-xs text-mute">{train.bonus ? "🏰 중세 왕국 캐릭터라 2배!" : "중세 왕국 캐릭터로 오면 2배"} · 끝까지 푼 문제 {solvedCount}/{train.problems.length}</p>
         </div>
       </div>
+
+      {/* 집중 타이머(GAME-155) — 마을 집중과 같은 기록 */}
+      <FocusBar />
 
       {capped && (
         <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#eef6e8] px-4 py-3 text-sm font-semibold">

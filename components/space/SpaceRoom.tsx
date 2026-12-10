@@ -61,6 +61,7 @@ import { OX_ZONES } from "@/lib/space/ox";
 import type { QuizTopic } from "@/lib/quiz/topics";
 import TrainDialog from "./TrainDialog";
 import { nearTrain } from "@/lib/space/trainRules";
+import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
@@ -526,7 +527,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 내가 집중 중인지(창을 닫거나 마을을 떠나면 그때까지만 센다)
   const focusOn = useRef(false);
   useEffect(() => {
-    const stop = () => { if (focusOn.current) { focusOn.current = false; focusLog("end"); } };
+    const stop = () => { if (focusOn.current) { focusOn.current = false; focusLog("end"); clearFocusNow("village"); } };
     window.addEventListener("pagehide", stop);
     return () => { window.removeEventListener("pagehide", stop); stop(); };
   }, []);
@@ -700,8 +701,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!p) return;
       if (pid === me.current && p.focus && !focus) tell("집중을 마쳤어요. 수고했어요! 🎉");
       // 명예의 전당 집중왕(2026-12-04): 시작·끝을 사이트 DB에 알린다. 시간은 DB 시계로 잰다
-      if (pid === me.current && focus && p.focus?.since !== focus.since) { focusOn.current = true; focusLog("start", focus.minutes); track("focus_start", { plan: focus.minutes }); }
-      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end"); track("focus_end", { mins: Math.max(0, Math.round((Date.now() - p.focus.since) / 60000)), plan: p.focus.minutes }); }
+      if (pid === me.current && focus && p.focus?.since !== focus.since) { focusOn.current = true; focusLog("start", focus.minutes); track("focus_start", { plan: focus.minutes }); if (focus.minutes === 25 || focus.minutes === 50) writeFocusNow({ since: Date.now(), minutes: focus.minutes, from: "village" }); }
+      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end"); clearFocusNow("village"); track("focus_end", { mins: Math.max(0, Math.round((Date.now() - p.focus.since) / 60000)), plan: p.focus.minutes }); }
       if (pid === me.current && focus) finishRef.current("focus");
       // 남은 시간은 내 시계로 센다(서버 시계와 어긋나도 맞게)
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
