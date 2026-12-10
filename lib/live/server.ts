@@ -116,7 +116,7 @@ function parse(raw: string | null): Stored | null {
  * 수업이 바뀌는 쪽(execute)은 이 기억을 쓰지 않는다 — 쓰기는 항상 최신 값 위에 얹어야 한다.
  */
 const CACHE_MS = 500;
-const cachedReads = new Map<string, { at: number; raw: string | null }>();
+const cachedReads = new Map<string, { at: number; raw: string | null; parsed?: Stored | null }>();
 
 async function readRaw(id: string, maxAge = CACHE_MS): Promise<string | null> {
   const hit = cachedReads.get(id);
@@ -124,12 +124,26 @@ async function readRaw(id: string, maxAge = CACHE_MS): Promise<string | null> {
   if (hit && now - hit.at < maxAge) return hit.raw;
 
   const raw = await kv().get(key(id));
-  cachedReads.set(id, { at: now, raw });
+  // 내용이 같으면 풀어 둔 것도 그대로 쓴다(OPS-07)
+  cachedReads.set(id, { at: now, raw, parsed: hit && hit.raw === raw ? hit.parsed : undefined });
   // 오래된 것은 흘려보낸다 — 세션이 쌓여도 메모리가 늘지 않게
   if (cachedReads.size > 200) {
     for (const [k, v] of cachedReads) if (now - v.at > CACHE_MS) cachedReads.delete(k);
   }
   return raw;
+}
+
+/**
+ * 읽기 전용으로 풀어 둔 수업(OPS-07). 2026-12-10 Vercel 무료 한도(Fluid Active CPU)를 넘어 운영이 멈췄고,
+ * CPU의 절반 이상이 수업 폴링(/api/live/[id])이었다 — 묻는 사람마다 큰 수업 JSON을 다시 풀고 있었다.
+ * 같은 글자면 한 번 푼 것을 나눠 쓴다. 돌려받은 쪽은 고치지 않는다(쓰기는 execute가 저장소에서 새로 읽는다).
+ */
+async function readParsed(id: string, maxAge = CACHE_MS): Promise<Stored | null> {
+  const raw = await readRaw(id, maxAge);
+  const hit = cachedReads.get(id);
+  if (!hit || hit.raw !== raw) return parse(raw);
+  if (hit.parsed === undefined) hit.parsed = parse(raw);
+  return hit.parsed;
 }
 
 /** 수업이 바뀌었으니 기억해 둔 답을 버린다 */
@@ -147,7 +161,7 @@ export async function readSession(id: string, fresh = false): Promise<Stored | n
 /** 학생 「내 강의실」(CLS-43) — 내 탭 식별자로 남긴 응답·진행·결과물만 추린다. 다른 학생 것은 나가지 않는다 */
 export async function readMine(id: string, ids: string[]): Promise<MineSummary | null> {
   if (!validId(id) || ids.length === 0) return null;
-  const state = parse(await readRaw(id));
+  const state = await readParsed(id);
   return state && summarizeMine(state, ids);
 }
 
@@ -161,7 +175,7 @@ export async function teacherTokenOf(id: string): Promise<string | null> {
 
 export async function isTeacherOf(id: string, token: string): Promise<boolean> {
   if (!validId(id) || !token) return false;
-  const state = parse(await readRaw(id, 20_000));
+  const state = await readParsed(id, 20_000);
   return !!state && isTeacher(state, token);
 }
 
@@ -169,11 +183,14 @@ export async function isTeacherOf(id: string, token: string): Promise<boolean> {
  * 화면이 폴링하는 수업. viewerId(본인 식별자)만 그대로, 나머지는 가명.
  * want: 알림으로 들은 번호. 기억해 둔 답이 그보다 옛것이면 저장소를 다시 연다(0.1초에 한 번까지만).
  */
-export async function readPublicState(id: string, token: string, viewerId: string, want = 0): Promise<LiveState | null> {
+export async function readPublicState(id: string, token: string, viewerId: string, want = 0, have?: number): Promise<LiveState | number | null> {
   if (!validId(id)) return null;
-  let state = parse(await readRaw(id));
-  if (state && state.revision < want) state = parse(await readRaw(id, 100));
-  return state && publicState(state, isTeacher(state, token), viewerId);
+  let state = await readParsed(id);
+  if (state && state.revision < want) state = await readParsed(id, 100);
+  if (!state) return null;
+  // 이미 가진 것과 같으면 화면용으로 다시 만들지 않고 번호만 돌려준다(204) — OPS-07
+  if (have === state.revision) return state.revision;
+  return publicState(state, isTeacher(state, token), viewerId);
 }
 
 export function isTeacher(state: Stored, token: string) {

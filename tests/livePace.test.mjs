@@ -13,7 +13,7 @@ test('without rings the screen keeps asking as before', () => {
 test('a slide change is fetched at once, other students answers wait a little', () => {
   for (const x of [0, 0.5, 1]) {
     assert.ok(ringWait('t', false, 5000, x) <= 250);
-    assert.ok(ringWait('s', false, 0, x) >= 2200 && ringWait('s', false, 0, x) <= 3000);
+    assert.ok(ringWait('s', false, 0, x) >= 3000 && ringWait('s', false, 0, x) <= 4000);
     assert.ok(ringWait('s', true, 0, x) <= 1000);
     // 이모지 반응은 5초만 살아 있다
     assert.ok(ringWait('s', false, 0, x) + 300 + 600 < 5000);

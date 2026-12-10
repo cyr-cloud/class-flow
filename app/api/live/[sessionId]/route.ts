@@ -30,13 +30,14 @@ export async function GET(request: Request, context: Context) {
   const { sessionId } = await context.params;
   const query = new URL(request.url).searchParams;
   const want = Number(query.get("want")) || 0;
-  const state = await readPublicState(sessionId, request.headers.get("x-teacher-token") ?? "", viewerOf(request), want);
-  if (!state) return Response.json({ error: "강사님이 수업을 준비 중이에요. 코드를 확인해 주세요." }, { status: 404 });
+  const have = query.has("rev") ? Number(query.get("rev")) : undefined;
+  const state = await readPublicState(sessionId, request.headers.get("x-teacher-token") ?? "", viewerOf(request), want, Number.isSafeInteger(have) ? have : undefined);
+  if (state === null) return Response.json({ error: "강사님이 수업을 준비 중이에요. 코드를 확인해 주세요." }, { status: 404 });
   noteOpen(sessionId, request.headers.get("x-teacher-token") ?? "");
   const bell = bellUrl();
   const headers = { "Cache-Control": "no-store", ...(bell ? { "x-live-bell": bell } : {}) };
-  // 이미 가진 것과 같으면 내용을 보내지 않는다
-  if (query.get("rev") === String(state.revision)) return new Response(null, { status: 204, headers });
+  // 이미 가진 것과 같으면 내용을 보내지 않는다(번호만 돌아온 경우)
+  if (typeof state === "number") return new Response(null, { status: 204, headers });
   return Response.json(state, { headers });
 }
 export async function POST(request: Request, context: Context) {

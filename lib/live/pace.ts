@@ -13,8 +13,10 @@ export const BROKEN_FOR = 60000;
 /** 알림이 왔을 때 물어보기까지. 서른 명이 한꺼번에 몰리지 않게 조금씩 흩는다 */
 export function ringWait(kind: "t" | "s", teacher: boolean, sinceLast: number, random: number): number {
   // 강사가 바꾼 것(슬라이드 넘김)은 바로, 남의 답은 천천히. 강사 화면은 응답을 빨리 봐야 한다
-  const gap = kind === "t" ? 500 : teacher ? 900 : 2200;
-  const scatter = kind === "t" ? 250 : teacher ? 100 : 800;
+  // 학생 화면은 다른 학생 응답(s)을 조금 늦게 받아도 된다 — 몰려 오는 응답을 더 길게 모아 한 번에 묻게
+  // (OPS-07, 2026-12-10 Vercel CPU 한도 초과). 이모지 반응(5초)은 놓치지 않는 만큼만. 강사 넘김(t)·강사 화면은 그대로
+  const gap = kind === "t" ? 500 : teacher ? 900 : 3000;
+  const scatter = kind === "t" ? 250 : teacher ? 100 : 1000;
   return Math.max(0, gap - sinceLast) + random * scatter;
 }
 

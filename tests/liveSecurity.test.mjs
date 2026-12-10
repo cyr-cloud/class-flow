@@ -273,3 +273,24 @@ test('CLS-61: pass route reads only the teacher header and still validates targe
   assert.equal(allowed.headers.get('location'), target);
   assert.equal((await exports.GET(new Request(`http://localhost/api/lecture-pass?code=${id}&to=${encodeURIComponent('/lectures/test-deck/../secret')}`, {headers: {'x-teacher-token': TOKEN}}))).status, 403);
 });
+
+test('OPS-07: a poll that already has the latest revision gets only the number, and a change still comes through', async () => {
+  const id = await lesson();
+  await fill(id);
+  const full = await view(id, A);
+  assert.equal(typeof full, 'object');
+  // 같은 번호를 가졌으면 화면용 내용을 만들지 않고 번호만
+  assert.equal(await readPublicState(id, '', A, 0, full.revision), full.revision);
+  // 옛 번호면 내용 전체, 본인 것만 가명 없이
+  const old = await readPublicState(id, '', A, 0, full.revision - 1);
+  assert.equal(old.revision, full.revision);
+  assert.deepEqual(old, full);
+  // 바뀐 뒤에는 예전 번호로 물어도 새 내용이 온다(같은 글자를 나눠 쓰는 기억이 옛것을 붙들지 않는다)
+  await teacher(id, {action: 'patch', partial: {currentSlide: 1}});
+  const next = await view(id, A);
+  assert.ok(next.revision > full.revision);
+  assert.equal(next.session.currentSlide, 1);
+  assert.equal(await readPublicState(id, '', A, 0, full.revision) === full.revision, false);
+  // 강사 화면에는 여전히 명단이 간다
+  assert.ok((await view(id, '', TOKEN)).roster !== undefined);
+});
