@@ -14,6 +14,7 @@ import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
 import LiveRanking from "./lecture/LiveRanking";
+import GuideTocCard from "./lecture/GuideTocCard";
 import LabBoardButton from "./lecture/LabBoardButton";
 import LecturePdfLink from "./lecture/LecturePdfLink";
 import { useSync } from "@/lib/sync/useSync";
@@ -147,7 +148,11 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   return (
     <div className="min-h-screen bg-cream">
       <LiveTimer sessionId={sessionId} role="student" />
-      <LiveRanking sessionId={sessionId} />
+      {/* 오른쪽 열 떠 있는 카드: 참여 랭킹 → 가이드 장 목차(CLS-74) 순서로 쌓는다. 결과물 올리기 카드(bottom-24) 위에서 멈춘다 */}
+      <div className="rail-fixed pointer-events-none fixed top-44 z-30 flex max-h-[calc(100svh-11rem-1rem)] flex-col items-end gap-3 xl:max-h-[calc(100svh-11rem-15rem)]">
+        <LiveRanking sessionId={sessionId} docked />
+        <GuideTocCard />
+      </div>
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
       <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
         <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">

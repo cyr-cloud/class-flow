@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lecturePassUrl } from "@/lib/lecture/passUrl";
+import { cleanGuideToc, guideToc } from "@/lib/lecture/guideToc";
 import type { WebDeck } from "@/lib/lecture/webDeck";
 
 export default function WebDeckFrame({
@@ -76,11 +77,25 @@ export default function WebDeckFrame({
   }, [page, quizText]);
   useEffect(sendQuiz, [sendQuiz]);
 
+  // 학생 화면 오른쪽 열에 목차 카드가 있으면 교안 안 목차 카드는 숨긴다(CLS-74). 바뀔 때만 보낸다
+  const hostSent = useRef<boolean | null>(null);
+  const tellTocHost = useCallback(() => {
+    const win = frameRef.current?.contentWindow;
+    if (!win) return;
+    const host = guideToc.hosted;
+    if (hostSent.current === host) return;
+    hostSent.current = host;
+    win.postMessage({ type: "cf-toc-host", host }, window.location.origin);
+  }, []);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
       const data = event.data as { type?: string; dir?: number } | null;
-      if (data?.type === "cf-ready") { send(); sendQuiz(); }
+      if (data?.type === "cf-ready") { send(); sendQuiz(); tellTocHost(); }
+      // 가이드 장 목차(CLS-74)는 교안이 보내고 학생 화면 오른쪽 열 카드(GuideTocCard)가 그린다
+      const tocMsg = data as { type?: string; slide?: number } | null;
+      if (tocMsg?.type === "cf-toc" && tocMsg.slide === page) guideToc.set(cleanGuideToc(tocMsg));
       const pick = data as { type?: string; slide?: number; choice?: number } | null;
       if (pick?.type === "cf-pick" && onPick && pick.slide === page && Number.isInteger(pick.choice)) onPick(pick.choice as number);
       if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1)) onKey?.(data.dir);
@@ -93,6 +108,7 @@ export default function WebDeckFrame({
         // 칸이 조금 줄면 교안 안에 세로 스크롤바가 생겨 폭이 좁아지고, 글이 다시 접혀 높이가 늘어나는 걸 되풀이한다(화면 흔들림).
         // 같은 장에서 5% 안쪽으로 줄어드는 높이는 무시해 그 되풀이를 끊는다
         setDoc((prev) => (prev && prev.slide === slide && ratio > 0 && ratio < prev.ratio && prev.ratio - ratio < prev.ratio * 0.05 ? prev : { slide, ratio }));
+        if (ratio > 0) tellTocHost();
       }
       // 왼쪽 목차를 누르면 그 자리까지 페이지를 내린다
       if (docMsg?.type === "cf-scroll" && docMsg.slide === page && frameRef.current) {
@@ -102,7 +118,15 @@ export default function WebDeckFrame({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [interactive, onKey, send, sendQuiz, onPick, page]);
+  }, [interactive, onKey, send, sendQuiz, onPick, page, tellTocHost]);
+
+  // 목차 카드 쪽 — 장이 바뀌면 지난 장 목차를 지우고, 카드에서 누른 자리는 교안에 보낸다
+  useEffect(() => {
+    const off = guideToc.onGo((go) => frameRef.current?.contentWindow?.postMessage({ type: "cf-toc-go", slide: page, go }, window.location.origin));
+    return () => { off(); guideToc.set(null); };
+  }, [page]);
+  // 카드가 생기거나 없어지면 교안 안 목차를 숨기거나 되살린다
+  useEffect(() => guideToc.subscribe(tellTocHost), [tellTocHost]);
 
   // 늘어난 칸에서는 페이지 스크롤 위치를 교안에 알려 목차가 보이는 곳을 따라오게 한다
   useEffect(() => {
@@ -132,7 +156,7 @@ export default function WebDeckFrame({
           ref={frameRef}
           src={src}
           title={`${deck.title} · ${page}장`}
-          onLoad={() => { send(); sendQuiz(); }}
+          onLoad={() => { hostSent.current = null; send(); sendQuiz(); tellTocHost(); }}
           // 학생은 보기만 — 단, 퀴즈 장에서는 선택지를 누를 수 있게 연다
           className={`block h-full w-full border-0 ${interactive || quiz?.canPick || linkPage === page ? "" : "pointer-events-none"}`}
           // 같은 사이트의 교안만 띄운다(주소 검사: lib/lecture/webDeck.ts). 영상·전체화면용으로 허용만 최소로
