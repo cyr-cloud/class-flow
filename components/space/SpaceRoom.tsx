@@ -1873,16 +1873,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <input type="range" min={0} max={100} step={5} value={music.volume} disabled={!music.on} aria-label="노래 소리 크기" onChange={(e) => setMusic({ ...music, volume: e.target.valueAsNumber })} onPointerUp={(e) => e.currentTarget.blur()} />
           </div>
           <div className={styles.reacts} role="group" aria-label="감정 표현">
-            {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}</button>)}
-            <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊</button>
+            {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}<kbd className={styles.key} aria-hidden="true">{i + 1}</kbd></button>)}
+            <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
           </div>
-          {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}</button>}
-          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}</button>}
+          {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
+          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
-            onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}</button>}
+            onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
-            : <button type="button" className={styles.main} title="X · 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기</button>}
+            : <button type="button" className={styles.main} title="X · 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>}
         </div>
         </div>
       </div>
