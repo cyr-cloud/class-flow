@@ -22,3 +22,9 @@ test('움직이는 webp를 장마다 나누고 자리·길이를 읽는다(탄 �
 test('움직이지 않는 webp는 나누지 않는다', () => {
   assert.equal(webpFrames(riff([chunk('VP8 ', [1, 2])])), null);
 });
+
+test('장마다 덧그리기(blend)·지우기(dispose) 표시를 읽는다(솜사탕 날기는 앞 장 위에 덧그린다, 2026-12-10)', () => {
+  const flag = (f) => { const a = anmf(0, 0, 10, 10, 100, [1]); a[8 + 15] = f; return a; };
+  const r = webpFrames(riff([chunk('VP8X', [0x12, 0, 0, 0, ...le(9, 3), ...le(9, 3)]), flag(3), flag(1), flag(0), flag(2)]));
+  assert.deepEqual(r.frames.map((f) => [f.blend, f.dispose]), [[false, true], [true, true], [true, false], [false, false]]);
+});
