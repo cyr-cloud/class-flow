@@ -52,7 +52,7 @@ import LookDialog from "./LookDialog";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
-import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
+import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
@@ -89,6 +89,7 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   const steps: Record<string, string> = {};
   if (saddle) RIDE_STEPS[tag.id]?.forEach(([x, y], k) => { steps[`--s${k}x`] = `${Math.round(x * rw)}px`; steps[`--s${k}y`] = `${Math.round(y * rw)}px`; });
   if (fs) FLY_STEPS[tag.id]?.forEach(([x, y], k) => { steps[`--t${k}x`] = `${Math.round(x * fw)}px`; steps[`--t${k}y`] = `${Math.round(y * fh)}px`; });
+  if (fs) FLY_BODY[tag.id]?.forEach(([x, y], k) => { steps[`--b${k}x`] = `${Math.round(x * fw)}px`; steps[`--b${k}y`] = `${Math.round(y * fh)}px`; });
   return { ...fly, ...steps, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 /** 비행 드래곤을 타고 나는 중인가(GAME-141). 화면에서는 드래곤째 떠 있다(CSS flyBob) */
