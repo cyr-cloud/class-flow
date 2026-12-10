@@ -766,7 +766,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed() || typeof on !== 'boolean') return;
       const t = now();
       me.rides = (me.rides ?? []).filter((s) => t - s < 10000);
-      if (me.rides.length >= 6 || me.walk === !on) return;
+      // 10초에 30번(2026-12-10 Z 연타로 6번 넘으면 말없이 버려져 멈춘 것처럼 보였다). 화면은 연타를 0.4초마다 하나만 보낸다
+      if (me.rides.length >= 30 || me.walk === !on) return;
       me.rides.push(t);
       me.walk = !on;
       if (me.walk) me.fly = false; // 내리면 날기도 끝
@@ -778,7 +779,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed() || typeof on !== 'boolean' || !/4$/.test(me.pet ?? '') || me.walk || !!me.fly === on) return;
       const t = now();
       me.flies = (me.flies ?? []).filter((s) => t - s < 10000);
-      if (me.flies.length >= 6) return;
+      if (me.flies.length >= 30) return;
       me.flies.push(t);
       me.fly = on;
       space.to(room.key).emit('fly', { pid: me.pid, fly: on });

@@ -101,6 +101,20 @@ function flyOffset(p: { pet?: string; left?: boolean }): { x: number; y: number 
   const fx = Math.round((fs.x - 0.5) * fw);
   return { x: p.left ? -fx : fx, y: Math.round(6 - fh * (0.875 - fs.y)) - 57 };
 }
+/** 카메라가 비출 자리를 땅 기준 사람 가운데(발밑 -60)에서 얼마나 옮길지. 타거나 날면 캐릭터가 안장 높이만큼 위에 있어서,
+ * 땅을 비추면 확대했을 때 캐릭터·드래곤이 화면 위로 잘려 나갔다(2026-12-10 「날고있을때 확대하면 … 캐릭터가 안보임」).
+ * 캐릭터(앉은 그림 가운데, 안장 자리 -55)를 비춘다. 날 때는 CSS flyBob 가운데(-77)만큼 더 올라가 있다 */
+function riderLift(p: { pet?: string; left?: boolean; walk?: boolean; fly?: boolean; sit?: boolean; focus?: unknown } | undefined): { x: number; y: number } {
+  const tag = parsePetTag(p?.pet);
+  if (!p || !tag || tag.stage < ADULT_STAGE || p.walk || p.sit || p.focus) return { x: 0, y: 0 };
+  if (isFlying(p)) { const o = flyOffset(p); return { x: o.x, y: o.y + 57 - 77 - 55 + 60 }; }
+  const seat = RIDE_SEAT[tag.id];
+  if (!seat) return { x: 0, y: 0 };
+  const rx = Math.round((seat.x - 0.5) * seat.w), ry = Math.round(6 - seat.w * (0.875 - seat.y));
+  return { x: p.left ? -rx : rx, y: ry - 55 + 60 };
+}
+/** 타기·내리기·날기 연타 사이 최소 간격(ms) */
+const RIDE_GAP = 400;
 const tagSpot = (z: { left: number; top: number }) => ({ x: z.left + 150, y: z.top + 150 });
 const TAG_NEAR = 260;
 /** 새로 고침해도 같은 장소로: 탭마다 기억(sessionStorage) */
@@ -407,7 +421,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const runTip = useRef({ ran: true, told: false, far: 0 });
   useEffect(() => { try { runTip.current.ran = localStorage.getItem(RAN) === "1"; } catch { runTip.current.ran = false; } }, []);
   const [nearBot, setNearBot] = useState(false);
-  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {}), rideRef = useRef(() => {});
+  const nearBotRef = useRef(false), grabAt = useRef(0), grabRef = useRef(() => {}), rideRef = useRef(() => {}), lastRide = useRef(-1e9);
   const bot = useRef<(Spot & { left: boolean; tx: number; ty: number }) | null>(null);
   const botEl = useRef<HTMLButtonElement>(null);
   // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
@@ -496,7 +510,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const seatGoal = useRef<(Spot & { tries: number }) | null>(null);
   // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
-  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0 });
+  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0 });
   const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
@@ -919,10 +933,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           // 전광판 앞에서는 조금 위를 비춰 전광판이 다 보이게 한다
           const up = whereRef.current !== "village" ? 0 : (box.clientWidth < 640 ? 70 : 150) * Math.max(0, Math.min(1, (NEAR - Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y)) / 320));
           const full = sizeOf(whereRef.current);
+          // 타거나 날면 캐릭터 쪽을 비춘다. 타기·날기·내리기를 바꿀 때 화면이 툭 튀지 않게 천천히 옮긴다
+          const lift = riderLift(mine), ease = Math.min(1, dt * 8);
+          zm.lx += (lift.x - zm.lx) * ease; zm.ly += (lift.y - zm.ly) * ease;
           // 축소해도 전광판은 유튜브가 정한 크기보다 작아지지 않게 한다
           map.style.setProperty("--fit", String(Math.max(1, Math.min(2.2, 1 / z))));
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
-          map.style.transform = `translate3d(${-cam(mine.x, full.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up, full.height, box.clientHeight)}px, 0) scale(${z})`;
+          map.style.transform = `translate3d(${-cam(mine.x + zm.lx, full.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight)}px, 0) scale(${z})`;
           // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
           // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다. 두 손가락으로 줄이는 중에는 굽지 않는다(휴대폰 깜빡임)
           if (shouldRebake(zm, t) && map.dataset.z !== String(z)) {
@@ -1310,11 +1327,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 날 수 있는 드래곤은 「걷기」와 「날기」 둘뿐: 들어오자마자·드래곤을 바꾼 뒤 타고만 있으면 바로 날아오른다
   // (2026-12-09 「내리기 - 날기만 있어야하는데 맨처음엔 타기 모드네」)
   const rideOnly = canFly && rideNow && !mine?.fly;
-  useEffect(() => { if (rideOnly) socket.current?.emit("fly", true); }, [rideOnly]);
+  // 날기 요청이 서버에서 버려지면(너무 잦은 요청) 탄 채로 멈춰 있었다(2026-12-10 「Z 연타하면 … 뒤에는 안되네」). 날 때까지 다시 보낸다
+  useEffect(() => {
+    if (!rideOnly) return;
+    socket.current?.emit("fly", true);
+    const again = setInterval(() => socket.current?.emit("fly", true), 1500);
+    return () => clearInterval(again);
+  }, [rideOnly]);
   // 타기·내리기(날기) 버튼과 Z키가 같이 쓴다(2026-12-09 「Z 드래곤 타기 내리기 단축키로」)
   const toggleRide = () => {
     const s = socket.current;
     if (!s || !canRide) return;
+    // 연타는 잠깐(RIDE_GAP)만 막는다. 서버가 받는 횟수(10초에 30번)를 넘지 않아 멈춘 채로 남지 않는다
+    const t = performance.now();
+    if (t - lastRide.current < RIDE_GAP) return;
+    lastRide.current = t;
     if (!canFly) { s.emit("ride", !rideNow); return; }
     if (flyNow) { s.emit("ride", false); return; }
     if (!rideNow) s.emit("ride", true);

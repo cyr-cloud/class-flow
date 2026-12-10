@@ -1027,3 +1027,17 @@ test('의뢰판 이동하기: 정해 둔 자리로만, 연 존만, 3초에 한 �
     assert.match((await p.s.emitWithAck('questgo', 'forest')).error, /판타지/);
   } finally { await t.stop(); }
 });
+
+test('dragon: Z pressed quickly over and over keeps switching between walking and flying', async () => {
+  const t = await start();
+  try {
+    const a = await enter2(t, actor(301, { pet: 'mars4' })), b = await enter2(t, actor(302));
+    for (let i = 0; i < 12; i++) {
+      // 내리기 → 날기(타기+날기) 한 번이 Z 두 번
+      // 화면은 연타를 0.4초(RIDE_GAP)마다 하나만 보낸다. 10초 동안 24번 눌러도 막히지 않아야 한다(예전엔 6번에서 멈췄다)
+      let got = once(b.s, 'ride', (d) => d.pid === a.pid && d.walk === true); a.s.emit('ride', false); await got; await wait(400);
+      got = once(b.s, 'fly', (d) => d.pid === a.pid && d.fly === true); a.s.emit('ride', true); a.s.emit('fly', true); await got; await wait(400);
+    }
+  } finally { await t.stop(); }
+});
+async function enter2(t, a) { const r = await t.enter(a); return { s: r.s, pid: r.me }; }
