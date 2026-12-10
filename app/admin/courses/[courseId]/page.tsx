@@ -4,8 +4,9 @@ import { requireAdminPage } from '@/lib/auth/admin';
 import { coursePath, courseShareUrl, nextLessonNumber } from '@/lib/course/model';
 import { getCourse, listLessons } from '@/lib/course/store';
 import { createUserClient } from '@/lib/supabase/server';
-import { moveLesson, newAccessKey, removeCourse } from '../actions';
-import { AddLessonForm, ConfirmButton, CopyLink, CourseForm } from '../ui';
+import { listOperators } from '@/lib/course/operators';
+import { moveLesson, newAccessKey, removeCourse, removeCourseOperator } from '../actions';
+import { AddLessonForm, AddOperatorForm, ConfirmButton, CopyLink, CourseForm } from '../ui';
 import PageContainer from '@/components/PageContainer';
 
 const arrow = 'rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:border-mocha hover:text-mocha disabled:opacity-30';
@@ -18,7 +19,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
   const client = await createUserClient({ readOnly: true });
   const course = /^[0-9a-f-]{36}$/i.test(courseId) ? await getCourse(client, courseId) : null;
   if (!course) notFound();
-  const lessons = await listLessons(client, course.id);
+  const [lessons, operators] = await Promise.all([listLessons(client, course.id), listOperators(client, course.id)]);
   const shareUrl = courseShareUrl(process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3311', course);
 
   return (
@@ -73,6 +74,36 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
           </ol>
         )}
         <div className="mt-4"><AddLessonForm courseId={course.id} nextNumber={nextLessonNumber(lessons)} /></div>
+      </section>
+
+      <section className="mt-14 border-t border-line pt-10">
+        <h2 className="text-lg font-semibold text-ink">운영자 {operators.length}명</h2>
+        <p className="mt-1 text-sm text-mute">
+          여기 넣은 사람은 이 과정의 <b className="font-medium text-ink-soft">수업 참여 현황</b>(학생별 참여율·결과물·채팅)만 볼 수 있어요. 다른 과정·마을·가입자 정보는 못 봐요.
+          ClassFlow에 먼저 가입한 메일만 추가돼요.
+        </p>
+        {operators.length > 0 && (
+          <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-paper">
+            {operators.map((o) => (
+              <li key={o.userId} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-ink">{o.nickname ?? '이름 없음'}</p>
+                  <p className="truncate text-xs text-mute">{o.email}</p>
+                </div>
+                <form action={removeCourseOperator}>
+                  <input type="hidden" name="course_id" value={course.id} />
+                  <input type="hidden" name="user_id" value={o.userId} />
+                  <ConfirmButton
+                    label="삭제"
+                    message={`${o.nickname ?? o.email} 님을 이 과정의 운영자에서 뺄까요? 바로 수업 참여 현황을 못 보게 돼요.`}
+                    className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink-soft hover:border-mocha-deep hover:text-mocha-deep"
+                  />
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4"><AddOperatorForm courseId={course.id} /></div>
       </section>
 
       <section className="mt-14 border-t border-line pt-10">

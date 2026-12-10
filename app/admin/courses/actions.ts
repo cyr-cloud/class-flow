@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
 import { neighborLesson, parseCourseInput, parseLessonInput } from '@/lib/course/model';
+import { addOperator, normalizeEmail, removeOperator } from '@/lib/course/operators';
 import * as store from '@/lib/course/store';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -89,6 +90,24 @@ export async function moveLesson(form: FormData): Promise<void> {
   const client = await adminClient();
   const other = neighborLesson(await store.listLessons(client, courseId), lessonId, direction);
   if (other) await store.swapLessons(client, lessonId, other.id);
+  revalidatePath(`/admin/courses/${courseId}`);
+}
+
+// CLS-75 과정별 운영자(수업 참여 현황 보기): 메일로 주고, 목록에서 뺀다
+export async function addCourseOperator(_prev: FormState, form: FormData): Promise<FormState> {
+  const courseId = id(form, 'course_id');
+  const email = normalizeEmail(form.get('email'));
+  if (!email) return { message: '메일 주소 모양을 확인해 주세요.', errors: { email: '메일 주소 모양을 확인해 주세요.' } };
+  const client = await adminClient();
+  const result = await addOperator(client, courseId, email);
+  if (result.ok) revalidatePath(`/admin/courses/${courseId}`);
+  return { saved: result.ok, message: result.message };
+}
+
+export async function removeCourseOperator(form: FormData): Promise<void> {
+  const courseId = id(form, 'course_id');
+  const client = await adminClient();
+  await removeOperator(client, courseId, id(form, 'user_id'));
   revalidatePath(`/admin/courses/${courseId}`);
 }
 

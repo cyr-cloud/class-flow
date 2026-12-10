@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { CHANNELS, VISIBILITIES, suggestSlug, type Course, type Lesson } from '@/lib/course/model';
-import { addLesson, saveCourse, saveLesson, type FormState } from './actions';
+import { addCourseOperator, addLesson, saveCourse, saveLesson, type FormState } from './actions';
 
 export const inputClass =
   'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60';
@@ -88,6 +88,22 @@ export function AddLessonForm({ courseId, nextNumber }: { courseId: string; next
       <div className="min-w-0 flex-1">
         <label htmlFor="new-lesson" className={labelClass}>{nextNumber}차시 추가</label>
         <input id="new-lesson" name="title" required maxLength={80} placeholder="차시 제목" className={inputClass} />
+      </div>
+      <button disabled={pending} className={primary}>{pending ? '추가 중…' : '추가'}</button>
+      <div className="basis-full"><Status state={state} /></div>
+    </form>
+  );
+}
+
+// CLS-75 과정별 운영자 추가: 메일을 넣으면 그 계정이 이 과정의 수업 참여 현황(/ops)을 본다
+export function AddOperatorForm({ courseId }: { courseId: string }) {
+  const [state, action, pending] = useActionState(addCourseOperator, {});
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <input type="hidden" name="course_id" value={courseId} />
+      <div className="min-w-0 flex-1">
+        <label htmlFor="operator-email" className={labelClass}>메일로 운영자 추가</label>
+        <input id="operator-email" name="email" type="email" required maxLength={254} autoComplete="off" placeholder="ClassFlow에 가입한 메일 주소" className={inputClass} />
       </div>
       <button disabled={pending} className={primary}>{pending ? '추가 중…' : '추가'}</button>
       <div className="basis-full"><Status state={state} /></div>
