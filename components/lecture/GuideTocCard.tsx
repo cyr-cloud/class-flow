@@ -48,8 +48,9 @@ export default function GuideTocCard() {
               <button type="button" onClick={() => pick(it.go)} aria-current={on ? "location" : undefined} title={it.t}
                 className={`flex w-full items-center gap-1.5 rounded-lg py-1.5 text-left transition-colors ${it.lv === 2 ? "pl-5 pr-2 text-xs" : "px-2 text-sm"} ${on ? "bg-mocha-tint font-semibold text-mocha" : it.lv === 1 ? "font-semibold text-ink hover:bg-gardenia" : "text-ink-soft hover:bg-gardenia"}`}>
                 <span className="min-w-0 flex-1 truncate">{it.t}</span>
+                {/* 배지: ⭕끝낸 수 ❌막힌 수 — 아이콘과 개수만(CLS-74 「아이콘+ 개수」). 막힌 사람이 없으면 ❌는 숨긴다 */}
+                {it.n && <span className="shrink-0 rounded-full bg-tendril/15 px-1.5 text-[11px] font-bold tabular-nums text-ink-soft">{it.n}</span>}
                 {it.h && <span className="shrink-0 rounded-full bg-rosetan/20 px-1.5 text-[11px] font-bold tabular-nums text-mocha-deep">{it.h}</span>}
-                {it.n && <span className="shrink-0 rounded-full bg-gardenia px-1.5 text-[11px] font-bold tabular-nums text-mocha">{it.n}</span>}
               </button>
             </li>
           );

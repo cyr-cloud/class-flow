@@ -11,9 +11,9 @@ export interface GuideTocItem {
   t: string;
   /** 0 = 안내·이어서, 1 = Step, 2 = Step 아래 절 */
   lv: 0 | 1 | 2;
-  /** Step 끝낸 사람 수 표시(예: "3명") */
+  /** Step 끝낸 사람 수 표시(예: "⭕3") */
   n?: string;
-  /** 막힌 사람 수 표시(예: "🙋1") */
+  /** 막힌 사람 수 표시(예: "❌1") */
   h?: string;
 }
 
