@@ -169,7 +169,7 @@ export default function TrainRoom({ first, knightUrl, userId }: { first: Train; 
     const r = await py.run(code);
     setOutput(r);
     if (grade) {
-      if (!r.ok) setNote({ good: false, text: "코드에 오류가 있어요. 아래 오류를 보고 고쳐 보세요." });
+      if (!r.ok) setNote({ good: false, text: "코드에 오류가 있어요. 위 「실행 결과」의 오류를 보고 고쳐 보세요." });
       else {
         try {
           // 코드 검사(GAME-156, 2026-12-11 사용자 「sep이 포함되어있는지 … 체크해서 그에 맞는 안내문구」 → 「오답 처리」): 배운 문법을 안 썼으면 출력이 맞아도 오답
