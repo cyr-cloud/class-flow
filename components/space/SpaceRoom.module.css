@@ -352,10 +352,10 @@
 .village .mailLabel { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; }
 @media (max-width: 640px) { .tools > button[title="스페이스"] { font-size: 13px; padding: 9px 8px; } }
 /* 구역 안에서만 간 말 꼬리표(GAME-159) */
-.zoneTag { margin-right: 4px; font-weight: 700; color: #2f7a5b; }
+.logTag { margin-right: 4px; font-weight: 700; color: #2f7a5b; }
 /* 귓속말 */
 .log li.whisper { color: #6b4fa0; }
-.log li.whisper .zoneTag { color: #6b4fa0; }
+.log li.whisper .logTag { color: #6b4fa0; }
 .whisperName { padding: 0; font-weight: 700; color: #6b4fa0; cursor: pointer; }
 .whisperName:hover { text-decoration: underline; }
 .whispering { display: flex; align-items: center; gap: 6px; }
