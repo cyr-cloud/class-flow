@@ -20,8 +20,9 @@ export const petKind = (id: string) => PETS.find((p) => p.id === id)?.kind ?? '�
 /** 알 하나 값(발자국). DB(buy_dragon_egg)와 같아야 한다 */
 export const EGG_PRICE = 150;
 
-/** 동작 그림: stand 서기 · w 옆 걷기 · wf 앞 · wb 뒤 · sit 앉기 · held 집기. 저장소 space/pet-<동작>-<id>.webp */
-export const PET_MOTIONS = ['stand', 'w', 'wf', 'wb', 'sit', 'held'] as const;
+/** 동작 그림: stand 서기 · w 옆 걷기 · wf 앞 · wb 뒤 · bs 멈춘 뒷모습 · sit 앉기 · held 집기. 저장소 space/pet-<동작>-<id>.webp
+ *  bs(GAME-164, 2026-12-11 사용자 「드래곤도 같이 뒷모습」): 뒤로 걷기 4장 중 발이 고르게 닿은 장. 주인이 뒤로 걷다 멈추면 같이 뒷모습으로 선다 */
+export const PET_MOTIONS = ['stand', 'w', 'wf', 'wb', 'bs', 'sit', 'held'] as const;
 export type PetMotion = (typeof PET_MOTIONS)[number];
 /** 단계(0 아기)의 그림 이름. 1~3단계는 끝에 -<단계>가 붙는다(pet-w-mars-3) */
 export const petFile = (m: PetMotion | 'puff', id: string, stage = 0) => `pet-${m}-${id}${stage ? `-${stage}` : ''}`;

@@ -562,6 +562,10 @@
 .person[data-go="true"] .pet img[data-m="stand"] { display: none; }
 .person[data-go="true"][data-face="side"] .pet img[data-m="w"], .person[data-go="true"][data-face="front"] .pet img[data-m="wf"], .person[data-go="true"][data-face="back"] .pet img[data-m="wb"] { display: block; }
 .person[data-left="true"] .pet img[data-m="w"] { transform: scaleX(-1); }
+/* 주인이 뒤로 걷다 멈추면 드래곤도 뒷모습으로 선다(GAME-164). 뒤돌아 있으니 뿜기는 쉰다 */
+.person[data-face="back"]:not([data-go="true"]):not([data-rest="true"]) .pet img[data-m="bs"] { display: block; }
+.person[data-face="back"]:not([data-go="true"]):not([data-rest="true"]) .pet img[data-m="stand"],
+.person[data-face="back"]:not([data-go="true"]):not([data-rest="true"]) .pet img[data-m="puff"] { display: none !important; animation: none; }
 .person[data-rest="true"]:not([data-go="true"]) .pet img[data-m="stand"] { display: none; }
 .person[data-rest="true"]:not([data-go="true"]) .pet img[data-m="sit"] { display: block; }
 .pet[data-held="true"] { cursor: grabbing; }
