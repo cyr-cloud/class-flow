@@ -294,3 +294,20 @@ test('OPS-07: a poll that already has the latest revision gets only the number, 
   // 강사 화면에는 여전히 명단이 간다
   assert.ok((await view(id, '', TOKEN)).roster !== undefined);
 });
+
+test('CLS-77: only the teacher can clear student records, and the lesson itself stays', async () => {
+  const id = await lesson();
+  await fill(id);
+  await teacher(id, {action: 'ink', slideNo: 4, stroke: {id: 's1', tool: 'pen', color: '#000', width: 0.01, points: [[0.1, 0.1], [0.2, 0.2]]}});
+  await assert.rejects(student(id, {action: 'clearStudents'}));
+  assert.equal(stored(id).responses.length, 1);
+  const deck = stored(id).deck, slide = stored(id).session.currentSlide;
+  await teacher(id, {action: 'clearStudents'});
+  const s = stored(id);
+  assert.deepEqual([s.responses, s.posts, s.reactions, s.surveyResponses, s.wordResponses], [[], [], [], [], []]);
+  assert.deepEqual(s.roster, {});
+  assert.equal(s.studentReport, null);
+  assert.deepEqual(s.deck, deck);
+  assert.equal(s.session.currentSlide, slide);
+  assert.ok(Object.keys(s.ink ?? {}).length > 0, '판서는 남는다');
+});

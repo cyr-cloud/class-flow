@@ -31,6 +31,8 @@ export type LiveCommand =
   | { action: "insertSlide"; anchor: number; side: "before" | "after"; content: NonNullable<import("../types").DeckSlide["content"]>; title: string; expectedDeckUpdatedAt: number }
   | { action: "wordRespond"; slideId: string; responderId: string; word: string }
   | { action: "sample" }
+  /** CLS-77: 학생 기록(응답·결과물·반응·이름·분석)을 모두 지운다. 강사만 */
+  | { action: "clearStudents" }
   /** 움직이는 교안 연결(null이면 해제). titles는 PDF 없이 웹교안만으로 수업할 때 장 제목 */
   | { action: "webDeck"; deck: import("../lecture/webDeck").WebDeck | null; titles?: string[]; parts?: unknown }
   | { action: "react"; slideNo: number; emoji: string; senderId: string }

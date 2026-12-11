@@ -55,6 +55,17 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
+  // CLS-77: 테스트로 쌓인 학생 기록을 지운다(강사만). 되돌릴 수 없어서 두 번 묻는다
+  async function clearStudents() {
+    if (!confirm("이 수업의 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈·설문·단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안·슬라이드·판서·수업 설정\n(채팅은 지워지지 않아요)")) return;
+    if (prompt("되돌릴 수 없어요. 정말 지우려면 「지우기」라고 입력해 주세요.")?.trim() !== "지우기") { setNotice("학생 기록을 지우지 않았어요."); return; }
+    setBusy("clear");
+    try {
+      await liveClient(sessionId).send({ action: "clearStudents" });
+      setNotice("학생 기록을 모두 지웠어요.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "학생 기록을 지우지 못했어요."); }
+    finally { setBusy(""); }
+  }
   // 샘플 강의는 노트를 서버에 넣어두어서, PPT를 올리지 않아도 AI로 뽑아볼 수 있다
   const isSample = state.pdfKey?.startsWith("/samples/") ?? false;
   const isLocalPpt = localUploads && !!state.pdfKey?.startsWith("/api/local-material/") && /\.pptx$/i.test(state.pdfName ?? "");
@@ -513,6 +524,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 />
               </label>
               {(isLocalPpt || isCloudPpt) && <button disabled={!!busy} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40" onClick={()=>void importExistingQuizzes()} title="이미 문항이 있는 페이지는 유지하고, 빈 퀴즈 페이지만 원본 PPT에서 읽습니다.">{busy==="import"?"PPT 퀴즈 불러오는 중…":"PPT 퀴즈 다시 불러오기"}</button>}
+              {/* CLS-77 (2026-12-11 사용자 「테스트계정으로 들어간 학생들 기록이 남아있어서 그걸 지우고싶어」 → 「버튼 만들어」) */}
+              <button disabled={!!busy} className="rounded-full border border-[#e0392b]/40 px-4 py-2 text-sm text-[#c0392b] hover:bg-[#fdecea] disabled:opacity-40" onClick={() => void clearStudents()}
+                title="퀴즈·설문 응답, 결과물, 반응, 학생 이름, AI 학생 분석을 지워요. 교안·판서·설정은 남아요.">{busy === "clear" ? "지우는 중…" : "🧹 학생 기록 모두 지우기"}</button>
               </>;
               if (!state.pdfKey) return extra;
               return <details ref={moreRef} className="relative">

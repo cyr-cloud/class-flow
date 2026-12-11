@@ -626,6 +626,12 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       break;
     }
     // ── 학생별 집계 · AI 결과 ────────────────────────────────────────
+    // CLS-77 (2026-12-11 사용자 「테스트계정으로 들어간 학생들 기록이 남아있어서 그걸 지우고싶어」): 학생이 남긴 것만 비운다. 교안·판서·설정은 그대로
+    case "clearStudents": {
+      state.responses = []; state.posts = []; state.reactions = []; state.surveyResponses = []; state.wordResponses = [];
+      state.roster = {}; state.studentReport = null;
+      break;
+    }
     case "identify": {
       if (!/^[a-zA-Z0-9_-]{1,100}$/.test(command.responderId) || typeof command.name !== "string") throw new Error("이름을 확인해 주세요.");
       const name = command.name.normalize("NFKC").trim().slice(0, 30);
