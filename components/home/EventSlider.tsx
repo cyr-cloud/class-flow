@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 내 옆으로 부르기(GAME-158, 2026-12-11). 숫자는 chat-server/space.mjs 그대로(답 기다리기 1분)
+    id: "summon", posted: "2026-12-11", tag: "NEW · 친구 부르기", title: "친구를 내 옆으로 불러요", village: true, tone: "bg-[#e8f1e1]",
+    text: "마을에서 친구를 눌러 「📣 내 옆으로 부르기」를 고르면 친구에게 부르기 카드가 떠요. 친구가 「수락」을 누르면 내 옆으로 바로 와요.",
+    chips: ["📣 친구 카드에서 부르기", "🙋 수락해야 와요", "⏱️ 1분 안에 답하기"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">📣</span><span aria-hidden="true" className="text-[80px] leading-none">🙋</span></div>,
+  },
+  {
     // 맞짱 타격 대결(GAME-103, 2026-12-07). 판정은 마을 서버, 정산은 DB duel_strike_settle. 대결왕에는 퀴즈만
     id: "strike", posted: "2026-12-07", tag: "NEW · 맞짱", title: "10초 동안 더 많이 때리면 이겨요", village: true, tone: "bg-[#fdecd8]",
     text: "마을에서 친구를 눌러 「⚔️ 대결」 → 「🥊 타격」을 고르면 맞짱이 시작돼요. 10초 동안 6번(🥊)으로 상대를 치고, 움직여서 피하세요. 발자국을 걸고 겨뤄요(대결왕 순위는 퀴즈 대결만).",
