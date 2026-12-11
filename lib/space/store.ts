@@ -1,13 +1,13 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
+import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
 /** grade: 희귀·전설·유니크일 때만(GAME-94 이름표 테두리·전설 발밑 반짝임, 유니크 무지개 이름표 2026-12-06) */
-export interface Look { stand: string; walk: string; front?: string; back?: string; sit?: string; floor?: string; dance?: string; grade?: '희귀' | '전설' | '유니크' | '마스터' }
+export interface Look { stand: string; walk: string; front?: string; back?: string; /** 멈춘 뒷모습(GAME-163). 없으면 멈추면 정면(stand) */ backStand?: string; sit?: string; floor?: string; dance?: string; grade?: '희귀' | '전설' | '유니크' | '마스터' }
 
 /** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다.
  *  공개 전 계절 의상(관리자가 미리 입은 붉은 양 등)은 학생에게 기본 모습으로 보낸다 */
@@ -17,11 +17,11 @@ export async function readLooks(keys: string[], admin = false): Promise<Record<s
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
     const id = Number.parseInt(key, 10), job = key.endsWith('j');
     const worn = seasonOfKey(key), season = worn && url.has(seasonPath(worn, id, 'stand')) ? worn : null;
-    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'sit' | 'floor' | 'dance', base: (n: number) => string) => url.get(season ? seasonPath(season, id, m) : job ? jobPath(id, m) : base(id));
+    const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'backstand' | 'sit' | 'floor' | 'dance', base: (n: number) => string) => url.get(season ? seasonPath(season, id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
     const g = files.roster.find((c) => c.id === id)?.g;
     const grade = g === '희귀' || g === '전설' || g === '유니크' || g === '마스터' ? g : undefined;
-    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), sit: at('sit', sitPath), floor: at('floor', floorPath), dance: at('dance', dancePath), ...(grade && { grade }) }]] : [];
+    return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), backStand: at('backstand', backStandPath), sit: at('sit', sitPath), floor: at('floor', floorPath), dance: at('dance', dancePath), ...(grade && { grade }) }]] : [];
   }));
 }
 

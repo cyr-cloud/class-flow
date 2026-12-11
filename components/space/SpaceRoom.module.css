@@ -33,6 +33,11 @@
 .person[data-go="true"][data-face="side"] .walk, .person[data-go="true"][data-face="front"] .front, .person[data-go="true"][data-face="back"] .backward { display: block; }
 .person[data-go="true"] .stand { display: none; }
 .person[data-left="true"] .walk { transform: scaleX(-1); }
+/* 멈춘 뒷모습(GAME-163, 2026-12-11 사용자 「뒷모습 보인 채로 걸어가다 멈추면 뒷모습을 보이게」): 걷기 그림과 같은 캔버스라 같은 자리에 맞춘다.
+   앉기·춤·타기(그 규칙이 body img를 모두 숨긴다)가 먼저다 */
+.body .backStand { display: none; margin-top: -6.667%; }
+.person[data-bs="true"][data-face="back"]:not([data-go="true"]):not([data-rest="true"]):not([data-sit="true"]):not([data-dance="true"]) .backStand { display: block; }
+.person[data-bs="true"][data-face="back"]:not([data-go="true"]):not([data-rest="true"]):not([data-sit="true"]):not([data-dance="true"]) .stand { display: none; }
 .person[data-sit="true"][data-chair="true"] .stand, .person[data-sit="true"][data-go="true"] .sitting, .body .sitting { display: none; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .sitting { display: block; }
 .body .onFloor { display: none; }

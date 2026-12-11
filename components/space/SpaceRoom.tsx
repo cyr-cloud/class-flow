@@ -1487,7 +1487,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
-            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars }} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars }} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 날 때 땅에 남는 그림자(2026-12-09 「그림자라도 넣어서 날고있다는거 티나게」) */}
             <span className={styles.flyShadow} aria-hidden="true" />
@@ -1506,6 +1506,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 <img className={styles.front} src={looks[lookOf(p)].front ?? looks[lookOf(p)].walk} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.backward} src={looks[lookOf(p)].back ?? looks[lookOf(p)].walk} alt="" draggable={false} />
+                {/* 멈춘 뒷모습(GAME-163): 뒤로 걷다 멈추면 정면 대신 뒷모습으로 선다. 그림이 없는 캐릭터는 지금처럼 정면 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {looks[lookOf(p)].backStand && <img className={styles.backStand} src={looks[lookOf(p)].backStand} alt="" draggable={false} />}
                 {/* 춤(GAME-161): 춤추는 사람 것만 받아 온다. 4박자 움직이는 webp */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.dance && looks[lookOf(p)].dance && <img className={styles.dancing} src={looks[lookOf(p)].dance} alt="" draggable={false} />}

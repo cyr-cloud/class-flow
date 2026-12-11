@@ -71,6 +71,8 @@ export const forSale = (id: number) => Number.isInteger(id) && id >= 1 && id <= 
 export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
+/** 멈춘 뒷모습(GAME-163): 뒤로 걷기 4장 중 두 발이 땅에 붙은 장. 뒤로 걷다 멈추면 정면 대신 이 그림으로 선다. 의상은 job/backstand·<계절 의상>/backstand */
+export const backStandPath = (id: number) => `bs/${number3(id)}.webp`;
 /** 앉은 그림(눈 깜빡임)이 있는 캐릭터 (GAME-44). 없으면 서 있는 그림을 쓴다 */
 export const SIT_IDS = FRONT_BACK_IDS;
 export const sitPath = (id: number) => `sit/${number3(id)}.webp`;
@@ -93,8 +95,8 @@ export const SHEEP = 'sheep2027';
 /** 붉은 양 의상 그림: 오피스 기본 8명 + 유코(97)·테리(101) 커플룩(2026-12-07 사용자 「유코랑 테리까지 포함해서 10명 만들어」). 1월 첫 알 쪽지는 1~8만(DB sheep2027_mine) */
 export const SHEEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, STAFF_ID, ...OWNER_IDS];
 /** 계절 의상 그림: 폴더 이름이 의상 이름(xmas2026/stand/001.webp) */
-export type Motion = 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor' | 'dance';
-export const MOTIONS: readonly Motion[] = ['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor', 'dance'];
+export type Motion = 'stand' | 'walk' | 'held' | 'front' | 'back' | 'backstand' | 'sit' | 'floor' | 'dance';
+export const MOTIONS: readonly Motion[] = ['stand', 'walk', 'held', 'front', 'back', 'backstand', 'sit', 'floor', 'dance'];
 export const seasonPath = (costume: string, id: number, motion: Motion) => `${costume}/${motion}/${number3(id)}.webp`;
 /** 계절 의상 묶음: 의상 이름 · 입을 수 있는 캐릭터 · 마을 모습 값 끝 글자 · 공개 시각(from).
  *  from 전에는 그림 주소를 아예 만들지 않아 옷장·마을·강의 화면 어디에도 보이지 않는다(관리자 포함).
