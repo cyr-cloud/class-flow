@@ -355,6 +355,7 @@
 .zoneTag { margin-right: 4px; font-weight: 700; color: #2f7a5b; }
 /* 귓속말 */
 .log li.whisper { color: #6b4fa0; }
+.log li.whisper .zoneTag { color: #6b4fa0; }
 .whisperName { padding: 0; font-weight: 700; color: #6b4fa0; cursor: pointer; }
 .whisperName:hover { text-decoration: underline; }
 .whispering { display: flex; align-items: center; gap: 6px; }

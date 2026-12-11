@@ -1866,7 +1866,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <ol ref={logList}>
               {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
               {lines.filter((l) => !muted.has(l.name)).map((l) => (
-                <li key={l.id} className={l.whisper ? styles.whisper : undefined}>{l.zone && <span className={styles.zoneTag} title={`${l.zone} 사람에게만 간 말`}>[{l.zone}]</span>}{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo(l.whisper!); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
+                <li key={l.id} className={l.whisper ? styles.whisper : undefined}>{l.zone && <span className={styles.zoneTag} title={`${l.zone} 사람에게만 간 말`}>[{l.zone}]</span>}{l.whisper && <span className={styles.zoneTag} title="두 사람에게만 간 귓속말">[귓속말]</span>}{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo(l.whisper!); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
                   {/* 링크는 http·https만, 우리 사이트는 새 탭으로 바로, 바깥은 어디로 가는지 먼저 보여 준다 */}
                   {splitLinks(l.text, location.hostname).map((p, i) => "href" in p
                     ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} className={styles.link}
