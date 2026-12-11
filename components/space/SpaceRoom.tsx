@@ -141,7 +141,7 @@ interface Welcome { me: string; admin: boolean; room: number; people: Person[]; 
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
-interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string } }
+interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string }; /** 칸막이 구역 안에서만 간 말: 그 구역 이름(예: 3팀). 대화 기록 앞에 [3팀]으로 보인다(GAME-159) */ zone?: string }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
 const BULBS: [number, number, string][] = [
@@ -553,11 +553,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     setBubbles((b) => ({ ...b, [pid]: { text, id, whisper } }));
     setTimeout(() => setBubbles((b) => { if (b[pid]?.id !== id) return b; const next = { ...b }; delete next[pid]; return next; }), 5000 + text.length * 60);
   }, []);
-  const say = useCallback((pid: string, text: string) => {
+  const say = useCallback((pid: string, text: string, zone?: string) => {
     const id = ++counter.current;
     const name = live.current.get(pid)?.name ?? "";
     bubble(pid, text, id);
-    setLines((l) => [...l.slice(-49), { id, pid, name, text }]);
+    setLines((l) => [...l.slice(-49), { id, pid, name, text, zone }]);
   }, [bubble]);
   const pop = useCallback((pid: string, mark: string) => {
     const id = ++counter.current;
@@ -743,7 +743,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     // 대표 자리 공지는 📢를 붙인다
     s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => {
       if (blocked(pid) || (place ?? "village") !== whereRef.current) return;
-      if (zone !== "boss") { say(pid, text); return; }
+      // 팀 구역·회의실·라운지 안에서 한 말은 그 구역 사람에게만 갔으니 대화 기록에 [3팀]처럼 구역 이름을 붙인다(GAME-159, 보낸 사람 화면 포함).
+      // 복도(hall)는 오피스 전체라 붙이지 않는다. 머리 위 말풍선은 같은 구역 사람에게만 뜨니 그대로 둔다
+      if (zone !== "boss") { say(pid, text, zone && zone !== "hall" ? OFFICE_ZONES.find((z) => z.id === zone)?.name : undefined); return; }
       // 대표 자리 공지: 말풍선에 더해 화면 가운데 공지로도 띄운다(말한 사람 화면 포함, 2026-12-03 사용자 「한가운데 공지는 안 돼」)
       say(pid, `📢 ${text}`);
       show({ kind: "notice", text, by: `🏢 ${all.get(pid)?.name ?? "대표"}` });
@@ -1864,7 +1866,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <ol ref={logList}>
               {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
               {lines.filter((l) => !muted.has(l.name)).map((l) => (
-                <li key={l.id} className={l.whisper ? styles.whisper : undefined}>{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo(l.whisper!); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
+                <li key={l.id} className={l.whisper ? styles.whisper : undefined}>{l.zone && <span className={styles.zoneTag} title={`${l.zone} 사람에게만 간 말`}>[{l.zone}]</span>}{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo(l.whisper!); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
                   {/* 링크는 http·https만, 우리 사이트는 새 탭으로 바로, 바깥은 어디로 가는지 먼저 보여 준다 */}
                   {splitLinks(l.text, location.hostname).map((p, i) => "href" in p
                     ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} className={styles.link}
