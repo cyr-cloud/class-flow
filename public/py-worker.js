@@ -16,8 +16,78 @@ function boot() {
   return ready;
 }
 
+// 코드 검사(GAME-156): 학생 코드에서 문법 표시를 센다. yuco-store/server/scripts/train/features.py와 같은 함수 — 바꾸면 둘 다 바꾼다
+const FEATURES = String.raw`
+import ast
+
+OPS = {ast.FloorDiv: '//', ast.Mod: '%', ast.Pow: '**', ast.Add: '+', ast.Sub: '-', ast.Mult: '*', ast.Div: '/'}
+STMT = {ast.For: 'for', ast.While: 'while', ast.If: 'if', ast.FunctionDef: 'def', ast.ClassDef: 'class', ast.Try: 'try',
+        ast.With: 'with', ast.Lambda: 'lambda', ast.ListComp: 'listcomp', ast.DictComp: 'dictcomp', ast.SetComp: 'setcomp',
+        ast.JoinedStr: 'fstring', ast.Return: 'return', ast.AugAssign: 'aug', ast.Break: 'break', ast.Continue: 'continue',
+        ast.IfExp: 'ifexp', ast.Raise: 'raise', ast.Import: 'import', ast.ImportFrom: 'import', ast.Slice: 'slice', ast.Subscript: 'index'}
+
+
+def features(src):
+    """문법 표시별 개수. 문법 오류면 None"""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return None
+    c = {}
+    add = lambda k, n=1: c.__setitem__(k, c.get(k, 0) + n)
+    for n in ast.walk(tree):
+        if type(n) in STMT: add('s:' + STMT[type(n)])
+        if isinstance(n, ast.BinOp) and type(n.op) in OPS: add('o:' + OPS[type(n.op)])
+        if isinstance(n, ast.Call):
+            for k in n.keywords:
+                if k.arg: add('k:' + k.arg)
+            if isinstance(n.func, ast.Name) and n.func.id != 'print': add('c:' + n.func.id)
+            if isinstance(n.func, ast.Attribute): add('m:' + n.func.attr)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            if '\n' in n.value: add('e:n', n.value.count('\n'))
+            if '\t' in n.value: add('e:t', n.value.count('\t'))
+    return c
+
+
+# 「인덱스」「슬라이스」는 너무 흔하고 다른 방법도 많아서 검사에서 뺀다
+SKIP = {'s:index', 's:slice'}
+
+
+def checks_for(line_answer, solution):
+    """#@ 줄에 들어 있는 문법을, 풀이 전체에 들어 있는 개수만큼 쓰게 한다: [[표시, 개수], …]"""
+    line = line_answer.strip()
+    one = features(line + '\n  pass' if line.endswith(':') else line)
+    if one is None:  # elif·else 같은 줄은 혼자 읽히지 않는다
+        one = features('if 1:\n  pass\n' + line + ('\n  pass' if line.endswith(':') else '')) or {}
+        one.pop('s:if', None)
+    whole = features(solution) or {}
+    return [[k, whole[k]] for k in sorted(one) if k not in SKIP and whole.get(k)]
+
+
+def failed(checks, code):
+    """못 지킨 검사들. 문법 오류면 None"""
+    have = features(code)
+    if have is None: return None
+    return [[k, n] for k, n in checks if have.get(k, 0) < n]
+
+`;
+let featuresReady = false;
+
 self.onmessage = async (e) => {
-  const { id, code } = e.data || {};
+  const { id, code, checks } = e.data || {};
+  if (checks) {
+    try {
+      const py = await boot();
+      if (!featuresReady) { py.runPython(FEATURES); featuresReady = true; }
+      const scope = py.globals.get("dict")();
+      scope.set("_code", String(code)); scope.set("_checks", JSON.stringify(checks));
+      try {
+        const r = py.runPython("import json; json.dumps(failed(json.loads(_checks), _code))", { globals: py.globals, locals: scope });
+        self.postMessage({ id, ok: true, failed: JSON.parse(r) });
+      } finally { scope.destroy(); }
+    } catch (err) { self.postMessage({ id, ok: false, error: String(err) }); }
+    return;
+  }
   if (id === "boot") {
     try { await boot(); self.postMessage({ id, ok: true }); } catch (err) { self.postMessage({ id, ok: false, error: String(err) }); }
     return;

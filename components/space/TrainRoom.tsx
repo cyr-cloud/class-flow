@@ -13,9 +13,10 @@ import { footprintsChanged } from "@/lib/footprints/changed";
 import { splitBlanks, TRAIN_STAGES, type TrainStage } from "@/lib/space/trainRules";
 import type { Train, TrainAnswer, TrainProblem, TrainResult } from "@/lib/space/train";
 import TrainCheer from "./TrainCheer";
+import { checkNote, sameOut, type TrainCheck } from "@/lib/space/trainChecks";
 import FocusBar from "./FocusBar";
 
-type Run = { ok: boolean; out: string; error?: string };
+type Run = { ok: boolean; out: string; error?: string; failed?: TrainCheck[] | null };
 const RUN_LIMIT = 8000; // 끝나지 않는 코드(무한 반복)는 8초 뒤 끊는다
 
 async function post<T>(body: object): Promise<T> {
@@ -34,10 +35,10 @@ function usePython() {
   const waits = useRef(new Map<string, (r: Run) => void>());
   const make = useCallback(() => {
     const w = new Worker("/py-worker.js");
-    w.onmessage = (e: MessageEvent<{ id: string; ok: boolean; out?: string; error?: string }>) => {
-      const { id, ok, out = "", error } = e.data;
+    w.onmessage = (e: MessageEvent<{ id: string; ok: boolean; out?: string; error?: string; failed?: TrainCheck[] | null }>) => {
+      const { id, ok, out = "", error, failed } = e.data;
       if (id === "boot") { setState(ok ? "ready" : "error"); return; }
-      waits.current.get(id)?.({ ok, out, error }); waits.current.delete(id);
+      waits.current.get(id)?.({ ok, out, error, failed }); waits.current.delete(id);
     };
     w.onerror = () => setState("error");
     worker.current = w;
@@ -67,8 +68,17 @@ function usePython() {
     };
     watch();
   }), [boot]);
-  useEffect(() => () => worker.current?.terminate(), []);
-  return { state, boot, run };
+  // 코드 검사(GAME-156): 못 지킨 검사들. 검사하지 못하면 null(그때는 출력만 본다)
+  const check = useCallback((code: string, checks: TrainCheck[]) => new Promise<TrainCheck[] | null>((resolve) => {
+    if (!worker.current) boot();
+    const id = crypto.randomUUID();
+    const timer = window.setTimeout(() => { waits.current.delete(id); resolve(null); }, 15000);
+    waits.current.set(id, (r) => { window.clearTimeout(timer); resolve(r.ok && Array.isArray(r.failed) ? r.failed : null); });
+    worker.current!.postMessage({ id, code, checks });
+  }), [boot]);
+  // 화면이 사라지면 일꾼도 멈춘다. 다시 붙을 때(개발 모드의 두 번 붙이기 포함) 새로 만들도록 비운다
+  useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
+  return { state, boot, run, check };
 }
 
 const doneOf = (p: TrainProblem, s: TrainStage) => p.done.find((d) => d.stage === s);
@@ -162,6 +172,9 @@ export default function TrainRoom({ first, knightUrl, userId }: { first: Train; 
       if (!r.ok) setNote({ good: false, text: "코드에 오류가 있어요. 아래 오류를 보고 고쳐 보세요." });
       else {
         try {
+          // 코드 검사(GAME-156, 2026-12-11 사용자 「sep이 포함되어있는지 … 체크해서 그에 맞는 안내문구」 → 「오답 처리」): 배운 문법을 안 썼으면 출력이 맞아도 오답
+          const missed = p.checks?.length ? await py.check(code, p.checks) : [];
+          if (missed?.length) { setNote({ good: false, text: checkNote(missed, sameOut(r.out, p.expected)) }); setBusy(false); return; }
           const { result } = await post<{ result: TrainResult }>({ do: "submit", problem: pick, stage, answer: { output: r.out.slice(0, 3000) } });
           if (result.correct) { saveTrainAnswer(storageKey, 'correct', code); after(result); }
           else setNote({ good: false, text: "출력이 예시와 달라요. 실행 결과와 출력 예시를 비교해 보세요." });
