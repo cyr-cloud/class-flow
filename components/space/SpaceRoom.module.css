@@ -36,6 +36,10 @@
 .person[data-sit="true"][data-chair="true"] .stand, .person[data-sit="true"][data-go="true"] .sitting, .body .sitting { display: none; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .sitting { display: block; }
 .body .onFloor { display: none; }
+/* 춤(GAME-161): 400px 그림, 발이 바닥에서 12px 위라 그만큼 내린다. 걷기·탈것·앉기가 먼저다 */
+.body .dancing { display: none; margin-bottom: -3%; }
+.person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .dancing { display: block; }
+.person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .stand { display: none; }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .stand { display: none; }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .onFloor { display: block; }
 .person[data-chair="true"] .sitting { transform: translateY(var(--lift, 0)); }

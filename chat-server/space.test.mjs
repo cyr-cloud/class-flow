@@ -465,6 +465,31 @@ test('sitting without focusing: everyone sees it, talking is fine, walking stand
   } finally { await t.stop(); }
 });
 
+test('춤(GAME-161): 7번으로 추면 모두에게 보이고, 새로 온 사람도 보며, 걷거나 앉으면 멈춘다', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
+    let on = once(b.s, 'dance');
+    a.s.emit('dance', true);
+    assert.deepEqual(await on, { pid: a.me, dance: true });
+    const c = await t.enter(actor('c'));
+    assert.equal(c.people.find((p) => p.pid === a.me).dance, true);
+    const p = [...t.server.space.rooms[0].people.values()].find((x) => x.pid === a.me);
+    let off = once(b.s, 'dance');
+    a.s.emit('move', { x: p.x + 3, y: p.y, go: true, left: false });
+    assert.deepEqual(await off, { pid: a.me, dance: false });
+    a.s.emit('move', { x: p.x + 3, y: p.y, go: false, left: false });
+    await wait(350);
+    on = once(b.s, 'dance');
+    a.s.emit('dance', true);
+    await on;
+    await wait(350);
+    off = once(b.s, 'dance');
+    a.s.emit('sit', true);
+    assert.deepEqual(await off, { pid: a.me, dance: false });
+  } finally { await t.stop(); }
+});
+
 test('talking is limited and checked', async () => {
   const t = await start();
   try {

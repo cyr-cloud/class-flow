@@ -76,6 +76,9 @@ export const SIT_IDS = FRONT_BACK_IDS;
 export const sitPath = (id: number) => `sit/${number3(id)}.webp`;
 /** 바닥에 앉은 그림(돗자리, 자리가 없는 곳) */
 export const floorPath = (id: number) => `floor/${number3(id)}.webp`;
+/** 춤(마을 7번, GAME-160): 성격별 4박자 움직이는 webp. 오피스·중세·판타지 1~48과 유코·테리. 의상은 job/dance·<계절 의상>/dance */
+export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), 97, 101];
+export const dancePath = (id: number) => `dance/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;
 /** 크리스마스 의상이 있는 캐릭터 */
@@ -90,8 +93,8 @@ export const SHEEP = 'sheep2027';
 /** 붉은 양 의상 그림: 오피스 기본 8명 + 유코(97)·테리(101) 커플룩(2026-12-07 사용자 「유코랑 테리까지 포함해서 10명 만들어」). 1월 첫 알 쪽지는 1~8만(DB sheep2027_mine) */
 export const SHEEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, STAFF_ID, ...OWNER_IDS];
 /** 계절 의상 그림: 폴더 이름이 의상 이름(xmas2026/stand/001.webp) */
-export type Motion = 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor';
-export const MOTIONS: readonly Motion[] = ['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'];
+export type Motion = 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor' | 'dance';
+export const MOTIONS: readonly Motion[] = ['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor', 'dance'];
 export const seasonPath = (costume: string, id: number, motion: Motion) => `${costume}/${motion}/${number3(id)}.webp`;
 /** 계절 의상 묶음: 의상 이름 · 입을 수 있는 캐릭터 · 마을 모습 값 끝 글자 · 공개 시각(from).
  *  from 전에는 그림 주소를 아예 만들지 않아 옷장·마을·강의 화면 어디에도 보이지 않는다(관리자 포함).
@@ -107,7 +110,7 @@ export const liveSeasons = (now = Date.now()) => SEASONS.filter((s) => !s.from |
 export const JOB = 'job';
 /** 1~100 모두 직업 의상 7동작 그림이 있다(17~96은 2026-12-02 연결, GAME-35). 101 테리는 기본 옷이 직업 옷이라 없다 */
 export const JOB_IDS = Array.from({ length: 100 }, (_, i) => i + 1);
-export const jobPath = (id: number, motion: 'stand' | 'walk' | 'held' | 'front' | 'back' | 'sit' | 'floor' = 'stand') => `job/${motion}/${number3(id)}.webp`;
+export const jobPath = (id: number, motion: Motion = 'stand') => `job/${motion}/${number3(id)}.webp`;
 /** 마을에서 모습 하나를 가리키는 값: "4" 기본, "4x" 크리스마스, "4j" 직업 의상 */
 export const lookKey = (char: number, costume: string) => {
   const season = SEASONS.find((s) => s.costume === costume && s.ids.includes(char));

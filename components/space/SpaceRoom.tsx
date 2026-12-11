@@ -66,7 +66,7 @@ import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
@@ -703,6 +703,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("sit", ({ pid, sit }: { pid: string; sit: boolean }) => { const p = all.get(pid); if (p) { p.sit = sit; sync(); } });
     s.on("ride", ({ pid, walk }: { pid: string; walk: boolean }) => { const p = all.get(pid); if (p) { p.walk = walk; if (walk) p.fly = false; sync(); } });
     s.on("fly", ({ pid, fly }: { pid: string; fly: boolean }) => { const p = all.get(pid); if (p) { p.fly = fly; sync(); } });
+    s.on("dance", ({ pid, dance }: { pid: string; dance: boolean }) => { const p = all.get(pid); if (p) { p.dance = dance; sync(); } });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -1098,6 +1099,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const stand = useCallback(() => socket.current?.emit("sit", false), []);
   const react = useCallback((n: number) => { if (!socket.current) return; socket.current.emit("react", n); finishRef.current("react"); }, []);
   const punch = useCallback(() => { socket.current?.emit("punch"); }, []);
+  // 춤(GAME-161): 7번으로 켜고 끈다. 서버가 모두에게 알려 같이 보인다
+  const dance = useCallback(() => { const p = live.current.get(me.current); socket.current?.emit("dance", !p?.dance); }, []);
 
   // 가까이 지나가면 강아지가 혼잣말을 한다
   useEffect(() => {
@@ -1151,6 +1154,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { const p = live.current.get(me.current); if (p?.sit) stand(); else if (!p?.focus) sit(); } }
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
       if (e.code === "Digit6" && !e.repeat) punch();
+      if (e.code === "Digit7" && !e.repeat) dance();
     };
     const up = (e: KeyboardEvent) => { const name = NAMES[e.code]; if (name) keys.current.delete(name); };
     const blur = () => keys.current.clear();
@@ -1158,7 +1162,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
-  }, [sit, react, stand, punch]);
+  }, [sit, react, stand, punch, dance]);
 
   function walkTo(e: React.PointerEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
@@ -1483,7 +1487,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
-            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars }} data-sync={stripOf(p.pet).sync} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars }} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 날 때 땅에 남는 그림자(2026-12-09 「그림자라도 넣어서 날고있다는거 티나게」) */}
             <span className={styles.flyShadow} aria-hidden="true" />
@@ -1502,6 +1506,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 <img className={styles.front} src={looks[lookOf(p)].front ?? looks[lookOf(p)].walk} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.backward} src={looks[lookOf(p)].back ?? looks[lookOf(p)].walk} alt="" draggable={false} />
+                {/* 춤(GAME-161): 춤추는 사람 것만 받아 온다. 4박자 움직이는 webp */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.dance && looks[lookOf(p)].dance && <img className={styles.dancing} src={looks[lookOf(p)].dance} alt="" draggable={false} />}
                 {/* 앉아서 집중하는 모습 (GAME-44). 앉은 사람 것만 받아 온다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(p.focus || p.sit) && looks[lookOf(p)].sit && <img className={styles.sitting} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
@@ -1901,6 +1908,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <div className={styles.reacts} role="group" aria-label="감정 표현">
             {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}<kbd className={styles.key} aria-hidden="true">{i + 1}</kbd></button>)}
             <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
+            <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7 · 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
           {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}

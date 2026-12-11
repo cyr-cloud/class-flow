@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
-import { COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, SEASONS, liveSeasons, backPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
+import { DANCE_IDS, dancePath, COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, SEASONS, liveSeasons, backPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
 
 const BUCKET = 'characters';
 const TTL = 60 * 60 * 6;
@@ -60,7 +60,7 @@ async function load(): Promise<Files | null> {
       ...FRONT_BACK_IDS.flatMap((id) => [frontPath(id), backPath(id)]),
       ...SEASONS.flatMap((s) => s.ids.flatMap((id) => MOTIONS.map((m) => seasonPath(s.costume, id, m)))),
       ...SIT_IDS.map(sitPath), ...SIT_IDS.map(floorPath),
-      ...JOB_IDS.flatMap((id) => (['stand', 'walk', 'held', 'front', 'back', 'sit', 'floor'] as const).map((m) => jobPath(id, m))), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
+      ...JOB_IDS.flatMap((id) => MOTIONS.map((m) => jobPath(id, m))), ...DANCE_IDS.map(dancePath), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
       ...VILLAGE_FILES.map((n) => `space/${n}.webp`), ...FANTASY_FILES.map((n) => `space/${n}.webp`),
       // 아기 드래곤 펫(GAME-82): 없어도 마을은 열린다
       ...[...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES, ...PET_FLY_FILES].map((n) => `space/${n}.webp`), ...PET_HATCH_FILES.map((n) => `space/${n}.mp4`),

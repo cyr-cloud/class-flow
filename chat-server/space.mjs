@@ -122,7 +122,7 @@ export function verifySpaceTicket(ticket, secret) {
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** lv·n: 레벨과 모은 캐릭터 수(입장 때 앱이 넣는다, 예전 입장권에는 없다). 사람 메뉴에 보인다 */
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}) });
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -272,6 +272,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   function warp(room, p, place, x, y, why, extra) {
     endFocus(room, p);
     if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
+    if (p.dance) { p.dance = false; space.to(room.key).emit('dance', { pid: p.pid, dance: false }); }
     const area = ZONE[place]?.area ?? AREA;
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
     room.dirty.delete(p);
@@ -411,7 +412,19 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true });
     });
     // 그냥 앉기(집중하지 않아도). 걸으면 일어난다
-    function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } }
+    function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } stopDance(); }
+    // 춤(GAME-161, 마을 7번 「춤은 7번 단축키로 하면 되겠다」): 제자리에서 춘다. 걷거나 앉거나 다른 곳으로 가면 멈춘다
+    function stopDance() { if (me.dance) { me.dance = false; space.to(room.key).emit('dance', { pid: me.pid, dance: false }); } }
+    socket.on('dance', (on) => {
+      if (!allowed()) return;
+      const t = now();
+      if (t - (me.danceAt ?? -1e9) < 300) return;
+      me.danceAt = t;
+      if (on !== true) return stopDance();
+      if (me.dance || me.sit || me.focus || me.go) return;
+      me.dance = true;
+      space.to(room.key).emit('dance', { pid: me.pid, dance: true });
+    });
     // 이미 누가 앉은 자리면 그 사람을 바로 옆에 세우고 내가 앉는다(대표 자리도 같다 — 공지는 그 자리에 앉은 사람이 한다).
     // 못 앉으면 그 까닭을 돌려준다
     function takeSeat(t) {
@@ -431,6 +444,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.sit) return done({ ok: true });
       const t = now(), taken = takeSeat(t);
       if (taken) return done({ ok: false, error: taken });
+      stopDance();
       me.satAt = t;
       me.sit = true;
       me.go = false;
