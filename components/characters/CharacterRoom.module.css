@@ -77,6 +77,10 @@
 .card { border-radius: 16px; background: var(--color-paper); border: 1.5px solid var(--color-line); padding: 8px 8px 11px; text-align: center; min-width: 0; }
 .card:hover { border-color: var(--color-mocha); }
 .card img { width: 100%; aspect-ratio: 1; display: block; }
+/* 옷장 춤 미리보기(GAME-161): 카드에 올리면 그 옷으로 춤춘다 */
+.card .outfitDance { display: none; }
+.card:is(:hover, :focus-visible) .outfitDance { display: block; }
+.card:is(:hover, :focus-visible):has(.outfitDance) .outfitStand { display: none; }
 .card b { display: block; font-size: 15px; }
 .card span { display: block; font-size: 12.5px; color: var(--color-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rare { background: var(--color-cornflower-tint); border-color: #c6d5ef; }

@@ -17,10 +17,12 @@ async function shopPost(body: object): Promise<Shop> {
   return d.shop as Shop;
 }
 
-export default function Wardrobe({ costumes, roster, bases, focus, onWear, onBought, onClose }: {
+export default function Wardrobe({ costumes, roster, bases, dances, focus, onWear, onBought, onClose }: {
   costumes: CostumeFile[];
   roster: Character[];
   bases: Record<number, string>;
+  /** 기본 옷 춤(GAME-161) */
+  dances?: Record<number, string>;
   /** 카드에서 들어오면 그 캐릭터부터 보인다 */
   focus: number | null;
   onWear: (c: CostumeFile, on: boolean) => void;
@@ -102,9 +104,9 @@ export default function Wardrobe({ costumes, roster, bases, focus, onWear, onBou
             {shop && mine.some((c) => c.locked && forSale(c)) && <p className={styles.shopNote}>내 발자국 🐾 {shop.balance.toLocaleString()} · 아직 없는 옷은 여기서 바로 살 수 있어요{shop.items.some((i) => i.saleUntil) ? " (신상 20% 할인 중)" : ""}</p>}
             {note && <p className={styles.shopNote} role="status">{note}</p>}
             <div className={styles.grid}>
-              <Outfit image={bases[who.id]} name="기본 의상" worn={!on} onClick={() => on && onWear(on, false)} />
+              <Outfit image={bases[who.id]} dance={dances?.[who.id]} name="기본 의상" worn={!on} onClick={() => on && onWear(on, false)} />
               {mine.map((c) => (
-                <Outfit key={c.costume} image={c.image} name={`${COSTUMES[c.costume]?.icon ?? ""} ${COSTUMES[c.costume]?.name ?? "의상"}`} worn={c.wearing} preview={c.preview} locked={c.locked ? COSTUMES[c.costume]?.how ?? "" : undefined} sale={c.locked ? forSale(c) : undefined} canPay={!!shop && !busy} balance={shop?.balance ?? 0} onBuy={(i) => void buy(i)} onClick={() => !c.wearing && onWear(c, true)} />
+                <Outfit key={c.costume} image={c.image} dance={c.dance} name={`${COSTUMES[c.costume]?.icon ?? ""} ${COSTUMES[c.costume]?.name ?? "의상"}`} worn={c.wearing} preview={c.preview} locked={c.locked ? COSTUMES[c.costume]?.how ?? "" : undefined} sale={c.locked ? forSale(c) : undefined} canPay={!!shop && !busy} balance={shop?.balance ?? 0} onBuy={(i) => void buy(i)} onClick={() => !c.wearing && onWear(c, true)} />
               ))}
             </div>
           </>
@@ -114,7 +116,7 @@ export default function Wardrobe({ costumes, roster, bases, focus, onWear, onBou
   );
 }
 
-function Outfit({ image, name, worn, preview, locked, sale, canPay, balance, onBuy, onClick }: { image: string; name: string; worn: boolean; preview?: boolean; /** 얻지 못한 옷이면 얻는 방법 */ locked?: string;
+function Outfit({ image, dance, name, worn, preview, locked, sale, canPay, balance, onBuy, onClick }: { image: string; /** 춤 그림(GAME-161): 카드에 마우스를 올리거나 키보드로 가면 춤춘다 */ dance?: string; name: string; worn: boolean; preview?: boolean; /** 얻지 못한 옷이면 얻는 방법 */ locked?: string;
   /** 발자국 상점에 진열된 옷이면 그 상품 */ sale?: ShopItem; canPay?: boolean; balance?: number; onBuy?: (i: ShopItem) => void; onClick: () => void }) {
   if (locked !== undefined) return (
     <div className={`${styles.card} ${styles.locked}`}>
@@ -128,9 +130,11 @@ function Outfit({ image, name, worn, preview, locked, sale, canPay, balance, onB
     </div>
   );
   return (
-    <button type="button" aria-pressed={worn} className={styles.card} data-worn={worn} onClick={onClick}>
+    <button type="button" aria-pressed={worn} className={styles.card} data-worn={worn} title={dance ? "올려 두면 춤춰요" : undefined} onClick={onClick}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image} alt="" />
+      <img className={styles.outfitStand} src={image} alt="" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {dance && <img className={styles.outfitDance} src={dance} alt="" loading="lazy" />}
       <b>{name}</b>
       <span>{preview ? (worn ? "미리 보는 중" : "미리 보기") : worn ? "입는 중" : "입기"}</span>
     </button>

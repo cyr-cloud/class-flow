@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { characterFiles } from './files';
-import { COLLECTIONS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, LETTERS, SEASONS, bgPath, seasonPath, heldPath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
+import { COLLECTIONS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, LETTERS, SEASONS, bgPath, seasonPath, heldPath, dancePath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
 
 export interface CharacterFiles {
@@ -9,6 +9,8 @@ export interface CharacterFiles {
   images: Record<number, string>;
   held: Record<number, string>;
   walks: Record<number, string>;
+  /** 기본 옷 춤(GAME-161). 없는 캐릭터는 빠진다 */
+  dances: Record<number, string>;
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
   /** 가진 의상. 입은 모습으로 바꾸는 것은 화면이 한다 */
@@ -141,17 +143,18 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
     images: pick(roster.map((c) => c.id), imagePath),
     held: pick(owned, heldPath),
     walks: pick(owned, walkPath),
+    dances: pick(owned.filter((id) => url.has(dancePath(id))), dancePath),
     // 그림이 있는 의상만. 걷기·집기는 없으면 서 있는 그림으로 대신한다
     costumes: [
       ...SEASONS.flatMap(({ costume, ids }) => [...costumes.filter((c) => c.costume === costume).map((c) => ({ ...c, preview: false, locked: false })), ...ids.filter((id) => !costumes.some((c) => c.id === id && c.costume === costume)).map((id) => ({ id, wearing: false, ...unowned }))]
         .filter((c) => owned.includes(c.id)).flatMap(({ id, wearing, preview, locked }) => {
           const image = url.get(seasonPath(costume, id, 'stand'));
-          return image ? [{ id, costume, wearing, image, ...(locked ? {} : { walk: url.get(seasonPath(costume, id, 'walk')), held: url.get(seasonPath(costume, id, 'held')) }), preview, locked }] : [];
+          return image ? [{ id, costume, wearing, image, ...(locked ? {} : { walk: url.get(seasonPath(costume, id, 'walk')), held: url.get(seasonPath(costume, id, 'held')), dance: url.get(seasonPath(costume, id, 'dance')) }), preview, locked }] : [];
         })),
       ...JOB_IDS.filter((id) => owned.includes(id)).flatMap((id) => {
         const image = url.get(jobPath(id)), got = costumes.find((c) => c.id === id && c.costume === JOB);
         const mine = got || jobFor.includes(id) ? { preview: false, locked: false } : unowned;
-        return image ? [{ id, costume: JOB, wearing: got?.wearing ?? false, image, ...(mine.locked ? {} : { walk: url.get(jobPath(id, 'walk')), held: url.get(jobPath(id, 'held')) }), ...mine }] : [];
+        return image ? [{ id, costume: JOB, wearing: got?.wearing ?? false, image, ...(mine.locked ? {} : { walk: url.get(jobPath(id, 'walk')), held: url.get(jobPath(id, 'held')), dance: url.get(jobPath(id, 'dance')) }), ...mine }] : [];
       }),
     ],
     // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다

@@ -47,7 +47,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         {admin && <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>}
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} next={next} />
+        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} dances={files.dances} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} next={next} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

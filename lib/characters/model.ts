@@ -129,7 +129,7 @@ export const LETTERS: Record<string, { rpc: string; month: string; gift: string;
   xmas2026: { rpc: 'open_xmas_letter', month: '12월에 와 준 게 고마워서', gift: '크리스마스 의상', marks: ['❄️', '✨', '⭐', '❄️', '✨', '❄️', '⭐', '✨'] },
   [SHEEP]: { rpc: 'open_sheep_letter', month: '새해 첫 달에 와 준 게 고마워서', gift: '붉은 양 의상', marks: ['🧧', '✨', '🐑', '🧧', '✨', '⭐', '🐑', '✨'] },
 };
-export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean; /** 아직 얻지 못한 옷: 그림자로만 보인다 */ locked?: boolean }
+export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 춤(GAME-161). 옷장에서 카드에 올리면 보인다 */ dance?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean; /** 아직 얻지 못한 옷: 그림자로만 보인다 */ locked?: boolean }
 export const costumePath = (id: number, motion: Motion) => seasonPath(XMAS, id, motion);
 
 /** 처음부터 보이는 컬렉션 */

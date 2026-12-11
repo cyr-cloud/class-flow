@@ -38,6 +38,7 @@ interface Props {
   images: Record<number, string>;
   held: Record<number, string>;
   walks: Record<number, string>;
+  dances?: Record<number, string>;
   videos: Record<number, string>;
   backgrounds: Record<string, string>;
   owned: number[];
@@ -65,7 +66,9 @@ function gainText(how: string, id: number): string {
   return how;
 }
 
-export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real, pets, next }: Props) {
+const NO_DANCES: Record<number, string> = {};
+
+export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, dances = NO_DANCES, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real, pets, next }: Props) {
   const [worn, setWorn] = useState<Record<string, boolean>>({});
   const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
   const closet = costumes.map((c) => ({ ...c, wearing: worn[`${c.id}-${c.costume}`] ?? c.wearing }));
@@ -299,7 +302,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         </div>
       )}
 
-      {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onBought={() => router.refresh()} onClose={() => setWardrobe(null)} />}
+      {wardrobe && <Wardrobe costumes={closet} roster={roster} bases={baseImages} dances={dances} focus={wardrobe.focus} onWear={(c, on) => void wear(c, on)} onBought={() => router.refresh()} onClose={() => setWardrobe(null)} />}
 
       {opened && (
         <Detail
