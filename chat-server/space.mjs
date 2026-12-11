@@ -122,7 +122,9 @@ export function verifySpaceTicket(ticket, secret) {
 const tidy = (text) => typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').trim() : '';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** lv·n: 레벨과 모은 캐릭터 수(입장 때 앱이 넣는다, 예전 입장권에는 없다). 사람 메뉴에 보인다 */
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}) });
+/** moves 묶음에 싣는 보는 방향 번호(0 옆 · 1 앞 · 2 뒤). 예전 앱은 다섯째 칸까지만 읽어 그대로 돈다 */
+const FACES = ['side', 'front', 'back'];
+const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -359,6 +361,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (teamZone(me) !== was) tidyTeam(room);
       me.left = m.left === true;
       me.go = m.go === true;
+      // 보는 방향(앞·옆·뒤)도 함께 받아 남에게 그대로 전한다. 남의 화면이 움직인 자리로 짐작하면 짧게 돌아선 뒷모습이 안 전해졌다(2026-12-11 사용자 「다른 사람 화면에선 앞모습 보이고 내 화면에선 뒷모습」)
+      if (m.face === 'front' || m.face === 'side' || m.face === 'back') me.face = m.face;
       room.dirty.add(me);
       if (me.go) { endFocus(room, me); stand(); }
       // 앉은 채로 자리까지 마저 다가가다(앱은 앉기를 누르면 가까운 의자로 붙이며 바로 앉는다. 서버는 걸음만큼씩 옮긴다)
@@ -870,7 +874,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const t = now();
     botTick(t);
     for (const room of rooms) {
-      if (room.dirty.size) space.to(room.key).emit('moves', [...room.dirty].map((p) => [p.pid, Math.round(p.x), Math.round(p.y), p.left ? 1 : 0, p.go ? 1 : 0]));
+      if (room.dirty.size) space.to(room.key).emit('moves', [...room.dirty].map((p) => [p.pid, Math.round(p.x), Math.round(p.y), p.left ? 1 : 0, p.go ? 1 : 0, FACES.indexOf(p.face ?? 'side')]));
       room.dirty.clear();
     }
     if (++turn % 100 === 0) {

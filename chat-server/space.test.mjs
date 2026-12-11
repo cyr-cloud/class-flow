@@ -54,6 +54,15 @@ test('people meet, move, talk, cheer and leave; account ids stay on the server',
     a.s.emit('move', { x: from.x + 40, y: from.y, go: true, left: false });
     const m = (await moved).find((x) => x[0] === a.me);
     assert.ok(Math.abs(m[1] - (from.x + 40)) < 3 && m[4] === 1);
+    // 보는 방향: 안 보내면 옆(0), 뒤를 보고 멈추면 남에게 뒤(2)로 전하고, 새로 들어온 사람도 뒷모습으로 본다
+    assert.equal(m[5], 0);
+    const turned = once(b.s, 'moves', (l) => l.some((x) => x[0] === a.me && x[5] === 2));
+    a.s.emit('move', { x: from.x + 40, y: from.y - 4, go: false, left: false, face: 'back' });
+    assert.equal((await turned).find((x) => x[0] === a.me)[4], 0);
+    a.s.emit('move', { x: from.x + 40, y: from.y - 4, go: false, left: false, face: 'upside' });
+    const c = await t.enter(actor('c'));
+    assert.equal(c.people.find((p) => p.pid === a.me).face, 'back');
+    c.s.disconnect();
     const heard = once(b.s, 'say');
     assert.equal((await a.s.emitWithAck('say', '  안녕\n하세요 ')).ok, true);
     assert.deepEqual(await heard, { pid: a.me, text: '안녕 하세요', place: 'village' });

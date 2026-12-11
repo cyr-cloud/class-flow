@@ -66,7 +66,7 @@ import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean }
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
@@ -225,9 +225,12 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
 }
 
 /** 화면에 그리는 한 사람. 움직임은 React를 거치지 않고 DOM을 직접 옮긴다 */
-interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face; /** 지금 빠르기와 앞자리(달리면 먼지) */ v: number; px: number; py: number }
+interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face; /** 보는 방향을 마을 서버에서 받았는지(받았으면 움직임으로 짐작하지 않는다) */ faceSent?: boolean; /** 지금 빠르기와 앞자리(달리면 먼지) */ v: number; px: number; py: number }
 type Face = "side" | "front" | "back";
 /** 위아래로 더 많이 움직이면 앞·뒤. 비슷하면 보던 쪽을 유지해 깜빡이지 않게 한다 */
+/** 마을 서버 moves의 보는 방향 번호(0 옆 · 1 앞 · 2 뒤) */
+const FACE_OF: Face[] = ["side", "front", "back"];
+
 function facing(dx: number, dy: number, now: Face): Face {
   const x = Math.abs(dx), y = Math.abs(dy);
   if (y > x * 1.25) return dy < 0 ? "back" : "front";
@@ -606,7 +609,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
-    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
+    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: p.face ?? "side", faceSent: !!p.face, v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       // 다시 붙거나 서버가 다시 켜지면 서버는 누가 노래를 켰는지 잊는다. 켜 둔 채면 다시 알린다(2026-12-11 「학생이 다음곡 안넘어간대」)
       if (watchingRef.current) s.emit("screen:watch", true);
@@ -682,11 +685,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       need([p]);
       sync();
     });
-    s.on("moves", (list: [string, number, number, number, number][]) => {
-      for (const [pid, x, y, left, go] of list) {
+    s.on("moves", (list: [string, number, number, number, number, number?][]) => {
+      for (const [pid, x, y, left, go, face] of list) {
         const p = all.get(pid);
         if (!p || pid === me.current) continue;
         p.tx = x; p.ty = y; p.left = left === 1; p.go = go === 1;
+        // 마을 서버가 보는 방향을 보내 주면 그대로 쓴다(움직인 자리로 짐작하지 않는다)
+        if (face !== undefined && FACE_OF[face]) { p.face = FACE_OF[face]; p.faceSent = true; }
       }
     });
     s.on("place", ({ x, y }: Spot) => {
@@ -869,7 +874,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 걷기와 카메라
   useEffect(() => {
     let frame = 0, last = performance.now(), still = true, sinceCheck = 0;
-    const send = (p: Live) => { sentAt.current = performance.now(); socket.current?.emit("move", { x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go }); };
+    const send = (p: Live) => { sentAt.current = performance.now(); socket.current?.emit("move", { x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, face: p.face }); };
     const loop = (t: number) => {
       frame = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (t - last) / 1000);
@@ -984,7 +989,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (p !== mine) {
           const f = Math.min(1, dt * 11);
           // 남의 방향은 움직인 쪽으로 안다
-          if (p.go && Math.hypot(p.tx - p.x, p.ty - p.y) > 6) p.face = facing(p.tx - p.x, p.ty - p.y, p.face);
+          if (!p.faceSent && p.go && Math.hypot(p.tx - p.x, p.ty - p.y) > 6) p.face = facing(p.tx - p.x, p.ty - p.y, p.face);
           p.x += (p.tx - p.x) * f;
           p.y += (p.ty - p.y) * f;
         }
