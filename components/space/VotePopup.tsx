@@ -18,7 +18,7 @@ export default function VotePopup({ onClose }: { onClose: () => void }) {
   const hide = () => { hideVote(); close(); };
   return (
     <dialog ref={open} onClose={onClose} onClick={(e) => { if (e.target === ref.current) close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="vote-title"
-      className="m-auto max-h-[90dvh] w-[min(920px,calc(100vw-24px))] overflow-y-auto rounded-3xl border-0 bg-cream p-0 text-ink shadow-xl backdrop:bg-ink/60">
+      className="m-auto max-h-[90dvh] w-[min(720px,calc(100vw-24px))] overflow-y-auto rounded-3xl border-0 bg-cream p-0 text-ink shadow-xl backdrop:bg-ink/60">
       <div className="px-5 pb-2 pt-5 sm:px-7">
         <CostumeVote bare />
       </div>

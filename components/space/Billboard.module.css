@@ -7,7 +7,7 @@
 .caption { display: flex; align-items: center; gap: 6px; padding: 5px 6px 3px 10px; color: #ffe2a3; font-size: 13px; }
 .caption p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caption button { flex: none; padding: 3px 10px; border-radius: 99px; background: #ffcf6b; color: #3b2a12; font-weight: 800; font-size: 12.5px; cursor: pointer; }
-.dialog { margin: auto; border: 0; border-radius: 24px; padding: 20px 24px 22px; width: min(480px, calc(100vw - 24px)); max-height: 90dvh; overflow: auto; background: var(--color-paper); color: var(--color-ink); line-height: 1.6; }
+.dialog { margin: auto; border: 0; border-radius: 24px; padding: 20px 24px 22px; width: min(720px, calc(100vw - 24px)); max-height: 90dvh; overflow: auto; scrollbar-gutter: stable; background: var(--color-paper); color: var(--color-ink); line-height: 1.6; }
 .dialog::backdrop { background: #262626a6; }
 .head { position: sticky; z-index: 5; background: var(--color-paper); top: -20px; margin: -20px -24px 0; padding: 20px 24px 8px; display: flex; align-items: center; justify-content: space-between; }
 .head h2 { margin: 0; font-size: 20px; font-weight: 800; }

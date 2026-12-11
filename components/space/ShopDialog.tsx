@@ -53,7 +53,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
   const tabCls = (on: boolean) => `rounded-full px-4 py-1.5 text-sm font-bold ${on ? "bg-ink text-white" : "bg-paper text-ink-soft hover:bg-cream"}`;
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="shop-title"
-      className="m-auto w-[min(640px,calc(100vw-24px))] max-h-[88dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto w-[min(720px,calc(100vw-24px))] max-h-[88dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#fde8d9] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>

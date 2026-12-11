@@ -50,7 +50,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
   }
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="photos-title"
-      className="m-auto max-h-[90dvh] w-[min(820px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto max-h-[90dvh] w-[min(720px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-cream px-6 pb-4 pt-6">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}

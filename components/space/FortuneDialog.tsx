@@ -21,7 +21,7 @@ export default function FortuneDialog({ image, onClose }: { image?: string; onCl
   }, []);
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="fortune-title"
-      className="m-auto max-h-[88dvh] w-[min(440px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto max-h-[88dvh] w-[min(720px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#dcefee] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>

@@ -12,7 +12,7 @@ export default function LinkDialog({ href, host, by, onClose }: { href: string; 
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} aria-labelledby="link-title"
       onPointerDown={(e) => e.stopPropagation()}
-      className="m-auto w-[min(420px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-6 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto w-[min(720px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-6 text-ink shadow-xl backdrop:bg-ink/50">
       <h2 id="link-title" className="text-lg font-bold">마을 밖 사이트로 가요</h2>
       <p className="mt-1 text-sm text-ink-soft"><b className="text-ink">{by}</b>님이 보낸 링크예요.</p>
       <div className="mt-4 rounded-2xl bg-cream px-4 py-3">

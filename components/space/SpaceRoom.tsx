@@ -1534,7 +1534,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage >= ADULT_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
                   onPointerDown={(e) => e.stopPropagation()} onClick={() => {
                     // 타고 있으면 드래곤 그림이 사람을 덮는다. 그때 누르면 사람을 누른 것으로 친다(2026-12-09 「드래곤 타고있을때는 캐릭터가 안눌려」)
-                    if (tag.stage >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk) { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); return; }
+                    // 앉아 있으면(옆에 내려 둔 용) 타고 있는 게 아니니 용을 누른 것으로(2026-12-11 「용 누르면 용이 안눌리고 캐릭터 상태창이」)
+                    if (tag.stage >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !(p.focus || p.sit)) { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); return; }
                     hopPet.current(p.pid); socket.current?.emit("pethop", p.pid);
                   }}>
                   <span className={styles.petShadow} />
@@ -1985,7 +1986,7 @@ function BigMap({ onClose, pal, children }: { onClose: () => void; pal: string; 
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="bigmap-title"
-      className="m-auto w-[min(920px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-4 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto w-[min(720px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-4 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="mb-3 flex items-center justify-between px-2">
         <h2 id="bigmap-title" className="text-lg font-bold">🗺️ 마을 지도 <small className="ml-1 text-sm font-normal text-mute">가고 싶은 곳을 누르면 걸어가요</small></h2>
         <button type="button" aria-label="지도 닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-gardenia">✕</button>
