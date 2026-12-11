@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 마을 7번 춤(GAME-161, 2026-12-11). 캐릭터·의상마다 성격에 맞는 4박자 춤. 걷거나 앉으면 멈춘다
+    id: "dance", posted: "2026-12-11", tag: "NEW · 춤추기", title: "마을에서 7번을 누르면 춤을 춰요", village: true, tone: "bg-[#fbe9ef]",
+    text: "마을에서 키보드 7번이나 아래 💃 버튼을 누르면 내 캐릭터가 춤을 춰요. 캐릭터마다 성격에 맞는 춤이 다르고, 입은 옷 그대로 춰요. 한 번 더 누르거나 움직이면 멈춰요.",
+    chips: ["⌨️ 7번 키 · 💃 버튼", "🎭 캐릭터마다 다른 춤", "👕 입은 옷 그대로"],
+    art: <div className="flex h-full items-end justify-center gap-1 pb-4" aria-hidden="true">{["007", "030", "097", "011"].map((k) => <Image key={k} src={`/home/dance-${k}.webp`} alt="" width={150} height={150} unoptimized className="h-auto w-[22%] max-w-[150px]" />)}</div>,
+  },
+  {
     // 내 옆으로 부르기(GAME-158, 2026-12-11). 숫자는 chat-server/space.mjs 그대로(답 기다리기 1분)
     id: "summon", posted: "2026-12-11", tag: "NEW · 친구 부르기", title: "친구를 내 옆으로 불러요", village: true, tone: "bg-[#e8f1e1]",
     text: "마을에서 친구를 눌러 「📣 내 옆으로 부르기」를 고르면 친구에게 부르기 카드가 떠요. 친구가 「수락」을 누르면 내 옆으로 바로 와요.",
