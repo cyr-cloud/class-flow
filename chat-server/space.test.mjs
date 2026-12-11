@@ -730,6 +730,45 @@ test('go to someone: next to them, only into places I may enter; admin gathers e
   } finally { await t.stop(); }
 });
 
+test('summon (GAME-158): the called person comes only after accepting, within a minute, and only into places they may enter', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('sa', { spaces: ['office'] }));
+    await walkTo(a.s, a.people.find((q) => q.pid === a.me), OFFICE_DOOR);
+    assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
+    const b = await t.enter(actor('sb')), c = await t.enter(actor('sc', { spaces: ['office'] }));
+    // 오피스 컬렉션이 없는 사람은 부를 수 없다
+    assert.match((await a.s.emitWithAck('summon', b.me)).error, /컬렉션/);
+    assert.equal((await a.s.emitWithAck('summon', 'nobody')).ok, false);
+    // 부르면 상대에게 카드가 가고, 부른 것만으로는 옮겨지지 않는다
+    const asked = once(c.s, 'summon');
+    assert.equal((await a.s.emitWithAck('summon', c.me)).ok, true);
+    assert.deepEqual(await asked, { from: a.me, name: '학생sa' });
+    assert.match((await a.s.emitWithAck('summon', c.me)).error, /조금 뒤/, 'once in 10 s');
+    // 부르지 않은 사람 이름으로 답하면 안 된다
+    assert.equal((await c.s.emitWithAck('summon:answer', { from: b.me, yes: true })).ok, false);
+    // 수락하면 부른 사람 옆으로
+    const came = once(a.s, 'where', (v) => v.pid === c.me);
+    const told = once(a.s, 'summon:reply');
+    assert.equal((await c.s.emitWithAck('summon:answer', { from: a.me, yes: true })).ok, true);
+    const v = await came;
+    assert.equal(v.place, 'office');
+    assert.equal(v.why, 'summon');
+    assert.equal(v.by, '학생sa');
+    assert.ok(Math.hypot(v.x - OFFICE_START.x, v.y - OFFICE_START.y) < 160, 'right next to a');
+    assert.deepEqual(await told, { pid: c.me, name: '학생sc', yes: true });
+    // 같은 부르기에 두 번 답할 수 없다
+    assert.equal((await c.s.emitWithAck('summon:answer', { from: a.me, yes: true })).ok, false);
+    // 거절하면 옮겨지지 않고 부른 사람에게 거절이 간다
+    const asked2 = once(a.s, 'summon');
+    assert.equal((await c.s.emitWithAck('summon', a.me)).ok, true);
+    await asked2;
+    const no = once(c.s, 'summon:reply');
+    assert.equal((await a.s.emitWithAck('summon:answer', { from: c.me, yes: false })).ok, true);
+    assert.deepEqual(await no, { pid: a.me, name: '학생sa', yes: false });
+  } finally { await t.stop(); }
+});
+
 test('refresh keeps the place: back into the office only with the office pass', async () => {
   const t = await start();
   try {

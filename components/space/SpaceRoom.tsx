@@ -20,6 +20,7 @@ import type { Look } from "@/lib/space/store";
 import { useLastSession } from "@/lib/lastSession";
 import LessonDialog from "./LessonDialog";
 import DuelDialog, { DuelInvite, duelPost, type StrikeLive } from "./DuelDialog";
+import SummonInvite from "./SummonInvite";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -429,6 +430,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 퀴즈 대결(GAME-34): id가 없으면 신청 창, 있으면 수락한 대결
   const [duel, setDuel] = useState<{ with: string; name: string; id: string | null } | null>(null);
   const [invite, setInvite] = useState<{ from: string; name: string; id: string } | null>(null);
+  // 받은 부르기(GAME-158): 한 번에 하나, 새로 오면 바꾼다
+  const [summon, setSummon] = useState<{ from: string; name: string; at: number } | null>(null);
   // 머리 위 표시: 겨루는 중 VS, 끝나면 잠깐 WIN·LOSE
   const [fights, setFights] = useState<Record<string, "vs" | "win" | "lose">>({});
   const [gift, setGift] = useState<{ pid: string; name: string } | null>(null);
@@ -648,7 +651,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("ox:done", ({ ghosts: list }: { ghosts: { pid: string; left: number }[] }) => { setOx(null); ghostsOf(list ?? []); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
-    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest"; by?: string }) => {
+    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest" | "summon"; by?: string }) => {
       const p = all.get(v.pid);
       if (!p) return;
       Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
@@ -663,7 +666,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(to);
         setTalk(null); setMenu(null);
-        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : v.why === "quest" ? "📜 의뢰 장소로 왔어요" : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
+        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : v.why === "summon" ? `📣 ${v.by ?? "부른 사람"}님 옆으로 왔어요` : v.why === "quest" ? "📜 의뢰 장소로 왔어요" : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
       }
       sync();
     });
@@ -828,6 +831,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     });
     s.on("strike", ({ id, hits }: { id: string; hits: Record<string, number> }) => setStrike({ id, hits }));
     s.on("strike:end", ({ id, hits, token }: { id: string; hits: Record<string, number>; token: string }) => setStrike({ id, hits, token }));
+    // 내 옆으로 부르기(GAME-158): 받은 부르기는 카드로, 내가 부른 사람의 답은 안내로
+    s.on("summon", ({ from, name }: { from: string; name: string }) => {
+      const who = all.get(from);
+      if (!who || mutedRef.current.has(who.name)) return;
+      setSummon({ from, name: who.name || name, at: Date.now() });
+    });
+    s.on("summon:reply", ({ name, yes }: { name: string; yes: boolean }) => tell(yes ? `📣 ${name}님이 왔어요` : `${name}님이 지금은 못 온대요`));
     s.on("duel", (n: DuelNotice) => {
       const who = all.get(n.from);
       if (n.what !== "ask") { if (n.what === "yes" && myAsk.current?.id === n.id) myAsk.current = null; setDuelNotice(n); setInvite((v) => (v?.id === n.id ? null : v)); return; }
@@ -1269,6 +1279,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     gotoName.current = p.name;
     socket.current?.emit("goto", p.pid, (r: { ok: boolean; error?: string }) => { if (r.ok) setCard(null); else tell(r.error ?? "가지 못했어요."); });
   }
+  // 내 옆으로 부르기(GAME-158): 상대가 수락해야 온다
+  function summonTo(p: Person) {
+    socket.current?.emit("summon", p.pid, (r: { ok: boolean; error?: string }) => { if (r.ok) { setCard(null); tell(`📣 ${p.name}님을 불렀어요. 수락하면 와요`); } else tell(r.error ?? "부르지 못했어요."); });
+  }
+  async function answerSummon(from: string, yes: boolean): Promise<{ ok: boolean; error?: string }> {
+    try { return await socket.current!.timeout(6000).emitWithAck("summon:answer", { from, yes }); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
+  }
   // 관리자 모두 모으기
   function gatherAll() {
     if (!window.confirm("이 마을 방 사람 모두를 내 옆으로 부를까요? (30초에 한 번)")) return;
@@ -1700,6 +1717,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 ? <button type="button" onClick={() => { setCard(null); openLook(); }}>내 모습 바꾸기</button>
                 : <>
                     <button type="button" data-main onClick={() => goTo(cardOf)}>👣 이 사람에게 가기</button>
+                    <button type="button" onClick={() => summonTo(cardOf)}>📣 내 옆으로 부르기</button>
                     <button type="button" onClick={() => { setMenu(cardOf.pid); setCard(null); }}>더 보기</button>
                   </>}
             </div>
@@ -1899,6 +1917,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {trainOpen && <TrainDialog onClose={() => setTrainOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
+      {summon && <SummonInvite key={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
         onAccept={() => { keys.current.clear(); target.current = null; myAsk.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
       {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} strike={strike} send={sendDuel} onAsked={(id) => { if (myAsk.current && myAsk.current.to === duel.with) myAsk.current = { to: duel.with, id }; }} onClose={() => { myAsk.current = null; setDuel(null); }} />}

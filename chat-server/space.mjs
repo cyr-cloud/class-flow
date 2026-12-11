@@ -6,6 +6,8 @@ import { hasBadWord } from './badwords.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
 import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+/** 내 옆으로 부르기(GAME-158): 다시 부를 수 있는 간격·답을 기다리는 시간(ms) */
+const SUMMON_GAP = 10000, SUMMON_TTL = 60000;
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
@@ -617,6 +619,38 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.gotoAt = t;
       const side = Math.random() < 0.5 ? -1 : 1;
       warp(room, me, you.place, you.x + side * (50 + Math.random() * 20), you.y + 12, 'goto');
+      ack({ ok: true });
+    });
+    // 내 옆으로 부르기(GAME-158 · 2026-12-11 사용자 「반대로 해당 캐릭터 내가 있는곳으로 부르기 도 만들어줘, 대신 상대가 수락해야 오는걸로」).
+    // 부른 사람 → 'summon' → 상대 화면에 카드 → 'summon:answer'로 수락하면 그때 장소 권한을 다시 보고 부른 사람 옆으로 옮긴다. 1분 안에 답해야 한다. 10초에 한 번
+    socket.on('summon', (pid, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || typeof pid !== 'string') return ack({ ok: false, error: '부르지 못했어요.' });
+      const you = [...room.people.values()].find((p) => p.pid === pid);
+      if (!you || you === me) return ack({ ok: false, error: '그 사람이 지금 마을에 없어요.' });
+      const t = now();
+      if (t - (me.summonAt ?? -1e9) < SUMMON_GAP) return ack({ ok: false, error: '조금 뒤에 다시 불러 주세요.' });
+      if (!mayEnter(you, me.place)) return ack({ ok: false, error: `그 사람은 아직 ${SPACE_COLLECTION[me.place] ?? '이 장소'} 컬렉션이 없어서 올 수 없어요.` });
+      if (lockedOut(room.locks, teamZone(me), you.pid)) return ack({ ok: false, error: '잠긴 팀 방에는 부를 수 없어요.' });
+      me.summonAt = t;
+      you.summons = { ...(you.summons ?? {}), [me.pid]: t };
+      you.socket.emit('summon', { from: me.pid, name: me.name });
+      ack({ ok: true });
+    });
+    socket.on('summon:answer', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !m || typeof m.from !== 'string' || typeof m.yes !== 'boolean') return ack({ ok: false, error: '답하지 못했어요.' });
+      const at = me.summons?.[m.from];
+      if (me.summons) delete me.summons[m.from];
+      if (at === undefined || now() - at > SUMMON_TTL) return ack({ ok: false, error: '부른 지 오래되어 사라졌어요.' });
+      const host = [...room.people.values()].find((p) => p.pid === m.from);
+      if (!host) return ack({ ok: false, error: '부른 사람이 마을을 나갔어요.' });
+      if (!m.yes) { host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: false }); return ack({ ok: true }); }
+      if (!mayEnter(me, host.place)) return ack({ ok: false, error: `${SPACE_COLLECTION[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      if (lockedOut(room.locks, teamZone(host), me.pid)) return ack({ ok: false, error: '부른 사람이 잠긴 팀 방에 있어요.' });
+      const side = Math.random() < 0.5 ? -1 : 1;
+      warp(room, me, host.place, host.x + side * (50 + Math.random() * 20), host.y + 12, 'summon', { by: host.name });
+      host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: true });
       ack({ ok: true });
     });
     // 관리자 모두 모으기: 방 사람 모두를 관리자 옆으로. 그 장소에 못 들어가는 사람은 들어가는 문 앞(마을)으로. 방마다 30초에 한 번
