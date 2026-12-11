@@ -504,6 +504,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [replay, setReplay] = useState<Step[] | null>(null);
 
   const socket = useRef<Socket | null>(null);
+  /** 전광판 노래를 켜 두었는지(다시 붙을 때 서버에 다시 알린다) */
+  const watchingRef = useRef(false);
   const getSocket = useCallback(() => socket.current, []);
   const live = useRef(new Map<string, Live>());
   const me = useRef("");
@@ -606,6 +608,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
     const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: "side", v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
+      // 다시 붙거나 서버가 다시 켜지면 서버는 누가 노래를 켰는지 잊는다. 켜 둔 채면 다시 알린다(2026-12-11 「학생이 다음곡 안넘어간대」)
+      if (watchingRef.current) s.emit("screen:watch", true);
       if (!villageEntered) { villageEntered = true; track("village_enter"); } // STAT-01: 다시 붙을 때는 세지 않는다
       all.clear();
       w.people.forEach(add);
@@ -1644,7 +1648,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {music.on && where === "office" && !introZone && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
       {music.on && where === "medieval" && !introZone && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
-      {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => socket.current?.emit("screen:watch", v)} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
+      {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>

@@ -7,7 +7,7 @@ export const BOARD = { x: 3401, y: 1818, w: 356, h: 200 };
 export interface ScreenState {
   now: { n: number; v: string; title: string; by: string | null; ms: number } | null;
   queue: { n: number; title: string; by: string | null; on?: boolean }[];
-  votes: number; need: number;
+  votes: number; /** 이전 곡 표 */ backs?: number; need: number;
 }
 
 /** 유튜브 링크 → 영상 번호. 아니면 null */

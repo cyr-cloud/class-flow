@@ -514,6 +514,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       screenAck(ack, room.screen.add(a.id, me.name, video));
     });
     socket.on('screen:skip', (ack) => { if (allowed()) screenAck(ack, room.screen.skip(a.id, a.admin)); });
+    socket.on('screen:back', (ack) => { if (allowed()) screenAck(ack, room.screen.back(a.id, a.admin)); });
     socket.on('screen:pass', (ack) => { if (allowed()) screenAck(ack, room.screen.pass(a.admin)); });
     socket.on('screen:remove', (n, ack) => { if (allowed()) screenAck(ack, room.screen.remove(a.id, a.admin, n)); });
     socket.on('screen:end', (n) => { if (allowed()) room.screen.end(a.id, n); });

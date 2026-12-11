@@ -39,11 +39,11 @@ export function verifyLucky(ticket, secret, actorId, t = Date.now()) {
 export function createScreen({ now, send, december, save = () => {} }) {
   const banned = new Set(); // 관리자가 내린 영상
   let cur = null, turn = -1, seq = 0, list = []; // list: { n, v, title, by, owner, fresh }
-  const watchers = new Set(), votes = new Set(), ended = new Set(), added = new Map();
+  const watchers = new Set(), votes = new Set(), backs = new Set(), ended = new Set(), added = new Map();
   const need = () => Math.max(1, Math.ceil(watchers.size / 2));
   const view = () => ({
     now: cur && { n: cur.n, v: cur.v, title: cur.title, by: cur.by, ms: now() - cur.at },
-    queue: list.map((q) => ({ n: q.n, title: q.title, by: q.by, on: !!cur && cur.id === q.n })), votes: votes.size, need: need(),
+    queue: list.map((q) => ({ n: q.n, title: q.title, by: q.by, on: !!cur && cur.id === q.n })), votes: votes.size, backs: backs.size, need: need(),
   });
   const tell = () => send(view());
   const keep = () => save({ list: list.map(({ v, title, by, owner }) => ({ v, title, by, owner })), banned: [...banned].slice(-200) });
@@ -53,7 +53,7 @@ export function createScreen({ now, send, december, save = () => {} }) {
     cur = { ...q, id: q.n, n: ++seq, at: now() };
   }
   function next() {
-    votes.clear(); ended.clear();
+    votes.clear(); backs.clear(); ended.clear();
     if (list.length) {
       // 아직 안 튼 신청곡 중 가장 최근 것부터(2026-12-02 학생 요청), 없으면 지금 곡의 다음 곡. 끝까지 가면 처음으로
       const i = list.findIndex((q) => q.n === cur?.id);
@@ -61,6 +61,20 @@ export function createScreen({ now, send, december, save = () => {} }) {
     } else if (december()) {
       const carols = CAROLS.filter((c) => !banned.has(c.v));
       turn++;
+      cur = carols.length ? { ...carols[turn % carols.length], id: 0, n: ++seq, by: null, owner: null, at: now() } : null;
+    } else cur = null;
+    tell();
+  }
+  /** 이전 곡(2026-12-11 사용자 요청): 목록에서 지금 곡 바로 앞 곡, 맨 앞이면 맨 뒤로. 캐롤만 흐르면 앞 캐롤 */
+  function prev() {
+    votes.clear(); backs.clear(); ended.clear();
+    if (list.length) {
+      const i = list.findIndex((q) => q.n === cur?.id);
+      const j = (i < 0 ? (cur?.after ?? 0) : i) - 1;
+      play(list[((j % list.length) + list.length) % list.length]);
+    } else if (december()) {
+      const carols = CAROLS.filter((c) => !banned.has(c.v));
+      turn = Math.max(0, turn - 1);
       cur = carols.length ? { ...carols[turn % carols.length], id: 0, n: ++seq, by: null, owner: null, at: now() } : null;
     } else cur = null;
     tell();
@@ -109,9 +123,18 @@ export function createScreen({ now, send, december, save = () => {} }) {
       if (!cur) return '재생 중인 곡이 없어요.';
       if (admin) { banned.add(cur.v); drop(cur.id); keep(); next(); return null; }
       if (cur.owner === actor) { next(); return null; }
-      if (!watchers.has(actor)) return '노래를 켠 사람만 투표할 수 있어요.';
+      if (!watchers.has(actor)) return '노래를 켠 사람만 투표할 수 있어요. 아래 🔇 버튼으로 노래를 켜 주세요.';
       votes.add(actor);
       if (votes.size >= need()) next(); else tell();
+      return null;
+    },
+    /** 이전 곡: 관리자와 지금 곡을 신청한 사람은 바로, 나머지는 듣는 사람의 절반 */
+    back(actor, admin) {
+      if (!cur) return '재생 중인 곡이 없어요.';
+      if (admin || cur.owner === actor) { prev(); return null; }
+      if (!watchers.has(actor)) return '노래를 켠 사람만 투표할 수 있어요. 아래 🔇 버튼으로 노래를 켜 주세요.';
+      backs.add(actor);
+      if (backs.size >= need()) prev(); else tell();
       return null;
     },
     /** 관리자: 내리지 않고 다음 곡으로 */
@@ -133,8 +156,8 @@ export function createScreen({ now, send, december, save = () => {} }) {
       if (ended.size >= need()) next();
     },
     watch(actor, on) {
-      if (on) watchers.add(actor); else { watchers.delete(actor); votes.delete(actor); ended.delete(actor); }
-      if (cur && votes.size && votes.size >= need()) next(); else if (cur && ended.size && ended.size >= need()) next();
+      if (on) watchers.add(actor); else { watchers.delete(actor); votes.delete(actor); backs.delete(actor); ended.delete(actor); }
+      if (cur && votes.size && votes.size >= need()) next(); else if (cur && backs.size && backs.size >= need()) prev(); else if (cur && ended.size && ended.size >= need()) next();
     },
     leave(actor) { this.watch(actor, false); },
   };

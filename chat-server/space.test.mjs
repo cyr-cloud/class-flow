@@ -359,6 +359,28 @@ test('screen: checked songs queue in front of the board, half of the listeners s
   } finally { await t.stop(); }
 });
 
+test('screen: previous song goes back in the list, listeners vote, a listener who comes back can vote again', () => {
+  let t = 0; const sent = [];
+  const sc = createScreen({ now: () => t, december: () => false, send: (v) => sent.push(v) });
+  const v = (x) => ({ v: x.repeat(11), title: x });
+  sc.add('a', '학생a', v('a')); t += 20000; sc.add('b', '학생b', v('b')); t += 20000; sc.add('c', '학생c', v('c'));
+  const cur = () => sc.view().now.title;
+  assert.equal(cur(), 'a');
+  // 신청한 사람·관리자는 바로. 맨 앞에서는 맨 뒤로
+  assert.equal(sc.back('a', false), null); assert.equal(cur(), 'c');
+  assert.equal(sc.back('x', true), null); assert.equal(cur(), 'b');
+  assert.equal(sc.back('x', true), null); assert.equal(cur(), 'a');
+  assert.equal(sc.back('x', true), null); assert.equal(cur(), 'c');
+  // 노래를 안 켠 사람은 못 누른다
+  assert.match(sc.back('d', false), /켠 사람/);
+  ['a', 'b', 'd', 'e'].forEach((p) => sc.watch(p, true));
+  assert.equal(sc.back('d', false), null); assert.deepEqual([cur(), sc.view().backs, sc.view().need], ['c', 1, 2]);
+  assert.equal(sc.back('e', false), null); assert.deepEqual([cur(), sc.view().backs], ['b', 0]);
+  // 서버가 잊어도(다시 붙음) 다시 켰다고 알리면 다음 곡 투표가 된다
+  sc.leave('d'); assert.match(sc.skip('d', false), /켠 사람/);
+  sc.watch('d', true); assert.equal(sc.skip('d', false), null);
+});
+
 test('notice: only an admin, to everyone, cleaned', async () => {
   const t = await start();
   try {
