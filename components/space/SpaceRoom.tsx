@@ -456,7 +456,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 대화창은 들어올 때마다 열려 있다(2026-12-01 사용자 요청)
   const [logOpen, setLogOpen] = useState(true);
   const logList = useRef<HTMLOListElement>(null);
-  useEffect(() => { const l = logList.current; if (l) l.scrollTop = l.scrollHeight; }, [lines, logOpen]);
   // 차단: 이 브라우저에 닉네임으로 기억한다(상대는 모른다)
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
@@ -1416,6 +1415,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const chosen = people.find((p) => p.pid === menu);
   const myPlace = mine ? place : "";
   const talker = ALL_NPCS.find((n) => n.id === talk?.id);
+  // 대화창은 말 거는 동안(talker) 잠깐 빠졌다가 다시 붙는다. 다시 붙을 때도 맨 아래(최근 말)로 내린다(2026-12-12 「퀴즈를 누르면 채팅창이 가장 위로 올라가있는 문제」)
+  const logShown = logOpen && !talker;
+  useEffect(() => { const l = logList.current; if (l) l.scrollTop = l.scrollHeight; }, [lines, logShown]);
   const closeNpc = ALL_NPCS.find((n) => n.id === close);
   const quest = current && QUESTS[current];
   const quiet = myPlace === "강의 도서관" || myPlace === "집중 자습관";
