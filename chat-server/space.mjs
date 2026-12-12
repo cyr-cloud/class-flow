@@ -90,7 +90,8 @@ export const FANTASY_OUTSIDE = { x: 460, y: 1490 };
  *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
 export const GATE_BANDS = {
   office: { doorBand: { left: 1830, right: 2370, top: 0, bottom: 650 }, exitBand: { left: 300, right: 1400, top: 3420, bottom: 3600 } },
-  medieval: { doorBand: { left: 0, right: 4200, top: 2690, bottom: 2800 }, exitBand: { left: 0, right: 5400, top: 0, bottom: 470 } },
+  medieval: { doorBand: { left: 1880, right: 2280, top: 2690, bottom: 2800 }, // 아치 문 폭만(2026-12-12 「문 너비로 좁혀」)
+     exitBand: { left: 0, right: 5400, top: 0, bottom: 470 } },
   fantasy: { doorBand: { left: 0, right: 300, top: 0, bottom: 3600 }, exitBand: { left: 5160, right: 5400, top: 0, bottom: 3600 } },
 };
 /** 띠 안인지. 서버 자리는 화면보다 조금 늦으니 slack만큼 넉넉히 본다 */

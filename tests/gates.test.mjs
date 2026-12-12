@@ -29,8 +29,11 @@ test('문 자리와 선 위아래·옆 어디서든 넘어간다', () => {
   assert.equal(world.gateAt(world.DOORS.office), 'office');
   assert.equal(world.gateAt({x: world.DOORS.office.x + 250, y: 640}), 'office');
   assert.equal(world.gateAt(world.DOORS.medieval), 'medieval');
-  assert.equal(world.gateAt({x: 300, y: 2730}), 'medieval');
-  assert.equal(world.gateAt({x: 3900, y: 2730}), 'medieval');
+  // 중세는 아치 문 폭만(2026-12-12 「문 너비로 좁혀」): 문 양옆 끝은 넘어가고, 맨 아래 줄 먼 곳은 아니다
+  assert.equal(world.gateAt({x: 1900, y: 2730}), 'medieval');
+  assert.equal(world.gateAt({x: 2260, y: 2730}), 'medieval');
+  assert.equal(world.gateAt({x: 300, y: 2730}), null);
+  assert.equal(world.gateAt({x: 3900, y: 2730}), null);
   assert.equal(world.gateAt(world.DOORS.library), null);
   assert.ok(m.nearExit({x: 900, y: 450}));
   assert.ok(f.nearFantasyDoor({x: 200, y: 600}) && f.nearFantasyDoor({x: 200, y: 3000}));

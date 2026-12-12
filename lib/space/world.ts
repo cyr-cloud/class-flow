@@ -204,8 +204,8 @@ export const doorAt = (p: Spot, near: number = DOOR_NEAR): Door | null => (Objec
 /** 띠 안인지(경계선을 넘었는지) */
 export const inBand = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 /** 존으로 넘어가는 경계선(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」).
- *  작은 원(문 앞 80) 대신 이 선을 넘으면 어디서든 넘어간다: 오피스 건물 앞 폭 전체, 마을 맨 아래 줄 전체. 서버(chat-server/space.mjs GATE_BANDS)와 같은 값 */
-export const VILLAGE_GATES = { office: { left: 1830, right: 2370, top: 0, bottom: 650 }, medieval: { left: 0, right: WORLD.width, top: 2690, bottom: WORLD.height } } as const satisfies Partial<Record<Door, Rect>>;
+ *  작은 원(문 앞 80) 대신 이 선을 넘으면 어디서든 넘어간다: 오피스 건물 앞 폭 전체, 마을 맨 아래 중세 아치 문 폭(2026-12-12 학생 「포탈 영역이 너무 넓다」 → 사용자 「문 너비로 좁혀」, 그 전엔 맨 아래 줄 전체). 서버(chat-server/space.mjs GATE_BANDS)와 같은 값 */
+export const VILLAGE_GATES = { office: { left: 1830, right: 2370, top: 0, bottom: 650 }, medieval: { left: 1880, right: 2280, top: 2690, bottom: WORLD.height } } as const satisfies Partial<Record<Door, Rect>>;
 export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (keyof typeof VILLAGE_GATES)[]).find((d) => inBand(p, VILLAGE_GATES[d])) ?? null;
 
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
