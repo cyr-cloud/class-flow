@@ -135,3 +135,6 @@ export const atGuildSeat = (p: Spot) => Math.hypot(p.x - GUILD_SEAT.x, p.y - GUI
 /** 의뢰판 앞에 서면 「📜 의뢰판 보기」 */
 export const QUEST_BOARD: Spot = { x: 3560, y: 1660 };
 export const nearQuestBoard = (p: Spot) => Math.hypot(p.x - QUEST_BOARD.x, p.y - QUEST_BOARD.y) < 150;
+
+/** 정령의 샘 물가(연못 둘레 130px). 여기서 E를 누르면 표식 한도가 1시간 동안 10회(GAME-166k) */
+export const nearSpring = (p: Spot) => p.x >= 2310 && p.x <= 3560 && p.y >= 310 && p.y <= 1000;

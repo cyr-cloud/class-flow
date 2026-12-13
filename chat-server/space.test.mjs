@@ -78,12 +78,13 @@ test('spirit trace quota rolls by hour and spring visits raise the same quota', 
   assert.deepEqual(replaced.removed, ['0']);
   assert.equal(system.snapshot('room', 1010).length, 5);
   assert.deepEqual(seed('replacement', 1011), { ok: true, remaining: 0, limit: 5 });
-  const before = { ...user };
+  // 샘을 지나가기만 해서는 늘지 않는다. E로 받는다(GAME-166k)
   user.x = 1901;
-  observeTracePosition(user, before, 1100, system.spring);
-  const inside = { ...user };
+  observeTracePosition(user, 1100);
   user.x = 1899;
-  observeTracePosition(user, inside, 1200, system.spring);
+  observeTracePosition(user, 1150);
+  assert.equal(system.quota('a', 1150).limit, 5);
+  system.spring('a', 1200);
   assert.deepEqual(seed('four-more', 1201), {
     ok: true, remaining: 4, limit: 10,
     added: { id: 'four-more', place: 'fantasy', x: 1899, y: 1050, element: 'wood', left: TRACE_LIFETIME }, removed: ['1'], replaced: true,
@@ -1282,3 +1283,12 @@ test('dragon: Z pressed quickly over and over keeps switching between walking an
   } finally { await t.stop(); }
 });
 async function enter2(t, a) { const r = await t.enter(a); return { s: r.s, pid: r.me }; }
+
+test('spirit spring (GAME-166k): asking away from the spring is refused and the limit stays 5', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a'));
+    assert.equal((await a.s.emitWithAck('spirit:spring')).ok, false);
+    assert.equal(a.spiritQuota.limit, 5);
+  } finally { await t.stop(); }
+});

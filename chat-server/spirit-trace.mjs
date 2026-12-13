@@ -23,22 +23,15 @@ export function readTraceTicket(ticket, secret, account, now) {
   return trace;
 }
 
-function insideSpring({ place, x, y }) {
+export function insideSpring({ place, x, y }) {
   return place === 'fantasy' && x >= SPRING_BOUNDS.left && x < SPRING_BOUNDS.right
     && y >= SPRING_BOUNDS.top && y < SPRING_BOUNDS.bottom;
 }
 
-export function observeTracePosition(player, before, now, grantSpring, walked = true) {
+// 샘 보너스는 지나가기만 해서는 받지 않는다. 샘에서 E를 눌러 받는다(GAME-166k, 2026-12-13 사용자 결정) → space.mjs 'spirit:spring'
+export function observeTracePosition(player, now) {
   player.tracePositions = (player.tracePositions ?? []).filter((spot) => spot.at > now - 4000).slice(-39);
   player.tracePositions.push({ place: player.place, x: player.x, y: player.y, at: now });
-  const wasInside = insideSpring(before);
-  const isInside = insideSpring(player);
-  if (walked && !wasInside && isInside) player.enteredSpring = true;
-  if (wasInside && !isInside) {
-    if (player.enteredSpring) grantSpring(player.id, now);
-    player.enteredSpring = false;
-  }
-  if (!walked && !wasInside && isInside) player.enteredSpring = false;
 }
 
 export function createSpiritTraces() {

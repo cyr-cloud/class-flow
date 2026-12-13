@@ -4,7 +4,7 @@ import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotO
 import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
-import { createSpiritTraces, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
+import { createSpiritTraces, insideSpring, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
 import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 /** 내 옆으로 부르기(GAME-158): 다시 부를 수 있는 간격·답을 기다리는 시간(ms) */
@@ -296,11 +296,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     endFocus(room, p);
     if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
     if (p.dance) { p.dance = false; space.to(room.key).emit('dance', { pid: p.pid, dance: false }); }
-    const oldSpot = { place: p.place, x: p.x, y: p.y };
     const area = ZONE[place]?.area ?? AREA;
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
     p.tracePositions = [];
-    observeTracePosition(p, oldSpot, now(), spiritTraces.spring, false);
+    observeTracePosition(p, now());
     room.dirty.delete(p);
     space.to(room.key).emit('where', { ...view(p), why, ...extra });
     tidyTeam(room);
@@ -382,10 +381,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 잠긴 팀 구역에는 잠글 때 안에 있던 사람만 들어간다(밖에서 들어오려 하면 제자리)
       const into = me.place === 'office' ? teamZone({ place: 'office', x: nx, y: ny }) : null;
       if (into && into !== was && lockedOut(room.locks, into, me.pid)) { socket.emit('place', { x: me.x, y: me.y }); return; }
-      const oldSpot = { place: me.place, x: me.x, y: me.y };
       me.x = nx;
       me.y = ny;
-      observeTracePosition(me, oldSpot, t, spiritTraces.spring, !me.fly);
+      observeTracePosition(me, t);
       if (teamZone(me) !== was) tidyTeam(room);
       me.left = m.left === true;
       me.go = m.go === true;
@@ -400,6 +398,16 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       else if (me.sit && me.crownedAt !== me.satAt && atThrone(me)) setKing(room, me);
       // 조금 모자란 것은 다음 걸음에 따라잡으니 되돌리지 않는다. 크게 벗어났을 때만 제자리로
       if (far - far * k > 80) socket.emit('place', { x: me.x, y: me.y });
+    });
+    // 정령의 샘(GAME-166k): 샘 구역 땅 위에서 E를 누르면 1시간 동안 표식 한도가 10회
+    socket.on('spirit:spring', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 시도해 주세요.' });
+      if (!insideSpring(me) || me.fly) return ack({ ok: false, error: '정령의 샘 가까이 땅 위에서 받아 주세요.' });
+      const t = now();
+      spiritTraces.spring(me.id, t);
+      sendTraceQuota(me, t);
+      ack({ ok: true, ...spiritTraces.quota(me.id, t) });
     });
     socket.on('spirit:plant', (ticket, ack) => {
       if (typeof ack !== 'function') return;
