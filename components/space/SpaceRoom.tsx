@@ -146,7 +146,7 @@ type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y
 type SpiritTrace = Omit<WireSpiritTrace, "left"> & { expiresAt: number; appears: boolean };
 type SpiritTraceUpdate = { added: WireSpiritTrace; removed: string[] };
 type SpiritQuota = { remaining: number; limit: number };
-type PlantResult = ({ ok: true } & SpiritQuota) | { ok: false; error: string };
+type PlantResult = ({ ok: true; replaced?: boolean } & SpiritQuota) | { ok: false; error: string };
 
 function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
   return { ...trace, expiresAt: Date.now() + left, appears: left > 299_000 };
@@ -396,14 +396,27 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [nowMs, setNowMs] = useState(0);
-  const oxTicking = !!(king || ox || Object.keys(ghosts).length);
+  const hasTraces = traces.length > 0;
+  const clockTicking = hasTraces || !!(king || ox || Object.keys(ghosts).length);
   useEffect(() => {
-    if (!oxTicking) return;
-    const tick = () => setNowMs(Date.now());
+    if (!clockTicking) return;
+    const tick = () => {
+      const now = Date.now();
+      setNowMs(now);
+      if (hasTraces) {
+        setTraces((current) => current.some((trace) => trace.expiresAt <= now)
+          ? current.filter((trace) => trace.expiresAt > now)
+          : current);
+      }
+    };
     tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [oxTicking]);
+    const id = window.setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [clockTicking, hasTraces]);
   const [trainOpen, setTrainOpen] = useState(false);
   // 눌러서 잠깐 들어 올린 펫(내 화면에서만)
   const [heldPet, setHeldPet] = useState<string | null>(null);
@@ -646,7 +659,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       });
       if (reply.ok) {
         setTraceQuota({ remaining: reply.remaining, limit: reply.limit });
-        tell("표식을 심었어요.");
+        tell(reply.replaced ? "가장 오래된 표식을 새 표식으로 바꿨어요." : "표식을 심었어요.");
       } else tell(reply.error);
     } catch (error) {
       tell(error instanceof Error ? error.message : "표식을 심지 못했어요.");
@@ -2004,7 +2017,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <SpiritBlessingBadge spirit={spirit} preview={!!blessing?.preview} />
           {tracesReady && (
             <div className={styles.spiritPlantRow}>
-              <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="C · 정령 표식 심기"
+              <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title={traceQuota?.remaining === 0 ? "C · 남아 있는 내 표식 중 가장 오래된 것 교체" : "C · 정령 표식 심기"}
                 onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
                 표식 심기<kbd className={styles.key} aria-hidden="true">C</kbd>
               </button>

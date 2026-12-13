@@ -7,6 +7,7 @@ const ELEMENTS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
 const PLACES = new Set(['village', 'office', 'medieval', 'fantasy']);
 const OVERLAP_RADIUS = 78;
 const ACTIVE_LIMIT = 5;
+const TICKET_LIFETIME = 10_000;
 
 export function readTraceTicket(ticket, secret, account, now) {
   if (typeof ticket !== 'string' || ticket.length > 1024) return null;
@@ -46,7 +47,7 @@ export function createSpiritTraces() {
 
   function usesOf(id, now) {
     const account = byAccount.get(id) ?? { placements: [], springUntil: 0 };
-    account.placements = account.placements.filter((use) => use.at > now - TRACE_WINDOW);
+    account.placements = account.placements.filter((use) => use.at > now - (use.counted ? TRACE_WINDOW : TICKET_LIFETIME));
     if (account.springUntil > now || account.placements.length) byAccount.set(id, account);
     else byAccount.delete(id);
     return account;
@@ -54,7 +55,7 @@ export function createSpiritTraces() {
 
   function quotaOf(account, now) {
     const limit = account.springUntil > now ? 10 : 5;
-    return { limit, remaining: Math.max(0, limit - account.placements.length) };
+    return { limit, remaining: Math.max(0, limit - account.placements.filter((use) => use.counted).length) };
   }
 
   function active(room, now) {
@@ -90,7 +91,10 @@ export function createSpiritTraces() {
         || !(near(player) || player.tracePositions?.some((spot) => spot.at > now - 4000 && near(spot)))) {
         return { ok: false, error: '땅 위에서 다시 심어 주세요.' };
       }
-      if (!remaining) return { ok: false, error: `최근 한 시간에 쓸 수 있는 ${limit}회를 모두 사용했어요.` };
+      const own = [...traces.values()].filter((trace) => trace.owner === player.id && trace.expiresAt > now);
+      if (!remaining && !own.length) {
+        return { ok: false, error: "설치 횟수를 다 썼고 아직 바꿀 내 표식이 없어요." };
+      }
       const inRoom = active(room, now);
       const overlapping = inRoom.filter((trace) => trace.place === ticket.place
         && Math.hypot(trace.x - ticket.x, trace.y - ticket.y) <= OVERLAP_RADIUS);
@@ -99,20 +103,22 @@ export function createSpiritTraces() {
       }
       const removed = ticket.element === 'water' || ticket.element === 'earth'
         ? overlapping.filter((trace) => trace.element === 'fire').map((trace) => trace.id) : [];
-      const own = [...traces.values()].filter((trace) => trace.owner === player.id
-        && trace.expiresAt > now && !removed.includes(trace.id));
-      const oldest = own.length >= ACTIVE_LIMIT ? own[0] : null;
+      const retained = own.filter((trace) => !removed.includes(trace.id));
+      const oldest = remaining === 0 ? own[0] : retained.length >= ACTIVE_LIMIT ? retained[0] : null;
       const removedElsewhere = oldest && oldest.room !== room ? oldest.id : null;
       if (oldest) {
         traces.delete(oldest.id);
-        if (!removedElsewhere) removed.push(oldest.id);
+        if (!removedElsewhere && !removed.includes(oldest.id)) removed.push(oldest.id);
       }
       for (const id of removed) traces.delete(id);
       const trace = { id: ticket.id, owner: player.id, element: ticket.element, place: ticket.place, x: ticket.x, y: ticket.y, room, expiresAt: now + TRACE_LIFETIME };
       traces.set(trace.id, trace);
-      account.placements.push({ id: ticket.id, at: now });
+      account.placements.push({ id: ticket.id, at: now, counted: remaining > 0 });
       byAccount.set(player.id, account);
-      return { ok: true, remaining: remaining - 1, limit, added: view(trace, now), removed, ...(removedElsewhere && { removedElsewhere }) };
+      return {
+        ok: true, remaining: Math.max(0, remaining - 1), limit, added: view(trace, now), removed,
+        ...(oldest && { replaced: true }), ...(removedElsewhere && { removedElsewhere }),
+      };
     },
   };
 }
