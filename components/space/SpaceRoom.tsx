@@ -1242,7 +1242,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
       if (e.code === "Digit6" && !e.repeat) punch();
       if (e.code === "Digit7" && !e.repeat) dance();
-      if (e.code === "Digit8" && !e.repeat) void plantSpirit();
+      if (e.code === "KeyC" && !e.repeat) void plantSpirit();
     };
     const up = (e: KeyboardEvent) => { const name = NAMES[e.code]; if (name) keys.current.delete(name); };
     const blur = () => keys.current.clear();
@@ -1989,9 +1989,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {spirit && <>
           <SpiritBlessingBadge spirit={spirit} />
           {tracesReady && (
-            <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="8 · 정령 표식 심기"
+            <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="C · 정령 표식 심기"
               onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
-              표식 심기<kbd className={styles.key} aria-hidden="true">8</kbd>
+              표식 심기<kbd className={styles.key} aria-hidden="true">C</kbd>
             </button>
           )}
         </>}
