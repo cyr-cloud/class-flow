@@ -89,6 +89,66 @@
       "regions": [
         "icn1"
       ]
+    },
+    "app/api/live/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/student/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/teacher/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/ops/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/backups/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/image/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/networking/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/student-report/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/me/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/lecture-pass/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/chat/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/lectures/**": {
+      "regions": [
+        "icn1"
+      ]
     }
   }
 }
