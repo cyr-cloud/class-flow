@@ -540,6 +540,10 @@
 .name .buffs { display: inline-flex; gap: 1px; margin-left: 4px; vertical-align: -3px; pointer-events: auto; cursor: help; }
 .name .buffs img { width: 16px; height: 16px; filter: drop-shadow(0 0 3px #fff6c8); }
 .menuInfo .cardBuff { color: var(--color-ink); line-height: 1.45; }
+.cardBlessings { display: flex; flex-wrap: wrap; gap: 6px; }
+.cardBlessings:empty { display: none; }
+.cardBlessings > span { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; background: var(--color-cream); padding: 3px 8px 3px 4px; font-size: 12px; }
+.cardBlessings img { width: 28px; height: 28px; object-fit: contain; }
 .menuInfo .cardBuff span { color: var(--color-ink-soft); font-size: 12.5px; }
 .menuActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-line); }
 .menuActions button { flex: 1 1 calc(33% - 6px); padding: 8px 10px; border-radius: 12px; font-size: 13.5px; }

@@ -71,6 +71,7 @@ import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[] }
+interface Person { spirit?: Spirit | null }
 interface Buff { e: Spirit; from: string; until: number }
 const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
   ? list.flatMap((b: { e?: unknown; from?: unknown; left?: unknown }) => typeof b?.e === "string" && typeof b.from === "string" && typeof b.left === "number" ? [{ e: b.e as Spirit, from: b.from, until: Date.now() + b.left }] : [])
@@ -400,7 +401,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     sendBuffs.current = () => {
       const t = Date.now();
       socket.current?.emit("spirit:buffs", (blessingRef.current?.received ?? [])
-        .map((r) => ({ e: r.element, from: r.from, left: Date.parse(r.expiresAt) - t })).filter((b) => b.left > 0));
+        .map((r) => ({ e: r.element, from: r.from, left: Date.parse(r.expiresAt) - t })).filter((b) => b.left > 0), blessingRef.current?.element ?? null);
     };
     sendBuffs.current();
   }, [blessing]);
@@ -728,7 +729,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk, fly, dance }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk, fly, dance })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk, fly, dance, buffs, spirit }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, walk, fly, dance, buffs, spirit })));
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
@@ -841,7 +842,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("ride", ({ pid, walk }: { pid: string; walk: boolean }) => { const p = all.get(pid); if (p) { p.walk = walk; if (walk) p.fly = false; sync(); } });
     s.on("fly", ({ pid, fly }: { pid: string; fly: boolean }) => { const p = all.get(pid); if (p) { p.fly = fly; sync(); } });
     s.on("dance", ({ pid, dance }: { pid: string; dance: boolean }) => { const p = all.get(pid); if (p) { p.dance = dance; sync(); } });
-    s.on("spirit:buffs", ({ pid, buffs }: { pid: string; buffs: unknown }) => { const p = all.get(pid); if (p) { p.buffs = toBuffs(buffs); sync(); } });
+    s.on("spirit:buffs", ({ pid, buffs, spirit }: { pid: string; buffs: unknown; spirit?: Spirit | null }) => { const p = all.get(pid); if (p) { p.buffs = toBuffs(buffs); if (spirit !== undefined) p.spirit = spirit; sync(); } });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -2034,6 +2035,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </div>
             <div className={styles.menuInfo}>
               <b>{chosen.name}</b>
+              <div className={styles.cardBlessings} aria-label="현재 가호">
+                {([...new Set([...(chosen.spirit ? [chosen.spirit] : []), ...liveBuffs(chosen).map((b) => b.e)])]).map((element) => (
+                  <span key={element} title={SPIRIT_EFFECTS[element]}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={spiritImage(element)} alt="" width={28} height={28} draggable={false} />
+                    {SPIRIT_NAMES[element]}의 가호
+                  </span>
+                ))}
+              </div>
               <p>{chosen.lv ? `Lv.${chosen.lv}` : "Lv.-"} · 캐릭터 {chosen.n ?? 0}명</p>
               <p className={styles.cardWhere}>📍 {spots[chosen.pid] ?? (chosen.place === "office" ? "🏢 오피스" : chosen.place === "medieval" ? "🏰 중세 왕국" : chosen.place === "fantasy" ? "🗺️ 판타지 모험대" : "🌳 마을")}</p>
               {chosen.focus && <p>📖 {TOPICS[chosen.focus.topic]} 집중 중</p>}
@@ -2261,4 +2271,3 @@ function Stick({ onMove }: { onMove: (v: Spot | null) => void }) {
       onPointerUp={end} onPointerCancel={end}><span ref={knob} /></div>
   );
 }
-

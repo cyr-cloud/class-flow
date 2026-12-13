@@ -46,8 +46,8 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     const a = await t.enter(planter, 'fantasy');
     const watched = await t.enter(actor('watched', { admin: true }), 'fantasy');
     const { x, y } = a.people.find((p) => p.pid === a.me);
-    const makeTrace = (account) => {
-      const mark = { account, id: '00000000-0000-4000-8000-000000000001', element: 'wood', place: 'fantasy', x, y, exp: Date.now() + 5000 };
+    const makeTrace = (account, element = 'wood', id = '00000000-0000-4000-8000-000000000001') => {
+      const mark = { account, id, element, place: 'fantasy', x, y, exp: Date.now() + 5000 };
       const d = Buffer.from(JSON.stringify(mark)).toString('base64url');
       return `${d}.${createHmac('sha256', secret).update(`space:trace:${d}`).digest('base64url')}`;
     };
@@ -64,6 +64,14 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     const follow = await t.enter(actor('later'));
     assert.equal(follow.spiritTraces[0].id, shared.added.id);
     assert.ok(follow.spiritTraces[0].left <= TRACE_LIFETIME);
+    // 수생목: 이미 접속한 관전자에게 같은 id의 연장 이벤트가 오고, 새 관전자도 같은 만료를 받는다.
+    const boosted = once(watched.s, 'spirit:traces', (event) => event.added.id === shared.added.id);
+    assert.equal((await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'water', '00000000-0000-4000-8000-000000000002'))).ok, true);
+    const renewed = (await boosted).added;
+    assert.ok(renewed.left > TRACE_LIFETIME && renewed.left <= TRACE_LIFETIME + 60_000);
+    const reconnect = await t.enter(actor('after-boost'));
+    const restored = reconnect.spiritTraces.find((trace) => trace.id === shared.added.id);
+    assert.ok(restored.left > TRACE_LIFETIME && restored.left <= renewed.left);
   } finally { await t.stop(); }
 });
 
@@ -116,7 +124,7 @@ test('the oldest trace is replaced even when it was left in another room', () =>
   assert.equal(plant('next', 'other', 'second', 1203).remaining, 3);
 });
 
-test('water and earth extinguish overlapping fire; fire cannot be planted on water', () => {
+test('water controls fire, while fire generates earth', () => {
   const system = createSpiritTraces();
   const plant = (id, element, x, account = id) => {
     const position = { place: 'village', x, y: 1500 };
@@ -127,8 +135,10 @@ test('water and earth extinguish overlapping fire; fire cannot be planted on wat
   assert.deepEqual(plant('water', 'water', 2150).removed, ['fire1']);
   assert.equal(plant('no-fire', 'fire', 2150, 'other').ok, false);
   assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 4);
-  assert.deepEqual(plant('earth', 'earth', 2300).removed, ['fire2']);
-  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['water', 'fire', 'earth']);
+  const earth = plant('earth', 'earth', 2300);
+  assert.deepEqual(earth.removed, []);
+  assert.equal(earth.added.left, TRACE_LIFETIME + 60_000);
+  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire', 'earth']);
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {
@@ -332,9 +342,10 @@ test('spirit buffs (GAME-166h): a received blessing shows beside that person for
   try {
     const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
     const seen = once(b.s, 'spirit:buffs');
-    a.s.emit('spirit:buffs', [{ e: 'fire', from: '  학생c ', left: 30 * 60_000 }, { e: 'fire', from: 'x', left: 1000 }, { e: 'wood', from: 'y', left: 0 }]);
+    a.s.emit('spirit:buffs', [{ e: 'fire', from: '  학생c ', left: 30 * 60_000 }, { e: 'fire', from: 'x', left: 1000 }, { e: 'wood', from: 'y', left: 0 }], 'earth');
     const got = await seen;
     assert.equal(got.pid, a.me);
+    assert.equal(got.spirit, 'earth');
     assert.equal(got.buffs.length, 1);
     assert.equal(got.buffs[0].e, 'fire');
     assert.equal(got.buffs[0].from, '학생c');
@@ -342,6 +353,14 @@ test('spirit buffs (GAME-166h): a received blessing shows beside that person for
     // 새로 들어온 사람도 본다
     const c = await t.enter(actor('c'));
     assert.equal(c.people.find((p) => p.pid === a.me).buffs[0].e, 'fire');
+    assert.equal(c.people.find((p) => p.pid === a.me).spirit, 'earth');
+    a.s.emit('spirit:buffs', [], 'moon');
+    const changed = once(b.s, 'spirit:buffs');
+    a.s.emit('spirit:buffs', [], 'water');
+    assert.equal((await changed).spirit, 'water');
+    const cleared = once(b.s, 'spirit:buffs');
+    a.s.emit('spirit:buffs', [], null);
+    assert.equal((await cleared).spirit, null);
   } finally { await t.stop(); }
   assert.equal(readBuffs([{ e: 'moon', from: 'x', left: 1 }], 0), null);
   assert.equal(readBuffs('x', 0), null);

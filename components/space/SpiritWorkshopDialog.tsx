@@ -125,6 +125,14 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
           <button type="submit" className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper">내 정령 알아보기</button>
         </form>
       )}
+      <details className="mt-5 border-t border-line pt-3 text-xs leading-6 text-ink-soft">
+        <summary className="cursor-pointer font-bold">오행 표식의 상생·상극</summary>
+        <p>목(나무) · 화(불) · 토(흙) · 금(쇠) · 수(물)</p>
+        <p>상생: 목 → 화 → 토 → 금 → 수 → 목</p>
+        <p>상극: 목 → 토 → 수 → 화 → 금 → 목</p>
+        <p>겹치는 표식끼리 작용해요. 상생은 화살표가 가리키는 표식의 시간을 1분 늘려요. 기본 5분, 심은 때부터 최대 10분이에요. 새 표식은 도움을 여러 개 받아도 한 번만 늘어나요.</p>
+        <p>상극은 화살표가 가리키는 표식을 지워요. 나를 제어하는 표식이 먼저 있으면 그 자리에는 심을 수 없어요. 같은 속성은 함께 남아요.</p>
+      </details>
     </dialog>
   );
 }

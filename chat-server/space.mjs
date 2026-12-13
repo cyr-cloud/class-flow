@@ -138,7 +138,7 @@ export function readBuffs(list, t) {
   return out;
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
-const view = (p) => ({ ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
+const view = (p) => ({ ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -415,10 +415,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       const signed = readTraceTicket(ticket, secret, me.id, t);
       if (!signed) return ack({ ok: false, error: '표식 정보를 다시 확인해 주세요.' });
-      const { added, removed, removedElsewhere, ...result } = spiritTraces.plant(room.key, me, signed, t);
+      const { added, removed, removedElsewhere, updated, ...result } = spiritTraces.plant(room.key, me, signed, t);
       if (added) {
         for (const id of removedElsewhere ?? []) space.emit('spirit:trace-removed', id);
         space.to(room.key).emit('spirit:traces', { added, removed });
+        // 기존 클라이언트도 같은 id를 갱신하므로 수명 연장이 바로 반영된다.
+        for (const trace of updated ?? []) space.to(room.key).emit('spirit:traces', { added: trace, removed: [] });
         sendTraceQuota(me, t);
       }
       ack(result);
@@ -469,12 +471,15 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } stopDance(); }
     // 춤(GAME-161, 마을 7번 「춤은 7번 단축키로 하면 되겠다」): 제자리에서 춘다. 걷거나 앉거나 다른 곳으로 가면 멈춘다
     function stopDance() { if (me.dance) { me.dance = false; space.to(room.key).emit('dance', { pid: me.pid, dance: false }); } }
-    socket.on('spirit:buffs', (list) => {
+    socket.on('spirit:buffs', (list, spirit) => {
       if (!allowed()) return;
+      if (spirit !== undefined && spirit !== null && !SPIRITS.has(spirit)) return;
       const buffs = readBuffs(list, now());
       if (!buffs) return;
       me.buffs = buffs;
-      space.to(room.key).emit('spirit:buffs', { pid: me.pid, buffs: buffView(me, now()) });
+      // 표시 전용. 실제 효과와 구매 권한은 사이트 DB에서 판정한다.
+      if (spirit !== undefined) me.spirit = spirit;
+      space.to(room.key).emit('spirit:buffs', { pid: me.pid, buffs: buffView(me, now()), spirit: me.spirit ?? null });
     });
     socket.on('dance', (on) => {
       if (!allowed()) return;

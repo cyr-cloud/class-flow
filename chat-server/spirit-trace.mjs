@@ -1,6 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const TRACE_LIFETIME = 5 * 60_000;
+export const TRACE_BOOST = 60_000;
+export const TRACE_MAX_LIFETIME = 10 * 60_000;
+// 전통 오행의 상생·상극 순환. 시간 연장은 게임 규칙이다.
+const GENERATES = { wood: 'fire', fire: 'earth', earth: 'metal', metal: 'water', water: 'wood' };
+const CONTROLS = { wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', metal: 'wood' };
+const NAMES = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
 export const TRACE_WINDOW = 60 * 60_000;
 export const SPRING_BOUNDS = { left: 1900, right: 3700, top: 300, bottom: 1300 };
 const ELEMENTS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
@@ -75,11 +81,11 @@ export function createSpiritTraces() {
       }
       const overlapping = active(room, now).filter((trace) => trace.place === ticket.place
         && Math.hypot(trace.x - ticket.x, trace.y - ticket.y) <= OVERLAP_RADIUS);
-      if (ticket.element === 'fire' && overlapping.some((trace) => trace.element === 'water')) {
-        return { ok: false, error: '물 위에서는 불을 심을 수 없어요.' };
+      const blocker = overlapping.find((trace) => CONTROLS[trace.element] === ticket.element);
+      if (blocker) {
+        return { ok: false, error: `${NAMES[blocker.element]} 기운이 ${NAMES[ticket.element]} 기운을 제어해서 이곳에는 심을 수 없어요.` };
       }
-      const removed = ticket.element === 'water' || ticket.element === 'earth'
-        ? overlapping.filter((trace) => trace.element === 'fire').map((trace) => trace.id) : [];
+      const removed = overlapping.filter((trace) => CONTROLS[ticket.element] === trace.element).map((trace) => trace.id);
       for (const id of removed) traces.delete(id);
       // 자리가 차 있으면 가장 오래된 내 표식부터 비운다(샘 기운이 끝나 한도가 줄었으면 여러 개)
       const limit = limitOf(player.id, now), own = ownOf(player.id, now);
@@ -89,10 +95,23 @@ export function createSpiritTraces() {
         traces.delete(old.id);
         (old.room === room ? removed : removedElsewhere).push(old.id);
       }
-      const trace = { id: ticket.id, owner: player.id, element: ticket.element, place: ticket.place, x: ticket.x, y: ticket.y, room, expiresAt: now + TRACE_LIFETIME };
+      const trace = { id: ticket.id, owner: player.id, element: ticket.element, place: ticket.place, x: ticket.x, y: ticket.y, room, plantedAt: now, expiresAt: now + TRACE_LIFETIME };
+      const updated = [];
+      // 제거·교체 뒤 남은 표식만 상생한다. 새 표식은 지원 표식 수와 무관하게 한 번만 연장한다.
+      const neighbors = overlapping.filter((other) => traces.has(other.id));
+      if (neighbors.some((other) => GENERATES[other.element] === trace.element)) trace.expiresAt += TRACE_BOOST;
+      for (const other of neighbors) {
+        if (GENERATES[trace.element] !== other.element) continue;
+        const until = Math.min(other.expiresAt + TRACE_BOOST, other.plantedAt + TRACE_MAX_LIFETIME);
+        if (until > other.expiresAt) {
+          other.expiresAt = until;
+          updated.push(view(other, now));
+        }
+      }
       traces.set(trace.id, trace);
       return {
         ok: true, ...quotaOf(player.id, now), added: view(trace, now), removed,
+        ...(updated.length && { updated }),
         ...(dropped.length && { replaced: true }), ...(removedElsewhere.length && { removedElsewhere }),
       };
     },
