@@ -66,6 +66,11 @@ export default function AppHeader() {
               학생
             </button>
           </div>
+          {/* 마을 밖 파이썬 문제 풀이(PRAC-01, 2026-12-13). 로그인 회원만 — 비로그인은 로그인 화면으로 간다 */}
+          <Link href="/practice" aria-current={pathname.startsWith("/practice") ? "page" : undefined}
+            className={`shrink-0 whitespace-nowrap ${roleButton(pathname.startsWith("/practice"))}`}>
+            문제 풀이
+          </Link>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-3">

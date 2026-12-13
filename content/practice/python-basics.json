@@ -1,0 +1,1068 @@
+{
+  "version": 1,
+  "source": "library-site 파이썬 기초(자체 제작)",
+  "problems": [
+    {
+      "id": "PB-001",
+      "category": "basics",
+      "title": "게임 캐릭터 정보 출력하기",
+      "story": "여러분이 RPG 게임을 개발하고 있습니다. 새로운 캐릭터의 기본 정보를 출력하는 코드를 작성해야 합니다!\n\n【요구사항】\n다음 정보들을 순서대로 출력하고, 각각의 자료형을 확인하세요.\n1. 캐릭터 이름: \"용사\" (문자열)\n2. 레벨: 1 (정수)\n3. 체력: 100.0 (실수)\n4. 보유 아이템: [\"검\", \"방패\", \"물약\"] (리스트)\n5. 게임 클리어 여부: False (불리언)\n각 정보마다 값을 출력하고, 그 다음 줄에 type()으로 자료형을 출력하세요.\n각 정보 사이에는 빈 줄(print())을 하나씩 넣으세요.",
+      "blankCode": "# 캐릭터 이름 (문자열)\n[[1]](\"용사\")\nprint([[2]](\"용사\"))\nprint()\n\n# 레벨 (정수)\nprint(1)\nprint([[3]](1))\nprint()\n\n# 체력 (실수)\nprint(100.0)\nprint(type(100.0))\nprint()\n\n# 보유 아이템 (리스트)\nprint([\"검\", \"방패\", \"물약\"])\nprint(type([\"검\", \"방패\", \"물약\"]))\nprint()\n\n# 게임 클리어 여부 (불리언)\nprint(False)\nprint(type(False))",
+      "blanks": [
+        "print",
+        "type",
+        "type"
+      ],
+      "lineCode": "# 캐릭터 이름 (문자열)\nprint(\"용사\")\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\n\n# 레벨 (정수)\nprint(1)\nprint(type(1))\nprint()\n\n# 체력 (실수)\nprint(100.0)\nprint(type(100.0))\nprint()\n\n# 보유 아이템 (리스트)\nprint([\"검\", \"방패\", \"물약\"])\nprint(type([\"검\", \"방패\", \"물약\"]))\nprint()\n\n# 게임 클리어 여부 (불리언)\nprint(False)\nprint(type(False))",
+      "lineAnswer": "print(type(\"용사\"))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 캐릭터 이름 (문자열)\n\n# 레벨 (정수)\n\n# 체력 (실수)\n\n# 보유 아이템 (리스트)\n\n# 게임 클리어 여부 (불리언)\n",
+      "solution": "# 캐릭터 이름 (문자열)\nprint(\"용사\")\nprint(type(\"용사\"))\nprint()\n\n# 레벨 (정수)\nprint(1)\nprint(type(1))\nprint()\n\n# 체력 (실수)\nprint(100.0)\nprint(type(100.0))\nprint()\n\n# 보유 아이템 (리스트)\nprint([\"검\", \"방패\", \"물약\"])\nprint(type([\"검\", \"방패\", \"물약\"]))\nprint()\n\n# 게임 클리어 여부 (불리언)\nprint(False)\nprint(type(False))",
+      "expected": "용사\n<class 'str'>\n\n1\n<class 'int'>\n\n100.0\n<class 'float'>\n\n['검', '방패', '물약']\n<class 'list'>\n\nFalse\n<class 'bool'>",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-002",
+      "category": "basics",
+      "title": "음식 배달 주문서 만들기",
+      "story": "배달 앱에서 주문 정보를 처리하는 시스템을 만들고 있습니다. 주문서에 필요한 정보들을 올바른 자료형으로 출력해보세요!\n\n【요구사항】\n다음 정보들을 순서대로 출력하고, 각각의 자료형을 확인하세요.\n1. 주문 번호: 20250115 (정수)\n2. 가게 이름: \"피자천국\" (문자열)\n3. 메뉴 목록: [\"페퍼로니\", \"콜라\", \"감자튀김\"] (리스트)\n4. 배달 주소 좌표: (37.5, 127.0) (튜플)\n5. 총 가격: 28500.5 (실수)\n6. 배달 완료 여부: True (불리언)",
+      "blankCode": "# 주문 번호 (정수)\n[[1]](20250115)\nprint([[2]](20250115))\nprint()\n\n# 가게 이름 (문자열)\nprint(\"피자천국\")\nprint([[3]](\"피자천국\"))\nprint()\n\n# 메뉴 목록 (리스트)\nprint([\"페퍼로니\", \"콜라\", \"감자튀김\"])\nprint([[4]]([\"페퍼로니\", \"콜라\", \"감자튀김\"]))\nprint()\n\n# 배달 주소 좌표 (튜플)\nprint((37.5, 127.0))\nprint(type((37.5, 127.0)))\nprint()\n\n# 총 가격 (실수)\nprint(28500.5)\nprint(type(28500.5))\nprint()\n\n# 배달 완료 여부 (불리언)\nprint(True)\nprint(type(True))",
+      "blanks": [
+        "print",
+        "type",
+        "type",
+        "type"
+      ],
+      "lineCode": "# 주문 번호 (정수)\nprint(20250115)\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\n\n# 가게 이름 (문자열)\nprint(\"피자천국\")\nprint(type(\"피자천국\"))\nprint()\n\n# 메뉴 목록 (리스트)\nprint([\"페퍼로니\", \"콜라\", \"감자튀김\"])\nprint(type([\"페퍼로니\", \"콜라\", \"감자튀김\"]))\nprint()\n\n# 배달 주소 좌표 (튜플)\nprint((37.5, 127.0))\nprint(type((37.5, 127.0)))\nprint()\n\n# 총 가격 (실수)\nprint(28500.5)\nprint(type(28500.5))\nprint()\n\n# 배달 완료 여부 (불리언)\nprint(True)\nprint(type(True))",
+      "lineAnswer": "print(type(20250115))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 주문 번호 (정수)\n\n# 가게 이름 (문자열)\n\n# 메뉴 목록 (리스트)\n\n# 배달 주소 좌표 (튜플)\n\n# 총 가격 (실수)\n\n# 배달 완료 여부 (불리언)\n",
+      "solution": "# 주문 번호 (정수)\nprint(20250115)\nprint(type(20250115))\nprint()\n\n# 가게 이름 (문자열)\nprint(\"피자천국\")\nprint(type(\"피자천국\"))\nprint()\n\n# 메뉴 목록 (리스트)\nprint([\"페퍼로니\", \"콜라\", \"감자튀김\"])\nprint(type([\"페퍼로니\", \"콜라\", \"감자튀김\"]))\nprint()\n\n# 배달 주소 좌표 (튜플)\nprint((37.5, 127.0))\nprint(type((37.5, 127.0)))\nprint()\n\n# 총 가격 (실수)\nprint(28500.5)\nprint(type(28500.5))\nprint()\n\n# 배달 완료 여부 (불리언)\nprint(True)\nprint(type(True))",
+      "expected": "20250115\n<class 'int'>\n\n피자천국\n<class 'str'>\n\n['페퍼로니', '콜라', '감자튀김']\n<class 'list'>\n\n(37.5, 127.0)\n<class 'tuple'>\n\n28500.5\n<class 'float'>\n\nTrue\n<class 'bool'>",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-003",
+      "category": "basics",
+      "title": "나만의 캐릭터 만들기",
+      "story": "당신은 게임 개발자입니다. 새로운 RPG 게임의 주인공 캐릭터 정보를 변수에 저장해야 합니다.\n\n【요구사항】\n1. 캐릭터 이름을 character_name 변수에 저장\n2. 캐릭터 직업을 character_job 변수에 저장\n3. 캐릭터 레벨을 character_level 변수에 저장 (숫자)\n4. 캐릭터 무기를 character_weapon 변수에 저장\n5. 모든 정보를 출력",
+      "blankCode": "# 캐릭터 정보 저장\ncharacter_name = \"드래곤슬레이어\"\ncharacter_job = \"전사\"\ncharacter_level = 50\ncharacter_weapon = \"불꽃의 검\"\n\n# 정보 출력\nprint(\"캐릭터 이름:\", [[1]])\nprint(\"직업:\", [[2]])\nprint(\"레벨:\", [[3]])\nprint(\"무기:\", character_weapon)",
+      "blanks": [
+        "character_name",
+        "character_job",
+        "character_level"
+      ],
+      "lineCode": "# 캐릭터 정보 저장\ncharacter_name = \"드래곤슬레이어\"\ncharacter_job = \"전사\"\ncharacter_level = 50\ncharacter_weapon = \"불꽃의 검\"\n\n# 정보 출력\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 정보 출력\nprint(\"직업:\", character_job)\nprint(\"레벨:\", character_level)\nprint(\"무기:\", character_weapon)",
+      "lineAnswer": "print(\"캐릭터 이름:\", character_name)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 캐릭터 정보 저장\n\n# 정보 출력\n",
+      "solution": "# 캐릭터 정보 저장\ncharacter_name = \"드래곤슬레이어\"\ncharacter_job = \"전사\"\ncharacter_level = 50\ncharacter_weapon = \"불꽃의 검\"\n\n# 정보 출력\nprint(\"캐릭터 이름:\", character_name)\nprint(\"직업:\", character_job)\nprint(\"레벨:\", character_level)\nprint(\"무기:\", character_weapon)",
+      "expected": "캐릭터 이름: 드래곤슬레이어\n직업: 전사\n레벨: 50\n무기: 불꽃의 검",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-004",
+      "category": "basics",
+      "title": "비밀 편지 배달",
+      "story": "친구에게 비밀 편지를 보내려고 합니다. 하지만 편지 내용을 여러 번 수정해야 할 것 같습니다. 변수를 사용해서 편지 내용을 관리해봅시다.\n\n【요구사항】\n1. secret_message 변수에 첫 번째 메시지 \"내일 도서관에서 만나자\" 저장\n2. 첫 번째 메시지 출력\n3. secret_message 변수의 내용을 \"내일 카페에서 만나자\"로 변경\n4. 변경된 메시지 출력\n5. secret_message 변수의 내용을 \"내일 공원에서 만나자\"로 다시 변경\n6. 최종 메시지 출력",
+      "blankCode": "# 첫 번째 메시지\nsecret_message = \"내일 도서관에서 만나자\"\nprint(\"첫 번째 메시지:\", [[1]])\n\n# 메시지 수정\nsecret_message = \"내일 카페에서 만나자\"\n[[2]](\"수정된 메시지:\", secret_message)\n\n# 메시지 다시 수정\nsecret_message = \"내일 공원에서 만나자\"\nprint(\"최종 메시지:\", [[3]])",
+      "blanks": [
+        "secret_message",
+        "print",
+        "secret_message"
+      ],
+      "lineCode": "# 첫 번째 메시지\nsecret_message = \"내일 도서관에서 만나자\"\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\n# 메시지 수정\nsecret_message = \"내일 카페에서 만나자\"\nprint(\"수정된 메시지:\", secret_message)\n\n# 메시지 다시 수정\nsecret_message = \"내일 공원에서 만나자\"\nprint(\"최종 메시지:\", secret_message)",
+      "lineAnswer": "print(\"첫 번째 메시지:\", secret_message)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 첫 번째 메시지\n\n# 메시지 수정\n\n# 메시지 다시 수정\n",
+      "solution": "# 첫 번째 메시지\nsecret_message = \"내일 도서관에서 만나자\"\nprint(\"첫 번째 메시지:\", secret_message)\n\n# 메시지 수정\nsecret_message = \"내일 카페에서 만나자\"\nprint(\"수정된 메시지:\", secret_message)\n\n# 메시지 다시 수정\nsecret_message = \"내일 공원에서 만나자\"\nprint(\"최종 메시지:\", secret_message)",
+      "expected": "첫 번째 메시지: 내일 도서관에서 만나자\n수정된 메시지: 내일 카페에서 만나자\n최종 메시지: 내일 공원에서 만나자",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-005",
+      "category": "basics",
+      "title": "우주 탐사 임무",
+      "story": "당신은 우주 탐사선을 조종하는 과학자입니다. 탐사선이 발견한 새로운 행성의 정보를 기록해야 합니다.\n\n【요구사항】\n1. 행성 이름을 planet_name 변수에 저장\n2. 행성 색깔을 planet_color 변수에 저장\n3. 행성에 물이 있는지를 has_water 변수에 저장 (\"있음\" 또는 \"없음\")\n4. 행성에서 발견한 생명체를 life_form 변수에 리스트로 저장\n  - 예: [\"외계 식물\", \"신비한 곤충\", \"발광 미생물\"]\n5. 모든 정보를 출력",
+      "blankCode": "# 행성 정보 저장\nplanet_name = \"크리스탈리아\"\nplanet_color = \"보라색\"\nhas_water = \"있음\"\nlife_form = [\"외계 식물\", \"신비한 곤충\", \"발광 미생물\"]\n\n# 탐사 보고서 출력\nprint(\"=== 행성 탐사 보고서 ===\")\nprint(\"행성 이름:\", [[1]])\nprint(\"행성 색깔:\", [[2]])\nprint(\"물의 존재:\", [[3]])\nprint(\"발견된 생명체:\", life_form)",
+      "blanks": [
+        "planet_name",
+        "planet_color",
+        "has_water"
+      ],
+      "lineCode": "# 행성 정보 저장\nplanet_name = \"크리스탈리아\"\nplanet_color = \"보라색\"\nhas_water = \"있음\"\nlife_form = [\"외계 식물\", \"신비한 곤충\", \"발광 미생물\"]\n\n# 탐사 보고서 출력\nprint(\"=== 행성 탐사 보고서 ===\")\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"행성 색깔:\", planet_color)\nprint(\"물의 존재:\", has_water)\nprint(\"발견된 생명체:\", life_form)",
+      "lineAnswer": "print(\"행성 이름:\", planet_name)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 행성 정보 저장\n\n# 탐사 보고서 출력\n",
+      "solution": "# 행성 정보 저장\nplanet_name = \"크리스탈리아\"\nplanet_color = \"보라색\"\nhas_water = \"있음\"\nlife_form = [\"외계 식물\", \"신비한 곤충\", \"발광 미생물\"]\n\n# 탐사 보고서 출력\nprint(\"=== 행성 탐사 보고서 ===\")\nprint(\"행성 이름:\", planet_name)\nprint(\"행성 색깔:\", planet_color)\nprint(\"물의 존재:\", has_water)\nprint(\"발견된 생명체:\", life_form)",
+      "expected": "=== 행성 탐사 보고서 ===\n행성 이름: 크리스탈리아\n행성 색깔: 보라색\n물의 존재: 있음\n발견된 생명체: ['외계 식물', '신비한 곤충', '발광 미생물']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-006",
+      "category": "basics",
+      "title": "편의점 아르바이트",
+      "story": "당신은 편의점에서 아르바이트를 시작했습니다. 오늘은 첫 근무날이라 계산을 연습해야 합니다.\n\n【요구사항】\n1. 시급은 10000원입니다. 5시간 근무하면 얼마를 받나요?\n2. 손님이 50000원을 내고 32500원짜리 물건을 샀습니다. 거스름돈은 얼마인가요?\n3. 음료수 1개에 1500원입니다. 손님이 10000원으로 몇 개 살 수 있나요? (몫 구하기)\n4. 위 계산에서 거스름돈은 얼마인가요? (나머지 구하기)\n5. \"편의점 알바 화이팅\" 이라는 문구를 3번 반복해서 출력하세요.",
+      "blankCode": "# 1. 시급 계산\nprint(10000 * 5)\n\n# 2. 거스름돈\nprint(50000 - 32500)\n\n# 3. 음료수 몇 개 살 수 있나요?\nprint(10000 [[1]] 1500)\n\n# 4. 거스름돈은?\nprint(10000 [[2]] 1500)\n\n# 5. 응원 문구 반복\nprint(\"편의점 알바 화이팅\" * 3)",
+      "blanks": [
+        "//",
+        "%"
+      ],
+      "lineCode": "# 1. 시급 계산\nprint(10000 * 5)\n\n# 2. 거스름돈\nprint(50000 - 32500)\n\n# 3. 음료수 몇 개 살 수 있나요?\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 3. 음료수 몇 개 살 수 있나요?\n\n# 4. 거스름돈은?\nprint(10000 % 1500)\n\n# 5. 응원 문구 반복\nprint(\"편의점 알바 화이팅\" * 3)",
+      "lineAnswer": "print(10000 // 1500)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 1. 시급 계산\n\n# 2. 거스름돈\n\n# 3. 음료수 몇 개 살 수 있나요?\n\n# 4. 거스름돈은?\n\n# 5. 응원 문구 반복\n",
+      "solution": "# 1. 시급 계산\nprint(10000 * 5)\n\n# 2. 거스름돈\nprint(50000 - 32500)\n\n# 3. 음료수 몇 개 살 수 있나요?\nprint(10000 // 1500)\n\n# 4. 거스름돈은?\nprint(10000 % 1500)\n\n# 5. 응원 문구 반복\nprint(\"편의점 알바 화이팅\" * 3)",
+      "expected": "50000\n17500\n6\n1000\n편의점 알바 화이팅편의점 알바 화이팅편의점 알바 화이팅",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-007",
+      "category": "basics",
+      "title": "게임 랭킹 시스템",
+      "story": "당신은 게임 개발자입니다. 플레이어의 점수와 랭킹을 계산하는 시스템을 만들어야 합니다.\n\n【요구사항】\n1. 플레이어가 총 50판을 플레이했는데 32판을 이겼습니다. 몇 판을 졌나요?\n2. 승률을 계산하세요. (이긴 판수 32 나누기 총 판수 50)\n3. 경험치가 12345 있는데, 레벨업에 필요한 경험치가 1000입니다. 현재 몇 레벨인가요? (몫)\n4. 다음 레벨까지 필요한 경험치는? (나머지)\n5. 플레이어가 짝수 번째 로그인이면 보상을 줍니다. 7번째 로그인은 보상을 받나요? (7을 2로 나눈 나머지가 0이면 짝수)\n6. 랭킹 1위 표시를 만드세요. \"=\" 20개 + \"1위 플레이어\" + \"=\" 20개",
+      "blankCode": "# 1. 진 판수\nprint(50 - 32)\n\n# 2. 승률\nprint(32 / 50)\n\n# 3. 현재 레벨\nprint(12345 [[1]] 1000)\n\n# 4. 다음 레벨까지 필요한 경험치\nprint(12345 [[2]] 1000)\n\n# 5. 7을 2로 나눈 나머지 (1이면 홀수, 보상 없음)\nprint(7 % 2)\n\n# 6. 랭킹 표시\nprint(\"=\" [[3]] 20 + \"1위 플레이어\" + \"=\" * 20)",
+      "blanks": [
+        "//",
+        "%",
+        "*"
+      ],
+      "lineCode": "# 1. 진 판수\nprint(50 - 32)\n\n# 2. 승률\nprint(32 / 50)\n\n# 3. 현재 레벨\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 3. 현재 레벨\n\n# 4. 다음 레벨까지 필요한 경험치\nprint(12345 % 1000)\n\n# 5. 7을 2로 나눈 나머지 (1이면 홀수, 보상 없음)\nprint(7 % 2)\n\n# 6. 랭킹 표시\nprint(\"=\" * 20 + \"1위 플레이어\" + \"=\" * 20)",
+      "lineAnswer": "print(12345 // 1000)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 1. 진 판수\n\n# 2. 승률\n\n# 3. 현재 레벨\n\n# 4. 다음 레벨까지 필요한 경험치\n\n# 5. 7을 2로 나눈 나머지 (1이면 홀수, 보상 없음)\n\n# 6. 랭킹 표시\n",
+      "solution": "# 1. 진 판수\nprint(50 - 32)\n\n# 2. 승률\nprint(32 / 50)\n\n# 3. 현재 레벨\nprint(12345 // 1000)\n\n# 4. 다음 레벨까지 필요한 경험치\nprint(12345 % 1000)\n\n# 5. 7을 2로 나눈 나머지 (1이면 홀수, 보상 없음)\nprint(7 % 2)\n\n# 6. 랭킹 표시\nprint(\"=\" * 20 + \"1위 플레이어\" + \"=\" * 20)",
+      "expected": "18\n0.64\n12\n345\n1\n====================1위 플레이어====================",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-008",
+      "category": "basics",
+      "title": "유튜버의 하루",
+      "story": "당신은 유튜버입니다. 오늘의 수익과 구독자 통계를 계산해야 합니다.\n\n【요구사항】\n1. 현재 구독자가 3500명인데, 목표는 10000명입니다. 얼마나 더 필요한가요?\n2. 오늘 광고 수익이 25000원인데, 유튜브가 30% 수수료를 가져갑니다. 수수료는 얼마인가요? (25000 * 0.3)\n3. 실제로 받는 금액은? (25000 - 수수료) 또는 (25000 * 0.7)\n4. 영상을 올린지 127일이 되었습니다. 몇 주가 지났나요? (1주일은 7일, 몫 구하기)\n5. 위 계산에서 며칠이 남았나요? (나머지)\n6. 2의 10제곱은 유튜브에서 의미있는 숫자입니다. (1024 = 약 1000) 계산해보세요.\n7. 썸네일 제목을 만들어보세요. \"충격\" 이라는 단어를 5번 반복하고, 양쪽에 \"!\" 3개씩 넣기",
+      "blankCode": "# 1. 필요한 구독자 수\nprint(10000 - 3500)\n\n# 2. 유튜브 수수료\nprint(25000 * 0.3)\n\n# 3. 실제 받는 금액\nprint(25000 * 0.7)\n\n# 4. 몇 주가 지났나요?\nprint(127 [[1]] 7)\n\n# 5. 며칠 남았나요?\nprint(127 [[2]] 7)\n\n# 6. 2의 10제곱\nprint(2 [[3]] 10)\n\n# 7. 썸네일 제목\nprint(\"!\" * 3 + \"충격\" * 5 + \"!\" * 3)",
+      "blanks": [
+        "//",
+        "%",
+        "**"
+      ],
+      "lineCode": "# 1. 필요한 구독자 수\nprint(10000 - 3500)\n\n# 2. 유튜브 수수료\nprint(25000 * 0.3)\n\n# 3. 실제 받는 금액\nprint(25000 * 0.7)\n\n# 4. 몇 주가 지났나요?\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 4. 몇 주가 지났나요?\n\n# 5. 며칠 남았나요?\nprint(127 % 7)\n\n# 6. 2의 10제곱\nprint(2 ** 10)\n\n# 7. 썸네일 제목\nprint(\"!\" * 3 + \"충격\" * 5 + \"!\" * 3)",
+      "lineAnswer": "print(127 // 7)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 1. 필요한 구독자 수\n\n# 2. 유튜브 수수료\n\n# 3. 실제 받는 금액\n\n# 4. 몇 주가 지났나요?\n\n# 5. 며칠 남았나요?\n\n# 6. 2의 10제곱\n\n# 7. 썸네일 제목\n",
+      "solution": "# 1. 필요한 구독자 수\nprint(10000 - 3500)\n\n# 2. 유튜브 수수료\nprint(25000 * 0.3)\n\n# 3. 실제 받는 금액\nprint(25000 * 0.7)\n\n# 4. 몇 주가 지났나요?\nprint(127 // 7)\n\n# 5. 며칠 남았나요?\nprint(127 % 7)\n\n# 6. 2의 10제곱\nprint(2 ** 10)\n\n# 7. 썸네일 제목\nprint(\"!\" * 3 + \"충격\" * 5 + \"!\" * 3)",
+      "expected": "6500\n7500.0\n17500.0\n18\n1\n1024\n!!!충격충격충격충격충격!!!",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-009",
+      "category": "basics",
+      "title": "카톡으로 받은 생일 축하 메시지",
+      "story": "오늘은 여러분의 생일입니다! 친구가 카카오톡으로 생일 축하 메시지를 보냈는데, 말풍선 모양으로 예쁘게 꾸며서 보냈어요. 여러분도 파이썬으로 똑같이 만들어서 다른 친구에게 보내보세요!\n\n【요구사항】\n1. 말풍선 위쪽 테두리를 만드세요: \"┌\" + \"─\" 20개 + \"┐\"\n2. 말풍선 안에 \"생일 축하해!\" 메시지를 넣으세요 (양쪽에 \"│\" 기호)\n3. 말풍선 안에 \"올해도 행복한 일만 가득하길!\" 메시지 추가\n4. 말풍선 아래쪽 테두리: \"└\" + \"─\" 20개 + \"┘\"\n5. 말풍선 아래에 보낸 사람 이름 \"- 절친 철수가\" 출력 (탭으로 들여쓰기)",
+      "blankCode": "print(\"┌\" + \"─\" [[1]] 20 + \"┐\")\n[[2]](\"│  생일 축하해!      │\")\nprint(\"│  올해도 행복한 일만│\")\nprint(\"│  가득하길!         │\")\nprint(\"└\" + \"─\" [[3]] 20 + \"┘\")\nprint(\"\\t- 절친 철수가\")",
+      "blanks": [
+        "*",
+        "print",
+        "*"
+      ],
+      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"│  생일 축하해!      │\")\nprint(\"│  올해도 행복한 일만│\")\nprint(\"│  가득하길!         │\")\nprint(\"└\" + \"─\" * 20 + \"┘\")\nprint(\"\\t- 절친 철수가\")",
+      "lineAnswer": "print(\"┌\" + \"─\" * 20 + \"┐\")",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "print(\"┌\" + \"─\" * 20 + \"┐\")\nprint(\"│  생일 축하해!      │\")\nprint(\"│  올해도 행복한 일만│\")\nprint(\"│  가득하길!         │\")\nprint(\"└\" + \"─\" * 20 + \"┘\")\nprint(\"\\t- 절친 철수가\")",
+      "expected": "┌────────────────────┐\n│  생일 축하해!      │\n│  올해도 행복한 일만│\n│  가득하길!         │\n└────────────────────┘\n\t- 절친 철수가",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-010",
+      "category": "basics",
+      "title": "학교 축제 포스터 만들기",
+      "story": "다음 주에 학교 축제가 열립니다! 학생회에서 축제 포스터를 만들어달라고 했는데, 디자인 프로그램 대신 파이썬으로 멋진 텍스트 포스터를 만들어보세요. 축제 이름은 \"세렌디피티 페스티벌\"이고, 날짜는 5월 15일, 장소는 대운동장입니다.\n\n【요구사항】\n1. \"🎉\" 이모지를 25개 출력하여 화려하게 시작\n2. 빈 줄 하나 추가 (\\n 또는 빈 print)\n3. \"세렌디피티 페스티벌\" 제목을 출력 (탭 2개로 중앙 정렬처럼 보이게)\n4. 빈 줄 추가\n5. \"날짜:\", 5, \"월\", 15, \"일\" 을 콤마로 연결하여 한 줄에 출력\n6. \"시간:\", \"오후 2시\" 출력\n7. \"장소:\", \"대운동장\" 출력\n8. 빈 줄 추가\n9. \"모두 놀러오세요!\" 메시지 출력 (탭1개로 들여쓰기)\n10. \"🎊\" 이모지 25개로 마무리",
+      "blankCode": "print(\"🎉\" [[1]] 25)\n[[2]]()\nprint(\"\\t\\t세렌디피티 페스티벌\")\nprint()\nprint(\"날짜:\", 5, \"월\", 15, \"일\")\nprint(\"시간:\", \"오후 2시\")\nprint(\"장소:\", \"대운동장\")\nprint()\nprint(\"\\t모두 놀러오세요!\")\nprint(\"🎊\" [[3]] 25)",
+      "blanks": [
+        "*",
+        "print",
+        "*"
+      ],
+      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\nprint(\"\\t\\t세렌디피티 페스티벌\")\nprint()\nprint(\"날짜:\", 5, \"월\", 15, \"일\")\nprint(\"시간:\", \"오후 2시\")\nprint(\"장소:\", \"대운동장\")\nprint()\nprint(\"\\t모두 놀러오세요!\")\nprint(\"🎊\" * 25)",
+      "lineAnswer": "print(\"🎉\" * 25)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "print(\"🎉\" * 25)\nprint()\nprint(\"\\t\\t세렌디피티 페스티벌\")\nprint()\nprint(\"날짜:\", 5, \"월\", 15, \"일\")\nprint(\"시간:\", \"오후 2시\")\nprint(\"장소:\", \"대운동장\")\nprint()\nprint(\"\\t모두 놀러오세요!\")\nprint(\"🎊\" * 25)",
+      "expected": "🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉\n\n\t\t세렌디피티 페스티벌\n\n날짜: 5 월 15 일\n시간: 오후 2시\n장소: 대운동장\n\n\t모두 놀러오세요!\n🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊🎊",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-011",
+      "category": "basics",
+      "title": "우주선 발사 카운트다운",
+      "story": "NASA에서 일하는 여러분! 드디어 화성 탐사 우주선을 발사하는 날입니다. 관제탑에서 카운트다운을 시작하는데, 긴장감 넘치는 발사 카운트다운 메시지를 파이썬으로 만들어보세요!\n\n【요구사항】\n1. \"화성 탐사선 발사 준비\" 메시지 출력\n2. 빈 줄 추가\n3. \"카운트다운 시작\" 메시지와 느낌표 3개를 같은 줄에 출력 (힌트: end=\"\" 사용)\n\nprint(\"카운트다운 시작\")\nprint(\"!\")\nprint(\"!\")\nprint(\"!\")\n\n4. 빈 줄 2개 추가\n5. \"5... 4... 3... 2... 1...\" 을 \"...→\"로 구분하여 한 줄에 출력 (힌트: sep 사용)\n6. 빈 줄 추가\n7. \"발사!\" 메시지 출력\n8. \"🚀\" 이모지를 5개 연속으로 출력하여 우주선이 날아가는 모습 표현",
+      "blankCode": "print(\"화성 탐사선 발사 준비\")\nprint()\nprint(\"카운트다운 시작\", [[1]]=\"\")\nprint(\"!\", end=\"\")\nprint(\"!\", end=\"\")\nprint(\"!\")\nprint()\nprint()\nprint(5, 4, 3, 2, 1, [[2]]=\"...→\")\nprint()\nprint(\"발사!\")\nprint(\"🚀\" [[3]] 5)",
+      "blanks": [
+        "end",
+        "sep",
+        "*"
+      ],
+      "lineCode": "print(\"화성 탐사선 발사 준비\")\nprint()\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"!\", end=\"\")\nprint(\"!\", end=\"\")\nprint(\"!\")\nprint()\nprint()\nprint(5, 4, 3, 2, 1, sep=\"...→\")\nprint()\nprint(\"발사!\")\nprint(\"🚀\" * 5)",
+      "lineAnswer": "print(\"카운트다운 시작\", end=\"\")",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "print(\"화성 탐사선 발사 준비\")\nprint()\nprint(\"카운트다운 시작\", end=\"\")\nprint(\"!\", end=\"\")\nprint(\"!\", end=\"\")\nprint(\"!\")\nprint()\nprint()\nprint(5, 4, 3, 2, 1, sep=\"...→\")\nprint()\nprint(\"발사!\")\nprint(\"🚀\" * 5)",
+      "expected": "화성 탐사선 발사 준비\n\n카운트다운 시작!!!\n\n\n5...→4...→3...→2...→1\n\n발사!\n🚀🚀🚀🚀🚀",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-012",
+      "category": "basics",
+      "title": "영화 자막 만들기",
+      "story": "여러분이 좋아하는 영화 대사를 자막처럼 만들어보세요! 마블 영화 \"어벤져스\"에서 아이언맨이 한 유명한 대사 \"I am Iron Man\"을 멋진 자막 형태로 출력해봅시다. 자막에는 누가 말했는지, 어떤 상황인지도 표시해야 합니다.\n\n【요구사항】\n1. \"━\" 기호를 25개 출력하여 자막 상단 만들기\n2. \"[어벤져스 엔드게임 명장면]\" 제목 출력\n3. \"━\" 기호 25개로 구분선\n4. 빈 줄 추가\n5. \"아이언맨:\" 이라고 쓰고, 같은 줄에 따옴표를 사용하여 대사 출력\n  - 대사: \"I am Iron Man\" (힌트: \\\" 사용)\n6. 빈 줄 추가\n7. \"(손가락을 튕기는 소리)\" 를 괄호 안에 넣어 출력\n8. 빈 줄 추가\n9. \"━\" 기호 25개로 자막 하단 마무리",
+      "blankCode": "print(\"━\" [[1]] 25)\n[[2]](\"[어벤져스 엔드게임 명장면]\")\nprint(\"━\" [[3]] 25)\nprint()\nprint(\"아이언맨:\", \"\\\"I am Iron Man\\\"\")\nprint()\nprint(\"(손가락을 튕기는 소리)\")\nprint()\nprint(\"━\" * 25)",
+      "blanks": [
+        "*",
+        "print",
+        "*"
+      ],
+      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"[어벤져스 엔드게임 명장면]\")\nprint(\"━\" * 25)\nprint()\nprint(\"아이언맨:\", \"\\\"I am Iron Man\\\"\")\nprint()\nprint(\"(손가락을 튕기는 소리)\")\nprint()\nprint(\"━\" * 25)",
+      "lineAnswer": "print(\"━\" * 25)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "print(\"━\" * 25)\nprint(\"[어벤져스 엔드게임 명장면]\")\nprint(\"━\" * 25)\nprint()\nprint(\"아이언맨:\", \"\\\"I am Iron Man\\\"\")\nprint()\nprint(\"(손가락을 튕기는 소리)\")\nprint()\nprint(\"━\" * 25)",
+      "expected": "━━━━━━━━━━━━━━━━━━━━━━━━━\n[어벤져스 엔드게임 명장면]\n━━━━━━━━━━━━━━━━━━━━━━━━━\n\n아이언맨: \"I am Iron Man\"\n\n(손가락을 튕기는 소리)\n\n━━━━━━━━━━━━━━━━━━━━━━━━━",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-013",
+      "category": "basics",
+      "title": "인스타그램 게시물 만들기",
+      "story": "여러분이 오늘 카페에 가서 예쁜 라떼를 마셨습니다. 인스타그램에 올릴 게시물을 파이썬으로 미리 작성해보세요! 사진 설명, 해시태그, 좋아요 개수까지 모두 포함해야 합니다.\n\n【요구사항】\n1. 사용자 이름 \"serendip_student\" 출력\n2. 빈 줄 추가\n3. \"☕\" 이모지 3개를 “+”로 구분하여 출력 (힌트: sep 사용)\n  print(\"☕\", \"☕\", \"☕\")\n4. 빈 줄 추가\n5. 게시물 내용: \"오늘의 카페\" 출력\n6. 게시물 내용: \"라떼가 너무 예뻤어요\" 출력 (같은 문장이 아님, 다음 줄)\n7. 빈 줄 추가\n8. \"#카페\" 출력, 그 뒤에 바로 이어서 \"#라떼\" 출력 (띄어쓰기 없이, end=\"\" 사용)\n9. 다시 이어서 \"#일상\" 출력\n\nprint(\"#카페\")\nprint(\"#라떼\")\nprint(\"#일상\")\n\n10. 빈 줄 2개 추가\n11. \"❤️\" 이모지와 \"좋아요\", 127, \"개\" 를 콤마로 연결하여 출력",
+      "blankCode": "print(\"serendip_student\")\nprint()\nprint(\"☕\", \"☕\", \"☕\", [[1]]=\"+\")\nprint()\nprint(\"오늘의 카페\")\nprint(\"라떼가 너무 예뻤어요\")\nprint()\nprint(\"#카페\", [[2]]=\"\")\nprint(\"#라떼\", [[3]]=\"\")\nprint(\"#일상\")\nprint()\nprint()\nprint(\"❤️\", \"좋아요\", 127, \"개\")",
+      "blanks": [
+        "sep",
+        "end",
+        "end"
+      ],
+      "lineCode": "print(\"serendip_student\")\nprint()\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\nprint(\"오늘의 카페\")\nprint(\"라떼가 너무 예뻤어요\")\nprint()\nprint(\"#카페\", end=\"\")\nprint(\"#라떼\", end=\"\")\nprint(\"#일상\")\nprint()\nprint()\nprint(\"❤️\", \"좋아요\", 127, \"개\")",
+      "lineAnswer": "print(\"☕\", \"☕\", \"☕\", sep=\"+\")",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "print(\"serendip_student\")\nprint()\nprint(\"☕\", \"☕\", \"☕\", sep=\"+\")\nprint()\nprint(\"오늘의 카페\")\nprint(\"라떼가 너무 예뻤어요\")\nprint()\nprint(\"#카페\", end=\"\")\nprint(\"#라떼\", end=\"\")\nprint(\"#일상\")\nprint()\nprint()\nprint(\"❤️\", \"좋아요\", 127, \"개\")",
+      "expected": "serendip_student\n\n☕+☕+☕\n\n오늘의 카페\n라떼가 너무 예뻤어요\n\n#카페#라떼#일상\n\n\n❤️ 좋아요 127 개",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-014",
+      "category": "basics",
+      "title": "나만의 자기소개 페이지 만들기",
+      "story": "학교에서 새 학기가 시작되었습니다!\n담임 선생님께서 반 친구들끼리 서로를 알아가는 시간을 갖자며\n\"자기소개 페이지\"를 만들어보라고 하셨습니다.\n친구들은 모두 열심히 자신의 이야기를 적고 있습니다.\n당신도 멋진 자기소개를 만들어야 해요!\n이름, 좋아하는 과목, 취미, 좋아하는 음식을 입력받아서\n예쁜 자기소개 페이지를 출력하는 프로그램을 만들어주세요.\n\n【요구사항】\n1. 이름을 입력받으세요\n2. 좋아하는 과목을 입력받으세요\n3. 취미를 입력받으세요\n4. 좋아하는 음식을 입력받으세요\n5. 입력받은 정보로 자기소개 페이지를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 이름 → 김유코\n  · 좋아하는 과목 → 수학\n  · 취미 → 코딩\n  · 좋아하는 음식 → 떡볶이",
+      "blankCode": "print(\"=== 자기소개 페이지 만들기 ===\")\n\n# 입력값 정하기(고정값)\nname = \"김유코\"\nsubject = \"수학\"\nhobby = \"코딩\"\nfood = \"떡볶이\"\n\n# 자기소개 페이지 출력\nprint()\nprint(\"===========================\")\nprint(\"      자기소개\")\nprint(\"===========================\")\nprint()\nprint(\"안녕하세요! 저는\", [[1]], \"입니다.\")\nprint()\nprint(\"좋아하는 과목:\", [[2]])\nprint(\"취미:\", [[3]])\nprint(\"좋아하는 음식:\", [[4]])\nprint()\nprint(\"잘 부탁드립니다!\")\nprint(\"===========================\")",
+      "blanks": [
+        "name",
+        "subject",
+        "hobby",
+        "food"
+      ],
+      "lineCode": "print(\"=== 자기소개 페이지 만들기 ===\")\n\n# 입력값 정하기(고정값)\nname = \"김유코\"\nsubject = \"수학\"\nhobby = \"코딩\"\nfood = \"떡볶이\"\n\n# 자기소개 페이지 출력\nprint()\nprint(\"===========================\")\nprint(\"      자기소개\")\nprint(\"===========================\")\nprint()\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\nprint(\"좋아하는 과목:\", subject)\nprint(\"취미:\", hobby)\nprint(\"좋아하는 음식:\", food)\nprint()\nprint(\"잘 부탁드립니다!\")\nprint(\"===========================\")",
+      "lineAnswer": "print(\"안녕하세요! 저는\", name, \"입니다.\")",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 입력값 정하기(고정값)\n\n# 자기소개 페이지 출력\n",
+      "solution": "print(\"=== 자기소개 페이지 만들기 ===\")\n\n# 입력값 정하기(고정값)\nname = \"김유코\"\nsubject = \"수학\"\nhobby = \"코딩\"\nfood = \"떡볶이\"\n\n# 자기소개 페이지 출력\nprint()\nprint(\"===========================\")\nprint(\"      자기소개\")\nprint(\"===========================\")\nprint()\nprint(\"안녕하세요! 저는\", name, \"입니다.\")\nprint()\nprint(\"좋아하는 과목:\", subject)\nprint(\"취미:\", hobby)\nprint(\"좋아하는 음식:\", food)\nprint()\nprint(\"잘 부탁드립니다!\")\nprint(\"===========================\")",
+      "expected": "=== 자기소개 페이지 만들기 ===\n\n===========================\n      자기소개\n===========================\n\n안녕하세요! 저는 김유코 입니다.\n\n좋아하는 과목: 수학\n취미: 코딩\n좋아하는 음식: 떡볶이\n\n잘 부탁드립니다!\n===========================",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-015",
+      "category": "basics",
+      "title": "스마트폰 사용 시간 분석기",
+      "story": "요즘 스마트폰을 너무 많이 쓰는 것 같아서 걱정이 됩니다.\n부모님께서는 \"하루에 얼마나 쓰는지 확인해봐라\"고 하시네요.\n스마트폰 설정에서 오늘의 사용 시간을 확인해보니\n- 게임: 2시간 30분\n- 유튜브: 1시간 45분\n- SNS: 50분\n분 단위로 모두 입력받아서 총 사용 시간을 계산하고,\n\"시간\"과 \"분\"으로 나눠서 보여주는 프로그램을 만들어주세요!\n예를 들어 총 265분이면 \"4시간 25분\"으로 표시해야 합니다.\n\n【요구사항】\n1. 게임 사용 시간(분)을 입력받으세요\n2. 유튜브 사용 시간(분)을 입력받으세요\n3. SNS 사용 시간(분)을 입력받으세요\n4. 총 사용 시간(분)을 계산하세요\n5. 총 시간을 \"시간\"과 \"분\"으로 변환하세요\n  - 시간 = 총 분 // 60\n  - 분 = 총 분 % 60\n6. 결과를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 게임 사용 시간(분) → 90\n  · 유튜브 사용 시간(분) → 75\n  · SNS 사용 시간(분) → 40",
+      "blankCode": "print(\"=== 스마트폰 사용 시간 분석 ===\")\n\n# 시간 데이터는 계산이 필요하므로 int() 변환\ngame_time = 90\nyoutube_time = 75\nsns_time = 40\n\n# 총 사용 시간 계산\ntotal_minutes = [[1]] + youtube_time + sns_time\n\n# 시간과 분으로 변환\nhours = total_minutes [[2]] 60  # 몫 = 시간\nminutes = total_minutes [[3]] 60  # 나머지 = 분\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"오늘의 스마트폰 사용 시간\")\nprint(\"---------------------------\")\nprint(\"게임:\", game_time, \"분\")\nprint(\"유튜브:\", [[4]], \"분\")\nprint(\"SNS:\", sns_time, \"분\")\nprint(\"---------------------------\")\nprint(\"총 사용 시간:\", total_minutes, \"분\")\nprint(\"->\", hours, \"시간\", minutes, \"분\")\nprint(\"---------------------------\")",
+      "blanks": [
+        "game_time",
+        "//",
+        "%",
+        "youtube_time"
+      ],
+      "lineCode": "print(\"=== 스마트폰 사용 시간 분석 ===\")\n\n# 시간 데이터는 계산이 필요하므로 int() 변환\ngame_time = 90\nyoutube_time = 75\nsns_time = 40\n\n# 총 사용 시간 계산\ntotal_minutes = game_time + youtube_time + sns_time\n\n# 시간과 분으로 변환\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 시간과 분으로 변환\nminutes = total_minutes % 60  # 나머지 = 분\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"오늘의 스마트폰 사용 시간\")\nprint(\"---------------------------\")\nprint(\"게임:\", game_time, \"분\")\nprint(\"유튜브:\", youtube_time, \"분\")\nprint(\"SNS:\", sns_time, \"분\")\nprint(\"---------------------------\")\nprint(\"총 사용 시간:\", total_minutes, \"분\")\nprint(\"->\", hours, \"시간\", minutes, \"분\")\nprint(\"---------------------------\")",
+      "lineAnswer": "hours = total_minutes // 60  # 몫 = 시간",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 시간 데이터는 계산이 필요하므로 int() 변환\n\n# 총 사용 시간 계산\n\n# 시간과 분으로 변환\n\n# 결과 출력\n",
+      "solution": "print(\"=== 스마트폰 사용 시간 분석 ===\")\n\n# 시간 데이터는 계산이 필요하므로 int() 변환\ngame_time = 90\nyoutube_time = 75\nsns_time = 40\n\n# 총 사용 시간 계산\ntotal_minutes = game_time + youtube_time + sns_time\n\n# 시간과 분으로 변환\nhours = total_minutes // 60  # 몫 = 시간\nminutes = total_minutes % 60  # 나머지 = 분\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"오늘의 스마트폰 사용 시간\")\nprint(\"---------------------------\")\nprint(\"게임:\", game_time, \"분\")\nprint(\"유튜브:\", youtube_time, \"분\")\nprint(\"SNS:\", sns_time, \"분\")\nprint(\"---------------------------\")\nprint(\"총 사용 시간:\", total_minutes, \"분\")\nprint(\"->\", hours, \"시간\", minutes, \"분\")\nprint(\"---------------------------\")",
+      "expected": "=== 스마트폰 사용 시간 분석 ===\n\n---------------------------\n오늘의 스마트폰 사용 시간\n---------------------------\n게임: 90 분\n유튜브: 75 분\nSNS: 40 분\n---------------------------\n총 사용 시간: 205 분\n-> 3 시간 25 분\n---------------------------",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-016",
+      "category": "basics",
+      "title": "나만의 주문 메시지 생성기",
+      "story": "당신은 친구의 생일 선물을 온라인으로 주문하려고 합니다.\n마지막 단계에서 \"선물 메시지\"를 작성하는 칸이 나타났어요!\n메시지는 다음과 같은 형식으로 작성하고 싶습니다:\n\"[받는 사람]에게, [보내는 사람]이(가) 마음을 담아 보냅니다!\n생일 축하해! 이 [선물 이름]를 보니 네 생각이 났어.\n앞으로도 [받는 사람]의 [소원]이(가) 이루어지길!\"\n받는 사람 이름, 보내는 사람 이름, 선물 이름, 소원을 입력받아\n자동으로 완성된 메시지를 만들어주는 프로그램을 작성하세요!\n\n【요구사항】\n1. 받는 사람 이름을 입력받으세요\n2. 보내는 사람 이름(당신)을 입력받으세요\n3. 선물 이름을 입력받으세요\n4. 친구의 소원을 입력받으세요\n5. 위 정보를 조합해서 완성된 메시지를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 받는 사람 → 지민\n  · 보내는 사람 → 유코\n  · 선물 이름 → 무선 이어폰\n  · 친구의 소원 → 세계 여행",
+      "blankCode": "print(\"=== 선물 메시지 만들기 ===\")\n\n# 입력값 정하기(고정값)\nreceiver = \"지민\"\nsender = \"유코\"\ngift = \"무선 이어폰\"\nwish = \"세계 여행\"\n\n# 선물 메시지 출력\nprint()\nprint(\"=============================\")\nprint(\"       선물 메시지\")\nprint(\"=============================\")\nprint()\nprint([[1]], \"에게,\")\nprint()\nprint([[2]], \"이(가) 마음을 담아 보냅니다!\")\nprint()\nprint(\"생일 축하해!\")\nprint()\nprint(\"이\", [[3]], \"(을)를 보니\")\nprint(\"네 생각이 났어.\")\nprint()\nprint(\"앞으로도\", receiver, \"의\", [[4]], \"이(가)\")\nprint(\"이루어지길 바랄게!\")\nprint()\nprint(\"-\", sender, \"올림\")\nprint()\nprint(\"=============================\")",
+      "blanks": [
+        "receiver",
+        "sender",
+        "gift",
+        "wish"
+      ],
+      "lineCode": "print(\"=== 선물 메시지 만들기 ===\")\n\n# 입력값 정하기(고정값)\nreceiver = \"지민\"\nsender = \"유코\"\ngift = \"무선 이어폰\"\nwish = \"세계 여행\"\n\n# 선물 메시지 출력\nprint()\nprint(\"=============================\")\nprint(\"       선물 메시지\")\nprint(\"=============================\")\nprint()\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\nprint(sender, \"이(가) 마음을 담아 보냅니다!\")\nprint()\nprint(\"생일 축하해!\")\nprint()\nprint(\"이\", gift, \"(을)를 보니\")\nprint(\"네 생각이 났어.\")\nprint()\nprint(\"앞으로도\", receiver, \"의\", wish, \"이(가)\")\nprint(\"이루어지길 바랄게!\")\nprint()\nprint(\"-\", sender, \"올림\")\nprint()\nprint(\"=============================\")",
+      "lineAnswer": "print(receiver, \"에게,\")",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 입력값 정하기(고정값)\n\n# 선물 메시지 출력\n",
+      "solution": "print(\"=== 선물 메시지 만들기 ===\")\n\n# 입력값 정하기(고정값)\nreceiver = \"지민\"\nsender = \"유코\"\ngift = \"무선 이어폰\"\nwish = \"세계 여행\"\n\n# 선물 메시지 출력\nprint()\nprint(\"=============================\")\nprint(\"       선물 메시지\")\nprint(\"=============================\")\nprint()\nprint(receiver, \"에게,\")\nprint()\nprint(sender, \"이(가) 마음을 담아 보냅니다!\")\nprint()\nprint(\"생일 축하해!\")\nprint()\nprint(\"이\", gift, \"(을)를 보니\")\nprint(\"네 생각이 났어.\")\nprint()\nprint(\"앞으로도\", receiver, \"의\", wish, \"이(가)\")\nprint(\"이루어지길 바랄게!\")\nprint()\nprint(\"-\", sender, \"올림\")\nprint()\nprint(\"=============================\")",
+      "expected": "=== 선물 메시지 만들기 ===\n\n=============================\n       선물 메시지\n=============================\n\n지민 에게,\n\n유코 이(가) 마음을 담아 보냅니다!\n\n생일 축하해!\n\n이 무선 이어폰 (을)를 보니\n네 생각이 났어.\n\n앞으로도 지민 의 세계 여행 이(가)\n이루어지길 바랄게!\n\n- 유코 올림\n\n=============================",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-017",
+      "category": "basics",
+      "title": "편의점 아르바이트 계산기",
+      "story": "당신은 동네 편의점에서 아르바이트를 시작했습니다!\n첫 출근 날, 사장님께서 당신에게 중요한 업무를 맡기셨어요.\n\"오늘 하루 매출을 계산해야 하는데,\n판매한 물건들의 가격을 입력하면 자동으로 총 매출을 계산해주는\n프로그램이 있으면 좋겠어. 네가 만들어볼 수 있겠니?\"\n사장님은 오늘 판매한 주요 상품 3개의 가격을 알려주셨습니다.\n- 삼각김밥: 1,500원\n- 컵라면: 1,200원\n- 음료수: 1,800원\n각 상품이 몇 개씩 팔렸는지 입력받아서,\n상품별 매출과 총 매출을 계산하는 프로그램을 만들어주세요!\n\n【요구사항】\n1. 삼각김밥 판매 개수를 입력받으세요 (정수로 변환)\n2. 컵라면 판매 개수를 입력받으세요 (정수로 변환)\n3. 음료수 판매 개수를 입력받으세요 (정수로 변환)\n4. 각 상품의 매출을 계산하세요 (개수 × 가격)\n5. 총 매출을 계산하세요 (모든 매출의 합)\n6. 결과를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 삼각김밥 판매 개수 → 12\n  · 컵라면 판매 개수 → 8\n  · 음료수 판매 개수 → 15",
+      "blankCode": "print(\"=== 편의점 매출 계산기 ===\")\n\n# 판매 개수 정하기\nkimbab_count = 12\nramen_count = 8\ndrink_count = 15\n\n# 상품 가격 (고정값)\nkimbab_price = 1500\nramen_price = 1200\ndrink_price = 1800\n\n# 상품별 매출 계산\nkimbab_sales = [[1]] * kimbab_price\nramen_sales = [[2]] * ramen_price\ndrink_sales = [[3]] * drink_price\n\n# 총 매출 계산\ntotal_sales = [[4]] + ramen_sales + drink_sales\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"오늘의 매출 현황\")\nprint(\"---------------------------\")\nprint(\"삼각김밥:\", kimbab_count, \"개 ×\", kimbab_price, \"원 =\", kimbab_sales, \"원\")\nprint(\"컵라면:\", ramen_count, \"개 ×\", ramen_price, \"원 =\", ramen_sales, \"원\")\nprint(\"음료수:\", drink_count, \"개 ×\", drink_price, \"원 =\", drink_sales, \"원\")\nprint(\"---------------------------\")\nprint(\"총 매출:\", total_sales, \"원\")\nprint(\"---------------------------\")",
+      "blanks": [
+        "kimbab_count",
+        "ramen_count",
+        "drink_count",
+        "kimbab_sales"
+      ],
+      "lineCode": "print(\"=== 편의점 매출 계산기 ===\")\n\n# 판매 개수 정하기\nkimbab_count = 12\nramen_count = 8\ndrink_count = 15\n\n# 상품 가격 (고정값)\nkimbab_price = 1500\nramen_price = 1200\ndrink_price = 1800\n\n# 상품별 매출 계산\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 상품별 매출 계산\nramen_sales = ramen_count * ramen_price\ndrink_sales = drink_count * drink_price\n\n# 총 매출 계산\ntotal_sales = kimbab_sales + ramen_sales + drink_sales\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"오늘의 매출 현황\")\nprint(\"---------------------------\")\nprint(\"삼각김밥:\", kimbab_count, \"개 ×\", kimbab_price, \"원 =\", kimbab_sales, \"원\")\nprint(\"컵라면:\", ramen_count, \"개 ×\", ramen_price, \"원 =\", ramen_sales, \"원\")\nprint(\"음료수:\", drink_count, \"개 ×\", drink_price, \"원 =\", drink_sales, \"원\")\nprint(\"---------------------------\")\nprint(\"총 매출:\", total_sales, \"원\")\nprint(\"---------------------------\")",
+      "lineAnswer": "kimbab_sales = kimbab_count * kimbab_price",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 판매 개수 정하기\n\n# 상품 가격 (고정값)\n\n# 상품별 매출 계산\n\n# 총 매출 계산\n\n# 결과 출력\n",
+      "solution": "print(\"=== 편의점 매출 계산기 ===\")\n\n# 판매 개수 정하기\nkimbab_count = 12\nramen_count = 8\ndrink_count = 15\n\n# 상품 가격 (고정값)\nkimbab_price = 1500\nramen_price = 1200\ndrink_price = 1800\n\n# 상품별 매출 계산\nkimbab_sales = kimbab_count * kimbab_price\nramen_sales = ramen_count * ramen_price\ndrink_sales = drink_count * drink_price\n\n# 총 매출 계산\ntotal_sales = kimbab_sales + ramen_sales + drink_sales\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"오늘의 매출 현황\")\nprint(\"---------------------------\")\nprint(\"삼각김밥:\", kimbab_count, \"개 ×\", kimbab_price, \"원 =\", kimbab_sales, \"원\")\nprint(\"컵라면:\", ramen_count, \"개 ×\", ramen_price, \"원 =\", ramen_sales, \"원\")\nprint(\"음료수:\", drink_count, \"개 ×\", drink_price, \"원 =\", drink_sales, \"원\")\nprint(\"---------------------------\")\nprint(\"총 매출:\", total_sales, \"원\")\nprint(\"---------------------------\")",
+      "expected": "=== 편의점 매출 계산기 ===\n\n---------------------------\n오늘의 매출 현황\n---------------------------\n삼각김밥: 12 개 × 1500 원 = 18000 원\n컵라면: 8 개 × 1200 원 = 9600 원\n음료수: 15 개 × 1800 원 = 27000 원\n---------------------------\n총 매출: 54600 원\n---------------------------",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-018",
+      "category": "basics",
+      "title": "온라인 쇼핑몰 할인 계산기",
+      "story": "드디어 기다리던 블랙프라이데이 세일이 시작되었습니다!\n당신이 가장 좋아하는 온라인 쇼핑몰에서 대대적인 할인 이벤트를 진행 중입니다.\n쇼핑몰 사장님이 말했습니다:\n\"고객님들께 정확한 할인가를 보여드리고 싶은데,\n상품 원가와 할인율을 입력하면\n할인 금액과 최종 가격을 자동으로 계산해주는\n프로그램이 필요해요!\"\n원가와 할인율을 입력받아서\n할인 금액과 최종 결제 금액을 계산하는 프로그램을 만들어주세요.\n참고로 할인율은 소수점으로 입력받습니다.\n예를 들어 30% 할인이면 \"30\"을 입력하고, 프로그램에서 100으로 나눠서 계산합니다.\n\n【요구사항】\n1. 상품 이름을 입력받으세요 (문자열)\n2. 상품 원가를 입력받으세요 (정수로 변환)\n3. 할인율(%)을 입력받으세요 (실수로 변환)\n4. 할인 금액을 계산하세요 (원가 × 할인율 ÷ 100)\n5. 최종 가격을 계산하세요 (원가 - 할인 금액)\n6. 결과를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 상품 이름 → 무선 키보드\n  · 상품 원가 → 59000\n  · 할인율(%) → 20",
+      "blankCode": "print(\"=== 블랙프라이데이 할인 계산기 ===\")\n\n# 상품 정보 정하기\nproduct_name = \"무선 키보드\"\noriginal_price = 59000\ndiscount_rate = 20.0\n\n# 할인 금액 계산\ndiscount_amount = [[1]] * discount_rate / 100\n\n# 최종 가격 계산\nfinal_price = original_price - [[2]]\n\n# 결과 출력\nprint()\nprint(\"===========================\")\nprint(\"   할인 내역서\")\nprint(\"===========================\")\nprint(\"상품명:\", [[3]])\nprint(\"원가:\", original_price, \"원\")\nprint(\"할인율:\", [[4]], \"%\")\nprint(\"---------------------------\")\nprint(\"할인 금액:\", discount_amount, \"원\")\nprint(\"최종 가격:\", final_price, \"원\")\nprint(\"===========================\")",
+      "blanks": [
+        "original_price",
+        "discount_amount",
+        "product_name",
+        "discount_rate"
+      ],
+      "lineCode": "print(\"=== 블랙프라이데이 할인 계산기 ===\")\n\n# 상품 정보 정하기\nproduct_name = \"무선 키보드\"\noriginal_price = 59000\ndiscount_rate = 20.0\n\n# 할인 금액 계산\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 할인 금액 계산\n\n# 최종 가격 계산\nfinal_price = original_price - discount_amount\n\n# 결과 출력\nprint()\nprint(\"===========================\")\nprint(\"   할인 내역서\")\nprint(\"===========================\")\nprint(\"상품명:\", product_name)\nprint(\"원가:\", original_price, \"원\")\nprint(\"할인율:\", discount_rate, \"%\")\nprint(\"---------------------------\")\nprint(\"할인 금액:\", discount_amount, \"원\")\nprint(\"최종 가격:\", final_price, \"원\")\nprint(\"===========================\")",
+      "lineAnswer": "discount_amount = original_price * discount_rate / 100",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 상품 정보 정하기\n\n# 할인 금액 계산\n\n# 최종 가격 계산\n\n# 결과 출력\n",
+      "solution": "print(\"=== 블랙프라이데이 할인 계산기 ===\")\n\n# 상품 정보 정하기\nproduct_name = \"무선 키보드\"\noriginal_price = 59000\ndiscount_rate = 20.0\n\n# 할인 금액 계산\ndiscount_amount = original_price * discount_rate / 100\n\n# 최종 가격 계산\nfinal_price = original_price - discount_amount\n\n# 결과 출력\nprint()\nprint(\"===========================\")\nprint(\"   할인 내역서\")\nprint(\"===========================\")\nprint(\"상품명:\", product_name)\nprint(\"원가:\", original_price, \"원\")\nprint(\"할인율:\", discount_rate, \"%\")\nprint(\"---------------------------\")\nprint(\"할인 금액:\", discount_amount, \"원\")\nprint(\"최종 가격:\", final_price, \"원\")\nprint(\"===========================\")",
+      "expected": "=== 블랙프라이데이 할인 계산기 ===\n\n===========================\n   할인 내역서\n===========================\n상품명: 무선 키보드\n원가: 59000 원\n할인율: 20.0 %\n---------------------------\n할인 금액: 11800.0 원\n최종 가격: 47200.0 원\n===========================",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-019",
+      "category": "basics",
+      "title": "놀이공원 입장권 판매기",
+      "story": "여러분은 놀이공원 입장권 판매 시스템을 만들고 있습니다.\n놀이공원은 다음과 같은 규칙으로 입장권을 판매합니다:\n입장 규칙:\n- 만 12세 이상만 입장 가능\n- 키는 120cm 이상이어야 함\n- 두 조건을 모두 만족해야 입장 가능\n고객의 정보를 입력받아서 입장 가능 여부를 판단하는 프로그램을 만들어주세요!\n\n【요구사항】\n1. 고객의 나이를 입력받으세요 (정수로 변환)\n2. 고객의 키를 입력받으세요 (정수로 변환)\n3. 나이가 12세 이상인지 확인하세요 (비교 연산)\n4. 키가 120cm 이상인지 확인하세요 (비교 연산)\n5. 두 조건을 모두 만족하는지 확인하세요 (AND 연산)\n6. 결과를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 나이를 입력하세요 → 13\n  · 키를 입력하세요 (cm) → 125",
+      "blankCode": "print(\"놀이공원 입장권 판매 시스템\")\n\n# 고객 정보 정하기\nage = 13\nheight = 125\n\n# 각 조건 확인\nage_check = age [[1]] 12\nheight_check = [[2]] >= 120\n\n# 입장 가능 여부 (두 조건 모두 만족)\ncan_enter = age_check [[3]] height_check\n\n# 결과 출력\nprint()\nprint(\"입장 조건 확인\")\nprint(\"나이 조건 (12세 이상):\", age_check)\nprint(\"키 조건 (120cm 이상):\", height_check)\nprint(\"입장 가능 여부:\", can_enter)",
+      "blanks": [
+        ">=",
+        "height",
+        "and"
+      ],
+      "lineCode": "print(\"놀이공원 입장권 판매 시스템\")\n\n# 고객 정보 정하기\nage = 13\nheight = 125\n\n# 각 조건 확인\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 각 조건 확인\nheight_check = height >= 120\n\n# 입장 가능 여부 (두 조건 모두 만족)\ncan_enter = age_check and height_check\n\n# 결과 출력\nprint()\nprint(\"입장 조건 확인\")\nprint(\"나이 조건 (12세 이상):\", age_check)\nprint(\"키 조건 (120cm 이상):\", height_check)\nprint(\"입장 가능 여부:\", can_enter)",
+      "lineAnswer": "age_check = age >= 12",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 고객 정보 정하기\n\n# 각 조건 확인\n\n# 입장 가능 여부 (두 조건 모두 만족)\n\n# 결과 출력\n",
+      "solution": "print(\"놀이공원 입장권 판매 시스템\")\n\n# 고객 정보 정하기\nage = 13\nheight = 125\n\n# 각 조건 확인\nage_check = age >= 12\nheight_check = height >= 120\n\n# 입장 가능 여부 (두 조건 모두 만족)\ncan_enter = age_check and height_check\n\n# 결과 출력\nprint()\nprint(\"입장 조건 확인\")\nprint(\"나이 조건 (12세 이상):\", age_check)\nprint(\"키 조건 (120cm 이상):\", height_check)\nprint(\"입장 가능 여부:\", can_enter)",
+      "expected": "놀이공원 입장권 판매 시스템\n\n입장 조건 확인\n나이 조건 (12세 이상): True\n키 조건 (120cm 이상): True\n입장 가능 여부: True",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-020",
+      "category": "basics",
+      "title": "카페 주문 제한 시스템",
+      "story": "당신은 카페의 자동 주문 시스템을 개발하고 있습니다.\n카페에서는 특정 음료에 주문 제한이 있습니다:\n커피 주문 제한:\n- 커피는 카페인이 들어있어서 어린이는 주문할 수 없습니다\n- 14세 미만은 커피 주문 불가\n- 즉, 14세 미만이 아니면 주문 가능\n특별 할인:\n- 학생이거나 65세 이상이면 할인 적용\n- 둘 중 하나라도 해당되면 할인\n고객의 정보를 입력받아서 커피 주문 가능 여부와 할인 여부를 판단하는 프로그램을 만들어주세요!\n\n【요구사항】\n1. 나이를 입력받으세요 (정수로 변환)\n2. 학생 여부를 입력받으세요 (문자열 \"yes\" 또는 \"no\")\n3. 나이가 14세 미만인지 확인하세요\n4. 14세 미만이 아닌지 확인하세요 (NOT 연산 사용)\n5. 학생이거나 65세 이상인지 확인하세요 (OR 연산)\n6. 결과를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 나이를 입력하세요 → 15\n  · 학생인가요? (yes/no) → yes",
+      "blankCode": "print(\"카페 주문 시스템\")\n\n# 고객 정보 정하기\nage = 15\nis_student = \"yes\"\n\n# 조건 확인\nunder_14 = age < 14\ncan_order_coffee = [[1]] under_14  # 14세 미만이 아니면 주문 가능\nis_student_check = is_student [[2]] \"yes\"\nis_senior = age [[3]] 65\ncan_discount = is_student_check or is_senior  # 학생이거나 65세 이상\n\n# 결과 출력\nprint()\nprint(\"주문 확인\")\nprint(\"14세 미만:\", under_14)\nprint(\"커피 주문 가능 (14세 미만 아님):\", can_order_coffee)\nprint(\"학생 또는 65세 이상:\", can_discount)\nprint(\"할인 적용:\", can_discount)",
+      "blanks": [
+        "not",
+        "==",
+        ">="
+      ],
+      "lineCode": "print(\"카페 주문 시스템\")\n\n# 고객 정보 정하기\nage = 15\nis_student = \"yes\"\n\n# 조건 확인\nunder_14 = age < 14\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 14세 미만이 아니면 주문 가능\nis_student_check = is_student == \"yes\"\nis_senior = age >= 65\ncan_discount = is_student_check or is_senior  # 학생이거나 65세 이상\n\n# 결과 출력\nprint()\nprint(\"주문 확인\")\nprint(\"14세 미만:\", under_14)\nprint(\"커피 주문 가능 (14세 미만 아님):\", can_order_coffee)\nprint(\"학생 또는 65세 이상:\", can_discount)\nprint(\"할인 적용:\", can_discount)",
+      "lineAnswer": "can_order_coffee = not under_14  # 14세 미만이 아니면 주문 가능",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 고객 정보 정하기\n\n# 조건 확인\n\n# 결과 출력\n",
+      "solution": "print(\"카페 주문 시스템\")\n\n# 고객 정보 정하기\nage = 15\nis_student = \"yes\"\n\n# 조건 확인\nunder_14 = age < 14\ncan_order_coffee = not under_14  # 14세 미만이 아니면 주문 가능\nis_student_check = is_student == \"yes\"\nis_senior = age >= 65\ncan_discount = is_student_check or is_senior  # 학생이거나 65세 이상\n\n# 결과 출력\nprint()\nprint(\"주문 확인\")\nprint(\"14세 미만:\", under_14)\nprint(\"커피 주문 가능 (14세 미만 아님):\", can_order_coffee)\nprint(\"학생 또는 65세 이상:\", can_discount)\nprint(\"할인 적용:\", can_discount)",
+      "expected": "카페 주문 시스템\n\n주문 확인\n14세 미만: False\n커피 주문 가능 (14세 미만 아님): True\n학생 또는 65세 이상: True\n할인 적용: True",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-021",
+      "category": "basics",
+      "title": "영화관 티켓 예매 시스템",
+      "story": "여러분은 영화관 온라인 예매 시스템을 만들고 있습니다.\n영화 티켓 예매에는 다음과 같은 규칙이 있습니다:\n예매 규칙:\n- 관람 등급: 12세 이상 관람가\n- 좌석 번호는 1번부터 100번까지만 선택 가능\n- 예매 인원은 1명 이상 4명 이하\n- 모든 조건을 만족해야 예매 가능\n고객의 정보를 입력받아서 예매 가능 여부를 판단하는 프로그램을 만들어주세요!\n\n【요구사항】\n1. 나이를 입력받으세요 (정수로 변환)\n2. 좌석 번호를 입력받으세요 (정수로 변환)\n3. 예매 인원을 입력받으세요 (정수로 변환)\n4. 나이가 12세 이상인지 확인하세요\n5. 좌석 번호가 1~100 범위인지 확인하세요 (범위 비교)\n6. 예매 인원이 1~4명 범위인지 확인하세요 (범위 비교)\n7. 모든 조건을 만족하는지 확인하세요 (AND 연산)\n8. 결과를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 나이를 입력하세요 → 15\n  · 좌석 번호를 입력하세요 (1-100) → 42\n  · 예매 인원을 입력하세요 (1-4) → 2",
+      "blankCode": "print(\"영화관 티켓 예매 시스템\")\n\n# 예매 정보 정하기\nage = 15\nseat = 42\npeople = 2\n\n# 각 조건 확인\nage_check = age [[1]] 12\nseat_check = seat >= 1 [[2]] seat <= 100\npeople_check = people >= 1 and people [[3]] 4\n\n# 예매 가능 여부 (모든 조건 만족)\ncan_book = age_check and seat_check and people_check\n\n# 결과 출력\nprint()\nprint(\"예매 조건 확인\")\nprint(\"나이 조건 (12세 이상):\", age_check)\nprint(\"좌석 조건 (1-100):\", seat_check)\nprint(\"인원 조건 (1-4명):\", people_check)\nprint(\"예매 가능 여부:\", can_book)",
+      "blanks": [
+        ">=",
+        "and",
+        "<="
+      ],
+      "lineCode": "print(\"영화관 티켓 예매 시스템\")\n\n# 예매 정보 정하기\nage = 15\nseat = 42\npeople = 2\n\n# 각 조건 확인\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 각 조건 확인\nseat_check = seat >= 1 and seat <= 100\npeople_check = people >= 1 and people <= 4\n\n# 예매 가능 여부 (모든 조건 만족)\ncan_book = age_check and seat_check and people_check\n\n# 결과 출력\nprint()\nprint(\"예매 조건 확인\")\nprint(\"나이 조건 (12세 이상):\", age_check)\nprint(\"좌석 조건 (1-100):\", seat_check)\nprint(\"인원 조건 (1-4명):\", people_check)\nprint(\"예매 가능 여부:\", can_book)",
+      "lineAnswer": "age_check = age >= 12",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 예매 정보 정하기\n\n# 각 조건 확인\n\n# 예매 가능 여부 (모든 조건 만족)\n\n# 결과 출력\n",
+      "solution": "print(\"영화관 티켓 예매 시스템\")\n\n# 예매 정보 정하기\nage = 15\nseat = 42\npeople = 2\n\n# 각 조건 확인\nage_check = age >= 12\nseat_check = seat >= 1 and seat <= 100\npeople_check = people >= 1 and people <= 4\n\n# 예매 가능 여부 (모든 조건 만족)\ncan_book = age_check and seat_check and people_check\n\n# 결과 출력\nprint()\nprint(\"예매 조건 확인\")\nprint(\"나이 조건 (12세 이상):\", age_check)\nprint(\"좌석 조건 (1-100):\", seat_check)\nprint(\"인원 조건 (1-4명):\", people_check)\nprint(\"예매 가능 여부:\", can_book)",
+      "expected": "영화관 티켓 예매 시스템\n\n예매 조건 확인\n나이 조건 (12세 이상): True\n좌석 조건 (1-100): True\n인원 조건 (1-4명): True\n예매 가능 여부: True",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-026",
+      "category": "basics",
+      "title": "가격표 숫자 변환기",
+      "story": "가격 목록을 파일에서 불러왔더니 숫자가 전부 문자열로 들어왔습니다. 문자열 상태로는 합계를 구할 수 없습니다.\n\n【요구사항】\n1. map()을 사용해서 prices의 모든 요소를 정수로 바꾼 리스트를 만들어 출력하세요.\n2. 바꾼 리스트의 합계도 출력하세요.\n\nprices = ['1500', '3200', '800', '12000']",
+      "blankCode": "prices = ['1500', '3200', '800', '12000']\n# map(함수, 리스트): 리스트의 값마다 함수를 적용 → int를 그대로 넘김\nprices = list([[1]](int, prices))\nprint(prices)\nprint([[2]](prices))",
+      "blanks": [
+        "map",
+        "sum"
+      ],
+      "lineCode": "prices = ['1500', '3200', '800', '12000']\n# map(함수, 리스트): 리스트의 값마다 함수를 적용 → int를 그대로 넘김\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — map(함수, 리스트): 리스트의 값마다 함수를 적용 → int를 그대로 넘김\nprint(prices)\nprint(sum(prices))",
+      "lineAnswer": "prices = list(map(int, prices))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nprices = ['1500', '3200', '800', '12000']\n# map(함수, 리스트): 리스트의 값마다 함수를 적용 → int를 그대로 넘김\n",
+      "solution": "prices = ['1500', '3200', '800', '12000']\n# map(함수, 리스트): 리스트의 값마다 함수를 적용 → int를 그대로 넘김\nprices = list(map(int, prices))\nprint(prices)\nprint(sum(prices))",
+      "expected": "[1500, 3200, 800, 12000]\n17500",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-042",
+      "category": "collections",
+      "title": "영화 정보 데이터베이스",
+      "story": "넷플릭스 같은 영화 스트리밍 서비스를 만들고 있습니다. 영화 한 편의 정보를 다양한 자료형으로 표현해보세요!\n\n【요구사항】\n다음 정보들을 순서대로 출력하고, 각각의 자료형을 확인하세요.\n1. 영화 제목: \"어벤져스\" (문자열)\n2. 개봉 연도: 2012 (정수)\n3. 평점: 8.5 (실수)\n4. 장르 목록: [\"액션\", \"SF\", \"어드벤처\"] (리스트)\n5. 영화 정보 딕셔너리: {\"감독\": \"조스 웨던\", \"상영시간\": 143} (딕셔너리)\n6. 시청 가능 여부: True (불리언)\n7. 다음 시리즈: None (아직 정해지지 않음)",
+      "blankCode": "# 영화 제목 (문자열)\nprint(\"어벤져스\")\nprint([[1]](\"어벤져스\"))\nprint()\n\n# 개봉 연도 (정수)\nprint(2012)\nprint([[2]](2012))\nprint()\n\n# 평점 (실수)\nprint(8.5)\nprint([[3]](8.5))\nprint()\n\n# 장르 목록 (리스트)\nprint([\"액션\", \"SF\", \"어드벤처\"])\nprint(type([\"액션\", \"SF\", \"어드벤처\"]))\nprint()\n\n# 영화 정보 (딕셔너리)\nprint({\"감독\": \"조스 웨던\", \"상영시간\": 143})\nprint(type({\"감독\": \"조스 웨던\", \"상영시간\": 143}))\nprint()\n\n# 시청 가능 여부 (불리언)\nprint(True)\nprint(type(True))\nprint()\n\n# 다음 시리즈 (None)\nprint([[4]])\nprint(type(None))",
+      "blanks": [
+        "type",
+        "type",
+        "type",
+        "None"
+      ],
+      "lineCode": "# 영화 제목 (문자열)\nprint(\"어벤져스\")\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint()\n\n# 개봉 연도 (정수)\nprint(2012)\nprint(type(2012))\nprint()\n\n# 평점 (실수)\nprint(8.5)\nprint(type(8.5))\nprint()\n\n# 장르 목록 (리스트)\nprint([\"액션\", \"SF\", \"어드벤처\"])\nprint(type([\"액션\", \"SF\", \"어드벤처\"]))\nprint()\n\n# 영화 정보 (딕셔너리)\nprint({\"감독\": \"조스 웨던\", \"상영시간\": 143})\nprint(type({\"감독\": \"조스 웨던\", \"상영시간\": 143}))\nprint()\n\n# 시청 가능 여부 (불리언)\nprint(True)\nprint(type(True))\nprint()\n\n# 다음 시리즈 (None)\nprint(None)\nprint(type(None))",
+      "lineAnswer": "print(type(\"어벤져스\"))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 영화 제목 (문자열)\n\n# 개봉 연도 (정수)\n\n# 평점 (실수)\n\n# 장르 목록 (리스트)\n\n# 영화 정보 (딕셔너리)\n\n# 시청 가능 여부 (불리언)\n\n# 다음 시리즈 (None)\n",
+      "solution": "# 영화 제목 (문자열)\nprint(\"어벤져스\")\nprint(type(\"어벤져스\"))\nprint()\n\n# 개봉 연도 (정수)\nprint(2012)\nprint(type(2012))\nprint()\n\n# 평점 (실수)\nprint(8.5)\nprint(type(8.5))\nprint()\n\n# 장르 목록 (리스트)\nprint([\"액션\", \"SF\", \"어드벤처\"])\nprint(type([\"액션\", \"SF\", \"어드벤처\"]))\nprint()\n\n# 영화 정보 (딕셔너리)\nprint({\"감독\": \"조스 웨던\", \"상영시간\": 143})\nprint(type({\"감독\": \"조스 웨던\", \"상영시간\": 143}))\nprint()\n\n# 시청 가능 여부 (불리언)\nprint(True)\nprint(type(True))\nprint()\n\n# 다음 시리즈 (None)\nprint(None)\nprint(type(None))",
+      "expected": "어벤져스\n<class 'str'>\n\n2012\n<class 'int'>\n\n8.5\n<class 'float'>\n\n['액션', 'SF', '어드벤처']\n<class 'list'>\n\n{'감독': '조스 웨던', '상영시간': 143}\n<class 'dict'>\n\nTrue\n<class 'bool'>\n\nNone\n<class 'NoneType'>",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-043",
+      "category": "collections",
+      "title": "비밀 메시지 해독",
+      "story": "당신은 비밀 요원입니다. 적의 기지에서 암호화된 메시지를 발견했습니다. 특정 위치의 글자만 읽으면 작전 코드가 나타납니다!\n\n【요구사항】\nsecret_code = \"KxIyLzLw\"\n\n1. 첫 번째 글자를 출력하세요 (인덱스 0)\n2. 세 번째 글자를 출력하세요 (인덱스 2)\n3. 다섯 번째 글자를 출력하세요 (인덱스 4)\n4. 일곱 번째 글자를 출력하세요 (인덱스 6)\n힌트: 짝수 번째 글자들을 순서대로 읽으면 작전 코드가 나옵니다!",
+      "blankCode": "secret_code = \"KxIyLzLw\"\n\n# 1. 첫 번째 글자\nprint(secret_code[[[1]]])\n\n# 2. 세 번째 글자\nprint(secret_code[[[2]]])\n\n# 3. 다섯 번째 글자\nprint(secret_code[4])\n\n# 4. 일곱 번째 글자\nprint(secret_code[6])",
+      "blanks": [
+        "0",
+        "2"
+      ],
+      "lineCode": "secret_code = \"KxIyLzLw\"\n\n# 1. 첫 번째 글자\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 1. 첫 번째 글자\n\n# 2. 세 번째 글자\nprint(secret_code[2])\n\n# 3. 다섯 번째 글자\nprint(secret_code[4])\n\n# 4. 일곱 번째 글자\nprint(secret_code[6])",
+      "lineAnswer": "print(secret_code[0])",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nsecret_code = \"KxIyLzLw\"\n\n# 1. 첫 번째 글자\n\n# 2. 세 번째 글자\n\n# 3. 다섯 번째 글자\n\n# 4. 일곱 번째 글자\n",
+      "solution": "secret_code = \"KxIyLzLw\"\n\n# 1. 첫 번째 글자\nprint(secret_code[0])\n\n# 2. 세 번째 글자\nprint(secret_code[2])\n\n# 3. 다섯 번째 글자\nprint(secret_code[4])\n\n# 4. 일곱 번째 글자\nprint(secret_code[6])",
+      "expected": "K\nI\nL\nL",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-044",
+      "category": "collections",
+      "title": "유튜브 영상 정보 추출기",
+      "story": "당신은 유튜브 데이터 분석가입니다. 영상 제목과 날짜에서 필요한 정보를 추출하는 프로그램을 만들어야 합니다.\n\n【요구사항】\nvideo_title = \"[Vlog] 2025년 겨울 여행 - 제주도\"\nupload_date = \"2025-01-15\"\n\n1. video_title에서 대괄호 안의 태그만 추출하세요 (\"Vlog\")\n2. video_title에서 \"제주도\"만 추출하세요 (마지막 3글자)\n3. upload_date에서 년도만 추출하세요 (2025)\n4. upload_date에서 월만 추출하세요 (01)\n5. upload_date에서 일만 추출하세요 (15)",
+      "blankCode": "video_title = \"[Vlog] 2025년 겨울 여행 - 제주도\"\nupload_date = \"2025-01-15\"\n\n# 1. 태그 추출 (인덱스 1부터 5 직전까지)\nprint(video_title[[[1]]])\n\n# 2. 제주도 추출 (마지막 3글자)\nprint(video_title[[[2]]])\n\n# 3. 년도\nprint(upload_date[[[3]]])\n\n# 4. 월\nprint(upload_date[5:7])\n\n# 5. 일\nprint(upload_date[8:])",
+      "blanks": [
+        "1:5",
+        "-3:",
+        ":4"
+      ],
+      "lineCode": "video_title = \"[Vlog] 2025년 겨울 여행 - 제주도\"\nupload_date = \"2025-01-15\"\n\n# 1. 태그 추출 (인덱스 1부터 5 직전까지)\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 1. 태그 추출 (인덱스 1부터 5 직전까지)\n\n# 2. 제주도 추출 (마지막 3글자)\nprint(video_title[-3:])\n\n# 3. 년도\nprint(upload_date[:4])\n\n# 4. 월\nprint(upload_date[5:7])\n\n# 5. 일\nprint(upload_date[8:])",
+      "lineAnswer": "print(video_title[1:5])",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nvideo_title = \"[Vlog] 2025년 겨울 여행 - 제주도\"\nupload_date = \"2025-01-15\"\n\n# 1. 태그 추출 (인덱스 1부터 5 직전까지)\n\n# 2. 제주도 추출 (마지막 3글자)\n\n# 3. 년도\n\n# 4. 월\n\n# 5. 일\n",
+      "solution": "video_title = \"[Vlog] 2025년 겨울 여행 - 제주도\"\nupload_date = \"2025-01-15\"\n\n# 1. 태그 추출 (인덱스 1부터 5 직전까지)\nprint(video_title[1:5])\n\n# 2. 제주도 추출 (마지막 3글자)\nprint(video_title[-3:])\n\n# 3. 년도\nprint(upload_date[:4])\n\n# 4. 월\nprint(upload_date[5:7])\n\n# 5. 일\nprint(upload_date[8:])",
+      "expected": "Vlog\n제주도\n2025\n01\n15",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-045",
+      "category": "collections",
+      "title": "게임 캐릭터 정보 시스템",
+      "story": "당신은 RPG 게임 개발자입니다. 캐릭터 정보와 아이템 목록에서 필요한 데이터를 추출해야 합니다.\n\n【요구사항】\ncharacter_info = \"DragonSlayer/Lv99/HP8500\"\nitem_codes = [\"SW001\", \"AR002\", \"PT003\", \"AC004\", \"RG005\"]\n\n1. character_info에서 캐릭터 이름만 추출하세요 (DragonSlayer)\n2. character_info에서 HP 숫자만 추출하세요 (8500)\n3. item_codes에서 첫 번째 아이템을 출력하세요\n4. item_codes에서 마지막 아이템을 출력하세요 (음수 인덱스)\n5. item_codes에서 처음 3개 아이템만 추출하세요 (슬라이싱)",
+      "blankCode": "character_info = \"DragonSlayer/Lv99/HP8500\"\nitem_codes = [\"SW001\", \"AR002\", \"PT003\", \"AC004\", \"RG005\"]\n\n# 1. 캐릭터 이름 (처음부터 / 나오기 전까지)\nprint(character_info[[[1]]])\n\n# 2. HP 숫자\nprint(character_info[[[2]]])\n\n# 3. 첫 번째 아이템\nprint(item_codes[0])\n\n# 4. 마지막 아이템\nprint(item_codes[-1])\n\n# 5. 처음 3개 아이템\nprint(item_codes[[[3]]])",
+      "blanks": [
+        ":12",
+        "20:",
+        ":3"
+      ],
+      "lineCode": "character_info = \"DragonSlayer/Lv99/HP8500\"\nitem_codes = [\"SW001\", \"AR002\", \"PT003\", \"AC004\", \"RG005\"]\n\n# 1. 캐릭터 이름 (처음부터 / 나오기 전까지)\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 1. 캐릭터 이름 (처음부터 / 나오기 전까지)\n\n# 2. HP 숫자\nprint(character_info[20:])\n\n# 3. 첫 번째 아이템\nprint(item_codes[0])\n\n# 4. 마지막 아이템\nprint(item_codes[-1])\n\n# 5. 처음 3개 아이템\nprint(item_codes[:3])",
+      "lineAnswer": "print(character_info[:12])",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\ncharacter_info = \"DragonSlayer/Lv99/HP8500\"\nitem_codes = [\"SW001\", \"AR002\", \"PT003\", \"AC004\", \"RG005\"]\n\n# 1. 캐릭터 이름 (처음부터 / 나오기 전까지)\n\n# 2. HP 숫자\n\n# 3. 첫 번째 아이템\n\n# 4. 마지막 아이템\n\n# 5. 처음 3개 아이템\n",
+      "solution": "character_info = \"DragonSlayer/Lv99/HP8500\"\nitem_codes = [\"SW001\", \"AR002\", \"PT003\", \"AC004\", \"RG005\"]\n\n# 1. 캐릭터 이름 (처음부터 / 나오기 전까지)\nprint(character_info[:12])\n\n# 2. HP 숫자\nprint(character_info[20:])\n\n# 3. 첫 번째 아이템\nprint(item_codes[0])\n\n# 4. 마지막 아이템\nprint(item_codes[-1])\n\n# 5. 처음 3개 아이템\nprint(item_codes[:3])",
+      "expected": "DragonSlayer\n8500\nSW001\nRG005\n['SW001', 'AR002', 'PT003']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-046",
+      "category": "collections",
+      "title": "넷플릭스 찜 목록 정리",
+      "story": "주말에 집에서 쉬면서 넷플릭스를 보려고 합니다.\n그런데 찜 목록에 콘텐츠가 너무 많아서 정리가 필요합니다.\n친구가 추천한 프로그램도 추가하고, 이미 본 것은 삭제하려고 합니다.\n마지막으로 가나다순으로 정리해서 보기 편하게 만들고 싶습니다.\n\n【요구사항】\n1. 초기 찜 목록을 생성하세요: [\"오징어게임\", \"이상한변호사우영우\", \"더글로리\", \"스위트홈\"]\n2. 새로 나온 \"무빙\"을 찜 목록 맨 뒤에 추가하세요 (append 사용)\n3. 친구 추천 [\"환승연애3\", \"솔로지옥3\"]를 찜 목록에 추가하세요 (extend 사용)\n4. 이미 본 \"이상한변호사우영우\"를 찜 목록에서 삭제하세요 (remove 사용)\n5. 찜 목록을 가나다순으로 정렬하세요 (sort 사용)\n6. 각 단계마다 현재 찜 목록을 출력하세요",
+      "blankCode": "watchlist = [\"오징어게임\", \"이상한변호사우영우\", \"더글로리\", \"스위트홈\"]\nprint(\"초기 찜 목록:\", watchlist)\n\nwatchlist.[[1]](\"무빙\")\nprint(\"무빙 추가 후:\", watchlist)\n\nwatchlist.[[2]]([\"환승연애3\", \"솔로지옥3\"])\nprint(\"친구 추천 추가 후:\", watchlist)\n\nwatchlist.[[3]](\"이상한변호사우영우\")\nprint(\"이상한변호사우영우 삭제 후:\", watchlist)\n\nwatchlist.sort()\nprint(\"가나다순 정렬 후:\", watchlist)",
+      "blanks": [
+        "append",
+        "extend",
+        "remove"
+      ],
+      "lineCode": "watchlist = [\"오징어게임\", \"이상한변호사우영우\", \"더글로리\", \"스위트홈\"]\nprint(\"초기 찜 목록:\", watchlist)\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"무빙 추가 후:\", watchlist)\n\nwatchlist.extend([\"환승연애3\", \"솔로지옥3\"])\nprint(\"친구 추천 추가 후:\", watchlist)\n\nwatchlist.remove(\"이상한변호사우영우\")\nprint(\"이상한변호사우영우 삭제 후:\", watchlist)\n\nwatchlist.sort()\nprint(\"가나다순 정렬 후:\", watchlist)",
+      "lineAnswer": "watchlist.append(\"무빙\")",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "watchlist = [\"오징어게임\", \"이상한변호사우영우\", \"더글로리\", \"스위트홈\"]\nprint(\"초기 찜 목록:\", watchlist)\n\nwatchlist.append(\"무빙\")\nprint(\"무빙 추가 후:\", watchlist)\n\nwatchlist.extend([\"환승연애3\", \"솔로지옥3\"])\nprint(\"친구 추천 추가 후:\", watchlist)\n\nwatchlist.remove(\"이상한변호사우영우\")\nprint(\"이상한변호사우영우 삭제 후:\", watchlist)\n\nwatchlist.sort()\nprint(\"가나다순 정렬 후:\", watchlist)",
+      "expected": "초기 찜 목록: ['오징어게임', '이상한변호사우영우', '더글로리', '스위트홈']\n무빙 추가 후: ['오징어게임', '이상한변호사우영우', '더글로리', '스위트홈', '무빙']\n친구 추천 추가 후: ['오징어게임', '이상한변호사우영우', '더글로리', '스위트홈', '무빙', '환승연애3', '솔로지옥3']\n이상한변호사우영우 삭제 후: ['오징어게임', '더글로리', '스위트홈', '무빙', '환승연애3', '솔로지옥3']\n가나다순 정렬 후: ['더글로리', '무빙', '솔로지옥3', '스위트홈', '오징어게임', '환승연애3']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-047",
+      "category": "collections",
+      "title": "배달 앱 장바구니 관리",
+      "story": "밤 11시, 치킨이 너무 먹고 싶어서 배달 앱을 켰습니다.\n이것저것 담다가 메뉴를 계속 바꾸게 됩니다.\n처음 담았던 후라이드는 취소하고 간장치킨으로 바꾸기로 했습니다.\n나중에 또 주문할 것 같아서 장바구니를 저장해두려고 합니다.\n\n【요구사항】\n1. 초기 장바구니를 생성하세요: [\"후라이드\", \"양념치킨\", \"감자튀김\", \"콜라\", \"치즈볼\"]\n2. 첫 번째 메뉴(후라이드)를 삭제하고, 삭제된 메뉴명을 출력하세요 (pop 사용)\n3. 두 번째 위치(인덱스 1)에 \"간장치킨\"을 추가하세요 (insert 사용)\n4. 장바구니를 복사해서 cart_backup 변수에 저장하세요 (슬라이싱 [:] 사용)\n5. cart_backup의 첫 번째 메뉴를 \"불닭치킨\"으로 변경하세요\n6. 원본 cart와 복사본 cart_backup을 각각 출력하세요 (원본은 그대로여야 함)\n7. 현재 장바구니의 메뉴 개수를 출력하세요 (len 사용)",
+      "blankCode": "cart = [\"후라이드\", \"양념치킨\", \"감자튀김\", \"콜라\", \"치즈볼\"]\nprint(\"초기 장바구니:\", cart)\n\nremoved = cart.[[1]](0)\nprint(\"삭제된 메뉴:\", removed)\nprint(\"후라이드 취소 후:\", cart)\n\ncart.[[2]](1, \"간장치킨\")\nprint(\"간장치킨 추가 후:\", cart)\n\ncart_backup = cart[[[3]]]\ncart_backup[0] = \"불닭치킨\"\n\nprint(\"원본 장바구니:\", cart)\nprint(\"저장된 장바구니:\", cart_backup)\nprint(\"장바구니 메뉴 개수:\", len(cart), \"개\")",
+      "blanks": [
+        "pop",
+        "insert",
+        ":"
+      ],
+      "lineCode": "cart = [\"후라이드\", \"양념치킨\", \"감자튀김\", \"콜라\", \"치즈볼\"]\nprint(\"초기 장바구니:\", cart)\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"삭제된 메뉴:\", removed)\nprint(\"후라이드 취소 후:\", cart)\n\ncart.insert(1, \"간장치킨\")\nprint(\"간장치킨 추가 후:\", cart)\n\ncart_backup = cart[:]\ncart_backup[0] = \"불닭치킨\"\n\nprint(\"원본 장바구니:\", cart)\nprint(\"저장된 장바구니:\", cart_backup)\nprint(\"장바구니 메뉴 개수:\", len(cart), \"개\")",
+      "lineAnswer": "removed = cart.pop(0)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "cart = [\"후라이드\", \"양념치킨\", \"감자튀김\", \"콜라\", \"치즈볼\"]\nprint(\"초기 장바구니:\", cart)\n\nremoved = cart.pop(0)\nprint(\"삭제된 메뉴:\", removed)\nprint(\"후라이드 취소 후:\", cart)\n\ncart.insert(1, \"간장치킨\")\nprint(\"간장치킨 추가 후:\", cart)\n\ncart_backup = cart[:]\ncart_backup[0] = \"불닭치킨\"\n\nprint(\"원본 장바구니:\", cart)\nprint(\"저장된 장바구니:\", cart_backup)\nprint(\"장바구니 메뉴 개수:\", len(cart), \"개\")",
+      "expected": "초기 장바구니: ['후라이드', '양념치킨', '감자튀김', '콜라', '치즈볼']\n삭제된 메뉴: 후라이드\n후라이드 취소 후: ['양념치킨', '감자튀김', '콜라', '치즈볼']\n간장치킨 추가 후: ['양념치킨', '간장치킨', '감자튀김', '콜라', '치즈볼']\n원본 장바구니: ['양념치킨', '간장치킨', '감자튀김', '콜라', '치즈볼']\n저장된 장바구니: ['불닭치킨', '간장치킨', '감자튀김', '콜라', '치즈볼']\n장바구니 메뉴 개수: 5 개",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-048",
+      "category": "collections",
+      "title": "스포티파이 플레이리스트",
+      "story": "헬스장에서 운동할 때 들을 플레이리스트를 만들고 있습니다.\n운동 단계별로 다른 곡을 듣고 싶습니다.\n워밍업, 본운동, 쿨다운에 맞춰서 곡을 선택하려고 합니다.\n가끔은 역순으로도 들어보고 싶습니다.\n\n【요구사항】\n1. 플레이리스트를 생성하세요: [\"Dynamite\", \"Super Shy\", \"Ditto\", \"OMG\", \"LOVE DIVE\"]\n2. 워밍업용으로 처음 2곡을 슬라이싱하여 출력하세요 ([:2] 사용)\n3. 쿨다운용으로 마지막 2곡을 슬라이싱하여 출력하세요 ([-2:] 사용)\n4. 본운동용으로 2~4번째 곡(인덱스 1~3)을 슬라이싱하여 출력하세요 ([1:4] 사용)\n5. 인터벌 트레이닝용으로 한 곡 건너뛰며 슬라이싱하여 출력하세요 ([::2] 사용)\n6. 전체 플레이리스트를 역순으로 슬라이싱하여 출력하세요 ([::-1] 사용)",
+      "blankCode": "playlist = [\"Dynamite\", \"Super Shy\", \"Ditto\", \"OMG\", \"LOVE DIVE\"]\nprint(\"전체 플레이리스트:\", playlist)\n\nwarmup = playlist[[[1]]]\nprint(\"워밍업 (처음 2곡):\", warmup)\n\ncooldown = playlist[[[2]]]\nprint(\"쿨다운 (마지막 2곡):\", cooldown)\n\nmain_workout = playlist[[[3]]]\nprint(\"본운동 (2~4번째):\", main_workout)\n\ninterval = playlist[::2]\nprint(\"인터벌 (한 곡 건너):\", interval)\n\nreverse = playlist[::-1]\nprint(\"역순 재생:\", reverse)",
+      "blanks": [
+        ":2",
+        "-2:",
+        "1:4"
+      ],
+      "lineCode": "playlist = [\"Dynamite\", \"Super Shy\", \"Ditto\", \"OMG\", \"LOVE DIVE\"]\nprint(\"전체 플레이리스트:\", playlist)\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"워밍업 (처음 2곡):\", warmup)\n\ncooldown = playlist[-2:]\nprint(\"쿨다운 (마지막 2곡):\", cooldown)\n\nmain_workout = playlist[1:4]\nprint(\"본운동 (2~4번째):\", main_workout)\n\ninterval = playlist[::2]\nprint(\"인터벌 (한 곡 건너):\", interval)\n\nreverse = playlist[::-1]\nprint(\"역순 재생:\", reverse)",
+      "lineAnswer": "warmup = playlist[:2]",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "playlist = [\"Dynamite\", \"Super Shy\", \"Ditto\", \"OMG\", \"LOVE DIVE\"]\nprint(\"전체 플레이리스트:\", playlist)\n\nwarmup = playlist[:2]\nprint(\"워밍업 (처음 2곡):\", warmup)\n\ncooldown = playlist[-2:]\nprint(\"쿨다운 (마지막 2곡):\", cooldown)\n\nmain_workout = playlist[1:4]\nprint(\"본운동 (2~4번째):\", main_workout)\n\ninterval = playlist[::2]\nprint(\"인터벌 (한 곡 건너):\", interval)\n\nreverse = playlist[::-1]\nprint(\"역순 재생:\", reverse)",
+      "expected": "전체 플레이리스트: ['Dynamite', 'Super Shy', 'Ditto', 'OMG', 'LOVE DIVE']\n워밍업 (처음 2곡): ['Dynamite', 'Super Shy']\n쿨다운 (마지막 2곡): ['OMG', 'LOVE DIVE']\n본운동 (2~4번째): ['Super Shy', 'Ditto', 'OMG']\n인터벌 (한 곡 건너): ['Dynamite', 'Ditto', 'LOVE DIVE']\n역순 재생: ['LOVE DIVE', 'OMG', 'Ditto', 'Super Shy', 'Dynamite']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-049",
+      "category": "collections",
+      "title": "토익 모의고사 성적 분석",
+      "story": "토익 스터디를 운영하고 있습니다.\n이번 주 모의고사 결과가 나왔고, 스터디원들의 성적을 분석하려고 합니다.\n누가 1등인지, 평균은 얼마인지, 상위권은 누구인지 확인하고 싶습니다.\n다음 주 목표 설정을 위해 데이터가 필요합니다.\n\n【요구사항】\n1. 점수 리스트를 생성하세요: [720, 850, 680, 920, 790, 650, 880]\n2. sorted()를 사용해 정렬된 새 리스트를 만드세요 (원본 유지)\n3. 정렬된 리스트에서 최고점(마지막)과 최저점(첫번째)을 출력하세요\n4. 원본 리스트를 내림차순으로 정렬하세요 (sort(reverse=True) 사용)\n5. 상위 3명의 점수를 슬라이싱하여 출력하세요 ([:3] 사용)\n6. sum()과 len()을 사용해 평균 점수를 계산하고 출력하세요",
+      "blankCode": "scores = [720, 850, 680, 920, 790, 650, 880]\nprint(\"스터디원 점수:\", scores)\n\nsorted_scores = [[1]](scores)\nprint(\"정렬된 점수:\", sorted_scores)\n\nprint(\"최고점:\", sorted_scores[-1], \"점\")\nprint(\"최저점:\", sorted_scores[0], \"점\")\n\nscores.[[2]](reverse=True)\nprint(\"내림차순 정렬:\", scores)\n\ntop3 = scores[[[3]]]\nprint(\"상위 3명 점수:\", top3)\n\naverage = sum(scores) / len(scores)\nprint(\"평균 점수:\", average, \"점\")",
+      "blanks": [
+        "sorted",
+        "sort",
+        ":3"
+      ],
+      "lineCode": "scores = [720, 850, 680, 920, 790, 650, 880]\nprint(\"스터디원 점수:\", scores)\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"정렬된 점수:\", sorted_scores)\n\nprint(\"최고점:\", sorted_scores[-1], \"점\")\nprint(\"최저점:\", sorted_scores[0], \"점\")\n\nscores.sort(reverse=True)\nprint(\"내림차순 정렬:\", scores)\n\ntop3 = scores[:3]\nprint(\"상위 3명 점수:\", top3)\n\naverage = sum(scores) / len(scores)\nprint(\"평균 점수:\", average, \"점\")",
+      "lineAnswer": "sorted_scores = sorted(scores)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "scores = [720, 850, 680, 920, 790, 650, 880]\nprint(\"스터디원 점수:\", scores)\n\nsorted_scores = sorted(scores)\nprint(\"정렬된 점수:\", sorted_scores)\n\nprint(\"최고점:\", sorted_scores[-1], \"점\")\nprint(\"최저점:\", sorted_scores[0], \"점\")\n\nscores.sort(reverse=True)\nprint(\"내림차순 정렬:\", scores)\n\ntop3 = scores[:3]\nprint(\"상위 3명 점수:\", top3)\n\naverage = sum(scores) / len(scores)\nprint(\"평균 점수:\", average, \"점\")",
+      "expected": "스터디원 점수: [720, 850, 680, 920, 790, 650, 880]\n정렬된 점수: [650, 680, 720, 790, 850, 880, 920]\n최고점: 920 점\n최저점: 650 점\n내림차순 정렬: [920, 880, 850, 790, 720, 680, 650]\n상위 3명 점수: [920, 880, 850]\n평균 점수: 784.2857142857143 점",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-050",
+      "category": "collections",
+      "title": "인스타그램 해시태그 만들기",
+      "story": "인스타그램에 여행 사진을 올리려고 합니다.\n평범한 해시태그 대신 좀 더 독특하고 눈에 띄는 해시태그를 만들고 싶습니다.\n단어를 거꾸로 뒤집고 특수문자를 넣어서 나만의 스타일을 만들려고 합니다.\n\n【요구사항】\n1. 단어를 생성하세요: \"TRAVEL\"\n2. 단어를 거꾸로 뒤집어서 새 변수에 저장하세요 ([::-1] 사용)\n3. 뒤집은 단어를 리스트로 변환하세요 (list() 사용)\n4. 리스트의 첫 번째 문자를 '#'으로 변경하세요\n5. 각 단계의 결과를 출력하세요",
+      "blankCode": "word = \"TRAVEL\"\nprint(\"원본 단어:\", word)\n\nreversed_word = word[[[1]]]\nprint(\"거꾸로 뒤집기:\", reversed_word)\n\nchar_list = [[2]](reversed_word)\nprint(\"리스트로 변환:\", char_list)\n\nchar_list[[[3]]] = '#'\nprint(\"첫 문자 변경:\", char_list)",
+      "blanks": [
+        "::-1",
+        "list",
+        "0"
+      ],
+      "lineCode": "word = \"TRAVEL\"\nprint(\"원본 단어:\", word)\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(\"거꾸로 뒤집기:\", reversed_word)\n\nchar_list = list(reversed_word)\nprint(\"리스트로 변환:\", char_list)\n\nchar_list[0] = '#'\nprint(\"첫 문자 변경:\", char_list)",
+      "lineAnswer": "reversed_word = word[::-1]",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "word = \"TRAVEL\"\nprint(\"원본 단어:\", word)\n\nreversed_word = word[::-1]\nprint(\"거꾸로 뒤집기:\", reversed_word)\n\nchar_list = list(reversed_word)\nprint(\"리스트로 변환:\", char_list)\n\nchar_list[0] = '#'\nprint(\"첫 문자 변경:\", char_list)",
+      "expected": "원본 단어: TRAVEL\n거꾸로 뒤집기: LEVART\n리스트로 변환: ['L', 'E', 'V', 'A', 'R', 'T']\n첫 문자 변경: ['#', 'E', 'V', 'A', 'R', 'T']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-051",
+      "category": "collections",
+      "title": "학생증 번호 분석기",
+      "story": "새 학기가 시작되면서 학교에서 학생증을 새로 만들게 되었습니다.\n학생증 번호는 다음과 같은 규칙으로 만들어집니다:\n학생증 번호 형식: 학년(1자리) + 반(1자리) + 번호(2자리)\n예시: \"2305\" → 2학년 3반 5번\n선생님께서 말씀하셨습니다.\n\"여러분의 학생증 번호를 입력하면\n각 자리 숫자가 무엇을 의미하는지 분석해주는\n프로그램을 만들어봅시다!\"\n학생증 번호를 입력받아서 학년, 반, 번호를 분해하는 프로그램을 만들어주세요.\n\n【요구사항】\n1. 학생증 번호를 입력받으세요 (문자열, 4자리)\n2. 학생증 번호를 문자 단위로 분해하세요 (list로 변환)\n3. 첫 번째 자리(학년)를 출력하세요\n4. 두 번째 자리(반)를 출력하세요\n5. 세 번째, 네 번째 자리를 합쳐서 번호를 출력하세요\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 학생증 번호를 입력하세요 (4자리) → 2315",
+      "blankCode": "print(\"=== 학생증 번호 분석기 ===\")\n\n# 학생증 번호 정하기 (문자열)\nstudent_id = \"2315\"\n\n# 학생증 번호를 문자 단위로 분해 (문자열 → 리스트 변환)\ndigits = [[1]](student_id)\n\n# 각 자리 추출\ngrade = student_id[[[2]]]      # 첫 번째 자리 (학년)\nclass_num = student_id[[[3]]]  # 두 번째 자리 (반)\nnumber = student_id[[[4]]] + student_id[3]  # 세 번째 + 네 번째 자리 (번호)\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"학생증 번호 분석 결과\")\nprint(\"---------------------------\")\nprint(\"입력한 번호:\", student_id)\nprint(\"각 자리 분해:\", digits)\nprint(\"---------------------------\")\nprint(\"학년:\", grade + \"학년\")\nprint(\"반:\", class_num + \"반\")\nprint(\"번호:\", number + \"번\")\nprint(\"---------------------------\")",
+      "blanks": [
+        "list",
+        "0",
+        "1",
+        "2"
+      ],
+      "lineCode": "print(\"=== 학생증 번호 분석기 ===\")\n\n# 학생증 번호 정하기 (문자열)\nstudent_id = \"2315\"\n\n# 학생증 번호를 문자 단위로 분해 (문자열 → 리스트 변환)\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 학생증 번호를 문자 단위로 분해 (문자열 → 리스트 변환)\n\n# 각 자리 추출\ngrade = student_id[0]      # 첫 번째 자리 (학년)\nclass_num = student_id[1]  # 두 번째 자리 (반)\nnumber = student_id[2] + student_id[3]  # 세 번째 + 네 번째 자리 (번호)\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"학생증 번호 분석 결과\")\nprint(\"---------------------------\")\nprint(\"입력한 번호:\", student_id)\nprint(\"각 자리 분해:\", digits)\nprint(\"---------------------------\")\nprint(\"학년:\", grade + \"학년\")\nprint(\"반:\", class_num + \"반\")\nprint(\"번호:\", number + \"번\")\nprint(\"---------------------------\")",
+      "lineAnswer": "digits = list(student_id)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 학생증 번호 정하기 (문자열)\n\n# 학생증 번호를 문자 단위로 분해 (문자열 → 리스트 변환)\n\n# 각 자리 추출\n\n# 결과 출력\n",
+      "solution": "print(\"=== 학생증 번호 분석기 ===\")\n\n# 학생증 번호 정하기 (문자열)\nstudent_id = \"2315\"\n\n# 학생증 번호를 문자 단위로 분해 (문자열 → 리스트 변환)\ndigits = list(student_id)\n\n# 각 자리 추출\ngrade = student_id[0]      # 첫 번째 자리 (학년)\nclass_num = student_id[1]  # 두 번째 자리 (반)\nnumber = student_id[2] + student_id[3]  # 세 번째 + 네 번째 자리 (번호)\n\n# 결과 출력\nprint()\nprint(\"---------------------------\")\nprint(\"학생증 번호 분석 결과\")\nprint(\"---------------------------\")\nprint(\"입력한 번호:\", student_id)\nprint(\"각 자리 분해:\", digits)\nprint(\"---------------------------\")\nprint(\"학년:\", grade + \"학년\")\nprint(\"반:\", class_num + \"반\")\nprint(\"번호:\", number + \"번\")\nprint(\"---------------------------\")",
+      "expected": "=== 학생증 번호 분석기 ===\n\n---------------------------\n학생증 번호 분석 결과\n---------------------------\n입력한 번호: 2315\n각 자리 분해: ['2', '3', '1', '5']\n---------------------------\n학년: 2학년\n반: 3반\n번호: 15번\n---------------------------",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-056",
+      "category": "flow",
+      "title": "경쟁사 회원 목록 페이지 URL 패턴 분석하기",
+      "story": "수진이가 먼저 경쟁사 '로맨스플래닛'의 회원 목록 페이지 URL을 보여주었습니다.\n\"이 사이트 봐봐. 페이지마다 URL이 어떻게 바뀌는지 패턴을 찾아야 해. 우리도 비슷하게 페이지네이션을 구성하려고 하거든. 일단 1페이지부터 5페이지까지 URL이 어떻게 변하는지 자동으로 생성해볼 수 있을까?\"\n경쟁사 URL 패턴:\n- 1페이지: https://romanceplanet.com/members?page=1\n- 2페이지: https://romanceplanet.com/members?page=2\n- 3페이지: https://romanceplanet.com/members?page=3\n\n【요구사항】\n1. for 반복문을 사용하여 1페이지부터 5페이지까지 순회하세요.\n2. 각 페이지의 URL을 f-string을 사용하여 생성하세요.\n3. 생성된 URL을 출력하세요.\n4. 출력 형식: {페이지번호}페이지 URL: {생성된 URL}",
+      "blankCode": "[[1]] page in range(1, 6):\n    url = f\"https://romanceplanet.com/members?page={page}\"\n    [[2]](f\"{page}페이지 URL: {url}\")",
+      "blanks": [
+        "for",
+        "print"
+      ],
+      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    url = f\"https://romanceplanet.com/members?page={page}\"\n    print(f\"{page}페이지 URL: {url}\")",
+      "lineAnswer": "for page in range(1, 6):",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
+      "solution": "for page in range(1, 6):\n    url = f\"https://romanceplanet.com/members?page={page}\"\n    print(f\"{page}페이지 URL: {url}\")",
+      "expected": "1페이지 URL: https://romanceplanet.com/members?page=1\n2페이지 URL: https://romanceplanet.com/members?page=2\n3페이지 URL: https://romanceplanet.com/members?page=3\n4페이지 URL: https://romanceplanet.com/members?page=4\n5페이지 URL: https://romanceplanet.com/members?page=5",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-058",
+      "category": "flow",
+      "title": "선재의 스케줄 패턴 분석하기",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n\"선재가 어디서 사고를 당하는지 알아야 해!\"\n임솔은 선재의 2주간 스케줄을 꼼꼼히 확인했습니다.\n연습실, 녹음실, 학교, 팬사인회장...\n선재는 정말 바쁜 하루하루를 보내고 있었습니다.\n다이어리에 적힌 메모:\n\"선재가 같은 장소를 3번 이상 가는 곳을 조심하라.\n사고는 선재가 자주 가는 곳에서 일어날 가능성이 높다.\"\n임솔은 선재의 동선을 분석하기 시작했습니다.\n\"선재야, 어디가 위험한 거니...?\"\n\n【요구사항】\n- 선재의 2주간 방문 장소 리스트가 주어집니다\n- 각 장소별로 방문 횟수를 카운트하세요\n- 방문 횟수가 3번 이상인 장소만 \"위험 장소\"로 분류하세요\n- 다음 형식으로 출력:\n\n선재의 장소별 방문 횟수:\n연습실: 5회\n녹음실: 3회\n학교: 2회\n팬사인회장: 4회\n\n위험 장소: 연습실, 녹음실, 팬사인회장\n주의해야 할 장소: 3곳\n\n【힌트】\n- 리스트에서 특정 값이 몇 번 나오는지: list.count(값)\n- 중복 없는 고유한 장소만 뽑으려면 반복문에서 체크\n\n【입력 예시】\nschedule = [\"연습실\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"연습실\", \"녹음실\",\n            \"연습실\", \"팬사인회장\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"팬사인회장\"]",
+      "blankCode": "schedule = [\"연습실\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"연습실\", \"녹음실\",\n            \"연습실\", \"팬사인회장\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"팬사인회장\"]\n\n# 고유한 장소 리스트 만들기\nunique_places = []\n[[1]] place in schedule:\n    [[2]] place not in unique_places:\n        unique_places.[[3]](place)\n\n# 장소별 방문 횟수 출력\nprint(\"선재의 장소별 방문 횟수:\")\nfor place in unique_places:\n    count = schedule.count(place)\n    print(f\"{place}: {count}회\")\n\n# 위험 장소 찾기\nprint()\ndanger_places = []\nfor place in unique_places:\n    if schedule.count(place) >= 3:\n        danger_places.append(place)\n\ndanger_str = \", \".[[4]](danger_places)\nprint(f\"위험 장소: {danger_str}\")\nprint(f\"주의해야 할 장소: {len(danger_places)}곳\")",
+      "blanks": [
+        "for",
+        "if",
+        "append",
+        "join"
+      ],
+      "lineCode": "schedule = [\"연습실\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"연습실\", \"녹음실\",\n            \"연습실\", \"팬사인회장\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"팬사인회장\"]\n\n# 고유한 장소 리스트 만들기\nunique_places = []\nfor place in schedule:\n    if place not in unique_places:\n        # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\n# 장소별 방문 횟수 출력\nprint(\"선재의 장소별 방문 횟수:\")\nfor place in unique_places:\n    count = schedule.count(place)\n    print(f\"{place}: {count}회\")\n\n# 위험 장소 찾기\nprint()\ndanger_places = []\nfor place in unique_places:\n    if schedule.count(place) >= 3:\n        danger_places.append(place)\n\ndanger_str = \", \".join(danger_places)\nprint(f\"위험 장소: {danger_str}\")\nprint(f\"주의해야 할 장소: {len(danger_places)}곳\")",
+      "lineAnswer": "unique_places.append(place)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nschedule = [\"연습실\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"연습실\", \"녹음실\",\n            \"연습실\", \"팬사인회장\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"팬사인회장\"]\n\n# 고유한 장소 리스트 만들기\n\n# 장소별 방문 횟수 출력\n\n# 위험 장소 찾기\n",
+      "solution": "schedule = [\"연습실\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"연습실\", \"녹음실\",\n            \"연습실\", \"팬사인회장\", \"학교\", \"연습실\", \"녹음실\", \"팬사인회장\", \"팬사인회장\"]\n\n# 고유한 장소 리스트 만들기\nunique_places = []\nfor place in schedule:\n    if place not in unique_places:\n        unique_places.append(place)\n\n# 장소별 방문 횟수 출력\nprint(\"선재의 장소별 방문 횟수:\")\nfor place in unique_places:\n    count = schedule.count(place)\n    print(f\"{place}: {count}회\")\n\n# 위험 장소 찾기\nprint()\ndanger_places = []\nfor place in unique_places:\n    if schedule.count(place) >= 3:\n        danger_places.append(place)\n\ndanger_str = \", \".join(danger_places)\nprint(f\"위험 장소: {danger_str}\")\nprint(f\"주의해야 할 장소: {len(danger_places)}곳\")",
+      "expected": "선재의 장소별 방문 횟수:\n연습실: 5회\n학교: 2회\n녹음실: 3회\n팬사인회장: 4회\n\n위험 장소: 연습실, 녹음실, 팬사인회장\n주의해야 할 장소: 3곳",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-059",
+      "category": "flow",
+      "title": "의심스러운 전화 패턴 추적하기",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n\"선재한테 계속 전화가 오네...?\"\n임솔은 선재의 휴대폰을 몰래 확인했습니다.\n미래에서 가져온 기억으로는, 사고 전에 누군가 선재를 계속 불러냈다는 것을 알고 있었습니다.\n다이어리의 메모:\n\"같은 번호에서 연속으로 3번 이상 전화가 오면 경고.\n5번 이상이면 위험 신호다.\"\n\"선재야, 이 전화는 받으면 안 돼!\"\n임솔은 선재의 통화 기록을 분석하기로 했습니다.\n선재를 유혹하는 수상한 전화를 찾아내야 합니다!\n\n【요구사항】\n- 선재가 받은 전화번호 리스트가 시간순으로 주어집니다\n\ncall_log = [\"010-1234-5678\", \"010-1234-5678\", \"010-1234-5678\",\n            \"010-9999-8888\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-5555-7777\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-1111-2222\", \"010-1111-2222\", \"010-1111-2222\",\n            \"010-1111-2222\"]\n\n- 같은 번호가 연속으로 3회 이상 나오면 \"경고\", 5회 이상이면 \"위험\"\n- 연속되지 않으면 카운트를 초기화합니다\n- 각 전화를 확인하면서 실시간으로 출력:\n\n전화 1: 010-1234-5678 (1회 연속)\n전화 2: 010-1234-5678 (2회 연속)\n전화 3: 010-1234-5678 (3회 연속) - 경고!\n전화 4: 010-9999-8888 (1회 연속)\n\n- 마지막에 발견된 경고와 위험 횟수를 집계",
+      "blankCode": "call_log = [\"010-1234-5678\", \"010-1234-5678\", \"010-1234-5678\",\n            \"010-9999-8888\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-5555-7777\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-1111-2222\", \"010-1111-2222\", \"010-1111-2222\",\n            \"010-1111-2222\"]\n\nconsecutive_count = 1\nprevious_number = \"\"\nwarning_count = 0\ndanger_count = 0\n\n[[1]] i in range(len(call_log)):\n    current_number = call_log[i]\n\n    [[2]] current_number == previous_number:\n        consecutive_count [[3]] 1\n    else:\n        consecutive_count = 1\n\n    message = f\"전화 {i + 1}: {current_number} ({consecutive_count}회 연속)\"\n\n    if consecutive_count == 3:\n        message += \" - 경고!\"\n        warning_count += 1\n    [[4]] consecutive_count == 5:\n        message += \" - 위험!\"\n        danger_count += 1\n\n    print(message)\n    previous_number = current_number\n\nprint(\"\\n임솔의 분석 결과:\")\nprint(f\"경고 발생: {warning_count}회\")\nprint(f\"위험 발생: {danger_count}회\")\nprint(\"→ 선재가 위험해! 이 전화들을 차단해야 해!\")",
+      "blanks": [
+        "for",
+        "if",
+        "+=",
+        "elif"
+      ],
+      "lineCode": "call_log = [\"010-1234-5678\", \"010-1234-5678\", \"010-1234-5678\",\n            \"010-9999-8888\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-5555-7777\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-1111-2222\", \"010-1111-2222\", \"010-1111-2222\",\n            \"010-1111-2222\"]\n\nconsecutive_count = 1\nprevious_number = \"\"\nwarning_count = 0\ndanger_count = 0\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    current_number = call_log[i]\n\n    if current_number == previous_number:\n        consecutive_count += 1\n    else:\n        consecutive_count = 1\n\n    message = f\"전화 {i + 1}: {current_number} ({consecutive_count}회 연속)\"\n\n    if consecutive_count == 3:\n        message += \" - 경고!\"\n        warning_count += 1\n    elif consecutive_count == 5:\n        message += \" - 위험!\"\n        danger_count += 1\n\n    print(message)\n    previous_number = current_number\n\nprint(\"\\n임솔의 분석 결과:\")\nprint(f\"경고 발생: {warning_count}회\")\nprint(f\"위험 발생: {danger_count}회\")\nprint(\"→ 선재가 위험해! 이 전화들을 차단해야 해!\")",
+      "lineAnswer": "for i in range(len(call_log)):",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\ncall_log = [\"010-1234-5678\", \"010-1234-5678\", \"010-1234-5678\",\n            \"010-9999-8888\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-5555-7777\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-1111-2222\", \"010-1111-2222\", \"010-1111-2222\",\n            \"010-1111-2222\"]\n",
+      "solution": "call_log = [\"010-1234-5678\", \"010-1234-5678\", \"010-1234-5678\",\n            \"010-9999-8888\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-5555-7777\", \"010-5555-7777\", \"010-5555-7777\",\n            \"010-1111-2222\", \"010-1111-2222\", \"010-1111-2222\",\n            \"010-1111-2222\"]\n\nconsecutive_count = 1\nprevious_number = \"\"\nwarning_count = 0\ndanger_count = 0\n\nfor i in range(len(call_log)):\n    current_number = call_log[i]\n\n    if current_number == previous_number:\n        consecutive_count += 1\n    else:\n        consecutive_count = 1\n\n    message = f\"전화 {i + 1}: {current_number} ({consecutive_count}회 연속)\"\n\n    if consecutive_count == 3:\n        message += \" - 경고!\"\n        warning_count += 1\n    elif consecutive_count == 5:\n        message += \" - 위험!\"\n        danger_count += 1\n\n    print(message)\n    previous_number = current_number\n\nprint(\"\\n임솔의 분석 결과:\")\nprint(f\"경고 발생: {warning_count}회\")\nprint(f\"위험 발생: {danger_count}회\")\nprint(\"→ 선재가 위험해! 이 전화들을 차단해야 해!\")",
+      "expected": "전화 1: 010-1234-5678 (1회 연속)\n전화 2: 010-1234-5678 (2회 연속)\n전화 3: 010-1234-5678 (3회 연속) - 경고!\n전화 4: 010-9999-8888 (1회 연속)\n전화 5: 010-5555-7777 (1회 연속)\n전화 6: 010-5555-7777 (2회 연속)\n전화 7: 010-5555-7777 (3회 연속) - 경고!\n전화 8: 010-5555-7777 (4회 연속)\n전화 9: 010-5555-7777 (5회 연속) - 위험!\n전화 10: 010-1111-2222 (1회 연속)\n전화 11: 010-1111-2222 (2회 연속)\n전화 12: 010-1111-2222 (3회 연속) - 경고!\n전화 13: 010-1111-2222 (4회 연속)\n\n임솔의 분석 결과:\n경고 발생: 3회\n위험 발생: 1회\n→ 선재가 위험해! 이 전화들을 차단해야 해!",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-060",
+      "category": "flow",
+      "title": "선재에게 온 수상한 DM 필터링하기",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n\"선재 오빠, 오늘 밤에 혼자 나와주세요...\"\n임솔은 선재의 SNS 계정을 확인하다가 소름 돋는 메시지들을 발견했습니다.\n누군가 선재를 위험한 곳으로 유인하려는 것 같았습니다.\n\"이건... 너무 수상한데?\"\n다이어리의 경고:\n\"'밤', '혼자', '만나자', '주차장' 같은 단어가 들어간 메시지는 위험하다!\"\n임솔은 선재의 DM을 하나하나 체크하기 시작했습니다.\n\"선재야, 이런 메시지는 절대 답장하면 안 돼!\"\n\n【요구사항】\n- 선재에게 온 DM 리스트와 위험 키워드 리스트가 주어집니다\n\ndirect_messages = [\n    \"선재 오빠 콘서트 너무 좋았어요!\",\n    \"오늘 밤에 학교 뒤 주차장에서 만나자\",\n    \"팬싸 응원할게요!\",\n    \"혼자 나와줄 수 있어? 할 말이 있어\",\n    \"선재 오빠 노래 최고!\",\n    \"밤 10시에 혼자 와줘\"\n]\n\ndanger_keywords = [\"밤\", \"혼자\", \"만나자\", \"주차장\"]\n\n- 각 메시지를 검사하여 위험 키워드가 포함되어 있는지 확인\n- 위험 메시지를 발견하면:\n\n[위험] DM X: \"내용\" - 발견된 키워드: [키워드들]\n\n- 안전한 메시지는:\n\n[안전] DM X: \"내용\"\n\n- 마지막에 통계 출력:\n\n전체 DM: X개\n위험 메시지: Y개\n안전 메시지: Z개\n가장 위험한 키워드: 단어 (N회 발견)",
+      "blankCode": "direct_messages = [\n    \"선재 오빠 콘서트 너무 좋았어요!\",\n    \"오늘 밤에 학교 뒤 주차장에서 만나자\",\n    \"팬싸 응원할게요!\",\n    \"혼자 나와줄 수 있어? 할 말이 있어\",\n    \"선재 오빠 노래 최고!\",\n    \"밤 10시에 혼자 와줘\"\n]\n\ndanger_keywords = [\"밤\", \"혼자\", \"만나자\", \"주차장\"]\n\ndanger_count = 0\nsafe_count = 0\nkeyword_counts = {}\n\n[[1]] i in range(len(direct_messages)):\n    msg = direct_messages[i]\n    found_keywords = []\n\n    # 메시지에서 위험 키워드 찾기\n    for keyword in danger_keywords:\n        [[2]] keyword in msg:\n            found_keywords.[[3]](keyword)\n            # 키워드 카운트\n            if keyword in keyword_counts:\n                keyword_counts[keyword] [[4]] 1\n            else:\n                keyword_counts[keyword] = 1\n\n    # 결과 출력\n    if len(found_keywords) > 0:\n        print(f'[위험] DM {i + 1}: \"{msg}\" - 발견된 키워드: {found_keywords}')\n        danger_count += 1\n    else:\n        print(f'[안전] DM {i + 1}: \"{msg}\"')\n        safe_count += 1\n\n# 통계\nprint(f\"\\n임솔의 분석:\")\nprint(f\"전체 DM: {len(direct_messages)}개\")\nprint(f\"위험 메시지: {danger_count}개\")\nprint(f\"안전 메시지: {safe_count}개\")\n\n# 가장 많이 발견된 키워드\nif len(keyword_counts) > 0:\n    max_keyword = \"\"\n    max_count = 0\n    for keyword in keyword_counts:\n        if keyword_counts[keyword] > max_count:\n            max_count = keyword_counts[keyword]\n            max_keyword = keyword\n    print(f\"가장 위험한 키워드: {max_keyword} ({max_count}회 발견)\")",
+      "blanks": [
+        "for",
+        "if",
+        "append",
+        "+="
+      ],
+      "lineCode": "direct_messages = [\n    \"선재 오빠 콘서트 너무 좋았어요!\",\n    \"오늘 밤에 학교 뒤 주차장에서 만나자\",\n    \"팬싸 응원할게요!\",\n    \"혼자 나와줄 수 있어? 할 말이 있어\",\n    \"선재 오빠 노래 최고!\",\n    \"밤 10시에 혼자 와줘\"\n]\n\ndanger_keywords = [\"밤\", \"혼자\", \"만나자\", \"주차장\"]\n\ndanger_count = 0\nsafe_count = 0\nkeyword_counts = {}\n\nfor i in range(len(direct_messages)):\n    msg = direct_messages[i]\n    found_keywords = []\n\n    # 메시지에서 위험 키워드 찾기\n    for keyword in danger_keywords:\n        if keyword in msg:\n            # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n            # 키워드 카운트\n            if keyword in keyword_counts:\n                keyword_counts[keyword] += 1\n            else:\n                keyword_counts[keyword] = 1\n\n    # 결과 출력\n    if len(found_keywords) > 0:\n        print(f'[위험] DM {i + 1}: \"{msg}\" - 발견된 키워드: {found_keywords}')\n        danger_count += 1\n    else:\n        print(f'[안전] DM {i + 1}: \"{msg}\"')\n        safe_count += 1\n\n# 통계\nprint(f\"\\n임솔의 분석:\")\nprint(f\"전체 DM: {len(direct_messages)}개\")\nprint(f\"위험 메시지: {danger_count}개\")\nprint(f\"안전 메시지: {safe_count}개\")\n\n# 가장 많이 발견된 키워드\nif len(keyword_counts) > 0:\n    max_keyword = \"\"\n    max_count = 0\n    for keyword in keyword_counts:\n        if keyword_counts[keyword] > max_count:\n            max_count = keyword_counts[keyword]\n            max_keyword = keyword\n    print(f\"가장 위험한 키워드: {max_keyword} ({max_count}회 발견)\")",
+      "lineAnswer": "found_keywords.append(keyword)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\ndirect_messages = [\n    \"선재 오빠 콘서트 너무 좋았어요!\",\n    \"오늘 밤에 학교 뒤 주차장에서 만나자\",\n    \"팬싸 응원할게요!\",\n    \"혼자 나와줄 수 있어? 할 말이 있어\",\n    \"선재 오빠 노래 최고!\",\n    \"밤 10시에 혼자 와줘\"\n]\n\ndanger_keywords = [\"밤\", \"혼자\", \"만나자\", \"주차장\"]\n\n# 메시지에서 위험 키워드 찾기\n# 키워드 카운트\n\n# 결과 출력\n\n# 통계\n\n# 가장 많이 발견된 키워드\n",
+      "solution": "direct_messages = [\n    \"선재 오빠 콘서트 너무 좋았어요!\",\n    \"오늘 밤에 학교 뒤 주차장에서 만나자\",\n    \"팬싸 응원할게요!\",\n    \"혼자 나와줄 수 있어? 할 말이 있어\",\n    \"선재 오빠 노래 최고!\",\n    \"밤 10시에 혼자 와줘\"\n]\n\ndanger_keywords = [\"밤\", \"혼자\", \"만나자\", \"주차장\"]\n\ndanger_count = 0\nsafe_count = 0\nkeyword_counts = {}\n\nfor i in range(len(direct_messages)):\n    msg = direct_messages[i]\n    found_keywords = []\n\n    # 메시지에서 위험 키워드 찾기\n    for keyword in danger_keywords:\n        if keyword in msg:\n            found_keywords.append(keyword)\n            # 키워드 카운트\n            if keyword in keyword_counts:\n                keyword_counts[keyword] += 1\n            else:\n                keyword_counts[keyword] = 1\n\n    # 결과 출력\n    if len(found_keywords) > 0:\n        print(f'[위험] DM {i + 1}: \"{msg}\" - 발견된 키워드: {found_keywords}')\n        danger_count += 1\n    else:\n        print(f'[안전] DM {i + 1}: \"{msg}\"')\n        safe_count += 1\n\n# 통계\nprint(f\"\\n임솔의 분석:\")\nprint(f\"전체 DM: {len(direct_messages)}개\")\nprint(f\"위험 메시지: {danger_count}개\")\nprint(f\"안전 메시지: {safe_count}개\")\n\n# 가장 많이 발견된 키워드\nif len(keyword_counts) > 0:\n    max_keyword = \"\"\n    max_count = 0\n    for keyword in keyword_counts:\n        if keyword_counts[keyword] > max_count:\n            max_count = keyword_counts[keyword]\n            max_keyword = keyword\n    print(f\"가장 위험한 키워드: {max_keyword} ({max_count}회 발견)\")",
+      "expected": "[안전] DM 1: \"선재 오빠 콘서트 너무 좋았어요!\"\n[위험] DM 2: \"오늘 밤에 학교 뒤 주차장에서 만나자\" - 발견된 키워드: ['밤', '만나자', '주차장']\n[안전] DM 3: \"팬싸 응원할게요!\"\n[위험] DM 4: \"혼자 나와줄 수 있어? 할 말이 있어\" - 발견된 키워드: ['혼자']\n[안전] DM 5: \"선재 오빠 노래 최고!\"\n[위험] DM 6: \"밤 10시에 혼자 와줘\" - 발견된 키워드: ['밤', '혼자']\n\n임솔의 분석:\n전체 DM: 6개\n위험 메시지: 3개\n안전 메시지: 3개\n가장 위험한 키워드: 밤 (2회 발견)",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-061",
+      "category": "flow",
+      "title": "선재 주변의 수상한 차량 추적하기",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n\"저 차... 계속 선재 오빠 주변을 맴돌고 있어!\"\n임솔은 선재가 다니는 길목마다 CCTV를 확인했습니다.\n그런데 이상하게도 같은 차량이 계속해서 포착되고 있었습니다.\n다이어리의 힌트:\n\"같은 차량이 짧은 시간에 여러 번 나타나면 미행이다.\n차량별로 평균 출현 간격을 계산하라!\"\n\"선재야, 누가 널 미행하고 있어!\"\n임솔은 CCTV 영상을 분석하여 각 차량이 평균적으로 얼마나 자주 나타나는지 계산하기로 했습니다.\n\n【요구사항】\n- CCTV 기록이 두 개의 리스트로 주어집니다\n  - times: 포착된 시간(분) 리스트\n  - cars: 차량번호 리스트\n  - 같은 인덱스끼리 짝입니다 (times[0]과 cars[0]은 같은 기록)\n\ntimes = [10, 15, 25, 30, 35, 45, 55, 60, 65]\ncars = [\"12가1234\", \"34나5678\", \"12가1234\", \"56다9012\", \"34나5678\", \n        \"34나5678\", \"12가1234\", \"56다9012\", \"34나5678\"]\n\n- 각 차량별로 포착된 모든 시간을 찾아서 분석\n- 평균 출현 간격 = (마지막 시간 - 첫 시간) ÷ (포착 횟수 - 1)\n- 평균 출현 간격이 30분 이하면 \"의심 차량\"\n- 평균 출현 간격이 20분 이하면 \"위험 차량\"\n- 차량별 분석 결과 출력\n\n【힌트】\n- 먼저 고유한 차량번호 리스트를 만드세요\n- 각 차량번호마다 반복문을 돌면서 해당 차량의 모든 시간을 찾으세요\n- 인덱스를 활용하여 times[i]와 cars[i]를 함께 확인하세요\n- 포착 횟수가 1회면 평균 간격을 계산할 수 없습니다",
+      "blankCode": "cctv_records = [\n    (10, \"12가1234\"),\n    (15, \"34나5678\"),\n    (25, \"12가1234\"),\n    (30, \"56다9012\"),\n    (35, \"34나5678\"),\n    (45, \"34나5678\"),\n    (55, \"12가1234\"),\n    (60, \"56다9012\"),\n    (65, \"34나5678\")\n]\n\n# 차량별로 시간 정리\nvehicles = {}\n[[1]] time, car_num in cctv_records:\n    [[2]] car_num not in vehicles:\n        vehicles[car_num] = []\n    vehicles[car_num].[[3]](time)\n\nprint(\"임솔이 발견한 차량들:\\n\")\nthreat_vehicles = []\n\nfor car_num in vehicles:\n    times = vehicles[car_num]\n    times.sort()\n    \n    count = len(times)\n    \n    # 시간 리스트를 문자열로 만들기\n    time_str = \"[\"\n    for i in range(len(times)):\n        time_str += str(times[i]) + \"분\"\n        if i < len(times) - 1:\n            time_str += \", \"\n    time_str += \"]\"\n    \n    print(f\"{car_num}: {count}회 포착 {time_str}\")\n    \n    if count >= 2:\n        # 평균 출현 간격 계산\n        total_period = times[-1] - times[0]\n        avg_interval = total_period / (count - 1)\n        \n        print(f\"→ 전체 기간: {total_period}분, 평균 출현 간격: {avg_interval:.1f}분\")\n        \n        # 판정\n        if avg_interval <= 20:\n            print(\"→ 판정: 위험 차량 (20분 이하 간격)\")\n            threat_vehicles.append(car_num)\n        [[4]] avg_interval <= 30:\n            print(\"→ 판정: 의심 차량 (30분 이하 간격)\")\n            threat_vehicles.append(car_num)\n        else:\n            print(\"→ 판정: 정상 차량\")\n    else:\n        print(\"→ 판정: 분석 불가 (포착 횟수 부족)\")\n    \n    print()\n\nif len(threat_vehicles) > 0:\n    print(f\"선재를 위협하는 차량: {', '.join(threat_vehicles)}\")\n    print('임솔: \"선재야, 이 차들 조심해!\"')\nelse:\n    print(\"위협 차량: 없음\")\n    print('임솔: \"다행이야...\"')",
+      "blanks": [
+        "for",
+        "if",
+        "append",
+        "elif"
+      ],
+      "lineCode": "cctv_records = [\n    (10, \"12가1234\"),\n    (15, \"34나5678\"),\n    (25, \"12가1234\"),\n    (30, \"56다9012\"),\n    (35, \"34나5678\"),\n    (45, \"34나5678\"),\n    (55, \"12가1234\"),\n    (60, \"56다9012\"),\n    (65, \"34나5678\")\n]\n\n# 차량별로 시간 정리\nvehicles = {}\nfor time, car_num in cctv_records:\n    if car_num not in vehicles:\n        vehicles[car_num] = []\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\nprint(\"임솔이 발견한 차량들:\\n\")\nthreat_vehicles = []\n\nfor car_num in vehicles:\n    times = vehicles[car_num]\n    times.sort()\n    \n    count = len(times)\n    \n    # 시간 리스트를 문자열로 만들기\n    time_str = \"[\"\n    for i in range(len(times)):\n        time_str += str(times[i]) + \"분\"\n        if i < len(times) - 1:\n            time_str += \", \"\n    time_str += \"]\"\n    \n    print(f\"{car_num}: {count}회 포착 {time_str}\")\n    \n    if count >= 2:\n        # 평균 출현 간격 계산\n        total_period = times[-1] - times[0]\n        avg_interval = total_period / (count - 1)\n        \n        print(f\"→ 전체 기간: {total_period}분, 평균 출현 간격: {avg_interval:.1f}분\")\n        \n        # 판정\n        if avg_interval <= 20:\n            print(\"→ 판정: 위험 차량 (20분 이하 간격)\")\n            threat_vehicles.append(car_num)\n        elif avg_interval <= 30:\n            print(\"→ 판정: 의심 차량 (30분 이하 간격)\")\n            threat_vehicles.append(car_num)\n        else:\n            print(\"→ 판정: 정상 차량\")\n    else:\n        print(\"→ 판정: 분석 불가 (포착 횟수 부족)\")\n    \n    print()\n\nif len(threat_vehicles) > 0:\n    print(f\"선재를 위협하는 차량: {', '.join(threat_vehicles)}\")\n    print('임솔: \"선재야, 이 차들 조심해!\"')\nelse:\n    print(\"위협 차량: 없음\")\n    print('임솔: \"다행이야...\"')",
+      "lineAnswer": "vehicles[car_num].append(time)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 차량별로 시간 정리\n\n# 시간 리스트를 문자열로 만들기\n\n# 평균 출현 간격 계산\n\n# 판정\n",
+      "solution": "cctv_records = [\n    (10, \"12가1234\"),\n    (15, \"34나5678\"),\n    (25, \"12가1234\"),\n    (30, \"56다9012\"),\n    (35, \"34나5678\"),\n    (45, \"34나5678\"),\n    (55, \"12가1234\"),\n    (60, \"56다9012\"),\n    (65, \"34나5678\")\n]\n\n# 차량별로 시간 정리\nvehicles = {}\nfor time, car_num in cctv_records:\n    if car_num not in vehicles:\n        vehicles[car_num] = []\n    vehicles[car_num].append(time)\n\nprint(\"임솔이 발견한 차량들:\\n\")\nthreat_vehicles = []\n\nfor car_num in vehicles:\n    times = vehicles[car_num]\n    times.sort()\n    \n    count = len(times)\n    \n    # 시간 리스트를 문자열로 만들기\n    time_str = \"[\"\n    for i in range(len(times)):\n        time_str += str(times[i]) + \"분\"\n        if i < len(times) - 1:\n            time_str += \", \"\n    time_str += \"]\"\n    \n    print(f\"{car_num}: {count}회 포착 {time_str}\")\n    \n    if count >= 2:\n        # 평균 출현 간격 계산\n        total_period = times[-1] - times[0]\n        avg_interval = total_period / (count - 1)\n        \n        print(f\"→ 전체 기간: {total_period}분, 평균 출현 간격: {avg_interval:.1f}분\")\n        \n        # 판정\n        if avg_interval <= 20:\n            print(\"→ 판정: 위험 차량 (20분 이하 간격)\")\n            threat_vehicles.append(car_num)\n        elif avg_interval <= 30:\n            print(\"→ 판정: 의심 차량 (30분 이하 간격)\")\n            threat_vehicles.append(car_num)\n        else:\n            print(\"→ 판정: 정상 차량\")\n    else:\n        print(\"→ 판정: 분석 불가 (포착 횟수 부족)\")\n    \n    print()\n\nif len(threat_vehicles) > 0:\n    print(f\"선재를 위협하는 차량: {', '.join(threat_vehicles)}\")\n    print('임솔: \"선재야, 이 차들 조심해!\"')\nelse:\n    print(\"위협 차량: 없음\")\n    print('임솔: \"다행이야...\"')",
+      "expected": "임솔이 발견한 차량들:\n\n12가1234: 3회 포착 [10분, 25분, 55분]\n→ 전체 기간: 45분, 평균 출현 간격: 22.5분\n→ 판정: 의심 차량 (30분 이하 간격)\n\n34나5678: 4회 포착 [15분, 35분, 45분, 65분]\n→ 전체 기간: 50분, 평균 출현 간격: 16.7분\n→ 판정: 위험 차량 (20분 이하 간격)\n\n56다9012: 2회 포착 [30분, 60분]\n→ 전체 기간: 30분, 평균 출현 간격: 30.0분\n→ 판정: 의심 차량 (30분 이하 간격)\n\n선재를 위협하는 차량: 12가1234, 34나5678, 56다9012\n임솔: \"선재야, 이 차들 조심해!\"",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-062",
+      "category": "flow",
+      "title": "선재의 이동 경로 이상 징후 탐지",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n\"선재 오빠가... 갑자기 사라졌어?!\"\n임솔은 선재의 스마트워치 GPS 기록을 확인하고 있었습니다.\n그런데 선재의 위치가 갑자기 점프하듯이 이동하는 순간들이 있었습니다.\n\"이건... 누가 선재를 강제로 데려간 거 아니야?\"\n다이어리의 경고:\n\"정상적인 걸음으로는 한 번에 100m 이상 이동할 수 없다.\n100m 이상 순간 이동이 감지되면 납치 의심!\"\n임솔은 급하게 GPS 로그를 분석하기 시작했습니다.\n\"선재야, 어디 있는 거야...!\"\n\n【요구사항】\n- GPS 좌표가 두 개의 리스트로 주어집니다\n  - x_coords: X좌표 리스트\n  - y_coords: Y좌표 리스트\n  - 같은 인덱스끼리 한 지점입니다 (x_coords[0], y_coords[0]은 지점1)\n\nx_coords = [50, 80, 200, 220, 240, 245, 250]\ny_coords = [30, 60, 70, 85, 90, 200, 210]\n\n- 연속된 두 지점 사이의 거리를 계산\n- 거리 = |x2-x1| + |y2-y1| (맨해튼 거리)\n- 거리가 100 이상이면 \"이상 이동\" 표시\n- 각 이동마다 출력\n- 마지막에 통계 출력",
+      "blankCode": "x_coords = [50, 80, 200, 220, 240, 245, 250]\ny_coords = [30, 60, 70, 85, 90, 200, 210]\n\nnormal_count = 0\nabnormal_count = 0\ntotal_distance = 0\n\nprint(\"선재의 GPS 추적:\")\n[[1]] i in range(len(x_coords) - 1):\n    x1 = x_coords[i]\n    y1 = y_coords[i]\n    x2 = x_coords[i + 1]\n    y2 = y_coords[i + 1]\n    \n    # 맨해튼 거리 계산\n    distance = abs(x2 - x1) + abs(y2 - y1)\n    total_distance [[2]] distance\n    \n    message = f\"지점{i + 1}({x1}, {y1}) → 지점{i + 2}({x2}, {y2}): 거리 {distance}m\"\n    \n    [[3]] distance >= 100:\n        message += \" [이상 이동 감지!]\"\n        abnormal_count += 1\n    else:\n        normal_count += 1\n    \n    print(message)\n\ntotal_moves = len(x_coords) - 1\navg_distance = total_distance [[4]] total_moves\n\nprint(f\"\\n임솔의 분석 결과:\")\nprint(f\"총 이동: {total_moves}회\")\nprint(f\"정상 이동: {normal_count}회\")\nprint(f\"이상 이동: {abnormal_count}회\")\nprint(f\"평균 이동 거리: {avg_distance}m\")\n\nif abnormal_count > 0:\n    print('\\n임솔: \"이상 이동이 감지됐어! 선재가 위험해!\"')\nelse:\n    print('\\n임솔: \"다행이야, 선재는 안전해...\"')",
+      "blanks": [
+        "for",
+        "+=",
+        "if",
+        "//"
+      ],
+      "lineCode": "x_coords = [50, 80, 200, 220, 240, 245, 250]\ny_coords = [30, 60, 70, 85, 90, 200, 210]\n\nnormal_count = 0\nabnormal_count = 0\ntotal_distance = 0\n\nprint(\"선재의 GPS 추적:\")\nfor i in range(len(x_coords) - 1):\n    x1 = x_coords[i]\n    y1 = y_coords[i]\n    x2 = x_coords[i + 1]\n    y2 = y_coords[i + 1]\n    \n    # 맨해튼 거리 계산\n    distance = abs(x2 - x1) + abs(y2 - y1)\n    total_distance += distance\n    \n    message = f\"지점{i + 1}({x1}, {y1}) → 지점{i + 2}({x2}, {y2}): 거리 {distance}m\"\n    \n    if distance >= 100:\n        message += \" [이상 이동 감지!]\"\n        abnormal_count += 1\n    else:\n        normal_count += 1\n    \n    print(message)\n\ntotal_moves = len(x_coords) - 1\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\nprint(f\"\\n임솔의 분석 결과:\")\nprint(f\"총 이동: {total_moves}회\")\nprint(f\"정상 이동: {normal_count}회\")\nprint(f\"이상 이동: {abnormal_count}회\")\nprint(f\"평균 이동 거리: {avg_distance}m\")\n\nif abnormal_count > 0:\n    print('\\n임솔: \"이상 이동이 감지됐어! 선재가 위험해!\"')\nelse:\n    print('\\n임솔: \"다행이야, 선재는 안전해...\"')",
+      "lineAnswer": "avg_distance = total_distance // total_moves",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nx_coords = [50, 80, 200, 220, 240, 245, 250]\ny_coords = [30, 60, 70, 85, 90, 200, 210]\n\n# 맨해튼 거리 계산\n",
+      "solution": "x_coords = [50, 80, 200, 220, 240, 245, 250]\ny_coords = [30, 60, 70, 85, 90, 200, 210]\n\nnormal_count = 0\nabnormal_count = 0\ntotal_distance = 0\n\nprint(\"선재의 GPS 추적:\")\nfor i in range(len(x_coords) - 1):\n    x1 = x_coords[i]\n    y1 = y_coords[i]\n    x2 = x_coords[i + 1]\n    y2 = y_coords[i + 1]\n    \n    # 맨해튼 거리 계산\n    distance = abs(x2 - x1) + abs(y2 - y1)\n    total_distance += distance\n    \n    message = f\"지점{i + 1}({x1}, {y1}) → 지점{i + 2}({x2}, {y2}): 거리 {distance}m\"\n    \n    if distance >= 100:\n        message += \" [이상 이동 감지!]\"\n        abnormal_count += 1\n    else:\n        normal_count += 1\n    \n    print(message)\n\ntotal_moves = len(x_coords) - 1\navg_distance = total_distance // total_moves\n\nprint(f\"\\n임솔의 분석 결과:\")\nprint(f\"총 이동: {total_moves}회\")\nprint(f\"정상 이동: {normal_count}회\")\nprint(f\"이상 이동: {abnormal_count}회\")\nprint(f\"평균 이동 거리: {avg_distance}m\")\n\nif abnormal_count > 0:\n    print('\\n임솔: \"이상 이동이 감지됐어! 선재가 위험해!\"')\nelse:\n    print('\\n임솔: \"다행이야, 선재는 안전해...\"')",
+      "expected": "선재의 GPS 추적:\n지점1(50, 30) → 지점2(80, 60): 거리 60m\n지점2(80, 60) → 지점3(200, 70): 거리 130m [이상 이동 감지!]\n지점3(200, 70) → 지점4(220, 85): 거리 35m\n지점4(220, 85) → 지점5(240, 90): 거리 25m\n지점5(240, 90) → 지점6(245, 200): 거리 115m [이상 이동 감지!]\n지점6(245, 200) → 지점7(250, 210): 거리 15m\n\n임솔의 분석 결과:\n총 이동: 6회\n정상 이동: 4회\n이상 이동: 2회\n평균 이동 거리: 63m\n\n임솔: \"이상 이동이 감지됐어! 선재가 위험해!\"",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-064",
+      "category": "flow",
+      "title": "선재의 노래 재생 목록 만들기",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n임솔은 선재의 음악을 들으며 공부하는 게 일상이 되었습니다.\n그런데 선재의 노래 중에서 임솔이 좋아하는 노래만 골라서 재생 목록을 만들고 싶어요.\n다이어리의 힌트:\n\"재생시간이 3분 30초 이상인 노래는 너무 길어서 건너뛰고,\n재생시간이 2분 미만인 노래도 너무 짧으니 건너뛰어라.\n총 재생시간이 20분을 넘으면 그만 추가해라.\"\n\n【요구사항】\n- 선재의 노래 리스트가 두 개의 리스트로 주어집니다: titles, durations\n\ntitles = [\"Sudden Shower\", \"너의 모든 순간\", \"시간을 달려서\",\n          \"첫눈\", \"내게로\", \"다시 만날 수 있을까\", \"약속\",\n          \"기억해줘\", \"안녕\", \"우리의 시간\"]\n\ndurations = [195, 240, 185, 95, 205, 225, 180, 200, 260, 190]\n\n- 재생시간이 120초(2분) 미만이면 건너뛰기 (continue)\n- 재생시간이 210초(3분 30초) 이상이면 건너뛰기 (continue)\n- 플레이리스트에 추가하면서 총 재생시간 누적\n- 총 재생시간이 1200초(20분)를 넘으면 종료 (break)\n- 각 노래를 추가할 때마다 출력\n- 마지막에 총 재생시간과 곡 수 출력",
+      "blankCode": "titles = [\"Sudden Shower\", \"너의 모든 순간\", \"시간을 달려서\",\n          \"첫눈\", \"내게로\", \"다시 만날 수 있을까\", \"약속\",\n          \"기억해줘\", \"안녕\", \"우리의 시간\"]\n\ndurations = [195, 240, 185, 95, 205, 225, 180, 200, 260, 190]\n\nprint(\"[플레이리스트에 추가]\")\n\ntotal_duration = 0\nsong_count = 0\n\n[[1]] i in range(len(titles)):\n    title = titles[i]\n    duration = durations[i]\n\n    if duration < 120:\n        [[2]]\n\n    if duration >= 210:\n        continue\n\n    if total_duration + duration > 1200:\n        [[3]]\n\n    song_count = song_count + 1\n    total_duration = total_duration + duration\n\n    minutes = duration [[4]] 60\n    seconds = duration % 60\n\n    print(f\"{song_count}. {title} ({minutes}분 {seconds}초) - 총 {total_duration}초\")\n\ntotal_minutes = total_duration // 60\ntotal_seconds = total_duration % 60\n\nprint(f\"\\n플레이리스트 완성!\")\nprint(f\"총 {song_count}곡, 총 재생시간: {total_minutes}분 {total_seconds}초\")\nprint('임솔: \"이 노래들 들으면서 선재 생각할 거야...\"')",
+      "blanks": [
+        "for",
+        "continue",
+        "break",
+        "//"
+      ],
+      "lineCode": "titles = [\"Sudden Shower\", \"너의 모든 순간\", \"시간을 달려서\",\n          \"첫눈\", \"내게로\", \"다시 만날 수 있을까\", \"약속\",\n          \"기억해줘\", \"안녕\", \"우리의 시간\"]\n\ndurations = [195, 240, 185, 95, 205, 225, 180, 200, 260, 190]\n\nprint(\"[플레이리스트에 추가]\")\n\ntotal_duration = 0\nsong_count = 0\n\nfor i in range(len(titles)):\n    title = titles[i]\n    duration = durations[i]\n\n    if duration < 120:\n        continue\n\n    if duration >= 210:\n        continue\n\n    if total_duration + duration > 1200:\n        break\n\n    song_count = song_count + 1\n    total_duration = total_duration + duration\n\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    seconds = duration % 60\n\n    print(f\"{song_count}. {title} ({minutes}분 {seconds}초) - 총 {total_duration}초\")\n\ntotal_minutes = total_duration // 60\ntotal_seconds = total_duration % 60\n\nprint(f\"\\n플레이리스트 완성!\")\nprint(f\"총 {song_count}곡, 총 재생시간: {total_minutes}분 {total_seconds}초\")\nprint('임솔: \"이 노래들 들으면서 선재 생각할 거야...\"')",
+      "lineAnswer": "minutes = duration // 60",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\ntitles = [\"Sudden Shower\", \"너의 모든 순간\", \"시간을 달려서\",\n          \"첫눈\", \"내게로\", \"다시 만날 수 있을까\", \"약속\",\n          \"기억해줘\", \"안녕\", \"우리의 시간\"]\n\ndurations = [195, 240, 185, 95, 205, 225, 180, 200, 260, 190]\n",
+      "solution": "titles = [\"Sudden Shower\", \"너의 모든 순간\", \"시간을 달려서\",\n          \"첫눈\", \"내게로\", \"다시 만날 수 있을까\", \"약속\",\n          \"기억해줘\", \"안녕\", \"우리의 시간\"]\n\ndurations = [195, 240, 185, 95, 205, 225, 180, 200, 260, 190]\n\nprint(\"[플레이리스트에 추가]\")\n\ntotal_duration = 0\nsong_count = 0\n\nfor i in range(len(titles)):\n    title = titles[i]\n    duration = durations[i]\n\n    if duration < 120:\n        continue\n\n    if duration >= 210:\n        continue\n\n    if total_duration + duration > 1200:\n        break\n\n    song_count = song_count + 1\n    total_duration = total_duration + duration\n\n    minutes = duration // 60\n    seconds = duration % 60\n\n    print(f\"{song_count}. {title} ({minutes}분 {seconds}초) - 총 {total_duration}초\")\n\ntotal_minutes = total_duration // 60\ntotal_seconds = total_duration % 60\n\nprint(f\"\\n플레이리스트 완성!\")\nprint(f\"총 {song_count}곡, 총 재생시간: {total_minutes}분 {total_seconds}초\")\nprint('임솔: \"이 노래들 들으면서 선재 생각할 거야...\"')",
+      "expected": "[플레이리스트에 추가]\n1. Sudden Shower (3분 15초) - 총 195초\n2. 시간을 달려서 (3분 5초) - 총 380초\n3. 내게로 (3분 25초) - 총 585초\n4. 약속 (3분 0초) - 총 765초\n5. 기억해줘 (3분 20초) - 총 965초\n6. 우리의 시간 (3분 10초) - 총 1155초\n\n플레이리스트 완성!\n총 6곡, 총 재생시간: 19분 15초\n임솔: \"이 노래들 들으면서 선재 생각할 거야...\"",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-066",
+      "category": "flow",
+      "title": "선재의 생일 선물 준비하기",
+      "story": "2023년 4월 7일.\n톱스타 류선재가 교통사고로 세상을 떠났습니다.\n그의 열렬한 팬이었던 임솔은 슬픔에 잠겨 선재의 앨범을 들으며 울고 있었습니다.\n그때, 방 안에 신비한 빛이 비치더니 임솔은 2008년으로 되돌아가게 됩니다.\n\"어? 여기가... 고등학교?\"\n임솔의 손에는 '타임슬립 다이어리'라는 수첩이 들려있었습니다.\n수첩에는 선재를 구하기 위한 힌트들이 빼곡히 적혀 있었습니다.\n\"류선재... 내가 꼭 너를 구할 거야!\"\n하지만 과거를 바꾸는 건 생각보다 어려웠습니다.\n임솔은 수첩의 단서들을 파이썬으로 분석하며 선재를 지켜내야 합니다.\n\n다음 주가 선재의 생일이에요!\n임솔은 선재가 좋아할 만한 선물을 고르기 위해 쇼핑몰을 돌아다니고 있습니다.\n다이어리의 조언:\n\"예산은 50000원이다.\n너무 비싼 것은 부담스럽고, 너무 싼 것은 성의 없어 보인다.\n여러 개를 조합해서 예산 안에서 최대한 맞춰라.\"\n\n【요구사항】\n- 선물 후보 리스트가 두 개의 리스트로 주어집니다\n  - gifts: 선물 이름 리스트\n  - prices: 가격 리스트\n\ngifts = [\"목도리\", \"향수\", \"시계\", \"지갑\", \"머플러\",\n         \"모자\", \"장갑\", \"이어폰\", \"텀블러\", \"책\"]\n\nprices = [25000, 45000, 35000, 28000, 18000,\n          15000, 12000, 32000, 22000, 16000]\n\n- 예산은 50000원입니다\n- 가격이 10000원 미만인 선물은 너무 저렴해서 건너뛰기 (continue)\n- 가격이 30000원 초과인 선물은 너무 비싸서 건너뛰기 (continue)\n- 선물을 장바구니에 담으면서 총액 계산\n- 다음 선물을 담으면 예산을 초과하면 그만 담기 (break)\n- 각 선물을 담을 때마다 출력\n- 마지막에 총액과 선물 개수, 남은 예산 출력",
+      "blankCode": "gifts = [\"목도리\", \"향수\", \"시계\", \"지갑\", \"머플러\",\n         \"모자\", \"장갑\", \"이어폰\", \"텀블러\", \"책\"]\n\nprices = [25000, 45000, 35000, 28000, 18000,\n          15000, 12000, 32000, 22000, 16000]\n\nbudget = 50000\ntotal_price = 0\ngift_count = 0\n\nprint(\"선물 고르는 중...\\n\")\n\n[[1]] i in range(len(gifts)):\n    gift = gifts[i]\n    price = prices[i]\n\n    [[2]] price < 10000:\n        [[3]]\n\n    if price > 30000:\n        continue\n\n    if total_price + price > budget:\n        remaining = budget - total_price\n        print(f\"{gift}은 {remaining}원 남았는데 {price}원이라 예산 초과!\")\n        [[4]]\n\n    total_price = total_price + price\n    gift_count = gift_count + 1\n    print(f\"장바구니에 추가: {gift} ({price}원) - 총 {total_price}원\")\n\nremaining_budget = budget - total_price\n\nprint(f\"\\n선물 준비 완료!\")\nprint(f\"선택한 선물: {gift_count}개\")\nprint(f\"총 금액: {total_price}원\")\nprint(f\"남은 예산: {remaining_budget}원\")\nprint('임솔: \"선재야, 생일 축하해! 추운 겨울 따뜻하게 보내!\"')",
+      "blanks": [
+        "for",
+        "if",
+        "continue",
+        "break"
+      ],
+      "lineCode": "gifts = [\"목도리\", \"향수\", \"시계\", \"지갑\", \"머플러\",\n         \"모자\", \"장갑\", \"이어폰\", \"텀블러\", \"책\"]\n\nprices = [25000, 45000, 35000, 28000, 18000,\n          15000, 12000, 32000, 22000, 16000]\n\nbudget = 50000\ntotal_price = 0\ngift_count = 0\n\nprint(\"선물 고르는 중...\\n\")\n\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    gift = gifts[i]\n    price = prices[i]\n\n    if price < 10000:\n        continue\n\n    if price > 30000:\n        continue\n\n    if total_price + price > budget:\n        remaining = budget - total_price\n        print(f\"{gift}은 {remaining}원 남았는데 {price}원이라 예산 초과!\")\n        break\n\n    total_price = total_price + price\n    gift_count = gift_count + 1\n    print(f\"장바구니에 추가: {gift} ({price}원) - 총 {total_price}원\")\n\nremaining_budget = budget - total_price\n\nprint(f\"\\n선물 준비 완료!\")\nprint(f\"선택한 선물: {gift_count}개\")\nprint(f\"총 금액: {total_price}원\")\nprint(f\"남은 예산: {remaining_budget}원\")\nprint('임솔: \"선재야, 생일 축하해! 추운 겨울 따뜻하게 보내!\"')",
+      "lineAnswer": "for i in range(len(gifts)):",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\ngifts = [\"목도리\", \"향수\", \"시계\", \"지갑\", \"머플러\",\n         \"모자\", \"장갑\", \"이어폰\", \"텀블러\", \"책\"]\n\nprices = [25000, 45000, 35000, 28000, 18000,\n          15000, 12000, 32000, 22000, 16000]\n",
+      "solution": "gifts = [\"목도리\", \"향수\", \"시계\", \"지갑\", \"머플러\",\n         \"모자\", \"장갑\", \"이어폰\", \"텀블러\", \"책\"]\n\nprices = [25000, 45000, 35000, 28000, 18000,\n          15000, 12000, 32000, 22000, 16000]\n\nbudget = 50000\ntotal_price = 0\ngift_count = 0\n\nprint(\"선물 고르는 중...\\n\")\n\nfor i in range(len(gifts)):\n    gift = gifts[i]\n    price = prices[i]\n\n    if price < 10000:\n        continue\n\n    if price > 30000:\n        continue\n\n    if total_price + price > budget:\n        remaining = budget - total_price\n        print(f\"{gift}은 {remaining}원 남았는데 {price}원이라 예산 초과!\")\n        break\n\n    total_price = total_price + price\n    gift_count = gift_count + 1\n    print(f\"장바구니에 추가: {gift} ({price}원) - 총 {total_price}원\")\n\nremaining_budget = budget - total_price\n\nprint(f\"\\n선물 준비 완료!\")\nprint(f\"선택한 선물: {gift_count}개\")\nprint(f\"총 금액: {total_price}원\")\nprint(f\"남은 예산: {remaining_budget}원\")\nprint('임솔: \"선재야, 생일 축하해! 추운 겨울 따뜻하게 보내!\"')",
+      "expected": "선물 고르는 중...\n\n장바구니에 추가: 목도리 (25000원) - 총 25000원\n지갑은 25000원 남았는데 28000원이라 예산 초과!\n\n선물 준비 완료!\n선택한 선물: 1개\n총 금액: 25000원\n남은 예산: 25000원\n임솔: \"선재야, 생일 축하해! 추운 겨울 따뜻하게 보내!\"",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-068",
+      "category": "flow",
+      "title": "배달앱 수수료 계산 시스템",
+      "story": "당신은 배달의민족 같은 배달 플랫폼의 PM입니다.\n사장님들이 가장 궁금해하는 게 바로 \"배달 수수료가 얼마나 나올까?\" 입니다.\n최근 배달앱 수수료 논란이 뜨거운데, 여러분이 직접 수수료 계산 로직을 만들어보세요.\n수수료 정책:\n- 배달 주문: 주문 금액의 9.8% (단, 최소 수수료 500원)\n- 포장 주문: 주문 금액의 5.8%\n- 울트라콜(광고): 추가 6.8%\n특별 프로모션:\n- 주문 금액이 30,000원 이상이면 울트라콜 무료!\n\n【요구사항】\n1. 주문 금액을 입력받으세요\n2. 주문 유형을 입력받으세요 (배달/포장)\n3. 울트라콜 사용 여부를 입력받으세요 (yes/no)\n4. 기본 수수료를 계산하세요\n5. 배달 주문이고 수수료가 500원 미만이면 500원으로 설정\n6. 울트라콜 사용시 추가 수수료 계산 (단, 3만원 이상이면 무료)\n7. 프로모션 메시지 변수를 만들고, 울트라콜 사용 여부에 따라 다른 메시지 저장\n  - 3만원 이상 + 울트라콜 사용: \"3만원 이상 주문으로 울트라콜 무료!\" (혜택 받음을 알림)\n  - 3만원 미만 + 울트라콜 사용: \"3만원 이상 주문시 울트라콜 무료!\" (다음에 혜택 받을 수 있음을 안내)\n  - 울트라콜 미사용: 메시지 없음 (빈 문자열 \"\")\n8. 최종 수수료와 사장님이 받는 실수령액을 계산하세요\n9. 빈 줄 출력 후 \"정산 내역\" 출력\n10. 주문 금액, 기본 수수료, 총 수수료, 실수령액 출력 (모두 int()로 정수 변환)\n11. 울트라콜 수수료가 0보다 크면 울트라콜 수수료도 출력\n12. 프로모션 메시지가 있으면 (빈 문자열이 아니면) 빈 줄 출력 후 메시지 출력\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 주문 금액 → 25000\n  · 주문 유형 (배달/포장) → 배달\n  · 울트라콜 사용 (yes/no) → yes",
+      "blankCode": "print(\"배달앱 수수료 계산기\")\norder_price = 25000\norder_type = \"배달\"\nultra_call = \"yes\"\n\n# 기본 수수료 계산\n[[1]] order_type == \"배달\":\n    fee = order_price * 0.098\n    if fee < 500:\n        fee = 500\n[[2]] order_type == \"포장\":\n    fee = order_price * 0.058\nelse:\n    fee = 0\n\n# 울트라콜 수수료\nultra_fee = 0\npromo_message = \"\"\n\nif ultra_call [[3]] \"yes\":\n    if order_price [[4]] 30000:\n        ultra_fee = 0\n        promo_message = \"3만원 이상 주문으로 울트라콜 무료!\"\n    else:\n        ultra_fee = order_price * 0.068\n        promo_message = \"3만원 이상 주문시 울트라콜 무료!\"\n\n# 최종 계산\ntotal_fee = fee + ultra_fee\nfinal_amount = order_price - total_fee\n\n# 결과 출력\nprint()\nprint(\"정산 내역\")\nprint(\"주문 금액:\", int(order_price), \"원\")\nprint(\"기본 수수료:\", int(fee), \"원\")\nif ultra_fee > 0:\n    print(\"울트라콜 수수료:\", int(ultra_fee), \"원\")\nprint(\"총 수수료:\", int(total_fee), \"원\")\nprint(\"실수령액:\", int(final_amount), \"원\")\n\nif promo_message:\n    print()\n    print(promo_message)",
+      "blanks": [
+        "if",
+        "elif",
+        "==",
+        ">="
+      ],
+      "lineCode": "print(\"배달앱 수수료 계산기\")\norder_price = 25000\norder_type = \"배달\"\nultra_call = \"yes\"\n\n# 기본 수수료 계산\nif order_type == \"배달\":\n    fee = order_price * 0.098\n    if fee < 500:\n        fee = 500\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    fee = order_price * 0.058\nelse:\n    fee = 0\n\n# 울트라콜 수수료\nultra_fee = 0\npromo_message = \"\"\n\nif ultra_call == \"yes\":\n    if order_price >= 30000:\n        ultra_fee = 0\n        promo_message = \"3만원 이상 주문으로 울트라콜 무료!\"\n    else:\n        ultra_fee = order_price * 0.068\n        promo_message = \"3만원 이상 주문시 울트라콜 무료!\"\n\n# 최종 계산\ntotal_fee = fee + ultra_fee\nfinal_amount = order_price - total_fee\n\n# 결과 출력\nprint()\nprint(\"정산 내역\")\nprint(\"주문 금액:\", int(order_price), \"원\")\nprint(\"기본 수수료:\", int(fee), \"원\")\nif ultra_fee > 0:\n    print(\"울트라콜 수수료:\", int(ultra_fee), \"원\")\nprint(\"총 수수료:\", int(total_fee), \"원\")\nprint(\"실수령액:\", int(final_amount), \"원\")\n\nif promo_message:\n    print()\n    print(promo_message)",
+      "lineAnswer": "elif order_type == \"포장\":",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 기본 수수료 계산\n\n# 울트라콜 수수료\n\n# 최종 계산\n\n# 결과 출력\n",
+      "solution": "print(\"배달앱 수수료 계산기\")\norder_price = 25000\norder_type = \"배달\"\nultra_call = \"yes\"\n\n# 기본 수수료 계산\nif order_type == \"배달\":\n    fee = order_price * 0.098\n    if fee < 500:\n        fee = 500\nelif order_type == \"포장\":\n    fee = order_price * 0.058\nelse:\n    fee = 0\n\n# 울트라콜 수수료\nultra_fee = 0\npromo_message = \"\"\n\nif ultra_call == \"yes\":\n    if order_price >= 30000:\n        ultra_fee = 0\n        promo_message = \"3만원 이상 주문으로 울트라콜 무료!\"\n    else:\n        ultra_fee = order_price * 0.068\n        promo_message = \"3만원 이상 주문시 울트라콜 무료!\"\n\n# 최종 계산\ntotal_fee = fee + ultra_fee\nfinal_amount = order_price - total_fee\n\n# 결과 출력\nprint()\nprint(\"정산 내역\")\nprint(\"주문 금액:\", int(order_price), \"원\")\nprint(\"기본 수수료:\", int(fee), \"원\")\nif ultra_fee > 0:\n    print(\"울트라콜 수수료:\", int(ultra_fee), \"원\")\nprint(\"총 수수료:\", int(total_fee), \"원\")\nprint(\"실수령액:\", int(final_amount), \"원\")\n\nif promo_message:\n    print()\n    print(promo_message)",
+      "expected": "배달앱 수수료 계산기\n\n정산 내역\n주문 금액: 25000 원\n기본 수수료: 2450 원\n울트라콜 수수료: 1700 원\n총 수수료: 4150 원\n실수령액: 20850 원\n\n3만원 이상 주문시 울트라콜 무료!",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-069",
+      "category": "flow",
+      "title": "토스 신용점수 대출 심사 시스템",
+      "story": "토스, 카카오뱅크 같은 핀테크 앱에서 '1초 만에 대출 가능 여부 확인'을 해본 적 있나요?\n그 뒤에는 복잡한 신용 평가 알고리즘이 있습니다.\n여러분이 핀테크 PM이 되어 간단한 대출 심사 로직을 만들어보세요.\n대출 심사 기준:\n1. 신용점수 (0~1000점)\n  - 700점 이상: 우수\n  - 600점 이상: 보통\n  - 600점 미만: 주의\n2. 연소득\n  - 3000만원 이상: 충분\n  - 2000만원 이상: 보통\n  - 2000만원 미만: 부족\n대출 가능 여부:\n- 신용점수 700 이상 AND 연소득 2000만원 이상 → 대출 가능 (금리 3.5%)\n- 신용점수 600 이상 AND 연소득 3000만원 이상 → 대출 가능 (금리 5.5%)\n- 신용점수 600 이상 AND 연소득 2000만원 이상 → 대출 가능 (금리 7.5%)\n- 그 외 → 대출 불가\n\n【요구사항】\n1. 이름을 입력받으세요\n2. 신용점수를 입력받으세요 (0~1000, 정수로 변환)\n3. 연소득을 입력받으세요 (만원 단위, 정수로 변환)\n4. 대출 희망 금액을 입력받으세요 (만원 단위, 정수로 변환)\n5. 신용점수에 따라 신용등급을 판정하세요\n  - 700점 이상: \"우수\"\n  - 600점 이상: \"보통\"\n  - 600점 미만: \"주의\"\n6. 연소득에 따라 소득수준을 판정하세요\n  - 3000만원 이상: \"충분\"\n  - 2000만원 이상: \"보통\"\n  - 2000만원 미만: \"부족\"\n7. 신용점수와 연소득 조합으로 대출 가능 여부 판정\n  - 700점 이상 AND 2000만원 이상 → 대출 가능, 금리 3.5%, 메시지: \"신용점수가 우수하여 최저 금리가 적용되었습니다!\"\n  - 600점 이상 AND 3000만원 이상 → 대출 가능, 금리 5.5%, 메시지: \"고소득으로 우대 금리가 적용되었습니다!\"\n  - 600점 이상 AND 2000만원 이상 → 대출 가능, 금리 7.5%, 메시지: \"일반 금리가 적용되었습니다.\"\n  - 그 외 → 대출 불가, 메시지: \"현재 대출이 어렵습니다. 신용점수 개선 후 재신청해주세요.\"\n8. 빈 줄 출력 후 \"심사 결과\" 출력\n9. 이름에 \"님\" 붙여서 출력\n10. 신용등급과 점수를 괄호 안에 함께 출력\n11. 소득수준과 연소득을 괄호 안에 함께 출력\n12. 빈 줄 출력\n13. 대출 가능하면:\n  - \"대출 가능\" 출력\n  - 대출 금액 출력\n  - 적용 금리 출력\n  - 월 상환액 계산 (대출금액 + 이자) / 12, int()로 정수 변환\n  - 빈 줄 출력 후 메시지 출력\n14. 대출 불가하면:\n  - \"대출 불가\" 출력\n  - 빈 줄 출력 후 메시지 출력\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 이름 → 김토스\n  · 신용점수 (0-1000) → 720\n  · 연소득 (만원) → 3500\n  · 대출 희망 금액 (만원) → 1000",
+      "blankCode": "print(\"토스 간편 대출 심사\")\nname = \"김토스\"\ncredit_score = 720\nannual_income = 3500\nloan_amount = 1000\n\n# 신용등급 판정\n[[1]] credit_score >= 700:\n    credit_grade = \"우수\"\n[[2]] credit_score >= 600:\n    credit_grade = \"보통\"\nelse:\n    credit_grade = \"주의\"\n\n# 소득수준 판정\nif annual_income [[3]] 3000:\n    income_level = \"충분\"\nelif annual_income >= 2000:\n    income_level = \"보통\"\nelse:\n    income_level = \"부족\"\n\n# 대출 심사\nloan_approved = False\ninterest_rate = 0\nmessage = \"\"\n\nif credit_score >= 700 [[4]] annual_income >= 2000:\n    loan_approved = True\n    interest_rate = 3.5\n    message = \"신용점수가 우수하여 최저 금리가 적용되었습니다!\"\nelif credit_score >= 600 and annual_income >= 3000:\n    loan_approved = True\n    interest_rate = 5.5\n    message = \"고소득으로 우대 금리가 적용되었습니다!\"\nelif credit_score >= 600 and annual_income >= 2000:\n    loan_approved = True\n    interest_rate = 7.5\n    message = \"일반 금리가 적용되었습니다.\"\nelse:\n    loan_approved = False\n    message = \"현재 대출이 어렵습니다. 신용점수 개선 후 재신청해주세요.\"\n\n# 결과 출력\nprint()\nprint(\"심사 결과\")\nprint(\"이름:\", name + \"님\")\nprint(\"신용등급:\", credit_grade, \"(\", credit_score, \"점)\")\nprint(\"소득수준:\", income_level, \"(\", annual_income, \"만원)\")\nprint()\n\nif loan_approved:\n    print(\"대출 가능\")\n    print(\"대출 금액:\", loan_amount, \"만원\")\n    print(\"적용 금리:\", interest_rate, \"%\")\n\n    # 월 상환액 계산\n    monthly_payment = (loan_amount + loan_amount * interest_rate / 100) / 12\n    print(\"월 상환액: 약\", int(monthly_payment), \"만원 (1년 기준)\")\n    print()\n    print(message)\nelse:\n    print(\"대출 불가\")\n    print()\n    print(message)",
+      "blanks": [
+        "if",
+        "elif",
+        ">=",
+        "and"
+      ],
+      "lineCode": "print(\"토스 간편 대출 심사\")\nname = \"김토스\"\ncredit_score = 720\nannual_income = 3500\nloan_amount = 1000\n\n# 신용등급 판정\nif credit_score >= 700:\n    credit_grade = \"우수\"\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    credit_grade = \"보통\"\nelse:\n    credit_grade = \"주의\"\n\n# 소득수준 판정\nif annual_income >= 3000:\n    income_level = \"충분\"\nelif annual_income >= 2000:\n    income_level = \"보통\"\nelse:\n    income_level = \"부족\"\n\n# 대출 심사\nloan_approved = False\ninterest_rate = 0\nmessage = \"\"\n\nif credit_score >= 700 and annual_income >= 2000:\n    loan_approved = True\n    interest_rate = 3.5\n    message = \"신용점수가 우수하여 최저 금리가 적용되었습니다!\"\nelif credit_score >= 600 and annual_income >= 3000:\n    loan_approved = True\n    interest_rate = 5.5\n    message = \"고소득으로 우대 금리가 적용되었습니다!\"\nelif credit_score >= 600 and annual_income >= 2000:\n    loan_approved = True\n    interest_rate = 7.5\n    message = \"일반 금리가 적용되었습니다.\"\nelse:\n    loan_approved = False\n    message = \"현재 대출이 어렵습니다. 신용점수 개선 후 재신청해주세요.\"\n\n# 결과 출력\nprint()\nprint(\"심사 결과\")\nprint(\"이름:\", name + \"님\")\nprint(\"신용등급:\", credit_grade, \"(\", credit_score, \"점)\")\nprint(\"소득수준:\", income_level, \"(\", annual_income, \"만원)\")\nprint()\n\nif loan_approved:\n    print(\"대출 가능\")\n    print(\"대출 금액:\", loan_amount, \"만원\")\n    print(\"적용 금리:\", interest_rate, \"%\")\n\n    # 월 상환액 계산\n    monthly_payment = (loan_amount + loan_amount * interest_rate / 100) / 12\n    print(\"월 상환액: 약\", int(monthly_payment), \"만원 (1년 기준)\")\n    print()\n    print(message)\nelse:\n    print(\"대출 불가\")\n    print()\n    print(message)",
+      "lineAnswer": "elif credit_score >= 600:",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 신용등급 판정\n\n# 소득수준 판정\n\n# 대출 심사\n\n# 결과 출력\n\n# 월 상환액 계산\n",
+      "solution": "print(\"토스 간편 대출 심사\")\nname = \"김토스\"\ncredit_score = 720\nannual_income = 3500\nloan_amount = 1000\n\n# 신용등급 판정\nif credit_score >= 700:\n    credit_grade = \"우수\"\nelif credit_score >= 600:\n    credit_grade = \"보통\"\nelse:\n    credit_grade = \"주의\"\n\n# 소득수준 판정\nif annual_income >= 3000:\n    income_level = \"충분\"\nelif annual_income >= 2000:\n    income_level = \"보통\"\nelse:\n    income_level = \"부족\"\n\n# 대출 심사\nloan_approved = False\ninterest_rate = 0\nmessage = \"\"\n\nif credit_score >= 700 and annual_income >= 2000:\n    loan_approved = True\n    interest_rate = 3.5\n    message = \"신용점수가 우수하여 최저 금리가 적용되었습니다!\"\nelif credit_score >= 600 and annual_income >= 3000:\n    loan_approved = True\n    interest_rate = 5.5\n    message = \"고소득으로 우대 금리가 적용되었습니다!\"\nelif credit_score >= 600 and annual_income >= 2000:\n    loan_approved = True\n    interest_rate = 7.5\n    message = \"일반 금리가 적용되었습니다.\"\nelse:\n    loan_approved = False\n    message = \"현재 대출이 어렵습니다. 신용점수 개선 후 재신청해주세요.\"\n\n# 결과 출력\nprint()\nprint(\"심사 결과\")\nprint(\"이름:\", name + \"님\")\nprint(\"신용등급:\", credit_grade, \"(\", credit_score, \"점)\")\nprint(\"소득수준:\", income_level, \"(\", annual_income, \"만원)\")\nprint()\n\nif loan_approved:\n    print(\"대출 가능\")\n    print(\"대출 금액:\", loan_amount, \"만원\")\n    print(\"적용 금리:\", interest_rate, \"%\")\n\n    # 월 상환액 계산\n    monthly_payment = (loan_amount + loan_amount * interest_rate / 100) / 12\n    print(\"월 상환액: 약\", int(monthly_payment), \"만원 (1년 기준)\")\n    print()\n    print(message)\nelse:\n    print(\"대출 불가\")\n    print()\n    print(message)",
+      "expected": "토스 간편 대출 심사\n\n심사 결과\n이름: 김토스님\n신용등급: 우수 ( 720 점)\n소득수준: 충분 ( 3500 만원)\n\n대출 가능\n대출 금액: 1000 만원\n적용 금리: 3.5 %\n월 상환액: 약 86 만원 (1년 기준)\n\n신용점수가 우수하여 최저 금리가 적용되었습니다!",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-070",
+      "category": "flow",
+      "title": "쿠팡 로켓배송 출고 우선순위 시스템",
+      "story": "쿠팡 물류센터에서 수천 개의 주문이 동시에 들어옵니다.\n하지만 모든 주문을 동시에 처리할 순 없죠. 어떤 주문부터 먼저 포장할까요?\n실제 물류 시스템에서는 복잡한 우선순위 알고리즘이 돌아갑니다.\n여러분이 물류 PM이 되어 출고 우선순위를 정하는 시스템을 만들어보세요!\n우선순위 정책:\n1. 로켓배송 여부\n  - 로켓배송: 높은 우선순위\n  - 일반배송: 낮은 우선순위\n2. 주문 시간 (당일 기준)\n  - 오전 주문 (12시 이전): 당일 출고\n  - 오후 주문 (12시 이후): 익일 출고\n3. 회원 등급\n  - 로켓와우 회원: 최우선\n  - 일반 회원: 보통\n최종 우선순위:\n- 로켓와우 + 로켓배송 + 오전 주문 → \"최우선 출고\" (1시간 내)\n- 로켓와우 + 로켓배송 + 오후 주문 → \"우선 출고\" (3시간 내)\n- 일반 회원 + 로켓배송 + 오전 주문 → \"일반 출고\" (당일)\n- 그 외 로켓배송 → \"일반 출고\" (익일)\n- 일반배송 → \"일반 배송\" (2-3일)\n\n【요구사항】\n1. 주문자 이름을 입력받으세요\n2. 로켓와우 회원 여부를 입력받으세요 (yes/no)\n3. 배송 유형을 입력받으세요 (로켓/일반)\n4. 주문 시간을 입력받으세요 (0-23시, 정수로 변환)\n5. 회원 등급 변수 설정\n  - yes면 \"로켓와우\"\n  - no면 \"일반 회원\"\n6. 주문 시간대 판정 및 문자열 만들기\n  - 12시 미만: \"오전 X시\", is_morning = True\n  - 12시 이상: \"오후 X시\", is_morning = False\n7. 배송 유형과 회원 등급, 주문 시간을 조합하여 우선순위 판정\n  - 로켓 + 와우 + 오전 → 우선순위: \"최우선 출고\", 출고: \"1시간 이내\", 도착: \"오늘 저녁\", 메시지: \"로켓와우 회원으로 최우선 처리됩니다!\"\n  - 로켓 + 와우 + 오후 → 우선순위: \"우선 출고\", 출고: \"3시간 이내\", 도착: \"내일 아침\", 메시지: \"로켓와우 회원으로 우선 처리됩니다!\"\n  - 로켓 + 일반 + 오전 → 우선순위: \"일반 출고\", 출고: \"당일 출고\", 도착: \"내일 오전\", 메시지: \"오전 주문으로 당일 출고 예정입니다!\"\n  - 로켓 + 일반 + 오후 → 우선순위: \"일반 출고\", 출고: \"익일 출고\", 도착: \"모레 오전\", 메시지: \"익일 출고 예정입니다!\"\n  - 일반배송 → 우선순위: \"일반 배송\", 출고: \"2-3일 소요\", 도착: \"2-3일 후\", 메시지: \"일반 배송으로 2-3일 소요됩니다.\"\n8. 빈 줄 출력 후 \"출고 정보\" 출력\n9. 주문자 이름에 \"님\" 붙여서 출력\n10. 회원 등급 출력\n11. 배송 유형에 \"배송\" 붙여서 출력\n12. 주문 시간 출력\n13. 빈 줄 출력\n14. 출고 우선순위 출력\n15. 예상 출고 시간 출력\n16. 예상 도착 시간 출력\n17. 빈 줄 출력 후 메시지 출력\n\n※ 이 문제는 input()으로 받는 값을 아래처럼 정해 두었어요. 코드에 그대로 넣어 쓰세요.\n  · 주문자명 → 박쿠팡\n  · 로켓와우 회원 (yes/no) → yes\n  · 배송 유형 (로켓/일반) → 로켓\n  · 주문 시간 (0-23) → 9",
+      "blankCode": "print(\"쿠팡 로켓배송 출고 시스템\")\ncustomer_name = \"박쿠팡\"\nis_wow = \"yes\"\ndelivery_type = \"로켓\"\norder_hour = 9\n\n# 회원 등급\n[[1]] is_wow == \"yes\":\n    member_grade = \"로켓와우\"\nelse:\n    member_grade = \"일반 회원\"\n\n# 주문 시간대\nif order_hour < 12:\n    time_period = \"오전 \" + [[2]](order_hour) + \"시\"\n    is_morning = True\nelse:\n    time_period = \"오후 \" + str(order_hour) + \"시\"\n    is_morning = False\n\n# 출고 우선순위 판정\nif delivery_type [[3]] \"로켓\":\n    if is_wow == \"yes\" and is_morning:\n        priority = \"최우선 출고\"\n        ship_time = \"1시간 이내\"\n        arrival = \"오늘 저녁\"\n        message = \"로켓와우 회원으로 최우선 처리됩니다!\"\n    [[4]] is_wow == \"yes\":\n        priority = \"우선 출고\"\n        ship_time = \"3시간 이내\"\n        arrival = \"내일 아침\"\n        message = \"로켓와우 회원으로 우선 처리됩니다!\"\n    elif is_morning:\n        priority = \"일반 출고\"\n        ship_time = \"당일 출고\"\n        arrival = \"내일 오전\"\n        message = \"오전 주문으로 당일 출고 예정입니다!\"\n    else:\n        priority = \"일반 출고\"\n        ship_time = \"익일 출고\"\n        arrival = \"모레 오전\"\n        message = \"익일 출고 예정입니다!\"\nelse:\n    priority = \"일반 배송\"\n    ship_time = \"2-3일 소요\"\n    arrival = \"2-3일 후\"\n    message = \"일반 배송으로 2-3일 소요됩니다.\"\n\n# 결과 출력\nprint()\nprint(\"출고 정보\")\nprint(\"주문자:\", customer_name + \"님\")\nprint(\"회원 등급:\", member_grade)\nprint(\"배송 유형:\", delivery_type + \"배송\")\nprint(\"주문 시간:\", time_period)\nprint()\nprint(\"출고 우선순위:\", priority)\nprint(\"예상 출고:\", ship_time)\nprint(\"예상 도착:\", arrival)\nprint()\nprint(message)",
+      "blanks": [
+        "if",
+        "str",
+        "==",
+        "elif"
+      ],
+      "lineCode": "print(\"쿠팡 로켓배송 출고 시스템\")\ncustomer_name = \"박쿠팡\"\nis_wow = \"yes\"\ndelivery_type = \"로켓\"\norder_hour = 9\n\n# 회원 등급\nif is_wow == \"yes\":\n    member_grade = \"로켓와우\"\nelse:\n    member_grade = \"일반 회원\"\n\n# 주문 시간대\nif order_hour < 12:\n    time_period = \"오전 \" + str(order_hour) + \"시\"\n    is_morning = True\nelse:\n    time_period = \"오후 \" + str(order_hour) + \"시\"\n    is_morning = False\n\n# 출고 우선순위 판정\nif delivery_type == \"로켓\":\n    if is_wow == \"yes\" and is_morning:\n        priority = \"최우선 출고\"\n        ship_time = \"1시간 이내\"\n        arrival = \"오늘 저녁\"\n        message = \"로켓와우 회원으로 최우선 처리됩니다!\"\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n        priority = \"우선 출고\"\n        ship_time = \"3시간 이내\"\n        arrival = \"내일 아침\"\n        message = \"로켓와우 회원으로 우선 처리됩니다!\"\n    elif is_morning:\n        priority = \"일반 출고\"\n        ship_time = \"당일 출고\"\n        arrival = \"내일 오전\"\n        message = \"오전 주문으로 당일 출고 예정입니다!\"\n    else:\n        priority = \"일반 출고\"\n        ship_time = \"익일 출고\"\n        arrival = \"모레 오전\"\n        message = \"익일 출고 예정입니다!\"\nelse:\n    priority = \"일반 배송\"\n    ship_time = \"2-3일 소요\"\n    arrival = \"2-3일 후\"\n    message = \"일반 배송으로 2-3일 소요됩니다.\"\n\n# 결과 출력\nprint()\nprint(\"출고 정보\")\nprint(\"주문자:\", customer_name + \"님\")\nprint(\"회원 등급:\", member_grade)\nprint(\"배송 유형:\", delivery_type + \"배송\")\nprint(\"주문 시간:\", time_period)\nprint()\nprint(\"출고 우선순위:\", priority)\nprint(\"예상 출고:\", ship_time)\nprint(\"예상 도착:\", arrival)\nprint()\nprint(message)",
+      "lineAnswer": "elif is_wow == \"yes\":",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 회원 등급\n\n# 주문 시간대\n\n# 출고 우선순위 판정\n\n# 결과 출력\n",
+      "solution": "print(\"쿠팡 로켓배송 출고 시스템\")\ncustomer_name = \"박쿠팡\"\nis_wow = \"yes\"\ndelivery_type = \"로켓\"\norder_hour = 9\n\n# 회원 등급\nif is_wow == \"yes\":\n    member_grade = \"로켓와우\"\nelse:\n    member_grade = \"일반 회원\"\n\n# 주문 시간대\nif order_hour < 12:\n    time_period = \"오전 \" + str(order_hour) + \"시\"\n    is_morning = True\nelse:\n    time_period = \"오후 \" + str(order_hour) + \"시\"\n    is_morning = False\n\n# 출고 우선순위 판정\nif delivery_type == \"로켓\":\n    if is_wow == \"yes\" and is_morning:\n        priority = \"최우선 출고\"\n        ship_time = \"1시간 이내\"\n        arrival = \"오늘 저녁\"\n        message = \"로켓와우 회원으로 최우선 처리됩니다!\"\n    elif is_wow == \"yes\":\n        priority = \"우선 출고\"\n        ship_time = \"3시간 이내\"\n        arrival = \"내일 아침\"\n        message = \"로켓와우 회원으로 우선 처리됩니다!\"\n    elif is_morning:\n        priority = \"일반 출고\"\n        ship_time = \"당일 출고\"\n        arrival = \"내일 오전\"\n        message = \"오전 주문으로 당일 출고 예정입니다!\"\n    else:\n        priority = \"일반 출고\"\n        ship_time = \"익일 출고\"\n        arrival = \"모레 오전\"\n        message = \"익일 출고 예정입니다!\"\nelse:\n    priority = \"일반 배송\"\n    ship_time = \"2-3일 소요\"\n    arrival = \"2-3일 후\"\n    message = \"일반 배송으로 2-3일 소요됩니다.\"\n\n# 결과 출력\nprint()\nprint(\"출고 정보\")\nprint(\"주문자:\", customer_name + \"님\")\nprint(\"회원 등급:\", member_grade)\nprint(\"배송 유형:\", delivery_type + \"배송\")\nprint(\"주문 시간:\", time_period)\nprint()\nprint(\"출고 우선순위:\", priority)\nprint(\"예상 출고:\", ship_time)\nprint(\"예상 도착:\", arrival)\nprint()\nprint(message)",
+      "expected": "쿠팡 로켓배송 출고 시스템\n\n출고 정보\n주문자: 박쿠팡님\n회원 등급: 로켓와우\n배송 유형: 로켓배송\n주문 시간: 오전 9시\n\n출고 우선순위: 최우선 출고\n예상 출고: 1시간 이내\n예상 도착: 오늘 저녁\n\n로켓와우 회원으로 최우선 처리됩니다!",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-071",
+      "category": "functions",
+      "title": "첫 날 - 회원 등록하기",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n헬스장 첫 날! 설렘을 안고 입구로 들어가니 직원분이 회원 등록을 도와주신다고 합니다.\n이름, 나이, 어떤 회원권을 원하는지 물어보시네요.\n그런데 프로그램이 아직 없어서 수기로 작성 중이십니다...\n관장님께서 여러분을 보시더니 \"혹시 프로그래밍 할 줄 아세요?\" 라고 물어보십니다!\n\n【요구사항】\n함수 이름: register_member()\n매개변수:\n- name (문자열): 회원 이름\n- age (정수): 회원 나이\n- membership (문자열, 기본값=\"일반\"): 회원권 종류\n기능:\n1. 회원 정보를 예쁘게 출력하기\n2. 나이에 따라 특별 회원 분류:\n  - 20세 미만 → \"청소년 회원\" 표시\n  - 60세 이상 → \"시니어 회원\" 표시\n  - 그 외 → 특별 표시 없음\n3. 구분선(=)으로 보기 좋게 꾸미기",
+      "blankCode": "[[1]] register_member(name, age, membership=\"일반\"):\n    print(\"=\" * 30)\n    print(\"회원 등록 완료!\")\n\n    # 나이 정보 생성\n    age_info = f\"{age}세\"\n    [[2]] age < 20:\n        age_info += \" (청소년 회원)\"\n    [[3]] age >= 60:\n        age_info += \" (시니어 회원)\"\n\n    # 정보 출력\n    print(f\"이름: {name}\")\n    print(f\"나이: {age_info}\")\n    print(f\"회원권: {membership}\")\n    print(\"=\" * 30)\n\n# 테스트\nregister_member(\"김철수\", 25)\nregister_member(\"이영희\", 17, \"학생\")\nregister_member(\"박건강\", 65, \"시니어\")",
+      "blanks": [
+        "def",
+        "if",
+        "elif"
+      ],
+      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    print(\"=\" * 30)\n    print(\"회원 등록 완료!\")\n\n    # 나이 정보 생성\n    age_info = f\"{age}세\"\n    if age < 20:\n        age_info += \" (청소년 회원)\"\n    elif age >= 60:\n        age_info += \" (시니어 회원)\"\n\n    # 정보 출력\n    print(f\"이름: {name}\")\n    print(f\"나이: {age_info}\")\n    print(f\"회원권: {membership}\")\n    print(\"=\" * 30)\n\n# 테스트\nregister_member(\"김철수\", 25)\nregister_member(\"이영희\", 17, \"학생\")\nregister_member(\"박건강\", 65, \"시니어\")",
+      "lineAnswer": "def register_member(name, age, membership=\"일반\"):",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 나이 정보 생성\n\n# 정보 출력\n\n# 테스트\n",
+      "solution": "def register_member(name, age, membership=\"일반\"):\n    print(\"=\" * 30)\n    print(\"회원 등록 완료!\")\n\n    # 나이 정보 생성\n    age_info = f\"{age}세\"\n    if age < 20:\n        age_info += \" (청소년 회원)\"\n    elif age >= 60:\n        age_info += \" (시니어 회원)\"\n\n    # 정보 출력\n    print(f\"이름: {name}\")\n    print(f\"나이: {age_info}\")\n    print(f\"회원권: {membership}\")\n    print(\"=\" * 30)\n\n# 테스트\nregister_member(\"김철수\", 25)\nregister_member(\"이영희\", 17, \"학생\")\nregister_member(\"박건강\", 65, \"시니어\")",
+      "expected": "==============================\n회원 등록 완료!\n이름: 김철수\n나이: 25세\n회원권: 일반\n==============================\n==============================\n회원 등록 완료!\n이름: 이영희\n나이: 17세 (청소년 회원)\n회원권: 학생\n==============================\n==============================\n회원 등록 완료!\n이름: 박건강\n나이: 65세 (시니어 회원)\n회원권: 시니어\n==============================",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-072",
+      "category": "functions",
+      "title": "첫 운동 - 오늘의 운동 기록하기",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n등록도 끝났고, 이제 본격적으로 운동을 시작할 시간입니다!\n트레이너님이 다가오셔서 오늘 운동 계획을 짜주십니다.\n\"푸쉬업 3세트, 각 세트당 10개씩 해볼까요?\"\n운동이 끝나면 기록을 남겨야 하는데, 아직도 종이에 쓰고 계시네요...\n관장님이 또 여러분을 부르십니다. \"저기... 운동 기록 프로그램도 좀...\"\n운동하러 왔는데 코딩을 하게 되었습니다!\n\n【요구사항】\n함수 이름: record_workout()\n매개변수:\n- exercise (문자열): 운동 종목 이름\n- sets (정수): 세트 수\n- reps_per_set (정수, 기본값=10): 세트당 반복 횟수\n기능:\n1. 총 운동 횟수 계산 (세트 수 × 세트당 반복 횟수)\n2. 운동량에 따라 격려 메시지 출력:\n  - 50회 미만: \"좋은 시작입니다!\"\n  - 50~99회: \"훌륭합니다!\"\n  - 100회 이상: \"대단합니다! 최고예요!\"\n3. 운동 기록 상세 정보 출력\n4. 총 운동 횟수를 반환(return)",
+      "blankCode": "[[1]] record_workout(exercise, sets, reps_per_set=10):\n    # 총 운동 횟수 계산\n    total_reps = sets * reps_per_set\n\n    # 운동량에 따른 평가\n    [[2]] total_reps < 50:\n        message = \"좋은 시작입니다!\"\n    [[3]] total_reps < 100:\n        message = \"훌륭합니다!\"\n    else:\n        message = \"대단합니다! 최고예요!\"\n\n    # 운동 기록 출력\n    print(\"-\" * 50)\n    print(\"[운동 기록]\")\n    print(\"-\" * 50)\n    print(f\"종목: {exercise}\")\n    print(f\"세트: {sets}세트 × {reps_per_set}회 = 총 {total_reps}회\")\n    print(f\"평가: {message}\")\n    print(\"-\" * 50)\n\n    [[4]] total_reps\n\n# 테스트\ntotal = record_workout(\"푸쉬업\", 3)\nprint(f\"총 {total}회 완료!\")\nprint()\n\ntotal = record_workout(\"스쿼트\", 5, 15)\nprint(f\"총 {total}회 완료!\")\nprint()\n\ntotal = record_workout(\"버피\", 10, 12)\nprint(f\"총 {total}회 완료!\")",
+      "blanks": [
+        "def",
+        "if",
+        "elif",
+        "return"
+      ],
+      "lineCode": "def record_workout(exercise, sets, reps_per_set=10):\n    # 총 운동 횟수 계산\n    total_reps = sets * reps_per_set\n\n    # 운동량에 따른 평가\n    if total_reps < 50:\n        message = \"좋은 시작입니다!\"\n    elif total_reps < 100:\n        message = \"훌륭합니다!\"\n    else:\n        message = \"대단합니다! 최고예요!\"\n\n    # 운동 기록 출력\n    print(\"-\" * 50)\n    print(\"[운동 기록]\")\n    print(\"-\" * 50)\n    print(f\"종목: {exercise}\")\n    print(f\"세트: {sets}세트 × {reps_per_set}회 = 총 {total_reps}회\")\n    print(f\"평가: {message}\")\n    print(\"-\" * 50)\n\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\n# 테스트\ntotal = record_workout(\"푸쉬업\", 3)\nprint(f\"총 {total}회 완료!\")\nprint()\n\ntotal = record_workout(\"스쿼트\", 5, 15)\nprint(f\"총 {total}회 완료!\")\nprint()\n\ntotal = record_workout(\"버피\", 10, 12)\nprint(f\"총 {total}회 완료!\")",
+      "lineAnswer": "return total_reps",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 총 운동 횟수 계산\n\n# 운동량에 따른 평가\n\n# 운동 기록 출력\n\n# 테스트\n",
+      "solution": "def record_workout(exercise, sets, reps_per_set=10):\n    # 총 운동 횟수 계산\n    total_reps = sets * reps_per_set\n\n    # 운동량에 따른 평가\n    if total_reps < 50:\n        message = \"좋은 시작입니다!\"\n    elif total_reps < 100:\n        message = \"훌륭합니다!\"\n    else:\n        message = \"대단합니다! 최고예요!\"\n\n    # 운동 기록 출력\n    print(\"-\" * 50)\n    print(\"[운동 기록]\")\n    print(\"-\" * 50)\n    print(f\"종목: {exercise}\")\n    print(f\"세트: {sets}세트 × {reps_per_set}회 = 총 {total_reps}회\")\n    print(f\"평가: {message}\")\n    print(\"-\" * 50)\n\n    return total_reps\n\n# 테스트\ntotal = record_workout(\"푸쉬업\", 3)\nprint(f\"총 {total}회 완료!\")\nprint()\n\ntotal = record_workout(\"스쿼트\", 5, 15)\nprint(f\"총 {total}회 완료!\")\nprint()\n\ntotal = record_workout(\"버피\", 10, 12)\nprint(f\"총 {total}회 완료!\")",
+      "expected": "--------------------------------------------------\n[운동 기록]\n--------------------------------------------------\n종목: 푸쉬업\n세트: 3세트 × 10회 = 총 30회\n평가: 좋은 시작입니다!\n--------------------------------------------------\n총 30회 완료!\n\n--------------------------------------------------\n[운동 기록]\n--------------------------------------------------\n종목: 스쿼트\n세트: 5세트 × 15회 = 총 75회\n평가: 훌륭합니다!\n--------------------------------------------------\n총 75회 완료!\n\n--------------------------------------------------\n[운동 기록]\n--------------------------------------------------\n종목: 버피\n세트: 10세트 × 12회 = 총 120회\n평가: 대단합니다! 최고예요!\n--------------------------------------------------\n총 120회 완료!",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-073",
+      "category": "functions",
+      "title": "일주일 후 - 출석 체크하기",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n벌써 일주일이 지났습니다! 시간 참 빠르네요.\n헬스장에 열심히 다니고 있는데, 관장님께서 출석률을 체크해서 열심히 다니는 회원들에게 보상을 주고 싶다고 하십니다.\n\"이번 주에 며칠이나 오셨나요?\" 하고 물어보시는데...\n또 종이에 체크하고 계십니다.\n이제는 자연스럽게 노트북을 꺼내게 되는 여러분입니다.\n관장님 표정이 밝아지십니다. \"역시 믿었어요!\"\n\n【요구사항】\n함수 이름: check_attendance()\n매개변수:\n- name (문자열): 회원 이름\n- attendance (리스트): 7일간의 출석 기록 (True=출석, False=결석)\n기능:\n1. 출석 일수 계산하기\n2. 출석률 계산하기 (출석 일수 ÷ 7 × 100)\n3. 출석률에 따라 등급 부여:\n  - 100%: \"PERFECT\"\n  - 80% 이상: \"EXCELLENT\"\n  - 60% 이상: \"GOOD\"\n  - 60% 미만: \"TRY HARDER\"\n4. 요일별 출석 현황 표시 (월화수목금토일)\n5. 출석률과 등급을 튜플로 반환 (attendance_rate, grade)",
+      "blankCode": "[[1]] check_attendance(name, attendance):\n    # 출석 일수 계산\n    days_attended = 0\n    [[2]] day in attendance:\n        if day:\n            days_attended += 1\n\n    # 출석률 계산\n    total_days = len(attendance)\n    attendance_rate = round((days_attended / total_days) * 100, 2)\n\n    # 등급 결정\n    if attendance_rate == 100:\n        grade = \"PERFECT\"\n    [[3]] attendance_rate >= 80:\n        grade = \"EXCELLENT\"\n    elif attendance_rate >= 60:\n        grade = \"GOOD\"\n    else:\n        grade = \"TRY HARDER\"\n\n    # 출력\n    print(\"=\" * 30)\n    print(\"[주간 출석 체크]\")\n    print(\"=\" * 30)\n    print(f\"회원: {name}\")\n\n    # 요일별 출석 현황\n    days = [\"월\", \"화\", \"수\", \"목\", \"금\", \"토\", \"일\"]\n    for i in range(len(attendance)):\n        symbol = \"O\" if attendance[i] else \"X\"\n        print(f\"{days[i]}: {symbol}\", end=\"  \")\n        if i == 3:  # 목요일 뒤에 줄바꿈\n            print()\n    print(\"\\n\")\n\n    print(f\"출석: {days_attended}일 / {total_days}일\")\n    print(f\"출석률: {attendance_rate}%\")\n    print(f\"등급: {grade}\")\n    print(\"=\" * 30)\n\n    [[4]] attendance_rate, grade\n\n# 테스트\nrate, grade = check_attendance(\"김철수\", [True, True, True, True, True, True, True])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")\nprint()\n\nrate, grade = check_attendance(\"이영희\", [True, True, True, True, True, False, False])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")\nprint()\n\nrate, grade = check_attendance(\"박민수\", [True, False, True, False, True, False, False])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")",
+      "blanks": [
+        "def",
+        "for",
+        "elif",
+        "return"
+      ],
+      "lineCode": "def check_attendance(name, attendance):\n    # 출석 일수 계산\n    days_attended = 0\n    for day in attendance:\n        if day:\n            days_attended += 1\n\n    # 출석률 계산\n    total_days = len(attendance)\n    attendance_rate = round((days_attended / total_days) * 100, 2)\n\n    # 등급 결정\n    if attendance_rate == 100:\n        grade = \"PERFECT\"\n    elif attendance_rate >= 80:\n        grade = \"EXCELLENT\"\n    elif attendance_rate >= 60:\n        grade = \"GOOD\"\n    else:\n        grade = \"TRY HARDER\"\n\n    # 출력\n    print(\"=\" * 30)\n    print(\"[주간 출석 체크]\")\n    print(\"=\" * 30)\n    print(f\"회원: {name}\")\n\n    # 요일별 출석 현황\n    days = [\"월\", \"화\", \"수\", \"목\", \"금\", \"토\", \"일\"]\n    for i in range(len(attendance)):\n        symbol = \"O\" if attendance[i] else \"X\"\n        print(f\"{days[i]}: {symbol}\", end=\"  \")\n        if i == 3:  # 목요일 뒤에 줄바꿈\n            print()\n    print(\"\\n\")\n\n    print(f\"출석: {days_attended}일 / {total_days}일\")\n    print(f\"출석률: {attendance_rate}%\")\n    print(f\"등급: {grade}\")\n    print(\"=\" * 30)\n\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\n# 테스트\nrate, grade = check_attendance(\"김철수\", [True, True, True, True, True, True, True])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")\nprint()\n\nrate, grade = check_attendance(\"이영희\", [True, True, True, True, True, False, False])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")\nprint()\n\nrate, grade = check_attendance(\"박민수\", [True, False, True, False, True, False, False])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")",
+      "lineAnswer": "return attendance_rate, grade",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 출석 일수 계산\n\n# 출석률 계산\n\n# 등급 결정\n\n# 출력\n\n# 요일별 출석 현황\n\n# 테스트\n",
+      "solution": "def check_attendance(name, attendance):\n    # 출석 일수 계산\n    days_attended = 0\n    for day in attendance:\n        if day:\n            days_attended += 1\n\n    # 출석률 계산\n    total_days = len(attendance)\n    attendance_rate = round((days_attended / total_days) * 100, 2)\n\n    # 등급 결정\n    if attendance_rate == 100:\n        grade = \"PERFECT\"\n    elif attendance_rate >= 80:\n        grade = \"EXCELLENT\"\n    elif attendance_rate >= 60:\n        grade = \"GOOD\"\n    else:\n        grade = \"TRY HARDER\"\n\n    # 출력\n    print(\"=\" * 30)\n    print(\"[주간 출석 체크]\")\n    print(\"=\" * 30)\n    print(f\"회원: {name}\")\n\n    # 요일별 출석 현황\n    days = [\"월\", \"화\", \"수\", \"목\", \"금\", \"토\", \"일\"]\n    for i in range(len(attendance)):\n        symbol = \"O\" if attendance[i] else \"X\"\n        print(f\"{days[i]}: {symbol}\", end=\"  \")\n        if i == 3:  # 목요일 뒤에 줄바꿈\n            print()\n    print(\"\\n\")\n\n    print(f\"출석: {days_attended}일 / {total_days}일\")\n    print(f\"출석률: {attendance_rate}%\")\n    print(f\"등급: {grade}\")\n    print(\"=\" * 30)\n\n    return attendance_rate, grade\n\n# 테스트\nrate, grade = check_attendance(\"김철수\", [True, True, True, True, True, True, True])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")\nprint()\n\nrate, grade = check_attendance(\"이영희\", [True, True, True, True, True, False, False])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")\nprint()\n\nrate, grade = check_attendance(\"박민수\", [True, False, True, False, True, False, False])\nprint(f\"\\n최종 결과: 출석률 {rate}% / 등급 {grade}\")",
+      "expected": "==============================\n[주간 출석 체크]\n==============================\n회원: 김철수\n월: O  화: O  수: O  목: O\n금: O  토: O  일: O\n\n출석: 7일 / 7일\n출석률: 100.0%\n등급: PERFECT\n==============================\n\n최종 결과: 출석률 100.0% / 등급 PERFECT\n\n==============================\n[주간 출석 체크]\n==============================\n회원: 이영희\n월: O  화: O  수: O  목: O\n금: O  토: X  일: X\n\n출석: 5일 / 7일\n출석률: 71.43%\n등급: GOOD\n==============================\n\n최종 결과: 출석률 71.43% / 등급 GOOD\n\n==============================\n[주간 출석 체크]\n==============================\n회원: 박민수\n월: O  화: X  수: O  목: X\n금: O  토: X  일: X\n\n출석: 3일 / 7일\n출석률: 42.86%\n등급: TRY HARDER\n==============================\n\n최종 결과: 출석률 42.86% / 등급 TRY HARDER",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-074",
+      "category": "functions",
+      "title": "한 달 후 - 나의 운동 성장 분석하기",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n한 달이 지났습니다!\n헬스장을 꾸준히 다닌 덕분에 몸도 좋아지고, Python 실력도 늘었습니다!\n이제 여러분은 이 헬스장의 비공식 개발자가 되었습니다.\n관장님께서 \"회원들이 얼마나 성장했는지 보여주고 싶어요\"라고 하시네요.\n매주 측정한 운동 기록들을 분석해서 성장 보고서를 만들어달라고 하십니다.\n이번엔 진짜 제대로 된 분석 프로그램을 만들어볼까요?\n\n【요구사항】\n함수 이름: analyze_progress()\n매개변수:\n- name (문자열): 회원 이름\n- weekly_records (리스트): 주차별 운동 기록 (예: [50, 65, 80, 95])\n- goal (정수, 기본값=100): 목표 운동량\n기능:\n1. 총 주차 수 계산\n2. 평균 운동량 계산\n3. 최고 기록과 최저 기록 찾기\n4. 성장률 계산 (마지막 주 - 첫 주) ÷ 첫 주 × 100\n5. 목표 달성 여부 확인 (마지막 주 기록이 목표 이상인지)\n6. 주차별 운동 기록을 그래프처럼 표시 (막대 그래프 문자로)\n7. 성장률과 목표달성 여부를 딕셔너리로 반환\n  - {\"growth\": 성장률, \"goal_achieved\": True/False}",
+      "blankCode": "[[1]] analyze_progress(name, weekly_records, goal=100):\n    # 기본 통계 계산\n    total_weeks = len(weekly_records)\n    average = sum(weekly_records) / total_weeks\n    max_record = max(weekly_records)\n    min_record = min(weekly_records)\n\n    # 최고/최저 기록 주차 찾기\n    max_week = weekly_records.index(max_record) + 1\n    min_week = weekly_records.index(min_record) + 1\n\n    # 성장률 계산\n    first_week = weekly_records[0]\n    last_week = weekly_records[-1]\n    growth_rate = round(((last_week - first_week) / first_week) * 100, 1)\n\n    # 목표 달성 여부\n    goal_achieved = last_week >= goal\n    difference = abs(last_week - goal)\n\n    # 평가 메시지\n    if goal_achieved:\n        evaluation = \"완벽합니다! 목표를 달성했어요!\"\n    else:\n        evaluation = \"조금만 더 힘내세요! 거의 다 왔어요!\"\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[한 달 운동 성장 분석 리포트]\")\n    print(\"=\" * 40)\n    print(f\"회원: {name}\")\n    print(f\"분석 기간: {total_weeks}주\\n\")\n\n    # 주차별 기록 (막대 그래프)\n    print(\"[주차별 운동 기록]\")\n    [[2]] i in range(len(weekly_records)):\n        week_num = i + 1\n        reps = weekly_records[i]\n        bar = \"=\" * int(reps [[3]] 2.5)  # 2.5회당 블록 1개\n        print(f\"{week_num}주차: {reps:3d}회  {bar}\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(\"통계 정보\")\n    print(\"-\" * 40)\n    print(f\"평균 운동량: {average}회\")\n    print(f\"최고 기록: {max_record}회 ({max_week}주차)\")\n    print(f\"최저 기록: {min_record}회 ({min_week}주차)\")\n    print(f\"성장률: +{growth_rate}%\\n\")\n\n    print(f\"목표: {goal}회\")\n    print(f\"현재: {last_week}회\")\n\n    if goal_achieved:\n        print(f\"목표 달성: O ({difference}회 초과 달성!)\")\n    else:\n        print(f\"목표 달성: X (아직 {difference}회 부족!)\")\n\n    print(f\"평가: {evaluation}\")\n    print(\"=\" * 40)\n\n    [[4]] {\"growth\": growth_rate, \"goal_achieved\": goal_achieved}\n\n# 테스트\nresult = analyze_progress(\"김철수\", [50, 65, 80, 95], 100)\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")\nprint(\"\\n\")\n\nresult = analyze_progress(\"이영희\", [60, 80, 100, 120], 100)\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")\nprint(\"\\n\")\n\nresult = analyze_progress(\"박민수\", [40, 55, 70, 85])\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")",
+      "blanks": [
+        "def",
+        "for",
+        "//",
+        "return"
+      ],
+      "lineCode": "def analyze_progress(name, weekly_records, goal=100):\n    # 기본 통계 계산\n    total_weeks = len(weekly_records)\n    average = sum(weekly_records) / total_weeks\n    max_record = max(weekly_records)\n    min_record = min(weekly_records)\n\n    # 최고/최저 기록 주차 찾기\n    max_week = weekly_records.index(max_record) + 1\n    min_week = weekly_records.index(min_record) + 1\n\n    # 성장률 계산\n    first_week = weekly_records[0]\n    last_week = weekly_records[-1]\n    growth_rate = round(((last_week - first_week) / first_week) * 100, 1)\n\n    # 목표 달성 여부\n    goal_achieved = last_week >= goal\n    difference = abs(last_week - goal)\n\n    # 평가 메시지\n    if goal_achieved:\n        evaluation = \"완벽합니다! 목표를 달성했어요!\"\n    else:\n        evaluation = \"조금만 더 힘내세요! 거의 다 왔어요!\"\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[한 달 운동 성장 분석 리포트]\")\n    print(\"=\" * 40)\n    print(f\"회원: {name}\")\n    print(f\"분석 기간: {total_weeks}주\\n\")\n\n    # 주차별 기록 (막대 그래프)\n    print(\"[주차별 운동 기록]\")\n    for i in range(len(weekly_records)):\n        week_num = i + 1\n        reps = weekly_records[i]\n        bar = \"=\" * int(reps // 2.5)  # 2.5회당 블록 1개\n        print(f\"{week_num}주차: {reps:3d}회  {bar}\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(\"통계 정보\")\n    print(\"-\" * 40)\n    print(f\"평균 운동량: {average}회\")\n    print(f\"최고 기록: {max_record}회 ({max_week}주차)\")\n    print(f\"최저 기록: {min_record}회 ({min_week}주차)\")\n    print(f\"성장률: +{growth_rate}%\\n\")\n\n    print(f\"목표: {goal}회\")\n    print(f\"현재: {last_week}회\")\n\n    if goal_achieved:\n        print(f\"목표 달성: O ({difference}회 초과 달성!)\")\n    else:\n        print(f\"목표 달성: X (아직 {difference}회 부족!)\")\n\n    print(f\"평가: {evaluation}\")\n    print(\"=\" * 40)\n\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n\n# 테스트\nresult = analyze_progress(\"김철수\", [50, 65, 80, 95], 100)\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")\nprint(\"\\n\")\n\nresult = analyze_progress(\"이영희\", [60, 80, 100, 120], 100)\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")\nprint(\"\\n\")\n\nresult = analyze_progress(\"박민수\", [40, 55, 70, 85])\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")",
+      "lineAnswer": "return {\"growth\": growth_rate, \"goal_achieved\": goal_achieved}",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 기본 통계 계산\n\n# 최고/최저 기록 주차 찾기\n\n# 성장률 계산\n\n# 목표 달성 여부\n\n# 평가 메시지\n\n# 출력\n\n# 주차별 기록 (막대 그래프)\n\n# 테스트\n",
+      "solution": "def analyze_progress(name, weekly_records, goal=100):\n    # 기본 통계 계산\n    total_weeks = len(weekly_records)\n    average = sum(weekly_records) / total_weeks\n    max_record = max(weekly_records)\n    min_record = min(weekly_records)\n\n    # 최고/최저 기록 주차 찾기\n    max_week = weekly_records.index(max_record) + 1\n    min_week = weekly_records.index(min_record) + 1\n\n    # 성장률 계산\n    first_week = weekly_records[0]\n    last_week = weekly_records[-1]\n    growth_rate = round(((last_week - first_week) / first_week) * 100, 1)\n\n    # 목표 달성 여부\n    goal_achieved = last_week >= goal\n    difference = abs(last_week - goal)\n\n    # 평가 메시지\n    if goal_achieved:\n        evaluation = \"완벽합니다! 목표를 달성했어요!\"\n    else:\n        evaluation = \"조금만 더 힘내세요! 거의 다 왔어요!\"\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[한 달 운동 성장 분석 리포트]\")\n    print(\"=\" * 40)\n    print(f\"회원: {name}\")\n    print(f\"분석 기간: {total_weeks}주\\n\")\n\n    # 주차별 기록 (막대 그래프)\n    print(\"[주차별 운동 기록]\")\n    for i in range(len(weekly_records)):\n        week_num = i + 1\n        reps = weekly_records[i]\n        bar = \"=\" * int(reps // 2.5)  # 2.5회당 블록 1개\n        print(f\"{week_num}주차: {reps:3d}회  {bar}\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(\"통계 정보\")\n    print(\"-\" * 40)\n    print(f\"평균 운동량: {average}회\")\n    print(f\"최고 기록: {max_record}회 ({max_week}주차)\")\n    print(f\"최저 기록: {min_record}회 ({min_week}주차)\")\n    print(f\"성장률: +{growth_rate}%\\n\")\n\n    print(f\"목표: {goal}회\")\n    print(f\"현재: {last_week}회\")\n\n    if goal_achieved:\n        print(f\"목표 달성: O ({difference}회 초과 달성!)\")\n    else:\n        print(f\"목표 달성: X (아직 {difference}회 부족!)\")\n\n    print(f\"평가: {evaluation}\")\n    print(\"=\" * 40)\n\n    return {\"growth\": growth_rate, \"goal_achieved\": goal_achieved}\n\n# 테스트\nresult = analyze_progress(\"김철수\", [50, 65, 80, 95], 100)\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")\nprint(\"\\n\")\n\nresult = analyze_progress(\"이영희\", [60, 80, 100, 120], 100)\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")\nprint(\"\\n\")\n\nresult = analyze_progress(\"박민수\", [40, 55, 70, 85])\nprint(f\"\\n분석 결과: 성장률 {result['growth']}% | 목표 달성: {result['goal_achieved']}\")",
+      "expected": "========================================\n[한 달 운동 성장 분석 리포트]\n========================================\n회원: 김철수\n분석 기간: 4주\n\n[주차별 운동 기록]\n1주차:  50회  ====================\n2주차:  65회  ==========================\n3주차:  80회  ================================\n4주차:  95회  ======================================\n\n----------------------------------------\n통계 정보\n----------------------------------------\n평균 운동량: 72.5회\n최고 기록: 95회 (4주차)\n최저 기록: 50회 (1주차)\n성장률: +90.0%\n\n목표: 100회\n현재: 95회\n목표 달성: X (아직 5회 부족!)\n평가: 조금만 더 힘내세요! 거의 다 왔어요!\n========================================\n\n분석 결과: 성장률 90.0% | 목표 달성: False\n\n\n========================================\n[한 달 운동 성장 분석 리포트]\n========================================\n회원: 이영희\n분석 기간: 4주\n\n[주차별 운동 기록]\n1주차:  60회  ========================\n2주차:  80회  ================================\n3주차: 100회  ========================================\n4주차: 120회  ================================================\n\n----------------------------------------\n통계 정보\n----------------------------------------\n평균 운동량: 90.0회\n최고 기록: 120회 (4주차)\n최저 기록: 60회 (1주차)\n성장률: +100.0%\n\n목표: 100회\n현재: 120회\n목표 달성: O (20회 초과 달성!)\n평가: 완벽합니다! 목표를 달성했어요!\n========================================\n\n분석 결과: 성장률 100.0% | 목표 달성: True\n\n\n========================================\n[한 달 운동 성장 분석 리포트]\n========================================\n회원: 박민수\n분석 기간: 4주\n\n[주차별 운동 기록]\n1주차:  40회  ================\n2주차:  55회  ======================\n3주차:  70회  ============================\n4주차:  85회  ==================================\n\n----------------------------------------\n통계 정보\n----------------------------------------\n평균 운동량: 62.5회\n최고 기록: 85회 (4주차)\n최저 기록: 40회 (1주차)\n성장률: +112.5%\n\n목표: 100회\n현재: 85회\n목표 달성: X (아직 15회 부족!)\n평가: 조금만 더 힘내세요! 거의 다 왔어요!\n========================================\n\n분석 결과: 성장률 112.5% | 목표 달성: False",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-075",
+      "category": "functions",
+      "title": "두 달 후 - 여러 회원의 운동량 배수 계산",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n오늘은 특별한 날입니다! 헬스장 1주년 이벤트로\n모든 회원의 운동 목표를 2배로 늘리기로 했습니다.\n관장님: \"회원이 100명인데... 하나하나 2배로 계산하려면 시간이 너무 오래 걸려요!\"\n여러분은 map과 람다 함수를 사용해서 한 번에 처리하기로 했습니다.\n\n【요구사항】\n함수 이름: multiply_goals(goals, multiplier=2)\n매개변수:\n- goals (리스트): 회원들의 기존 목표 운동량 리스트\n  - 예시: [50, 60, 70, 80]\n- multiplier (정수, 기본값=2): 목표치에 곱할 배수\n기능:\n1. 람다 함수 만들기\n  - 각 목표치에 배수를 곱하는 람다 함수를 정의하세요\n  - 람다 함수는 매개변수 x를 받아서 x * multiplier를 반환합니다\n  - 변수 이름: multiply_by_n\n2. map() 함수 사용하기\n  - map() 함수에 람다 함수와 goals 리스트를 전달하세요\n  - map() 함수는 goals의 모든 요소에 람다 함수를 적용합니다\n  - map 객체를 list()로 감싸서 리스트로 변환하세요\n  - 변수 이름: new_goals\n3. 변경 전후 비교 출력하기\n  - \"========================================\" (40개)\n  - \"[목표 운동량 변경]\"\n  - \"========================================\" (40개)\n  - \"배수: {multiplier}배\" 출력\n  - 빈 줄 하나\n  - \"[변경 전 → 변경 후]\" 출력\n  - for문과 range(len(goals))를 사용해서:\n  \t- goals[i]와 new_goals[i]를 비교 출력\n  \t- 형식: \"{goals[i]:3d}회 → {new_goals[i]:4d}회\"\n  - 빈 줄 하나\n  - \"총 {len(goals)}명의 회원 목표가 업데이트되었습니다.\" 출력\n  - \"========================================\" (40개)\n4. 결과 반환하기\n  - new_goals 리스트를 return으로 반환하세요",
+      "blankCode": "[[1]] multiply_goals(goals, multiplier=2):\n    # 람다 함수 정의: 각 값에 배수를 곱하기\n    multiply_by_n = [[2]] x: x * multiplier\n\n    # map() 함수로 모든 목표치에 람다 함수 적용\n    new_goals = list([[3]](multiply_by_n, goals))\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[목표 운동량 변경]\")\n    print(\"=\" * 40)\n    print(f\"배수: {multiplier}배\\n\")\n\n    print(\"[변경 전 → 변경 후]\")\n    for i in range(len(goals)):\n        print(f\"{goals[i]:3d}회 → {new_goals[i]:4d}회\")\n\n    print(f\"\\n총 {len(goals)}명의 회원 목표가 업데이트되었습니다.\")\n    print(\"=\" * 40)\n\n    [[4]] new_goals\n\n# 테스트\noriginal_goals1 = [50, 60, 70, 80, 90]\nnew_goals1 = multiply_goals(original_goals1)\nprint()\n\noriginal_goals2 = [30, 40, 50]\nnew_goals2 = multiply_goals(original_goals2, 3)\nprint()\n\noriginal_goals3 = [100, 200]\nnew_goals3 = multiply_goals(original_goals3)\nprint(f\"반환된 리스트: {new_goals3}\")",
+      "blanks": [
+        "def",
+        "lambda",
+        "map",
+        "return"
+      ],
+      "lineCode": "def multiply_goals(goals, multiplier=2):\n    # 람다 함수 정의: 각 값에 배수를 곱하기\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 — 람다 함수 정의: 각 값에 배수를 곱하기\n\n    # map() 함수로 모든 목표치에 람다 함수 적용\n    new_goals = list(map(multiply_by_n, goals))\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[목표 운동량 변경]\")\n    print(\"=\" * 40)\n    print(f\"배수: {multiplier}배\\n\")\n\n    print(\"[변경 전 → 변경 후]\")\n    for i in range(len(goals)):\n        print(f\"{goals[i]:3d}회 → {new_goals[i]:4d}회\")\n\n    print(f\"\\n총 {len(goals)}명의 회원 목표가 업데이트되었습니다.\")\n    print(\"=\" * 40)\n\n    return new_goals\n\n# 테스트\noriginal_goals1 = [50, 60, 70, 80, 90]\nnew_goals1 = multiply_goals(original_goals1)\nprint()\n\noriginal_goals2 = [30, 40, 50]\nnew_goals2 = multiply_goals(original_goals2, 3)\nprint()\n\noriginal_goals3 = [100, 200]\nnew_goals3 = multiply_goals(original_goals3)\nprint(f\"반환된 리스트: {new_goals3}\")",
+      "lineAnswer": "multiply_by_n = lambda x: x * multiplier",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 람다 함수 정의: 각 값에 배수를 곱하기\n\n# map() 함수로 모든 목표치에 람다 함수 적용\n\n# 출력\n\n# 테스트\n",
+      "solution": "def multiply_goals(goals, multiplier=2):\n    # 람다 함수 정의: 각 값에 배수를 곱하기\n    multiply_by_n = lambda x: x * multiplier\n\n    # map() 함수로 모든 목표치에 람다 함수 적용\n    new_goals = list(map(multiply_by_n, goals))\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[목표 운동량 변경]\")\n    print(\"=\" * 40)\n    print(f\"배수: {multiplier}배\\n\")\n\n    print(\"[변경 전 → 변경 후]\")\n    for i in range(len(goals)):\n        print(f\"{goals[i]:3d}회 → {new_goals[i]:4d}회\")\n\n    print(f\"\\n총 {len(goals)}명의 회원 목표가 업데이트되었습니다.\")\n    print(\"=\" * 40)\n\n    return new_goals\n\n# 테스트\noriginal_goals1 = [50, 60, 70, 80, 90]\nnew_goals1 = multiply_goals(original_goals1)\nprint()\n\noriginal_goals2 = [30, 40, 50]\nnew_goals2 = multiply_goals(original_goals2, 3)\nprint()\n\noriginal_goals3 = [100, 200]\nnew_goals3 = multiply_goals(original_goals3)\nprint(f\"반환된 리스트: {new_goals3}\")",
+      "expected": "========================================\n[목표 운동량 변경]\n========================================\n배수: 2배\n\n[변경 전 → 변경 후]\n 50회 →  100회\n 60회 →  120회\n 70회 →  140회\n 80회 →  160회\n 90회 →  180회\n\n총 5명의 회원 목표가 업데이트되었습니다.\n========================================\n\n========================================\n[목표 운동량 변경]\n========================================\n배수: 3배\n\n[변경 전 → 변경 후]\n 30회 →   90회\n 40회 →  120회\n 50회 →  150회\n\n총 3명의 회원 목표가 업데이트되었습니다.\n========================================\n\n========================================\n[목표 운동량 변경]\n========================================\n배수: 2배\n\n[변경 전 → 변경 후]\n100회 →  200회\n200회 →  400회\n\n총 2명의 회원 목표가 업데이트되었습니다.\n========================================\n반환된 리스트: [200, 400]",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-076",
+      "category": "functions",
+      "title": "세 달 후 - 목표 달성 회원 필터링",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n이번 달 목표를 달성한 회원들에게 상품을 주려고 합니다!\n목표치 이상으로 운동한 회원들만 골라내야 하는데...\n관장님: \"일일이 확인하기엔 회원이 너무 많아요. 자동으로 걸러낼 수 없을까요?\"\n여러분은 filter와 람다 함수를 사용하기로 했습니다.\n\n【요구사항】\n함수 이름: filter_achievers(workout_records, goal=50)\n매개변수:\n- workout_records (리스트): 각 회원의 실제 운동량 리스트\n  - 예시: [45, 60, 55, 80]\n- goal (정수, 기본값=50): 목표 운동량 기준\n기능:\n1. 람다 함수 만들기 (2개)\n  - 목표 이상인지 판단하는 람다 함수를 정의하세요\n  \t- is_achieved = lambda x: x >= goal\n  \t- True/False를 반환합니다\n  - 목표 미만인지 판단하는 람다 함수도 정의하세요\n  \t- lambda x: x < goal\n2. filter() 함수 사용하기\n  - filter() 함수에 첫 번째 람다 함수와 workout_records를 전달하세요\n  - 목표 달성자만 필터링합니다\n  - filter 객체를 list()로 감싸서 리스트로 변환하세요\n  - 변수 이름: achievers\n  - 같은 방식으로 미달성자도 필터링하세요\n  - 변수 이름: not_achieved\n3. 통계 계산하기\n  - 전체 회원 수: len(workout_records)\n  - 달성자 수: len(achievers)\n  - 미달성자 수: len(not_achieved)\n  - 달성률: (달성자 수 / 전체 회원 수) * 100\n4. 결과 출력하기\n  - \"========================================\" (40개)\n  - \"[목표 달성 회원 분석]\"\n  - \"========================================\" (40개)\n  - \"목표 기준: {goal}회 이상\" 출력\n  - 빈 줄 하나\n  - \"[목표 달성 O]\" 출력\n  - achievers가 있으면: 쉼표로 구분하여 출력 (예: \"60회, 55회, 80회\")\n  \t- join을 사용: \", \".join(f\"{x}회\" for x in achievers)\n  - 없으면: \"없음\" 출력\n  - 빈 줄 하나\n  - \"[목표 달성 X]\" 출력\n  - not_achieved도 같은 방식으로 출력\n  - 빈 줄 하나\n  - \"----------------------------------------\" (40개)\n  - \"달성자: {achiever_count}명\" 출력\n  - \"미달성자: {len(not_achieved)}명\" 출력\n  - \"달성률: {achievement_rate}%\" 출력\n  - \"========================================\" (40개)\n5. 여러 값을 튜플로 반환하기\n  - achievers 리스트와 achievement_rate를 반환하세요\n  - 쉼표로 구분하여 두 값을 return하면 자동으로 튜플이 됩니다\n  - return achievers, achievement_rate",
+      "blankCode": "[[1]] filter_achievers(workout_records, goal=50):\n    # 람다 함수 정의: 목표 이상인지 판단\n    is_achieved = [[2]] x: x >= goal\n\n    # filter() 함수로 목표 달성자만 필터링\n    achievers = list([[3]](is_achieved, workout_records))\n\n    # 미달성자도 필터링 (목표 미만)\n    not_achieved = list(filter(lambda x: x < goal, workout_records))\n\n    # 달성률 계산\n    total_count = len(workout_records)\n    achiever_count = len(achievers)\n    achievement_rate = (achiever_count / total_count) * 100\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[목표 달성 회원 분석]\")\n    print(\"=\" * 40)\n    print(f\"목표 기준: {goal}회 이상\\n\")\n\n    print(\"[목표 달성 O]\")\n    if achievers:\n        print(\", \".join(f\"{x}회\" for x in achievers))\n    else:\n        print(\"없음\")\n\n    print(\"\\n[목표 달성 X]\")\n    if not_achieved:\n        print(\", \".join(f\"{x}회\" for x in not_achieved))\n    else:\n        print(\"없음\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(f\"달성자: {achiever_count}명\")\n    print(f\"미달성자: {len(not_achieved)}명\")\n    print(f\"달성률: {achievement_rate}%\")\n    print(\"=\" * 40)\n\n    [[4]] achievers, achievement_rate\n\n# 테스트\nrecords1 = [45, 60, 55, 80, 30, 70, 40, 65]\nachievers1, rate1 = filter_achievers(records1)\nprint()\n\nrecords2 = [90, 110, 95, 120, 85, 105]\nachievers2, rate2 = filter_achievers(records2, 100)\nprint()\n\nrecords3 = [60, 40, 70, 30]\nachievers3, rate3 = filter_achievers(records3)\nprint(f\"\\n반환된 튜플: ({achievers3}, {rate3})\")",
+      "blanks": [
+        "def",
+        "lambda",
+        "filter",
+        "return"
+      ],
+      "lineCode": "def filter_achievers(workout_records, goal=50):\n    # 람다 함수 정의: 목표 이상인지 판단\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 — 람다 함수 정의: 목표 이상인지 판단\n\n    # filter() 함수로 목표 달성자만 필터링\n    achievers = list(filter(is_achieved, workout_records))\n\n    # 미달성자도 필터링 (목표 미만)\n    not_achieved = list(filter(lambda x: x < goal, workout_records))\n\n    # 달성률 계산\n    total_count = len(workout_records)\n    achiever_count = len(achievers)\n    achievement_rate = (achiever_count / total_count) * 100\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[목표 달성 회원 분석]\")\n    print(\"=\" * 40)\n    print(f\"목표 기준: {goal}회 이상\\n\")\n\n    print(\"[목표 달성 O]\")\n    if achievers:\n        print(\", \".join(f\"{x}회\" for x in achievers))\n    else:\n        print(\"없음\")\n\n    print(\"\\n[목표 달성 X]\")\n    if not_achieved:\n        print(\", \".join(f\"{x}회\" for x in not_achieved))\n    else:\n        print(\"없음\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(f\"달성자: {achiever_count}명\")\n    print(f\"미달성자: {len(not_achieved)}명\")\n    print(f\"달성률: {achievement_rate}%\")\n    print(\"=\" * 40)\n\n    return achievers, achievement_rate\n\n# 테스트\nrecords1 = [45, 60, 55, 80, 30, 70, 40, 65]\nachievers1, rate1 = filter_achievers(records1)\nprint()\n\nrecords2 = [90, 110, 95, 120, 85, 105]\nachievers2, rate2 = filter_achievers(records2, 100)\nprint()\n\nrecords3 = [60, 40, 70, 30]\nachievers3, rate3 = filter_achievers(records3)\nprint(f\"\\n반환된 튜플: ({achievers3}, {rate3})\")",
+      "lineAnswer": "is_achieved = lambda x: x >= goal",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 람다 함수 정의: 목표 이상인지 판단\n\n# filter() 함수로 목표 달성자만 필터링\n\n# 미달성자도 필터링 (목표 미만)\n\n# 달성률 계산\n\n# 출력\n\n# 테스트\n",
+      "solution": "def filter_achievers(workout_records, goal=50):\n    # 람다 함수 정의: 목표 이상인지 판단\n    is_achieved = lambda x: x >= goal\n\n    # filter() 함수로 목표 달성자만 필터링\n    achievers = list(filter(is_achieved, workout_records))\n\n    # 미달성자도 필터링 (목표 미만)\n    not_achieved = list(filter(lambda x: x < goal, workout_records))\n\n    # 달성률 계산\n    total_count = len(workout_records)\n    achiever_count = len(achievers)\n    achievement_rate = (achiever_count / total_count) * 100\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[목표 달성 회원 분석]\")\n    print(\"=\" * 40)\n    print(f\"목표 기준: {goal}회 이상\\n\")\n\n    print(\"[목표 달성 O]\")\n    if achievers:\n        print(\", \".join(f\"{x}회\" for x in achievers))\n    else:\n        print(\"없음\")\n\n    print(\"\\n[목표 달성 X]\")\n    if not_achieved:\n        print(\", \".join(f\"{x}회\" for x in not_achieved))\n    else:\n        print(\"없음\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(f\"달성자: {achiever_count}명\")\n    print(f\"미달성자: {len(not_achieved)}명\")\n    print(f\"달성률: {achievement_rate}%\")\n    print(\"=\" * 40)\n\n    return achievers, achievement_rate\n\n# 테스트\nrecords1 = [45, 60, 55, 80, 30, 70, 40, 65]\nachievers1, rate1 = filter_achievers(records1)\nprint()\n\nrecords2 = [90, 110, 95, 120, 85, 105]\nachievers2, rate2 = filter_achievers(records2, 100)\nprint()\n\nrecords3 = [60, 40, 70, 30]\nachievers3, rate3 = filter_achievers(records3)\nprint(f\"\\n반환된 튜플: ({achievers3}, {rate3})\")",
+      "expected": "========================================\n[목표 달성 회원 분석]\n========================================\n목표 기준: 50회 이상\n\n[목표 달성 O]\n60회, 55회, 80회, 70회, 65회\n\n[목표 달성 X]\n45회, 30회, 40회\n\n----------------------------------------\n달성자: 5명\n미달성자: 3명\n달성률: 62.5%\n========================================\n\n========================================\n[목표 달성 회원 분석]\n========================================\n목표 기준: 100회 이상\n\n[목표 달성 O]\n110회, 120회, 105회\n\n[목표 달성 X]\n90회, 95회, 85회\n\n----------------------------------------\n달성자: 3명\n미달성자: 3명\n달성률: 50.0%\n========================================\n\n========================================\n[목표 달성 회원 분석]\n========================================\n목표 기준: 50회 이상\n\n[목표 달성 O]\n60회, 70회\n\n[목표 달성 X]\n40회, 30회\n\n----------------------------------------\n달성자: 2명\n미달성자: 2명\n달성률: 50.0%\n========================================\n\n반환된 튜플: ([60, 70], 50.0)",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-077",
+      "category": "functions",
+      "title": "네 달 후 - 운동별 칼로리 계산 시스템",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n회원들이 소모한 칼로리를 자동으로 계산해주는 시스템이 필요합니다!\n운동 횟수 리스트를 받아서 각각 칼로리로 변환해야 합니다.\n관장님: \"운동 종류마다 칼로리가 다른데, 이걸 자동으로 계산할 수 있나요?\"\n\n【요구사항】\n함수 이름: calculate_calories(reps_list, calorie_per_rep=0.5)\n매개변수:\n- reps_list (리스트): 운동 횟수 리스트\n  - 예시: [30, 50, 20, 40]\n- calorie_per_rep (실수, 기본값=0.5): 1회당 소모 칼로리\n기능:\n1. 람다 함수 만들기\n  - 횟수를 칼로리로 변환하는 람다 함수를 정의하세요\n  - 람다 함수는 reps * calorie_per_rep를 계산합니다\n  - 소수점 첫째자리로 반올림하세요: round(reps * calorie_per_rep, 1)\n  - 변수 이름: to_calories\n2. map() 함수 사용하기\n  - map() 함수에 람다 함수와 reps_list를 전달하세요\n  - map() 함수는 모든 운동 횟수를 칼로리로 변환합니다\n  - map 객체를 list()로 감싸서 리스트로 변환하세요\n  - 변수 이름: calories_list\n3. 통계 계산하기\n  - 총 칼로리: sum(calories_list)\n  - 평균 칼로리: total_calories / len(calories_list)\n4. 결과 출력하기\n  - \"========================================\" (40개)\n  - \"[칼로리 소모 계산]\"\n  - \"========================================\" (40개)\n  - \"1회당 칼로리: {calorie_per_rep}kcal\" 출력\n  - 빈 줄 하나\n  - \"[운동별 칼로리]\" 출력\n  - for문과 range(len(reps_list))를 사용해서:\n  \t- 각 운동의 횟수와 칼로리를 출력\n  \t- 형식: \"{i+1}번째 운동: {reps_list[i]:3d}회 → {calories_list[i]:5.1f}kcal\"\n  - 빈 줄 하나\n  - \"----------------------------------------\" (40개)\n  - \"총 소모 칼로리: {total_calories}kcal\" 출력\n  - \"평균 칼로리: {average_calories}kcal\" 출력\n  - \"========================================\" (40개)\n5. 딕셔너리로 반환하기\n  - 결과를 딕셔너리 형태로 구조화하세요\n  - 키: \"calories\", \"total\", \"average\"\n  - 각 키에 해당하는 값을 저장하세요\n  - 딕셔너리를 return으로 반환하세요",
+      "blankCode": "[[1]] calculate_calories(reps_list, calorie_per_rep=0.5):\n    # 람다 함수 정의: 횟수를 칼로리로 변환\n    to_calories = [[2]] reps: round(reps * calorie_per_rep, 1)\n\n    # map() 함수로 모든 횟수를 칼로리로 변환\n    calories_list = list([[3]](to_calories, reps_list))\n\n    # 총합과 평균 계산\n    total_calories = sum(calories_list)\n    average_calories = total_calories / len(calories_list)\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[칼로리 소모 계산]\")\n    print(\"=\" * 40)\n    print(f\"1회당 칼로리: {calorie_per_rep}kcal\\n\")\n\n    print(\"[운동별 칼로리]\")\n    for i in range(len(reps_list)):\n        print(f\"{i+1}번째 운동: {reps_list[i]:3d}회 → {calories_list[i]:5.1f}kcal\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(f\"총 소모 칼로리: {total_calories}kcal\")\n    print(f\"평균 칼로리: {average_calories}kcal\")\n    print(\"=\" * 40)\n\n    # 딕셔너리로 반환\n    [[4]] {\n        \"calories\": calories_list,\n        \"total\": total_calories,\n        \"average\": average_calories\n    }\n\n# 테스트\nreps1 = [30, 50, 20, 40, 60]\nresult1 = calculate_calories(reps1)\nprint()\n\nreps2 = [20, 30, 25]\nresult2 = calculate_calories(reps2, 1.0)\nprint()\n\nreps3 = [40, 60]\nresult3 = calculate_calories(reps3)\nprint(f\"\\n반환된 딕셔너리: {result3}\")",
+      "blanks": [
+        "def",
+        "lambda",
+        "map",
+        "return"
+      ],
+      "lineCode": "def calculate_calories(reps_list, calorie_per_rep=0.5):\n    # 람다 함수 정의: 횟수를 칼로리로 변환\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 — 람다 함수 정의: 횟수를 칼로리로 변환\n\n    # map() 함수로 모든 횟수를 칼로리로 변환\n    calories_list = list(map(to_calories, reps_list))\n\n    # 총합과 평균 계산\n    total_calories = sum(calories_list)\n    average_calories = total_calories / len(calories_list)\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[칼로리 소모 계산]\")\n    print(\"=\" * 40)\n    print(f\"1회당 칼로리: {calorie_per_rep}kcal\\n\")\n\n    print(\"[운동별 칼로리]\")\n    for i in range(len(reps_list)):\n        print(f\"{i+1}번째 운동: {reps_list[i]:3d}회 → {calories_list[i]:5.1f}kcal\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(f\"총 소모 칼로리: {total_calories}kcal\")\n    print(f\"평균 칼로리: {average_calories}kcal\")\n    print(\"=\" * 40)\n\n    # 딕셔너리로 반환\n    return {\n        \"calories\": calories_list,\n        \"total\": total_calories,\n        \"average\": average_calories\n    }\n\n# 테스트\nreps1 = [30, 50, 20, 40, 60]\nresult1 = calculate_calories(reps1)\nprint()\n\nreps2 = [20, 30, 25]\nresult2 = calculate_calories(reps2, 1.0)\nprint()\n\nreps3 = [40, 60]\nresult3 = calculate_calories(reps3)\nprint(f\"\\n반환된 딕셔너리: {result3}\")",
+      "lineAnswer": "to_calories = lambda reps: round(reps * calorie_per_rep, 1)",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 람다 함수 정의: 횟수를 칼로리로 변환\n\n# map() 함수로 모든 횟수를 칼로리로 변환\n\n# 총합과 평균 계산\n\n# 출력\n\n# 딕셔너리로 반환\n\n# 테스트\n",
+      "solution": "def calculate_calories(reps_list, calorie_per_rep=0.5):\n    # 람다 함수 정의: 횟수를 칼로리로 변환\n    to_calories = lambda reps: round(reps * calorie_per_rep, 1)\n\n    # map() 함수로 모든 횟수를 칼로리로 변환\n    calories_list = list(map(to_calories, reps_list))\n\n    # 총합과 평균 계산\n    total_calories = sum(calories_list)\n    average_calories = total_calories / len(calories_list)\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[칼로리 소모 계산]\")\n    print(\"=\" * 40)\n    print(f\"1회당 칼로리: {calorie_per_rep}kcal\\n\")\n\n    print(\"[운동별 칼로리]\")\n    for i in range(len(reps_list)):\n        print(f\"{i+1}번째 운동: {reps_list[i]:3d}회 → {calories_list[i]:5.1f}kcal\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(f\"총 소모 칼로리: {total_calories}kcal\")\n    print(f\"평균 칼로리: {average_calories}kcal\")\n    print(\"=\" * 40)\n\n    # 딕셔너리로 반환\n    return {\n        \"calories\": calories_list,\n        \"total\": total_calories,\n        \"average\": average_calories\n    }\n\n# 테스트\nreps1 = [30, 50, 20, 40, 60]\nresult1 = calculate_calories(reps1)\nprint()\n\nreps2 = [20, 30, 25]\nresult2 = calculate_calories(reps2, 1.0)\nprint()\n\nreps3 = [40, 60]\nresult3 = calculate_calories(reps3)\nprint(f\"\\n반환된 딕셔너리: {result3}\")",
+      "expected": "========================================\n[칼로리 소모 계산]\n========================================\n1회당 칼로리: 0.5kcal\n\n[운동별 칼로리]\n1번째 운동:  30회 →  15.0kcal\n2번째 운동:  50회 →  25.0kcal\n3번째 운동:  20회 →  10.0kcal\n4번째 운동:  40회 →  20.0kcal\n5번째 운동:  60회 →  30.0kcal\n\n----------------------------------------\n총 소모 칼로리: 100.0kcal\n평균 칼로리: 20.0kcal\n========================================\n\n========================================\n[칼로리 소모 계산]\n========================================\n1회당 칼로리: 1.0kcal\n\n[운동별 칼로리]\n1번째 운동:  20회 →  20.0kcal\n2번째 운동:  30회 →  30.0kcal\n3번째 운동:  25회 →  25.0kcal\n\n----------------------------------------\n총 소모 칼로리: 75.0kcal\n평균 칼로리: 25.0kcal\n========================================\n\n========================================\n[칼로리 소모 계산]\n========================================\n1회당 칼로리: 0.5kcal\n\n[운동별 칼로리]\n1번째 운동:  40회 →  20.0kcal\n2번째 운동:  60회 →  30.0kcal\n\n----------------------------------------\n총 소모 칼로리: 50.0kcal\n평균 칼로리: 25.0kcal\n========================================\n\n반환된 딕셔너리: {'calories': [20.0, 30.0], 'total': 50.0, 'average': 25.0}",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-078",
+      "category": "functions",
+      "title": "이름 뒤에 님 붙이기",
+      "story": "안내 문자를 보내기 전에 회원 이름 뒤에 모두 '님'을 붙이려고 합니다.\n\n【요구사항】\n1. map()과 lambda를 사용해서 모든 이름 뒤에 '님'을 붙인 리스트를 만들어 출력하세요.\n\nnames = ['예원', '민수', '지아', '도윤']",
+      "blankCode": "names = ['예원', '민수', '지아', '도윤']\nresult = list(map([[1]] x: x + '님', names))\nprint([[2]])",
+      "blanks": [
+        "lambda",
+        "result"
+      ],
+      "lineCode": "names = ['예원', '민수', '지아', '도윤']\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(result)",
+      "lineAnswer": "result = list(map(lambda x: x + '님', names))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nnames = ['예원', '민수', '지아', '도윤']\n",
+      "solution": "names = ['예원', '민수', '지아', '도윤']\nresult = list(map(lambda x: x + '님', names))\nprint(result)",
+      "expected": "['예원님', '민수님', '지아님', '도윤님']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-079",
+      "category": "functions",
+      "title": "합격자 점수만 남기기",
+      "story": "시험 점수 중에서 60점 이상인 점수만 남기려고 합니다.\n\n【요구사항】\n1. filter()와 lambda를 사용해서 60점 이상인 점수만 모은 리스트를 만들어 출력하세요.\n2. 합격자가 몇 명인지도 출력하세요.\n\nscores = [45, 82, 60, 39, 91, 58, 77]",
+      "blankCode": "scores = [45, 82, 60, 39, 91, 58, 77]\n# filter(함수, 리스트): 함수 결과가 True인 값만 남김\nresult = list(filter([[1]] x: x >= 60, scores))\nprint(result)\nprint([[2]](result))",
+      "blanks": [
+        "lambda",
+        "len"
+      ],
+      "lineCode": "scores = [45, 82, 60, 39, 91, 58, 77]\n# filter(함수, 리스트): 함수 결과가 True인 값만 남김\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — filter(함수, 리스트): 함수 결과가 True인 값만 남김\nprint(result)\nprint(len(result))",
+      "lineAnswer": "result = list(filter(lambda x: x >= 60, scores))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nscores = [45, 82, 60, 39, 91, 58, 77]\n# filter(함수, 리스트): 함수 결과가 True인 값만 남김\n",
+      "solution": "scores = [45, 82, 60, 39, 91, 58, 77]\n# filter(함수, 리스트): 함수 결과가 True인 값만 남김\nresult = list(filter(lambda x: x >= 60, scores))\nprint(result)\nprint(len(result))",
+      "expected": "[82, 60, 91, 77]\n4",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-080",
+      "category": "functions",
+      "title": "올바른 이메일만 골라내기",
+      "story": "회원 이메일 중에서 형식이 맞는 주소만 남기려고 합니다.\n\n【요구사항】\n1. '@'가 들어 있고 '.com'으로 끝나는 이메일만 모은 리스트를 만들어 출력하세요.\n2. filter()와 lambda를 사용하세요. (힌트: in, 문자열 메서드 endswith())\n\nemails = ['learner1@example.com', 'minsu#gmail.com', 'learner2@example.com', 'learner3@example.com']",
+      "blankCode": "emails = ['learner1@example.com', 'minsu#gmail.com', 'learner2@example.com', 'learner3@example.com']\nresult = list(filter([[1]] x: '@' in x and x.endswith('.com'), emails))\nprint([[2]])",
+      "blanks": [
+        "lambda",
+        "result"
+      ],
+      "lineCode": "emails = ['learner1@example.com', 'minsu#gmail.com', 'learner2@example.com', 'learner3@example.com']\n# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\nprint(result)",
+      "lineAnswer": "result = list(filter(lambda x: '@' in x and x.endswith('.com'), emails))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nemails = ['learner1@example.com', 'minsu#gmail.com', 'learner2@example.com', 'learner3@example.com']\n",
+      "solution": "emails = ['learner1@example.com', 'minsu#gmail.com', 'learner2@example.com', 'learner3@example.com']\nresult = list(filter(lambda x: '@' in x and x.endswith('.com'), emails))\nprint(result)",
+      "expected": "['learner1@example.com', 'learner2@example.com', 'learner3@example.com']",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-081",
+      "category": "functions",
+      "title": "짝수만 골라 제곱하기",
+      "story": "문자열로 된 숫자 목록에서 짝수만 골라 각각 제곱한 값을 구하려고 합니다.\n\n【요구사항】\n1. map()으로 모든 요소를 정수로 바꿉니다.\n2. filter()로 짝수만 고릅니다.\n3. map()으로 각 숫자를 제곱한 리스트를 만들어 출력하세요.\n\nnums = ['12', '7', '30', '5', '18', '21']",
+      "blankCode": "nums = ['12', '7', '30', '5', '18', '21']\n# 1) 문자열 → 정수\nnums = list([[1]](int, nums))\n# 2) 짝수만 고르기 → 3) 제곱하기\nresult = list(map([[2]] x: x ** 2, filter(lambda x: x % 2 == 0, nums)))\nprint(result)",
+      "blanks": [
+        "map",
+        "lambda"
+      ],
+      "lineCode": "nums = ['12', '7', '30', '5', '18', '21']\n# 1) 문자열 → 정수\nnums = list(map(int, nums))\n# 2) 짝수만 고르기 → 3) 제곱하기\n# ✏️ 빠진 한 줄을 여기에 써 보세요 — 2) 짝수만 고르기 → 3) 제곱하기\nprint(result)",
+      "lineAnswer": "result = list(map(lambda x: x ** 2, filter(lambda x: x % 2 == 0, nums)))",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\nnums = ['12', '7', '30', '5', '18', '21']\n# 1) 문자열 → 정수\n# 2) 짝수만 고르기 → 3) 제곱하기\n",
+      "solution": "nums = ['12', '7', '30', '5', '18', '21']\n# 1) 문자열 → 정수\nnums = list(map(int, nums))\n# 2) 짝수만 고르기 → 3) 제곱하기\nresult = list(map(lambda x: x ** 2, filter(lambda x: x % 2 == 0, nums)))\nprint(result)",
+      "expected": "[144, 900, 324]",
+      "origin": "자체 제작",
+      "locked": false
+    },
+    {
+      "id": "PB-090",
+      "category": "modules",
+      "title": "다섯 달 후 - 종합 데이터 처리 시스템",
+      "story": "드디어 새해가 밝았습니다! 여러분은 \"올해는 진짜 운동한다!\"는 다짐과 함께 동네에 새로 오픈한 \"파이썬 피트니스\" 헬스장에 등록했습니다.\n하지만... 이 헬스장은 좀 특별합니다. 모든 운동 기록과 관리를 Python 프로그램으로 한다고 하네요!\n헬스장 관장님께서 여러분에게 시스템 개발을 맡기셨습니다. 여러분의 Python 실력을 발휘할 시간입니다!\n\"코드로 운동하고, 운동으로 코딩하라!\" - 파이썬 피트니스 모토\n\n드디어 최종 프로젝트입니다!\n회원들의 운동 기록을 받아서 목표치와 비교하고,\n달성자만 골라낸 다음, 보너스 점수까지 계산하는\n완전한 데이터 처리 시스템을 만들어야 합니다!\n관장님: \"지금까지 배운 걸 다 활용해서 최고의 시스템을 만들어주세요!\"\n\n【요구사항】\n함수 이름: process_workout_data(records, goal, bonus_rate=1.1)\n매개변수:\n- records (리스트): 회원들의 운동 기록 리스트\n  - 예시: [45, 60, 55, 80]\n- goal (정수): 목표 기준치\n- bonus_rate (실수, 기본값=1.1): 달성자에게 주는 보너스 배율\n기능:\n1. 1단계: filter() + 람다로 목표 달성자 필터링\n  - 목표 이상인지 판단하는 람다 함수를 정의하세요\n  \t- is_achiever = lambda x: x >= goal\n  - filter() 함수로 달성자만 추출하세요\n  - filter 객체를 리스트로 변환하세요\n  - 변수 이름: achievers\n2. 2단계: map() + 람다로 보너스 점수 계산\n  - 보너스를 적용하는 람다 함수를 정의하세요\n  \t- apply_bonus = lambda x: round(x * bonus_rate, 1)\n  - map() 함수로 달성자들의 점수에 보너스를 적용하세요\n  - map 객체를 리스트로 변환하세요\n  - 변수 이름: bonus_scores\n3. 통계 계산하기\n  - 전체 회원 수: len(records)\n  - 달성자 수: len(achievers)\n  - 달성률: (달성자 수 / 전체 회원 수) * 100\n  - 전체 평균: sum(records) / len(records)\n  - 달성자 평균: sum(achievers) / len(achievers) (달성자가 있을 때만)\n  - 보너스 평균: sum(bonus_scores) / len(bonus_scores) (보너스 점수가 있을 때만)\n4. 결과 출력하기\n  - \"========================================\" (40개)\n  - \"[종합 데이터 처리 시스템]\"\n  - \"========================================\" (40개)\n  - \"목표 기준: {goal}회\" 출력\n  - \"보너스 배율: {bonus_rate}배\" 출력\n  - 빈 줄 하나\n  - \"[목표 달성자 명단 및 보너스]\" 출력\n  - \"원본 기록 → 보너스 적용\" 출력\n  - for문과 range(len(achievers))를 사용해서:\n  \t- 원본 기록과 보너스 점수를 나란히 출력\n  \t- 형식: \"{achievers[i]:3d}회 → {bonus_scores[i]:6.1f}점\"\n  - 빈 줄 하나\n  - \"----------------------------------------\" (40개)\n  - \"[통계 정보]\" 출력\n  - \"----------------------------------------\" (40개)\n  - \"전체 회원 수: {total_count}명\" 출력\n  - \"목표 달성자: {achiever_count}명\" 출력\n  - \"달성률: {achievement_rate}%\" 출력\n  - 빈 줄 하나\n  - \"전체 평균: {total_avg:.1f}회\" 출력\n  - \"달성자 평균: {achiever_avg:.1f}회\" 출력\n  - \"보너스 평균: {bonus_avg:.1f}점\" 출력\n  - \"========================================\" (40개)\n5. 복잡한 딕셔너리로 반환하기\n  - 결과를 딕셔너리로 구조화하세요\n  - 최상위 키: \"achievers\", \"bonus_scores\", \"stats\"\n  - \"stats\"는 또 다른 딕셔너리로:\n  \t- 키: \"count\", \"total_avg\", \"achiever_avg\"\n  - 딕셔너리를 return으로 반환하세요",
+      "blankCode": "[[1]] process_workout_data(records, goal, bonus_rate=1.1):\n    # 1단계: filter()로 목표 달성자 필터링\n    is_achiever = [[2]] x: x >= goal\n    achievers = list([[3]](is_achiever, records))\n\n    # 2단계: map()으로 보너스 점수 계산\n    apply_bonus = lambda x: round(x * bonus_rate, 1)\n    bonus_scores = list(map(apply_bonus, achievers))\n\n    # 통계 계산\n    total_count = len(records)\n    achiever_count = len(achievers)\n    achievement_rate = (achiever_count / total_count) * 100\n\n    total_avg = sum(records) / total_count\n    achiever_avg = sum(achievers) / achiever_count if achiever_count > 0 else 0\n    bonus_avg = sum(bonus_scores) / len(bonus_scores) if bonus_scores else 0\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[종합 데이터 처리 시스템]\")\n    print(\"=\" * 40)\n    print(f\"목표 기준: {goal}회\")\n    print(f\"보너스 배율: {bonus_rate}배\\n\")\n\n    print(\"[목표 달성자 명단 및 보너스]\")\n    print(\"원본 기록 → 보너스 적용\")\n    for i in range(len(achievers)):\n        print(f\"{achievers[i]:3d}회 → {bonus_scores[i]:6.1f}점\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(\"[통계 정보]\")\n    print(\"-\" * 40)\n    print(f\"전체 회원 수: {total_count}명\")\n    print(f\"목표 달성자: {achiever_count}명\")\n    print(f\"달성률: {achievement_rate}%\\n\")\n\n    print(f\"전체 평균: {total_avg:.1f}회\")\n    print(f\"달성자 평균: {achiever_avg:.1f}회\")\n    print(f\"보너스 평균: {bonus_avg:.1f}점\")\n    print(\"=\" * 40)\n\n    # 딕셔너리로 반환\n    [[4]] {\n        \"achievers\": achievers,\n        \"bonus_scores\": bonus_scores,\n        \"stats\": {\n            \"count\": achiever_count,\n            \"total_avg\": round(total_avg, 1),\n            \"achiever_avg\": round(achiever_avg, 1)\n        }\n    }\n\n# 테스트\nrecords1 = [45, 60, 55, 80, 30, 70, 40, 65]\nresult1 = process_workout_data(records1, 50)\nprint()\n\nrecords2 = [90, 110, 95, 120, 85]\nresult2 = process_workout_data(records2, 100, 1.5)\nprint()\n\nrecords3 = [60, 40, 70, 30]\nresult3 = process_workout_data(records3, 50)\nprint(f\"\\n반환된 딕셔너리 키: {list(result3.keys())}\")\nprint(f\"달성자 원본: {result3['achievers']}\")\nprint(f\"보너스 점수: {result3['bonus_scores']}\")\nprint(f\"통계: {result3['stats']}\")",
+      "blanks": [
+        "def",
+        "lambda",
+        "filter",
+        "return"
+      ],
+      "lineCode": "def process_workout_data(records, goal, bonus_rate=1.1):\n    # 1단계: filter()로 목표 달성자 필터링\n    # ✏️ 빠진 한 줄을 여기에 써 보세요 — 1단계: filter()로 목표 달성자 필터링\n    achievers = list(filter(is_achiever, records))\n\n    # 2단계: map()으로 보너스 점수 계산\n    apply_bonus = lambda x: round(x * bonus_rate, 1)\n    bonus_scores = list(map(apply_bonus, achievers))\n\n    # 통계 계산\n    total_count = len(records)\n    achiever_count = len(achievers)\n    achievement_rate = (achiever_count / total_count) * 100\n\n    total_avg = sum(records) / total_count\n    achiever_avg = sum(achievers) / achiever_count if achiever_count > 0 else 0\n    bonus_avg = sum(bonus_scores) / len(bonus_scores) if bonus_scores else 0\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[종합 데이터 처리 시스템]\")\n    print(\"=\" * 40)\n    print(f\"목표 기준: {goal}회\")\n    print(f\"보너스 배율: {bonus_rate}배\\n\")\n\n    print(\"[목표 달성자 명단 및 보너스]\")\n    print(\"원본 기록 → 보너스 적용\")\n    for i in range(len(achievers)):\n        print(f\"{achievers[i]:3d}회 → {bonus_scores[i]:6.1f}점\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(\"[통계 정보]\")\n    print(\"-\" * 40)\n    print(f\"전체 회원 수: {total_count}명\")\n    print(f\"목표 달성자: {achiever_count}명\")\n    print(f\"달성률: {achievement_rate}%\\n\")\n\n    print(f\"전체 평균: {total_avg:.1f}회\")\n    print(f\"달성자 평균: {achiever_avg:.1f}회\")\n    print(f\"보너스 평균: {bonus_avg:.1f}점\")\n    print(\"=\" * 40)\n\n    # 딕셔너리로 반환\n    return {\n        \"achievers\": achievers,\n        \"bonus_scores\": bonus_scores,\n        \"stats\": {\n            \"count\": achiever_count,\n            \"total_avg\": round(total_avg, 1),\n            \"achiever_avg\": round(achiever_avg, 1)\n        }\n    }\n\n# 테스트\nrecords1 = [45, 60, 55, 80, 30, 70, 40, 65]\nresult1 = process_workout_data(records1, 50)\nprint()\n\nrecords2 = [90, 110, 95, 120, 85]\nresult2 = process_workout_data(records2, 100, 1.5)\nprint()\n\nrecords3 = [60, 40, 70, 30]\nresult3 = process_workout_data(records3, 50)\nprint(f\"\\n반환된 딕셔너리 키: {list(result3.keys())}\")\nprint(f\"달성자 원본: {result3['achievers']}\")\nprint(f\"보너스 점수: {result3['bonus_scores']}\")\nprint(f\"통계: {result3['stats']}\")",
+      "lineAnswer": "is_achiever = lambda x: x >= goal",
+      "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n\n# 1단계: filter()로 목표 달성자 필터링\n\n# 2단계: map()으로 보너스 점수 계산\n\n# 통계 계산\n\n# 출력\n\n# 딕셔너리로 반환\n\n# 테스트\n",
+      "solution": "def process_workout_data(records, goal, bonus_rate=1.1):\n    # 1단계: filter()로 목표 달성자 필터링\n    is_achiever = lambda x: x >= goal\n    achievers = list(filter(is_achiever, records))\n\n    # 2단계: map()으로 보너스 점수 계산\n    apply_bonus = lambda x: round(x * bonus_rate, 1)\n    bonus_scores = list(map(apply_bonus, achievers))\n\n    # 통계 계산\n    total_count = len(records)\n    achiever_count = len(achievers)\n    achievement_rate = (achiever_count / total_count) * 100\n\n    total_avg = sum(records) / total_count\n    achiever_avg = sum(achievers) / achiever_count if achiever_count > 0 else 0\n    bonus_avg = sum(bonus_scores) / len(bonus_scores) if bonus_scores else 0\n\n    # 출력\n    print(\"=\" * 40)\n    print(\"[종합 데이터 처리 시스템]\")\n    print(\"=\" * 40)\n    print(f\"목표 기준: {goal}회\")\n    print(f\"보너스 배율: {bonus_rate}배\\n\")\n\n    print(\"[목표 달성자 명단 및 보너스]\")\n    print(\"원본 기록 → 보너스 적용\")\n    for i in range(len(achievers)):\n        print(f\"{achievers[i]:3d}회 → {bonus_scores[i]:6.1f}점\")\n\n    print(\"\\n\" + \"-\" * 40)\n    print(\"[통계 정보]\")\n    print(\"-\" * 40)\n    print(f\"전체 회원 수: {total_count}명\")\n    print(f\"목표 달성자: {achiever_count}명\")\n    print(f\"달성률: {achievement_rate}%\\n\")\n\n    print(f\"전체 평균: {total_avg:.1f}회\")\n    print(f\"달성자 평균: {achiever_avg:.1f}회\")\n    print(f\"보너스 평균: {bonus_avg:.1f}점\")\n    print(\"=\" * 40)\n\n    # 딕셔너리로 반환\n    return {\n        \"achievers\": achievers,\n        \"bonus_scores\": bonus_scores,\n        \"stats\": {\n            \"count\": achiever_count,\n            \"total_avg\": round(total_avg, 1),\n            \"achiever_avg\": round(achiever_avg, 1)\n        }\n    }\n\n# 테스트\nrecords1 = [45, 60, 55, 80, 30, 70, 40, 65]\nresult1 = process_workout_data(records1, 50)\nprint()\n\nrecords2 = [90, 110, 95, 120, 85]\nresult2 = process_workout_data(records2, 100, 1.5)\nprint()\n\nrecords3 = [60, 40, 70, 30]\nresult3 = process_workout_data(records3, 50)\nprint(f\"\\n반환된 딕셔너리 키: {list(result3.keys())}\")\nprint(f\"달성자 원본: {result3['achievers']}\")\nprint(f\"보너스 점수: {result3['bonus_scores']}\")\nprint(f\"통계: {result3['stats']}\")",
+      "expected": "========================================\n[종합 데이터 처리 시스템]\n========================================\n목표 기준: 50회\n보너스 배율: 1.1배\n\n[목표 달성자 명단 및 보너스]\n원본 기록 → 보너스 적용\n 60회 →   66.0점\n 55회 →   60.5점\n 80회 →   88.0점\n 70회 →   77.0점\n 65회 →   71.5점\n\n----------------------------------------\n[통계 정보]\n----------------------------------------\n전체 회원 수: 8명\n목표 달성자: 5명\n달성률: 62.5%\n\n전체 평균: 55.6회\n달성자 평균: 66.0회\n보너스 평균: 72.6점\n========================================\n\n========================================\n[종합 데이터 처리 시스템]\n========================================\n목표 기준: 100회\n보너스 배율: 1.5배\n\n[목표 달성자 명단 및 보너스]\n원본 기록 → 보너스 적용\n110회 →  165.0점\n120회 →  180.0점\n\n----------------------------------------\n[통계 정보]\n----------------------------------------\n전체 회원 수: 5명\n목표 달성자: 2명\n달성률: 40.0%\n\n전체 평균: 100.0회\n달성자 평균: 115.0회\n보너스 평균: 172.5점\n========================================\n\n========================================\n[종합 데이터 처리 시스템]\n========================================\n목표 기준: 50회\n보너스 배율: 1.1배\n\n[목표 달성자 명단 및 보너스]\n원본 기록 → 보너스 적용\n 60회 →   66.0점\n 70회 →   77.0점\n\n----------------------------------------\n[통계 정보]\n----------------------------------------\n전체 회원 수: 4명\n목표 달성자: 2명\n달성률: 50.0%\n\n전체 평균: 50.0회\n달성자 평균: 65.0회\n보너스 평균: 71.5점\n========================================\n\n반환된 딕셔너리 키: ['achievers', 'bonus_scores', 'stats']\n달성자 원본: [60, 70]\n보너스 점수: [66.0, 77.0]\n통계: {'count': 2, 'total_avg': 50.0, 'achiever_avg': 65.0}",
+      "origin": "자체 제작",
+      "locked": false
+    }
+  ]
+}

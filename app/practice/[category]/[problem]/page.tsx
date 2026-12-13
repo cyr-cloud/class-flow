@@ -1,0 +1,31 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import PracticeSolver from '@/components/practice/PracticeSolver';
+import { characterFiles } from '@/lib/characters/files';
+import { isPracticeCategory } from '@/lib/practice/categories';
+import { loadPractice } from '@/lib/practice/load';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: '문제 풀기 · 문제 풀이 — ClassFlow', robots: { index: false, follow: false } };
+
+type Props = { params: Promise<{ category: string; problem: string }> };
+
+// 문제 풀이 탭(PRAC-01) 문제 하나 풀기: 1 빈칸 → 2 한 줄 → 3 전체. 정답은 보내지 않는다(채점·정답 보기는 서버 route).
+export default async function PracticeProblemPage({ params }: Props) {
+  const { category, problem } = await params;
+  if (!isPracticeCategory(category)) notFound();
+  const id = decodeURIComponent(problem);
+  const data = await loadPractice(`/practice/${category}/${encodeURIComponent(id)}`);
+  const list = data.items.filter((x) => x.category === category);
+  const index = list.findIndex((x) => x.id === id);
+  const item = list[index];
+  if (!item || item.locked) notFound();
+  // 정답 축하 치즈 기사 그림(GAME-117)은 마을 자격이 있는 사람에게만 서명해 보낸다
+  const files = data.trainOpen ? await characterFiles() : null;
+  const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
+  return (
+    <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []}
+      footprints={item.source === 'train' ? data.footprints : null} knightUrl={files?.url.get('space/npc-knight.webp')}
+      prev={near(list[index - 1])} next={near(list[index + 1])} />
+  );
+}
