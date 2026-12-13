@@ -20,7 +20,7 @@ async function post<T>(action: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-export default function QuizDialog({ id, npc, image, onClose }: { id: string; npc: string; image: string; onClose: () => void }) {
+export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id: string; npc: string; image: string; onClose: () => void; onAnswered: (id: string) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [quiz, setQuiz] = useState<QuizState | null>(null);
   const [mine, setMine] = useState<Footprints | null>(null);
@@ -51,6 +51,7 @@ export default function QuizDialog({ id, npc, image, onClose }: { id: string; np
     try {
       const d = await post<{ result: QuizResult; footprints: Footprints | null }>("answer", { id: quiz.id, choice: n, npc: id });
       setResult(d.result);
+      onAnswered(id);
       if (d.footprints) setMine(d.footprints);
     } catch (e) {
       setPicked(null);

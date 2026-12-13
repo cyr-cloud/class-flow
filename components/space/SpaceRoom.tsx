@@ -501,6 +501,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
   // 오늘 아직 안 푼 강아지 머리 위에 말풍선을 띄운다. 자정이 지나면 다시 뜬다
   const [quizLeft, setQuizLeft] = useState<string[]>([]);
+  const talkNpcId = talk?.id;
   useEffect(() => {
     if (quizNpc) return;
     let alive = true;
@@ -513,9 +514,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     };
     ask();
     const t = setInterval(ask, 600000);
+    // Refresh immediately at the Korean day boundary, even if the conversation remains open.
+    const dayMs = 24 * 60 * 60 * 1000;
+    let midnight: ReturnType<typeof setTimeout>;
+    const scheduleMidnight = () => {
+      const kstMs = Date.now() + 9 * 60 * 60 * 1000;
+      midnight = setTimeout(() => { ask(); scheduleMidnight(); }, dayMs - kstMs % dayMs + 200);
+    };
+    scheduleMidnight();
     document.addEventListener("visibilitychange", ask);
-    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", ask); };
-  }, [quizNpc]);
+    return () => { alive = false; clearInterval(t); clearTimeout(midnight); document.removeEventListener("visibilitychange", ask); };
+  }, [quizNpc, talkNpcId]);
   const [mutter, setMutter] = useState<{ id: string; text: string } | null>(null);
   const [party, setParty] = useState(false);
   const [replay, setReplay] = useState<Step[] | null>(null);
@@ -1839,7 +1848,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <p aria-live="polite">{talker.id === GUIDE && quest && talk.n === 0 ? quest.say : talker.talk[talk.n]}</p>
             <div className={styles.talkEnd}>
               {talker.id === GUIDE && !current && <button type="button" className={styles.plain} onClick={() => { walked.current = 0; setReplay([]); setTalk(null); }}>안내 다시 보기</button>}
-              <button type="button" className={styles.plain} onClick={() => { keys.current.clear(); target.current = null; setQuizNpc(talker); setTalk(null); }}>🐾 퀴즈</button>
+              {quizLeft.includes(talker.id) && <button type="button" className={styles.plain} onClick={() => { keys.current.clear(); target.current = null; setQuizNpc(talker); setTalk(null); }}>🐾 퀴즈</button>}
               <button type="button" onClick={() => meet(talker)}>{talk.n + 1 < talker.talk.length ? "다음" : "또 올게"}</button>
             </div>
           </div>
@@ -1993,7 +2002,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         balance={async () => { const r = await fetch("/api/space/footprints", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); return r.ok ? (await r.json()).footprints?.balance ?? null : null; }}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("gift", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />
-      {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} />}
+      {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} onAnswered={(id) => setQuizLeft((left) => left.filter((npc) => npc !== id))} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>
   );
