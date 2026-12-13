@@ -4,6 +4,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { io } from 'socket.io-client';
 import { createChatServer } from './server.mjs';
 import { createScreen } from './screen.mjs';
+import { createSpiritTraces, observeTracePosition, TRACE_LIFETIME, TRACE_WINDOW } from './spirit-trace.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
 import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
@@ -36,6 +37,69 @@ test('ticket: only a fresh, well formed space ticket with the right key', () => 
   assert.deepEqual(verifySpaceTicket(sign(actor(1)), secret).spaces, []);
   assert.deepEqual(verifySpaceTicket(sign(actor(1, { spaces: ['office'] })), secret).spaces, ['office']);
   for (const spaces of ['office', [1], ['Office'], ['../x']]) assert.throws(() => verifySpaceTicket(sign(actor(1, { spaces })), secret));
+});
+
+test('spirit traces are shared and fresh viewers receive remaining lifetime', async () => {
+  const t = await start();
+  try {
+    const planter = actor('planter', { admin: true });
+    const a = await t.enter(planter, 'fantasy');
+    const watched = await t.enter(actor('watched', { admin: true }), 'fantasy');
+    const { x, y } = a.people.find((p) => p.pid === a.me);
+    const makeTrace = (account) => {
+      const mark = { account, id: '00000000-0000-4000-8000-000000000001', element: 'wood', place: 'fantasy', x, y, exp: Date.now() + 5000 };
+      const d = Buffer.from(JSON.stringify(mark)).toString('base64url');
+      return `${d}.${createHmac('sha256', secret).update(`space:trace:${d}`).digest('base64url')}`;
+    };
+    const ignored = await a.s.emitWithAck('spirit:plant', makeTrace(actor('wrong').id));
+    assert.equal(ignored.ok, false);
+    const update = once(watched.s, 'spirit:traces');
+    const receipt = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id));
+    const shared = await update;
+    assert.deepEqual(receipt, { ok: true, remaining: 4, limit: 5 });
+    assert.deepEqual(shared.added, { id: '00000000-0000-4000-8000-000000000001', element: 'wood', place: 'fantasy', x, y, left: TRACE_LIFETIME });
+    const follow = await t.enter(actor('later'));
+    assert.equal(follow.spiritTraces[0].id, shared.added.id);
+    assert.ok(follow.spiritTraces[0].left <= TRACE_LIFETIME);
+  } finally { await t.stop(); }
+});
+
+test('spirit trace quota rolls by hour and spring visits raise the same quota', () => {
+  const system = createSpiritTraces();
+  const user = { id: 'a', place: 'fantasy', x: 1899, y: 1050 };
+  const seed = (id, now, element = 'wood') => system.plant('room', user, { id, place: user.place, x: user.x, y: user.y, element }, now);
+  for (let i = 0; i < 5; i++) assert.equal(seed(String(i), 1000 + i).remaining, 4 - i);
+  assert.equal(seed('blocked', 1010).ok, false);
+  assert.equal(system.snapshot('room', 1010).length, 5);
+  const before = { ...user };
+  user.x = 1901;
+  observeTracePosition(user, before, 1100, system.spring);
+  const inside = { ...user };
+  user.x = 1899;
+  observeTracePosition(user, inside, 1200, system.spring);
+  assert.deepEqual(seed('four-more', 1201), {
+    ok: true, remaining: 4, limit: 10,
+    added: { id: 'four-more', place: 'fantasy', x: 1899, y: 1050, element: 'wood', left: TRACE_LIFETIME }, removed: [],
+  });
+  assert.deepEqual(seed('four-more', 1202), { ok: true, remaining: 4, limit: 10 });
+  assert.equal(system.snapshot('room', 1201 + TRACE_LIFETIME).length, 0);
+  assert.equal(seed('rolling', 1000 + TRACE_WINDOW).remaining, 4);
+  assert.equal(seed('basic', 1200 + TRACE_WINDOW).limit, 5);
+});
+
+test('water and earth extinguish overlapping fire; fire leaves water and quota alone', () => {
+  const system = createSpiritTraces();
+  const plant = (id, element, x, account = id) => {
+    const position = { place: 'village', x, y: 1500 };
+    return system.plant('room', { ...position, id: account }, { ...position, id, element }, 1000);
+  };
+  assert.equal(plant('fire1', 'fire', 2100).ok, true);
+  assert.equal(plant('fire2', 'fire', 2300).ok, true);
+  assert.deepEqual(plant('water', 'water', 2150).removed, ['fire1']);
+  assert.equal(plant('no-fire', 'fire', 2150, 'other').ok, false);
+  assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 4);
+  assert.deepEqual(plant('earth', 'earth', 2300).removed, ['fire2']);
+  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['water', 'fire', 'earth']);
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {

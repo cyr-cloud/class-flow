@@ -46,8 +46,9 @@ import LunchDialog from "./LunchDialog";
 import ZoneIntroDialog, { hasIntro, shouldShowIntro } from "./ZoneIntroDialog";
 import VotePopup, { shouldShowVote } from "./VotePopup";
 import QuestDialog from "./QuestDialog";
+import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import dynamic from "next/dynamic";
-import { spiritImage, spiritOffer, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import { spiritImage, spiritOffer, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
 import { QUEST_BOARD_LINK, QUEST_SPOTS } from "@/lib/space/questSpots";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
@@ -141,7 +142,16 @@ const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ?
 /** 판타지 장소 이름(위치 표시·카드) */
 const forestName = (p: Spot & { sit?: boolean }) => (p.sit && atGuildSeat(p) ? "길드장 자리" : fzoneOf(p)?.name ?? "숲길");
 interface Stats { people: number; focusing: number; minutes: number }
-interface Welcome { me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y: number; left: number };
+type SpiritTrace = Omit<WireSpiritTrace, "left"> & { expiresAt: number; appears: boolean };
+type SpiritTraceUpdate = { added: WireSpiritTrace; removed: string[] };
+type PlantResult = { ok: true; remaining: number; limit: number } | { ok: false; error: string };
+
+function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
+  return { ...trace, expiresAt: Date.now() + left, appears: left > 299_000 };
+}
+
+interface Welcome { spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -360,6 +370,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [spiritOpen, setSpiritOpen] = useState(false);
   const [blessing, setBlessing] = useState<SpiritOffer | null>(null);
   const spirit = blessing?.element;
+  const [tracesReady, setTracesReady] = useState(false);
+  const [traces, setTraces] = useState<SpiritTrace[]>([]);
+  const planting = useRef(false);
   useEffect(() => {
     if (!fantasyOn) return;
     let active = true;
@@ -599,6 +612,37 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     setTimeout(() => { if (noteId.current === id) setNote(""); }, 3200);
   }, []);
   const noteId = useRef(0);
+  const plantSpirit = useCallback(async () => {
+    const player = live.current.get(me.current);
+    const connection = socket.current;
+    if (!tracesReady || !spirit || !player || !connection?.connected || planting.current) return;
+    if (player.fly || player.sit || player.focus) {
+      tell("땅 위에 서서 표식을 심어 주세요.");
+      return;
+    }
+    const x = Math.round(player.x), y = Math.round(player.y);
+    connection.emit("move", { x, y, left: player.left, go: player.go, face: player.face });
+    planting.current = true;
+    try {
+      const response = await fetch("/api/space/spirit", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ do: "trace", place: whereRef.current, x, y }),
+      });
+      const { token, message } = await response.json();
+      if (!response.ok || typeof token !== "string") throw Error(message ?? "표식을 심지 못했어요.");
+      const reply = await new Promise<PlantResult>((resolve, reject) => {
+        connection.timeout(6500).emit("spirit:plant", token, (error: Error | null, result: PlantResult) => {
+          if (error) reject(Error("마을에서 표식 응답을 받지 못했어요."));
+          else resolve(result);
+        });
+      });
+      tell(reply.ok ? `표식을 심었어요 · 남은 횟수 ${reply.remaining}/${reply.limit}` : reply.error);
+    } catch (error) {
+      tell(error instanceof Error ? error.message : "표식을 심지 못했어요.");
+    } finally {
+      planting.current = false;
+    }
+  }, [spirit, tell, tracesReady]);
 
   // 처음 온 사람 안내: 다음 할 일 하나만 보여 준다. 다시 보기는 저장하지 않는다
   const current: Step | null = replay ? (STEPS.find((s) => !replay.includes(s)) ?? null) : done ? nextStep(done) : null;
@@ -639,6 +683,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!villageEntered) { villageEntered = true; track("village_enter"); } // STAT-01: 다시 붙을 때는 세지 않는다
       all.clear();
       w.people.forEach(add);
+      setTracesReady(Array.isArray(w.spiritTraces));
+      setTraces((w.spiritTraces ?? []).map(traceFromWire));
       me.current = w.me;
       const mineW = w.people.find((p) => p.pid === w.me)?.place ?? "village";
       whereRef.current = mineW;
@@ -661,6 +707,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []);
       need(w.people);
       sync();
+    });
+    s.on("spirit:traces", ({ added, removed }: SpiritTraceUpdate) => {
+      setTraces((current) => [...current.filter((trace) => trace.expiresAt > Date.now() && trace.id !== added.id && !removed.includes(trace.id)), traceFromWire(added)]);
     });
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     // OX 퀴즈존(GAME-84)
@@ -1135,7 +1184,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const player = live.current.get(me.current);
     if (whereRef.current === "fantasy" && player && nearSpiritWorkshop(player)) {
       setSpiritOpen(true);
-      void spiritOffer().then((offer) => setBlessing((previous) => previous && previous.revision > offer.revision ? previous : offer)).catch(() => {});
     }
     else tell("정령 공방 문 앞으로 가 주세요.");
   }, [tell]);
@@ -1194,6 +1242,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (/^Digit[1-5]$/.test(e.code) && !e.repeat) react(Number(e.code.slice(5)) - 1);
       if (e.code === "Digit6" && !e.repeat) punch();
       if (e.code === "Digit7" && !e.repeat) dance();
+      if (e.code === "Digit8" && !e.repeat) void plantSpirit();
     };
     const up = (e: KeyboardEvent) => { const name = NAMES[e.code]; if (name) keys.current.delete(name); };
     const blur = () => keys.current.clear();
@@ -1201,7 +1250,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
-  }, [sit, react, stand, punch, dance, openStand]);
+  }, [sit, react, stand, punch, dance, openStand, plantSpirit]);
 
   function walkTo(e: React.PointerEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
@@ -1507,6 +1556,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
           {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}{shares[z.id] && <small> · 🖥️ 공유 중</small>}</span>)}
+        {traces.filter((trace) => trace.place === where && trace.expiresAt > nowMs).map((trace) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={trace.id} aria-hidden="true" alt="" draggable={false} className={styles.spiritTrace}
+            data-grow={trace.appears || undefined} data-fading={trace.expiresAt - nowMs < 1500 || undefined}
+            src={`/media/spirit-traces/${trace.element}.png`} style={{ left: trace.x, top: trace.y }} />
+        ))}
         {mapOf(where).props.map((p, i) => p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
@@ -1924,11 +1979,22 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} />
         </BigMap>
       )}
-      <div className={styles.zoom} role="group" aria-label="지도와 확대·축소" onPointerDown={(e) => e.stopPropagation()}>
-        <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
-        <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
-        <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
-        <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
+      <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
+        <div className={styles.zoom} role="group" aria-label="지도와 확대·축소">
+          <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
+          <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
+          <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
+          <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
+        </div>
+        {spirit && <>
+          <SpiritBlessingBadge spirit={spirit} />
+          {tracesReady && (
+            <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="8 · 정령 표식 심기"
+              onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
+              표식 심기<kbd className={styles.key} aria-hidden="true">8</kbd>
+            </button>
+          )}
+        </>}
       </div>
       <Stick onMove={(v) => { stick.current = v; }} />
 

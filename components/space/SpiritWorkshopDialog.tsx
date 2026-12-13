@@ -9,6 +9,10 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
   const dialog = useRef<HTMLDialogElement>(null);
   const date = useRef<HTMLInputElement>(null);
   const time = useRef<HTMLInputElement>(null);
+  const [offerReady, setOfferReady] = useState(false);
+  const [offerFailed, setOfferFailed] = useState(false);
+  const [offerAttempt, setOfferAttempt] = useState(0);
+  const [reselect, setReselect] = useState(false);
   const [result, setResult] = useState<Spirit | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -17,6 +21,18 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
   const alreadyOwned = !!result && result === offer?.element;
   const paid = useRef(false);
   useEffect(() => { dialog.current?.showModal(); }, []);
+
+  useEffect(() => {
+    let active = true;
+    void spiritOffer().then((current) => {
+      if (!active) return;
+      onOffer(current);
+      setOfferReady(true);
+    }).catch(() => {
+      if (active) setOfferFailed(true);
+    });
+    return () => { active = false; };
+  }, [offerAttempt, onOffer]);
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,7 +73,17 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
         <button type="button" onClick={() => dialog.current?.close()} aria-label="닫기" className="grid h-9 w-9 place-items-center rounded-full hover:bg-gardenia">✕</button>
       </header>
       {offer && <p className="mb-3 text-sm text-ink-soft">보유 발자국 {offer.balance.toLocaleString("ko-KR")}개{offer.element && ` · 내 가호 ${SPIRIT_NAMES[offer.element]}`}</p>}
-      {result ? (
+      {!offerReady ? (
+        <div className="grid gap-3 text-sm text-ink-soft">
+          <p role="status">{offerFailed ? "가호 정보를 불러오지 못했어요." : "가호를 확인하고 있어요…"}</p>
+          {offerFailed && (
+            <button type="button" className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper" onClick={() => {
+              setOfferFailed(false);
+              setOfferAttempt((attempt) => attempt + 1);
+            }}>다시 불러오기</button>
+          )}
+        </div>
+      ) : result ? (
         <div className="grid justify-items-center gap-3 py-4" role="status">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={spiritImage(result)} alt="" width={88} height={88} draggable={false} />
@@ -71,6 +97,17 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
               {offer.balance < cost && <p className="text-sm text-mocha-deep">발자국이 {cost - offer.balance}개 모자라요.</p>}
             </> : <p className="text-sm text-mocha-deep">구매 정보를 불러오지 못했어요.</p>}
           {message && <p className="text-sm">{message}</p>}
+        </div>
+      ) : offer?.element && !reselect ? (
+        <div className="grid gap-3">
+          <p className="text-lg font-bold">정령을 다시 선택하시겠어요?</p>
+          <p className="text-sm text-ink-soft">현재 {SPIRIT_NAMES[offer.element]}의 정령과 함께하고 있어요. 다른 정령으로 교체할 때 발자국 {offer.changeCost}개가 필요해요.</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button type="button" onClick={() => dialog.current?.close()}
+              className="flex-1 rounded-xl border border-line px-3 py-2.5 font-bold">지금 정령과 계속하기</button>
+            <button type="button" onClick={() => setReselect(true)}
+              className="flex-1 rounded-xl bg-mocha px-3 py-2.5 font-bold text-paper">다시 선택하기</button>
+          </div>
         </div>
       ) : (
         <form onSubmit={calculate} autoComplete="off" className="grid gap-4">

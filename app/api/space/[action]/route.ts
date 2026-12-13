@@ -1,3 +1,4 @@
+import { signTracePosition, tracePosition } from '@/lib/space/spiritTraceToken';
 import { isSpirit } from '@/lib/space/spiritBlessing';
 import { checkGame } from '@/lib/auth/game';
 import { gameMessage } from '@/lib/auth/gameState';
@@ -283,6 +284,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 오늘의 의뢰판(2026-12-06, DB 202612060003): 보기 {} · 보상 받기 { do: 'claim', id }. 마을 자습관 왼쪽, 누구나
   if (action === 'spirit') {
     const client = await createUserClient();
+    if (body.do === 'trace') {
+      const point = tracePosition(body);
+      if (!point) return Response.json({ message: '빈 땅에서 표식을 심어 주세요.' }, { status: 400, headers });
+      const secret = process.env.CHAT_TOKEN_SECRET;
+      if (!secret || secret.length < 32) return Response.json({ message: '표식을 준비 중이에요.' }, { status: 503, headers });
+      const { data, error } = await client.rpc('my_spirit_blessing');
+      if (error?.code === '42501' || (!error && !isSpirit(data?.element))) {
+        return Response.json({ message: '정령의 가호를 먼저 받아 주세요.' }, { status: 403, headers });
+      }
+      if (error) return Response.json({ message: '가호를 확인하지 못했어요.' }, { status: 503, headers });
+      return Response.json({ token: signTracePosition(secret, me.userId, data.element, point) }, { headers });
+    }
     const buy = body.do === 'buy';
     const element = body.element, revision = body.revision;
     if (buy ? !isSpirit(element) || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0
