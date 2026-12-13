@@ -12,7 +12,7 @@ import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
 import { changeNotice, readBoard } from '@/lib/space/board';
-import { buyCostume, buyShopCharacter, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
+import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { forSale } from '@/lib/characters/model';
 import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
@@ -129,14 +129,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   // 발자국 상점(GAME-72·140): 읽기 | buy { character, costume } | char { character }. 값·잔액은 DB 함수가 정한다
   if (action === 'shop') {
+    const expected = typeof body.expected === 'number' && Number.isSafeInteger(body.expected) && body.expected > 0 ? body.expected : null;
     if (body.do === 'buy') {
       if (!Number.isInteger(body.character) || typeof body.costume !== 'string' || !SHOP_COSTUMES.includes(body.costume)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-      const err = await buyCostume(body.character as number, body.costume);
+      const err = await buyMarketItem(body.character as number, body.costume, expected);
       if (err) return Response.json({ message: err }, { status: 409 });
     }
     if (body.do === 'char') {
       if (!forSale(body.character as number)) return Response.json({ message: '아직 데려올 수 없는 캐릭터예요.' }, { status: 400 });
-      const err = await buyShopCharacter(body.character as number);
+      const err = await buyMarketItem(body.character as number, null, expected);
       if (err) return Response.json({ message: err }, { status: 409 });
     }
     const shop = await readShop();

@@ -33,20 +33,26 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
     if (!confirm(`${i.name}의 ${i.label}을 발자국 ${i.now}개로 살까요?`)) return;
     setBusy(`${i.character}-${i.costume}`); setError(""); setDone("");
     try {
-      const d = await post<{ shop: Shop }>({ do: "buy", character: i.character, costume: i.costume });
+      const d = await post<{ shop: Shop }>({ do: "buy", character: i.character, costume: i.costume, expected: i.now });
       setShop(d.shop); setDone(`${i.name}의 ${i.label}을 샀어요! 「내 모습」에서 갈아입어 보세요.`);
       footprintsChanged(); tellProfileChanged();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      setError((e as Error).message);
+      void post<{ shop: Shop }>({}).then((d) => setShop(d.shop)).catch(() => {});
+    }
     setBusy(null);
   };
   const getChar = async (c: ShopCharacter) => {
     if (!confirm(`${c.name}을(를) 발자국 ${c.price}개로 데려올까요?`)) return;
     setBusy(`c${c.id}`); setError(""); setDone("");
     try {
-      const d = await post<{ shop: Shop }>({ do: "char", character: c.id });
+      const d = await post<{ shop: Shop }>({ do: "char", character: c.id, expected: c.price });
       setShop(d.shop); setDone(`${c.name}을(를) 데려왔어요! 「내 캐릭터」에서 만나 보세요.`);
       footprintsChanged(); tellProfileChanged();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      setError((e as Error).message);
+      void post<{ shop: Shop }>({}).then((d) => setShop(d.shop)).catch(() => {});
+    }
     setBusy(null);
   };
   const sale = shop?.items.some((i) => i.saleUntil);
@@ -68,6 +74,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
       </div>
       <div className="px-6 py-5" aria-live="polite">
         {shop && <p className="mb-3 text-sm font-semibold">내 발자국 <b className="tabular-nums">🐾 {shop.balance.toLocaleString()}</b></p>}
+        {shop?.earthDiscount && <p className="mb-3 text-sm font-semibold text-mocha-deep">흙의 가호 · 판매가에서 3% 추가 할인 중</p>}
         {done && <p className="mb-3 rounded-xl bg-[#eef6e8] px-4 py-2 text-sm font-semibold">{done}</p>}
         {error && <p role="alert" className="mb-3 text-sm text-mocha-deep">{error}</p>}
         {!shop && !error && <p className="text-sm text-mute">진열대를 채우는 중…</p>}

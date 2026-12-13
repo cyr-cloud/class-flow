@@ -157,10 +157,10 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
   async function buy(c: Character) {
     if (buying || !confirm(`발자국 ${c.price}개로 ${c.name}을(를) 데려올까요?`)) return;
     setBuying(true);
-    const r = await fetch("/api/characters/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id }) }).catch(() => null);
+    const r = await fetch("/api/characters/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, expected: Number(c.price) }) }).catch(() => null);
     const msg = r ? ((await r.json().catch(() => null))?.message as string | undefined) : undefined;
     setBuying(false);
-    if (!r?.ok) { alert(msg ?? "데려오지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+    if (!r?.ok) { alert(msg ?? "데려오지 못했어요. 잠시 뒤 다시 해 주세요."); router.refresh(); return; }
     footprintsChanged(); tellProfileChanged(); router.refresh();
   }
 

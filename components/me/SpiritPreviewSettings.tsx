@@ -12,7 +12,7 @@ export default function SpiritPreviewSettings({ preview, saved }: { preview: Spi
         <span className="ml-2 font-medium text-ink-soft">{preview ? `${SPIRIT_NAMES[preview]}의 가호 테스트 중` : "보유 가호 사용 중"}</span>
       </summary>
       <form action={setSpiritPreview} className="grid gap-4 border-t border-line px-5 py-4">
-        <p className="text-sm text-ink-soft">이 브라우저에서 고른 정령과 동행하고 표식을 심을 수 있어요. 가호 보너스 설명은 기획안이에요.</p>
+        <p className="text-sm text-ink-soft">테스트 가호로는 동행과 표식을 확인할 수 있어요. 실제 보너스는 보유 가호가 적용돼요.</p>
         <fieldset>
           <legend className="mb-2 text-sm font-bold text-ink">테스트할 가호</legend>
           <label className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-medium">
@@ -27,8 +27,8 @@ export default function SpiritPreviewSettings({ preview, saved }: { preview: Spi
                 <img src={spiritImage(spirit)} alt="" width={28} height={28} className="shrink-0 object-contain" />
                 <span className="grid gap-1 text-sm">
                   <b>{SPIRIT_NAMES[spirit]}의 가호</b>
-                  <span className="text-ink-soft">{SPIRIT_EFFECTS[spirit].own}</span>
-                  <span className="text-xs text-ink-soft">나눔 · {SPIRIT_EFFECTS[spirit].share}</span>
+                  <span className="text-ink-soft">{SPIRIT_EFFECTS[spirit].live ? "적용 중" : "예정"} · {SPIRIT_EFFECTS[spirit].own}</span>
+                  <span className="text-xs text-ink-soft">나눔 예정 · {SPIRIT_EFFECTS[spirit].share}</span>
                 </span>
               </label>
             ))}

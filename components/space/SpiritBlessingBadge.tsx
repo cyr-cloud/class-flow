@@ -27,7 +27,7 @@ export default function SpiritBlessingBadge({ spirit, preview }: { spirit: Spiri
       </button>
       <div id={description} className={styles.spiritTooltip} role="tooltip" hidden={!open}>
         <strong>{SPIRIT_NAMES[spirit]}의 가호</strong>
-        <p>추가 예정 · {SPIRIT_EFFECTS[spirit].own}</p>
+        <p>{preview || !SPIRIT_EFFECTS[spirit].live ? "추가 예정 · " : ""}{SPIRIT_EFFECTS[spirit].own}</p>
       </div>
     </div>
   );

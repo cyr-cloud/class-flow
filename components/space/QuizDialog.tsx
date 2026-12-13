@@ -107,7 +107,7 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
         {quiz?.state === "full" && <p><b>오늘 여섯 문제를 모두 풀었어!</b> 내일 또 놀러 와!</p>}
         {quiz?.state === "empty" && <p><b>준비한 문제를 다 풀었어.</b> 새 문제를 준비하고 있을게!</p>}
         {result && (
-          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 내 문제는 내일 다시 낼게."}</b>{result.correct && result.bonus && result.gained > 0 && <b>{family}</b>} {result.why}{result.correct ? (right < limit ? ` 다른 ${pal}에게도 가 봐!` : " 오늘 문제를 모두 풀었어!") : ` 다른 ${pal} 문제는 아직 풀 수 있어!`}</p>
+          <p><b>{result.correct ? `맞았어! 발자국 +${result.gained}` : "아쉬워! 내 문제는 내일 다시 낼게."}</b>{result.correct && result.bonus && result.gained > 0 && <b>{family}</b>}{!!result.woodBonus && <b> · 나무 가호 +{result.woodBonus}</b>} {result.why}{result.correct ? (right < limit ? ` 다른 ${pal}에게도 가 봐!` : " 오늘 문제를 모두 풀었어!") : ` 다른 ${pal} 문제는 아직 풀 수 있어!`}</p>
         )}
       </div>
       <div className={styles.end}>

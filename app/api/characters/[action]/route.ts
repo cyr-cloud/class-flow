@@ -38,7 +38,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const raw = await request.text();
       const body = raw.length < 100 ? JSON.parse(raw) : null;
       if (!forSale(body?.id)) return Response.json({ message: '아직 데려올 수 없는 캐릭터예요.' }, { status: 400 });
-      const err = await buyCharacter(body.id);
+      const expected = typeof body.expected === 'number' && Number.isSafeInteger(body.expected) && body.expected > 0 ? body.expected : null;
+      const err = await buyCharacter(body.id, expected);
       return Response.json({ message: err ?? '데려왔어요!' }, { status: err ? 409 : 200, headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (action === 'wear' || action === 'avatar') {

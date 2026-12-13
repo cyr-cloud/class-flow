@@ -3,7 +3,7 @@ export type QuizState =
   | { state: 'ask'; right: number; limit: number; id: string; kind: string; question: string; options: string[]; bonus?: boolean }
   | { state: 'wrong' | 'done' | 'full' | 'empty'; right: number; limit: number; bonus?: boolean };
 /** bonus: 발자국 2배. 오피스·중세·숲은 그 컬렉션 캐릭터로(GAME-73), 마을 강아지는 직업 의상을 입고(GAME-130) */
-export interface QuizResult { correct: boolean; answer: number; why: string; gained: number; right: number; limit: number; bonus?: boolean }
+export interface QuizResult { correct: boolean; answer: number; why: string; gained: number; woodBonus?: number; right: number; limit: number; bonus?: boolean }
 
 export const QUIZ_STATUS = { draft: '확인 전', on: '나오는 중', off: '내림' } as const;
 export type QuizStatus = keyof typeof QUIZ_STATUS;

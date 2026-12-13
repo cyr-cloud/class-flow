@@ -6,10 +6,12 @@ import CostumeVote from '@/components/characters/CostumeVote';
 import GameClosed from '@/components/characters/GameClosed';
 import { requireGamePage } from '@/lib/auth/game';
 import { characterFiles } from '@/lib/characters/files';
-import { OWNER_IDS, PREVIEW_OWNED, hideLocked, nextCollection } from '@/lib/characters/model';
+import { OWNER_IDS, PREVIEW_OWNED, forSale, hideLocked, nextCollection } from '@/lib/characters/model';
 import { levelOf } from '@/lib/footprints/level';
 import { readFootprints } from '@/lib/footprints/store';
 import { onlyOpened, readCharacters, readEgg, readHoldings } from '@/lib/characters/store';
+import { earthShopPrice } from '@/lib/space/spiritBlessing';
+import { readEarthDiscount } from '@/lib/space/shop';
 import { readNest } from '@/lib/space/nest';
 import { PET_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
 import PageContainer from '@/components/PageContainer';
@@ -26,7 +28,11 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
   const admin = access === 'admin';
   // 학생은 언제나 실제 기록, 관리자는 미리보기가 기본
   const start = !admin || (await searchParams).view === 'start';
-  const [holdings, egg, shared, steps, nest] = await Promise.all([readHoldings(), start ? readEgg() : null, characterFiles(), start ? readFootprints() : null, readNest()]);
+  const [holdings, egg, shared, steps, nest, earthDiscount] = await Promise.all([readHoldings(), start ? readEgg() : null, characterFiles(), start ? readFootprints() : null, readNest(), start ? readEarthDiscount() : false]);
+  const pricedRoster = (roster: Parameters<typeof hideLocked>[0]) => earthDiscount
+    ? roster.map((character) => forSale(character.id) && Number(character.price) > 0
+      ? { ...character, price: String(earthShopPrice(Number(character.price))) } : character)
+    : roster;
   const guide = shared?.url.get('space/npc-wood.webp');
   // 펫 컬렉션(GAME-82): 드래곤 그림이 올라가 있을 때만 상위 탭을 보인다. 미리보기에서도 실제 내 드래곤
   const petImages = Object.fromEntries([...PET_FILES, ...PET_STAGE_FILES].flatMap((n) => { const u = shared?.url.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
@@ -47,7 +53,7 @@ export default async function MyCharactersPage({ searchParams }: { searchParams:
         {admin && <Link href={start ? '/me/characters' : '/me/characters?view=start'} className="hover:text-mocha">{start ? '모은 모습 미리보기' : '가입 첫날 해 보기'}</Link>}
       </div>
       {files ? (
-        <CharacterRoom roster={hideLocked(files.roster, new Set(owned))} images={files.images} held={files.held} walks={files.walks} dances={files.dances} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} next={next} />
+        <CharacterRoom roster={hideLocked(pricedRoster(files.roster), new Set(owned))} images={files.images} held={files.held} walks={files.walks} dances={files.dances} videos={files.videos} backgrounds={files.backgrounds} owned={owned} costumes={files.costumes} guide={guide} avatar={holdings?.avatar ?? (start ? undefined : holdings?.staff[0])} real={start && holdings ? { signupOpened: holdings.signupOpened, egg, admin, level: levelOf(steps?.earned ?? 0).level, footprints: steps?.balance ?? 0 } : undefined} pets={pets} next={next} />
       ) : (
         <p role="alert" className="mt-6 text-sm text-mocha-deep">캐릭터 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
       )}

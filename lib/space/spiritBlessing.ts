@@ -3,10 +3,13 @@ export type Spirit = keyof typeof SPIRIT_NAMES;
 export const spiritImage = (spirit: Spirit) => `/media/spirit-workshop/${spirit}.webp`;
 export const isSpirit = (value: unknown): value is Spirit => typeof value === "string" && Object.hasOwn(SPIRIT_NAMES, value);
 
-export const SPIRIT_EFFECTS: Record<Spirit, { own: string; share: string }> = {
-  wood: { own: "하루 한 번, 일일 의뢰 보상에 발자국 3개를 더 받아요.", share: "1시간 안에 받는 다음 일일 의뢰 보상에 발자국 3개를 더 받아요." },
+export const EARTH_SHOP_PERCENT = 3;
+export const earthShopPrice = (base: number) => Math.max(1, base - Math.floor(base * EARTH_SHOP_PERCENT / 100));
+
+export const SPIRIT_EFFECTS: Record<Spirit, { own: string; share: string; live?: boolean }> = {
+  wood: { own: "모든 존의 일일 NPC 퀴즈 정답마다 발자국을 1개 더 받아요.", share: "1시간 동안 일일 NPC 퀴즈 정답마다 발자국을 1개 더 받아요.", live: true },
   fire: { own: "동행하는 동안 지상 이동 속도가 10% 빨라져요.", share: "30분 동안 지상 이동 속도가 10% 빨라져요." },
-  earth: { own: "하루 첫 발자국 상점 구매에 판매가에서 5% 더 할인받아요.", share: "1시간 안의 다음 발자국 상점 구매 한 번에 5% 추가 할인을 받아요." },
+  earth: { own: "의상과 캐릭터를 살 때마다 판매가에서 3% 더 할인받아요.", share: "1시간 동안 의상과 캐릭터를 살 때마다 판매가에서 3% 더 할인받아요.", live: true },
   metal: { own: "객관식 퀴즈의 오답 보기를 하나 지워요. 하루 최대 3번 쓸 수 있어요.", share: "1시간 안에 객관식 퀴즈의 오답 보기를 하나 지울 수 있어요." },
   water: { own: "하루 한 번, 틀린 퀴즈 한 문제를 다시 풀어요.", share: "1시간 안에 틀린 퀴즈 한 문제를 다시 풀 기회가 생겨요." },
 };
