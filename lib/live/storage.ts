@@ -1,6 +1,6 @@
 // 수업 상태·게시판을 담는 공유 키-값 저장소.
 //
-// 로컬 개발에서는 `.classflow` 폴더의 파일, 배포(Vercel)에서는 Upstash Redis를 쓴다.
+// 로컬 개발에서는 `.classflow` 폴더의 파일, 배포(Vercel)에서는 Supabase(LIVE_STORE=supabase) 또는 Upstash Redis를 쓴다.
 // Vercel 함수는 파일시스템이 읽기 전용인 데다 요청마다 다른 인스턴스로 갈 수 있어서,
 // 파일로 두면 강사가 넘긴 슬라이드가 학생 화면에 전달되지 않는다.
 //
@@ -136,15 +136,80 @@ function upstash(): Kv | null {
   };
 }
 
+// ── Supabase 구현 (배포, OPS-08) ─────────────────────────────────────
+// 2026-12-13: Upstash 무료 한도(명령 월 50만 · 전송 10GB)를 수업 화면의 상태 조회가 다 써서 운영이 멈췄다.
+// 이미 쓰고 있는 Supabase의 live_kv 표로 옮긴다(yuco-store 202612130001_live_kv.sql). LIVE_STORE=supabase일 때만 쓴다.
+// 서버 열쇠(service_role)로만 읽고 쓴다 — 이 파일은 서버에서만 불린다.
+
+function supabase(): Kv | null {
+  if (process.env.LIVE_STORE !== "supabase") return null;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !secret) return null;
+  const headers = { apikey: secret, Authorization: `Bearer ${secret}`, "Content-Type": "application/json" };
+
+  async function rest(path: string, init: RequestInit = {}): Promise<unknown> {
+    const res = await fetch(`${base}/rest/v1/${path}`, { ...init, headers: { ...headers, ...init.headers }, cache: "no-store" });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`저장소 오류 (${res.status})`);
+    return text ? JSON.parse(text) : null;
+  }
+  const rpc = (name: string, args: unknown) => rest(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+
+  // 바뀌지 않은 값은 다시 받지 않는다 — 번호(ver)만 확인한다. 수업 상태는 한 번에 십몇 KB라 이게 전송량의 대부분이다.
+  // 그림(img:)처럼 큰 것은 기억하지 않는다.
+  const seen = new Map<string, { ver: number; value: string }>();
+  const remember = (key: string, ver: number, value: string) => {
+    if (value.length > 400_000) { seen.delete(key); return; }
+    seen.delete(key);
+    seen.set(key, { ver, value });
+    if (seen.size > 300) seen.delete(seen.keys().next().value!);
+  };
+
+  return {
+    async get(key) {
+      const had = seen.get(key);
+      const rows = (await rpc("live_kv_get", { p_key: key, p_ver: had?.ver ?? null })) as { ver: number; value: string | null }[];
+      const row = rows[0];
+      if (!row) { seen.delete(key); return null; }
+      if (row.value === null) return had!.value;
+      remember(key, Number(row.ver), row.value);
+      return row.value;
+    },
+    async compareAndSet(key, prev, next) {
+      const ver = Number(await rpc("live_kv_cas", { p_key: key, p_prev: prev, p_next: next }));
+      if (ver > 0) remember(key, ver, next);
+      else seen.delete(key);
+      return ver > 0;
+    },
+    async keys(prefix) {
+      const like = encodeURIComponent(`${prefix.replace(/[\\%_]/g, "\\$&")}*`);
+      const found: string[] = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = (await rest(`live_kv?select=key&key=like.${like}&order=key&offset=${from}&limit=1000`)) as { key: string }[];
+        found.push(...rows.map((r) => r.key));
+        if (rows.length < 1000) return found;
+      }
+    },
+    async del(keys) {
+      for (let i = 0; i < keys.length; i += 50) {
+        const list = keys.slice(i, i + 50).map((k) => `"${k.replace(/["\\]/g, "\\$&")}"`).join(",");
+        await rest(`live_kv?key=in.(${encodeURIComponent(list)})`, { method: "DELETE" });
+        keys.slice(i, i + 50).forEach((k) => seen.delete(k));
+      }
+    },
+  };
+}
+
 let cached: Kv | null = null;
 
 export function kv(): Kv {
-  if (!cached) cached = upstash() ?? fileKv;
+  if (!cached) cached = supabase() ?? upstash() ?? fileKv;
   return cached;
 }
 
 /** 배포에서 공유 저장소가 붙어 있는지 — 화면에 안내를 띄우는 데 쓴다 */
 export function isShared(): boolean {
+  if (process.env.LIVE_STORE === "supabase" && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return true;
   return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 }
-
