@@ -54,17 +54,18 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   function card(q: Quest, reward: number) {
     const done = q.now >= q.goal;
+    const title = q.id === "forest6" ? `판타지 모험대에서 퀴즈 ${q.goal}개 모두 맞히기` : q.title;
     return (
       <section key={q.id} className="rounded-2xl border border-line bg-cream px-4 py-3" data-done={done || undefined}>
         <div className="flex items-center justify-between gap-2">
-          <b className="flex-1 text-base">{q.title}</b>
+          <b className="flex-1 text-base">{title}</b>
           {q.go && onGo && !q.claimed && !done && <button type="button" onClick={() => { const go = q.go!; ref.current?.close(); onGo(go); }}
             className="shrink-0 rounded-full border border-mocha px-3 py-1.5 text-xs font-bold text-mocha-deep hover:bg-mocha-tint">{q.go === "board" ? "내 강의실 열기 ↗" : "이동하기 👣"}</button>}
           {q.claimed ? <span className="shrink-0 rounded-full bg-[#e5eedc] px-3 py-1 text-xs font-bold text-tendril">받음 ✓</span>
             : <button type="button" disabled={!done || !!busy} onClick={() => claim(q.id)}
                 className="shrink-0 rounded-full bg-mocha px-3 py-1.5 text-xs font-bold text-paper disabled:bg-line-strong disabled:text-paper">{busy === q.id ? "받는 중…" : done ? `보상 받기 +${reward}` : "진행 중"}</button>}
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-gardenia" role="progressbar" aria-valuemin={0} aria-valuemax={q.goal} aria-valuenow={q.now} aria-label={`${q.title} 진행도`}>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-gardenia" role="progressbar" aria-valuemin={0} aria-valuemax={q.goal} aria-valuenow={q.now} aria-label={`${title} 진행도`}>
           <div className="h-full rounded-full bg-tendril" style={{ width: `${Math.round((q.now / q.goal) * 100)}%` }} />
         </div>
         <p className="mt-1 text-right text-xs text-mute">{q.now} / {q.goal}{q.unit}</p>

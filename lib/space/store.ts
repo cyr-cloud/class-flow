@@ -30,6 +30,10 @@ export async function readVillage(admin = false): Promise<Record<string, string>
   const url = (await characterFiles())?.url;
   // 펫 그림(GAME-82)은 있으면 같이 보낸다. 없다고 마을을 막지는 않는다
   const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES, ...PET_FLY_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
+  // 성체 화성 드래곤의 걷기만 발끝과 몸 중심을 맞춘 프레임으로 교체한다.
+  for (const name of ['pet-w-mars-3', 'pet-wf-mars-3', 'pet-wb-mars-3', 'pet-ride-mars']) {
+    if (out[name]) out[name] = `/media/mars-walk/${name}.webp`;
+  }
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
   const fantasy = admin ? FANTASY_FILES.map((n) => [n, url?.get(`space/${n}.webp`)] as const) : [];
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
