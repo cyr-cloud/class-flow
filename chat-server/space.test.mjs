@@ -56,10 +56,14 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     assert.deepEqual(a.spiritQuota, { remaining: 5, limit: 5 });
     const quotaUpdate = once(a.s, 'spirit:quota');
     const update = once(watched.s, 'spirit:traces');
+    const ownUpdate = once(a.s, 'spirit:traces');
     const receipt = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id));
     const shared = await update;
     assert.deepEqual(await quotaUpdate, { remaining: 4, limit: 5 });
-    assert.deepEqual(receipt, { ok: true, remaining: 4, limit: 5 });
+    assert.deepEqual({ ...receipt, traces: undefined }, { ok: true, remaining: 4, limit: 5, traces: undefined });
+    assert.equal(receipt.traces.length, 1);
+    assert.equal(receipt.traces[0].id, shared.added.id);
+    assert.equal((await ownUpdate).added.id, shared.added.id);
     assert.deepEqual(shared.added, { id: '00000000-0000-4000-8000-000000000001', element: 'wood', place: 'fantasy', x, y, left: TRACE_LIFETIME });
     const follow = await t.enter(actor('later'));
     assert.equal(follow.spiritTraces[0].id, shared.added.id);
@@ -67,7 +71,9 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     // 수생목: 이미 접속한 관전자에게 같은 id의 연장 이벤트가 오고, 새 관전자도 같은 만료를 받는다.
     const boosted = once(watched.s, 'spirit:traces', (event) => event.added.id === shared.added.id);
     const reaction = once(watched.s, 'spirit:reaction');
-    assert.equal((await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'water', '00000000-0000-4000-8000-000000000002'))).ok, true);
+    const boostReceipt = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'water', '00000000-0000-4000-8000-000000000002'));
+    assert.equal(boostReceipt.ok, true);
+    assert.equal(boostReceipt.traces.find(trace => trace.id === shared.added.id).boosted, true);
     const renewed = (await boosted).added;
     assert.equal((await reaction)[0].kind, 'generate');
     assert.equal(renewed.boosted, true);

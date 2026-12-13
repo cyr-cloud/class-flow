@@ -155,7 +155,7 @@ type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y
 type SpiritTrace = Omit<WireSpiritTrace, "left"> & { expiresAt: number; appears: boolean };
 type SpiritTraceUpdate = { added: WireSpiritTrace; removed: string[] };
 type SpiritQuota = { remaining: number; limit: number };
-type PlantResult = ({ ok: true; replaced?: boolean; message?: string } & SpiritQuota) | { ok: false; error: string };
+type PlantResult = ({ ok: true; replaced?: boolean; message?: string; traces?: WireSpiritTrace[] } & SpiritQuota) | { ok: false; error: string };
 
 /** 흙 표식 「바위 쉼터」의 돌판에 앉는 두 자리(GAME-166i). 표식이 사라지면 자리도 없어진다 */
 const EARTH_SEAT_LIFT = 30;
@@ -695,6 +695,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         });
       });
       if (reply.ok) {
+        if (reply.traces) setTraces(reply.traces.map(traceFromWire));
         setTraceQuota({ remaining: reply.remaining, limit: reply.limit });
         tell(reply.message ?? (reply.replaced ? "가장 오래된 표식을 새 표식으로 바꿨어요." : "표식을 심었어요."));
       } else tell(reply.error);

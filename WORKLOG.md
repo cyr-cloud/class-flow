@@ -851,3 +851,9 @@
 - 표식 클릭 시 분·초 남은 시간과 강화 안내. 속성별 반복 애니메이션과 강화 진폭, 상극 붉은 충격파·6파편·제거 문구. 동작 감소 환경 애니메이션 비활성화.
 - 검증: 단위32개·관련 소켓7개 통과. 실제 컴포넌트 임시 로컬 화면에서 클릭/시간감소/5종로딩/서로 다른 애니메이션/6파편/동작감소 확인. Aside 최소화 캡처 실패로 격리된 headless Chrome에서 실제 로컬 화면 캡처: generated/worklog/2026-12-13/GAME-166q/boosted.png. 임시 페이지 제거. 운영 로그인 확인 별도.
 - 노션 https://app.notion.com/p/435abd06af538164b5f0e353975966f5. 운영 배포 진행 중.
+- 운영 배포 완료: ee377ba Vercel Production Ready(43초)·class.yuniq-coding.shop 연결. 서버 두 파일 해시 일치, health ok:true, classflow-agent/classflow-convert active. 백업 /home/ubuntu/backup-g166q.moo0db 및 chat-server-chat:bak-g166q-20261213. tsc·eslint 통과. 노션 실제 로컬 캡처 업로드·되읽기 완료. 운영 로그인 마을 화면 검증은 별도 미완료.
+
+### GAME-166q-fix — 사용자 잘림·새로고침 필요 신고
+- 원인 확인: appears=true 신규 표식 성장 애니메이션의 clip-path inset(0)과 fill-mode both가 영구 잔류하여 버튼 밖 배지와 흔들리는 이미지가 잘림. 앞 검증은 appears 없는 표식이라 누락. clip-path 없는 opacity/scale 진입 + fill none으로 수정, 배지는 안쪽에 작게 배치.
+- 강화 PNG가 2.4~2.8MB여서 처음 로딩이 느릴 수 있어 원본 보존하고 투명 WebP 640px·0.15~0.24MB 생성 및 사용. 실시간 이벤트는 본인·관전자 모두 전달됨을 소켓 테스트로 확인. 실제 사용자 환경의 새로고침 증상 원인은 확정하지 않았으며 심기 ACK의 권위 있는 전체 목록으로 상태 보정을 추가.
+- 검증: 본인 실시간 이벤트/ACK 목록/강화 상태 추가한 소켓7개 통과. tsc·eslint 통과. 실제 컴포넌트 열린 화면에서 심기→강화→클릭, clip none·overflow visible·fill none·WebP loaded·남은시간 확인. 신규 appears=true 포함 실제 캡처 live-fixed.png 저장. 운영 배포 진행.

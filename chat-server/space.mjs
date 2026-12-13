@@ -431,7 +431,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
           reactions.some((r) => r.kind === 'generate' && r.bonus === 0) && '상생 · 최대 수명 10분에 도달했어요.',
         ].filter(Boolean).join(' ');
       }
-      ack(result);
+      // The planter also receives authoritative state in the acknowledgement.
+      // Reconcile even if a transient reconnect missed an incremental broadcast.
+      ack(result.ok ? { ...result, traces: spiritTraces.snapshot(room.key, now()) } : result);
     });
     socket.on('say', (text, ack) => {
       if (typeof ack !== 'function') return;
