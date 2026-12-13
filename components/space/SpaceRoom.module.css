@@ -284,7 +284,7 @@
 .spiritPlantRow { display: flex; align-items: center; gap: 4px; }
 .spiritQuota { padding: 4px 7px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-paper); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spiritPlant { padding: 5px 8px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-paper); font-size: 12px; font-weight: 700; }
-.spiritTrace { position: absolute; width: 150px; height: 118px; z-index: 2; object-fit: contain; object-position: center bottom; transform: translate(-50%, -76%); transform-origin: center 76%; pointer-events: none; transition: opacity .75s ease-out; }
+.spiritTrace { position: absolute; width: 225px; height: 177px; z-index: 2; object-fit: contain; object-position: center bottom; transform: translate(-50%, -76%); transform-origin: center 76%; pointer-events: none; transition: opacity .75s ease-out; }
 .spiritTrace[data-grow] { animation: spirit-trace-grow 550ms ease-out both; }
 .spiritTrace[data-fading] { opacity: 0; }
 @keyframes spirit-trace-grow {
@@ -536,6 +536,11 @@
 .menuInfo b { font-size: 18px; overflow-wrap: anywhere; }
 .menuInfo p { margin: 0; font-size: 13.5px; color: var(--color-ink-soft); }
 .menuInfo .cardWhere { color: var(--color-ink); }
+/* 받은 정령의 가호(GAME-166h): 이름표 옆 작은 정령, 마우스를 올리면 설명·보낸 사람 */
+.name .buffs { display: inline-flex; gap: 1px; margin-left: 4px; vertical-align: -3px; pointer-events: auto; cursor: help; }
+.name .buffs img { width: 16px; height: 16px; filter: drop-shadow(0 0 3px #fff6c8); }
+.menuInfo .cardBuff { color: var(--color-ink); line-height: 1.45; }
+.menuInfo .cardBuff span { color: var(--color-ink-soft); font-size: 12.5px; }
 .menuActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-line); }
 .menuActions button { flex: 1 1 calc(33% - 6px); padding: 8px 10px; border-radius: 12px; font-size: 13.5px; }
 .menuActions button:disabled { opacity: 0.5; cursor: default; }

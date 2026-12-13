@@ -1,9 +1,10 @@
 // 강아지 퀴즈 (GAME-49). 정답은 DB에만 있고, 브라우저에는 섞은 보기만 온다.
 export type QuizState =
-  | { state: 'ask'; right: number; limit: number; id: string; kind: string; question: string; options: string[]; bonus?: boolean }
+  | { state: 'ask'; right: number; limit: number; id: string; kind: string; question: string; options: string[]; bonus?: boolean; removed?: number }
   | { state: 'wrong' | 'done' | 'full' | 'empty'; right: number; limit: number; bonus?: boolean };
+/** removed: 쇠의 가호가 지운 오답 보기(1~4). retry: 물의 가호로 한 번 더 고를 수 있다(정답·해설은 아직 없음) */
 /** bonus: 발자국 2배. 오피스·중세·숲은 그 컬렉션 캐릭터로(GAME-73), 마을 강아지는 직업 의상을 입고(GAME-130) */
-export interface QuizResult { correct: boolean; answer: number; why: string; gained: number; woodBonus?: number; right: number; limit: number; bonus?: boolean }
+export interface QuizResult { correct: boolean; retry?: boolean; answer: number; why: string; gained: number; woodBonus?: number; right: number; limit: number; bonus?: boolean }
 
 export const QUIZ_STATUS = { draft: '확인 전', on: '나오는 중', off: '내림' } as const;
 export type QuizStatus = keyof typeof QUIZ_STATUS;

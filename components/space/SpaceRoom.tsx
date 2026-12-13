@@ -48,7 +48,8 @@ import VotePopup, { shouldShowVote } from "./VotePopup";
 import QuestDialog from "./QuestDialog";
 import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import dynamic from "next/dynamic";
-import { spiritImage, spiritOffer, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import SpiritShareDialog from "./SpiritShareDialog";
 import { QUEST_BOARD_LINK, QUEST_SPOTS } from "@/lib/space/questSpots";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
@@ -69,7 +70,13 @@ import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[] }
+interface Buff { e: Spirit; from: string; until: number }
+const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
+  ? list.flatMap((b: { e?: unknown; from?: unknown; left?: unknown }) => typeof b?.e === "string" && typeof b.from === "string" && typeof b.left === "number" ? [{ e: b.e as Spirit, from: b.from, until: Date.now() + b.left }] : [])
+  : undefined;
+/** 아직 남은 받은 가호. 화면은 30초마다(minute) 다시 그린다 */
+const liveBuffs = (p: Person) => (p.buffs ?? []).filter((b) => b.until > Date.now());
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
@@ -375,8 +382,22 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [tracesReady, setTracesReady] = useState(false);
   const [traces, setTraces] = useState<SpiritTrace[]>([]);
   const planting = useRef(false);
+  const blessingRef = useRef<SpiritOffer | null>(null);
+  const sendBuffs = useRef(() => {});
   useEffect(() => {
-    if (!fantasyOn) return;
+    blessingRef.current = blessing;
+    sendBuffs.current = () => {
+      const t = Date.now();
+      socket.current?.emit("spirit:buffs", (blessingRef.current?.received ?? [])
+        .map((r) => ({ e: r.element, from: r.from, left: Date.parse(r.expiresAt) - t })).filter((b) => b.left > 0));
+    };
+    sendBuffs.current();
+  }, [blessing]);
+  // 가호 나눔(GAME-166h): 받으면 다시 읽는다
+  const [spiritRead, setSpiritRead] = useState(0);
+  const [sharing, setSharing] = useState<{ pid: string; name: string } | null>(null);
+  useEffect(() => {
+    // 받은 가호(GAME-166h)는 판타지가 열리지 않은 사람에게도 오므로 모두 읽는다
     let active = true;
     let read = 0;
     const refresh = () => {
@@ -388,7 +409,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     refresh();
     window.addEventListener("focus", refresh);
     return () => { active = false; window.removeEventListener("focus", refresh); };
-  }, [fantasyOn]);
+  }, [spiritRead]);
   const [feedOpen, setFeedOpen] = useState(false);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
@@ -700,13 +721,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
-    const add = (p: Person) => all.set(p.pid, { ...p, tx: p.x, ty: p.y, el: null, tag: null, face: p.face ?? "side", faceSent: !!p.face, v: 0, px: p.x, py: p.y });
+    const add = (p: Person) => all.set(p.pid, { ...p, buffs: toBuffs(p.buffs), tx: p.x, ty: p.y, el: null, tag: null, face: p.face ?? "side", faceSent: !!p.face, v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
       // 다시 붙거나 서버가 다시 켜지면 서버는 누가 노래를 켰는지 잊는다. 켜 둔 채면 다시 알린다(2026-12-11 「학생이 다음곡 안넘어간대」)
       if (watchingRef.current) s.emit("screen:watch", true);
       if (!villageEntered) { villageEntered = true; track("village_enter"); } // STAT-01: 다시 붙을 때는 세지 않는다
       all.clear();
       w.people.forEach(add);
+      sendBuffs.current();
       setTraceQuota(w.spiritQuota ?? null);
       setTracesReady(Array.isArray(w.spiritTraces));
       setTraces((w.spiritTraces ?? []).map(traceFromWire));
@@ -808,6 +830,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("ride", ({ pid, walk }: { pid: string; walk: boolean }) => { const p = all.get(pid); if (p) { p.walk = walk; if (walk) p.fly = false; sync(); } });
     s.on("fly", ({ pid, fly }: { pid: string; fly: boolean }) => { const p = all.get(pid); if (p) { p.fly = fly; sync(); } });
     s.on("dance", ({ pid, dance }: { pid: string; dance: boolean }) => { const p = all.get(pid); if (p) { p.dance = dance; sync(); } });
+    s.on("spirit:buffs", ({ pid, buffs }: { pid: string; buffs: unknown }) => { const p = all.get(pid); if (p) { p.buffs = toBuffs(buffs); sync(); } });
     s.on("focus", ({ pid, focus }: { pid: string; focus: Focus | null }) => {
       const p = all.get(pid);
       if (!p) return;
@@ -930,6 +953,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         setTimeout(() => setPresent(null), 7000);
       }).catch(() => { /* 사라진 선물 */ });
     });
+    s.on("spirit:share", ({ name, id }: { name: string; id: string }) => {
+      takeShare(id).then((r) => {
+        if (!r.ok || !r.element || mutedRef.current.has(name)) return;
+        setPresent(`${name}님이 ${SPIRIT_NAMES[r.element]}의 가호를 나눠줬어요! 1시간 동안 효과가 있어요.`);
+        pop(me.current, "✨");
+        setSpiritRead((n) => n + 1);
+        setTimeout(() => setPresent(null), 7000);
+      }).catch(() => { /* 사라진 나눔 */ });
+    });
     s.on("fight", ({ a, b, on, win }: { a: string; b: string; on: boolean; win?: string | null }) => {
       const clear = (mark?: "win" | "lose") => setFights((v) => { const n = { ...v }; for (const p of [a, b]) if (!mark || n[p] !== "vs") delete n[p]; return n; });
       if (on) setFights((v) => ({ ...v, [a]: "vs", [b]: "vs" }));
@@ -995,7 +1027,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (mine.go) {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
-          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1);
+          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1)
+            * (!flying.current && activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
           let next = flying.current
@@ -1772,7 +1805,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
-            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}</span>
+            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
+              title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}
+            </span>}</span>
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
@@ -1974,6 +2011,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               <p>{chosen.lv ? `Lv.${chosen.lv}` : "Lv.-"} · 캐릭터 {chosen.n ?? 0}명</p>
               <p className={styles.cardWhere}>📍 {spots[chosen.pid] ?? (chosen.place === "office" ? "🏢 오피스" : chosen.place === "medieval" ? "🏰 중세 왕국" : chosen.place === "fantasy" ? "🗺️ 판타지 모험대" : "🌳 마을")}</p>
               {chosen.focus && <p>📖 {TOPICS[chosen.focus.topic]} 집중 중</p>}
+              {liveBuffs(chosen).map((b) => <p key={b.e} className={styles.cardBuff}>✨ <b>{SPIRIT_NAMES[b.e]}의 가호</b> · {b.from}님이 나눠줌 · {Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음<br /><span>{SPIRIT_EFFECTS[b.e]}</span></p>)}
               {muted.has(chosen.name) && <p>🚫 차단한 사람</p>}
             </div>
           </div>
@@ -1983,6 +2021,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {/* GAME-122 · 집중 중인 사람은 마을 서버가 신청을 막는다 — 고르기 전에 미리 알려 준다 */}
           <button type="button" disabled={!!chosen.focus} title={chosen.focus ? "집중이 끝나면 신청할 수 있어요" : undefined} onClick={() => { keys.current.clear(); target.current = null; setInvite(null); myAsk.current = { to: chosen.pid, id: null }; setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>{chosen.focus ? "⚔️ 대결 (집중이 끝난 뒤에)" : "⚔️ 대결 (퀴즈·타격)"}</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
+          {blessing?.element && <button type="button" onClick={() => { keys.current.clear(); target.current = null; setSharing({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>✨ {SPIRIT_NAMES[blessing.element]}의 가호 나눠주기{blessing.shareLeft !== undefined && ` · 오늘 ${Math.max(0, blessing.shareLeft)}/3`}</button>}
           <button type="button" onClick={() => {
             const n = new Set(muted), off = n.delete(chosen.name);
             if (!off) n.add(chosen.name);
@@ -2013,9 +2052,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
           <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
         </div>
-        {spirit && <div className={styles.spiritTools}>
-          <SpiritBlessingBadge spirit={spirit} preview={!!blessing?.preview} />
-          {tracesReady && (
+        {(spirit || !!blessing?.received?.length) && <div className={styles.spiritTools}>
+          <SpiritBlessingBadge spirit={spirit ?? null} preview={!!blessing?.preview} received={blessing?.received ?? []} />
+          {spirit && tracesReady && (
             <div className={styles.spiritPlantRow}>
               <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title={traceQuota?.remaining === 0 ? "C · 남아 있는 내 표식 중 가장 오래된 것 교체" : "C · 정령 표식 심기"}
                 onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
@@ -2101,6 +2140,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {gift && <GiftDialog key={gift.pid} you={fighter(gift.pid, gift.name)} onClose={() => setGift(null)}
         balance={async () => { const r = await fetch("/api/space/footprints", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); return r.ok ? (await r.json()).footprints?.balance ?? null : null; }}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("gift", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
+      {sharing && blessing?.element && <SpiritShareDialog key={sharing.pid} you={fighter(sharing.pid, sharing.name)} spirit={blessing.element} left={blessing.shareLeft}
+        onShared={() => setSpiritRead((n) => n + 1)} onClose={() => setSharing(null)}
+        send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("spirit:share", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />
       {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} onAnswered={(id) => setQuizLeft((left) => left.filter((npc) => npc !== id))} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}

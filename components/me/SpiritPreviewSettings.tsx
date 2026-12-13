@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, type Spirit } from "@/lib/space/spiritBlessing";
+import { SPIRIT_EFFECTS, SPIRIT_NAMES, shareEffect, spiritImage, type Spirit } from "@/lib/space/spiritBlessing";
 import { setSpiritPreview } from "@/app/me/spiritPreviewAction";
 
 const spirits = Object.keys(SPIRIT_NAMES) as Spirit[];
@@ -27,8 +27,8 @@ export default function SpiritPreviewSettings({ preview, saved }: { preview: Spi
                 <img src={spiritImage(spirit)} alt="" width={28} height={28} className="shrink-0 object-contain" />
                 <span className="grid gap-1 text-sm">
                   <b>{SPIRIT_NAMES[spirit]}의 가호</b>
-                  <span className="text-ink-soft">{SPIRIT_EFFECTS[spirit].live ? "적용 중" : "예정"} · {SPIRIT_EFFECTS[spirit].own}</span>
-                  <span className="text-xs text-ink-soft">나눔 예정 · {SPIRIT_EFFECTS[spirit].share}</span>
+                  <span className="text-ink-soft">{SPIRIT_EFFECTS[spirit]}</span>
+                  <span className="text-xs text-ink-soft">나눔 · {shareEffect(spirit)}</span>
                 </span>
               </label>
             ))}

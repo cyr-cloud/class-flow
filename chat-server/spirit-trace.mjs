@@ -5,7 +5,7 @@ export const TRACE_WINDOW = 60 * 60_000;
 export const SPRING_BOUNDS = { left: 1900, right: 3700, top: 300, bottom: 1300 };
 const ELEMENTS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
 const PLACES = new Set(['village', 'office', 'medieval', 'fantasy']);
-const OVERLAP_RADIUS = 78;
+const OVERLAP_RADIUS = 117;
 const ACTIVE_LIMIT = 5;
 const TICKET_LIFETIME = 10_000;
 

@@ -74,7 +74,6 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
       </div>
       <div className="px-6 py-5" aria-live="polite">
         {shop && <p className="mb-3 text-sm font-semibold">내 발자국 <b className="tabular-nums">🐾 {shop.balance.toLocaleString()}</b></p>}
-        {shop?.earthDiscount && <p className="mb-3 text-sm font-semibold text-mocha-deep">흙의 가호 · 판매가에서 3% 추가 할인 중</p>}
         {done && <p className="mb-3 rounded-xl bg-[#eef6e8] px-4 py-2 text-sm font-semibold">{done}</p>}
         {error && <p role="alert" className="mb-3 text-sm text-mocha-deep">{error}</p>}
         {!shop && !error && <p className="text-sm text-mute">진열대를 채우는 중…</p>}

@@ -7,7 +7,7 @@ import { createScreen } from './screen.mjs';
 import { createSpiritTraces, observeTracePosition, TRACE_LIFETIME, TRACE_WINDOW } from './spirit-trace.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, verifySpaceTicket } from './space.mjs';
+import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -317,6 +317,44 @@ test('footprint gift: only its number goes to that one person', async () => {
     assert.match((await give({ to: b.me, id })).error, /조금 뒤/);
     assert.equal(leaked, false);
   } finally { await t.stop(); }
+});
+
+test('spirit share (GAME-166h): only its number goes to that one person, sharing the gift rate limit', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c'));
+    const id = '9a8b7c6d-1234-4abc-8def-0123456789ab', share = (m) => a.s.emitWithAck('spirit:share', m);
+    let leaked = false;
+    c.s.on('spirit:share', () => { leaked = true; });
+    const got = once(b.s, 'spirit:share');
+    assert.equal((await share({ to: b.me, id, element: 'fire' })).ok, true);
+    assert.deepEqual(await got, { from: a.me, name: '학생a', id });
+    for (const bad of [null, {}, { to: b.me, id: 'not-a-uuid' }, { to: a.me, id }, { to: 'x', id }]) assert.equal((await share(bad)).ok, false);
+    for (let i = 0; i < 11; i++) assert.equal((await share({ to: b.me, id })).ok, true);
+    assert.match((await share({ to: b.me, id })).error, /조금 뒤/);
+    assert.equal(leaked, false);
+  } finally { await t.stop(); }
+});
+
+test('spirit buffs (GAME-166h): a received blessing shows beside that person for everyone in the room', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('a')), b = await t.enter(actor('b'));
+    const seen = once(b.s, 'spirit:buffs');
+    a.s.emit('spirit:buffs', [{ e: 'fire', from: '  학생c ', left: 30 * 60_000 }, { e: 'fire', from: 'x', left: 1000 }, { e: 'wood', from: 'y', left: 0 }]);
+    const got = await seen;
+    assert.equal(got.pid, a.me);
+    assert.equal(got.buffs.length, 1);
+    assert.equal(got.buffs[0].e, 'fire');
+    assert.equal(got.buffs[0].from, '학생c');
+    assert.ok(got.buffs[0].left > 29 * 60_000 && got.buffs[0].left <= 30 * 60_000);
+    // 새로 들어온 사람도 본다
+    const c = await t.enter(actor('c'));
+    assert.equal(c.people.find((p) => p.pid === a.me).buffs[0].e, 'fire');
+  } finally { await t.stop(); }
+  assert.equal(readBuffs([{ e: 'moon', from: 'x', left: 1 }], 0), null);
+  assert.equal(readBuffs('x', 0), null);
+  assert.deepEqual(readBuffs([{ e: 'water', from: 'x', left: 9e9 }], 0), [{ e: 'water', from: 'x', until: 3_600_000 }]);
 });
 
 test('whisper: only the one person hears it, never the room, and focus is respected', async () => {

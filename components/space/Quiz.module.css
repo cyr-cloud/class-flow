@@ -18,6 +18,10 @@
 .options button[data-mark="right"] { border-color: var(--color-tendril); background: #eef3e8; font-weight: 700; }
 .options button[data-mark="wrong"] { border-color: #c96a55; background: #fbeeea; }
 .options em { font-style: normal; font-size: 13px; font-weight: 700; color: #55703f; }
+/* 쇠의 가호가 지운 오답 보기 */
+.options button[data-mark="gone"] { opacity: 0.55; border-style: dashed; }
+.options button[data-mark="gone"] span { text-decoration: line-through; }
+.options button[data-mark="gone"] em { color: var(--color-ink-soft); }
 .result p { margin: 14px 0 0; font-size: 15.5px; }
 .result b { display: block; font-size: 17px; }
 .again { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

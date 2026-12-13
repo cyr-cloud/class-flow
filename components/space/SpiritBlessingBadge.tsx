@@ -1,18 +1,30 @@
 "use client";
 
-import { useId, useState } from "react";
-import { SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, type Spirit } from "@/lib/space/spiritBlessing";
+import { useEffect, useId, useState } from "react";
+import { SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, type ReceivedSpirit, type Spirit } from "@/lib/space/spiritBlessing";
 import styles from "./SpaceRoom.module.css";
 
-export default function SpiritBlessingBadge({ spirit, preview }: { spirit: Spirit; preview: boolean }) {
+/** 내 가호 + 받은 가호(GAME-166h, 1시간). 받은 것은 남은 분을 보여 준다 */
+export default function SpiritBlessingBadge({ spirit, preview, received }: { spirit: Spirit | null; preview: boolean; received: ReceivedSpirit[] }) {
   const description = useId();
   const [open, setOpen] = useState(false);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!received.length) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 20_000);
+    return () => window.clearInterval(id);
+  }, [received.length]);
+  const live = received.filter((r) => Date.parse(r.expiresAt) > now && r.element !== spirit);
+  const icon = spirit ?? live[0]?.element;
+  if (!icon) return null;
 
   return (
     <div className={styles.spiritBadge}
       onPointerEnter={(event) => { if (event.pointerType === "mouse") setOpen(true); }}
       onPointerLeave={(event) => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":has(:focus-visible)")) setOpen(false); }}>
-      <button type="button" className={styles.spiritBadgeButton} aria-label={`정령의 가호 · ${SPIRIT_NAMES[spirit]}`}
+      <button type="button" className={styles.spiritBadgeButton} aria-label={`정령의 가호 · ${[spirit, ...live.map((r) => r.element)].filter(Boolean).map((s) => SPIRIT_NAMES[s as Spirit]).join(", ")}`}
         aria-describedby={description} aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
         onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setOpen(true); }}
@@ -22,12 +34,21 @@ export default function SpiritBlessingBadge({ spirit, preview }: { spirit: Spiri
           if (event.key === "Escape" || event.key === " " || event.key === "Enter") event.stopPropagation();
         }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={spiritImage(spirit)} alt="" width={22} height={22} />
+        <img src={spiritImage(icon)} alt="" width={22} height={22} />
         {preview ? "가호 테스트" : "정령의 가호"}
+        {live.length > 0 && <span aria-hidden="true">+{live.length}</span>}
       </button>
       <div id={description} className={styles.spiritTooltip} role="tooltip" hidden={!open}>
-        <strong>{SPIRIT_NAMES[spirit]}의 가호</strong>
-        <p>{!SPIRIT_EFFECTS[spirit].live ? "추가 예정 · " : preview ? "보유 시 · " : ""}{SPIRIT_EFFECTS[spirit].own}</p>
+        {spirit && <>
+          <strong>{SPIRIT_NAMES[spirit]}의 가호</strong>
+          <p>{preview ? "테스트 · 실제 효과는 보유 가호 기준 · " : ""}{SPIRIT_EFFECTS[spirit]}</p>
+        </>}
+        {live.map((r) => (
+          <div key={r.element}>
+            <strong>{SPIRIT_NAMES[r.element]}의 가호 · 받음</strong>
+            <p>{r.from}님이 나눠줬어요 · {Math.max(1, Math.ceil((Date.parse(r.expiresAt) - now) / 60_000))}분 남음<br />{SPIRIT_EFFECTS[r.element]}</p>
+          </div>
+        ))}
       </div>
     </div>
   );

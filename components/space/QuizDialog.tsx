@@ -25,6 +25,8 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
   const [quiz, setQuiz] = useState<QuizState | null>(null);
   const [mine, setMine] = useState<Footprints | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  // 물의 가호로 다시 고를 때 이미 틀린 보기
+  const [tried, setTried] = useState<number | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -33,6 +35,7 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
     setMessage("");
     setResult(null);
     setPicked(null);
+    setTried(null);
     try {
       const d = await post<{ quiz: QuizState; footprints: Footprints | null }>("quiz", { npc: id });
       setQuiz(d.quiz);
@@ -50,6 +53,11 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
     setMessage("");
     try {
       const d = await post<{ result: QuizResult; footprints: Footprints | null }>("answer", { id: quiz.id, choice: n, npc: id });
+      if (d.result.retry) {
+        setTried(n);
+        setPicked(null);
+        return;
+      }
       setResult(d.result);
       onAnswered(id);
       if (d.footprints) setMine(d.footprints);
@@ -86,21 +94,26 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
         <>
           {cat && code.length ? <><p className={styles.question}>{ask}</p><pre className={styles.code}>{code.join(String.fromCharCode(10))}</pre></> : <p className={styles.question}>{quiz.question}</p>}
           <ol className={styles.options}>
-            {quiz.options.map((o, i) => (
+            {quiz.options.map((o, i) => {
+              const gone = quiz.removed === i + 1 && !result;
+              return (
               <li key={o}>
-                <button type="button" disabled={busy || !!result} aria-pressed={picked === i + 1}
-                  data-mark={result ? (result.answer === i + 1 ? "right" : picked === i + 1 ? "wrong" : undefined) : undefined}
+                <button type="button" disabled={busy || !!result || gone || tried === i + 1} aria-pressed={picked === i + 1}
+                  data-mark={result ? (result.answer === i + 1 ? "right" : picked === i + 1 || tried === i + 1 ? "wrong" : undefined) : tried === i + 1 ? "wrong" : gone ? "gone" : undefined}
                   onClick={() => void answer(i + 1)}>
                   <b aria-hidden="true">{NUMBERS[i]}</b><span>{o}</span>
                   {result && result.answer === i + 1 && <em>정답</em>}
+                  {gone && <em>⚙️ 쇠의 가호가 지운 보기</em>}
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </>
       )}
       <div className={styles.result} role="status" aria-live="polite">
         {!quiz && !message && <p>문제를 고르고 있어요…</p>}
+        {tried !== null && !result && <p><b>💧 물의 가호! 한 번 더 골라 봐.</b> 다시 맞히면 보상은 그대로야.</p>}
         {message && <p>{message} <button type="button" className={styles.again} onClick={() => void load()}>다시</button></p>}
         {quiz?.state === "wrong" && <p><b>오늘 기회는 끝났어.</b> 내일 다시 만나면 새 문제를 낼게!</p>}
         {quiz?.state === "done" && <p><b>나는 오늘 문제를 다 냈어!</b> 다른 {pal}에게도 가 볼래?</p>}

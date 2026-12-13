@@ -300,6 +300,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if (error) return Response.json({ message: '가호를 확인하지 못했어요.' }, { status: 503, headers });
       return Response.json({ token: signTracePosition(secret, me.userId, data.element, point) }, { headers });
     }
+    // 가호 나눔(GAME-166h): share {} · take { id } · state { id }. 누가·몇 번·무엇은 DB가 정한다
+    if (body.do === 'share' || body.do === 'take' || body.do === 'state') {
+      if (body.do !== 'share' && !isDuelId(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+      const { data, error } = body.do === 'share' ? await client.rpc('spirit_share_create')
+        : await client.rpc(body.do === 'take' ? 'spirit_share_take' : 'spirit_share_state', { p_id: body.id });
+      if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '가호를 나누지 못했어요.' }, { status: error.code === 'P0001' ? 409 : error.code === '22023' ? 404 : 503, headers });
+      return Response.json({ share: data }, { headers });
+    }
     const buy = body.do === 'buy';
     const element = body.element, revision = body.revision;
     if (buy ? !isSpirit(element) || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0
@@ -348,6 +356,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const kind = OFFICE_NPC_IDS.includes(body.npc) ? 'office_' : MEDIEVAL_NPC_IDS.includes(body.npc) ? 'medieval_' : FANTASY_NPC_IDS.includes(body.npc) ? 'fantasy_' : '';
     const { data, error } = action === 'quiz' ? await client.rpc(`my_${kind}quiz`, { p_npc: body.npc }) : await client.rpc(`answer_${kind}quiz`, { p_id: body.id, p_choice: body.choice, p_npc: body.npc });
     if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : 503 });
+    // 쇠의 가호(GAME-166h): 지금 문제의 오답 보기 하나. 가호가 없거나 못 읽으면 그냥 넘어간다
+    if (action === 'quiz' && data?.state === 'ask') {
+      const zone = kind ? kind.slice(0, -1) : 'village';
+      const hint = await client.rpc('spirit_metal_hint', { p_zone: zone, p_npc: body.npc });
+      if (!hint.error && Number.isInteger(hint.data)) data.removed = hint.data;
+    }
     const footprints = await readFootprints();
     return Response.json(action === 'quiz' ? { quiz: data, footprints } : { result: data, footprints }, { headers });
   }

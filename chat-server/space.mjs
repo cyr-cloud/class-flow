@@ -125,7 +125,20 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** lv·n: 레벨과 모은 캐릭터 수(입장 때 앱이 넣는다, 예전 입장권에는 없다). 사람 메뉴에 보인다 */
 /** moves 묶음에 싣는 보는 방향 번호(0 옆 · 1 앞 · 2 뒤). 예전 앱은 다섯째 칸까지만 읽어 그대로 돈다 */
 const FACES = ['side', 'front', 'back'];
-const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
+// 받은 정령의 가호(GAME-166h): 캐릭터 옆 표시용. 효과는 사이트 DB가 정하고 여기서는 보여 주기만 한다
+const SPIRITS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
+export function readBuffs(list, t) {
+  if (!Array.isArray(list) || list.length > 5) return null;
+  const out = [];
+  for (const b of list) {
+    if (!b || !SPIRITS.has(b.e) || typeof b.from !== 'string' || !Number.isFinite(b.left)) return null;
+    const left = Math.min(3_600_000, Math.round(b.left));
+    if (left > 0 && !out.some((x) => x.e === b.e)) out.push({ e: b.e, from: b.from.trim().slice(0, 20) || '이름 없음', until: t + left });
+  }
+  return out;
+}
+const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
+const view = (p) => ({ ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -359,7 +372,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now(), dx = m.x - me.x, dy = m.y - me.y, far = Math.hypot(dx, dy);
       // 순간 이동을 막는다: 걸을 수 있는 거리까지만 움직인다.
       // 걸음 값은 통에 모아 쓴다. 메시지가 망에서 몰려 도착해도(사이 시간이 0에 가까워도) 뒤로 당기지 않게(2026-12-02 회원 신고)
-      me.reach = Math.min(RUN * 1.3 * 1.5 + 40, (me.reach ?? RUN * 0.6) + RUN * 1.3 * Math.max(0, (t - me.at) / 1000));
+      // 1.4 = 용 타기(×1.2) × 불의 가호(×1.1, GAME-166h)에 망 흔들림 여유
+      me.reach = Math.min(RUN * 1.4 * 1.5 + 40, (me.reach ?? RUN * 0.6) + RUN * 1.4 * Math.max(0, (t - me.at) / 1000));
       const k = far > me.reach ? me.reach / far : 1;
       me.reach -= far * k;
       me.at = t;
@@ -447,6 +461,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } stopDance(); }
     // 춤(GAME-161, 마을 7번 「춤은 7번 단축키로 하면 되겠다」): 제자리에서 춘다. 걷거나 앉거나 다른 곳으로 가면 멈춘다
     function stopDance() { if (me.dance) { me.dance = false; space.to(room.key).emit('dance', { pid: me.pid, dance: false }); } }
+    socket.on('spirit:buffs', (list) => {
+      if (!allowed()) return;
+      const buffs = readBuffs(list, now());
+      if (!buffs) return;
+      me.buffs = buffs;
+      space.to(room.key).emit('spirit:buffs', { pid: me.pid, buffs: buffView(me, now()) });
+    });
     socket.on('dance', (on) => {
       if (!allowed()) return;
       const t = now();
@@ -548,6 +569,19 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (me.gifts.length >= 12) return ack({ ok: false, error: '조금 뒤에 다시 보내 주세요.' });
       me.gifts.push(t);
       you.socket.emit('gift', { from: me.pid, name: me.name, id: m.id });
+      ack({ ok: true });
+    });
+    // 정령의 가호 나눔(GAME-166h): 발자국 선물처럼 번호만 그 사람에게 전한다. 누가·몇 번은 사이트 DB가 정한다
+    socket.on('spirit:share', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !m || typeof m.to !== 'string' || m.to === me.pid || typeof m.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id)) return ack({ ok: false, error: '전하지 못했어요.' });
+      const you = [...room.people.values()].find((p) => p.pid === m.to);
+      if (!you) return ack({ ok: false, error: '상대가 마을에서 나갔어요.' });
+      const t = now();
+      me.gifts = me.gifts.filter((s) => t - s < 60000);
+      if (me.gifts.length >= 12) return ack({ ok: false, error: '조금 뒤에 다시 해 주세요.' });
+      me.gifts.push(t);
+      you.socket.emit('spirit:share', { from: me.pid, name: me.name, id: m.id });
       ack({ ok: true });
     });
     // 전광판(GAME-60): 신청곡은 전광판 앞에서만, 사이트가 유튜브에 확인해 준 표로만
