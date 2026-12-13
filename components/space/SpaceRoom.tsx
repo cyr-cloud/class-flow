@@ -2037,7 +2037,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               <b>{chosen.name}</b>
               <div className={styles.cardBlessings} aria-label="현재 가호">
                 {([...new Set([...(chosen.spirit ? [chosen.spirit] : []), ...liveBuffs(chosen).map((b) => b.e)])]).map((element) => (
-                  <span key={element} title={SPIRIT_EFFECTS[element]}>
+                  <span key={element} title={chosen.spirit === element ? "본인가호" : liveBuffs(chosen).filter((b) => b.e === element).map((b) => `${b.from}님이 준 가호`).join("\n")}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={spiritImage(element)} alt="" width={28} height={28} draggable={false} />
                     {SPIRIT_NAMES[element]}의 가호
