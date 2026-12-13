@@ -302,7 +302,8 @@
 @media (prefers-reduced-motion: reduce) { .spiritTrace[data-element] > img { animation: none; } }
 .spiritTrace[aria-pressed="true"] { filter: drop-shadow(0 0 5px #fff); }
 .traceBoosted { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 2px 7px; border: 1px solid #b9f6a0; border-radius: 20px; background: #17542ee8; color: #fff6b1; font-size: 11px; line-height: 1.4; font-weight: 800; white-space: nowrap; pointer-events: none; }
-.traceInfo { position: absolute; z-index: 9501; transform: translate(-50%, 52px); display: grid; gap: 5px; min-width: 210px; padding: 14px 35px 14px 16px; border: 2px solid #b99b75; border-radius: 16px; background: #fffaf0; color: #34291e; box-shadow: 0 6px 24px #24170b44; font-size: 15px; }
+.traceTimeButton { position: absolute; z-index: 100001; transform: translateX(-50%); padding: 4px 9px; border: 1px solid #b99b75; border-radius: 20px; background: #fffaf0; color: #34291e; font-size: 12px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+.traceInfo { position: fixed; z-index: 100010; top: 120px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(280px, calc(100vw - 24px)); box-sizing: border-box; padding: 16px 38px 16px 18px; border: 2px solid #b99b75; border-radius: 16px; background: #fffaf0; color: #34291e; box-shadow: 0 6px 24px #24170b44; font-size: 16px; }
 .traceInfo span { font-variant-numeric: tabular-nums; }
 .traceInfo small { color: #397444; font-size: 12px; }
 .traceInfo button { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; }

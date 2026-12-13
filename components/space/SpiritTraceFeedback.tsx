@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { SPIRIT_NAMES, type Spirit } from "@/lib/space/spiritBlessing";
 import styles from "./SpaceRoom.module.css";
 
@@ -21,12 +22,15 @@ export function SpiritTraceMarker({ trace, now, selected, onSelect, onClose }: {
       <img alt="" draggable={false} style={{ animationDelay: `${-(trace.x % 7) / 3}s` }} src={`/media/spirit-traces/${trace.element}${trace.boosted ? "-boosted.webp" : ".png"}`} />
       {trace.boosted && <span className={styles.traceBoosted} title="상생 강화 · 클릭하여 남은 시간 확인">✦ 강화</span>}
     </button>
-    {selected && <div className={styles.traceInfo} style={{ left: trace.x, top: trace.y }} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+    <button type="button" className={styles.traceTimeButton} style={{ left: trace.x, top: trace.y + 48 }}
+      aria-label={`${SPIRIT_NAMES[trace.element]} 표식 남은 시간`} aria-expanded={selected}
+      onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onSelect(); }}>⏱ 남은 시간</button>
+    {selected && typeof document !== "undefined" && createPortal(<div className={styles.traceInfo} role="dialog" aria-label={`${SPIRIT_NAMES[trace.element]} 표식 남은 시간`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
       <b>{SPIRIT_NAMES[trace.element]} 표식</b>
       <span>남은 시간 {traceTimeLeft(trace.expiresAt, now)}</span>
       <small>{trace.boosted ? "✦ 상생으로 수명이 늘어났어요" : "기본 수명 5분"}</small>
       <button type="button" aria-label="표식 정보 닫기" onClick={onClose}>✕</button>
-    </div>}
+    </div>, document.body)}
   </>;
 }
 export function SpiritTraceFeedback({ reaction }: { reaction: TraceReaction }) {
@@ -47,7 +51,7 @@ export function SpiritTraceFeedback({ reaction }: { reaction: TraceReaction }) {
             "--shard-x": `${(index % 3 - 1) * 110}px`, "--shard-y": `${Math.floor(index / 3) ? 65 : -95}px`, "--shard-turn": `${(index % 3 - 1) * 35}deg` } as CSSProperties} />
       ))}
     </>}
-    <span className={styles.traceReactionText}>{generate ? "✦" : "✕"} {label}<small>{SPIRIT_NAMES[reaction.source]} → {SPIRIT_NAMES[reaction.element]}</small></span>
+    <span className={styles.traceReactionText}>{generate ? "✦" : "✕"} {label}<small>{SPIRIT_NAMES[reaction.source]} {generate ? "+" : "→"} {SPIRIT_NAMES[reaction.element]}</small></span>
   </div>;
 }
 

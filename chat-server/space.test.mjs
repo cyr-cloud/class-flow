@@ -73,6 +73,8 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     const reaction = once(watched.s, 'spirit:reaction');
     const boostReceipt = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'water', '00000000-0000-4000-8000-000000000002'));
     assert.equal(boostReceipt.ok, true);
+    assert.equal(boostReceipt.absorbed, true);
+    assert.equal(boostReceipt.traces.length, 1);
     assert.equal(boostReceipt.traces.find(trace => trace.id === shared.added.id).boosted, true);
     const renewed = (await boosted).added;
     assert.equal((await reaction)[0].kind, 'generate');
@@ -85,7 +87,7 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     const observerReactions = [];
     watched.s.on('spirit:reaction', (event) => observerReactions.push(event));
     const blockedReaction = once(a.s, 'spirit:reaction');
-    const blocked = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'fire', '00000000-0000-4000-8000-000000000003'));
+    const blocked = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'earth', '00000000-0000-4000-8000-000000000003'));
     assert.equal(blocked.ok, false);
     assert.equal((await blockedReaction)[0].kind, 'blocked');
     await new Promise(resolve => setTimeout(resolve, 40));
@@ -155,8 +157,9 @@ test('water controls fire, while fire generates earth', () => {
   assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 4);
   const earth = plant('earth', 'earth', 2300);
   assert.deepEqual(earth.removed, []);
-  assert.equal(earth.added.left, TRACE_LIFETIME + 60_000);
-  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire', 'earth']);
+  assert.equal(earth.added, undefined);
+  assert.equal(earth.updated[0].left, TRACE_LIFETIME + 60_000);
+  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire']);
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {

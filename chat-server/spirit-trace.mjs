@@ -46,6 +46,7 @@ export function observeTracePosition(player, now) {
 export function createSpiritTraces() {
   const springs = new Map();
   const traces = new Map();
+  const absorbed = new Map();
 
   const limitOf = (id, now) => ((springs.get(id) ?? 0) > now ? SPRING_LIMIT : ACTIVE_LIMIT);
   // Map은 넣은 순서를 지키므로 앞이 가장 오래된 표식이다
@@ -71,10 +72,11 @@ export function createSpiritTraces() {
     prune(now) {
       for (const [id, trace] of traces) if (trace.expiresAt <= now) traces.delete(id);
       for (const [id, until] of springs) if (until <= now) springs.delete(id);
+      for (const [id, until] of absorbed) if (until <= now) absorbed.delete(id);
     },
     plant(room, player, ticket, now) {
       // 같은 표로 다시 보낸 요청은 한 번만 심는다
-      if ((traces.get(ticket.id)?.expiresAt ?? 0) > now) return { ok: true, ...quotaOf(player.id, now) };
+      if ((traces.get(ticket.id)?.expiresAt ?? 0) > now || (absorbed.get(ticket.id) ?? 0) > now) return { ok: true, ...quotaOf(player.id, now) };
       const near = (spot) => spot.place === ticket.place && Math.hypot(spot.x - ticket.x, spot.y - ticket.y) <= 36;
       if (player.place !== ticket.place || player.fly || player.sit || player.focus
         || !(near(player) || player.tracePositions?.some((spot) => spot.at > now - 4000 && near(spot)))) {
@@ -92,6 +94,20 @@ export function createSpiritTraces() {
           ...(trace.expiresAt > trace.plantedAt + TRACE_LIFETIME && { boosted: true }) }));
       const removed = overlapping.filter((trace) => CONTROLS[ticket.element] === trace.element).map((trace) => trace.id);
       for (const id of removed) traces.delete(id);
+      // 상생 관계는 심은 순서와 무관하게 기존 표식만 키운다. 새 표식은 흡수한다.
+      const growing = overlapping.filter((other) => traces.has(other.id)
+        && (GENERATES[ticket.element] === other.element || GENERATES[other.element] === ticket.element));
+      if (growing.length) {
+        const updated = growing.map((other) => {
+          const until = Math.min(other.expiresAt + TRACE_BOOST, other.plantedAt + TRACE_MAX_LIFETIME);
+          reactions.push({ id: other.id, kind: 'generate', element: other.element, source: ticket.element,
+            place: other.place, x: other.x, y: other.y, bonus: until - other.expiresAt });
+          other.expiresAt = until;
+          return view(other, now);
+        });
+        absorbed.set(ticket.id, Math.max(ticket.exp ?? now, now + TRACE_MAX_LIFETIME));
+        return { ok: true, ...quotaOf(player.id, now), absorbed: true, updated, removed, reactions };
+      }
       // 자리가 차 있으면 가장 오래된 내 표식부터 비운다(샘 기운이 끝나 한도가 줄었으면 여러 개)
       const limit = limitOf(player.id, now), own = ownOf(player.id, now);
       const dropped = own.slice(0, Math.max(0, own.length - limit + 1));
@@ -101,27 +117,9 @@ export function createSpiritTraces() {
         (old.room === room ? removed : removedElsewhere).push(old.id);
       }
       const trace = { id: ticket.id, owner: player.id, element: ticket.element, place: ticket.place, x: ticket.x, y: ticket.y, room, plantedAt: now, expiresAt: now + TRACE_LIFETIME };
-      const updated = [];
-      // 제거·교체 뒤 남은 표식만 상생한다. 새 표식은 지원 표식 수와 무관하게 한 번만 연장한다.
-      const neighbors = overlapping.filter((other) => traces.has(other.id));
-      const supporter = neighbors.find((other) => GENERATES[other.element] === trace.element);
-      if (supporter) {
-        trace.expiresAt += TRACE_BOOST;
-        reactions.push({ id: trace.id, kind: 'generate', element: trace.element, source: supporter.element, place: trace.place, x: trace.x, y: trace.y, bonus: TRACE_BOOST });
-      }
-      for (const other of neighbors) {
-        if (GENERATES[trace.element] !== other.element) continue;
-        const until = Math.min(other.expiresAt + TRACE_BOOST, other.plantedAt + TRACE_MAX_LIFETIME);
-        reactions.push({ id: other.id, kind: 'generate', element: other.element, source: trace.element, place: other.place, x: other.x, y: other.y, bonus: until - other.expiresAt });
-        if (until > other.expiresAt) {
-          other.expiresAt = until;
-          updated.push(view(other, now));
-        }
-      }
       traces.set(trace.id, trace);
       return {
         ok: true, ...quotaOf(player.id, now), added: view(trace, now), removed,
-        ...(updated.length && { updated }),
         ...(reactions.length && { reactions }),
         ...(dropped.length && { replaced: true }), ...(removedElsewhere.length && { removedElsewhere }),
       };

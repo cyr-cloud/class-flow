@@ -6,19 +6,20 @@ const elements = ['wood', 'fire', 'earth', 'metal', 'water'];
 const point = { place: 'village', x: 2100, y: 1500 };
 test('reaction feedback follows actual changes, persists boost, and never replays', () => {
   const system = createSpiritTraces();
-  assert.equal(plant(system, 'water', 'water').reactions, undefined);
-  const grown = plant(system, 'wood', 'wood', 2000);
-  assert.equal(grown.added.boosted, true);
+  assert.equal(plant(system, 'wood', 'wood').reactions, undefined);
+  const grown = plant(system, 'water', 'water', 2000);
+  assert.equal(grown.added, undefined);
+  assert.equal(grown.updated[0].boosted, true);
   assert.equal(grown.reactions[0].kind, 'generate');
   assert.equal(grown.reactions[0].bonus, TRACE_BOOST);
   assert.equal(system.snapshot('room', 3000).find(t => t.id === 'wood').boosted, true);
-  assert.equal(plant(system, 'wood', 'wood', 3000).reactions, undefined);
+  assert.equal(plant(system, 'water', 'water', 3000).reactions, undefined);
   const removed = plant(system, 'metal', 'metal', 4000);
   assert.deepEqual(removed.removed, ['wood']);
   const destruction = removed.reactions.find(r => r.kind === 'control');
   assert.equal(destruction.id, 'wood');
   assert.equal(destruction.boosted, true);
-  const blocked = plant(system, 'fire', 'fire', 5000);
+  const blocked = plant(system, 'blocked-wood', 'wood', 5000);
   assert.equal(blocked.ok, false);
   assert.equal(blocked.reactions[0].kind, 'blocked');
   assert.equal(blocked.removed, undefined);
@@ -29,7 +30,8 @@ test('maximum lifetime feedback reports zero; quota replacement is not control',
   let result;
   for (let i = 0; i < 6; i++) result = plant(system, `wood${i}`, 'wood', 2000, point, 'room', 'gardener');
   assert.equal(result.reactions.find(r => r.kind === 'generate').bonus, 0);
-  assert.ok(result.removed.includes('wood0'));
+  assert.deepEqual(result.removed, []);
+  assert.equal(system.snapshot('room', 2000).length, 1);
   assert.equal(result.reactions.some(r => r.kind === 'control'), false);
 });
 function plant(system, id, element, now = 1000, position = point, room = 'room', owner = id) {
@@ -49,9 +51,11 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
     } else {
       assert.equal(result.ok, true);
       assert.deepEqual(result.removed, distance === 3 ? ['old'] : []);
-      assert.equal(result.added.left, TRACE_LIFETIME + (distance === 1 ? TRACE_BOOST : 0));
-      assert.equal(result.updated?.[0]?.left, distance === 4 ? TRACE_LIFETIME - 1000 + TRACE_BOOST : undefined);
-      assert.equal(system.snapshot('room', 2000).length, distance === 3 ? 1 : 2);
+      const generates = distance === 1 || distance === 4;
+      assert.equal(result.added?.left, generates ? undefined : TRACE_LIFETIME);
+      assert.equal(result.updated?.[0]?.left, generates ? TRACE_LIFETIME - 1000 + TRACE_BOOST : undefined);
+      assert.equal(system.snapshot('room', 2000).length, distance === 0 ? 2 : 1);
+      if (generates) assert.equal(system.snapshot('room', 2000)[0].id, 'old');
     }
   });
 }
@@ -70,11 +74,14 @@ test('support is capped at ten minutes from planting and replay never boosts twi
   assert.equal(system.quota('fire', 1000 + TRACE_MAX_LIFETIME).remaining, 5);
 });
 
-test('a new beneficiary gets only one boost even with multiple supporting traces', () => {
+test('existing neighboring traces grow once each and the new trace never persists', () => {
   const system = createSpiritTraces();
   plant(system, 'wood1', 'wood');
   plant(system, 'wood2', 'wood');
-  assert.equal(plant(system, 'fire', 'fire').added.left, TRACE_LIFETIME + TRACE_BOOST);
+  const result = plant(system, 'fire', 'fire');
+  assert.equal(result.added, undefined);
+  assert.deepEqual(result.updated.map(t => t.left), [TRACE_LIFETIME + TRACE_BOOST, TRACE_LIFETIME + TRACE_BOOST]);
+  assert.deepEqual(system.snapshot('room', 1000).map(t => t.id), ['wood1', 'wood2']);
 });
 
 test('blocked planting is atomic even when another overlapping trace could be removed or boosted', () => {
@@ -99,11 +106,14 @@ test('distance, room, place and expiry isolate interactions', () => {
   }
 });
 
-test('a trace replaced by the active limit cannot support the new trace', () => {
+test('absorbed planting at the active limit preserves the existing trace and quota', () => {
   const system = createSpiritTraces();
   plant(system, 'wood', 'wood', 1000, point, 'room', 'owner');
   for (let i = 0; i < 4; i++) plant(system, `far${i}`, 'wood', 1001 + i, { ...point, x: 3000 }, 'room', 'owner');
   const result = plant(system, 'fire', 'fire', 2000, point, 'room', 'owner');
-  assert.deepEqual(result.removed, ['wood']);
-  assert.equal(result.added.left, TRACE_LIFETIME);
+  assert.deepEqual(result.removed, []);
+  assert.equal(result.added, undefined);
+  assert.equal(result.remaining, 0);
+  assert.equal(system.snapshot('room', 2000).length, 5);
+  assert.equal(system.snapshot('room', 2000).find(t => t.id === 'wood').boosted, true);
 });
