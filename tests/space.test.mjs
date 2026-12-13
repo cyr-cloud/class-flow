@@ -392,6 +392,23 @@ test('판타지 시냇물은 다리 위로만 건넌다', async () => {
   for (const x of [4350, 4450]) for (const y of [2880, 3100]) assert.ok(!FANTASY.walkable({x, y}), `다리 옆 물 ${x},${y}`);
 });
 
+test('판타지 다리 그림을 눌러 건너고 캐릭터 발이 다리 데크를 따른다', async () => {
+  const { FANTASY, fantasyBridgeLift, fantasyBridgeTarget } = await import('../lib/space/fantasy.ts');
+  const center = { x: 4370, y: 2965 };
+  assert.equal(fantasyBridgeLift(center), 72);
+  for (let x = 4230; x <= 4510; x += 10) {
+    const ground = { x, y: center.y };
+    const deck = { x, y: ground.y - fantasyBridgeLift(ground) };
+    assert.ok(fantasyBridgeLift(ground) > 0);
+    assert.ok(FANTASY.walkable(ground));
+    assert.deepEqual(fantasyBridgeTarget(deck), ground);
+  }
+  for (const p of [{ x: 4220, y: 2965 }, { x: 4520, y: 2965 }, { x: 4370, y: 2820 }, { x: 4370, y: 3050 }]) {
+    assert.equal(fantasyBridgeLift(p), 0);
+    assert.deepEqual(fantasyBridgeTarget(p), p);
+  }
+});
+
 test('의뢰판 이동하기 자리는 마을 서버와 같고 걸을 수 있는 곳이다', async () => {
   const {QUEST_SPOTS} = await import('../lib/space/questSpots.ts');
   const {VILLAGE} = world;

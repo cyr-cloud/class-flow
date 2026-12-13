@@ -9,7 +9,7 @@ import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
-import { FANTASY, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
+import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
@@ -1017,9 +1017,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           p.y += (p.ty - p.y) * f;
         }
         if (!p.el) continue;
-        p.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+        const bridgeLift = p.place === "fantasy" && !p.fly ? fantasyBridgeLift(p) : 0;
+        p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
-        p.el.style.zIndex = String(Math.round(p.y));
+        p.el.style.zIndex = String(bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
         p.el.dataset.go = String(p.go);
         p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
         p.px = p.x;
@@ -1212,7 +1213,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const map = world.current;
     if (!map) return;
     const r = map.getBoundingClientRect(), z = r.width / sizeOf(whereRef.current).width;
-    target.current = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+    const point = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+    target.current = whereRef.current === "fantasy" && !flying.current ? fantasyBridgeTarget(point) : point;
   }
   function visit(npc: Npc) {
     const p = live.current.get(me.current);

@@ -28,6 +28,29 @@ const SPIRIT_WORKSHOP = { x: 2150, y: 2860 };
 export const nearSpiritWorkshop = (p: Spot) => Math.abs(p.x - SPIRIT_WORKSHOP.x) <= 92
   && p.y >= SPIRIT_WORKSHOP.y + 8 && p.y <= SPIRIT_WORKSHOP.y + 135;
 
+export const FANTASY_BRIDGE = { x: 4370, y: 3020 };
+const BRIDGE_PATH = { halfWidth: 150, top: 2938, bottom: 3000, rise: 72 };
+
+// Map positions stay at ground level. Only the character drawing follows the deck.
+function bridgeDeckHeight(x: number): number {
+  const progress = (x - FANTASY_BRIDGE.x) / BRIDGE_PATH.halfWidth;
+  return BRIDGE_PATH.rise * Math.max(0, 1 - progress * progress);
+}
+
+export function onFantasyBridge(p: Spot): boolean {
+  return Math.abs(p.x - FANTASY_BRIDGE.x) < BRIDGE_PATH.halfWidth
+    && p.y >= BRIDGE_PATH.top && p.y <= BRIDGE_PATH.bottom;
+}
+
+export function fantasyBridgeLift(p: Spot): number {
+  return onFantasyBridge(p) ? bridgeDeckHeight(p.x) : 0;
+}
+
+export function fantasyBridgeTarget(p: Spot): Spot {
+  const ground = { x: p.x, y: p.y + bridgeDeckHeight(p.x) };
+  return onFantasyBridge(ground) ? ground : p;
+}
+
 const PLACED: { kind: Kind; x: number; y: number }[] = [
   // 입구(오른쪽 가운데 나무 아치)
   ...at('treearch', [5180, 1860]),
@@ -45,7 +68,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   // 정령 공방 · 여우 상점(아래): 버섯 의자 탁자 셋(6자리)
   ...at('alchemy', [SPIRIT_WORKSHOP.x, SPIRIT_WORKSHOP.y]), ...at('fshop', [2950, 2840]), ...mush([1900, 3200], [2550, 3200], [3200, 3200]),
   // 동굴(왼쪽 아래, 다음 단계 협동 보스 자리) · 오두막 · 다리
-  ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [4370, 3020]),
+  ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [FANTASY_BRIDGE.x, FANTASY_BRIDGE.y]),
   ...at('ftree', [300, 640], [1900, 620], [3700, 560], [5150, 1300], [5150, 2350], [250, 1950], [1700, 2200], [3300, 2500], [1350, 3380], [4400, 3450], [4300, 950]),
   ...at('bigmush', [1950, 900], [3150, 2620], [1300, 2500], [4500, 2650], [300, 3400]), ...at('ferns', [900, 2050], [3100, 2300], [5200, 2700]),
 ];
