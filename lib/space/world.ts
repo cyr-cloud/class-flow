@@ -219,7 +219,7 @@ const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, 
   mdesk: 32, mtable: 34, mbench: 44, sbench: 74, lbench: 72, throne: 32,
   // 판타지(2026-12-06 사용자가 후보 그림에서 고름: 책상 의자는 중세보다 28 높게, 버섯 2번, 통나무 1번, 돌 2번, 부엉이 의자는 더 높게 2번).
   // 중세와 같이 앉기 시험 값 + 자리가 부품보다 2px 앞(벤치), 책상·탁자는 중세가 시험 값에서 옮긴 만큼 같이 옮긴다
-  gtable: 60, sdesk: 60, stump: 58, logbench: 72, stbench: 48, owlchair: 48 };
+  gtable: 60, sdesk: 46, stump: 58, logbench: 72, stbench: 48, owlchair: 48 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];

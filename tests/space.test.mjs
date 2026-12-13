@@ -347,7 +347,7 @@ test('판타지 모험대(2026-12-06): 서버와 값이 같고, 아치에서 모
   assert.ok(f.FANTASY.seats.some((s) => f.atGuildSeat(s)), '길드장 의자는 실제 앉는 자리');
   // 앉는 높이(사용자가 후보 그림에서 고른 값을 코드 기준으로 옮긴 것)
   const lift = (kind) => { const p = f.FANTASY.props.find((q) => q.kind === kind); const s = f.FANTASY.seats.filter((q) => Math.abs(q.x - p.x) < 100 && Math.abs(q.y - p.y) < 80)[0]; return f.FANTASY.chairLift(s); };
-  assert.deepEqual(['gtable', 'sdesk', 'stump', 'logbench', 'stbench', 'owlchair'].map(lift), [60, 60, 58, 72, 48, 48]);
+  assert.deepEqual(['gtable', 'sdesk', 'stump', 'logbench', 'stbench', 'owlchair'].map(lift), [60, 46, 58, 72, 48, 48]);
   // 그림은 판타지 목록에 모두 있고, 마을 필수 목록(VILLAGE_FILES)에는 넣지 않는다(관리자만 받는다)
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   const list = files.match(/FANTASY_FILES = \[([^\]]+)\]/)[1];
