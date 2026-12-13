@@ -1,6 +1,6 @@
 import { signTracePosition, tracePosition } from '@/lib/space/spiritTraceToken';
 import { isSpirit } from '@/lib/space/spiritBlessing';
-import { readSpiritPreview } from '@/lib/space/spiritPreview';
+import { readSpiritPreview, writeSpiritPreview } from '@/lib/space/spiritPreview';
 import { checkGame } from '@/lib/auth/game';
 import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
@@ -320,7 +320,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if (error.code === 'P0001' || error.code === '40001') return Response.json({ message: error.message }, { status: 409, headers });
       return Response.json({ message: '정령 공방을 불러오지 못했어요.' }, { status: 503, headers });
     }
-    return Response.json({ offer: preview ? { ...data, preview } : data }, { headers });
+    if (buy && me.access === 'admin') await writeSpiritPreview(me.userId, null);
+    return Response.json({ offer: preview && !buy ? { ...data, preview } : data }, { headers });
   }
 
   if (action === 'quest') {

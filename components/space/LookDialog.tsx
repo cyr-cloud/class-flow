@@ -17,6 +17,8 @@ import type { ClosetItem } from "@/lib/space/store";
 import type { Nest } from "@/lib/space/nest";
 import { ADULT_STAGE, FLY_STAGE, PET_STAGES, flyFile, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
+import AdminSpiritPicker from "./AdminSpiritPicker";
+import type { SpiritOffer } from "@/lib/space/spiritBlessing";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
 class NeedConsent extends Error {}
@@ -31,7 +33,7 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
   return data ?? {};
 }
 
-export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void }) {
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
@@ -215,6 +217,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             )}
           </div>
         </div>
+        {admin && <AdminSpiritPicker onChanged={onSpiritChanged} />}
         {needConsent && (
           <fieldset className={styles.lookConsent} disabled={busy}>
             <legend>가입 확인 (모두 필수)</legend>
