@@ -1,5 +1,6 @@
 import { signTracePosition, tracePosition } from '@/lib/space/spiritTraceToken';
 import { isSpirit } from '@/lib/space/spiritBlessing';
+import { readSpiritPreview } from '@/lib/space/spiritPreview';
 import { checkGame } from '@/lib/auth/game';
 import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
@@ -283,12 +284,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   // 오늘의 의뢰판(2026-12-06, DB 202612060003): 보기 {} · 보상 받기 { do: 'claim', id }. 마을 자습관 왼쪽, 누구나
   if (action === 'spirit') {
+    const preview = me.access === 'admin' ? await readSpiritPreview(me.userId) : null;
     const client = await createUserClient();
     if (body.do === 'trace') {
       const point = tracePosition(body);
       if (!point) return Response.json({ message: '빈 땅에서 표식을 심어 주세요.' }, { status: 400, headers });
       const secret = process.env.CHAT_TOKEN_SECRET;
       if (!secret || secret.length < 32) return Response.json({ message: '표식을 준비 중이에요.' }, { status: 503, headers });
+      if (preview) return Response.json({ token: signTracePosition(secret, me.userId, preview, point) }, { headers });
       const { data, error } = await client.rpc('my_spirit_blessing');
       if (error?.code === '42501' || (!error && !isSpirit(data?.element))) {
         return Response.json({ message: '정령의 가호를 먼저 받아 주세요.' }, { status: 403, headers });
@@ -308,7 +311,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if (error.code === 'P0001' || error.code === '40001') return Response.json({ message: error.message }, { status: 409, headers });
       return Response.json({ message: '정령 공방을 불러오지 못했어요.' }, { status: 503, headers });
     }
-    return Response.json({ offer: data }, { headers });
+    return Response.json({ offer: preview ? { ...data, preview } : data }, { headers });
   }
 
   if (action === 'quest') {

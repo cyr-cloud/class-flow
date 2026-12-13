@@ -370,7 +370,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [questOpen, setQuestOpen] = useState(false);
   const [spiritOpen, setSpiritOpen] = useState(false);
   const [blessing, setBlessing] = useState<SpiritOffer | null>(null);
-  const spirit = blessing?.element;
+  const spirit = blessing?.preview ?? blessing?.element;
   const [traceQuota, setTraceQuota] = useState<SpiritQuota | null>(null);
   const [tracesReady, setTracesReady] = useState(false);
   const [traces, setTraces] = useState<SpiritTrace[]>([]);
@@ -378,10 +378,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   useEffect(() => {
     if (!fantasyOn) return;
     let active = true;
-    void spiritOffer().then((offer) => {
-      if (active) setBlessing((previous) => previous && previous.revision > offer.revision ? previous : offer);
-    }).catch(() => {});
-    return () => { active = false; };
+    let read = 0;
+    const refresh = () => {
+      const request = ++read;
+      void spiritOffer().then((offer) => {
+        if (active && request === read) setBlessing((previous) => previous && previous.revision > offer.revision ? previous : offer);
+      }).catch(() => {});
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); };
   }, [fantasyOn]);
   const [feedOpen, setFeedOpen] = useState(false);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
@@ -1995,7 +2001,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
         </div>
         {spirit && <div className={styles.spiritTools}>
-          <SpiritBlessingBadge spirit={spirit} />
+          <SpiritBlessingBadge spirit={spirit} preview={!!blessing?.preview} />
           {tracesReady && (
             <div className={styles.spiritPlantRow}>
               <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="C · 정령 표식 심기"
