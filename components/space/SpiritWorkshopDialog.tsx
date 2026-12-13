@@ -34,9 +34,6 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
     return () => { active = false; };
   }, [offerAttempt, onOffer]);
 
-  // 칸 어디를 눌러도 고르는 창이 열리게(브라우저 기본은 오른쪽 작은 아이콘만)
-  const openPicker = (event: React.MouseEvent<HTMLInputElement>) => { try { event.currentTarget.showPicker(); } catch { /* 지원하지 않는 브라우저는 직접 입력 */ } };
-
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const spirit = strongestSpirit(date.current?.value ?? "", time.current?.value ?? "");
@@ -117,10 +114,11 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
       ) : (
         <form onSubmit={calculate} autoComplete="off" className="grid gap-4">
           <label className="grid gap-1 text-sm font-bold">양력 생년월일
-            <input ref={date} type="date" min="1900-01-01" required onClick={openPicker} className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
+            <input ref={date} type="date" min="1900-01-01" required className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
+            <span className="text-xs font-normal text-ink-soft">숫자를 직접 입력하거나 달력 아이콘으로 골라 주세요.</span>
           </label>
           <label className="grid gap-1 text-sm font-bold"><span>태어난 시·분 <span className="font-normal text-ink-soft">(선택)</span></span>
-            <input ref={time} type="time" step={60} onClick={openPicker} className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
+            <input ref={time} type="time" step={60} className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
             <span className="text-xs font-normal text-ink-soft">모르면 비워 두세요. 태어난 날까지만으로 알아봐요. 시간을 넣으면 더 정확해요.</span>
           </label>
           {error && <p role="alert" className="text-sm text-mocha-deep">생년월일과 시간을 다시 확인해 주세요.</p>}

@@ -810,3 +810,17 @@
 - components/StudentView.tsx: reviewControls를 SlideStage 앞으로(py-3 → pb-3)
 - 검증: eslint · tsc · 테스트 359, 로컬 /student/2lgxplmv9u?review=1&p=32에서 넘김 줄이 슬라이드 위 확인. 캡처 generated/worklog/2026-12-08/CLS-70/01-nav-top.jpg
 - 운영 배포 전
+
+## 2026-12-13 GAME-166l 표식 제한 해제 운영 반영
+
+- Claude 최신 커밋 46a22be 이어받음. 웹 Vercel Production Ready 확인. Lightsail은 이전 코드였으므로 space.mjs·spirit-trace.mjs를 커밋 파일과 해시 대조 후 chat 컨테이너만 교체.
+- 백업: /home/ubuntu/backup-g166l.XaJaer · Docker chat-server-chat:bak-g166l-20261213. DB·gateway 유지, classflow-agent·classflow-convert active.
+- 검증: 로컬 마을 서버 50/50, 표식 재검증 5/5. 운영 컨테이너에서 독립 메모리로 35회 생성·6번째부터 가장 오래된 표식 제거·샘 10개/11번째 교체 assert 통과. 실행 파일 해시 일치, 시작 직후 첫 health 연결 초기화 후 정상 ok:true.
+- 실제 터미널 캡처·검증 스크립트·테스트 로그: generated/worklog/2026-12-13/GAME-166l/. 노션 캡처 업로드·되읽기 및 백로그 운영(관리자만) 반영 완료: https://app.notion.com/p/435abd06af53818d931dee9635a48773
+- 별도 미완료: 로그인한 운영 게임에서 C·샘 E 육안 확인(GAME-166l-화면). Aside 프로필 로그인 필요. 서버 검증을 게임 화면 검증으로 기록하지 않음.
+
+## 2026-12-13 GAME-166m 정령 공방 키보드 입력
+
+- 사용자 스크린샷 요청: 생년월일·시간 입력칸 클릭에서 showPicker 강제 호출 제거. 기본 숫자 편집과 달력·시계 아이콘 유지, 직접 입력 안내 추가.
+- 검증: tsc·변경 파일 eslint 통과. 실제 컴포넌트 임시 로컬 페이지(가호 조회만 가짜 응답)에서 키보드로 1990-01-02·09:30 입력 → 내 정령 알아보기 → 가장 강한 속성 · 불 확인. 구매·운영 계정 변경 없음. 임시 페이지 삭제 및 로컬 서버 종료.
+- 노션: https://app.notion.com/p/435abd06af53815aad28d3b2f54e9fbc. 입력 화면 캡처는 Aside 최소화/캡처 시간 초과로 미완료. 운영 배포 준비.
