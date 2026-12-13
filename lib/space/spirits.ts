@@ -24,11 +24,13 @@ function solarAt(instant: number, offsetMinutes: number) {
     date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()).getLunar().getEightChar();
 }
 
-/** Korean civil birth time in, one five-element result out. No I/O. */
+/** Korean civil birth time in, one five-element result out. No I/O.
+ *  태어난 시각을 모르면(빈 값, 2026-12-13 사용자 요청) 낮 12시로 년·월·일 기둥만 세운 여섯 글자로 센다. */
 export function strongestSpirit(birthDate: string, birthTime: string): Spirit | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || !/^\d{2}:\d{2}$/.test(birthTime)) return null;
+  const timeless = birthTime === "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || (!timeless && !/^\d{2}:\d{2}$/.test(birthTime))) return null;
   const [year, month, day] = birthDate.split("-").map(Number);
-  const [hour, minute] = birthTime.split(":").map(Number);
+  const [hour, minute] = timeless ? [12, 0] : birthTime.split(":").map(Number);
   if (year < 1900 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59) return null;
   const wall = Date.UTC(year, month - 1, day, hour, minute);
   if (new Date(wall).getUTCDate() !== day) return null;
@@ -44,7 +46,7 @@ export function strongestSpirit(birthDate: string, birthTime: string): Spirit | 
   const localDay = solarAt(instant, 8 * 60 + 28);
   localDay.setSect(1);
   const counts: Record<Spirit, number> = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
-  for (const character of solarTerms.getYear() + solarTerms.getMonth() + localDay.getDay() + localDay.getTime()) {
+  for (const character of solarTerms.getYear() + solarTerms.getMonth() + localDay.getDay() + (timeless ? "" : localDay.getTime())) {
     counts[ELEMENTS[character]] += 1;
   }
   const dayStem = ELEMENTS[localDay.getDayGan()];

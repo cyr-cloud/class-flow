@@ -10,7 +10,17 @@ test('spirit workshop returns one element and uses the Seoul solar-hour day boun
 
 test('spirit workshop rejects invalid dates and nonexistent civil birth times', () => {
   assert.equal(strongestSpirit('2023-02-29', '12:00'), null);
-  assert.equal(strongestSpirit('2024-02-29', ''), null);
   assert.equal(strongestSpirit('2024-02-29', '24:00'), null);
   assert.equal(strongestSpirit('1988-05-08', '02:30'), null);
+});
+
+test('spirit workshop works without a birth time, counting six characters from the date alone', () => {
+  const spirits = ['wood', 'fire', 'earth', 'metal', 'water'];
+  assert.ok(spirits.includes(strongestSpirit('2024-02-29', '')));
+  assert.ok(spirits.includes(strongestSpirit('1990-05-17', '')));
+  // 서머타임으로 없는 시각이 있는 날도 날짜만으로는 된다
+  assert.ok(spirits.includes(strongestSpirit('1988-05-08', '')));
+  assert.equal(strongestSpirit('2023-02-29', ''), null);
+  assert.equal(strongestSpirit('', ''), null);
+  assert.equal(strongestSpirit('2024-02-29', ' '), null);
 });
