@@ -24,6 +24,10 @@ const desks = (kind: Kind, ...spots: [number, number][]) => [...at('fchair', ...
 /** 그루터기 탁자 하나 = 양옆 버섯 의자 + 탁자 */
 const mush = (...spots: [number, number][]) => [...at('mushstool', ...spots.flatMap(([x, y]): [number, number][] => [[x - 82, y], [x + 82, y]])), ...at('stump', ...spots.map(([x, y]): [number, number] => [x, y + 8]))];
 
+const SPIRIT_WORKSHOP = { x: 2150, y: 2860 };
+export const nearSpiritWorkshop = (p: Spot) => Math.abs(p.x - SPIRIT_WORKSHOP.x) <= 92
+  && p.y >= SPIRIT_WORKSHOP.y + 8 && p.y <= SPIRIT_WORKSHOP.y + 135;
+
 const PLACED: { kind: Kind; x: number; y: number }[] = [
   // 입구(오른쪽 가운데 나무 아치)
   ...at('treearch', [5180, 1860]),
@@ -38,8 +42,8 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   ...at('flantern', [330, 1150], [1800, 1150]),
   // 정령의 샘(위 가운데): 절벽 폭포 · 돌 벤치 둘(4자리)
   ...at('cliff', [2935, 560]), ...at('stbench', [2450, 1080], [3420, 1080]), ...at('ferns', [2300, 700], [3600, 700]),
-  // 연금술 공방 · 여우 상점(아래): 버섯 의자 탁자 셋(6자리)
-  ...at('alchemy', [2150, 2860]), ...at('fshop', [2950, 2840]), ...mush([1900, 3200], [2550, 3200], [3200, 3200]),
+  // 정령 공방 · 여우 상점(아래): 버섯 의자 탁자 셋(6자리)
+  ...at('alchemy', [SPIRIT_WORKSHOP.x, SPIRIT_WORKSHOP.y]), ...at('fshop', [2950, 2840]), ...mush([1900, 3200], [2550, 3200], [3200, 3200]),
   // 동굴(왼쪽 아래, 다음 단계 협동 보스 자리) · 오두막 · 다리
   ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [4370, 3020]),
   ...at('ftree', [300, 640], [1900, 620], [3700, 560], [5150, 1300], [5150, 2350], [250, 1950], [1700, 2200], [3300, 2500], [1350, 3380], [4400, 3450], [4300, 950]),
@@ -84,7 +88,7 @@ export const FANTASY_ZONES: FZone[] = [
   { id: 'spring', name: '정령의 샘', left: 1900, right: 3700, top: 300, bottom: 1300 },
   { id: 'campfire', name: '모닥불 광장', left: 1900, right: 3100, top: 1300, bottom: 2300 },
   { id: 'guild', name: '모험가 길드', left: 3100, right: 5280, top: 1300, bottom: 2400 },
-  { id: 'workshop', name: '공방·상점', left: 1500, right: 3600, top: 2400, bottom: 3480 },
+  { id: 'workshop', name: '정령 공방·상점', left: 1500, right: 3600, top: 2400, bottom: 3480 },
   { id: 'cave', name: '동굴 입구', left: 160, right: 1500, top: 2400, bottom: 3480 },
 ];
 export const fzoneOf = (p: Spot): FZone | null => FANTASY_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;

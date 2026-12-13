@@ -641,6 +641,11 @@
 
 /* 왕 머리 위 왕관(GAME-84, 2026-12-04). 사람 자리(발밑)에서 캐릭터 머리 꼭대기(124px 그림의 위에서 12px쯤)에 얹는다 */
 /* 사람 칸은 너비 0이라 기본 img { max-width: 100% }에 걸리면 왕관이 0px이 된다(2026-12-04 「머리 위 왕관 적용 안 됐네」) */
+/* 정령은 머리 부착점의 앉기·탑승·비행 위치를 공유하고 어깨 옆으로만 옮긴다. */
+.spiritAnchor img { position: absolute; left: calc(4px - 51px * var(--dir)); top: 0; width: 36px; height: 36px; max-width: none; object-fit: contain; animation: spiritFloat 2.5s ease-in-out infinite; }
+@keyframes spiritFloat { 0%, 100% { transform: translate(0, 1px); } 25% { transform: translate(3px, -4px); } 50% { transform: translate(0, -9px); } 75% { transform: translate(-3px, -4px); } }
+@media (prefers-reduced-motion: reduce) { .spiritAnchor img { animation: none; } }
+.headCrown.spiritAnchor { height: 36px; }
 .headCrown { position: absolute; left: -22px; bottom: 96px; width: 44px; max-width: none; z-index: 3; pointer-events: none; transform-origin: 50% 100%; animation: crownBob 1.6s ease-in-out infinite; }
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .headCrown { translate: 0 calc(var(--lift, 0px) + 4px); }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .headCrown { translate: 0 12px; }

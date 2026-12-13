@@ -1,3 +1,4 @@
+import { isSpirit } from '@/lib/space/spiritBlessing';
 import { checkGame } from '@/lib/auth/game';
 import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
@@ -36,7 +37,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -280,6 +281,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
 
   // 오늘의 의뢰판(2026-12-06, DB 202612060003): 보기 {} · 보상 받기 { do: 'claim', id }. 마을 자습관 왼쪽, 누구나
+  if (action === 'spirit') {
+    const client = await createUserClient();
+    const buy = body.do === 'buy';
+    const element = body.element, revision = body.revision;
+    if (buy ? !isSpirit(element) || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0
+      : body.do !== undefined) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+    const { data, error } = buy
+      ? await client.rpc('buy_spirit_blessing', { p_element: element, p_revision: revision })
+      : await client.rpc('my_spirit_blessing');
+    if (error) {
+      if (error.code === '42501') return Response.json({ message: '아직 들어갈 수 없는 공방이에요.' }, { status: 403, headers });
+      if (error.code === 'P0001' || error.code === '40001') return Response.json({ message: error.message }, { status: 409, headers });
+      return Response.json({ message: '정령 공방을 불러오지 못했어요.' }, { status: 503, headers });
+    }
+    return Response.json({ offer: data }, { headers });
+  }
+
   if (action === 'quest') {
     const client = await createUserClient();
     // 존에서만 하는 의뢰(훈련장=중세)는 그 존을 연 사람에게만(2026-12-07, DB 202612070003). 관리자는 모든 존

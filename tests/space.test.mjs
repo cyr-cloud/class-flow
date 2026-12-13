@@ -333,6 +333,10 @@ test('판타지 모험대(2026-12-06): 서버와 값이 같고, 아치에서 모
   for (const s of f.FANTASY.seats) assert.ok(near(s), JSON.stringify(s));
   assert.ok(near(f.FANTASY_EXIT, f.FANTASY_NEAR));
   assert.ok(near(f.QUEST_BOARD, 60), '의뢰판 앞');
+  assert.ok(reach.some(([x, y]) => f.nearSpiritWorkshop({ x, y })), '정령 공방 문 앞에 걸어갈 수 있다');
+  assert.ok(f.nearSpiritWorkshop({ x: 2150, y: 2890 }));
+  assert.ok(!f.nearSpiritWorkshop({ x: 2150, y: 2820 }), '건물 뒤에서는 열리지 않는다');
+  assert.ok(!f.nearSpiritWorkshop({ x: 2950, y: 2890 }), '여우 상점 앞에서는 열리지 않는다');
   assert.ok(!f.nearExit(f.FANTASY_START), '들어오자마자 다시 나가지 않는다');
   assert.ok(f.nearExit(f.FANTASY_EXIT));
   assert.ok(f.nearFantasyDoor(f.FANTASY_DOOR));

@@ -1,0 +1,89 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { SPIRIT_NAMES, spiritImage, spiritOffer, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import { strongestSpirit } from "@/lib/space/spirits";
+import { footprintsChanged } from "@/lib/footprints/changed";
+
+export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onClose: () => void; offer: SpiritOffer | null; onOffer: (offer: SpiritOffer) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const date = useRef<HTMLInputElement>(null);
+  const time = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<Spirit | null>(null);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const cost = offer?.element ? offer.changeCost : offer?.firstCost;
+  const alreadyOwned = !!result && result === offer?.element;
+  const paid = useRef(false);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+
+  function calculate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const spirit = strongestSpirit(date.current?.value ?? "", time.current?.value ?? "");
+    setError(!spirit);
+    if (!spirit) return;
+    event.currentTarget.reset();
+    setResult(spirit);
+    setMessage("");
+  }
+
+  async function purchase() {
+    if (paid.current || !result || !offer || alreadyOwned || cost === undefined || offer.balance < cost) return;
+    paid.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const next = await spiritOffer({ element: result, revision: offer.revision });
+      onOffer(next);
+      footprintsChanged();
+      setMessage("정령이 동행하기 시작했어요.");
+    } catch (failure) {
+      setMessage(failure instanceof Error ? failure.message : "가호를 받지 못했어요.");
+      const current = await spiritOffer().catch(() => null);
+      if (current) onOffer(current);
+    } finally {
+      paid.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog ref={dialog} onClose={onClose} aria-labelledby="spirit-workshop-title"
+      onKeyDown={(event) => event.stopPropagation()}
+      className="m-auto w-[min(400px,calc(100%-2rem))] rounded-3xl border-0 bg-paper p-6 text-ink shadow-xl backdrop:bg-ink/55">
+      <header className="mb-5 flex items-center justify-between gap-3">
+        <h2 id="spirit-workshop-title" className="text-xl font-bold">정령 공방</h2>
+        <button type="button" onClick={() => dialog.current?.close()} aria-label="닫기" className="grid h-9 w-9 place-items-center rounded-full hover:bg-gardenia">✕</button>
+      </header>
+      {offer && <p className="mb-3 text-sm text-ink-soft">보유 발자국 {offer.balance.toLocaleString("ko-KR")}개{offer.element && ` · 내 가호 ${SPIRIT_NAMES[offer.element]}`}</p>}
+      {result ? (
+        <div className="grid justify-items-center gap-3 py-4" role="status">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={spiritImage(result)} alt="" width={88} height={88} draggable={false} />
+          <p className="text-lg font-bold">가장 강한 속성 · {SPIRIT_NAMES[result]}</p>
+          {alreadyOwned ? <p className="text-sm text-ink-soft">이미 이 정령과 동행하고 있어요.</p> :
+            cost !== undefined && offer ? <>
+              <button type="button" onClick={() => void purchase()} disabled={busy || offer.balance < cost}
+                className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper disabled:opacity-50">
+                {busy ? "처리 중…" : `${offer.element ? "가호 교체하기" : "첫 가호 받기"} · 발자국 ${cost}개`}
+              </button>
+              {offer.balance < cost && <p className="text-sm text-mocha-deep">발자국이 {cost - offer.balance}개 모자라요.</p>}
+            </> : <p className="text-sm text-mocha-deep">구매 정보를 불러오지 못했어요.</p>}
+          {message && <p className="text-sm">{message}</p>}
+        </div>
+      ) : (
+        <form onSubmit={calculate} autoComplete="off" className="grid gap-4">
+          <label className="grid gap-1 text-sm font-bold">양력 생년월일
+            <input ref={date} type="date" min="1900-01-01" required className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
+          </label>
+          <label className="grid gap-1 text-sm font-bold">태어난 시·분
+            <input ref={time} type="time" step={60} required className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
+          </label>
+          {error && <p role="alert" className="text-sm text-mocha-deep">생년월일과 시간을 다시 확인해 주세요.</p>}
+          <button type="submit" className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper">내 정령 알아보기</button>
+        </form>
+      )}
+    </dialog>
+  );
+}
