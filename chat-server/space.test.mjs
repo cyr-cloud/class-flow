@@ -1047,7 +1047,10 @@ test('fantasy: only admins, only from the medieval arch, and leaving goes back t
     assert.equal(back.people.find((p) => p.pid === back.me).place, 'village');
     assert.equal((await kid.s.emitWithAck('jump', 'fantasy')).ok, false, 'no jump for students');
     assert.equal((await boss.s.emitWithAck('enter', 'fantasy')).ok, false, 'far from the arch');
-    await walkTo(boss.s, MEDIEVAL_START, FANTASY_DOOR);
+    const besideEntry = { ...FANTASY_DOOR, y: FANTASY_DOOR.y + 380 };
+    await walkTo(boss.s, MEDIEVAL_START, besideEntry);
+    assert.match((await boss.s.emitWithAck('enter', 'fantasy')).error, /문 앞/);
+    await walkTo(boss.s, besideEntry, FANTASY_DOOR);
     await walkTo(kid.s, MEDIEVAL_START, FANTASY_DOOR);
     const no = await kid.s.emitWithAck('enter', 'fantasy');
     assert.equal(no.ok, false);
@@ -1058,7 +1061,10 @@ test('fantasy: only admins, only from the medieval arch, and leaving goes back t
     assert.equal(w.place, 'fantasy');
     assert.ok(Math.hypot(w.x - FANTASY_START.x, w.y - FANTASY_START.y) < 60);
     // 판타지에서는 마을로 바로 나가지 못하고(바깥은 중세 왕국), 나가는 아치에서 중세 왕국으로 나간다
-    await walkTo(boss.s, w, FANTASY_EXIT);
+    const besideExit = { ...FANTASY_EXIT, y: FANTASY_EXIT.y + 380 };
+    await walkTo(boss.s, w, besideExit);
+    assert.match((await boss.s.emitWithAck('enter', 'medieval')).error, /문 앞/);
+    await walkTo(boss.s, besideExit, FANTASY_EXIT);
     assert.equal((await boss.s.emitWithAck('enter', 'village')).ok, false);
     const out = once(boss.s, 'where', (v) => v.pid === boss.me);
     assert.equal((await boss.s.emitWithAck('enter', 'medieval')).ok, true);

@@ -1193,6 +1193,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   async function move(to: Where) {
     const s = socket.current;
     if (!s || moving.current || whereRef.current === to) return;
+    const from = whereRef.current;
+    if (to === "fantasy" || from === "fantasy") {
+      const person = live.current.get(me.current);
+      if (!person || !(to === "fantasy" ? nearFantasyDoor(person) : nearForestExit(person))) {
+        tell("문 앞에서 이동해 주세요.");
+        return;
+      }
+    }
     moving.current = true;
     setMovingTo(to);
     window.clearTimeout(arriveTimer.current);

@@ -34,6 +34,10 @@ export async function readVillage(admin = false): Promise<Record<string, string>
   for (const name of ['pet-w-mars-3', 'pet-wf-mars-3', 'pet-wb-mars-3', 'pet-ride-mars']) {
     if (out[name]) out[name] = name === 'pet-ride-mars' ? '/media/mars-walk/pet-ride-mars-v2.webp' : `/media/mars-walk/${name}.webp`;
   }
+  for (const id of ['mercury', 'venus', 'earth', 'jupiter', 'saturn']) {
+    const name = `pet-ride-${id}`;
+    if (out[name]) out[name] = `/media/dragon-rides/${name}-v2.webp`;
+  }
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
   const fantasy = admin ? FANTASY_FILES.map((n) => [n, url?.get(`space/${n}.webp`)] as const) : [];
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;

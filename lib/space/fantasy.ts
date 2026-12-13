@@ -4,7 +4,7 @@
 // 마을이 아니라 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 나무 아치로 들어온다(사용자 「입구는 중세왕국이랑 이어도 되지않아?」).
 // 테스트가 끝날 때까지 관리자만 들어간다(사용자 「아직 판타지 마을 존과 캐릭터는 아무에게도 열지 말아줘」).
 // 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
-import { at, buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
+import { at, buildMap, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
 
 export const FANTASY_WORLD = { width: 5400, height: 3600 };
 export const FANTASY_AREA: Rect = { left: 160, right: 5280, top: 300, bottom: 3480 };
@@ -15,11 +15,9 @@ export const FANTASY_EXIT: Spot = { x: 5200, y: 1880 };
 export const FANTASY_DOOR: Spot = { x: 260, y: 1470 };
 export const FANTASY_OUTSIDE: Spot = { x: 460, y: 1490 };
 export const FANTASY_NEAR = 80;
-/** 넘어가는 선(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」): 판타지 오른쪽 끝 세로줄 어디서든 나가고, 중세 왕국 왼쪽 끝 세로줄 어디서든 들어간다. 서버와 같은 값 */
-export const FANTASY_EXIT_BAND: Rect = { left: 5160, right: FANTASY_WORLD.width, top: 0, bottom: FANTASY_WORLD.height };
-export const FANTASY_DOOR_BAND: Rect = { left: 0, right: 300, top: 0, bottom: FANTASY_WORLD.height };
-export const nearExit = (p: Spot) => inBand(p, FANTASY_EXIT_BAND) || Math.hypot(p.x - FANTASY_EXIT.x, p.y - FANTASY_EXIT.y) < FANTASY_NEAR;
-export const nearFantasyDoor = (p: Spot) => inBand(p, FANTASY_DOOR_BAND) || Math.hypot(p.x - FANTASY_DOOR.x, p.y - FANTASY_DOOR.y) < FANTASY_NEAR;
+/** 판타지 모험대는 양쪽 나무 아치 앞에서만 오간다. */
+export const nearExit = (p: Spot) => Math.hypot(p.x - FANTASY_EXIT.x, p.y - FANTASY_EXIT.y) < FANTASY_NEAR;
+export const nearFantasyDoor = (p: Spot) => Math.hypot(p.x - FANTASY_DOOR.x, p.y - FANTASY_DOOR.y) < FANTASY_NEAR;
 
 /** 책상 하나 = 의자 둘(뒤) + 책상(앞) */
 const desks = (kind: Kind, ...spots: [number, number][]) => [...at('fchair', ...spots.flatMap(([x, y]): [number, number][] => [[x - 54, y - 62], [x + 54, y - 62]])), ...at(kind, ...spots)];

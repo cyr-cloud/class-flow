@@ -334,6 +334,12 @@ test('판타지 모험대(2026-12-06): 서버와 값이 같고, 아치에서 모
   assert.ok(near(f.FANTASY_EXIT, f.FANTASY_NEAR));
   assert.ok(near(f.QUEST_BOARD, 60), '의뢰판 앞');
   assert.ok(!f.nearExit(f.FANTASY_START), '들어오자마자 다시 나가지 않는다');
+  assert.ok(f.nearExit(f.FANTASY_EXIT));
+  assert.ok(f.nearFantasyDoor(f.FANTASY_DOOR));
+  for (const dy of [-400, 400]) {
+    assert.ok(!f.nearExit({ ...f.FANTASY_EXIT, y: f.FANTASY_EXIT.y + dy }));
+    assert.ok(!f.nearFantasyDoor({ ...f.FANTASY_DOOR, y: f.FANTASY_DOOR.y + dy }));
+  }
   assert.ok(f.FANTASY.seats.some((s) => f.atGuildSeat(s)), '길드장 의자는 실제 앉는 자리');
   // 앉는 높이(사용자가 후보 그림에서 고른 값을 코드 기준으로 옮긴 것)
   const lift = (kind) => { const p = f.FANTASY.props.find((q) => q.kind === kind); const s = f.FANTASY.seats.filter((q) => Math.abs(q.x - p.x) < 100 && Math.abs(q.y - p.y) < 80)[0]; return f.FANTASY.chairLift(s); };
