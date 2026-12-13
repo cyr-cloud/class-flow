@@ -26,3 +26,36 @@ export function pollWait({ ring, changed, last }: { ring: boolean; changed: bool
   if (changed) return MIN_WAIT;
   return Math.min(Math.max(MIN_WAIT, last > MAX_WAIT ? MAX_WAIT : last) + 700, MAX_WAIT);
 }
+
+// ── OPS-08 (2026-12-13) 열어 둔 탭이 Upstash 월 한도(명령 50만 · 전송 10GB)를 다 썼다 ──
+// 읽기 600,607 · 쓰기 8,798 — 수업을 한 양이 아니라, 아무도 안 보는 화면이 계속 물은 양이었다.
+
+/** 오류가 이어질 때 가장 길게 기다리는 시간 */
+export const ERROR_MAX = 60000;
+/** 오류가 이어지면 2초 → 4초 → 8초 … 최대 1분. 서버가 막혔을 때 2초마다 두드리지 않는다 */
+export function errorWait(fails: number): number {
+  return Math.min(MAX_WAIT * 2 ** Math.min(Math.max(0, fails - 1), 10), ERROR_MAX);
+}
+
+/** 이만큼 아무것도 안 바뀌면 조용한 수업으로 본다(쉬는 시간 · 끝난 수업 · 복습 화면) */
+export const QUIET_AFTER = 30 * 60000;
+/** 조용한 수업: 알림이 없으면 10초, 알림이 있으면 1분마다 */
+export const QUIET_WAIT = 10000;
+/** 이만큼 안 바뀌면 끝난 수업으로 본다 */
+export const SLEEP_AFTER = 2 * 60 * 60000;
+export const SLEEP_WAIT = 60000;
+/** 가려진 탭: 강사 화면은 1분, 학생 화면은 5분마다. 돌아오면 바로 묻는다 */
+export const HIDDEN_TEACHER_WAIT = 60000;
+export const HIDDEN_STUDENT_WAIT = 5 * 60000;
+
+/**
+ * 방금 정한 간격(wait)을, 아무도 안 보거나 오래 안 바뀐 화면이면 늘린다. 줄이지는 않는다.
+ * 바뀌는 순간(quietFor가 0으로 돌아옴)과 탭으로 돌아오는 순간에는 원래 빠르기로 돌아간다.
+ */
+export function restWait(wait: number, { hidden, teacher, ring, quietFor }: { hidden: boolean; teacher: boolean; ring: boolean; quietFor: number }): number {
+  let rest = wait;
+  if (quietFor >= SLEEP_AFTER) rest = Math.max(rest, SLEEP_WAIT);
+  else if (quietFor >= QUIET_AFTER) rest = Math.max(rest, ring ? SLEEP_WAIT : QUIET_WAIT);
+  if (hidden) rest = Math.max(rest, teacher ? HIDDEN_TEACHER_WAIT : HIDDEN_STUDENT_WAIT);
+  return rest;
+}

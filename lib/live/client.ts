@@ -2,7 +2,7 @@
 import { initialSessionState } from "../sync/types";
 import type { Socket } from "socket.io-client";
 import { createPendingSlide } from "./pendingSlide";
-import { ABSENT_WAIT, BROKEN_FOR, MAX_WAIT, MIN_WAIT, pollWait, ringWait } from "./pace";
+import { ABSENT_WAIT, BROKEN_FOR, MIN_WAIT, errorWait, pollWait, restWait, ringWait } from "./pace";
 import type { LiveCommand, LiveState } from "./types";
 
 export interface ClientState extends LiveState { status: string; error: string }
@@ -52,8 +52,10 @@ function createClient(id: string) {
    */
   let wait = MIN_WAIT;
   let socket: Socket | null = null, bell = "", opening = false, closing: ReturnType<typeof setTimeout> | undefined;
-  let heard = 0, brokenUntil = 0, askedAt = 0, asking = false, again = false, missed = false, dueAt = Infinity;
+  let heard = 0, brokenUntil = 0, askedAt = 0, asking = false, again = false, dueAt = Infinity;
   let asTeacher = "", tries = 0;
+  // OPS-08: 오류가 이어진 횟수, 마지막으로 바뀐 때 — 안 보는 화면·끝난 수업이 계속 묻지 않게
+  let fails = 0, changedAt = Date.now();
   const teacherPage = () => window.location.pathname.startsWith("/teacher/");
   const ringing = () => !!socket?.connected && Date.now() >= brokenUntil;
 
@@ -81,13 +83,14 @@ function createClient(id: string) {
         heard = Math.max(heard, r);
         if (r <= state.revision) return;
         // 다른 탭을 보는 학생은 돌아왔을 때 받는다
-        if (document.hidden && !teacherPage()) { missed = true; return; }
+        if (document.hidden && !teacherPage()) return;
         sooner(ringWait(k, teacherPage(), Date.now() - askedAt, Math.random()));
       });
     }).catch(() => {}).finally(() => { opening = false; });
   }
   function closeBell() { socket?.disconnect(); socket = null; bell = ""; }
-  const back = () => { if (!document.hidden && missed) { missed = false; sooner(0); } };
+  // 돌아오면 바로 묻는다 — 가려진 동안에는 천천히 물었으니(OPS-08)
+  const back = () => { if (!document.hidden) sooner(0); };
 
   async function poll() {
     if (asking) { again = true; return; }
@@ -108,6 +111,8 @@ function createClient(id: string) {
       if (res.status === 204 || res.ok) {
         const fresh = res.status === 204 ? null : await res.json() as LiveState;
         const changed = !!fresh && fresh.revision !== state.revision;
+        fails = 0;
+        if (changed) changedAt = Date.now();
         // 이어져 있는데 알림 없이 바뀌었다면, 잠깐 기다려도 안 오는지 보고 예전 방식으로 돌아간다
         if (changed && state.revision >= 0 && fresh.revision > heard && ringing()) {
           const seen = fresh.revision;
@@ -120,10 +125,15 @@ function createClient(id: string) {
         if (heard <= state.revision) tries = 0;
         else if (ringing()) { if (++tries < 6) wait = 500; else { heard = state.revision; tries = 0; } }
       }
-      else if (res.status === 404) { wait = ABSENT_WAIT; update({ ...state, status: "수업 준비 대기", error: "" }); }
+      else if (res.status === 404) { fails = 0; wait = ABSENT_WAIT; update({ ...state, status: "수업 준비 대기", error: "" }); }
       else throw new Error();
-    } catch { wait = MAX_WAIT; update({ ...state, status: "연결 끊김 · 다시 연결 중…" }); }
-    finally { asking = false; next(again ? Math.min(wait, MIN_WAIT) : wait); }
+    } catch { wait = errorWait(++fails); update({ ...state, status: "연결 끊김 · 다시 연결 중…" }); }
+    finally {
+      asking = false;
+      // 오류가 이어질 때는 알림·전송이 와도 간격을 지킨다 — 막힌 서버를 계속 두드리지 않게
+      if (again && !fails) next(Math.min(wait, MIN_WAIT));
+      else next(restWait(wait, { hidden: document.hidden, teacher: teacherPage(), ring: ringing(), quietFor: Date.now() - changedAt }));
+    }
   }
   return {
     snapshot: () => state,
@@ -155,6 +165,7 @@ function createClient(id: string) {
           const body = await res.json();
           if (!res.ok) throw new Error(body.error ?? "저장하지 못했어요.");
           accept(body, true);
+          changedAt = Date.now();
           // 내가 방금 바꿨으니 남들도 곧 따라온다 — 느슨해져 있었다면 다시 당긴다
           if (!ringing()) sooner(MIN_WAIT);
         } catch (error) {
