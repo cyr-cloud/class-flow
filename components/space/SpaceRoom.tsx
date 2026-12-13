@@ -155,6 +155,12 @@ type SpiritTraceUpdate = { added: WireSpiritTrace; removed: string[] };
 type SpiritQuota = { remaining: number; limit: number };
 type PlantResult = ({ ok: true; replaced?: boolean } & SpiritQuota) | { ok: false; error: string };
 
+/** 흙 표식 「바위 쉼터」의 돌판에 앉는 두 자리(GAME-166i). 표식이 사라지면 자리도 없어진다 */
+const EARTH_SEAT_LIFT = 30;
+function earthSeats(traces: SpiritTrace[], place: Where, now: number): Spot[] {
+  return traces.filter((t) => t.element === "earth" && t.place === place && t.expiresAt > now)
+    .flatMap((t) => [{ x: t.x - 36, y: t.y + 2 }, { x: t.x + 32, y: t.y + 2 }]);
+}
 function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
   return { ...trace, expiresAt: Date.now() + left, appears: left > 299_000 };
 }
@@ -382,6 +388,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [tracesReady, setTracesReady] = useState(false);
   const [traces, setTraces] = useState<SpiritTrace[]>([]);
   const planting = useRef(false);
+  const tracesRef = useRef<SpiritTrace[]>([]);
+  useEffect(() => { tracesRef.current = traces; }, [traces]);
   const blessingRef = useRef<SpiritOffer | null>(null);
   const sendBuffs = useRef(() => {});
   useEffect(() => {
@@ -1135,7 +1143,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.px = p.x;
         p.py = p.y;
         p.el.dataset.run = String(p.go && p.v > 390);
-        const lift = p.focus || p.sit ? mapOf(p.place).chairLift(p) : null;
+        const lift = p.focus || p.sit ? mapOf(p.place).chairLift(p)
+          ?? (earthSeats(tracesRef.current, p.place ?? "village", Date.now()).some((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6) ? EARTH_SEAT_LIFT : null) : null;
         p.el.dataset.chair = String(lift !== null);
         p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
         p.el.dataset.left = String(p.left);
@@ -1224,7 +1233,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const mine = live.current.get(me.current);
     if (!mine) return;
     // 가장 가까운 자리에 앉는다. 누가 앉아 있으면 서버가 그 사람을 옆으로 세운다(2026-12-03 사용자 「자리에 누가 앉아있어도 뺏을수 있도록」)
-    const spot = mapOf(whereRef.current).nearSeat(mine);
+    const chair = mapOf(whereRef.current).nearSeat(mine);
+    // 흙 표식 돌판(GAME-166i): 의자보다 가까우면 거기 앉는다. 남이 앉은 자리는 건너뛴다
+    const sitters = [...live.current.values()].filter((p) => p.pid !== me.current && (p.sit || p.focus));
+    const stone = earthSeats(tracesRef.current, whereRef.current, Date.now())
+      .filter((s) => !sitters.some((p) => Math.hypot(p.x - s.x, p.y - s.y) < 30))
+      .map((s) => ({ s, d: Math.hypot(s.x - mine.x, s.y - mine.y) })).filter((v) => v.d < 110).sort((a, b) => a.d - b.d)[0];
+    const spot = stone && (!chair || stone.d < Math.hypot(chair.x - mine.x, chair.y - mine.y)) ? stone.s : chair;
     if (spot) {
       target.current = null;
       Object.assign(mine, { x: spot.x, y: spot.y, tx: spot.x, ty: spot.y, go: false });
