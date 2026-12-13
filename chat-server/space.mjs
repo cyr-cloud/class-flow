@@ -399,7 +399,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 조금 모자란 것은 다음 걸음에 따라잡으니 되돌리지 않는다. 크게 벗어났을 때만 제자리로
       if (far - far * k > 80) socket.emit('place', { x: me.x, y: me.y });
     });
-    // 정령의 샘(GAME-166k): 샘 구역 땅 위에서 E를 누르면 1시간 동안 표식 한도가 10회
+    // 정령의 샘(GAME-166k·l): 샘 구역 땅 위에서 E를 누르면 1시간 동안 동시에 둘 수 있는 표식이 10개
     socket.on('spirit:spring', (ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 시도해 주세요.' });
@@ -417,7 +417,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!signed) return ack({ ok: false, error: '표식 정보를 다시 확인해 주세요.' });
       const { added, removed, removedElsewhere, ...result } = spiritTraces.plant(room.key, me, signed, t);
       if (added) {
-        if (removedElsewhere) space.emit('spirit:trace-removed', removedElsewhere);
+        for (const id of removedElsewhere ?? []) space.emit('spirit:trace-removed', id);
         space.to(room.key).emit('spirit:traces', { added, removed });
         sendTraceQuota(me, t);
       }
