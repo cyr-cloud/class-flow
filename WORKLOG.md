@@ -842,3 +842,12 @@
 - DB SQL 202612130004_admin_spirit_selection: 운영 원본 함수 대조 후 적용 Success 확인. 동일 파일을 기존 유코스토어 server/supabase/migrations에도 저장.
 - 검증: PGlite 기존 효과22+관리자 무료전환/잔액/실제효과/멱등/일반비용/다른장부0금지=23개 통과. tsc·변경 eslint 통과. 실제 AdminSpiritPicker 임시 로컬 화면(가호 조회/저장 응답만 mock)에서 불→물 적용·현재표시·잔액100 유지·아이콘5개 로딩 확인. 임시 페이지 삭제. 실제 로그인 운영 화면 캡처는 별도 미완료.
 - 노션 https://app.notion.com/p/435abd06af5381219efec9de501df687 · 백로그 GAME-166p. 웹 배포 준비.
+- 운영 웹 8bfad83 Ready(40초)·class.yuniq-coding.shop 연결 확인. 운영 DB admin_free/no_balance_charge=true. 노션 기능 페이지·백로그 운영(관리자만) 갱신. 운영 로그인 화면 캡처는 별도 미완료.
+
+## 2026-12-13 GAME-166q 표식 반응 연출과 남은 시간
+
+- 상생 전용 이미지5종(내장 image_gen, 기존 그림체·폭발 강화·투명 배경)을 public/media/spirit-traces/*-boosted.png에 저장. 생성 프롬프트는 generated/worklog/2026-12-13/GAME-166q/image-prompts.json.
+- 서버 실제 반응 이벤트: 상생 실제 연장량/최대10분, 상극 제거/심기차단 구분. 강화 상태는 재접속에도 유지. 제거 효과는 제거 전 강화 이미지 상태도 보존. 자리 제한 교체는 상극 효과를 내지 않음.
+- 표식 클릭 시 분·초 남은 시간과 강화 안내. 속성별 반복 애니메이션과 강화 진폭, 상극 붉은 충격파·6파편·제거 문구. 동작 감소 환경 애니메이션 비활성화.
+- 검증: 단위32개·관련 소켓7개 통과. 실제 컴포넌트 임시 로컬 화면에서 클릭/시간감소/5종로딩/서로 다른 애니메이션/6파편/동작감소 확인. Aside 최소화 캡처 실패로 격리된 headless Chrome에서 실제 로컬 화면 캡처: generated/worklog/2026-12-13/GAME-166q/boosted.png. 임시 페이지 제거. 운영 로그인 확인 별도.
+- 노션 https://app.notion.com/p/435abd06af538164b5f0e353975966f5. 운영 배포 진행 중.

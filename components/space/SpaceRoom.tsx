@@ -47,6 +47,7 @@ import ZoneIntroDialog, { hasIntro, shouldShowIntro } from "./ZoneIntroDialog";
 import VotePopup, { shouldShowVote } from "./VotePopup";
 import QuestDialog from "./QuestDialog";
 import SpiritBlessingBadge from "./SpiritBlessingBadge";
+import { SpiritTraceFeedback, SpiritTraceMarker, type LiveTraceReaction, type TraceReaction } from "./SpiritTraceFeedback";
 import dynamic from "next/dynamic";
 import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
 import SpiritShareDialog from "./SpiritShareDialog";
@@ -150,11 +151,11 @@ const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ?
 /** 판타지 장소 이름(위치 표시·카드) */
 const forestName = (p: Spot & { sit?: boolean }) => (p.sit && atGuildSeat(p) ? "길드장 자리" : fzoneOf(p)?.name ?? "숲길");
 interface Stats { people: number; focusing: number; minutes: number }
-type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y: number; left: number };
+type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y: number; left: number; boosted?: boolean };
 type SpiritTrace = Omit<WireSpiritTrace, "left"> & { expiresAt: number; appears: boolean };
 type SpiritTraceUpdate = { added: WireSpiritTrace; removed: string[] };
 type SpiritQuota = { remaining: number; limit: number };
-type PlantResult = ({ ok: true; replaced?: boolean } & SpiritQuota) | { ok: false; error: string };
+type PlantResult = ({ ok: true; replaced?: boolean; message?: string } & SpiritQuota) | { ok: false; error: string };
 
 /** 흙 표식 「바위 쉼터」의 돌판에 앉는 두 자리(GAME-166i). 표식이 사라지면 자리도 없어진다 */
 const EARTH_SEAT_LIFT = 30;
@@ -388,6 +389,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [traceQuota, setTraceQuota] = useState<SpiritQuota | null>(null);
   const [tracesReady, setTracesReady] = useState(false);
   const [traces, setTraces] = useState<SpiritTrace[]>([]);
+  const [traceReactions, setTraceReactions] = useState<LiveTraceReaction[]>([]);
+  const [selectedTrace, setSelectedTrace] = useState<string | null>(null);
   const planting = useRef(false);
   // 정령의 샘에서 E(GAME-166k): 가호가 있고 아직 10회로 늘리지 않았을 때만 안내한다
   const springRef = useRef(false);
@@ -430,12 +433,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [nowMs, setNowMs] = useState(0);
   const hasTraces = traces.length > 0;
-  const clockTicking = hasTraces || !!(king || ox || Object.keys(ghosts).length);
+  const clockTicking = hasTraces || traceReactions.length > 0 || !!(king || ox || Object.keys(ghosts).length);
   useEffect(() => {
     if (!clockTicking) return;
     const tick = () => {
       const now = Date.now();
       setNowMs(now);
+      setTraceReactions((current) => current.some((reaction) => reaction.until <= now) ? current.filter((reaction) => reaction.until > now) : current);
       if (hasTraces) {
         setTraces((current) => current.some((trace) => trace.expiresAt <= now)
           ? current.filter((trace) => trace.expiresAt > now)
@@ -692,7 +696,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       });
       if (reply.ok) {
         setTraceQuota({ remaining: reply.remaining, limit: reply.limit });
-        tell(reply.replaced ? "가장 오래된 표식을 새 표식으로 바꿨어요." : "표식을 심었어요.");
+        tell(reply.message ?? (reply.replaced ? "가장 오래된 표식을 새 표식으로 바꿨어요." : "표식을 심었어요."));
       } else tell(reply.error);
     } catch (error) {
       tell(error instanceof Error ? error.message : "표식을 심지 못했어요.");
@@ -744,6 +748,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setTraceQuota(w.spiritQuota ?? null);
       setTracesReady(Array.isArray(w.spiritTraces));
       setTraces((w.spiritTraces ?? []).map(traceFromWire));
+      setTraceReactions([]);
+      setSelectedTrace(null);
       me.current = w.me;
       const mineW = w.people.find((p) => p.pid === w.me)?.place ?? "village";
       whereRef.current = mineW;
@@ -768,6 +774,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("spirit:quota", setTraceQuota);
+    s.on("spirit:reaction", (reactions: TraceReaction[]) => {
+      const now = Date.now();
+      setTraceReactions((current) => [...current.filter((reaction) => reaction.until > now), ...reactions.map((reaction, i) => ({ ...reaction, key: `${reaction.id}:${now}:${i}`, until: now + 3500 }))].slice(-40));
+    });
     s.on("spirit:trace-removed", (id: string) => setTraces((current) => current.filter((trace) => trace.id !== id)));
     s.on("spirit:traces", ({ added, removed }: SpiritTraceUpdate) => {
       setTraces((current) => [...current.filter((trace) => trace.expiresAt > Date.now() && trace.id !== added.id && !removed.includes(trace.id)), traceFromWire(added)]);
@@ -1644,11 +1654,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
           {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}{shares[z.id] && <small> · 🖥️ 공유 중</small>}</span>)}
         {traces.filter((trace) => trace.place === where && trace.expiresAt > nowMs).map((trace) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={trace.id} aria-hidden="true" alt="" draggable={false} className={styles.spiritTrace}
-            data-grow={trace.appears || undefined} data-fading={trace.expiresAt - nowMs < 1500 || undefined}
-            src={`/media/spirit-traces/${trace.element}.png`} style={{ left: trace.x, top: trace.y }} />
+          <SpiritTraceMarker key={trace.id} trace={trace} now={nowMs} selected={selectedTrace === trace.id}
+            onSelect={() => { keys.current.clear(); target.current = null; setSelectedTrace((id) => id === trace.id ? null : trace.id); }}
+            onClose={() => setSelectedTrace(null)} />
         ))}
+        {traceReactions.filter((reaction) => reaction.place === where && reaction.until > nowMs).map((reaction) => <SpiritTraceFeedback key={reaction.key} reaction={reaction} />)}
         {mapOf(where).props.map((p, i) => p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>

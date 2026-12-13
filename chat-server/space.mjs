@@ -415,13 +415,21 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       const signed = readTraceTicket(ticket, secret, me.id, t);
       if (!signed) return ack({ ok: false, error: '표식 정보를 다시 확인해 주세요.' });
-      const { added, removed, removedElsewhere, updated, ...result } = spiritTraces.plant(room.key, me, signed, t);
+      const { added, removed, removedElsewhere, updated, reactions, ...result } = spiritTraces.plant(room.key, me, signed, t);
       if (added) {
         for (const id of removedElsewhere ?? []) space.emit('spirit:trace-removed', id);
         space.to(room.key).emit('spirit:traces', { added, removed });
         // 기존 클라이언트도 같은 id를 갱신하므로 수명 연장이 바로 반영된다.
         for (const trace of updated ?? []) space.to(room.key).emit('spirit:traces', { added: trace, removed: [] });
         sendTraceQuota(me, t);
+      }
+      if (reactions?.length) {
+        (added ? space.to(room.key) : socket).emit('spirit:reaction', reactions);
+        if (added) result.message = [
+          reactions.some((r) => r.kind === 'control') && '상극으로 상대 표식을 지웠어요.',
+          reactions.some((r) => r.kind === 'generate' && r.bonus > 0) && '상생으로 표식 시간이 늘었어요.',
+          reactions.some((r) => r.kind === 'generate' && r.bonus === 0) && '상생 · 최대 수명 10분에 도달했어요.',
+        ].filter(Boolean).join(' ');
       }
       ack(result);
     });

@@ -66,12 +66,24 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     assert.ok(follow.spiritTraces[0].left <= TRACE_LIFETIME);
     // 수생목: 이미 접속한 관전자에게 같은 id의 연장 이벤트가 오고, 새 관전자도 같은 만료를 받는다.
     const boosted = once(watched.s, 'spirit:traces', (event) => event.added.id === shared.added.id);
+    const reaction = once(watched.s, 'spirit:reaction');
     assert.equal((await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'water', '00000000-0000-4000-8000-000000000002'))).ok, true);
     const renewed = (await boosted).added;
+    assert.equal((await reaction)[0].kind, 'generate');
+    assert.equal(renewed.boosted, true);
     assert.ok(renewed.left > TRACE_LIFETIME && renewed.left <= TRACE_LIFETIME + 60_000);
     const reconnect = await t.enter(actor('after-boost'));
     const restored = reconnect.spiritTraces.find((trace) => trace.id === shared.added.id);
     assert.ok(restored.left > TRACE_LIFETIME && restored.left <= renewed.left);
+    assert.equal(restored.boosted, true);
+    const observerReactions = [];
+    watched.s.on('spirit:reaction', (event) => observerReactions.push(event));
+    const blockedReaction = once(a.s, 'spirit:reaction');
+    const blocked = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'fire', '00000000-0000-4000-8000-000000000003'));
+    assert.equal(blocked.ok, false);
+    assert.equal((await blockedReaction)[0].kind, 'blocked');
+    await new Promise(resolve => setTimeout(resolve, 40));
+    assert.equal(observerReactions.length, 0);
   } finally { await t.stop(); }
 });
 

@@ -57,8 +57,9 @@ export function createSpiritTraces() {
   function active(room, now) {
     return [...traces.values()].filter((trace) => trace.room === room && trace.expiresAt > now);
   }
-  function view({ id, element, place, x, y, expiresAt }, now) {
-    return { id, element, place, x, y, left: expiresAt - now };
+  function view({ id, element, place, x, y, expiresAt, plantedAt }, now) {
+    return { id, element, place, x, y, left: expiresAt - now,
+      ...(expiresAt > plantedAt + TRACE_LIFETIME && { boosted: true }) };
   }
 
   return {
@@ -83,8 +84,12 @@ export function createSpiritTraces() {
         && Math.hypot(trace.x - ticket.x, trace.y - ticket.y) <= OVERLAP_RADIUS);
       const blocker = overlapping.find((trace) => CONTROLS[trace.element] === ticket.element);
       if (blocker) {
-        return { ok: false, error: `${NAMES[blocker.element]} 기운이 ${NAMES[ticket.element]} 기운을 제어해서 이곳에는 심을 수 없어요.` };
+        return { ok: false, error: `상극 · ${NAMES[blocker.element]} → ${NAMES[ticket.element]}: 이곳에는 심을 수 없어요.`,
+          reactions: [{ id: ticket.id, kind: 'blocked', element: ticket.element, source: blocker.element, place: ticket.place, x: ticket.x, y: ticket.y }] };
       }
+      const reactions = overlapping.filter((trace) => CONTROLS[ticket.element] === trace.element)
+        .map((trace) => ({ id: trace.id, kind: 'control', element: trace.element, source: ticket.element, place: trace.place, x: trace.x, y: trace.y,
+          ...(trace.expiresAt > trace.plantedAt + TRACE_LIFETIME && { boosted: true }) }));
       const removed = overlapping.filter((trace) => CONTROLS[ticket.element] === trace.element).map((trace) => trace.id);
       for (const id of removed) traces.delete(id);
       // 자리가 차 있으면 가장 오래된 내 표식부터 비운다(샘 기운이 끝나 한도가 줄었으면 여러 개)
@@ -99,10 +104,15 @@ export function createSpiritTraces() {
       const updated = [];
       // 제거·교체 뒤 남은 표식만 상생한다. 새 표식은 지원 표식 수와 무관하게 한 번만 연장한다.
       const neighbors = overlapping.filter((other) => traces.has(other.id));
-      if (neighbors.some((other) => GENERATES[other.element] === trace.element)) trace.expiresAt += TRACE_BOOST;
+      const supporter = neighbors.find((other) => GENERATES[other.element] === trace.element);
+      if (supporter) {
+        trace.expiresAt += TRACE_BOOST;
+        reactions.push({ id: trace.id, kind: 'generate', element: trace.element, source: supporter.element, place: trace.place, x: trace.x, y: trace.y, bonus: TRACE_BOOST });
+      }
       for (const other of neighbors) {
         if (GENERATES[trace.element] !== other.element) continue;
         const until = Math.min(other.expiresAt + TRACE_BOOST, other.plantedAt + TRACE_MAX_LIFETIME);
+        reactions.push({ id: other.id, kind: 'generate', element: other.element, source: trace.element, place: other.place, x: other.x, y: other.y, bonus: until - other.expiresAt });
         if (until > other.expiresAt) {
           other.expiresAt = until;
           updated.push(view(other, now));
@@ -112,6 +122,7 @@ export function createSpiritTraces() {
       return {
         ok: true, ...quotaOf(player.id, now), added: view(trace, now), removed,
         ...(updated.length && { updated }),
+        ...(reactions.length && { reactions }),
         ...(dropped.length && { replaced: true }), ...(removedElsewhere.length && { removedElsewhere }),
       };
     },

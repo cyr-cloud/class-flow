@@ -4,6 +4,34 @@ import { createSpiritTraces, TRACE_LIFETIME, TRACE_BOOST, TRACE_MAX_LIFETIME } f
 
 const elements = ['wood', 'fire', 'earth', 'metal', 'water'];
 const point = { place: 'village', x: 2100, y: 1500 };
+test('reaction feedback follows actual changes, persists boost, and never replays', () => {
+  const system = createSpiritTraces();
+  assert.equal(plant(system, 'water', 'water').reactions, undefined);
+  const grown = plant(system, 'wood', 'wood', 2000);
+  assert.equal(grown.added.boosted, true);
+  assert.equal(grown.reactions[0].kind, 'generate');
+  assert.equal(grown.reactions[0].bonus, TRACE_BOOST);
+  assert.equal(system.snapshot('room', 3000).find(t => t.id === 'wood').boosted, true);
+  assert.equal(plant(system, 'wood', 'wood', 3000).reactions, undefined);
+  const removed = plant(system, 'metal', 'metal', 4000);
+  assert.deepEqual(removed.removed, ['wood']);
+  const destruction = removed.reactions.find(r => r.kind === 'control');
+  assert.equal(destruction.id, 'wood');
+  assert.equal(destruction.boosted, true);
+  const blocked = plant(system, 'fire', 'fire', 5000);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.reactions[0].kind, 'blocked');
+  assert.equal(blocked.removed, undefined);
+});
+test('maximum lifetime feedback reports zero; quota replacement is not control', () => {
+  const system = createSpiritTraces();
+  plant(system, 'fire', 'fire');
+  let result;
+  for (let i = 0; i < 6; i++) result = plant(system, `wood${i}`, 'wood', 2000, point, 'room', 'gardener');
+  assert.equal(result.reactions.find(r => r.kind === 'generate').bonus, 0);
+  assert.ok(result.removed.includes('wood0'));
+  assert.equal(result.reactions.some(r => r.kind === 'control'), false);
+});
 function plant(system, id, element, now = 1000, position = point, room = 'room', owner = id) {
   return system.plant(room, { ...position, id: owner }, { ...position, id, element }, now);
 }
