@@ -145,13 +145,14 @@ interface Stats { people: number; focusing: number; minutes: number }
 type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y: number; left: number };
 type SpiritTrace = Omit<WireSpiritTrace, "left"> & { expiresAt: number; appears: boolean };
 type SpiritTraceUpdate = { added: WireSpiritTrace; removed: string[] };
-type PlantResult = { ok: true; remaining: number; limit: number } | { ok: false; error: string };
+type SpiritQuota = { remaining: number; limit: number };
+type PlantResult = ({ ok: true } & SpiritQuota) | { ok: false; error: string };
 
 function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
   return { ...trace, expiresAt: Date.now() + left, appears: left > 299_000 };
 }
 
-interface Welcome { spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+interface Welcome { spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -370,6 +371,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [spiritOpen, setSpiritOpen] = useState(false);
   const [blessing, setBlessing] = useState<SpiritOffer | null>(null);
   const spirit = blessing?.element;
+  const [traceQuota, setTraceQuota] = useState<SpiritQuota | null>(null);
   const [tracesReady, setTracesReady] = useState(false);
   const [traces, setTraces] = useState<SpiritTrace[]>([]);
   const planting = useRef(false);
@@ -636,7 +638,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           else resolve(result);
         });
       });
-      tell(reply.ok ? `표식을 심었어요 · 남은 횟수 ${reply.remaining}/${reply.limit}` : reply.error);
+      if (reply.ok) {
+        setTraceQuota({ remaining: reply.remaining, limit: reply.limit });
+        tell("표식을 심었어요.");
+      } else tell(reply.error);
     } catch (error) {
       tell(error instanceof Error ? error.message : "표식을 심지 못했어요.");
     } finally {
@@ -683,6 +688,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!villageEntered) { villageEntered = true; track("village_enter"); } // STAT-01: 다시 붙을 때는 세지 않는다
       all.clear();
       w.people.forEach(add);
+      setTraceQuota(w.spiritQuota ?? null);
       setTracesReady(Array.isArray(w.spiritTraces));
       setTraces((w.spiritTraces ?? []).map(traceFromWire));
       me.current = w.me;
@@ -708,6 +714,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       need(w.people);
       sync();
     });
+    s.on("spirit:quota", setTraceQuota);
+    s.on("spirit:trace-removed", (id: string) => setTraces((current) => current.filter((trace) => trace.id !== id)));
     s.on("spirit:traces", ({ added, removed }: SpiritTraceUpdate) => {
       setTraces((current) => [...current.filter((trace) => trace.expiresAt > Date.now() && trace.id !== added.id && !removed.includes(trace.id)), traceFromWire(added)]);
     });
@@ -1986,15 +1994,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
           <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
         </div>
-        {spirit && <>
+        {spirit && <div className={styles.spiritTools}>
           <SpiritBlessingBadge spirit={spirit} />
           {tracesReady && (
-            <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="C · 정령 표식 심기"
-              onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
-              표식 심기<kbd className={styles.key} aria-hidden="true">C</kbd>
-            </button>
+            <div className={styles.spiritPlantRow}>
+              <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title="C · 정령 표식 심기"
+                onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
+                표식 심기<kbd className={styles.key} aria-hidden="true">C</kbd>
+              </button>
+              {traceQuota && <span className={styles.spiritQuota} role="status" aria-label={`표식 ${traceQuota.limit}회 중 ${traceQuota.remaining}회 남음`}>
+                남은 {traceQuota.remaining}/{traceQuota.limit}
+              </span>}
+            </div>
           )}
-        </>}
+        </div>}
       </div>
       <Stick onMove={(v) => { stick.current = v; }} />
 

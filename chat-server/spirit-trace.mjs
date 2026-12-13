@@ -6,6 +6,7 @@ export const SPRING_BOUNDS = { left: 1900, right: 3700, top: 300, bottom: 1300 }
 const ELEMENTS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
 const PLACES = new Set(['village', 'office', 'medieval', 'fantasy']);
 const OVERLAP_RADIUS = 78;
+const ACTIVE_LIMIT = 5;
 
 export function readTraceTicket(ticket, secret, account, now) {
   if (typeof ticket !== 'string' || ticket.length > 1024) return null;
@@ -51,6 +52,11 @@ export function createSpiritTraces() {
     return account;
   }
 
+  function quotaOf(account, now) {
+    const limit = account.springUntil > now ? 10 : 5;
+    return { limit, remaining: Math.max(0, limit - account.placements.length) };
+  }
+
   function active(room, now) {
     return [...traces.values()].filter((trace) => trace.room === room && trace.expiresAt > now);
   }
@@ -65,6 +71,9 @@ export function createSpiritTraces() {
       account.springUntil = now + TRACE_WINDOW;
       byAccount.set(id, account);
     },
+    quota(id, now) {
+      return quotaOf(usesOf(id, now), now);
+    },
     snapshot(room, now) {
       return active(room, now).map((trace) => view(trace, now));
     },
@@ -74,28 +83,36 @@ export function createSpiritTraces() {
     },
     plant(room, player, ticket, now) {
       const account = usesOf(player.id, now);
-      const limit = account.springUntil > now ? 10 : 5;
-      const remaining = () => Math.max(0, limit - account.placements.length);
-      if (account.placements.some((use) => use.id === ticket.id)) return { ok: true, remaining: remaining(), limit };
+      const { limit, remaining } = quotaOf(account, now);
+      if (account.placements.some((use) => use.id === ticket.id)) return { ok: true, remaining, limit };
       const near = (spot) => spot.place === ticket.place && Math.hypot(spot.x - ticket.x, spot.y - ticket.y) <= 36;
       if (player.place !== ticket.place || player.fly || player.sit || player.focus
         || !(near(player) || player.tracePositions?.some((spot) => spot.at > now - 4000 && near(spot)))) {
         return { ok: false, error: '땅 위에서 다시 심어 주세요.' };
       }
-      if (!remaining()) return { ok: false, error: `최근 한 시간에 쓸 수 있는 ${limit}회를 모두 사용했어요.` };
-      const overlapping = active(room, now).filter((trace) => trace.place === ticket.place
+      if (!remaining) return { ok: false, error: `최근 한 시간에 쓸 수 있는 ${limit}회를 모두 사용했어요.` };
+      const inRoom = active(room, now);
+      const overlapping = inRoom.filter((trace) => trace.place === ticket.place
         && Math.hypot(trace.x - ticket.x, trace.y - ticket.y) <= OVERLAP_RADIUS);
       if (ticket.element === 'fire' && overlapping.some((trace) => trace.element === 'water')) {
         return { ok: false, error: '물 위에서는 불을 심을 수 없어요. 사용 횟수는 그대로예요.' };
       }
       const removed = ticket.element === 'water' || ticket.element === 'earth'
         ? overlapping.filter((trace) => trace.element === 'fire').map((trace) => trace.id) : [];
+      const own = [...traces.values()].filter((trace) => trace.owner === player.id
+        && trace.expiresAt > now && !removed.includes(trace.id));
+      const oldest = own.length >= ACTIVE_LIMIT ? own[0] : null;
+      const removedElsewhere = oldest && oldest.room !== room ? oldest.id : null;
+      if (oldest) {
+        traces.delete(oldest.id);
+        if (!removedElsewhere) removed.push(oldest.id);
+      }
       for (const id of removed) traces.delete(id);
-      const trace = { id: ticket.id, element: ticket.element, place: ticket.place, x: ticket.x, y: ticket.y, room, expiresAt: now + TRACE_LIFETIME };
+      const trace = { id: ticket.id, owner: player.id, element: ticket.element, place: ticket.place, x: ticket.x, y: ticket.y, room, expiresAt: now + TRACE_LIFETIME };
       traces.set(trace.id, trace);
       account.placements.push({ id: ticket.id, at: now });
       byAccount.set(player.id, account);
-      return { ok: true, remaining: remaining(), limit, added: view(trace, now), removed };
+      return { ok: true, remaining: remaining - 1, limit, added: view(trace, now), removed, ...(removedElsewhere && { removedElsewhere }) };
     },
   };
 }

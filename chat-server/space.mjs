@@ -130,6 +130,12 @@ const view = (p) => ({ pid: p.pid, name: p.name, char: p.char, costume: p.costum
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
   const spiritTraces = createSpiritTraces();
+  function sendTraceQuota(player, t) {
+    const quota = spiritTraces.quota(player.id, t);
+    if (player.traceQuota?.remaining === quota.remaining && player.traceQuota.limit === quota.limit) return;
+    player.traceQuota = quota;
+    player.socket.emit('spirit:quota', quota);
+  }
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, shares: {}, king: null, ox: null, ghosts: new Map() }));
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   const luckyUsed = new Map(); // 전설 축하 표 → 끝나는 때(한 번만 쓰게, GAME-94)
@@ -336,7 +342,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.join(room.key);
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
-    socket.emit('welcome', { me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), ghosts: ghostView(room), spiritTraces: spiritTraces.snapshot(room.key, now()) });
+    me.traceQuota = spiritTraces.quota(me.id, now());
+    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), ghosts: ghostView(room), spiritTraces: spiritTraces.snapshot(room.key, now()) });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -386,8 +393,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       const signed = readTraceTicket(ticket, secret, me.id, t);
       if (!signed) return ack({ ok: false, error: '표식 정보를 다시 확인해 주세요.' });
-      const { added, removed, ...result } = spiritTraces.plant(room.key, me, signed, t);
-      if (added) space.to(room.key).emit('spirit:traces', { added, removed });
+      const { added, removed, removedElsewhere, ...result } = spiritTraces.plant(room.key, me, signed, t);
+      if (added) {
+        if (removedElsewhere) space.emit('spirit:trace-removed', removedElsewhere);
+        space.to(room.key).emit('spirit:traces', { added, removed });
+        sendTraceQuota(me, t);
+      }
       ack(result);
     });
     socket.on('say', (text, ack) => {
@@ -894,7 +905,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (room.dirty.size) space.to(room.key).emit('moves', [...room.dirty].map((p) => [p.pid, Math.round(p.x), Math.round(p.y), p.left ? 1 : 0, p.go ? 1 : 0, FACES.indexOf(p.face ?? 'side')]));
       room.dirty.clear();
     }
-    if (++turn % 100 === 0) {
+    if (++turn % 10 === 0) {
+      for (const room of rooms) for (const player of room.people.values()) sendTraceQuota(player, t);
+    }
+    if (turn % 100 === 0) {
       for (const room of rooms) if (room.people.size) room.screen.tick();
       for (const room of rooms) {
         for (const [id, a] of room.asks) if (t - a.at > 60000) room.asks.delete(id);

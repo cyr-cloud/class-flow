@@ -53,9 +53,12 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     };
     const ignored = await a.s.emitWithAck('spirit:plant', makeTrace(actor('wrong').id));
     assert.equal(ignored.ok, false);
+    assert.deepEqual(a.spiritQuota, { remaining: 5, limit: 5 });
+    const quotaUpdate = once(a.s, 'spirit:quota');
     const update = once(watched.s, 'spirit:traces');
     const receipt = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id));
     const shared = await update;
+    assert.deepEqual(await quotaUpdate, { remaining: 4, limit: 5 });
     assert.deepEqual(receipt, { ok: true, remaining: 4, limit: 5 });
     assert.deepEqual(shared.added, { id: '00000000-0000-4000-8000-000000000001', element: 'wood', place: 'fantasy', x, y, left: TRACE_LIFETIME });
     const follow = await t.enter(actor('later'));
@@ -79,12 +82,28 @@ test('spirit trace quota rolls by hour and spring visits raise the same quota', 
   observeTracePosition(user, inside, 1200, system.spring);
   assert.deepEqual(seed('four-more', 1201), {
     ok: true, remaining: 4, limit: 10,
-    added: { id: 'four-more', place: 'fantasy', x: 1899, y: 1050, element: 'wood', left: TRACE_LIFETIME }, removed: [],
+    added: { id: 'four-more', place: 'fantasy', x: 1899, y: 1050, element: 'wood', left: TRACE_LIFETIME }, removed: ['0'],
   });
   assert.deepEqual(seed('four-more', 1202), { ok: true, remaining: 4, limit: 10 });
   assert.equal(system.snapshot('room', 1201 + TRACE_LIFETIME).length, 0);
   assert.equal(seed('rolling', 1000 + TRACE_WINDOW).remaining, 4);
   assert.equal(seed('basic', 1200 + TRACE_WINDOW).limit, 5);
+});
+
+test('a sixth active spirit trace replaces only the account’s oldest trace', () => {
+  const system = createSpiritTraces();
+  const point = { place: 'fantasy', x: 2300, y: 1600 };
+  const plant = (room, account, id, now) => system.plant(room, { ...point, id: account }, { ...point, id, element: 'wood' }, now);
+  plant('original', 'other', 'other', 750);
+  for (let i = 1; i <= 5; i++) plant(i === 1 ? 'original' : 'next', 'a', String(i), 1000 + i);
+  assert.equal(plant('next', 'a', 'refused', 1100).ok, false);
+  assert.deepEqual(system.snapshot('original', 1100).map((trace) => trace.id), ['other', '1']);
+  system.spring('a', 1200);
+  assert.deepEqual(system.quota('a', 1200), { remaining: 5, limit: 10 });
+  assert.equal(plant('next', 'a', '6', 1201).removedElsewhere, '1');
+  assert.deepEqual(plant('next', 'a', '7', 1202).removed, ['2']);
+  assert.deepEqual(system.snapshot('original', 1203).map((trace) => trace.id), ['other']);
+  assert.deepEqual(system.snapshot('next', 1203).map((trace) => trace.id), ['3', '4', '5', '6', '7']);
 });
 
 test('water and earth extinguish overlapping fire; fire leaves water and quota alone', () => {

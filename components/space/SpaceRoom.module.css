@@ -280,6 +280,9 @@
 .zoom button:nth-child(2) { font-size: 13px; }
 .village .zoom button:hover { box-shadow: none; background: var(--color-mocha-tint); }
 .village .zoom button:focus-visible { outline-offset: -3px; }
+.spiritTools { position: absolute; top: calc(100% + 8px); right: 0; display: grid; justify-items: end; gap: 8px; width: max-content; }
+.spiritPlantRow { display: flex; align-items: center; gap: 4px; }
+.spiritQuota { padding: 4px 7px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-paper); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spiritPlant { padding: 5px 8px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-paper); font-size: 12px; font-weight: 700; }
 .spiritTrace { position: absolute; width: 150px; height: 118px; z-index: 2; object-fit: contain; object-position: center bottom; transform: translate(-50%, -76%); transform-origin: center 76%; pointer-events: none; transition: opacity .75s ease-out; }
 .spiritTrace[data-grow] { animation: spirit-trace-grow 550ms ease-out both; }
