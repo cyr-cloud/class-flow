@@ -1,14 +1,15 @@
+import { practiceTrainAction } from '@/lib/practice/train';
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
-import { isLibraryId } from '@/lib/practice/categories';
+import { isLibraryId, isTrainId } from '@/lib/practice/categories';
 import { gradeLibrary, revealLibrary } from '@/lib/practice/library';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 문제 풀이 탭(PRAC-01) 자료실 문제 채점 · 정답 보기. 로그인 회원만.
+// 문제 풀이 탭(PRAC-04) 훈련장·자료실 문제 채점과 정답 보기. 로그인 회원만.
 // submit { problem, stage, answer } — 1단계 answer는 빈칸 글자 배열, 2·3단계는 { output }(브라우저에서 돌린 출력)
-// reveal { problem, stage }. 정답은 이 route만 알고, 진도는 저장하지 않는다(브라우저가 기억). 훈련장 문제는 /api/space/train.
+// reveal { problem, stage }. 자료실 진도는 브라우저에, 훈련장 진도는 회원용 DB 함수로 저장한다.
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
@@ -24,18 +25,26 @@ export async function POST(request: Request) {
     body = raw.length < 8192 ? JSON.parse(raw) : null;
   } catch { /* 아래에서 막는다 */ }
   const problem = body?.problem, stage = body?.stage, answer = body?.answer;
-  if (!body || !isLibraryId(problem) || (stage !== 1 && stage !== 2 && stage !== 3) || (body.do !== 'submit' && body.do !== 'reveal')) {
+  if (!body || (!isLibraryId(problem) && !isTrainId(problem)) || (stage !== 1 && stage !== 2 && stage !== 3) || (body.do !== 'submit' && body.do !== 'reveal')) {
     return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
   }
   const headers = { 'Cache-Control': 'private, no-store' };
 
   if (body.do === 'reveal') {
+    if (isTrainId(problem)) {
+      const r = await practiceTrainAction('reveal', problem, stage);
+      return 'error' in r ? Response.json({ message: r.error }, { status: 400, headers }) : Response.json({ reveal: r }, { headers });
+    }
     const r = revealLibrary(problem, stage);
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   const blanks = Array.isArray(answer) && answer.length <= 8 && answer.every((a) => typeof a === 'string' && a.length <= 200);
   const output = !!answer && typeof answer === 'object' && !Array.isArray(answer) && typeof (answer as { output?: unknown }).output === 'string' && (answer as { output: string }).output.length <= 4000;
   if (stage === 1 ? !blanks : !output) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+  if (isTrainId(problem)) {
+    const r = await practiceTrainAction('submit', problem, stage, stage === 1 ? answer as string[] : { output: (answer as { output: string }).output });
+    return 'error' in r ? Response.json({ message: r.error }, { status: 400, headers }) : Response.json({ result: r }, { headers });
+  }
   const r = gradeLibrary(problem, stage, stage === 1 ? (answer as string[]) : { output: (answer as { output: string }).output });
   return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
 }

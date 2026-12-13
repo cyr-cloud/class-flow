@@ -2,7 +2,7 @@
 
 // 문제 풀이 탭(PRAC-01, 2026-12-13) — 문제 하나를 훈련장과 같은 3단계로 푼다(components/space/TrainRoom.tsx 화면·실행기 재사용).
 // 사용자 「지금 파이썬 훈련소처럼 빈칸 채우기 → 한 문장 채우기 → 전체 문장 채우기 형태로 다 묶어주는 게 좋을 것 같아」
-// 훈련장 문제는 /api/space/train(DB 채점·발자국·진도), 자료실 문제는 /api/practice(서버 채점, 발자국 없음, 진도는 이 브라우저).
+// 훈련장 문제는 /api/practice(DB 채점·발자국·진도), 자료실 문제는 /api/practice(서버 채점, 발자국 없음, 진도는 이 브라우저).
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
 
 import Link from "next/link";
@@ -91,7 +91,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   /** 채점 요청. 훈련장 문제는 발자국도 같이 온다 */
   const grade = async (answer: string[] | { output: string }): Promise<Grade> => {
     if (isTrain) {
-      const { result } = await post<{ result: TrainResult }>("/api/space/train", { do: "submit", problem: p.id, stage, answer });
+      const { result } = await post<{ result: TrainResult }>("/api/practice", { do: "submit", problem: p.id, stage, answer });
       return { correct: result.correct, wrong: result.wrong, train: result };
     }
     const { result } = await post<{ result: { correct: boolean; wrong: number[] } }>("/api/practice", { do: "submit", problem: p.id, stage, answer });
@@ -103,7 +103,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
     record(false);
     setCheer((n) => n + 1); // 맞힐 때마다 새 값으로 다시 튀어나온다
     const r = g.train;
-    if (r) {
+    if (r && r.cap > 0) {
       setFp({ today: r.today, cap: r.cap, bonus: r.bonus });
       if (r.gained > 0) footprintsChanged();
       setNote({ good: true, text: r.gained > 0 ? `정답! 발자국 🐾 ${r.gained}개를 받았어요.` : r.already ? "정답! (이미 푼 단계라 발자국은 없어요)" : "정답! 오늘 발자국 한도를 다 채워서 이번엔 발자국이 없어요." });
@@ -143,10 +143,10 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
 
   const reveal = async () => {
     if (busy) return;
-    if (!confirm(isTrain ? "정답을 볼까요? 이 단계는 발자국 없이 넘어가요." : "정답을 볼까요? 이 단계는 「정답 봄」으로 표시돼요.")) return;
+    if (!confirm(isTrain && fp ? "정답을 볼까요? 이 단계는 발자국 없이 넘어가요." : "정답을 볼까요? 이 단계는 「정답 봄」으로 표시돼요.")) return;
     setBusy(true);
     try {
-      const { reveal: a } = await post<{ reveal: Reveal }>(isTrain ? "/api/space/train" : "/api/practice", { do: "reveal", problem: p.id, stage });
+      const { reveal: a } = await post<{ reveal: Reveal }>("/api/practice", { do: "reveal", problem: p.id, stage });
       if ("blanks" in a) setBlanks(a.blanks);
       else if ("line" in a) setNote({ good: true, text: `정답 한 줄: ${a.line}` });
       else setCodes((c) => ({ ...c, [stage]: a.code }));
@@ -192,7 +192,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
         </div>
         <p className="mt-2 text-xs text-mute">
           {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 볼 수 있어요." : "이미 푼 단계예요. 다시 풀어 봐도 돼요.")
-            : isTrain ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 🐾 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
+            : isTrain && fp ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 🐾 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
             : "앞 단계를 풀면 다음 단계가 열려요."}
         </p>
 

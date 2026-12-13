@@ -35,7 +35,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
       <h1 className="mt-1 text-2xl font-bold">🧩 파이썬 문제 풀이</h1>
       <p className="mt-1 text-sm text-ink-soft">모든 문제를 빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기 세 단계로 풀어요. 코드는 이 브라우저 안에서만 실행돼요.</p>
       <p className="mt-1 text-xs text-mute">
-        {trainOpen ? "🗡️ 표시는 마을 훈련장 문제예요(맞히면 발자국 🐾). 📘 표시는 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장)." : "📘 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 마을에 들어갈 수 있으면 훈련장 문제도 함께 보여요."}
+        {trainOpen ? "🗡️ 표시는 훈련장 문제예요(진도는 계정에 저장, 마을 회원은 발자국 🐾). 📘 표시는 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장)." : "📘 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 훈련장 문제는 공개를 준비 중이에요."}
       </p>
     </div>
   );
@@ -93,7 +93,7 @@ export function PracticeList({ category, items, userId, trainDone, trainOpen }: 
       <Link href="/practice" className="text-sm text-mute hover:text-mocha">← 카테고리</Link>
       <h1 className="mt-1 text-2xl font-bold">{c.name}</h1>
       <p className="mt-1 text-sm text-ink-soft">{c.blurb} · 끝까지 푼 문제 {items.filter((x) => doneOf(x).length === 3).length}/{items.length}</p>
-      {!trainOpen && <p className="mt-1 text-xs text-mute">자료실 실습 문제만 보여요. 마을에 들어갈 수 있으면 훈련장 문제도 함께 보여요.</p>}
+      {!trainOpen && <p className="mt-1 text-xs text-mute">자료실 실습 문제만 보여요. 훈련장 문제는 공개를 준비 중이에요.</p>}
       {items.length === 0 && <p className="mt-8 text-sm text-mute">아직 이 카테고리에 문제가 없어요.</p>}
       <div className="mt-5 space-y-5">
         {groups.map((g) => (
