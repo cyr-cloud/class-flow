@@ -96,3 +96,10 @@ node scripts/build-practice-cert.mjs <bigbun-practice>                        # 
 - 출력 예시는 브라우저와 같은 Pyodide 0.27.7로 정답 코드를 두 번 돌려 같을 때만 쓴다. 경고 글은 끈다
 - 연습 CSV는 `content/practice/data/`에 두고 로그인 회원에게 열린 문제의 파일만 내준다(`public/`에 두지 않는다)
 - 3단계가 된 문제는 자동으로 열리고(`BANK_OPEN_KINDS`), 남은 33문제는 `generated/practice-steps-report.json`에 이유가 있다
+
+## 과정 복습 문제(PRAC-10, 2026-12-14)
+
+- 원본: `scripts/practice-course/<과정>.mjs`(이야기·보기·정답·코드). 만들기 `node scripts/build-practice-course.mjs ../bigbun-practice`, 검사 `--check`
+- 하루 5단계 사다리: 넣을 것 고르기(pick) → 프롬프트 빈칸(fill) → 프롬프트 고치기(pick) → 코드 3단계 축소판 → 코드 3단계 교안판
+- pick·fill은 직접 만든 과정 문제에만 쓰는 종류라 `BANK_OPEN_KINDS`에 넣어 연다(자료실 choice·read는 계속 막힘)
+- AI 답은 고정 문자열이라 키 없이 브라우저에서 돈다. 이야기는 예능 형식만 빌린 창작(실제 제목·인물·대사 금지), 마크다운의 `~`는 빌드가 `\~`로 바꾼다
