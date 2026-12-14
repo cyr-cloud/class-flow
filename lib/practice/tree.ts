@@ -7,7 +7,8 @@ export type PracticeGroupId = 'coding' | 'prompt' | 'domain' | 'cert';
 /** python = 기존 3단계 문제(카테고리 5개) · bank = 문제은행(content/practice/bank.json) · soon = 준비 중 */
 export type SubjectKind = 'python' | 'bank' | 'soon';
 
-export interface PracticeSubject { id: string; group: PracticeGroupId; name: string; blurb: string; kind: SubjectKind }
+/** draft = 검토 중 과목. 운영(next start/Vercel)에서는 문제가 서버에서 빠져 목록·주소·정답·발자국 모두 없다(lib/practice/bank.ts showDrafts) */
+export interface PracticeSubject { id: string; group: PracticeGroupId; name: string; blurb: string; kind: SubjectKind; draft?: true }
 
 export const PRACTICE_GROUPS: readonly { id: Exclude<PracticeGroupId, 'cert'>; name: string; blurb: string }[] = [
   { id: 'coding', name: '코딩', blurb: '코드를 읽고 채우고 직접 써 보기' },
@@ -26,7 +27,8 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'cloud', group: 'coding', name: '클라우드 · 배포', blurb: 'Firebase · AWS · 배포', kind: 'bank' },
   { id: 'git', group: 'coding', name: 'Git · 협업', blurb: '버전 관리 · GitHub 협업', kind: 'bank' },
   // 새싹 2기 3주차 복습(PRAC-10, 2026-12-14 사용자 카드 「이 각색안으로 진행」): 단원 = 일자. 공개 범위(새싹 학생만/전체)는 미정 → 일단 로그인 회원
-  { id: 'sesac-w3', group: 'prompt', name: '새싹 3주차', blurb: '프롬프트 설계 · 검증 · RAG · 보안, 일자별 복습', kind: 'bank' },
+  // 2026-12-14 사용자 카드 「새싹만 빼고 배포」: 검토가 끝날 때까지 운영에서 숨긴다(draft). 개발 서버(next dev)에서는 보인다
+  { id: 'sesac-w3', group: 'prompt', name: '새싹 3주차', blurb: '프롬프트 설계 · 검증 · RAG · 보안, 일자별 복습', kind: 'bank', draft: true },
   { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
   { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
   { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
@@ -49,6 +51,7 @@ export const CERT_EXAMS: readonly CertExam[] = [
 ];
 
 export const bankSubject = (id: string) => PRACTICE_SUBJECTS.find((s) => s.id === id && s.kind === 'bank');
+export const isDraftSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.draft);
 export const isBankId = (v: unknown): v is string => typeof v === 'string' && /^LB-[0-9a-f]{10}$/.test(v);
 export const bankPath = (subject: string, id?: string) => `/practice/bank/${subject}${id ? `/${id}` : ''}`;
 
