@@ -24,7 +24,7 @@ export default function GuideEditor({ sessionId, slideNo, source, onDone, onCanc
     setError("");
     try {
       const blob = await compressImage(file);
-      const response = await fetch("/api/image", { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+      const response = await fetch(`/api/image?sessionId=${encodeURIComponent(sessionId)}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
       const body = await response.json();
       if (!response.ok || !body.url) throw new Error(body.error || "이미지를 올리지 못했어요.");
       const inserted = `\n\n![실습 안내 이미지](${body.url})\n\n`;

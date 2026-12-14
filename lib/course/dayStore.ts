@@ -42,21 +42,23 @@ export async function updateDay(client: SupabaseClient, id: string, input: DayIn
   return data.length ? { ok: true, id } : { ok: false, message: '차시를 찾지 못했어요.' };
 }
 
-/** 실시간 수업 코드 붙이기·떼기 (CLS-42). 쓰기는 RLS(can_manage_course)가 막는다 */
-export async function setDayLiveCode(client: SupabaseClient, id: string, code: string | null): Promise<boolean> {
-  const { data, error } = await client.from('class_days').update({ live_code: code }).eq('id', id).select('id');
+/** 실시간 수업 코드 붙이기·떼기 (CLS-42).
+ *  SEC-02 ①: 이 칸은 DB가 서버 열쇠(service_role)의 쓰기만 받는다. admin은 서버 열쇠 클라이언트이고 RLS를 건너뛰므로
+ *  부르는 쪽이 먼저 과정 관리 권한을 확인하고, 여기서는 그 과정의 차시인지 course_id로 한 번 더 좁힌다 */
+export async function setDayLiveCode(admin: SupabaseClient, courseId: string, id: string, code: string | null): Promise<boolean> {
+  const { data, error } = await admin.from('class_days').update({ live_code: code }).eq('id', id).eq('course_id', courseId).select('id');
   return !error && !!data?.length;
 }
 
 /** 「실시간 수업 끝내기」(CLS-63b): 지금 코드를 지난 수업 코드(past_live_codes)로 옮긴다.
- *  끝난 수업도 학생 「내 강의실」에서 과정 → 차시로 묶이게 한다. 쓰기는 RLS(can_manage_course)가 막는다 */
-export async function endDayLiveCode(client: SupabaseClient, id: string): Promise<boolean> {
-  const { data } = await client.from('class_days').select('live_code, past_live_codes').eq('id', id).maybeSingle();
+ *  끝난 수업도 학생 「내 강의실」에서 과정 → 차시로 묶이게 한다. 쓰기는 setDayLiveCode와 같은 규칙(SEC-02 ①) */
+export async function endDayLiveCode(admin: SupabaseClient, courseId: string, id: string): Promise<boolean> {
+  const { data } = await admin.from('class_days').select('live_code, past_live_codes').eq('id', id).eq('course_id', courseId).maybeSingle();
   if (!data) return false;
   const row = data as { live_code: string | null; past_live_codes: string[] | null };
   const past = row.past_live_codes ?? [];
   const next = row.live_code && !past.includes(row.live_code) ? [...past, row.live_code].slice(-200) : past;
-  const { data: done, error } = await client.from('class_days').update({ live_code: null, past_live_codes: next }).eq('id', id).select('id');
+  const { data: done, error } = await admin.from('class_days').update({ live_code: null, past_live_codes: next }).eq('id', id).eq('course_id', courseId).select('id');
   return !error && !!done?.length;
 }
 

@@ -8,6 +8,15 @@ import { canTeach, cleanLiveCode, liveWebDeck, newLiveCode, NOTE_MAX, parseBlock
 import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, endDayLiveCode, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
+import { createClient } from '@supabase/supabase-js';
+
+/** 실시간 수업 코드 칸만 쓰는 서버 열쇠 클라이언트 (SEC-02 ①). managedCourse로 권한을 확인한 뒤에만 쓴다 */
+function liveCodeWriter() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('실시간 수업을 열 수 없어요. 서버 설정을 확인해 주세요.');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
 
 export interface DayFormState {
   message?: string;
@@ -169,7 +178,7 @@ export async function startDayLive(form: FormData): Promise<void> {
   let code = cleanLiveCode(day.live_code);
   if (!code) {
     code = newLiveCode((n) => randomBytes(n));
-    if (!(await setDayLiveCode(client, day.id, code))) throw new Error('실시간 수업을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
+    if (!(await setDayLiveCode(liveCodeWriter(), course.id, day.id, code))) throw new Error('실시간 수업을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
     refresh(course.slug, day.day);
   }
   // 차시 웹교안이 이 사이트의 움직이는 교안이면 강사 화면이 열리자마자 슬라이드 자리에 붙인다(CLS-44)
@@ -181,7 +190,7 @@ export async function startDayLive(form: FormData): Promise<void> {
 export async function endDayLive(form: FormData): Promise<void> {
   const f = fields(form);
   const id = f.id && UUID.test(f.id) ? f.id : null;
-  const { client, course } = await managedCourse(f.slug ?? '');
-  if (id) await endDayLiveCode(client, id);
+  const { course } = await managedCourse(f.slug ?? '');
+  if (id) await endDayLiveCode(liveCodeWriter(), course.id, id);
   refresh(course.slug, parseDate(f.day) ?? undefined);
 }

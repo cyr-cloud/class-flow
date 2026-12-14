@@ -70,7 +70,7 @@ export default function LabPostForm({
         setBusy("이미지 줄이는 중…");
         const blob = await compressImage(file);
         setBusy("올리는 중…");
-        const res = await fetch("/api/image", {
+        const res = await fetch(`/api/image?sessionId=${encodeURIComponent(sessionId)}`, {
           method: "POST",
           headers: { "Content-Type": blob.type || "image/webp" },
           body: blob,

@@ -116,6 +116,11 @@ export async function limitPerHour(request: Request, name: string, env: string, 
   return hit(`${name}:${who}`, HOUR, setting(env, fallback), 0, "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.", options);
 }
 
+/** IP와 상관없는 공용 한도 (SEC-02 ③). 수업 하나·사이트 전체처럼 여러 사람이 같이 쓰는 양을 묶는다 */
+export async function limitShared(name: string, per: "hour" | "day", env: string, fallback: number, options: Options = {}): Promise<Response | null> {
+  return hit(`shared-${name}`, per === "day" ? DAY : HOUR, setting(env, fallback), per === "day" ? KST : 0, "지금은 올릴 수 있는 양을 넘었어요. 잠시 뒤 다시 시도해 주세요.", options);
+}
+
 /** AI 호출 직전에 부른다: IP당 한 시간 제한 + 전체 하루 한도(한국 시간 자정에 초기화) */
 export async function limitAi(request: Request, name: string, perHour: number, options: Options = {}): Promise<Response | null> {
   return (await limitPerHour(request, `ai-${name}`, "AI_RATE_PER_HOUR", perHour, options))

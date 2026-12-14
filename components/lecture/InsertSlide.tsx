@@ -33,7 +33,7 @@ export default function InsertSlide({ sessionId, page, side, disabled, open, onT
         if (type === "image") {
           if (!file) throw new Error("이미지를 선택하거나 Ctrl+V로 붙여넣어 주세요.");
           const blob = await compressImage(file);
-          const res = await fetch("/api/image", { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+          const res = await fetch(`/api/image?sessionId=${encodeURIComponent(sessionId)}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
           const data = await res.json();
           if (!res.ok || !data.url) throw new Error(data.error ?? "이미지를 저장하지 못했어요.");
           content = { id: crypto.randomUUID(), type: "image" as const, imageUrl: data.url };

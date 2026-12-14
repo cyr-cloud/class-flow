@@ -254,7 +254,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       const after = history.filter(item => item.slideNo > slideNo).slice(0, 20);
       form.append("quizHistory", JSON.stringify([...before, ...after]));
 
-      const res = await fetch("/api/extract-quiz", { method: "POST", body: form });
+      const res = await fetch(`/api/extract-quiz?sessionId=${encodeURIComponent(sessionId)}`, {
+        method: "POST", headers: { "x-teacher-token": localStorage.getItem(`classflow:teacher:${sessionId}`) ?? "" }, body: form,
+      });
       const body = (await res.json()) as { items?: QuizItem[]; error?: string };
       if (!res.ok || !body.items) throw new Error(body.error ?? "문항을 뽑지 못했어요.");
       return body.items;

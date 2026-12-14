@@ -11,6 +11,7 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { isTeacherOf } from "@/lib/live/server";
 import { extractNotes, type SlideNote } from "@/lib/lecture/pptxNotes";
 import { limitAi, rejectCrossSite } from "@/lib/rateLimit";
 import { ExtractedQuiz, systemForMode, QuizHistory, validateAiQuizzes } from "@/lib/lecture/aiQuizRules";
@@ -32,6 +33,9 @@ const MAX_NOTE_CHARS = 30_000;
 export async function POST(request: Request) {
   const crossSite = rejectCrossSite(request);
   if (crossSite) return crossSite;
+  // SEC-02 ②: 그 수업의 강사 화면에서만. 전에는 로그인 없이 불러 하루 AI 한도를 다 쓸 수 있었다
+  if (!(await isTeacherOf(new URL(request.url).searchParams.get("sessionId") ?? "", request.headers.get("x-teacher-token") ?? "")))
+    return Response.json({ error: "이 수업을 연 강사 화면에서 실행해 주세요." }, { status: 403 });
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     return Response.json(
       { error: "AI 기능을 쓰려면 서버에 ANTHROPIC_API_KEY가 있어야 해요. .env.local 에 넣고 개발 서버를 다시 켜주세요." },

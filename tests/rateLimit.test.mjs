@@ -93,3 +93,14 @@ test('Upstash: one atomic EVAL with an expiry, and an error reply fails closed',
   const bad = load(env, async () => Response.json({error: 'ERR'}, {status: 400}));
   assert.equal((await bad.limitPerHour(req(), 'x', 'X', 5)).status, 503);
 });
+
+// SEC-02 ③ (2026-12-14): 그림 올리기의 수업별·전체 한도. IP가 달라도 같은 이름이면 같이 센다
+test('limitShared counts by name regardless of IP and separates names', async () => {
+  const {limitShared} = load({IMAGE_SESSION_PER_HOUR: '2'});
+  const now = Date.UTC(2026, 11, 14, 3);
+  assert.equal(await limitShared('image-aaaa1111', 'hour', 'IMAGE_SESSION_PER_HOUR', 400, {now}), null);
+  assert.equal(await limitShared('image-aaaa1111', 'hour', 'IMAGE_SESSION_PER_HOUR', 400, {now}), null);
+  assert.equal((await limitShared('image-aaaa1111', 'hour', 'IMAGE_SESSION_PER_HOUR', 400, {now}))?.status, 429);
+  assert.equal(await limitShared('image-bbbb2222', 'hour', 'IMAGE_SESSION_PER_HOUR', 400, {now}), null);
+  assert.equal(await limitShared('image-aaaa1111', 'hour', 'IMAGE_SESSION_PER_HOUR', 400, {now: now + 60 * 60 * 1000}), null);
+});
