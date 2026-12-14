@@ -30,6 +30,8 @@ export default function AppHeader() {
   const headerRole = canTeach ? (roleOfPath(pathname) ?? chosen) : "student";
   const sessionId = match?.[2] ?? lastSession;
   const tabs = navTabs(headerRole, { session: sessionId, game: !!status?.game });
+  // 마을(/space)은 헤더 한 줄(56px) 아래를 화면 전체로 쓰는 게임 화면이라 두 번째 줄을 그리지 않는다(2026-12-14 「헤더가 마을을 가려버려」)
+  const fullScreen = pathname === "/space";
 
   // 결과물은 수업 안에 담겨 있다 — 실습 슬라이드에서 바로 열린다.
   // 세션은 계속 구독해 둔다: 역할을 바꿔도 같은 수업으로 이어가야 한다.
@@ -98,7 +100,7 @@ export default function AppHeader() {
         </div>
       </div>
       {/* 두 번째 줄: 지금 모드(강사|학생)의 기능 탭. 목록은 lib/nav/tabs.ts 한 곳에만 둔다. 좁은 화면은 가로로 밀어 본다 */}
-      <nav aria-label={headerRole === "teacher" ? "강사 메뉴" : "학생 메뉴"} className="border-t border-white/10 bg-ink">
+      {!fullScreen && (<nav aria-label={headerRole === "teacher" ? "강사 메뉴" : "학생 메뉴"} className="border-t border-white/10 bg-ink">
         <ul className="mx-auto flex h-10 max-w-6xl items-center gap-1 overflow-x-auto px-3 [scrollbar-width:none] sm:px-6">
           <li className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-widest text-white/40">{headerRole === "teacher" ? "강사" : "학생"}</li>
           {tabs.map((t) => {
@@ -113,7 +115,7 @@ export default function AppHeader() {
             );
           })}
         </ul>
-      </nav>
+      </nav>)}
     </header>
   );
 }
