@@ -1128,7 +1128,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : wingShopTest && nearWingShop(mine) ? "wings" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && !flying.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : wingShopTest && nearWingShop(mine) ? "wings" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && (!flying.current || wingFlyRef.current) && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
@@ -1640,6 +1640,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const wingFlyNow = useTestWing && testWingFlight;
   useEffect(() => { flying.current = flyNow || wingFlyNow; }, [flyNow, wingFlyNow]);
   // 날개로 날면 드래곤을 탈 때처럼 1.2배 빠르다(2026-12-14 사용자 「날개 달렸을 때 좀 더 빨라지는 거 아냐? 오히려 달릴 때가 더 빠른 거 같은데」)
+  // 날개로 날 때도 정령의 샘 E는 그대로 뜬다(2026-12-14 사용자 「치유의 샘에 가도 버프 효과 적용하는 거 E 안 나오네」)
   const wingFlyRef = useRef(false);
   useEffect(() => { wingFlyRef.current = wingFlyNow; }, [wingFlyNow]);
   useEffect(() => {
