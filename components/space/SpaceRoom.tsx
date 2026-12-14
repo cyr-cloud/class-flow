@@ -1625,8 +1625,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const flyId = canRide ? parsePetTag(mine?.pet)?.id ?? "" : "";
   const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
   const flyNow = canFly && rideNow && !!mine?.fly;
-  useEffect(() => { flying.current = flyNow; }, [flyNow]);
   const useTestWing = wingEquipped && !!mine && !mine.focus && !mine.sit;
+  // 날개로 날 때도 드래곤처럼 장애물·물을 모두 통과한다(2026-12-14 사용자 「나는거니까 조금 더 높게 날아서 다 통과하게」)
+  const wingFlyNow = useTestWing && testWingFlight;
+  useEffect(() => { flying.current = flyNow || wingFlyNow; }, [flyNow, wingFlyNow]);
   useEffect(() => {
     if (!useTestWing && testWingFlight) setTestWingFlight(false);
   }, [useTestWing, testWingFlight]);
@@ -1799,10 +1801,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   <img className={styles.wingRight} src={wingImage(testWing, true)} alt="" draggable={false} />
                 </span>
               )}
-              {p.pid === meId && useTestWing && testWingFlight && looks[lookOf(p)] && (
-                // eslint-disable-next-line @next/next/no-img-element
+              {p.pid === meId && useTestWing && testWingFlight && looks[lookOf(p)] && <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.wingFlightPose} src={looks[lookOf(p)].stand} alt="" draggable={false} />
-              )}
+                {/* 날면서 위로 가면 뒷모습(2026-12-14 사용자 「뒷모습도 안 보이고」). 멈춘 뒷모습 → 뒤로 걷기 그림 순서, 둘 다 없으면 정면 그대로 */}
+                {(looks[lookOf(p)].backStand ?? looks[lookOf(p)].back) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className={styles.wingFlightBack} src={looks[lookOf(p)].backStand ?? looks[lookOf(p)].back} alt="" draggable={false} />
+                )}
+              </>}
               {!(p.pid === meId && useTestWing && testWingFlight) && looks[lookOf(p)] && <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
@@ -2252,7 +2259,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </ol>
           </section>
         )}
-        {useTestWing && <button type="button" className={styles.chip} aria-pressed={testWingFlight} aria-keyshortcuts="Z" onClick={toggleFlight}>{testWingFlight ? "날개 착지" : "날개 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
         <div className={styles.tools}>
           <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
@@ -2276,6 +2282,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7 · 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
+          {/* 날개 이륙·착지는 드래곤 타기 버튼 자리에(2026-12-14 사용자 「날개 착지 단축키로 드래곤 타기 버튼 위치로」). 날개를 달면 드래곤 버튼은 안 나온다 */}
+          {useTestWing && <button type="button" aria-pressed={testWingFlight} aria-keyshortcuts="Z" title={testWingFlight ? "Z · 날개를 접고 땅에 내려와요" : "Z · 날개로 날아올라요"} onClick={toggleFlight}>{testWingFlight ? "🪽 착지" : "🪽 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}

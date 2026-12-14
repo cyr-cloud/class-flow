@@ -902,10 +902,16 @@
 .body .testWing img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; transform-origin: center 48%; }
 .testWing .wingLeft { clip-path: inset(0 50% 0 0); }
 .testWing .wingRight { clip-path: inset(0 0 0 50%); }
-.body[data-test-wing-flight=true] .testWing { translate: -50% -34px; }
-.body .wingFlightPose { translate: 0 -34px; }
+.body[data-test-wing-flight=true] .testWing { translate: -50% -64px; }
+/* 날개로 날면 땅(그림자)에서 더 높이 뜬다(2026-12-14 「조금 더 높게」) */
+.body .wingFlightPose { translate: 0 -64px; }
 .person[data-left=true] .body .wingFlightPose { scale: -1 1; }
-.person[data-face=back] .body:not([data-test-wing-flight=true]) .testWing { z-index: 2; }
+/* 날면서 위로 가면 뒷모습(2026-12-14). 뒷모습 그림은 걷기 그림과 같은 캔버스라 같은 자리에 맞춘다 */
+.body .wingFlightBack { display: none; margin-top: -6.667%; translate: 0 -64px; }
+.person[data-face=back] .body .wingFlightBack { display: block; }
+.person[data-face=back] .body:has(.wingFlightBack) .wingFlightPose { display: none; }
+/* 뒤를 보면 날개가 등 앞으로 온다(땅에서도 날 때도) */
+.person[data-face=back] .body .testWing { z-index: 2; }
 .lookStage .lookWornWing { position: absolute; left: 50%; top: 42%; width: 87%; height: 38%; translate: -50%; object-fit: contain; }
 .travelHeading { margin: 8px 0 4px; font-size: .9rem; font-weight: 750; }
 .lookWingPicks { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; }
