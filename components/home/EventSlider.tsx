@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 마을 팀 · 팀 의뢰(GAME-167, 2026-12-14). 숫자는 DB 그대로(팀 10명 202612140210 · 의뢰 30 · 모두 +50 202612140220)
+    id: "team", posted: "2026-12-14", tag: "NEW · 팀", title: "친구와 팀을 맺고 팀 의뢰를 해요", village: true, tone: "bg-[#e6eefb]",
+    text: "마을에서 친구를 눌러 팀에 초대해요. 팀이 생기면 의뢰판에 「👥 팀 의뢰」가 열려요. 매주 3개가 붙고, 팀원 기록을 모두 합쳐서 끝내요. 함께한 팀원은 의뢰마다 발자국을 받아요.",
+    chips: ["👥 팀은 10명까지", "📜 매주 팀 의뢰 3개", "🐾 의뢰마다 30 · 셋 다 끝내면 +50"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">👥</span><span aria-hidden="true" className="text-[80px] leading-none">📜</span></div>,
+  },
+  {
     // 마을 7번 춤(GAME-161, 2026-12-11). 캐릭터·의상마다 성격에 맞는 4박자 춤. 걷거나 앉으면 멈춘다
     id: "dance", posted: "2026-12-11", tag: "NEW · 춤추기", title: "마을에서 7번을 누르면 춤을 춰요", village: true, tone: "bg-[#fbe9ef]",
     text: "마을에서 키보드 7번이나 아래 💃 버튼을 누르면 내 캐릭터가 춤을 춰요. 캐릭터마다 성격에 맞는 춤이 다르고, 입은 옷 그대로 춰요. 한 번 더 누르거나 움직이면 멈춰요.",
