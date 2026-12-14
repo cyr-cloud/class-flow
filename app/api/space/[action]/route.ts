@@ -368,6 +368,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const client = await createUserClient();
     // 존에서만 하는 의뢰(훈련장=중세)는 그 존을 연 사람에게만(2026-12-07, DB 202612070003). 관리자는 모든 존
     const zones = me.access === 'admin' ? ['office', 'medieval', 'fantasy'] : (await spaceCharacter())?.spaces ?? [];
+    // 팀 의뢰(2026-12-14): 주간 3개, 팀마다 랜덤, 목표는 팀원 수만큼 커진다(DB 202612140220)
+    if (body.do === 'team' || body.do === 'teamclaim') {
+      if (body.do === 'teamclaim' && body.slot !== 1 && body.slot !== 2 && body.slot !== 3) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const { data, error } = body.do === 'team' ? await client.rpc('my_team_quests') : await client.rpc('claim_team_quest', { p_slot: body.slot });
+      if (error) return Response.json({ message: error.code === 'P0001' ? error.message : body.do === 'team' ? '팀 의뢰를 불러오지 못했어요.' : '보상을 받지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
+      return Response.json(body.do === 'team' ? { team: data } : { result: data }, { headers });
+    }
     if (body.do === 'claim') {
       if (typeof body.id !== 'string' || !/^[a-z0-9]{2,20}$/.test(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const { data, error } = await client.rpc('claim_guild_quest', { p_id: body.id, p_zones: zones });

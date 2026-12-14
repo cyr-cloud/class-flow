@@ -25,7 +25,7 @@ export default async function RankingPage() {
       <Link href="/me" className="text-sm text-mute hover:text-mocha hover:underline">← 마이페이지</Link>
       <p className="eyebrow mt-4">LEVEL RANKING</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">🏆 레벨 랭킹</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-soft">지금까지 쌓은 경험치(마을 출석 · 강아지 퀴즈 · 길드 의뢰) 순위예요. 경험치가 같으면 같은 등수예요. 상위 {RANKING_TOP}명까지 보여요(경계에서 동점이면 함께 보여요).</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">지금까지 쌓은 경험치(마을 출석 · 강아지 퀴즈 · 작전본부 의뢰) 순위예요. 경험치가 같으면 같은 등수예요. 상위 {RANKING_TOP}명까지 보여요(경계에서 동점이면 함께 보여요).</p>
 
       {!data && <p role="alert" className="mt-6 rounded-2xl bg-gardenia px-5 py-6 text-sm text-ink-soft">랭킹을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
 
