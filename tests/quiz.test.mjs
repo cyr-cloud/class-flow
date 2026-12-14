@@ -7,14 +7,14 @@ import { isQuizTopic, QUIZ_TOPICS } from '../lib/quiz/topics.ts';
 test('레벨: 칸을 지날 때마다 1 오르고 이번 레벨의 경험치를 알려 준다', () => {
   assert.deepEqual(levelOf(0), { level: 1, left: 15, progress: 0, exp: 0, need: 15 });
   assert.equal(levelOf(14).level, 1); assert.deepEqual(levelOf(15), { level: 2, left: 15, progress: 0, exp: 0, need: 15 }); assert.deepEqual(levelOf(36), { level: 3, left: 14, progress: 0.3, exp: 6, need: 20 });
-  assert.equal(LEVEL_STEPS.length, 95); assert.equal(LEVEL_STEPS.at(-1), 8145);
-  assert.equal(levelOf(8145).level, 96); assert.deepEqual(levelOf(99999), { level: 96, left: 0, progress: 1, exp: 0, need: 0 });
+  assert.equal(LEVEL_STEPS.length, 145); assert.equal(LEVEL_STEPS[94], 8145); assert.equal(LEVEL_STEPS.at(-1), 17870);
+  assert.equal(levelOf(8145).level, 96); assert.equal(levelOf(17870).level, 146); assert.deepEqual(levelOf(99999), { level: 146, left: 0, progress: 1, exp: 0, need: 0 });
 });
 
 test('레벨 구간은 레벨이 오를수록 줄지 않고 늘어난다(GAME-138)', () => {
   const gaps = LEVEL_STEPS.map((s, i) => s - (LEVEL_STEPS[i - 1] ?? 0));
   assert.ok(gaps.every((g, i) => i === 0 || g >= gaps[i - 1]), gaps.join(','));
-  assert.equal(gaps[0], 15); assert.equal(gaps.at(-1), 155);
+  assert.equal(gaps[0], 15); assert.equal(gaps[94], 155); assert.equal(gaps.at(-1), 230);
   // 바꾸기 전 Lv.19(경험치 535)까지는 전보다 늦게 오르지 않는다 — 지금 학생 레벨이 내려가지 않게
   const old = [15, 35, 60, 90, 125, 165, 210, 270, 315, 335, 360, 375, 390, 425, 445, 465, 485, 510];
   old.forEach((s, i) => assert.ok(LEVEL_STEPS[i] <= s, `Lv.${i + 2}`));
