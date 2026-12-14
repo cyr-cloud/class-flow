@@ -39,7 +39,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -322,6 +322,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     if (buy && me.access === 'admin') await writeSpiritPreview(me.userId, null);
     return Response.json({ offer: preview && !buy ? { ...data, preview } : data }, { headers });
+  }
+
+  if (action === 'cave') {
+    const { action: operation, visit, match, round, choice } = body;
+    if (!isDuelId(visit) || typeof operation !== 'string'
+      || !['enter', 'state', 'leave', 'start', 'answer'].includes(operation)
+      || (operation === 'start' && match !== null && !isDuelId(match))
+      || (operation === 'answer' && (!isDuelId(match) || typeof round !== 'number'
+        || !Number.isInteger(round) || round < 1 || round > 9
+        || typeof choice !== 'string' || choice.length > 120))) {
+      return Response.json({ message: '잘못된 요청이에요.' }, { status: 400, headers });
+    }
+    const client = await createUserClient();
+    const { data, error } = await client.rpc('cave_boss', {
+      p_action: operation, p_visit: visit, p_match: isDuelId(match) ? match : null,
+      p_round: operation === 'answer' ? round : null, p_choice: operation === 'answer' ? choice : null,
+    });
+    if (error) {
+      const status = error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503;
+      return Response.json({ message: status === 503 ? '동굴을 준비하고 있어요.' : error.message }, { status, headers });
+    }
+    return Response.json({ cave: data }, { headers });
   }
 
   if (action === 'quest') {

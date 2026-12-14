@@ -24,6 +24,10 @@ const desks = (kind: Kind, ...spots: [number, number][]) => [...at('fchair', ...
 /** 그루터기 탁자 하나 = 양옆 버섯 의자 + 탁자 */
 const mush = (...spots: [number, number][]) => [...at('mushstool', ...spots.flatMap(([x, y]): [number, number][] => [[x - 82, y], [x + 82, y]])), ...at('stump', ...spots.map(([x, y]): [number, number] => [x, y + 8]))];
 
+const CAVE_ENTRANCE = { x: 760, y: 2960 };
+export const nearCaveEntrance = (p: Spot) => Math.abs(p.x - CAVE_ENTRANCE.x) <= 120
+  && p.y >= CAVE_ENTRANCE.y + 8 && p.y <= CAVE_ENTRANCE.y + 140;
+
 const SPIRIT_WORKSHOP = { x: 2150, y: 2860 };
 export const nearSpiritWorkshop = (p: Spot) => Math.abs(p.x - SPIRIT_WORKSHOP.x) <= 92
   && p.y >= SPIRIT_WORKSHOP.y + 8 && p.y <= SPIRIT_WORKSHOP.y + 135;
@@ -68,7 +72,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   // 정령 공방 · 여우 상점(아래): 버섯 의자 탁자 셋(6자리)
   ...at('alchemy', [SPIRIT_WORKSHOP.x, SPIRIT_WORKSHOP.y]), ...at('fshop', [2950, 2840]), ...mush([1900, 3200], [2550, 3200], [3200, 3200]),
   // 동굴(왼쪽 아래, 다음 단계 협동 보스 자리) · 오두막 · 다리
-  ...at('cave', [760, 2960]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [FANTASY_BRIDGE.x, FANTASY_BRIDGE.y]),
+  ...at('cave', [CAVE_ENTRANCE.x, CAVE_ENTRANCE.y]), ...at('fcottage', [420, 2300], [4800, 820], [4950, 3050]), ...at('logbridge', [FANTASY_BRIDGE.x, FANTASY_BRIDGE.y]),
   ...at('ftree', [300, 640], [1900, 620], [3700, 560], [5150, 1300], [5150, 2350], [250, 1950], [1700, 2200], [3300, 2500], [1350, 3380], [4400, 3450], [4300, 950]),
   ...at('bigmush', [1950, 900], [3150, 2620], [1300, 2500], [4500, 2650], [300, 3400]), ...at('ferns', [900, 2050], [3100, 2300], [5200, 2700]),
 ];
