@@ -14,7 +14,9 @@ const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '
 const SRC = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '../bigbun-practice');
 const OUT = join(ROOT, 'content/practice/course.json');
 const CHECK = process.argv.includes('--check');
-const COURSES = ['sesac-w3'];
+const COURSES = ['prompt-design'];
+// 과목·단원·문제 글에는 과정명·주차·일자·「수업」을 쓰지 않는다(2026-12-14 사용자 「과정 안 듣는 사람들도 문제 풀러 올텐데」). 과정 연결은 tags에만
+const COURSE_WORDS = /새싹|SeSAC|\d+\s*주차|\d+\s*일차|^\d+일 |수업|교안|강의/i;
 const normalize = (s) => s.replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
 const EMOJI = /[\u{1F000}-\u{1FAFF}☀-➿⬀-⯿️‍]/u;
 
@@ -66,7 +68,8 @@ for (const name of COURSES) {
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
-    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem) };
+    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
+    for (const t of [it.unit, it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (COURSE_WORDS.test(t)) throw new Error(`${it.key}: 화면 글에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(t)[0]}`);
     for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
     if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);
     if (it.kind === 'pick') {
