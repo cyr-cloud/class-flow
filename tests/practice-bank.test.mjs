@@ -85,10 +85,10 @@ test('3단계 문제(steps.json)는 짝이 맞고, 화면에는 정답을 보내
   assert.ok(!existsSync(new URL('../public/practice-data', import.meta.url)));
 });
 
-test('과정 복습(새싹 3주차): 고르기·빈칸·3단계 문제는 열리고 정답은 서버에서만 채점한다', () => {
+test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문제는 열리고 정답은 서버에서만 채점한다', () => {
   const course = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8')).items;
   assert.equal(course.length, 18);
-  assert.ok(bankSubject('sesac-w3'));
+  assert.ok(bankSubject('prompt-design'));
   // 개념(단원)마다 고르기 → 빈칸 하나 → 고치기, 끝에 코드 3단계 두 문제(축소판 → 교안판)
   assert.deepEqual(course.slice(-2).map((i) => i.kind), ['steps', 'steps']);
   assert.equal(course[0].level, 1, '첫 문제는 가장 쉽게');
@@ -103,12 +103,18 @@ test('과정 복습(새싹 3주차): 고르기·빈칸·3단계 문제는 열리
     }
     if (i.kind === 'pick' && i.correct.length === 1) assert.ok(i.options.every((_, k) => i.correct.includes(k) || i.why[k]), `${i.id}: 틀린 보기마다 까닭`);
     if (i.kind === 'steps') assert.equal((i.step.blankCode.match(/^\s*# [①-⑩] /gm) ?? []).length, i.step.blanks.length, `${i.id}: 빈칸마다 바로 위 안내 주석`);
-    assert.ok(isBankId(i.id) && i.origin === '자체 제작' && i.subject === 'sesac-w3', i.id);
+    assert.ok(isBankId(i.id) && i.origin === '자체 제작' && i.subject === 'prompt-design', i.id);
     assert.ok(!/[\u{1F000}-\u{1FAFF}]/u.test(i.problem + i.title + i.answer), i.id);
     if (i.kind === 'pick') assert.ok(i.correct.length >= 1 && i.correct.every((c) => c >= 0 && c < i.options.length));
     if (i.kind === 'fill') assert.equal([...i.fill.matchAll(/\[\[\d+\]\]/g)].length, i.blanks.length);
     if (i.kind === 'steps') assert.equal(i.step.blankCode.split('\n').filter((l) => !/^\s*# [①-⑩] /.test(l)).join('\n').replace(/\[\[(\d+)\]\]/g, (_, n) => i.step.blanks[n - 1]), i.step.solution);
   }
+  // 과목·단원·문제 글에 과정명·주차·일자가 없다(과정 연결은 tags에만, 화면으로 보내지 않는다)
+  for (const i of course) {
+    assert.ok(!/새싹|SeSAC|주차|일차|^\d+일 |수업|교안/.test(`${i.unit}\n${i.title}\n${i.problem}\n${i.answer}`), `${i.id}: 과정 전제 표현`);
+    assert.ok(Array.isArray(i.tags) && i.tags.length, `${i.id}: 과정 연결 꼬리표`);
+  }
+  assert.ok(!/새싹|주차/.test(readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8').match(/id: 'prompt-design'[^\n]*/)[0]));
   const tree = readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8');
   assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps', 'pick', 'fill'\]/);
   const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');

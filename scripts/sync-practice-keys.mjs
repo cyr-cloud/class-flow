@@ -18,7 +18,7 @@ const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.le
 const REF = arg('ref');
 const DRY = process.argv.includes('--dry');
 const PROD = 'xytojvrpsksavwjfhwwh';
-// 운영에서 숨긴 과목(lib/practice/tree.ts draft)은 키도 넣지 않는다: --skip-subject=sesac-w3 (쉼표로 여러 개)
+// 운영에서 숨긴 과목(lib/practice/tree.ts draft)은 키도 넣지 않는다: --skip-subject=prompt-design (쉼표로 여러 개)
 const SKIP = new Set((arg('skip-subject') ?? '').split(',').filter(Boolean));
 if (!DRY && !REF) throw new Error('--ref=<프로젝트 ref>가 필요해요');
 if (REF === PROD && !process.argv.includes('--prod')) throw new Error('운영 DB는 --prod를 함께 줘야 해요(사용자 승인 뒤에만)');

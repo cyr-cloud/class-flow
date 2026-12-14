@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import BankNav from '@/components/practice/BankNav';
 import BankQuiz from '@/components/practice/BankQuiz';
 import BankSolver from '@/components/practice/BankSolver';
@@ -8,7 +8,7 @@ import { bankItem, listBank } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
 import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
-import { bankSubject, isBankId } from '@/lib/practice/tree';
+import { bankPath, bankSubject, isBankId, MOVED_SUBJECTS } from '@/lib/practice/tree';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '문제 풀기 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
@@ -18,6 +18,7 @@ type Props = { params: Promise<{ subject: string; id: string }> };
 // 문제은행(PRAC-08) 문제 하나: 객관식은 골라서 채점, 코드·서술 문제는 읽고 직접 푼 뒤 「정답 보기」. 정답은 처음에 보내지 않는다.
 export default async function BankProblemPage({ params }: Props) {
   const { subject, id } = await params;
+  if (MOVED_SUBJECTS[subject] && isBankId(id)) redirect(bankPath(MOVED_SUBJECTS[subject], id));
   const s = bankSubject(subject);
   if (!s || !isBankId(id)) notFound();
   const item = bankItem(id);

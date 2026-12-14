@@ -26,9 +26,9 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'llm', group: 'coding', name: 'LLM · Agent', blurb: 'LLM 활용 · 에이전트 · RAG', kind: 'bank' },
   { id: 'cloud', group: 'coding', name: '클라우드 · 배포', blurb: 'Firebase · AWS · 배포', kind: 'bank' },
   { id: 'git', group: 'coding', name: 'Git · 협업', blurb: '버전 관리 · GitHub 협업', kind: 'bank' },
-  // 새싹 2기 3주차 복습(PRAC-10, 2026-12-14 사용자 카드 「이 각색안으로 진행」): 단원 = 일자. 공개 범위(새싹 학생만/전체)는 미정 → 일단 로그인 회원
-  // 2026-12-14 사용자 카드 「새싹만 빼고 배포」: 검토가 끝날 때까지 운영에서 숨긴다(draft). 개발 서버(next dev)에서는 보인다
-  { id: 'sesac-w3', group: 'prompt', name: '새싹 3주차', blurb: '프롬프트 설계 · 검증 · RAG · 보안, 일자별 복습', kind: 'bank', draft: true },
+  // 과목은 과정명이 아니라 주제명(2026-12-14 사용자 「카테고리에 새싹3주차라고 넣으면 안되지」). 처음 문제는 새싹 2기 3주차 1일 복습으로 만들었고
+  // 그 연결은 문제의 tags(내부 꼬리표)에만 둔다. 검토가 끝날 때까지 운영에서 숨긴다(draft, 카드 「새싹만 빼고 배포」). 개발 서버에서는 보인다
+  { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할 · 출력 형식 · CoT · Few-shot · Temperature', kind: 'bank', draft: true },
   { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
   { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
   { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
@@ -50,6 +50,8 @@ export const CERT_EXAMS: readonly CertExam[] = [
   { id: 'eip-practical', name: '정보처리기사 실기', parts: ['코드 결과 추적', 'SQL', '용어 단답'] },
 ];
 
+/** 예전 과목 주소 → 새 주소(이어서 풀기에 남은 옛 주소용) */
+export const MOVED_SUBJECTS: Readonly<Record<string, string>> = { 'sesac-w3': 'prompt-design' };
 export const bankSubject = (id: string) => PRACTICE_SUBJECTS.find((s) => s.id === id && s.kind === 'bank');
 export const isDraftSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.draft);
 export const isBankId = (v: unknown): v is string => typeof v === 'string' && /^LB-[0-9a-f]{10}$/.test(v);
