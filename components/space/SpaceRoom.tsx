@@ -1653,7 +1653,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (!rideNow) s.emit("ride", true);
     s.emit("fly", true);
   };
-  useEffect(() => { rideRef.current = toggleRide; });
+  const toggleFlight = () => setTestWingFlight((flight) => !flight);
+  useEffect(() => { rideRef.current = useTestWing ? toggleFlight : toggleRide; });
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
     grabAt.current = Date.now();
@@ -1790,9 +1791,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
             <button type="button" className={styles.body} data-test-wing-flight={p.pid === meId && useTestWing && testWingFlight || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
-              {p.pid === meId && useTestWing && testWing && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className={styles.testWing} src={wingImage(testWing, testWingFlight)} alt="" draggable={false} />
+              {p.pid === meId && wingEquipped && testWing && (
+                <span className={styles.testWing} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className={styles.wingLeft} src={wingImage(testWing, true)} alt="" draggable={false} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className={styles.wingRight} src={wingImage(testWing, true)} alt="" draggable={false} />
+                </span>
               )}
               {p.pid === meId && useTestWing && testWingFlight && looks[lookOf(p)] && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -2247,7 +2252,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </ol>
           </section>
         )}
-        {useTestWing && <button type="button" className={styles.chip} aria-pressed={testWingFlight} onClick={() => setTestWingFlight((flight) => !flight)}>{testWingFlight ? "날개 착지" : "날개 이륙"}</button>}
+        {useTestWing && <button type="button" className={styles.chip} aria-pressed={testWingFlight} aria-keyshortcuts="Z" onClick={toggleFlight}>{testWingFlight ? "날개 착지" : "날개 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
         <div className={styles.tools}>
           <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>

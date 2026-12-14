@@ -160,7 +160,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {shownWing && <img className={styles.lookWornWing} src={wingImage(shownWing)} alt="" />}
+              {shownWing && <img className={styles.lookWornWing} src={wingImage(shownWing, true)} alt="" />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
                   (2026-12-04 사용자 「성인 펫인데 마이페이지에서 작게 나오네, 자리가 좁으면 차라리 캐릭터 뒤에 서있는걸로」).
                   모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」).
