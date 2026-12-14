@@ -33,6 +33,37 @@ async function run(code) {
 }
 
 /** 마크다운 글의 물결(~)은 취소선이 되므로(「A~D … A~D」) 코드 밖에서만 \\~로 바꾼다 */
+// 문제 본문을 구역으로 나눈다(2026-12-14 사용자 「어디까지가 스토리텔링이고 어디까지가 문제인지 한눈에 안 들어옴」).
+// 이야기 = 「이 문제에서 배우는 것」 앞 전부(인용 > 표시는 뺀다) · 개념 = 배우는 것·알아 둘 말·다시 보기·예시 ·
+// 문제 = 「**문제** —」 줄 또는 item.question · 할 일 = 주어진 변수·만들 함수·단계별로 할 일 · 푸는 방법 · 막힐 때. 코드 울타리 안은 자르지 않는다.
+const CONCEPT = /^(이 문제에서 배우는 것|알아 둘 말|알아 둘 것|다시 보기|예시.*)$/;
+const TASK = /^(주어진 변수|만들 함수|단계별로 할 일)$/;
+function splitSections(md, it) {
+  const blocks = [];
+  let cur = { key: 'story', lines: [] }, fence = false;
+  for (const line of md.split('\n')) {
+    if (/^```/.test(line)) fence = !fence;
+    const m = !fence && /^\*\*([^*]+)\*\*(\s*—\s*)?(.*)$/.exec(line);
+    if (m && (CONCEPT.test(m[1].trim()) || TASK.test(m[1].trim()) || ['문제', '푸는 방법', '막힐 때'].includes(m[1].trim()))) {
+      blocks.push(cur);
+      cur = { key: m[1].trim(), lines: [line], rest: m[3] };
+    } else cur.lines.push(line);
+  }
+  blocks.push(cur);
+  const join = (bs) => bs.map((b) => b.lines.join('\n')).join('\n').trim();
+  const story = join(blocks.filter((b) => b.key === 'story')).split('\n').map((l) => l.replace(/^>\s?/, '')).join('\n').trim();
+  const concept = join(blocks.filter((b) => CONCEPT.test(b.key)));
+  const task = join(blocks.filter((b) => TASK.test(b.key)));
+  const q = blocks.find((b) => b.key === '문제');
+  const how = blocks.find((b) => b.key === '푸는 방법');
+  const help = blocks.find((b) => b.key === '막힐 때');
+  const tail = (b) => (b ? [b.rest, ...b.lines.slice(1)].join('\n').trim() : '');
+  const question = it.question ?? tail(q);
+  if (!story || !concept || !question) throw new Error(`${it.key}: 이야기·개념·문제 구역이 모두 있어야 해요(문제 줄이 없으면 question 필드)`);
+  if (q && it.question) throw new Error(`${it.key}: 본문 「문제」 줄과 question 필드가 겹쳐요`);
+  return { story, concept, question, ...(task ? { task } : {}), ...(how ? { howto: tail(how) } : {}), ...(help ? { help: tail(help) } : {}) };
+}
+
 function mdTilde(md) {
   let fence = false;
   return md.split('\n').map((l) => {
@@ -68,7 +99,7 @@ for (const name of COURSES) {
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
-    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
+    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), sections: Object.fromEntries(Object.entries(splitSections(it.problem, it)).map(([k, v]) => [k, mdTilde(v)])), ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
     for (const t of [it.unit, it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (COURSE_WORDS.test(t)) throw new Error(`${it.key}: 화면 글에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(t)[0]}`);
     for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
     if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);

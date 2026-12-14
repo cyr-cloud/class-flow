@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import GuideMarkdown from "@/components/lecture/GuideMarkdown";
+import { ConceptBox, HelpBox, QuestionBox, StoryBox } from "./ProblemSections";
 import TrainCheer from "@/components/space/TrainCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
@@ -146,7 +147,9 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
         <FootprintPill fp={fp} />
       </div>
       {p.note && <p className="mt-2 rounded-xl bg-cream px-4 py-2 text-xs text-ink-soft">{p.note}</p>}
-      {item.problem && <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>}
+      {item.sections
+        ? <><StoryBox s={item.sections} /><ConceptBox s={item.sections} /><QuestionBox s={item.sections} /><HelpBox s={item.sections} /></>
+        : item.problem && <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>}
 
       <section className="mt-4 rounded-2xl border border-line bg-paper p-5">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="단계">

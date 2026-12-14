@@ -123,3 +123,11 @@ test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문�
   assert.ok(!/blankHint|r\.why|r\.hint/.test(sent), '틀렸을 때 안내는 채점 응답으로만 보낸다');
   assert.ok(!existsSync(new URL('../public/course.json', import.meta.url)));
 });
+
+test('과정 복습 문제는 모두 이야기·개념·문제 구역이 있다', () => {
+  const items = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8')).items;
+  for (const it of items) {
+    assert.ok(it.sections?.story && it.sections?.concept && it.sections?.question, it.id);
+    assert.ok(!/새싹|주차|수업/.test(Object.values(it.sections).join('\n')), it.id);
+  }
+});

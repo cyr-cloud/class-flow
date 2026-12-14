@@ -10,7 +10,7 @@ import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, type Ba
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }
-interface Row extends Omit<BankItem, 'steps' | 'blankLabels'> { answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[] }
+interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections'> { sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[] }
 
 // 3단계로 바꾼 문제(scripts/build-practice-steps.mjs → steps.json). 있으면 kind가 steps가 되어 열린다
 const STEPS = (stepsData as unknown as { items: Record<string, StepRow> }).items;
@@ -48,9 +48,9 @@ export const listBank = (subject: string): BankListItem[] =>
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);
   if (!r) return null;
-  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label } = r;
+  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections } = r;
   return {
-    id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}), ...(level ? { level } : {}),
+    id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}), ...(level ? { level } : {}), ...(sections ? { sections } : {}),
     ...(kind === 'pick' && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
     ...(kind === 'fill' && fill ? { fill, ...(label ? { blankLabels: label } : {}) } : {}),
     ...(step ? { steps: { blankCode: step.blankCode, blankCount: step.blanks.length, lineCode: step.lineCode, starter: step.starter, expected: step.expected, files: step.files, ...(step.note ? { note: step.note } : {}) } } : {}),
