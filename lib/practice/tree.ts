@@ -25,6 +25,8 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'llm', group: 'coding', name: 'LLM · Agent', blurb: 'LLM 활용 · 에이전트 · RAG', kind: 'bank' },
   { id: 'cloud', group: 'coding', name: '클라우드 · 배포', blurb: 'Firebase · AWS · 배포', kind: 'bank' },
   { id: 'git', group: 'coding', name: 'Git · 협업', blurb: '버전 관리 · GitHub 협업', kind: 'bank' },
+  // 새싹 2기 3주차 복습(PRAC-10, 2026-12-14 사용자 카드 「이 각색안으로 진행」): 단원 = 일자. 공개 범위(새싹 학생만/전체)는 미정 → 일단 로그인 회원
+  { id: 'sesac-w3', group: 'prompt', name: '새싹 3주차', blurb: '프롬프트 설계 · 검증 · RAG · 보안, 일자별 복습', kind: 'bank' },
   { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
   { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
   { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
@@ -54,14 +56,17 @@ export const bankPath = (subject: string, id?: string) => `/practice/bank/${subj
 /** 출처 표시: 일반 과목은 「자체 제작」만. 자격증 기출 모음만 「복원 문제 (시험명 회차)」를 허용한다(2026-12-14 사용자 「복원 문제라고 써두면 될걸?」) */
 export const isCertSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.group === 'cert');
 export const isAllowedOrigin = (origin: string, cert: boolean) => origin === '자체 제작' || (cert && /^복원 문제 \(.+\)$/.test(origin));
-/** read = 읽고 정답 보기 · choice = 객관식 · steps = 3단계(빈칸 → 한 줄 → 전체) */
-export type BankKind = 'read' | 'choice' | 'steps';
+/** read = 읽고 정답 보기 · choice = 객관식 · steps = 3단계(빈칸 → 한 줄 → 전체)
+ *  pick = 보기 고르기(하나 또는 여럿, 서버 채점) · fill = 프롬프트 빈칸(허용 답 여러 개, 서버 채점) — 과정 복습 문제(PRAC-10)만 쓴다 */
+export type BankKind = 'read' | 'choice' | 'steps' | 'pick' | 'fill';
 // 2026-12-14 사용자 「3단계 및 빈칸 채우기로 구현 안된곳은 일단 준비중으로 막아놔」: 3단계 문제만 연다.
 // 데이터는 그대로 두고 여기서만 막으므로, 3단계로 바뀐 문제는 자동으로 열린다. 과목에 열린 문제가 없으면 「준비 중」.
-export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps'];
+// pick·fill은 직접 만든 과정 복습 문제(content/practice/course.json)에만 있어 함께 연다(자료실 객관식 choice는 계속 막는다).
+export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps', 'pick', 'fill'];
 export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as readonly string[]).includes(kind);
 
 /** 3단계 문제가 화면에 받는 것(빈칸 답·한 줄 답·정답 코드는 빠진다) */
 export interface BankSteps { blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; files: string[]; note?: string }
-export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps }
+/** pick: multi면 여러 개 고르기(정답 수 pickCount) · fill: [[n]] 빈칸이 든 프롬프트 글 */
+export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps; pickCount?: number; fill?: string }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;
