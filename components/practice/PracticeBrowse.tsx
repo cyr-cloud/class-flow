@@ -44,7 +44,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
   );
 }
 
-export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mistakes }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; mistakes: number | null }) {
+export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mistakes, rewards = {} }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; mistakes: number | null; rewards?: Record<string, { left: number; total: number }> }) {
   const doneOf = useDone(userId, trainDone);
   const bank = useBankProgress(userId);
   // 「이어서 풀기」(2026-12-14): 마지막으로 연 문제. 처음이면 버튼을 숨긴다
@@ -106,6 +106,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mis
                                     <span className="truncate text-sm font-semibold text-ink-soft">{c.name}{c.locked ? " (잠김)" : ""}</span>
                                     <span className="shrink-0 text-xs tabular-nums text-mute">{solved}/{list.length}</span>
                                   </span>
+                                  {rewards[`py:${c.id}`] && <span className="mt-1 block text-[11px] tabular-nums text-mute">발자국 {rewards[`py:${c.id}`].left}/{rewards[`py:${c.id}`].total} 남음</span>}
                                   <span className="mt-2 block h-1 overflow-hidden rounded-full bg-gardenia" aria-hidden>
                                     <span className="block h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
                                   </span>
@@ -128,6 +129,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mis
                           <span className="shrink-0 pt-1 text-xs tabular-nums text-mute">{solved}/{ids.length}</span>
                         </span>
                         <span className="mt-1 block text-xs text-mute">{s.blurb}</span>
+                        {rewards[s.id] && <span className="mt-2 block text-[11px] tabular-nums text-mute">발자국 {rewards[s.id].left}/{rewards[s.id].total} 남음</span>}
                         <span className="mt-auto block pt-4" aria-hidden>
                           <span className="block h-1.5 overflow-hidden rounded-full bg-gardenia">
                             <span className="block h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />

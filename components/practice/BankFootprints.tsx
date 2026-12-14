@@ -6,6 +6,7 @@
 import { useEffect } from "react";
 import { markBank } from "@/lib/practice/bankProgress";
 import { markPracticeStage } from "@/lib/practice/progress";
+import { rewardOf, type RewardKind, type StageEarn } from "@/lib/practice/reward";
 
 export type Fp = { today: number; cap: number; bonus: boolean };
 export type FpResult = Fp & { gained: number; already: boolean; order?: boolean };
@@ -32,7 +33,7 @@ export function gainedText(r: FpResult | null | undefined, wrongBefore = false):
   if (!r || r.cap <= 0) return null;
   if (r.gained > 0) return `발자국 ${r.gained}개를 받았어요.`;
   if (r.order === false) return "앞 단계를 먼저 풀어야 발자국을 받아요.";
-  if (r.already) return wrongBefore ? "처음에 틀려서 이번엔 발자국이 없어요." : "이미 풀었거나 정답을 본 문제라 발자국은 없어요.";
+  if (r.already) return wrongBefore ? "첫 시도에만 지급해서 이번엔 0이에요." : "이미 받았거나 정답을 본 단계라 이번엔 0이에요.";
   return "오늘 발자국 한도를 다 채워서 이번엔 발자국이 없어요.";
 }
 
@@ -48,4 +49,45 @@ export function AccountProgressSync({ userId, done, single = [] }: { userId: str
     }
   }, [userId, done, single]);
   return null;
+}
+
+// ── 문제마다 받을 발자국(PRAC-18, 2026-12-14 사용자 「각 문제마다 몇 발자국을 주는 건지 정확히 표시해주면 좋겠어」) ──
+// 숫자는 lib/practice/reward.ts 한 곳에서 계산한다(DB 규칙과 같은 값).
+
+/** 제목 아래 한 줄: 이 문제로 받을 발자국. 단계마다 받음·정답 봄·첫 시도 0을 함께 보여 준다 */
+export function RewardLine({ kind, earn, fp }: { kind: RewardKind; earn: StageEarn; fp: Fp | null | undefined }) {
+  const r = rewardOf(kind, earn, fp);
+  if (!r) return null;
+  if (!r.eligible) {
+    return (
+      <p className="mt-2 text-sm text-ink-soft">
+        마을 회원은 맞히면 발자국을 받아요 <span className="text-mute">· 이 문제로 받을 수 있었던 발자국 {r.total}개</span>
+      </p>
+    );
+  }
+  const parts = r.stages.map((s) => ({ key: s.stage, text: kind === "single" ? s.label : `${s.stage}단계 ${s.label}`, open: !s.state || s.state === "solved" }));
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-label="이 문제로 받는 발자국">
+      <span className="font-semibold text-ink">발자국</span>
+      {parts.map((p, i) => (
+        <span key={p.key} className="flex items-center gap-2">
+          {i > 0 && <span aria-hidden className="text-line-strong">·</span>}
+          <span className={p.open ? "font-semibold tabular-nums text-mocha-deep" : "text-mute"}>{p.text}</span>
+        </span>
+      ))}
+      {kind === "steps" && <span className="tabular-nums text-mute">(합계 {r.total})</span>}
+      {r.bonus && <span className="rounded-full bg-mocha-tint px-2 py-0.5 text-xs font-semibold text-mocha-deep">2배 적용</span>}
+      {r.capped && <span className="text-xs text-mute">· 오늘 한도로 지금은 {r.capLeft}개까지만 받아요</span>}
+    </p>
+  );
+}
+
+/** 목차·과목 카드용 작은 표시: 남은 발자국 / 전체 */
+export function RewardLeft({ v, className = "" }: { v: { left: number; total: number } | null | undefined; className?: string }) {
+  if (!v || !v.total) return null;
+  return (
+    <span className={`shrink-0 text-[11px] tabular-nums text-mute ${className}`} title={`받을 수 있는 발자국 ${v.left}개 남음 (전체 ${v.total}개)`}>
+      <span className="sr-only">발자국 </span>{v.left}/{v.total}
+    </span>
+  );
 }

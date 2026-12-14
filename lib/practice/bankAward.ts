@@ -8,7 +8,9 @@ import { isMissingPracticeFunction } from './rpc';
 // DB에 함수가 아직 없으면(운영 적용 전) 발자국 없이 지금처럼 풀린다.
 
 export type BankFootprints = { gained: number; already: boolean; order: boolean; today: number; cap: number; bonus: boolean };
-export type BankStatus = { today: number; cap: number; bonus: boolean; done: { problem: string; stage: number; revealed: boolean }[] };
+export type BankStatus = { today: number; cap: number; bonus: boolean; done: { problem: string; stage: number; revealed: boolean }[];
+  /** 문제·단계마다 발자국 상태(PRAC-18, docs/sql/20261214_practice_bank_status_earn.sql). 운영 적용 전에는 없다 */
+  earn?: { problem: string; stage: number; state: string }[] };
 
 export async function awardBank(problem: string, stage: number, answer: unknown): Promise<BankFootprints | null> {
   try {

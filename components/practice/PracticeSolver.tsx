@@ -10,6 +10,8 @@ import PracticeCrumbs from "@/components/practice/PracticeCrumbs";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
+import { RewardLine } from "./BankFootprints";
+import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
 import { practiceCategory, practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
@@ -38,12 +40,15 @@ interface Props {
   /** 훈련장 문제의 DB 진도(자료실 문제는 비어 있고 브라우저 진도를 쓴다) */
   trainDone: StageDone[];
   footprints: Footprints | null;
+  /** 단계마다 발자국 상태(PRAC-18, lib/practice/reward.ts) */
+  earn?: StageEarn;
   knightUrl?: string;
   prev?: { id: string; title: string };
   next?: { id: string; title: string };
 }
 
-export default function PracticeSolver({ item: p, userId, trainDone, footprints: firstFootprints, knightUrl, prev, next }: Props) {
+export default function PracticeSolver({ item: p, userId, trainDone, footprints: firstFootprints, earn: firstEarn, knightUrl, prev, next }: Props) {
+  const [earn, setEarn] = useState<StageEarn>(firstEarn ?? {});
   const isTrain = p.source === "train";
   const local = usePracticeProgress(userId);
   const [trainProgress, setTrainProgress] = useState<StageDone[]>(trainDone);
@@ -107,6 +112,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
     record(false);
     setCheer((n) => n + 1); // 맞힐 때마다 새 값으로 다시 튀어나온다
     const r = g.train;
+    if (r) setEarn((e) => earnAfter(e, stage, { correct: true, gained: r.gained, already: r.already }));
     if (r && r.cap > 0) {
       setFp({ today: r.today, cap: r.cap, bonus: r.bonus });
       if (r.gained > 0) footprintsChanged();
@@ -155,6 +161,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
       else if ("line" in a) setNote({ good: true, text: `정답 한 줄: ${a.line}` });
       else setCodes((c) => ({ ...c, [stage]: a.code }));
       record(true);
+      setEarn((e) => earnAfter(e, stage, "reveal"));
       if (!("line" in a)) setNote({ good: true, text: "정답을 채워 두었어요. 읽어 보고 다음 단계로 넘어가 보세요." });
     } catch (e) { setNote({ good: false, text: (e as Error).message }); }
     setBusy(false);
@@ -179,6 +186,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
       <section className="mt-3 rounded-2xl border border-line bg-paper p-5">
         <p className="text-xs font-bold text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
         <h1 className="mt-0.5 text-xl font-bold">{p.title}</h1>
+        <RewardLine kind="steps" earn={earn} fp={fp} />
         <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
 
         <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="단계">

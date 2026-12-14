@@ -14,7 +14,8 @@ import { usePython, type PythonRun } from "@/components/space/usePython";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { FootprintPill, gainedText, rewardText, type Fp, type FpResult } from "./BankFootprints";
+import { FootprintPill, gainedText, rewardText, RewardLine, type Fp, type FpResult } from "./BankFootprints";
+import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 import type { PracticeStage } from "@/lib/practice/categories";
 import { markPracticeStage, usePracticeProgress } from "@/lib/practice/progress";
 import { markBank, setBankLast } from "@/lib/practice/bankProgress";
@@ -22,7 +23,7 @@ import { bankPath, type BankItem, type BankSteps as Steps } from "@/lib/practice
 
 type Reveal = { blanks: string[] } | { line: string } | { code: string };
 type Near = { id: string; title: string } | undefined;
-interface Props { item: BankItem & { steps: Steps }; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null }
+interface Props { item: BankItem & { steps: Steps }; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null; earn?: StageEarn }
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -35,8 +36,9 @@ const subscribeReady = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export default function BankSteps({ item, subjectName, userId, prev, next, footprints }: Props) {
+export default function BankSteps({ item, subjectName, userId, prev, next, footprints, earn: firstEarn }: Props) {
   const [fp, setFp] = useState<Fp | null>(footprints ?? null);
+  const [earn, setEarn] = useState<StageEarn>(firstEarn ?? {});
   const p = item.steps;
   const heavy = p.files.length > 0 || /\bimport\s+(pandas|numpy|sklearn|scipy|statsmodels|matplotlib|requests)|\bfrom\s+(pandas|numpy|sklearn|scipy|statsmodels)\b/.test(p.starter + p.lineCode);
   const done = usePracticeProgress(userId)[item.id] ?? [];
@@ -83,6 +85,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
     record(false);
     setCheer((n) => n + 1);
     if (got) { setFp({ today: got.today, cap: got.cap, bonus: got.bonus }); if (got.gained > 0) footprintsChanged(); }
+    if (got) setEarn((e) => earnAfter(e, stage, { correct: true, gained: got.gained, already: got.already }));
     const fpText = gainedText(got);
     setNote({ good: true, text: fpText ? `정답! ${fpText}` : stage === 3 ? "정답! 이 문제를 끝까지 풀었어요." : "정답! 다음 단계로 넘어가 보세요." });
   };
@@ -128,6 +131,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
       else if ("line" in a) setNote({ good: true, text: `정답 줄: ${a.line}` });
       else setCodes((c) => ({ ...c, [stage]: a.code }));
       record(true);
+      setEarn((e) => earnAfter(e, stage, "reveal"));
       if (!("line" in a)) setNote({ good: true, text: "정답을 채워 두었어요. 읽어 보고 다음 단계로 넘어가 보세요." });
     } catch (e) { setNote({ good: false, text: (e as Error).message }); }
     setBusy(false);
@@ -146,6 +150,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
         <h1 className="text-xl font-bold sm:text-2xl">{item.title}</h1>
         <FootprintPill fp={fp} />
       </div>
+      <RewardLine kind="steps" earn={earn} fp={fp} />
       {p.note && <p className="mt-2 rounded-xl bg-cream px-4 py-2 text-xs text-ink-soft">{p.note}</p>}
       {item.sections
         ? <><StoryBox s={item.sections} /><ConceptBox s={item.sections} /><QuestionBox s={item.sections} /><HelpBox s={item.sections} /></>
