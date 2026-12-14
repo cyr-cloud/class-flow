@@ -6,12 +6,13 @@
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
 
 import Link from "next/link";
+import PracticeCrumbs from "@/components/practice/PracticeCrumbs";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
-import { practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
+import { practiceCategory, practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
 import { markPracticeStage, noteTrainStage, rememberPractice, usePracticeProgress } from "@/lib/practice/progress";
 import TrainCheer from "@/components/space/TrainCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
@@ -167,7 +168,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
       <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/practice" className="text-sm text-mute hover:text-mocha">← 카테고리</Link>
+        <PracticeCrumbs group="코딩" subject={{ name: "파이썬 기초", href: "/practice" }} unit={practiceCategory(p.category).name} />
         {fp && (isTrain || fp.cap > 0) && (
           <p className="rounded-full border border-line bg-cream px-3 py-1 text-xs" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
             오늘 받은 발자국 <b className="tabular-nums">{fp.today} / {fp.cap}</b>{fp.bonus ? " · 2배" : ""}

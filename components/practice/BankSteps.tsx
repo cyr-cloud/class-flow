@@ -140,7 +140,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
   return (
     <main className="min-w-0 py-2">
       <TrainCheer show={cheer} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
-      <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit}{item.level ? ` · 난이도 ${item.level}/5` : ""} · 출처 {item.origin}</p>
+      <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="text-xl font-bold sm:text-2xl">{item.title}</h1>
         <FootprintPill fp={fp} />

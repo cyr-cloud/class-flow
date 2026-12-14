@@ -7,14 +7,38 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { bankPath, type BankListItem } from "@/lib/practice/tree";
 import { useBankProgress } from "@/lib/practice/bankProgress";
 
-interface Props { subject: string; subjectName: string; items: BankListItem[]; current: string; userId: string }
+interface Props { subject: string; subjectName: string; groupName?: string; items: BankListItem[]; current: string; userId: string }
+
+/** 목차 머리: 대분류(작게) 위에 과목(크게). 2026-12-14 사용자 「뭐가 대주제고 소주제인지 전혀 눈에 안 들어와」 */
+export function NavHead({ groupName, subjectName, solved, total }: { groupName?: string; subjectName: string; solved: number; total: number }) {
+  return (
+    <div className="mb-2 border-b border-line px-3 pb-3 pt-2">
+      <Link href="/practice" className="text-xs text-mute hover:text-mocha">빈칸 놀이터{groupName ? ` / ${groupName}` : ""}</Link>
+      <p className="mt-0.5 flex items-baseline justify-between gap-2">
+        <b className="text-base leading-snug text-ink">{subjectName}</b>
+        <span className="shrink-0 text-xs tabular-nums text-mute">{solved}/{total}</span>
+      </p>
+    </div>
+  );
+}
+
+/** 단원 줄: 펼침 표시 + 읽히는 크기의 굵은 제목, 진도는 작게 */
+export function UnitSummary({ name, solved, total }: { name: string; solved: number; total: number }) {
+  return (
+    <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-2 text-sm font-bold text-ink hover:bg-cream [&::-webkit-details-marker]:hidden">
+      <span aria-hidden className="inline-block w-3 shrink-0 text-center text-mute transition-transform group-open/unit:rotate-90">›</span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="shrink-0 text-xs font-normal tabular-nums text-mute">{solved}/{total}</span>
+    </summary>
+  );
+}
 
 export function BankDot({ state }: { state?: { ok: boolean } }) {
   return <i aria-label={state ? (state.ok ? "풀었어요" : "정답을 봤어요") : "아직 안 풀었어요"}
     className={`block h-2 w-2 shrink-0 rounded-full ${state ? (state.ok ? "bg-tendril" : "bg-line-strong") : "bg-gardenia"}`} />;
 }
 
-export default function BankNav({ subject, subjectName, items, current, userId }: Props) {
+export default function BankNav({ subject, subjectName, groupName, items, current, userId }: Props) {
   const done = useBankProgress(userId);
   const active = useRef<HTMLAnchorElement>(null);
   const groups = useMemo(() => {
@@ -35,19 +59,16 @@ export default function BankNav({ subject, subjectName, items, current, userId }
 
   const list = (onPick?: () => void) => (
     <>
-      <Link href="/practice" className="mb-1 block rounded-xl px-3 py-2 text-xs text-mute hover:bg-cream">← 빈칸 놀이터 · {subjectName}</Link>
+      <NavHead groupName={groupName} subjectName={subjectName} solved={items.filter((x) => done[x.id]?.ok).length} total={items.length} />
       {groups.map((g) => (
-        <details key={g.name} open={g.items.some((x) => x.id === current) || undefined} className="mb-1">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold hover:bg-cream">
-            <span className="truncate">{g.name}</span>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-mute">{g.items.filter((x) => done[x.id]?.ok).length}/{g.items.length}</span>
-          </summary>
-          <ol className="space-y-1 pb-1 pl-2">
+        <details key={g.name} open={g.items.some((x) => x.id === current) || undefined} className="group/unit mb-1">
+          <UnitSummary name={g.name} solved={g.items.filter((x) => done[x.id]?.ok).length} total={g.items.length} />
+          <ol className="mb-2 ml-4 space-y-0.5 border-l-2 border-line pl-2">
             {g.items.map((x, i) => (
               <li key={x.id}>
                 <Link ref={x.id === current && !onPick ? active : undefined} href={bankPath(subject, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
-                  className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ${x.id === current ? "bg-mocha-tint font-bold" : "hover:bg-cream"}`}>
-                  <span className="truncate">{i + 1}. {x.title.replace(/`/g, "")}</span>
+                  className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
+                  <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title.replace(/`/g, "")}</span>
                   <BankDot state={done[x.id]} />
                 </Link>
               </li>
