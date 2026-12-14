@@ -33,6 +33,7 @@ export const NAV_TABS: Record<NavRole, readonly NavTab[]> = {
     { id: 'courses', label: '내 수업', blurb: '내가 만든 수업과 차시', href: () => '/me#my-courses', match: (p) => p === '/me' || p.startsWith('/me/courses/') && !p.startsWith('/me/courses/new') },
     { id: 'new', label: '새 수업', blurb: '수업을 새로 만들기', href: () => '/me/courses/new', match: (p) => p.startsWith('/me/courses/new') },
     { id: 'live', label: '강의 진행', blurb: '마지막으로 연 수업의 강사 화면', href: (c) => `/teacher/${c.session}`, match: (p) => p.startsWith('/teacher/'), show: (c) => !!c.session },
+    { id: 'village', label: '마을', blurb: '캐릭터와 같이 공부하는 마을', href: () => '/space', match: (p) => p.startsWith('/space'), show: (c) => c.game },
   ],
 };
 
@@ -41,6 +42,7 @@ export const navTabs = (role: NavRole, c: NavCtx) => NAV_TABS[role].filter((t) =
 /** 경로만 보고 정해지는 모드. 정해지지 않으면 null(강사는 마지막 선택을 따른다) */
 export function roleOfPath(pathname: string): NavRole | null {
   if (/^\/(teacher|me\/courses)(\/|$)/.test(pathname)) return 'teacher';
-  if (/^\/(student|practice|space)(\/|$)/.test(pathname)) return 'student';
+  // 마을은 강사·학생 모두 들어가므로 정하지 않는다(2026-12-14 「강사도 마을 들어가는데」)
+  if (/^\/(student|practice)(\/|$)/.test(pathname)) return 'student';
   return null;
 }
