@@ -619,17 +619,17 @@
       "id": "PB-056",
       "category": "flow",
       "title": "경쟁사 회원 목록 페이지 URL 패턴 분석하기",
-      "story": "수진이가 먼저 경쟁사 '로맨스플래닛'의 회원 목록 페이지 URL을 보여주었습니다.\n\"이 사이트 봐봐. 페이지마다 URL이 어떻게 바뀌는지 패턴을 찾아야 해. 우리도 비슷하게 페이지네이션을 구성하려고 하거든. 일단 1페이지부터 5페이지까지 URL이 어떻게 변하는지 자동으로 생성해볼 수 있을까?\"\n경쟁사 URL 패턴:\n- 1페이지: https://romanceplanet.com/members?page=1\n- 2페이지: https://romanceplanet.com/members?page=2\n- 3페이지: https://romanceplanet.com/members?page=3\n\n【요구사항】\n1. for 반복문을 사용하여 1페이지부터 5페이지까지 순회하세요.\n2. 각 페이지의 URL을 f-string을 사용하여 생성하세요.\n3. 생성된 URL을 출력하세요.\n4. 출력 형식: {페이지번호}페이지 URL: {생성된 URL}",
-      "blankCode": "[[1]] page in range(1, 6):\n    url = f\"https://romanceplanet.com/members?page={page}\"\n    [[2]](f\"{page}페이지 URL: {url}\")",
+      "story": "수진이가 먼저 경쟁사 '로맨스플래닛'의 회원 목록 페이지 URL을 보여주었습니다.\n\"이 사이트 봐봐. 페이지마다 URL이 어떻게 바뀌는지 패턴을 찾아야 해. 우리도 비슷하게 페이지네이션을 구성하려고 하거든. 일단 1페이지부터 5페이지까지 URL이 어떻게 변하는지 자동으로 생성해볼 수 있을까?\"\n경쟁사 URL 패턴:\n- 1페이지: https://example.com/members?page=1\n- 2페이지: https://example.com/members?page=2\n- 3페이지: https://example.com/members?page=3\n\n【요구사항】\n1. for 반복문을 사용하여 1페이지부터 5페이지까지 순회하세요.\n2. 각 페이지의 URL을 f-string을 사용하여 생성하세요.\n3. 생성된 URL을 출력하세요.\n4. 출력 형식: {페이지번호}페이지 URL: {생성된 URL}",
+      "blankCode": "[[1]] page in range(1, 6):\n    url = f\"https://example.com/members?page={page}\"\n    [[2]](f\"{page}페이지 URL: {url}\")",
       "blanks": [
         "for",
         "print"
       ],
-      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    url = f\"https://romanceplanet.com/members?page={page}\"\n    print(f\"{page}페이지 URL: {url}\")",
+      "lineCode": "# ✏️ 빠진 한 줄을 여기에 써 보세요 (출력 예시와 같아지게)\n    url = f\"https://example.com/members?page={page}\"\n    print(f\"{page}페이지 URL: {url}\")",
       "lineAnswer": "for page in range(1, 6):",
       "starter": "# 요구사항과 출력 예시를 보고 코드를 전부 써 보세요\n",
-      "solution": "for page in range(1, 6):\n    url = f\"https://romanceplanet.com/members?page={page}\"\n    print(f\"{page}페이지 URL: {url}\")",
-      "expected": "1페이지 URL: https://romanceplanet.com/members?page=1\n2페이지 URL: https://romanceplanet.com/members?page=2\n3페이지 URL: https://romanceplanet.com/members?page=3\n4페이지 URL: https://romanceplanet.com/members?page=4\n5페이지 URL: https://romanceplanet.com/members?page=5",
+      "solution": "for page in range(1, 6):\n    url = f\"https://example.com/members?page={page}\"\n    print(f\"{page}페이지 URL: {url}\")",
+      "expected": "1페이지 URL: https://example.com/members?page=1\n2페이지 URL: https://example.com/members?page=2\n3페이지 URL: https://example.com/members?page=3\n4페이지 URL: https://example.com/members?page=4\n5페이지 URL: https://example.com/members?page=5",
       "origin": "자체 제작",
       "locked": false
     },

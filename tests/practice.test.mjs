@@ -41,6 +41,6 @@ test('자료실 3단계 문제 파일: 정답이 빈칸·한 줄과 맞고, 링�
     assert.ok(p.blanks.length >= 2 && p.blanks.length <= 4, `${p.id} 빈칸 수`);
     assert.equal((p.lineCode.match(/# ✏️/g) ?? []).length, 1, `${p.id} 한 줄 표시`);
     assert.ok(p.expected.length > 0 && p.locked === false && p.origin === '자체 제작');
-    assert.ok(!/notion|!\[|https?:\/\/(?!romanceplanet)/i.test(p.story), `${p.id} 링크·그림`);
+    assert.ok(!/notion|!\[|https?:\/\/(?!example\.com)/i.test(p.story), `${p.id} 링크·그림`);
   }
 });
