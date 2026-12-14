@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import LevelUpDialog from "@/components/LevelUpDialog";
 import ZoneOpenDialog, { ZONE_INFO } from "@/components/ZoneOpenDialog";
 import { tellProfileChanged } from "@/lib/characters/mine";
@@ -74,9 +75,11 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
   const { level, exp, need, progress } = levelOf(mine.earned);
   return (
     <>
-    {show && <LevelUpDialog level={show.level} up={show.up} got={show.got} bonus={show.bonus} earned={mine.earned} onClose={() => setShow(null)} />}
+    {/* 창은 body에 붙인다. 마을에서는 상단 바가 display:none이라, 그 안에서 showModal 하면 창은 안 보이는데 화면만 막혀
+        마우스가 안 먹었다(2026-12-14 사용자 「의뢰 게시판에서 보상받기 누른담에 마우스가 안먹는다」 — 보상으로 레벨이 오를 때) */}
+    {show && createPortal(<LevelUpDialog level={show.level} up={show.up} got={show.got} bonus={show.bonus} earned={mine.earned} onClose={() => setShow(null)} />, document.body)}
     {/* 캐릭터 획득 창을 닫은 뒤에 존이 열린 창을 하나씩 */}
-    {!show && zones[0] && <ZoneOpenDialog key={zones[0]} zone={zones[0]} onClose={() => setZones((q) => q.slice(1))} />}
+    {!show && zones[0] && createPortal(<ZoneOpenDialog key={zones[0]} zone={zones[0]} onClose={() => setZones((q) => q.slice(1))} />, document.body)}
     <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 경험치 ${need ? `${exp} / ${need}` : "최고"}, 발자국 ${mine.balance.toLocaleString()}개 · 발자국 내역과 레벨 올리는 법 보기`} title="발자국 내역 · 레벨 올리는 법"
       className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-2.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha">
       {/* 레벨 칸을 경험치만큼 채운다(2026-12-02 사용자 요청): 진한 부분 = 이번 레벨에서 쌓은 만큼. 넓은 화면에서는 숫자도 */}
