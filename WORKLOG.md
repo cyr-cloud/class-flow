@@ -878,3 +878,9 @@
 - 2026-12-14 날개 상점 후속: 판타지 숲 시험 구매한 날개를 마을에서 장착하고, 본인 캐릭터의 접힌 날개와 이륙·착지 연출을 연결. 상점을 닫아도 같은 마을 세션에서 시험 구매 목록을 유지. TypeScript 및 diff 검사 통과. 로그인 화면 직접 확인과 실제 이동 판정은 남아 있음.
 - 2026-12-08 운영 배포: bb94732 → master, Vercel success. 운영 /student/<새싹 1.7 코드>?review=1&p=32에서 넘김 줄(위 292px)이 슬라이드(341px) 위 확인
 - 2026-12-13 · PRAC-01 · 마을 밖 「문제 풀이」 탭(/practice, 브랜치 feature/practice-tab): 카테고리 5개 → 문제 목록(1·2·3단계 표시) → 3단계 풀기(훈련장 화면·Pyodide 재사용, usePython 분리). 훈련장 400문제는 마을 자격자에게만 장→카테고리로 섞어 보이고 채점·발자국 그대로. 자료실 파이썬 기초 자체 제작 55문제를 scripts/build-practice.mjs로 3단계 변환(content/practice/python-basics.json 서버 전용, 뺀 37개는 python-basics.skipped.json), /api/practice 서버 채점·정답 보기, 발자국 없음, 진도 localStorage. 검증: --check 55/55 · tsc · eslint · 테스트 364/364 · 로컬 캡처 10장(로그인 없이 개발용 임시 우회로 자료실 문제만, 우회 코드는 지움). 배포·push·DB 변경 없음
+
+## 2026-12-14 PRAC 빈칸 놀이터·헤더 2줄·마이페이지 모드별 운영 배포
+
+- 운영 배포: d95038a → master(오늘 커밋 9개만, CLS-71/73·문서 3개 제외), Vercel 운영 반영 확인. 충돌 6개 파일은 master 쪽(GAME-177·랭킹·정령 미리보기·page-x 레이아웃)을 살리고 위치값만 top-24로.
+- 운영 DB classflow-prod: practice_train_list/submit/reveal 추가(롤백 리허설 통과 후 적용), 권한 authenticated만. 되돌리기 docs/sql/20261213_practice_train.rollback.sql.
+- 검증: tsc·next build 통과, 테스트 411/415(실패 4개·eslint 1개는 원래 master에도 있음). 운영 캡처 generated/worklog/2026-12-14/PRAC-01/20·21.
