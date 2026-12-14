@@ -2,6 +2,7 @@ import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
 import { gradeBank, gradeFill, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
 import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
+import { noteMistake } from '@/lib/practice/mistakes';
 import { isBankId } from '@/lib/practice/tree';
 
 export const runtime = 'nodejs';
@@ -33,28 +34,31 @@ export async function POST(request: Request) {
   if (body.do === 'submit' && isStage) {
     const r = gradeSteps(body.problem, stage, body.answer);
     if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    await noteMistake(body.problem, stage, r.correct ? 'right' : 'wrong');
     const fp = r.correct ? await awardBank(body.problem, stage, stage === 1 ? body.answer : { output: (body.answer as { output: string }).output }) : null;
     return Response.json({ result: { ...r, fp } }, { headers });
   }
   if (body.do === 'reveal' && isStage) {
     const r = revealSteps(body.problem, stage);
-    if (r) await revealBankAward(body.problem, stage);
+    if (r) await Promise.all([revealBankAward(body.problem, stage), noteMistake(body.problem, stage, 'reveal')]);
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   if (body.do === 'reveal') {
     const r = revealBank(body.problem);
-    if (r) await revealBankAward(body.problem, 1);
+    if (r) await Promise.all([revealBankAward(body.problem, 1), noteMistake(body.problem, 1, 'reveal')]);
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   if (body.do === 'pick' || body.do === 'fill') {
     const r = body.do === 'pick' ? gradePick(body.problem, body.picks) : gradeFill(body.problem, body.answers);
     if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    await noteMistake(body.problem, 1, r.correct ? 'right' : 'wrong');
     // 고르기는 틀린 것도 DB에 남겨야 「처음 한 번에 맞혔을 때만」을 지킬 수 있다
     const fp = r.correct || body.do === 'pick' ? await awardBank(body.problem, 1, body.do === 'pick' ? body.picks : body.answers) : null;
     return Response.json({ result: { ...r, fp: r.correct ? fp : null } }, { headers });
   }
   if (body.do === 'choose' && Number.isInteger(body.pick)) {
     const r = gradeBank(body.problem, body.pick as number);
+    if (r) await noteMistake(body.problem, 1, r.correct ? 'right' : 'wrong');
     return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });

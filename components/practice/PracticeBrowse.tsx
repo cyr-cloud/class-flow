@@ -44,7 +44,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
   );
 }
 
-export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]> }) {
+export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mistakes }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; mistakes: number | null }) {
   const doneOf = useDone(userId, trainDone);
   const bank = useBankProgress(userId);
   // 「이어서 풀기」(2026-12-14): 마지막으로 연 문제. 처음이면 버튼을 숨긴다
@@ -53,6 +53,14 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds }: {
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Intro trainOpen={trainOpen} />
+      {/* 오답 노트(PRAC-17): 다시 풀 문제 수. DB 함수가 없으면(운영 적용 전) 숨긴다 */}
+      {mistakes !== null && (
+        <Link href="/practice/notes"
+          className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-5 py-3 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
+          <span><b className="text-ink">오답 노트</b> <span className="text-sm text-mute">({mistakes})</span></span>
+          <span className="text-sm text-ink-soft">{mistakes ? `다시 풀 문제 ${mistakes}개 →` : '틀린 문제가 여기 모여요 →'}</span>
+        </Link>
+      )}
       {lastItem && (
         <Link href={practicePath(lastItem.category, lastItem.id)}
           className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-white hover:bg-mocha-deep focus-visible:outline-2 focus-visible:outline-mocha">
