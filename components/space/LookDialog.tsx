@@ -18,7 +18,7 @@ import type { Nest } from "@/lib/space/nest";
 import { ADULT_STAGE, FLY_STAGE, PET_STAGES, flyFile, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
-import { WINGS, wingImage, type WingId } from "./WingShopPreview";
+import { WINGS, wingImage, type WingId } from "@/lib/space/wingList";
 import type { SpiritOffer } from "@/lib/space/spiritBlessing";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -35,7 +35,7 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
 }
 
 
-export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; equip: (id: WingId | null) => Promise<void>; clear: () => void } }) {
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; owned: readonly WingId[]; equip: (id: WingId | null) => Promise<void> } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
@@ -117,10 +117,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
         catch (e) { if (!(e instanceof NeedConsent)) throw e; consent = true; }
       }
-      const { ticket } = await post("/api/space/join", shownWing ? { testWithoutPet: true } : joinPayload());
+      // 날개를 단 채 드래곤을 고르면 날개를 벗는다(2026-12-14 학생 공개: 날개와 드래곤은 하나만)
+      if (travelChanged) await post("/api/space/wings", { do: "wear", wing: null });
+      const { ticket } = await post("/api/space/join", joinPayload());
       tellProfileChanged();
       await onSaved(ticket as string);
-      if (travelChanged) wings?.clear();
       if (consent) {
         setNeedConsent(true);
         setMessage("닉네임을 바꾸려면 아래 세 가지를 확인해 주세요. 한 번만 하면 돼요.");
@@ -192,8 +193,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               </div>
             )}
             {kind === "travel" && wings && (
-              <><h3 className={styles.travelHeading}>날개</h3><div className={styles.lookWingPicks} role="group" aria-label="체험할 날개">
-                {WINGS.map((wing) => (
+              <><h3 className={styles.travelHeading}>날개</h3><div className={styles.lookWingPicks} role="group" aria-label="달 날개">
+                {WINGS.filter((wing) => wings.owned.includes(wing.id)).map((wing) => (
                   <button key={wing.id} type="button" aria-pressed={shownWing === wing.id} disabled={busy} onClick={() => void selectWing(wing.id)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={wingImage(wing.id, true)} alt="" draggable={false} />

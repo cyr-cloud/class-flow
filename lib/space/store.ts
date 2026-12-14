@@ -39,8 +39,9 @@ export async function readVillage(admin = false): Promise<Record<string, string>
     if (out[name]) out[name] = `/media/dragon-rides/${name}-v2.webp`;
   }
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
-  const fantasy = admin ? FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
-    ? `/media/fantasy-npcs/${n}.webp` : url?.get(`space/${n}.webp`)] as const) : [];
+  // 판타지 모험대 그림(2026-12-14 학생 공개): 모두에게 보낸다. 들어갈 수 있는지는 마을 서버가 정한다
+  const fantasy = FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
+    ? `/media/fantasy-npcs/${n}.webp` : url?.get(`space/${n}.webp`)] as const);
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
   if (out.alchemy) out.alchemy = '/media/spirit-workshop/building.webp';
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
@@ -132,8 +133,9 @@ export async function finishStep(step: string): Promise<boolean> {
 }
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string }): string {
+/** wing: 단 날개(2026-12-14 학생 공개). 날개를 달면 드래곤은 데리고 다니지 않는다(pet '') */
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, ...(p.pet ? { pet: p.pet } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

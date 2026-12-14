@@ -1207,8 +1207,8 @@ test('OX quiz zone: the throne makes a 5-minute king who alone starts a round; o
   } finally { await t.stop(); }
 });
 
-// 판타지 모험대(2026-12-06): 중세 왕국 안 나무 아치로만 들어가고, 나가면 중세 왕국. 테스트가 끝날 때까지 관리자만
-test('fantasy: only admins, only from the medieval arch, and leaving goes back to the medieval kingdom', async () => {
+// 판타지 모험대(2026-12-06): 중세 왕국 안 나무 아치로만 들어가고, 나가면 중세 왕국. 2026-12-14부터 판타지 컬렉션이 열린 학생도
+test('fantasy: admins and students who opened it, only from the medieval arch, and leaving goes back to the medieval kingdom', async () => {
   const t = await start();
   try {
     const boss = await t.enter(actor('fa', { admin: true }), 'medieval'), kid = await t.enter(actor('fb', { spaces: ['office', 'medieval'] }), 'medieval');
@@ -1217,6 +1217,9 @@ test('fantasy: only admins, only from the medieval arch, and leaving goes back t
     const back = await t.enter(actor('fc', { spaces: ['office', 'medieval'] }), 'fantasy');
     assert.equal(back.people.find((p) => p.pid === back.me).place, 'village');
     assert.equal((await kid.s.emitWithAck('jump', 'fantasy')).ok, false, 'no jump for students');
+    // 2026-12-14 학생 공개: 판타지 존이 열린 학생(입장권 spaces에 fantasy)은 들어간다
+    const opened = await t.enter(actor('fd', { spaces: ['office', 'medieval', 'fantasy'] }), 'medieval');
+    assert.equal((await opened.s.emitWithAck('jump', 'fantasy')).ok, true, 'students who opened the fantasy collection may jump');
     assert.equal((await boss.s.emitWithAck('enter', 'fantasy')).ok, false, 'far from the arch');
     const besideEntry = { ...FANTASY_DOOR, y: FANTASY_DOOR.y + 380 };
     await walkTo(boss.s, MEDIEVAL_START, besideEntry);
@@ -1313,6 +1316,32 @@ test('dragon: Z pressed quickly over and over keeps switching between walking an
   } finally { await t.stop(); }
 });
 async function enter2(t, a) { const r = await t.enter(a); return { s: r.s, pid: r.me }; }
+
+// 날개(2026-12-14 학생 공개 「모든 존에서 되게」): 입장권의 날개가 모두에게 보이고, 날개로 날기도 모두에게 알린다. 엉뚱한 날개는 입장권째 거절
+test('wings: everyone sees the worn wing, wing wearers can fly anywhere, unknown wings are refused', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('wa', { wing: 'firefly' })), b = await t.enter(actor('wb'));
+    assert.equal(b.people.find((p) => p.pid === a.me)?.wing, 'firefly');
+    assert.equal(b.people.find((p) => p.pid === b.me)?.wing, undefined);
+    const flew = once(b.s, 'fly', (d) => d.pid === a.me && d.fly === true);
+    a.s.emit('fly', true);
+    await flew;
+    // 날개 없는 사람(드래곤도 없음)은 날 수 없다
+    let none = false;
+    b.s.emit('fly', true);
+    a.s.on('fly', (d) => { if (d.pid === b.me) none = true; });
+    await wait(300);
+    assert.equal(none, false);
+    // 날개를 벗으면(새 입장권) 모두에게 날개 없이 보이고 내려앉는다
+    const landed = once(b.s, 'fly', (d) => d.pid === a.me && d.fly === false);
+    const seen = once(b.s, 'profile', (d) => d.pid === a.me);
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('wa', { exp: Date.now() + 90000 }))), { ok: true });
+    await landed;
+    assert.equal((await seen).wing, undefined);
+    await assert.rejects(t.enter(actor('wc', { wing: 'rocket' })));
+  } finally { await t.stop(); }
+});
 
 test('spirit spring (GAME-166k): asking away from the spring is refused and the limit stays 5', async () => {
   const t = await start();

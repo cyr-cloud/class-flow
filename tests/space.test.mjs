@@ -137,9 +137,9 @@ test('오피스(GAME-73): 서버와 값이 같고, 입구에서 모든 자리·�
 test('컬렉션 하나 = 공간 하나: 열린 컬렉션과 짝인 공간만 들어가고, 서버도 같은 짝을 안다', async () => {
   const m = await import('../lib/characters/model.ts');
   // 서버가 아는 공간은 모두 앱 짝 표에 같은 이름으로 있다
-  // 판타지 모험대는 테스트가 끝날 때까지 닫아 둔다(2026-12-06 사용자 「아직 판타지 마을 존과 캐릭터는 아무에게도 열지 말아줘」): 이름만 같고 space는 아직 없다
-  for (const [space, name] of Object.entries(same('SPACE_COLLECTION'))) assert.equal(m.COLLECTIONS.find((c) => c.space === space || (space === 'fantasy' && c.bg === 'fantasy'))?.name, name, space);
-  assert.ok(!m.COLLECTIONS.some((c) => c.space === 'fantasy'), '판타지는 아직 아무에게도 열리지 않는다(관리자만)');
+  // 판타지 모험대도 2026-12-14 학생 공개(「판타지존도 중세왕국 기본캐릭 다 열거나 판타지존 캐릭터 하나라도 얻은경우에만 가능」): 다른 존과 같은 짝
+  for (const [space, name] of Object.entries(same('SPACE_COLLECTION'))) assert.equal(m.COLLECTIONS.find((c) => c.space === space)?.name, name, space);
+  assert.ok(m.COLLECTIONS.some((c) => c.space === 'fantasy'), '판타지 모험대도 공간 짝이 있다');
   assert.ok(Object.hasOwn(same('SPACE_COLLECTION'), 'office'));
   // 공간 이름은 서로 다르고 서버가 받는 모양(영문 소문자)이다
   const spaces = m.COLLECTIONS.flatMap((c) => (c.space ? [c.space] : []));

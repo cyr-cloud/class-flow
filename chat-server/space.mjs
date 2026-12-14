@@ -70,7 +70,7 @@ const PUNCH_NEAR = 160; // 치기가 닿는 거리(캐릭터 약 1.3명 너비)
 // 비행 드래곤을 타고 나는 사람(GAME-141)은 화면에서 이만큼 위(탄 사람 몸 가운데: 안장 높이 약 220 + 둥실 77)에 있다. 치기 거리는 이 공중 자리로 잰다
 // (2026-12-09 「권투는 위에서 나가는데 밑에서 맞음」)
 export const FLY_LIFT = 290;
-const airY = (p) => p.y - (p.fly && !p.walk ? FLY_LIFT : 0);
+const airY = (p) => p.y - (p.fly && (!p.walk || WINGS.has(p.wing)) ? FLY_LIFT : 0);
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
@@ -108,6 +108,10 @@ const ZONE = {
 export const parentOf = (place) => ZONE[place]?.parent ?? 'village';
 const areaOf = (p) => ZONE[p.place]?.area ?? AREA;
 
+// 날개 다섯 종(lib/space/wingList.ts와 같다). 날개를 단 사람은 비행 드래곤처럼 날 수 있다
+const WINGS = new Set(['sun-feather', 'firefly', 'petal', 'crescent', 'maple']);
+/** 날 수 있는지: 비행 드래곤(pet 끝 4) 또는 날개 */
+const canFly = (p) => /4$/.test(p.pet ?? '') || WINGS.has(p.wing);
 export function verifySpaceTicket(ticket, secret) {
   if (typeof ticket !== 'string' || ticket.length > 2048) throw Error('입장 인증이 필요해요.');
   const [data, signature, extra] = ticket.split('.');
@@ -115,9 +119,10 @@ export function verifySpaceTicket(ticket, secret) {
   if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
   const a = JSON.parse(Buffer.from(data, 'base64url').toString());
   if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 101 ||
-    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || (a.pet !== undefined && !/^[a-z]{1,12}[0-4]?$/.test(a.pet)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
+    !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || (a.pet !== undefined && !/^[a-z]{1,12}[0-4]?$/.test(a.pet)) || (a.wing !== undefined && !WINGS.has(a.wing)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
   a.spaces ??= []; // 예전 입장권에는 없다 → 마을만
   a.pet ??= ''; // 데리고 다니는 드래곤(GAME-82)과 단계(GAME-83, 'mars3' 성인). 예전 입장권에는 없다
+  a.wing ??= ''; // 단 날개(2026-12-14 학생 공개). 예전 입장권에는 없다
   return a;
 }
 
@@ -140,7 +145,7 @@ export function readBuffs(list, t) {
   return out;
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
-const view = (p) => ({ ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
+const view = (p) => ({ ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -342,7 +347,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const room = free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
-      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, spaces: a.spaces, admin: a.admin, lv: a.lv, n: a.n,
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, spaces: a.spaces, admin: a.admin, lv: a.lv, n: a.n,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
@@ -937,7 +942,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 비행 드래곤 타고 날기·내려앉기(GAME-141 「날아다닐수있게」). 장애물 무시는 각자 화면이 하고, 서버는 모두에게 같게 보이게 알리기만 한다.
     // 단계는 입장권의 pet 끝 숫자(4 비행)로 본다. 내려서 걷는 중이면 날 수 없다
     socket.on('fly', (on) => {
-      if (!allowed() || typeof on !== 'boolean' || !/4$/.test(me.pet ?? '') || me.walk || !!me.fly === on) return;
+      // 날개(2026-12-14)는 탈 것이 없어 내린 상태(walk)와 상관없이 난다
+      if (!allowed() || typeof on !== 'boolean' || !canFly(me) || (me.walk && !WINGS.has(me.wing)) || !!me.fly === on) return;
       const t = now();
       me.flies = (me.flies ?? []).filter((s) => t - s < 10000);
       if (me.flies.length >= 30) return;
@@ -959,9 +965,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (n.id !== a.id || n.exp < fresh) return ack({ ok: false, error: '입장 인증이 올바르지 않아요.' });
       me.changes.push(t);
       fresh = n.exp;
-      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, spaces: n.spaces, lv: n.lv, n: n.n });
-      if (me.fly && !/4$/.test(me.pet ?? '')) { me.fly = false; space.to(room.key).emit('fly', { pid: me.pid, fly: false }); } // 다른 드래곤으로 바꾸면 내려앉는다
-      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume, pet: me.pet, lv: me.lv, n: me.n });
+      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, wing: n.wing, spaces: n.spaces, lv: n.lv, n: n.n });
+      if (me.fly && !canFly(me)) { me.fly = false; space.to(room.key).emit('fly', { pid: me.pid, fly: false }); } // 다른 드래곤으로 바꾸거나 날개를 벗으면 내려앉는다
+      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, char: me.char, costume: me.costume, pet: me.pet, ...(me.wing ? { wing: me.wing } : {}), lv: me.lv, n: me.n });
       ack({ ok: true });
     });
     // 관리자: 내보내기(10분 동안 다시 못 들어옴)

@@ -13,8 +13,8 @@ test('존 현황(GAME-92): 오피스는 모두에게, 중세 왕국은 중세 �
   const col = Object.fromEntries(s.collections.map((c) => [c.name, c]));
   assert.deepEqual([col['오피스'].opened, col['오피스'].completed, col['오피스'].size], [4, 1, 2]);
   assert.deepEqual([col['중세 왕국'].opened, col['중세 왕국'].completed], [2, 1]);
-  assert.deepEqual([col['판타지 모험대'].opened, col['판타지 모험대'].space], [1, null]);
-  assert.deepEqual(s.zones, [{ space: 'office', name: '오피스', entered: 4 }, { space: 'medieval', name: '중세 왕국', entered: 2 }]);
+  assert.deepEqual([col['판타지 모험대'].opened, col['판타지 모험대'].space], [1, 'fantasy']); // 2026-12-14 학생 공개
+  assert.deepEqual(s.zones, [{ space: 'office', name: '오피스', entered: 4 }, { space: 'medieval', name: '중세 왕국', entered: 2 }, { space: 'fantasy', name: '판타지 모험대', entered: 1 }]);
   // 가장 뒤 컬렉션 기준으로 한 번씩만 센다
   assert.deepEqual(s.furthest, [{ name: '오피스', count: 2 }, { name: '중세 왕국', count: 1 }, { name: '판타지 모험대', count: 1 }]);
 });

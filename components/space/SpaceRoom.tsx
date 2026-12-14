@@ -74,7 +74,7 @@ import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141) */ fly?: boolean; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[] }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[] }
 interface Person { spirit?: Spirit | null }
 interface Buff { e: Spirit; from: string; until: number }
 const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
@@ -86,7 +86,7 @@ const liveBuffs = (p: Person) => (p.buffs ?? []).filter((b) => b.until > Date.no
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
 const parentOf = (w: Where): Where => (w === "fantasy" ? "medieval" : "village");
-import { wingImage, type WingId } from "./WingShopPreview";
+import { isWing, wingImage, type WingId } from "@/lib/space/wingList";
 
 const WingShopPreview = dynamic(() => import("./WingShopPreview"));
 const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
@@ -125,6 +125,8 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
 }
 /** 비행 드래곤을 타고 나는 중인가(GAME-141). 화면에서는 드래곤째 떠 있다(CSS flyBob) */
 const isFlying = (p: { pet?: string; walk?: boolean; fly?: boolean } | null | undefined) => !!p && !!p.fly && !p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE;
+/** 날개로 나는 중(2026-12-14 학생 공개): 날개를 달았고 마을 서버가 fly를 알렸을 때. 앉기·집중 중에는 땅 위 */
+const wingFlying = (p: { wing?: string; fly?: boolean; sit?: boolean; focus?: unknown } | null | undefined) => !!p && !!p.fly && isWing(p.wing) && !p.sit && !p.focus;
 /** 나는 사람의 말풍선·장갑 자리(땅 발밑 기준 px). CSS .tag[data-fly] translate(--fx, --fy - 57px)와 같은 계산 */
 function flyOffset(p: { pet?: string; left?: boolean }): { x: number; y: number } {
   const tag = parsePetTag(p.pet), fs = tag && FLY_SEAT[tag.id];
@@ -158,8 +160,8 @@ const ZONES: { id: Where; label: string; note: string }[] = [
   { id: "village", label: "🏘️ 마을", note: "중앙 광장으로" },
   { id: "office", label: "🏢 오피스", note: "오피스 캐릭터가 있는 사람" },
   { id: "medieval", label: "🏰 중세 왕국", note: "중세 왕국 캐릭터가 있는 사람" },
-  // 판타지 모험대(2026-12-06): 테스트가 끝날 때까지 관리자에게만 보인다(관리자에게만 그림이 온다)
-  { id: "fantasy", label: "🗺️ 판타지 모험대", note: "테스트 중 · 관리자만" },
+  // 판타지 모험대(2026-12-14 학생 공개): 중세 왕국 기본 캐릭터를 다 모았거나 판타지 캐릭터가 있는 사람
+  { id: "fantasy", label: "🗺️ 판타지 모험대", note: "중세 기본 캐릭터를 다 모은 사람" },
 ];
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : WORLD);
@@ -295,9 +297,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [looks, setLooks] = useState(firstLooks);
   const [meId, setMeId] = useState("");
   const [admin, setAdmin] = useState(false);
-  const wingShopTest = admin || process.env.NODE_ENV === "development";
-  /** 판타지 모험대(테스트 중): 관리자이고 그림을 받았을 때만 */
-  const fantasyOn = admin && !!village.fground;
+  /** 판타지 모험대(2026-12-14 학생 공개): 그림을 받았으면 문과 칩을 보여 준다. 들어갈 수 있는지는 다른 존처럼 마을 서버가 정한다 */
+  const fantasyOn = !!village.fground;
   const fantasyRef = useRef(fantasyOn);
   useEffect(() => { fantasyRef.current = fantasyOn; }, [fantasyOn]);
   const [room, setRoom] = useState(1);
@@ -405,9 +406,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [nestOpen, setNestOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
   const [wingShopOpen, setWingShopOpen] = useState(false);
-  const [testWings, setTestWings] = useState<WingId[]>([]);
-  const [testWing, setTestWing] = useState<WingId | null>(null);
-  const [testWingFlight, setTestWingFlight] = useState(false);
+  const wingApiRef = useRef<((body: Record<string, unknown>) => Promise<unknown>) | null>(null);
+  /** 내 날개 상점 정보(발자국 잔액·가진 날개). 상점을 열 때 읽는다 */
+  const [wingShop, setWingShop] = useState<{ balance: number; owned: WingId[]; wearing: WingId | null; price: number; open: boolean } | null>(null);
   const [spiritOpen, setSpiritOpen] = useState(false);
   const [cave, setCave] = useState<{ initial: CaveState; visit: string } | null>(null);
   const caveEntering = useRef(false);
@@ -862,10 +863,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("stats", setStats);
-    s.on("profile", ({ pid, name, char, costume, lv, n, pet }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet">) => {
+    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing">) => {
       const p = all.get(pid);
       if (!p) return;
-      Object.assign(p, { name, char, costume, lv, n, pet });
+      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined });
       need([p]);
       sync();
     });
@@ -1135,7 +1136,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : wingShopTest && nearWingShop(mine) ? "wings" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
@@ -1191,7 +1192,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         if (!p.el) continue;
         // 날고 있으면(드래곤·날개) 바위·건물 같은 물체보다 위에 그린다(2026-12-14 폭포 바위 위를 날 때 몸이 가려졌다). 다리 높이도 안 탄다
-        const aloft = isFlying(p) || (p.pid === me.current && flying.current);
+        const aloft = isFlying(p) || wingFlying(p) || (p.pid === me.current && flying.current);
         const bridgeLift = p.place === "fantasy" && !p.fly && !aloft ? fantasyBridgeLift(p) : 0;
         p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
@@ -1354,7 +1355,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       tell("💧 정령의 샘의 기운을 받았어요. 1시간 동안 표식을 10개까지 둘 수 있어요.");
     });
   }, [tell]);
-  const openStand = useCallback((k: Stand) => { if (k === "spirit") openSpiritWorkshop(); else if (k === "spring") askSpring(); else if (k === "cave") void enterCave(); else if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else if (k === "wings") setWingShopOpen(true); else setShopOpen(true); }, [openSpiritWorkshop, askSpring, enterCave]);
+  const openStand = useCallback((k: Stand) => { if (k === "spirit") openSpiritWorkshop(); else if (k === "spring") askSpring(); else if (k === "cave") void enterCave(); else if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else if (k === "wings") openWingShop(); else setShopOpen(true); }, [openSpiritWorkshop, askSpring, enterCave]);
 
   // 가까이 지나가면 강아지가 혼잣말을 한다
   useEffect(() => {
@@ -1512,7 +1513,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (p.kind === "office") return { title: "오피스 들어가기", go: () => openDoor.current("office") };
     if (p.kind === "marchgate") return { title: "중세 왕국 가기", go: () => openDoor.current("medieval") };
     if (p.kind === "cave") return { title: "동굴 들어가기", go: () => void enterCave() };
-    if (wingShopTest && p.kind === "fshop") return { title: "루루의 날개 상점", go: () => setWingShopOpen(true) };
+    if (p.kind === "fshop") return { title: "루루의 날개 상점", go: () => setWingShopOpen(true) };
     if (p.kind === "alchemy") return { title: "정령 공방", go: openSpiritWorkshop };
     if (p.kind === "qboard" || p.kind === "questboard") return { title: "오늘의 의뢰판 보기", go: () => setQuestOpen(true) };
     if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
@@ -1583,6 +1584,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }
   function openLook() {
     keys.current.clear();
+    // 가진 날개가 있으면 「이동」 칸에서 고를 수 있게 미리 읽는다(못 읽으면 날개 칸 없이 연다)
+    void wingApiRef.current?.({}).catch(() => undefined);
     target.current = null;
     setMenu(null);
     setLookOpen(true);
@@ -1610,19 +1613,25 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }
   useEffect(() => { againRef.current = focusAgain; });
   const mine = people.find((p) => p.pid === meId);
-  const wingEquipped = wingShopTest && where === "fantasy" && !!testWing;
-  const clearTestWing = () => { setTestWing(null); setTestWingFlight(false); };
-  async function equipTestWing(id: WingId | null) {
-    const response = await fetch("/api/space/join", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(id ? { testWithoutPet: true } : joinPayload()),
-    });
+  // 날개(2026-12-14 학생 공개 「모든 존에서 되게」「학생에게까지 열어 이제」): DB에 단 날개가 입장권에 실려 모두에게 보인다
+  const myWing = isWing(mine?.wing) ? mine.wing : null;
+  const wingEquipped = !!myWing;
+  const wingApi = async (body: Record<string, unknown>) => {
+    const r = await fetch("/api/space/wings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.wings) throw Error(d.message ?? "날개를 불러오지 못했어요.");
+    const w = d.wings as { balance: number; owned: WingId[]; wearing: WingId | null; price: number; shop: boolean };
+    setWingShop({ balance: w.balance, owned: w.owned, wearing: w.wearing, price: w.price, open: w.shop });
+    return w;
+  };
+  useEffect(() => { wingApiRef.current = wingApi; });
+  const openWingShop = () => { setWingShopOpen(true); void wingApi({}).catch((e: Error) => tell(e.message)); };
+  async function equipWing(id: WingId | null) {
+    await wingApi({ do: "wear", wing: id });
+    const response = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) });
     const { ticket, message } = await response.json();
     if (!response.ok || typeof ticket !== "string") throw Error(message ?? "날개를 바꾸지 못했어요.");
-    await applyLook(ticket, id ? "날개를 장착했어요." : "날개를 벗었어요.");
-    setTestWing(id);
-    setTestWingFlight(false);
+    await applyLook(ticket, id ? "날개를 달았어요! Z로 날아올라요 🪽" : "날개를 벗었어요.");
   }
   const canRide = !wingEquipped && !!mine && (parsePetTag(mine.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(mine)]?.sit;
   const rideNow = canRide && !mine?.walk;
@@ -1653,6 +1662,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
   const flyNow = canFly && rideNow && !!mine?.fly;
   const useTestWing = wingEquipped && !!mine && !mine.focus && !mine.sit;
+  /** 날개로 나는 중: 드래곤처럼 마을 서버가 모두에게 알린다 */
+  const testWingFlight = !!mine?.fly && wingEquipped;
   // 날개로 날 때도 드래곤처럼 장애물·물을 모두 통과한다(2026-12-14 사용자 「나는거니까 조금 더 높게 날아서 다 통과하게」)
   const wingFlyNow = useTestWing && testWingFlight;
   useEffect(() => { flying.current = flyNow || wingFlyNow; }, [flyNow, wingFlyNow]);
@@ -1661,7 +1672,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const wingFlyRef = useRef(false);
   useEffect(() => { wingFlyRef.current = wingFlyNow; }, [wingFlyNow]);
   useEffect(() => {
-    if (!useTestWing && testWingFlight) setTestWingFlight(false);
+    if (!useTestWing && testWingFlight) socket.current?.emit("fly", false);
   }, [useTestWing, testWingFlight]);
   // 날 수 있는 드래곤은 「걷기」와 「날기」 둘뿐: 들어오자마자·드래곤을 바꾼 뒤 타고만 있으면 바로 날아오른다
   // (2026-12-09 「내리기 - 날기만 있어야하는데 맨처음엔 타기 모드네」)
@@ -1686,7 +1697,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (!rideNow) s.emit("ride", true);
     s.emit("fly", true);
   };
-  const toggleFlight = () => setTestWingFlight((flight) => !flight);
+  const toggleFlight = () => {
+    const t = performance.now();
+    if (t - lastRide.current < RIDE_GAP) return;
+    lastRide.current = t;
+    socket.current?.emit("fly", !testWingFlight);
+  };
   useEffect(() => { rideRef.current = useTestWing ? toggleFlight : toggleRide; });
   const grab = async () => {
     if (Date.now() - grabAt.current < 200) return;
@@ -1773,12 +1789,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
-        {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치: 열리기 전에는 관리자에게만 보인다 */}
+        {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치 */}
         {where === "fantasy" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GUILD_BOARD.x, top: GUILD_BOARD.y - 326 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>}
         {where === "medieval" && fantasyOn && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.prop} data-kind="treearch" data-click title="판타지 모험대 가기" src={village.treearch} alt="" draggable={false} style={{ left: FANTASY_DOOR.x - 220, top: FANTASY_DOOR.y + 90 - 361, width: 440, height: 361, zIndex: FANTASY_DOOR.y + 90 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("fantasy")} />
-          <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: FANTASY_DOOR.x, top: FANTASY_DOOR.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("fantasy")}>🗺️ 판타지 모험대 · 테스트</button>
+          <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: FANTASY_DOOR.x, top: FANTASY_DOOR.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("fantasy")}>🗺️ 판타지 모험대</button>
         </>}
         {where === "medieval" && MEDIEVAL_ZONES.map((z) => <span key={`mz${z.id}`} className={styles.zoneTag} data-on={place === `중세 왕국 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* OX 퀴즈존(GAME-84): 왕좌 앞 광장 바닥의 O·X 구역 */}
@@ -1809,9 +1825,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
-        {wingShopTest && where === "fantasy" && FANTASY.props.filter((p) => p.kind === "fshop").map((p) => (
+        {where === "fantasy" && FANTASY.props.filter((p) => p.kind === "fshop").map((p) => (
           <div key="wing-shop" className={styles.wingShopDisplay} style={{ left: p.x, top: p.y - p.h - 18, zIndex: Math.round(p.y) + 1 }}>
-            <button type="button" className={styles.wingShopSign} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setWingShopOpen(true); }}>루루의 날개 상점</button>
+            <button type="button" className={styles.wingShopSign} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openWingShop(); }}>루루의 날개 상점</button>
             <div className={styles.wingShopSamples} aria-hidden="true">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {["sun-feather", "firefly", "crescent"].map((id) => <img key={id} src={`/test-wings/${id}-open.webp`} alt="" draggable={false} />)}
@@ -1846,17 +1862,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {looks[lookOf(p)]?.grade === "전설" && <span className={styles.sparkle} aria-hidden="true"><i /><i /><i /><i /></span>}
             {/* 희귀·전설·유니크(2026-12-07): 걸을 때 캐릭터 뒤로 반짝이가 따라온다 */}
             {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
-            <button type="button" className={styles.body} data-test-wing-flight={p.pid === meId && useTestWing && testWingFlight || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
+            <button type="button" className={styles.body} data-test-wing-flight={wingFlying(p) || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
-              {p.pid === meId && wingEquipped && testWing && (
+              {isWing(p.wing) && !p.focus && !p.sit && (
                 <span className={styles.testWing} aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className={styles.wingLeft} src={wingImage(testWing, true)} alt="" draggable={false} />
+                  <img className={styles.wingLeft} src={wingImage(p.wing, true)} alt="" draggable={false} />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className={styles.wingRight} src={wingImage(testWing, true)} alt="" draggable={false} />
+                  <img className={styles.wingRight} src={wingImage(p.wing, true)} alt="" draggable={false} />
                 </span>
               )}
-              {p.pid === meId && useTestWing && testWingFlight && looks[lookOf(p)] && <>
+              {wingFlying(p) && looks[lookOf(p)] && <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.wingFlightPose} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* 날면서 위로 가면 뒷모습(2026-12-14 사용자 「뒷모습도 안 보이고」). 멈춘 뒷모습 → 뒤로 걷기 그림 순서, 둘 다 없으면 정면 그대로 */}
@@ -1865,7 +1881,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   <img className={styles.wingFlightBack} src={looks[lookOf(p)].backStand ?? looks[lookOf(p)].back} alt="" draggable={false} />
                 )}
               </>}
-              {!(p.pid === meId && useTestWing && testWingFlight) && looks[lookOf(p)] && <>
+              {!wingFlying(p) && looks[lookOf(p)] && <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1908,7 +1924,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 단계(GAME-83)마다 그림·크기가 다르고, 가만히 서 있으면 뿜기, 성인이면 캐릭터가 올라탄다 */}
             {(() => {
               const tag = parsePetTag(p.pet);
-              if ((p.pid === meId && wingEquipped) || !tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
+              if (isWing(p.wing) || !tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
               const puff = petImage(village, "puff", tag.id, tag.stage);
               return (
                 <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage >= ADULT_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
@@ -2191,9 +2207,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
-      {wingShopTest && wingShopOpen && where === "fantasy" && <WingShopPreview avatar={mine ? looks[lookOf(mine)]?.stand : undefined} inventory={testWings}
-        onBuy={(id) => setTestWings((items) => items.includes(id) ? items : [...items, id])}
-        onEquip={(id) => { void equipTestWing(id).then(() => setWingShopOpen(false)).catch((error: Error) => tell(error.message)); }}
+      {wingShopOpen && where === "fantasy" && <WingShopPreview avatar={mine ? looks[lookOf(mine)]?.stand : undefined} shop={wingShop ?? undefined}
+        onBuy={async (id) => { await wingApi({ do: "buy", wing: id }); footprintsChanged(); }}
+        onEquip={(id) => { void equipWing(id).then(() => setWingShopOpen(false)).catch((error: Error) => tell(error.message)); }}
         onClose={() => setWingShopOpen(false)} />}
       {shopOpen && <ShopDialog onClose={() => setShopOpen(false)} />}
       {boardOpen && <BoardDialog data={board} admin={admin} onChange={setBoard} onClose={() => setBoardOpen(false)} />}
@@ -2366,7 +2382,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
       {trainOpen && <TrainDialog onClose={() => setTrainOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onSpiritChanged={setBlessing}
-        wings={wingShopTest && where === "fantasy" ? { selected: testWing, equip: equipTestWing, clear: clearTestWing } : undefined}
+        wings={wingShop?.owned.length || myWing ? { selected: myWing, owned: wingShop?.owned ?? (myWing ? [myWing] : []), equip: equipWing } : undefined}
         onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {summon && <SummonInvite key={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}

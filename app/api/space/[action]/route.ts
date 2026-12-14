@@ -15,6 +15,8 @@ import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { forSale } from '@/lib/characters/model';
 import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
+import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
+import { isWing, type WingId } from '@/lib/space/wingList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
 import { isPet, parsePetTag } from '@/lib/space/pets';
 import { openOxToken, signOxAnswer, signOxQuestion } from '@/lib/space/oxToken';
@@ -39,7 +41,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -163,6 +165,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return train ? Response.json({ train }, { headers }) : Response.json({ message: '훈련장을 불러오지 못했어요.' }, { status: 503 });
   }
     // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null } | feed { pet }(영양제, GAME-83). 값·뽑기는 DB 함수가 정한다
+  // 날개(2026-12-14 학생 공개): 목록·발자국 500으로 사기·달기/벗기. 값·잔액·권한은 DB가 정한다
+  if (action === 'wings') {
+    if (body.do === 'buy' || body.do === 'wear') {
+      if (body.do === 'buy' ? !isWing(body.wing) : body.wing !== null && !isWing(body.wing)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const err = body.do === 'buy' ? await buyWing(body.wing as WingId) : await wearWing(body.wing as WingId | null);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    }
+    const wings = await readWings();
+    return wings ? Response.json({ wings }, { headers }) : Response.json({ message: '날개를 불러오지 못했어요.' }, { status: 503 });
+  }
+
   if (action === 'nest') {
     let hatched: string | undefined;
     if (body.do === 'buy') {
@@ -403,8 +416,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'quizleft') {
     // 마을 강아지 + 오피스 직원 강아지 + 중세 고양이(오피스·중세 쪽을 못 읽으면 마을만)
     const client = await createUserClient();
-    // 판타지 숲 동물(2026-12-06)은 테스트가 끝날 때까지 관리자만
-    const [{ data, error }, office, medieval, fantasy] = await Promise.all([client.rpc('my_quiz_left'), client.rpc('my_office_quiz_left'), client.rpc('my_medieval_quiz_left'), me.access === 'admin' ? client.rpc('my_fantasy_quiz_left') : Promise.resolve({ data: [], error: null })]);
+    // 판타지 숲 동물(2026-12-06): 존을 연 사람만(DB fantasy_open_for_me). 못 열었으면 DB가 거절해서 빈 목록
+    const [{ data, error }, office, medieval, fantasy] = await Promise.all([client.rpc('my_quiz_left'), client.rpc('my_office_quiz_left'), client.rpc('my_medieval_quiz_left'), client.rpc('my_fantasy_quiz_left')]);
     return error ? Response.json({ message: '퀴즈를 불러오지 못했어요.' }, { status: 503 }) : Response.json({ left: [...(data ?? []), ...(office.error ? [] : office.data ?? []), ...(medieval.error ? [] : medieval.data ?? []), ...(fantasy.error ? [] : fantasy.data ?? [])] }, { headers });
   }
 
@@ -414,11 +427,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === 'answer' && (typeof body.id !== 'string' || !/^[A-Z][A-Z0-9-]{1,19}$/.test(body.id) || !Number.isInteger(body.choice) || (body.choice as number) < 1 || (body.choice as number) > 4)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     // 오피스 직원 강아지는 마케팅 문제·따로 세는 하루 기록(GAME-73)
     // 중세 고양이는 Python 문제·따로 세는 하루 기록(GAME-81, DB 0027)
-    // 판타지 숲 동물은 AI 에이전트·프롬프트 문제(2026-12-06, DB 0049). 열기 전까지 관리자만
-    if (FANTASY_NPC_IDS.includes(body.npc) && me.access !== 'admin') return Response.json({ message: '아직 열리지 않은 존이에요.' }, { status: 403 });
+    // 판타지 숲 동물은 AI 에이전트·프롬프트 문제(2026-12-06, DB 0049). 존을 연 사람만(DB fantasy_open_for_me가 막는다)
     const kind = OFFICE_NPC_IDS.includes(body.npc) ? 'office_' : MEDIEVAL_NPC_IDS.includes(body.npc) ? 'medieval_' : FANTASY_NPC_IDS.includes(body.npc) ? 'fantasy_' : '';
     const { data, error } = action === 'quiz' ? await client.rpc(`my_${kind}quiz`, { p_npc: body.npc }) : await client.rpc(`answer_${kind}quiz`, { p_id: body.id, p_choice: body.choice, p_npc: body.npc });
-    if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : 503 });
+    if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : error.code === '42501' ? 403 : 503 });
     // 쇠의 가호(GAME-166h): 지금 문제의 오답 보기 하나. 가호가 없거나 못 읽으면 그냥 넘어간다
     if (action === 'quiz' && data?.state === 'ask') {
       const zone = kind ? kind.slice(0, -1) : 'village';
@@ -450,12 +462,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
-  const [look, fp] = await Promise.all([spaceCharacter(), readFootprints()]);
+  const [look, fp, wing] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing()]);
   if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
   // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
   const testWithoutPet = action === 'join' && me.access === 'admin' && body.testWithoutPet === true;
   const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   return Response.json({ ticket, url }, { headers });
 }

@@ -25,3 +25,6 @@
 .shelf span, .shelf small { display: block; font-size: .8rem; }
 @keyframes float { to { translate: -50% -7px; } }
 @media (prefers-reduced-motion: reduce) { .model { transition: none; } .model[data-flight=true] { animation: none; } }
+
+/* 사기·달기 결과 안내(2026-12-14 학생 공개) */
+.message { margin: 0 18px 10px; font-size: 13px; line-height: 1.45; color: #5b3d12; text-align: center; }

@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 판타지 모험대 공개 + 날개(GAME-178·179, 2026-12-14). 숫자는 DB 그대로(fantasy_open_for_me: 중세 기본 8명 또는 판타지 캐릭터 1명 · buy_wing 발자국 500)
+    id: "fantasy-wings", posted: "2026-12-14", tag: "NEW · 판타지 모험대", title: "판타지 모험대가 열렸어요, 날개를 달고 날아 봐요", village: true, tone: "bg-[#e9e4f7]",
+    text: "중세 왕국 기본 캐릭터 8명을 모두 모았거나 판타지 캐릭터가 있으면 중세 왕국 아래 나무 아치로 판타지 모험대에 들어가요. 숲의 「루루의 날개 상점」에서 발자국 500으로 날개를 사서 달면 어느 존에서나 Z로 날아요.",
+    chips: ["🗺️ 중세 기본 8명 모으면 입장", "🪽 날개 발자국 500", "⌨️ Z로 이륙·착지"],
+    art: <div className="flex h-full items-center justify-center gap-2" aria-hidden="true">{["sun-feather", "firefly", "crescent"].map((k) => <Image key={k} src={`/test-wings/${k}-open.webp`} alt="" width={180} height={64} unoptimized className="h-auto w-[30%] max-w-[180px] motion-safe:animate-bounce" />)}</div>,
+  },
+  {
     // 마을 7번 춤(GAME-161, 2026-12-11). 캐릭터·의상마다 성격에 맞는 4박자 춤. 걷거나 앉으면 멈춘다
     id: "dance", posted: "2026-12-11", tag: "NEW · 춤추기", title: "마을에서 7번을 누르면 춤을 춰요", village: true, tone: "bg-[#fbe9ef]",
     text: "마을에서 키보드 7번이나 아래 💃 버튼을 누르면 내 캐릭터가 춤을 춰요. 캐릭터마다 성격에 맞는 춤이 다르고, 입은 옷 그대로 춰요. 한 번 더 누르거나 움직이면 멈춰요.",

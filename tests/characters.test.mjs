@@ -118,6 +118,10 @@ test('앞 컬렉션 기본 캐릭터를 모두 모으면 다음 컬렉션과 그
   assert.equal(newlyOpened(roster, [1, 2], 17), '판타지 모험대'); // 중세는 이미 열렸고, 중세 기본(여기선 1명)을 다 모아 판타지가 열림
   assert.equal(newlyOpened(roster, [1, 2, 17], 25), null);
   assert.deepEqual(openCollections(roster, [1, 2, 17]), ['오피스', '중세 왕국', '판타지 모험대']); // 중세 기본도 다 모으면 판타지
+  // 2026-12-14 판타지 존 공개: 중세 기본을 다 모았거나 판타지 캐릭터가 하나라도 있으면 판타지 존(fantasy)도 열린다
+  assert.ok(openSpaces(roster, [1, 2, 17]).includes('fantasy'));
+  assert.ok(openSpaces(roster, [1, 33]).includes('fantasy'));
+  assert.ok(!openSpaces(roster, [1, 2]).includes('fantasy'));
   assert.deepEqual(nextCollection(roster, [1]), { name: '중세 왕국', level: null, prev: '오피스', have: 1, total: 2 });
 });
 
