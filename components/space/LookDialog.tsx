@@ -35,7 +35,7 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
 }
 
 
-export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; equip: (id: WingId | null) => void } }) {
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; equip: (id: WingId | null) => Promise<void>; clear: () => void } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
@@ -57,7 +57,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   // 용 둥지의 관리자 드래곤 테스트와 같은 값(이 탭 sessionStorage)을 쓰고, DB의 내 드래곤 단계는 바꾸지 않는다
   const [admin] = useState(() => !!accountStatus.read()?.admin);
   const [testNow] = useState(() => (admin ? readTestPet() : ""));
-  const [kind, setKind] = useState<"char" | "pet" | "wing">("char");
+  const [kind, setKind] = useState<"char" | "travel">("char");
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -91,9 +91,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
     ? PETS.filter((p) => petImage(petImages, "stand", p.id)).flatMap((p) => PET_STAGES.map((st, i) => ({ id: p.id, stage: i, tag: petTag(p.id, i), label: `${p.name} ${st}` })))
     : myPets.map((p) => ({ id: p.id, stage: stageOf(p.id), tag: petTag(p.id, stageOf(p.id)), label: p.name }));
   const chosen = parsePetTag(petPick === undefined ? tagNow : petPick);
-  const pet = chosen?.id ?? null, petStage = chosen?.stage ?? 0;
+  const shownWing = petPick === undefined ? wings?.selected : null;
+  const pet = shownWing ? null : chosen?.id ?? null, petStage = chosen?.stage ?? 0;
   const petChanged = petPick !== undefined && petPick !== tagNow;
-  const changed = name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume) || petChanged;
+  const travelChanged = !!wings?.selected && petPick !== undefined;
+  const changed = travelChanged || name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume) || petChanged;
 
   async function save() {
     if (!picked || busy) return;
@@ -115,9 +117,10 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         try { await post("/api/profile/nickname", { nickname: checked.value, ...(needConsent ? { consents } : {}) }); }
         catch (e) { if (!(e instanceof NeedConsent)) throw e; consent = true; }
       }
-      const { ticket } = await post("/api/space/join", joinPayload());
+      const { ticket } = await post("/api/space/join", shownWing ? { testWithoutPet: true } : joinPayload());
       tellProfileChanged();
       await onSaved(ticket as string);
+      if (travelChanged) wings?.clear();
       if (consent) {
         setNeedConsent(true);
         setMessage("닉네임을 바꾸려면 아래 세 가지를 확인해 주세요. 한 번만 하면 돼요.");
@@ -127,6 +130,19 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
       ref.current?.close();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "바꾸지 못했어요.");
+      setBusy(false);
+    }
+  }
+
+  async function selectWing(id: WingId | null) {
+    if (!wings || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await wings.equip(id);
+      ref.current?.close();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "날개를 바꾸지 못했어요.");
       setBusy(false);
     }
   }
@@ -143,6 +159,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             <div className={styles.lookStage} data-adult={(pet && petStage >= ADULT_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {shownWing && <img className={styles.lookWornWing} src={wingImage(shownWing)} alt="" />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
                   (2026-12-04 사용자 「성인 펫인데 마이페이지에서 작게 나오네, 자리가 좁으면 차라리 캐릭터 뒤에 서있는걸로」).
                   모두 같은 방향: 안장 단 사선 서기 그림을 뒤집어 얼굴이 왼쪽(「다 같은 방향으로 해, 얼굴이 가려지지 않게 얼굴을 왼쪽으로」).
@@ -170,34 +188,33 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             {(petTiles.length > 0 || wings) && (
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
-                {petTiles.length > 0 && <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫<i>{admin ? PETS.length : myPets.length}</i></button>}
-                {wings && <button type="button" aria-pressed={kind === "wing"} onClick={() => setKind("wing")}>날개<i>{WINGS.length}</i></button>}
+                <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>
               </div>
             )}
-            {kind === "wing" && wings && (
-              <div className={styles.lookWingPicks} role="group" aria-label="체험할 날개">
+            {kind === "travel" && wings && (
+              <><h3 className={styles.travelHeading}>날개</h3><div className={styles.lookWingPicks} role="group" aria-label="체험할 날개">
                 {WINGS.map((wing) => (
-                  <button key={wing.id} type="button" aria-pressed={wings.selected === wing.id} onClick={() => { wings.equip(wing.id); ref.current?.close(); }}>
+                  <button key={wing.id} type="button" aria-pressed={shownWing === wing.id} disabled={busy} onClick={() => void selectWing(wing.id)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={wingImage(wing.id, true)} alt="" draggable={false} />
                     <span>{wing.name}</span>
                   </button>
                 ))}
-                {wings.selected && <button type="button" onClick={() => { wings.equip(null); ref.current?.close(); }}>날개 벗기</button>}
-              </div>
+                {shownWing && <button type="button" disabled={busy} onClick={() => void selectWing(null)}>날개 벗기</button>}
+              </div></>
             )}
             {kind === "char" && cols.length > 1 && (
               <div className={styles.lookCols} role="group" aria-label="컬렉션">
                 {cols.map((n) => <button key={n} type="button" aria-pressed={n === col} onClick={() => setCol(n)}>{n}</button>)}
               </div>
             )}
-            {kind === "pet" && (
-              <div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
+            {kind === "travel" && petTiles.length > 0 && (
+              <><h3 className={styles.travelHeading}>드래곤</h3><div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
                 <div className={styles.lookTile}>
-                  <button type="button" aria-pressed={pet === null} disabled={busy} onClick={() => setPetPick("")}>
+                  <button type="button" aria-pressed={!shownWing && pet === null} disabled={busy} onClick={() => setPetPick("")}>
                     <b className={styles.lookNone} aria-hidden="true">🪺</b>
                     <span>둥지에 두기</span>
-                    {tagNow === "" && <i>지금</i>}
+                    {!shownWing && tagNow === "" && <i>지금</i>}
                   </button>
                 </div>
                 {petTiles.map((p) => (
@@ -206,11 +223,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={(p.stage >= FLY_STAGE && petImages[flyFile(p.id, true)]) || petImage(petImages, "stand", p.id, p.stage)} alt="" loading="lazy" draggable={false} />
                       <span>{p.label}</span>
-                      {p.tag === tagNow && <i>지금</i>}
+                      {!shownWing && p.tag === tagNow && <i>지금</i>}
                     </button>
                   </div>
                 ))}
-              </div>
+              </div></>
             )}
             {kind === "char" && (
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">

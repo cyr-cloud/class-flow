@@ -432,7 +432,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
   // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
+  const testWithoutPet = action === 'join' && me.access === 'admin' && body.testWithoutPet === true;
   const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testPet ? { pet: testPet } : {}), lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   return Response.json({ ticket, url }, { headers });
 }

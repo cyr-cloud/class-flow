@@ -1583,7 +1583,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }
   useEffect(() => { againRef.current = focusAgain; });
   const mine = people.find((p) => p.pid === meId);
-  const canRide = !!mine && (parsePetTag(mine.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(mine)]?.sit;
+  const wingEquipped = wingShopTest && where === "fantasy" && !!testWing;
+  const clearTestWing = () => { setTestWing(null); setTestWingFlight(false); };
+  async function equipTestWing(id: WingId | null) {
+    const response = await fetch("/api/space/join", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(id ? { testWithoutPet: true } : joinPayload()),
+    });
+    const { ticket, message } = await response.json();
+    if (!response.ok || typeof ticket !== "string") throw Error(message ?? "날개를 바꾸지 못했어요.");
+    await applyLook(ticket, id ? "날개를 장착했어요." : "날개를 벗었어요.");
+    setTestWing(id);
+    setTestWingFlight(false);
+  }
+  const canRide = !wingEquipped && !!mine && (parsePetTag(mine.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(mine)]?.sit;
   const rideNow = canRide && !mine?.walk;
   const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
   useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
@@ -1612,7 +1626,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
   const flyNow = canFly && rideNow && !!mine?.fly;
   useEffect(() => { flying.current = flyNow; }, [flyNow]);
-  const useTestWing = wingShopTest && where === "fantasy" && !!testWing && !rideNow && !mine?.focus && !mine?.sit;
+  const useTestWing = wingEquipped && !!mine && !mine.focus && !mine.sit;
   useEffect(() => {
     if (!useTestWing && testWingFlight) setTestWingFlight(false);
   }, [useTestWing, testWingFlight]);
@@ -1780,7 +1794,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className={styles.testWing} src={wingImage(testWing, testWingFlight)} alt="" draggable={false} />
               )}
-              {looks[lookOf(p)] && <>
+              {p.pid === meId && useTestWing && testWingFlight && looks[lookOf(p)] && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className={styles.wingFlightPose} src={looks[lookOf(p)].stand} alt="" draggable={false} />
+              )}
+              {!(p.pid === meId && useTestWing && testWingFlight) && looks[lookOf(p)] && <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1823,7 +1841,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 단계(GAME-83)마다 그림·크기가 다르고, 가만히 서 있으면 뿜기, 성인이면 캐릭터가 올라탄다 */}
             {(() => {
               const tag = parsePetTag(p.pet);
-              if (!tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
+              if ((p.pid === meId && wingEquipped) || !tag || !petImage(village, "stand", tag.id, tag.stage)) return null;
               const puff = petImage(village, "puff", tag.id, tag.stage);
               return (
                 <button type="button" className={styles.pet} tabIndex={-1} aria-label={`${p.name}의 ${petName(tag.id)}`} data-held={heldPet === p.pid} data-puff={!!puff} data-saddle={tag.stage >= ADULT_STAGE && !!village[rideFile(tag.id)] && !!village[rideFile(tag.id, true)]}
@@ -2107,7 +2125,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
       {wingShopTest && wingShopOpen && where === "fantasy" && <WingShopPreview avatar={mine ? looks[lookOf(mine)]?.stand : undefined} inventory={testWings}
         onBuy={(id) => setTestWings((items) => items.includes(id) ? items : [...items, id])}
-        onEquip={(id) => { setTestWing(id); setTestWingFlight(false); setWingShopOpen(false); if (rideNow) socket.current?.emit("ride", false); }}
+        onEquip={(id) => { void equipTestWing(id).then(() => setWingShopOpen(false)).catch((error: Error) => tell(error.message)); }}
         onClose={() => setWingShopOpen(false)} />}
       {shopOpen && <ShopDialog onClose={() => setShopOpen(false)} />}
       {boardOpen && <BoardDialog data={board} admin={admin} onChange={setBoard} onClose={() => setBoardOpen(false)} />}
@@ -2229,6 +2247,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </ol>
           </section>
         )}
+        {useTestWing && <button type="button" className={styles.chip} aria-pressed={testWingFlight} onClick={() => setTestWingFlight((flight) => !flight)}>{testWingFlight ? "날개 착지" : "날개 이륙"}</button>}
         <div className={styles.tools}>
           <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
@@ -2253,7 +2272,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
           {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
-          {useTestWing && <button type="button" aria-pressed={testWingFlight} onClick={() => setTestWingFlight((flight) => !flight)}>{testWingFlight ? "날개 착지" : "날개 이륙"}</button>}
           {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {mine?.focus
@@ -2276,11 +2294,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
       {trainOpen && <TrainDialog onClose={() => setTrainOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onSpiritChanged={setBlessing}
-        wings={wingShopTest && where === "fantasy" ? { selected: testWing, equip: (id) => {
-          setTestWing(id);
-          setTestWingFlight(false);
-          if (id && rideNow) socket.current?.emit("ride", false);
-        } } : undefined}
+        wings={wingShopTest && where === "fantasy" ? { selected: testWing, equip: equipTestWing, clear: clearTestWing } : undefined}
         onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {summon && <SummonInvite key={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}

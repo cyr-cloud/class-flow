@@ -129,6 +129,7 @@ export function petWidth(id: string, stage: number): number {
 }
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {
+  if (m === 'puff' && id === 'mercury' && stage === 3) return '/space/pet-puff-mercury-3-clean.webp';
   for (let st = stage; st >= 0; st--) { const u = images[petFile(m, id, st)]; if (u) return u; }
   return undefined;
 }
