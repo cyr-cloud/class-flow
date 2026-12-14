@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bankPath, type BankListItem } from "@/lib/practice/tree";
 import { useBankProgress } from "@/lib/practice/bankProgress";
+import { RewardLeft } from "./BankFootprints";
 
-interface Props { subject: string; subjectName: string; groupName?: string; items: BankListItem[]; current: string; userId: string }
+interface Props { subject: string; subjectName: string; groupName?: string; items: BankListItem[]; current: string; userId: string; rewards?: Record<string, { left: number; total: number } | null> }
 
 /** 목차 머리: 대분류(작게) 위에 과목(크게). 2026-12-14 사용자 「뭐가 대주제고 소주제인지 전혀 눈에 안 들어와」 */
 export function NavHead({ groupName, subjectName, solved, total }: { groupName?: string; subjectName: string; solved: number; total: number }) {
@@ -38,7 +39,7 @@ export function BankDot({ state }: { state?: { ok: boolean } }) {
     className={`block h-2 w-2 shrink-0 rounded-full ${state ? (state.ok ? "bg-tendril" : "bg-line-strong") : "bg-gardenia"}`} />;
 }
 
-export default function BankNav({ subject, subjectName, groupName, items, current, userId }: Props) {
+export default function BankNav({ subject, subjectName, groupName, items, current, userId, rewards = {} }: Props) {
   const done = useBankProgress(userId);
   const active = useRef<HTMLAnchorElement>(null);
   const groups = useMemo(() => {
@@ -69,7 +70,7 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
                 <Link ref={x.id === current && !onPick ? active : undefined} href={bankPath(subject, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
                   <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title.replace(/`/g, "")}</span>
-                  <BankDot state={done[x.id]} />
+                  <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><BankDot state={done[x.id]} /></span>
                 </Link>
               </li>
             ))}

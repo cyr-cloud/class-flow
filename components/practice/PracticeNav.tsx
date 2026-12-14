@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { practiceCategory, practicePath, type PracticeCategoryId, type PracticeSource, type StageDone } from "@/lib/practice/categories";
 import { StageDots, useDone } from "@/components/practice/PracticeBrowse";
 import { NavHead, UnitSummary } from "@/components/practice/BankNav";
+import { RewardLeft } from "@/components/practice/BankFootprints";
 
 export interface PracticeNavItem { id: string; title: string; source: PracticeSource; chapter?: string | null; locked: boolean }
 
@@ -17,9 +18,11 @@ interface Props {
   current: string;
   userId: string;
   trainDone: Record<string, StageDone[]>;
+  /** 문제마다 남은 발자국 / 전체(PRAC-18) */
+  rewards?: Record<string, { left: number; total: number } | null>;
 }
 
-export default function PracticeNav({ category, items, current, userId, trainDone }: Props) {
+export default function PracticeNav({ category, items, current, userId, trainDone, rewards = {} }: Props) {
   const doneOf = useDone(userId, trainDone);
   const active = useRef<HTMLAnchorElement>(null);
   const groups = useMemo(() => {
@@ -50,7 +53,7 @@ export default function PracticeNav({ category, items, current, userId, trainDon
                   <Link ref={x.id === current && !onPick ? active : undefined} href={practicePath(category, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
                     className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
                     <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title}</span>
-                    <StageDots done={doneOf(x)} />
+                    <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><StageDots done={doneOf(x)} /></span>
                   </Link>
                 )}
               </li>

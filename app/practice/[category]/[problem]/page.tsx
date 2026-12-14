@@ -7,6 +7,8 @@ import { isPracticeCategory } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
 import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
+import { leftOf } from '@/lib/practice/reward';
+import { earnMap, rewardFp } from '@/lib/practice/rewardSummary';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '문제 풀기 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
@@ -26,15 +28,19 @@ export default async function PracticeProblemPage({ params }: Props) {
   // 정답 축하 치즈 기사 그림(GAME-117)은 마을 자격이 있는 사람에게만 서명해 보낸다
   const files = data.trainOpen ? await characterFiles() : null;
   // 자료실 문제도 발자국(PRAC-11): 훈련장 밖 문제는 practice_bank 함수로. 함수가 없으면 null(발자국 없이 지금처럼)
-  const status = item.source === 'train' ? null : await bankStatus();
+  const status = await bankStatus();
+  // 문제마다 받을 발자국(PRAC-18): 훈련장은 train_progress, 자료실은 practice_bank_status.earn
+  const earn = earnMap(status, data.trainDone);
+  const fpAll = rewardFp(status, data.footprints);
+  const rewards = Object.fromEntries(list.map((x) => [x.id, x.locked ? null : leftOf('steps', earn[x.id], fpAll)]));
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
   // 왼쪽 목차(2026-12-14 사용자 「기존 훈련장처럼 사이드바에」): 같은 카테고리 문제를 장마다 묶어 보여 준다. 정답은 넣지 않는다
   const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked }));
   return (
     <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-      {status && <AccountProgressSync userId={data.userId} done={status.done} />}
-      <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} />
-      <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []}
+      {status && item.source !== 'train' && <AccountProgressSync userId={data.userId} done={status.done} />}
+      <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} rewards={rewards} />
+      <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []} earn={earn[item.id]}
       footprints={item.source === 'train' ? data.footprints : status && { today: status.today, cap: status.cap, bonus: status.bonus }} knightUrl={files?.url.get('space/npc-knight.webp')}
       prev={near(list[index - 1])} next={near(list[index + 1])} />
     </div>

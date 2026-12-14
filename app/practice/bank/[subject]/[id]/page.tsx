@@ -10,6 +10,7 @@ import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
 import { bankPath, bankSubject, groupName, isBankId, MOVED_SUBJECTS } from '@/lib/practice/tree';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
+import { bankEarn, leftOf } from '@/lib/practice/reward';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '문제 풀기 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
@@ -30,17 +31,20 @@ export default async function BankProblemPage({ params }: Props) {
   const status = await bankStatus();
   const fp = status ? { today: status.today, cap: status.cap, bonus: status.bonus } : null;
   const index = list.findIndex((x) => x.id === id);
+  // 문제마다 받을 발자국(PRAC-18): 상태는 DB, 숫자는 lib/practice/reward.ts
+  const earn = bankEarn(status?.earn);
+  const rewards = Object.fromEntries(list.map((x) => [x.id, leftOf(x.kind === 'steps' ? 'steps' : 'single', earn[x.id], fp)]));
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
   return (
     <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
-      <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} />
+      <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} />
       <div className="min-w-0">
       <PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />
       {item.steps
-        ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} prev={near(list[index - 1])} next={near(list[index + 1])} />
+        ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={near(list[index - 1])} next={near(list[index + 1])} />
         : item.kind === 'pick' || item.kind === 'fill'
-        ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} footprints={fp} prev={near(list[index - 1])} next={near(list[index + 1])} />
+        ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={near(list[index - 1])} next={near(list[index + 1])} />
         : <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={near(list[index - 1])} next={near(list[index + 1])} />}
       </div>
     </div>
