@@ -91,6 +91,7 @@ const WingShopPreview = dynamic(() => import("./WingShopPreview"));
 const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
 
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
+import VillageTeamCard from "./VillageTeamCard";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 
 type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings";
@@ -2223,14 +2224,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} />
         </BigMap>
       )}
+      {/* 팀: 오른쪽 도구와 겹쳐 왼쪽 카드로 옮김(2026-12-14) */}
+      {meId && <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
+        onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
-        <button type="button" aria-haspopup="dialog" aria-label={teamInvites ? `팀 · 받은 초대 ${teamInvites}건` : "팀"}
-          className="flex h-9 items-center gap-1.5 rounded-xl border border-line-strong bg-paper px-2.5 text-sm font-bold text-ink shadow-sm"
-          onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }}
-          onClick={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }}>
-          <span aria-hidden="true">👥</span> 팀
-          {teamInvites > 0 && <span className="rounded-full bg-mocha px-1.5 text-xs text-paper">{teamInvites}</span>}
-        </button>
         <div className={styles.zoom} role="group" aria-label="지도와 확대·축소">
           <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
           <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>

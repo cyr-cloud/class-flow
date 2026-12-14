@@ -929,3 +929,22 @@
 @media (prefers-reduced-motion: reduce) {
   .body[data-test-wing-flight=true] .testWing img { animation: none; }
 }
+
+/* 왼쪽 팀 카드 (2026-12-14) — 오른쪽 mapTools와 마주 보게 세로 가운데 */
+.teamCard { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; display: grid; gap: 6px; width: 176px; padding: 9px 11px; border: 1px solid var(--color-line-strong); border-radius: 16px; background: #fffffff0; box-shadow: 0 2px 8px #0000001a; text-align: left; color: var(--color-ink); cursor: pointer; }
+.teamCard:hover { background: #fff; }
+.teamCardHead { display: flex; align-items: center; gap: 5px; font-size: 13.5px; }
+.teamCardHead b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.teamCardHead small { margin-left: auto; color: var(--color-ink-soft); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.teamCardHead em { font-style: normal; padding: 0 6px; border-radius: 99px; background: var(--color-mocha); color: var(--color-paper); font-size: 11px; font-weight: 700; }
+.teamCard ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.teamCard li { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--color-ink-soft); }
+.teamCard li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.teamCard li i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--color-line-strong); }
+.teamCard li[data-on] { color: var(--color-ink); font-weight: 600; }
+.teamCard li[data-on] i { background: var(--color-tendril); }
+.teamCard li small { flex: none; font-size: 10.5px; color: var(--color-ink-soft); }
+.teamCard li small.teamLeader { padding: 0 5px; border-radius: 99px; background: var(--color-gardenia); color: var(--color-ink); font-weight: 700; }
+.teamMore { font-size: 11.5px; }
+.teamCardHint { font-size: 11.5px; line-height: 1.4; color: var(--color-ink-soft); }
+@media (max-width: 640px) { .teamCard { top: 40%; width: 138px; padding: 7px 9px; } .teamCard ul { font-size: 11.5px; } }
