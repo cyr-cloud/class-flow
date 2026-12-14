@@ -6,6 +6,8 @@
 
 1. 개발 DB `yuco-store-dev`에서 먼저 `docs/sql/20261213_practice_train.sql`을 SQL Editor로 실행한다.
 2. 일반 회원과 마을 회원으로 목록, 1→2→3단계, 오답, 정답 보기, 새로고침 후 진도를 확인한다.
+   - 2026-12-14 확인: `yuco-store-dev`(ref `mexwazzzxxprsyiqwszp`, 앱 `.env.local`이 가리키는 클래스플로우 개발 DB)에 함수 3개가 이미 이 파일과 같은 본문으로 들어 있음. 실행 권한은 `authenticated`만, security definer, `search_path=''`. 운영 `classflow-prod`(ref `xytojvrpsksavwjfhwwh`)에는 없음.
+   - SQL 수준 확인(트랜잭션 안에서 실행 후 전부 되돌림): 일반 회원 목록 400문제·cap 0, 1단계 전에 2단계 정답 보기 막힘, 오답 → 틀린 칸 번호, 정답 보기 후 제출 → 정답·발자국 0, 2단계 열림, 진도 2단계 기록, 목록에 정답 없음. 마을 회원 목록 400문제·cap 1000. 로그인 화면 확인은 아직.
 3. 운영 DB `classflow-prod` 적용 승인을 받은 뒤 같은 SQL을 실행한다. 운영 DB 적용과 배포는 아직 하지 않았다.
 4. 앱을 배포한 뒤 `/practice`에서 같은 검증을 수행한다.
 
