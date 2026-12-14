@@ -39,7 +39,8 @@ export async function readVillage(admin = false): Promise<Record<string, string>
     if (out[name]) out[name] = `/media/dragon-rides/${name}-v2.webp`;
   }
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
-  const fantasy = admin ? FANTASY_FILES.map((n) => [n, url?.get(`space/${n}.webp`)] as const) : [];
+  const fantasy = admin ? FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
+    ? `/media/fantasy-npcs/${n}.webp` : url?.get(`space/${n}.webp`)] as const) : [];
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
   if (out.alchemy) out.alchemy = '/media/spirit-workshop/building.webp';
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
