@@ -7,7 +7,7 @@ import { isPracticeCategory } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '문제 풀기 · 문제 풀이 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '문제 풀기 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ category: string; problem: string }> };
 

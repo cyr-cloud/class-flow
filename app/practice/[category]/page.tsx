@@ -10,8 +10,8 @@ type Props = { params: Promise<{ category: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
-  const name = isPracticeCategory(category) ? practiceCategory(category).name : '문제 풀이';
-  return { title: `${name} · 문제 풀이 — ClassFlow`, robots: { index: false, follow: false } };
+  const name = isPracticeCategory(category) ? practiceCategory(category).name : '빈칸 놀이터';
+  return { title: `${name} · 빈칸 놀이터 — ClassFlow`, robots: { index: false, follow: false } };
 }
 
 // 문제 풀이 탭(PRAC-01) 카테고리 입구. 목록 없이 이어서 풀 문제로 바로 보낸다(2026-12-14, 다른 문제는 문제 화면 왼쪽 목차에서 고른다).

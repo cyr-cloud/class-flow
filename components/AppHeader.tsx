@@ -66,10 +66,10 @@ export default function AppHeader() {
               학생
             </button>
           </div>
-          {/* 마을 밖 파이썬 문제 풀이(PRAC-01, 2026-12-13). 로그인 회원만 — 비로그인은 로그인 화면으로 간다 */}
+          {/* 빈칸 놀이터(PRAC-01, 2026-12-13 · 2026-12-14 사용자가 이름 「빈칸 놀이터」로 정함 — 코드뿐 아니라 프롬프트 채우기도 담을 예정). 로그인 회원만 — 비로그인은 로그인 화면으로 간다 */}
           <Link href="/practice" aria-current={pathname.startsWith("/practice") ? "page" : undefined}
             className={`shrink-0 whitespace-nowrap ${roleButton(pathname.startsWith("/practice"))}`}>
-            문제 풀이
+            빈칸 놀이터
           </Link>
         </nav>
 

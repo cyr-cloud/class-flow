@@ -32,9 +32,9 @@ export function StageDots({ done }: { done: StageDone[] }) {
 function Intro({ trainOpen }: { trainOpen: boolean }) {
   return (
     <div>
-      <p className="eyebrow text-mocha-deep">문제 풀이 · 파이썬</p>
-      <h1 className="mt-1 text-2xl font-bold">🧩 파이썬 문제 풀이</h1>
-      <p className="mt-1 text-sm text-ink-soft">모든 문제를 빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기 세 단계로 풀어요. 코드는 이 브라우저 안에서만 실행돼요.</p>
+      <p className="eyebrow text-mocha-deep">빈칸 놀이터</p>
+      <h1 className="mt-1 text-2xl font-bold">🧩 빈칸 놀이터</h1>
+      <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기, 세 단계로 채워 가며 풀어요. 지금은 파이썬 문제가 있어요(코드는 이 브라우저 안에서만 실행돼요).</p>
       <p className="mt-1 text-xs text-mute">
         {trainOpen ? "🗡️ 표시는 훈련장 문제예요(진도는 계정에 저장, 마을 회원은 발자국 🐾). 📘 표시는 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장)." : "📘 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 훈련장 문제는 공개를 준비 중이에요."}
       </p>
