@@ -124,10 +124,12 @@ test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문�
   assert.ok(!existsSync(new URL('../public/course.json', import.meta.url)));
 });
 
-test('과정 복습 문제는 모두 이야기·개념·문제 구역이 있다', () => {
+test('과정 복습 문제는 모두 이야기·개념·문제 구역과 삽화가 있다', () => {
   const items = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8')).items;
   for (const it of items) {
     assert.ok(it.sections?.story && it.sections?.concept && it.sections?.question, it.id);
+    assert.match(it.sections?.image?.src ?? '', /^\/api\/practice\/bank\/img\/[0-9a-f]{16}\.webp$/, `${it.id} 삽화`);
+    assert.ok((it.sections?.image?.alt ?? '').length >= 10, `${it.id} 삽화 설명`);
     assert.ok(!/새싹|주차|수업/.test(Object.values(it.sections).join('\n')), it.id);
   }
 });
