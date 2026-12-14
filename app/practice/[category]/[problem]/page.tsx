@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import PracticeNav from '@/components/practice/PracticeNav';
 import PracticeSolver from '@/components/practice/PracticeSolver';
 import { characterFiles } from '@/lib/characters/files';
 import { isPracticeCategory } from '@/lib/practice/categories';
@@ -23,9 +24,14 @@ export default async function PracticeProblemPage({ params }: Props) {
   // 정답 축하 치즈 기사 그림(GAME-117)은 마을 자격이 있는 사람에게만 서명해 보낸다
   const files = data.trainOpen ? await characterFiles() : null;
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
+  // 왼쪽 목차(2026-12-14 사용자 「기존 훈련장처럼 사이드바에」): 같은 카테고리 문제를 장마다 묶어 보여 준다. 정답은 넣지 않는다
+  const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked }));
   return (
-    <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []}
+    <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+      <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} />
+      <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []}
       footprints={item.source === 'train' ? data.footprints : null} knightUrl={files?.url.get('space/npc-knight.webp')}
       prev={near(list[index - 1])} next={near(list[index + 1])} />
+    </div>
   );
 }
