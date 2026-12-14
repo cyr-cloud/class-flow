@@ -14,7 +14,7 @@ import { fortuneOf, kstDate } from '@/lib/space/fortune';
 import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { forSale } from '@/lib/characters/model';
-import { buyEgg, feedPet, followPet, readNest } from '@/lib/space/nest';
+import { buyEgg, feedPet, followPet, lookPet, readNest } from '@/lib/space/nest';
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
@@ -185,6 +185,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     } else if (body.do === 'follow') {
       if (body.pet !== null && !isPet(body.pet)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const err = await followPet(body.pet);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    } else if (body.do === 'look') {
+      // 모습 고르기(GAME-180): 지금 단계까지의 모습으로 데리고 다닌다. 단계 확인은 DB 함수(pet_look)가 한다
+      const look = body.look;
+      if (!isPet(body.pet) || typeof look !== 'number' || !Number.isInteger(look) || look < 0 || look > 4) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const err = await lookPet(body.pet, look);
       if (err) return Response.json({ message: err }, { status: 409 });
     } else if (body.do === 'feed') {
       // 펫 영양제(GAME-83): 한 단계 진화. 값·잔액은 DB 함수(feed_pet)가 정한다

@@ -63,9 +63,12 @@ async function followingPet(): Promise<string> {
   try {
     // 단계(GAME-83)가 붙은 값: 'mars' 아기 · 'mars3' 성인. stage 칸이 아직 없으면(0031 전) 아기로 읽는다
     const c = await createUserClient({ readOnly: true });
-    const r = await c.from('user_pets').select('pet, stage').eq('following', true).maybeSingle();
-    const data: { pet?: string; stage?: number } | null = r.error ? (await c.from('user_pets').select('pet').eq('following', true).maybeSingle()).data : r.data;
-    return isPet(data?.pet) ? petTag(data.pet, Number(data.stage ?? 0)) : '';
+    // look(GAME-180): 고른 모습 단계. 칸이 아직 없으면(0250 전) 지금 단계로 읽는다
+    const l = await c.from('user_pets').select('pet, stage, look').eq('following', true).maybeSingle();
+    const r = l.error ? await c.from('user_pets').select('pet, stage').eq('following', true).maybeSingle() : l;
+    const data: { pet?: string; stage?: number; look?: number | null } | null = r.error ? (await c.from('user_pets').select('pet').eq('following', true).maybeSingle()).data : r.data;
+    const stage = Number(data?.stage ?? 0);
+    return isPet(data?.pet) ? petTag(data.pet, Math.min(stage, Math.max(0, Number(data.look ?? stage)))) : '';
   } catch {
     return '';
   }

@@ -85,11 +85,13 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const owns = (id: string) => !!nest?.pets.some((x) => x.pet === id);
   const myPets = PETS.filter((p) => owns(p.id) && petImage(petImages, "stand", p.id));
   const petNow = nest?.pets.find((x) => x.following)?.pet ?? null;
-  const tagNow = testNow || (petNow ? petTag(petNow, stageOf(petNow)) : "");
-  // 고를 수 있는 펫 칸: 관리자는 드래곤마다 다섯 단계(4 비행은 날개 편 그림), 아니면 내 드래곤의 지금 단계
+  // 모습 고르기(GAME-180): 자란 드래곤은 지난 단계 모습으로도 데리고 다닌다. 고르지 않았으면 지금 단계
+  const lookOf = (id: string) => { const p = nest?.pets.find((x) => x.pet === id); return p ? Math.min(p.look ?? p.stage, p.stage) : 0; };
+  const tagNow = testNow || (petNow ? petTag(petNow, lookOf(petNow)) : "");
+  // 고를 수 있는 펫 칸: 관리자는 드래곤마다 다섯 단계(4 비행은 날개 편 그림), 아니면 내 드래곤이 자란 단계까지 모두
   const petTiles = admin
     ? PETS.filter((p) => petImage(petImages, "stand", p.id)).flatMap((p) => PET_STAGES.map((st, i) => ({ id: p.id, stage: i, tag: petTag(p.id, i), label: `${p.name} ${st}` })))
-    : myPets.map((p) => ({ id: p.id, stage: stageOf(p.id), tag: petTag(p.id, stageOf(p.id)), label: p.name }));
+    : myPets.flatMap((p) => PET_STAGES.slice(0, stageOf(p.id) + 1).map((st, i) => ({ id: p.id, stage: i, tag: petTag(p.id, i), label: stageOf(p.id) > 0 ? `${p.name} ${st}` : p.name })));
   const chosen = parsePetTag(petPick === undefined ? tagNow : petPick);
   const shownWing = petPick === undefined ? wings?.selected : null;
   const pet = shownWing ? null : chosen?.id ?? null, petStage = chosen?.stage ?? 0;
@@ -110,7 +112,9 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
       if (petChanged) {
         // 가진 드래곤이면 DB에서도 데리고 다닌다. 관리자가 지금 단계가 아닌 것을 고르면 테스트 값으로 입장권에만 싣는다
         if ((chosen ? chosen.id : null) !== petNow && (!chosen || owns(chosen.id))) await post("/api/space/nest", { do: "follow", pet: chosen?.id ?? null });
-        if (admin) writeTestPet(chosen && (!owns(chosen.id) || chosen.stage !== stageOf(chosen.id)) ? petTag(chosen.id, chosen.stage) : "");
+        // 가진 드래곤을 자란 단계 안에서 골랐으면 그 모습을 저장한다
+        if (chosen && owns(chosen.id) && chosen.stage <= stageOf(chosen.id) && chosen.stage !== lookOf(chosen.id)) await post("/api/space/nest", { do: "look", pet: chosen.id, look: chosen.stage });
+        if (admin) writeTestPet(chosen && (!owns(chosen.id) || chosen.stage > stageOf(chosen.id)) ? petTag(chosen.id, chosen.stage) : "");
       }
       let consent = false;
       if (checked?.ok) {
