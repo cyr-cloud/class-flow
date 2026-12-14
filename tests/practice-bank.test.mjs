@@ -43,5 +43,13 @@ test('열쇠·노션·드라이브 주소·그림이 문제에 없다', () => {
   const text = JSON.stringify(bank.items);
   assert.ok(!/sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{30,}/.test(text));
   assert.ok(!/notion\.(so|site)|drive\.google|docs\.google|yura-secret-diary|watchlist-yura/i.test(text));
-  for (const i of bank.items) assert.ok(!/!\[[^\]]*\]\(|<img/i.test(i.problem), i.id);
+  // 그림은 자료실 assets에서 만든 서버 그림(로그인 회원만 받는 route)만. 외부 주소 그림·<img>는 없다
+  for (const i of bank.items) {
+    for (const m of (i.problem + i.answer).matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
+      assert.match(m[1], /^\/api\/practice\/bank\/img\/[0-9a-f]{16}\.webp$/, i.id);
+      assert.ok(existsSync(new URL(`../content/practice/img/${m[1].split('/').pop()}`, import.meta.url)), m[1]);
+    }
+    assert.ok(!/<img\s[^>]*src=["']?https?:/i.test((i.problem + i.answer).replace(/```[\s\S]*?```|`[^`\n]+`/g, '')), i.id);
+  }
+  assert.ok(!existsSync(new URL('../public/practice', import.meta.url)));
 });

@@ -81,3 +81,10 @@ node scripts/build-practice-cert.mjs <bigbun-practice>                        # 
 ```
 
 뺀 기준: 자체 제작 아님 · 정답 칸 없는 따라 하기 안내(676) · 문제에 그림(181) · 문제나 정답이 빔(16) · 열쇠처럼 보이는 글자(2) · 문제 아닌 자료(14). 목록은 `generated/practice-bank-report.json`(git 밖).
+
+### 그림 문제 추가 (2026-12-14)
+
+- 자료실 assets에 있는 그림만 쓴다. webp(긴 변 1400px)로 줄여 `content/practice/img/`(파일 이름은 원본 sha256 앞 16자리)에 두고, 로그인 회원만 `/api/practice/bank/img/[name]`으로 받는다. `public/`에 두지 않는다.
+- 정답 쪽 그림 주소는 「정답 보기」로 받는 해설 안에만 있다.
+- 외부 주소 그림·없는 파일·`blocked-image-hashes.json`·`scripts/practice-img-rejected.txt`(사람이 그림을 하나씩 보고 뺀 59장: 브라우저 프로필 이름·개인 북마크·강사 실명·실제 인물 사진·저작권 그림)는 쓰지 않는다. 그런 그림이 문제 쪽에 있으면 문제째 뺀다.
+- 결과: 문제 941개(그림 문제 232개 추가 → 정리 후 +114), 그림 385장 4.8MB.

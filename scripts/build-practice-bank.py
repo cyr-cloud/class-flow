@@ -87,6 +87,44 @@ def clean(md):
     md = re.sub(r'\n{3,}', '\n\n', md).strip()
     return md
 
+# 그림(2026-12-14 사용자 「그림 이미 있는거 있잖아」): 자료실 assets에 있는 그림만 쓴다. 외부 주소 그림(남의 사이트)·없는 파일·
+# 막힌 그림(blocked-image-hashes.json)·사람이 보고 뺀 그림(scripts/practice-img-rejected.txt)은 쓰지 않는다.
+# 쓰는 그림은 webp(긴 변 1400px)로 줄여 content/practice/img/에 두고, 로그인 회원만 /api/practice/bank/img/로 받는다.
+import hashlib as _h
+IMG_REF = re.compile(r'!\[([^\]]*)\]\(([^)\s]*)[^)]*\)|<img[^>]*src="([^"]+)"[^>]*>', re.I)
+IMG_OUT = ROOT / 'content/practice/img'
+BLOCKED = set()
+_bp = DIST.parent / 'private-import' / 'blocked-image-hashes.json'
+if _bp.exists(): BLOCKED = set(json.load(open(_bp, encoding='utf-8')))
+_rp = ROOT / 'scripts/practice-img-rejected.txt'
+REJECTED = {l.split()[0] for l in _rp.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')} if _rp.exists() else set()
+USED_IMAGES = {}  # sha -> (원본 경로, 쓰인 곳)
+
+def _image(src, where):
+    """쓸 수 있으면 화면 주소, 아니면 None"""
+    src = src.split('?')[0].split('#')[0]
+    if re.match(r'^[a-z]+:', src, re.I) or not src: return None
+    f = (DIST / src).resolve()
+    if not f.is_file() or DIST.resolve() not in f.parents: return None
+    sha = _h.sha256(f.read_bytes()).hexdigest()
+    if sha in BLOCKED or sha[:16] in REJECTED: return None
+    USED_IMAGES.setdefault(sha[:16], (f, []))[1].append(where)
+    return f'/api/practice/bank/img/{sha[:16]}.webp'
+
+def keep_images(md, where, strict):
+    """strict(문제 쪽): 못 쓰는 그림이 하나라도 있으면 None. 정답 쪽: 못 쓰는 그림은 「(그림 생략)」"""
+    bad = []
+    def rep(m):
+        alt, src = (m.group(1) or ''), (m.group(2) or m.group(3) or '')
+        url = _image(src, where)
+        if url: return f'![{alt or "그림"}]({url})'
+        bad.append(src)
+        return '(그림 생략)'
+    # 코드 블록·`코드` 안의 <img> 는 그림이 아니라 코드라 그대로 둔다
+    parts = re.split(r'(```.*?```|`[^`\n]+`)', md, flags=re.S)
+    out = ''.join(p if p.startswith('`') else IMG_REF.sub(rep, p) for p in parts)
+    return None if (strict and bad) else out
+
 OUTPUT_HEAD = re.compile(r'출력|실행 결과|결과 화면|결과 예시|화면 예시')
 
 def drop_output_images(md):
@@ -96,7 +134,7 @@ def drop_output_images(md):
         h = re.match(r'^#{1,4}\s*(.*)$', line)
         if h: head = h.group(1)
         if IMG.search(line) and OUTPUT_HEAD.search(head):
-            line = IMG.sub('(출력 예시 그림은 생략했어요)', line)
+            line = IMG_REF.sub(lambda m: m.group(0) if _image(m.group(2) or m.group(3) or '', 'probe') else '(출력 예시 그림은 생략했어요)', line)
         out.append(line)
     return '\n'.join(out)
 
@@ -174,17 +212,22 @@ def main():
             qs = parse_quiz(md)
             if qs:
                 for n, q in enumerate(qs):
-                    if IMG.search(q['stem'] + ''.join(q['options'])): skipped['퀴즈 문항: 그림이 문제에 있음'] += 1; continue
+                    if IMG.search(''.join(q['options'])): skipped['퀴즈 문항: 보기가 그림'] += 1; continue
+                    stem = keep_images(q['stem'], x['title'], True)
+                    if stem is None: skipped['퀴즈 문항: 쓸 수 없는 그림'] += 1; continue
+                    q['stem'] = stem
                     items.append({'id': stable_id(x, n), 'origin': '자체 제작', 'subject': subject, 'unit': unit, 'kind': 'choice', 'order': (x.get('categoryOrder') or 0) * 100 + n,
                                   'title': EMOJI.sub('', q['title']).strip()[:120], 'problem': q['stem'], 'options': q['options'], 'correct': q['correct'],
-                                  'answer': IMG.sub('(그림 생략)', q['explain'])})
+                                  'answer': keep_images(q['explain'], x['title'] + ' (정답)', False)})
                 continue
             one = parse_single(md)
             if one:
-                if IMG.search(one['stem']): skip(x, '그림이 문제에 있음'); continue
+                stem = keep_images(one['stem'], x['title'], True)
+                if stem is None: skip(x, '쓸 수 없는 그림(외부 주소·없는 파일·막힌 그림)'); continue
+                one['stem'] = stem
                 items.append({'id': stable_id(x), 'origin': '자체 제작', 'subject': subject, 'unit': unit, 'kind': 'choice', 'order': (x.get('categoryOrder') or 0) * 100,
                               'title': EMOJI.sub('', x['title']).strip()[:120], 'problem': one['stem'], 'options': one['options'], 'correct': one['correct'],
-                              'answer': IMG.sub('(그림 생략)', one['explain'])})
+                              'answer': keep_images(one['explain'], x['title'] + ' (정답)', False)})
                 continue
             # 보기를 못 읽은 퀴즈는 읽기 + 정답 보기로(아래)
         parts = split_answer(md)
@@ -192,9 +235,10 @@ def main():
         problem, answer = parts
         problem = drop_output_images(problem)
         if len(problem) < 20 or len(answer) < 5: skip(x, '문제나 정답이 비어 있음'); continue
-        if IMG.search(problem): skip(x, '그림이 문제에 있음'); continue
+        problem = keep_images(problem, x['title'], True)
+        if problem is None: skip(x, '쓸 수 없는 그림(외부 주소·없는 파일·막힌 그림)'); continue
         items.append({'id': stable_id(x), 'origin': '자체 제작', 'subject': subject, 'unit': unit, 'kind': 'read', 'order': (x.get('categoryOrder') or 0) * 100,
-                      'title': EMOJI.sub('', x['title']).strip()[:120], 'problem': problem, 'answer': IMG.sub('(그림 생략)', answer)})
+                      'title': EMOJI.sub('', x['title']).strip()[:120], 'problem': problem, 'answer': keep_images(answer, x['title'] + ' (정답)', False)})
     ids = [i['id'] for i in items]
     assert len(ids) == len(set(ids)), 'id 겹침'
     items.sort(key=lambda i: ([s[1] for s in SUBJECTS].index(i['subject']), i['order']))
@@ -202,6 +246,25 @@ def main():
     OUT.write_text(json.dumps({'version': 1, 'subjects': [{'group': g, 'id': i, 'name': n, 'blurb': b} for g, i, n, b in SUBJECTS], 'items': items}, ensure_ascii=False, indent=1), encoding='utf-8')
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text(json.dumps({'skipped': skipped, 'list': skipped_list}, ensure_ascii=False, indent=1), encoding='utf-8')
+    # 실제로 남은 문제에서 쓰는 그림만 만든다
+    from PIL import Image
+    text = json.dumps(items, ensure_ascii=False)
+    IMG_OUT.mkdir(parents=True, exist_ok=True)
+    keep = {k for k in USED_IMAGES if f'/img/{k}.webp' in text}
+    for old in IMG_OUT.glob('*.webp'):
+        if old.stem not in keep: old.unlink()
+    total = 0
+    for k in sorted(keep):
+        dst = IMG_OUT / f'{k}.webp'
+        if not dst.exists():
+            im = Image.open(USED_IMAGES[k][0]); im.load()
+            if im.mode not in ('RGB', 'RGBA'): im = im.convert('RGBA')
+            im.thumbnail((1400, 1400))
+            im.save(dst, 'WEBP', quality=80, method=6)
+        total += dst.stat().st_size
+    (ROOT / 'generated').mkdir(exist_ok=True)
+    (ROOT / 'generated/practice-img-list.json').write_text(json.dumps({k: {'src': str(USED_IMAGES[k][0]), 'used': sorted(set(USED_IMAGES[k][1]))[:5]} for k in sorted(keep)}, ensure_ascii=False, indent=1), encoding='utf-8')
+    print('images', len(keep), total // 1024, 'KB')
     by = collections.Counter((i['subject'], i['kind']) for i in items)
     for s in SUBJECTS:
         print(s[2], {k: v for (sub, k), v in by.items() if sub == s[1]})

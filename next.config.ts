@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/live/[sessionId]": ["./data/samples/**"],
     "/api/extract-quiz": ["./data/samples/*.json"],
+    // 빈칸 놀이터 문제은행 그림(PRAC-08) — 로그인 회원만 이 route로 받는다
+    "/api/practice/bank/img/[name]": ["./content/practice/img/*.webp"],
   },
 };
 
