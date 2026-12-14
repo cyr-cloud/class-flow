@@ -129,14 +129,22 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
             const n = Number(m[1]);
             return (
               <input key={i} aria-label={`${NUM[n - 1]} 빈칸${item.blankLabels?.[n - 1] ? `: ${item.blankLabels[n - 1]}` : ""}`} value={fills[n - 1] ?? ""} disabled={done}
-                placeholder={`${NUM[n - 1]}${item.blankLabels?.[n - 1] ? ` ${item.blankLabels[n - 1]}` : ""}`} spellCheck={false} autoComplete="off"
-                size={Math.max(4, (fills[n - 1] || `${NUM[n - 1]} ${item.blankLabels?.[n - 1] ?? ""}`).length + 2)}
+                placeholder={NUM[n - 1]} spellCheck={false} autoComplete="off"
+                size={Math.max(6, (fills[n - 1] ?? "").length + 2)}
                 onChange={(e) => { const v = [...fills]; v[n - 1] = e.target.value; setFills(v); setWrong((w) => w.filter((x) => x !== n)); }}
                 onKeyDown={(e) => { if (e.key === "Enter") void submit(); }}
                 className={`mx-0.5 rounded-md border-2 bg-paper px-1.5 py-0.5 text-center font-semibold outline-none focus:border-mocha ${wrong.includes(n) ? "border-[#e0392b]" : done ? "border-tendril" : "border-line-strong"}`} />
             );
           })}
         </pre>
+      )}
+      {/* 빈칸마다 무엇을 넣는지 늘 보이게(2026-12-14 사용자 「각 빈칸에 뭐가 들어가야 하는지 명확히」) */}
+      {item.kind === "fill" && !!item.blankLabels?.length && (
+        <ul className="mt-2 space-y-1 text-sm">
+          {item.blankLabels.map((l, i) => (
+            <li key={i} className="rounded-lg bg-mocha-tint px-3 py-1.5"><b className="text-mocha-deep">{NUM[i]} 빈칸에 넣을 것</b> — {l}</li>
+          ))}
+        </ul>
       )}
 
       {note && (
