@@ -6,7 +6,7 @@
 .enter { cursor: pointer; padding: 14px 30px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; }
 .enter:disabled { opacity: 0.5; cursor: default; }
 
-.village { position: fixed; inset: 56px 0 0; overflow: clip; background: #a9b956; touch-action: none; user-select: none; z-index: 30; color: var(--color-ink); }
+.village { position: fixed; inset: 0; overflow: clip; background: #a9b956; touch-action: none; user-select: none; z-index: 30; color: var(--color-ink); }
 .village button { cursor: pointer; }
 .village button:focus-visible, .village input:focus-visible { outline: 3px solid var(--color-mocha); outline-offset: 2px; }
 /* 키보드로 고르는 버튼이 아니라서 캐릭터·NPC에는 테두리를 두르지 않는다 */

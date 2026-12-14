@@ -279,6 +279,11 @@ function facing(dx: number, dy: number, now: Face): Face {
   return now === "side" ? now : dy < 0 ? "back" : "front";
 }
 
+/** 마을 밖으로: 들어오기 전 화면, 없으면(새 탭으로 바로 연 경우) 마이페이지. 헤더가 없으니 이게 유일한 출구다 */
+function leaveVillage() {
+  if (window.history.length > 1) window.history.back(); else window.location.assign("/me");
+}
+
 function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   ticket: string; url: string; firstLooks: Record<string, Look>; village: Record<string, string>; done: string[] | null; onDone: (step: string) => void; onLeave: (why: string) => void;
 }) {
@@ -1717,7 +1722,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
 
   return (
-    <div className={styles.village} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
+    <div className={`${styles.village} village-full`} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo}>
       <div ref={world} className={styles.world} data-time={phase} data-where={where} style={{ ...sizeOf(where), backgroundImage: `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : "ground-grass"]}")`, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {where === "village" && <>
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
@@ -1995,7 +2000,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
       <div className={styles.top}>
-        <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); onLeave(""); }}>← 나가기</button>
+        <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}

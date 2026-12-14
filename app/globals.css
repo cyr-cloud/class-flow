@@ -198,3 +198,6 @@ h2 {
   .lesson-stage > * { margin-inline-end: auto; max-width: var(--stage-w); }
   .lesson-stage:has([data-doc]) > * { max-width: none; }
 }
+
+/* 마을 지도에 들어가 있는 동안은 공통 헤더를 숨기고 지도가 화면 맨 위부터 쓴다. 나가기는 마을 안 「← 나가기」(2026-12-14) */
+body:has(.village-full) .app-header { display: none; }
