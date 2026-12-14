@@ -1,6 +1,6 @@
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
-import { gradeBank, revealBank } from '@/lib/practice/bank';
+import { gradeBank, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
 import { isBankId } from '@/lib/practice/tree';
 
 export const runtime = 'nodejs';
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 // 빈칸 놀이터 문제은행(PRAC-08) 채점·정답 보기. 로그인 회원만. 진도는 브라우저에 둔다(DB 변경 없음).
 // choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
+// 3단계(PRAC-09): submit { problem, stage, answer } — 채점 · reveal { problem, stage } — 그 단계 정답
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
@@ -20,10 +21,20 @@ export async function POST(request: Request) {
   let body: Record<string, unknown> | null = null;
   try {
     const raw = await request.text();
-    body = raw.length < 1024 ? JSON.parse(raw) : null;
+    body = raw.length < 24000 ? JSON.parse(raw) : null;
   } catch { /* 아래에서 막는다 */ }
   const headers = { 'Cache-Control': 'private, no-store' };
   if (!body || !isBankId(body.problem)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+  const stage = body.stage;
+  const isStage = stage === 1 || stage === 2 || stage === 3;
+  if (body.do === 'submit' && isStage) {
+    const r = gradeSteps(body.problem, stage, body.answer);
+    return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  }
+  if (body.do === 'reveal' && isStage) {
+    const r = revealSteps(body.problem, stage);
+    return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  }
   if (body.do === 'reveal') {
     const r = revealBank(body.problem);
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });

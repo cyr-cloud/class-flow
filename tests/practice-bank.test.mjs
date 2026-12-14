@@ -62,3 +62,22 @@ test('3단계가 아닌 문제(읽기·객관식)는 서버에서 막는다', ()
   const img = readFileSync(new URL('../app/api/practice/bank/img/[name]/route.ts', import.meta.url), 'utf8');
   assert.match(img, /isOpenBankImage\(name\)/);
 });
+
+test('3단계 문제(steps.json)는 짝이 맞고, 화면에는 정답을 보내지 않는다', () => {
+  const steps = JSON.parse(readFileSync(new URL('../content/practice/steps.json', import.meta.url), 'utf8')).items;
+  const all = [...bank.items, ...JSON.parse(readFileSync(new URL('../content/practice/cert.json', import.meta.url), 'utf8')).items];
+  const ids = new Set(all.map((i) => i.id));
+  assert.ok(Object.keys(steps).length > 0);
+  for (const [id, s] of Object.entries(steps)) {
+    assert.ok(ids.has(id), id);
+    const marks = [...s.blankCode.matchAll(/\[\[(\d+)\]\]/g)].map((m) => Number(m[1]));
+    assert.equal(marks.length, s.blanks.length, id);
+    assert.equal(s.blankCode.replace(/\[\[(\d+)\]\]/g, (_, n) => s.blanks[n - 1]), s.solution, id);
+    assert.ok(s.expected && s.starter && s.lineCode, id);
+    for (const f of s.files) assert.ok(existsSync(new URL(`../content/practice/data/${f}`, import.meta.url)), f);
+  }
+  const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
+  const sent = bankTs.slice(bankTs.indexOf('export function bankItem'), bankTs.indexOf('export type BankReveal'));
+  assert.ok(!/step\.(blanks|lineAnswer|solution)\b/.test(sent.replace('blankCount: step.blanks.length', '')), '화면으로 보내는 문항에 정답이 들어가면 안 된다');
+  assert.ok(!existsSync(new URL('../public/practice-data', import.meta.url)));
+});

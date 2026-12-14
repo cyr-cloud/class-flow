@@ -73,6 +73,36 @@ def failed(checks, code):
 `;
 let featuresReady = false;
 
+// 빈칸 놀이터 문제은행 3단계(PRAC-09): 판다스 등 패키지는 코드가 불러올 때만 처음 한 번 받고, 연습 데이터는 data/ 폴더에 넣는다.
+// 받는 동안은 화면에 「패키지 불러오는 중」을 알린다(실행 시간 제한도 그동안은 세지 않는다).
+const written = new Set();
+let httpPatched = false;
+async function prepare(py, id, code, files) {
+  py.runPython("import os, warnings\nwarnings.filterwarnings('ignore')\nos.environ['MPLBACKEND'] = 'agg'\nos.makedirs('/home/pyodide/data', exist_ok=True)\nos.chdir('/home/pyodide')\nos.path.exists('result.csv') and os.remove('result.csv')");
+  const need = (files || []).filter((f) => /^[A-Za-z0-9_-]{1,60}\.(csv|json)$/.test(f) && !written.has(f));
+  let imports = [];
+  try { imports = py.pyodide_py.code.find_imports(code).toJs(); } catch { /* 문법 오류는 실행할 때 알려 준다 */ }
+  const missing = imports.filter((m) => !(m in py.loadedPackages) && !["os", "sys", "math", "json", "re", "random", "time", "datetime", "collections", "itertools", "functools", "string"].includes(m));
+  if (!need.length && !missing.length) return;
+  self.postMessage({ id: "state", state: "packages" });
+  try {
+    for (const f of need) {
+      const r = await fetch("/api/practice/bank/data/" + f, { credentials: "same-origin" });
+      if (!r.ok) throw new Error("연습 데이터(" + f + ")를 받지 못했어요. 로그인했는지 확인해 보세요.");
+      py.FS.writeFile("/home/pyodide/data/" + f, new Uint8Array(await r.arrayBuffer()));
+      written.add(f);
+    }
+    if (missing.length) await py.loadPackagesFromImports(code, { messageCallback: () => {} });
+    if (imports.includes("requests") && !httpPatched) {
+      await py.loadPackage("pyodide-http", { messageCallback: () => {} });
+      py.runPython("import pyodide_http\npyodide_http.patch_all()");
+      httpPatched = true;
+    }
+  } finally {
+    self.postMessage({ id: "state", state: "ready" });
+  }
+}
+
 self.onmessage = async (e) => {
   const { id, code, checks } = e.data || {};
   if (checks) {
@@ -95,6 +125,7 @@ self.onmessage = async (e) => {
   let out = "";
   try {
     const py = await boot();
+    await prepare(py, id, String(code), e.data.files);
     // 줄바꿈 없이 끝나는 print(end="")까지 받으려고 바이트를 그대로 받아 한글(UTF-8)로 푼다
     const dec = new TextDecoder();
     const write = (buf) => { if (out.length < 4000) out += dec.decode(buf, { stream: true }); return buf.length; };

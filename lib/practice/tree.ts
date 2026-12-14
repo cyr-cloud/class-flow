@@ -61,5 +61,7 @@ export type BankKind = 'read' | 'choice' | 'steps';
 export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps'];
 export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as readonly string[]).includes(kind);
 
-export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[] }
+/** 3단계 문제가 화면에 받는 것(빈칸 답·한 줄 답·정답 코드는 빠진다) */
+export interface BankSteps { blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; files: string[]; note?: string }
+export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;
