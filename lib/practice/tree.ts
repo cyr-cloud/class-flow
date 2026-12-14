@@ -52,6 +52,8 @@ export const CERT_EXAMS: readonly CertExam[] = [
 
 /** 예전 과목 주소 → 새 주소(이어서 풀기에 남은 옛 주소용) */
 export const MOVED_SUBJECTS: Readonly<Record<string, string>> = { 'sesac-w3': 'prompt-design' };
+/** 대분류 이름(현재 위치 표시용). cert는 「자격증 기출 모음」 */
+export const groupName = (id: PracticeGroupId) => (id === 'cert' ? '자격증 기출 모음' : PRACTICE_GROUPS.find((g) => g.id === id)?.name ?? '');
 export const bankSubject = (id: string) => PRACTICE_SUBJECTS.find((s) => s.id === id && s.kind === 'bank');
 export const isDraftSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.draft);
 export const isBankId = (v: unknown): v is string => typeof v === 'string' && /^LB-[0-9a-f]{10}$/.test(v);

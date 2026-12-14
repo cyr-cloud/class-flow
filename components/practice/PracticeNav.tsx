@@ -5,8 +5,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { practicePath, type PracticeCategoryId, type PracticeSource, type StageDone } from "@/lib/practice/categories";
+import { practiceCategory, practicePath, type PracticeCategoryId, type PracticeSource, type StageDone } from "@/lib/practice/categories";
 import { StageDots, useDone } from "@/components/practice/PracticeBrowse";
+import { NavHead, UnitSummary } from "@/components/practice/BankNav";
 
 export interface PracticeNavItem { id: string; title: string; source: PracticeSource; chapter?: string | null; locked: boolean }
 
@@ -36,21 +37,19 @@ export default function PracticeNav({ category, items, current, userId, trainDon
   const [drawer, setDrawer] = useState(false);
   const list = (onPick?: () => void) => (
     <>
+      <NavHead groupName="코딩 / 파이썬 기초" subjectName={practiceCategory(category).name} solved={items.filter((x) => doneOf(x).length === 3).length} total={items.length} />
       {groups.map((g) => (
-        <details key={g.name} open={g.items.some((x) => x.id === current) || undefined} className="mb-1">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold hover:bg-cream">
-            <span className="truncate">{g.name}</span>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-mute">{g.items.filter((x) => doneOf(x).length === 3).length}/{g.items.length}</span>
-          </summary>
-          <ol className="space-y-1 pb-1 pl-2">
+        <details key={g.name} open={g.items.some((x) => x.id === current) || undefined} className="group/unit mb-1">
+          <UnitSummary name={g.name} solved={g.items.filter((x) => doneOf(x).length === 3).length} total={g.items.length} />
+          <ol className="mb-2 ml-4 space-y-0.5 border-l-2 border-line pl-2">
             {g.items.map((x, i) => (
               <li key={x.id}>
                 {x.locked ? (
-                  <span className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-mute"><span className="truncate">{i + 1}. {x.title} (잠김)</span></span>
+                  <span className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-mute"><span className="truncate">{i + 1}. {x.title} (잠김)</span></span>
                 ) : (
                   <Link ref={x.id === current && !onPick ? active : undefined} href={practicePath(category, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
-                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ${x.id === current ? "bg-mocha-tint font-bold" : "hover:bg-cream"}`}>
-                    <span className="truncate">{i + 1}. {x.title}</span>
+                    className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
+                    <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title}</span>
                     <StageDots done={doneOf(x)} />
                   </Link>
                 )}
