@@ -59,8 +59,9 @@ export function createSpiritTraces() {
     return [...traces.values()].filter((trace) => trace.room === room && trace.expiresAt > now);
   }
   function view({ id, element, place, x, y, expiresAt, plantedAt }, now) {
+    const boost = Math.round((expiresAt - plantedAt - TRACE_LIFETIME) / TRACE_BOOST);
     return { id, element, place, x, y, left: expiresAt - now,
-      ...(expiresAt > plantedAt + TRACE_LIFETIME && { boosted: true }) };
+      ...(boost > 0 && { boosted: true, boost }) };
   }
 
   return {
@@ -94,9 +95,9 @@ export function createSpiritTraces() {
           ...(trace.expiresAt > trace.plantedAt + TRACE_LIFETIME && { boosted: true }) }));
       const removed = overlapping.filter((trace) => CONTROLS[ticket.element] === trace.element).map((trace) => trace.id);
       for (const id of removed) traces.delete(id);
-      // 상생 관계는 심은 순서와 무관하게 기존 표식만 키운다. 새 표식은 흡수한다.
-      const growing = overlapping.filter((other) => traces.has(other.id)
-        && (GENERATES[ticket.element] === other.element || GENERATES[other.element] === ticket.element));
+      // 상생은 한 방향만(2026-12-14 사용자 「한방향으로만 가야지」): 새 기운이 기존 표식을 키울 때(수생목처럼 물→나무)만
+      // 기존 표식이 커지고 새 기운은 흡수된다. 거꾸로(기존 나무 옆에 불)는 아무 일 없이 둘 다 따로 남는다.
+      const growing = overlapping.filter((other) => traces.has(other.id) && GENERATES[ticket.element] === other.element);
       if (growing.length) {
         const updated = growing.map((other) => {
           const until = Math.min(other.expiresAt + TRACE_BOOST, other.plantedAt + TRACE_MAX_LIFETIME);

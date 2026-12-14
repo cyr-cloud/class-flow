@@ -9,11 +9,11 @@ export interface TraceReaction {
 }
 export type LiveTraceReaction = TraceReaction & { key: string; until: number };
 export function SpiritTraceMarker({ trace, now, selected, onSelect, onClose }: {
-  trace: { element: Spirit; x: number; y: number; expiresAt: number; boosted?: boolean; appears?: boolean };
+  trace: { element: Spirit; x: number; y: number; expiresAt: number; boosted?: boolean; boost?: number; appears?: boolean };
   now: number; selected: boolean; onSelect: () => void; onClose: () => void;
 }) {
   return <>
-    <button type="button" className={styles.spiritTrace} style={{ left: trace.x, top: trace.y }}
+    <button type="button" className={styles.spiritTrace} style={{ left: trace.x, top: trace.y, "--trace-scale": 1 + 0.12 * Math.min(trace.boost ?? (trace.boosted ? 1 : 0), 5) } as CSSProperties}
       aria-label={`${SPIRIT_NAMES[trace.element]} 표식 정보`} aria-pressed={selected}
       data-element={trace.element} data-boosted={trace.boosted || undefined}
       data-grow={trace.appears || undefined} data-fading={trace.expiresAt - now < 1500 || undefined}

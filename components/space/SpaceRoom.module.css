@@ -284,7 +284,7 @@
 .spiritPlantRow { display: flex; align-items: center; gap: 4px; }
 .spiritQuota { padding: 4px 7px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-paper); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spiritPlant { padding: 5px 8px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-paper); font-size: 12px; font-weight: 700; }
-.spiritTrace { position: absolute; width: 225px; height: 177px; z-index: 2; border: 0; padding: 0; overflow: visible; background: transparent; transform: translate(-50%, -76%); transform-origin: center 76%; cursor: pointer; transition: opacity .75s ease-out; }
+.spiritTrace { position: absolute; width: 225px; height: 177px; z-index: 2; border: 0; padding: 0; overflow: visible; background: transparent; transform: translate(-50%, -76%) scale(var(--trace-scale, 1)); transform-origin: center 76%; cursor: pointer; transition: opacity .75s ease-out, transform .6s cubic-bezier(.3, 1.6, .5, 1); }
 .spiritTrace > img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; pointer-events: none; }
 .spiritTrace { --trace-energy: 1; }
 .spiritTrace[data-boosted] { --trace-energy: 1.7; }

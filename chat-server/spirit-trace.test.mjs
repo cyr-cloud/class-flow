@@ -51,10 +51,10 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
     } else {
       assert.equal(result.ok, true);
       assert.deepEqual(result.removed, distance === 3 ? ['old'] : []);
-      const generates = distance === 1 || distance === 4;
+      const generates = distance === 4; // 새 기운이 기존 기운을 키울 때만(한 방향)
       assert.equal(result.added?.left, generates ? undefined : TRACE_LIFETIME);
       assert.equal(result.updated?.[0]?.left, generates ? TRACE_LIFETIME - 1000 + TRACE_BOOST : undefined);
-      assert.equal(system.snapshot('room', 2000).length, distance === 0 ? 2 : 1);
+      assert.equal(system.snapshot('room', 2000).length, distance === 0 || distance === 1 ? 2 : 1);
       if (generates) assert.equal(system.snapshot('room', 2000)[0].id, 'old');
     }
   });
@@ -78,7 +78,7 @@ test('existing neighboring traces grow once each and the new trace never persist
   const system = createSpiritTraces();
   plant(system, 'wood1', 'wood');
   plant(system, 'wood2', 'wood');
-  const result = plant(system, 'fire', 'fire');
+  const result = plant(system, 'water', 'water');
   assert.equal(result.added, undefined);
   assert.deepEqual(result.updated.map(t => t.left), [TRACE_LIFETIME + TRACE_BOOST, TRACE_LIFETIME + TRACE_BOOST]);
   assert.deepEqual(system.snapshot('room', 1000).map(t => t.id), ['wood1', 'wood2']);
@@ -110,10 +110,29 @@ test('absorbed planting at the active limit preserves the existing trace and quo
   const system = createSpiritTraces();
   plant(system, 'wood', 'wood', 1000, point, 'room', 'owner');
   for (let i = 0; i < 4; i++) plant(system, `far${i}`, 'wood', 1001 + i, { ...point, x: 3000 }, 'room', 'owner');
-  const result = plant(system, 'fire', 'fire', 2000, point, 'room', 'owner');
+  const result = plant(system, 'water', 'water', 2000, point, 'room', 'owner');
   assert.deepEqual(result.removed, []);
   assert.equal(result.added, undefined);
   assert.equal(result.remaining, 0);
   assert.equal(system.snapshot('room', 2000).length, 5);
   assert.equal(system.snapshot('room', 2000).find(t => t.id === 'wood').boosted, true);
+});
+
+test('generation is one-way: an existing trace that feeds the new one leaves both alone', () => {
+  const system = createSpiritTraces();
+  plant(system, 'wood', 'wood');
+  const result = plant(system, 'fire', 'fire', 2000);
+  assert.equal(result.added.left, TRACE_LIFETIME);
+  assert.equal(result.updated, undefined);
+  assert.equal(result.reactions, undefined);
+  assert.equal(system.snapshot('room', 2000).length, 2);
+});
+
+test('boost level counts each minute of support for the marker size', () => {
+  const system = createSpiritTraces();
+  plant(system, 'wood', 'wood');
+  plant(system, 'w1', 'water', 2000);
+  plant(system, 'w2', 'water', 3000);
+  const wood = system.snapshot('room', 3000).find(t => t.id === 'wood');
+  assert.equal(wood.boost, 2);
 });
