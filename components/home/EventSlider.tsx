@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 마을 팀 · 팀 의뢰 · 팀 텔레파시(GAME-167, 2026-12-14). 숫자는 DB 그대로(팀 10명 202612140210 · 의뢰 30 · 모두 +50 202612140220 · 텔레파시 하루 3판 202612140230)
+    id: "team", posted: "2026-12-14", tag: "NEW · 팀", title: "친구와 팀을 맺고 팀 의뢰를 해요", village: true, tone: "bg-[#e6eefb]",
+    text: "마을에서 친구를 눌러 「👥 팀 초대」를 보내요. 팀이 생기면 의뢰판에 「👥 팀 의뢰」가 열리고, 매주 3개를 팀원 기록을 합쳐서 끝내요. 판타지 모험대 작전본부 의자에 앉으면 팀원을 부르고 「🔮 팀 텔레파시」도 할 수 있어요.",
+    chips: ["👥 팀은 10명까지", "📜 매주 팀 의뢰 3개 · 의뢰마다 🐾 30", "🔮 텔레파시 하루 3판"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">👥</span><span aria-hidden="true" className="text-[80px] leading-none">🔮</span></div>,
+  },
+  {
     // 판타지 모험대 공개 + 날개(GAME-178·179, 2026-12-14). 숫자는 DB 그대로(fantasy_open_for_me: 중세 기본 8명 또는 판타지 캐릭터 1명 · buy_wing 발자국 500)
     id: "fantasy-wings", posted: "2026-12-14", tag: "NEW · 판타지 모험대", title: "판타지 모험대가 열렸어요, 날개를 달고 날아 봐요", village: true, tone: "bg-[#e9e4f7]",
     text: "중세 왕국 기본 캐릭터 8명을 모두 모았거나 판타지 캐릭터가 있으면 중세 왕국 아래 나무 아치로 판타지 모험대에 들어가요. 숲의 「루루의 날개 상점」에서 발자국 500으로 날개를 사서 달면 어느 존에서나 Z로 날아요.",
