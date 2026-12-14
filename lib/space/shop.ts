@@ -1,6 +1,6 @@
 import 'server-only';
 import { characterFiles } from '@/lib/characters/files';
-import { COSTUMES, costumePath, forSale, imagePath, jobPath, LEVEL_GIVEN_LAST, levelText, XMAS } from '@/lib/characters/model';
+import { COSTUMES, costumePath, forSale, imagePath, jobPath, LEVEL_GIVEN_LAST, levelText, openSpaces, saleNeedsMedieval, XMAS } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -20,7 +20,9 @@ export async function readShop(): Promise<Shop | null> {
     const [{ data, error }, files, holdings] = await Promise.all([(await createUserClient({ readOnly: true })).rpc('spirit_shop_list'), characterFiles(), readHoldings()]);
     if (error || !data) return null;
     const owned = new Set(holdings?.owned ?? []);
-    const characters = (files?.roster ?? []).filter((c) => forSale(c.id) && Number(c.price) > 0).map((c) => ({
+    // 판타지 모험대 캐릭터는 중세 왕국을 연 사람에게만 진열한다(GAME-181). 실제 판매 조건은 DB가 다시 본다
+    const medieval = openSpaces(files?.roster ?? [], holdings?.owned ?? []).includes('medieval');
+    const characters = (files?.roster ?? []).filter((c) => forSale(c.id) && Number(c.price) > 0 && (medieval || !saleNeedsMedieval(c.id))).map((c) => ({
       id: c.id, name: c.name, col: c.col, grade: c.g, price: Number(c.price), owned: owned.has(c.id), image: files?.url.get(imagePath(c.id)) ?? null, level: c.id <= LEVEL_GIVEN_LAST ? levelText(c.how) : null,
     })).sort((a, b) => Number(a.owned) - Number(b.owned) || a.price - b.price || a.id - b.id);
     // 내가 가진 캐릭터의 의상만 보낸다. 안 모은 캐릭터의 이름·그림이 미리 보이지 않게(2026-12-02 사용자 요청: 캐릭터 스포)

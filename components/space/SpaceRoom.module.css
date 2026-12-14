@@ -954,3 +954,10 @@
 .hqBar button { min-height: 44px; border: 1px solid #4b3f6b; border-radius: 999px; background: #231d38f2; color: #f3ecff; padding: 0 16px; font-weight: 700; font-size: 14px; }
 .hqBar button:focus-visible { outline: 3px solid #e3d6ff; outline-offset: 2px; }
 @media (max-width: 640px) { .hqBar { bottom: calc(var(--dock, 120px) + 64px); } }
+
+/* 날개로 날면 캐릭터가 64px 떠 있어서 말풍선·표시도 그만큼 올린다(2026-12-14 사용자 「말풍선 위치는 왜이래」 — 얼굴을 가렸다) */
+.tag[data-wingfly="true"] :is(.bubble, .focus, .fight, .pop, .glove) { translate: 0 -64px; }
+/* 마을 위쪽 내 레벨·경험치·발자국(GAME-182) */
+.wallet { gap: 7px; text-decoration: none; color: inherit; font-variant-numeric: tabular-nums; }
+.walletBar { width: 54px; height: 7px; border-radius: 99px; background: var(--color-gardenia); overflow: hidden; }
+.walletBar i { display: block; height: 100%; border-radius: 99px; background: var(--color-mocha); }

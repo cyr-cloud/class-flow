@@ -59,9 +59,12 @@ export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 /** 주인이 정해진 마스터(GAME-76, 2026-12-02): 101 테리. 주인 말고는 명단에도 보이지 않는다(DB owner_characters가 막는다) */
 export const OWNER_IDS = [101];
 export const LAST_ID = 101;
-/** 발자국으로 데려올 수 있는 마지막 번호(GAME-139, 2026-12-09). 공개된 컬렉션만: 오피스 1~16 · 중세 왕국 17~32.
+/** 발자국으로 데려올 수 있는 마지막 번호(GAME-139, 2026-12-09). 공개된 컬렉션만: 오피스 1~16 · 중세 왕국 17~32 · 판타지 모험대 33~48
+ * (GAME-181, 2026-12-14 사용자 「중세 마을 열린 사람들은 판타지모험대 캐릭터도 할인마트에서 살수있도록해」 — 판타지는 중세 왕국을 연 사람만, DB medieval_open_for_me).
  * DB character_sale(202612090003_buy_character.sql)과 같아야 한다. 값은 카드의 price(기본 200 · 희귀 500 · 전설 1500)와 같다 */
-export const SALE_LAST = 32;
+export const SALE_LAST = 48;
+/** 중세 왕국을 연 사람에게만 파는 번호(판타지 모험대). DB spirit_market_purchase와 같아야 한다 */
+export const saleNeedsMedieval = (id: number) => id >= 33 && id <= 48;
 /** 레벨로 받는 때(얻는 방법 글에서). 가입 알 6명은 Lv.2~6 */
 export const levelText = (how: string): string | null => (how.startsWith('가입 알') ? 'Lv.2~6' : how.match(/Lv\.\d+/)?.[0] ?? null);
 /** 레벨에 닿으면 실제로 주는 마지막 번호. DB claim_level_characters(202612070001)가 오피스 1~16만 준다(Lv.2~34).

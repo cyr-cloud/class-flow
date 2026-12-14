@@ -13,6 +13,7 @@ import { tellProfileChanged } from "@/lib/characters/mine";
 import type { LevelClaim, NewCharacter } from "@/lib/footprints/claim";
 import { FOOTPRINTS_CHANGED } from "@/lib/footprints/changed";
 import { levelOf, type Footprints } from "@/lib/footprints/level";
+import { footprintsShared } from "@/lib/footprints/shared";
 
 const SEEN = "classflow-seen-level";
 const IN_CLASS = /^\/(student|teacher)(\/|$)/;
@@ -41,6 +42,7 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
         .then((d: { footprints: Footprints | null; claim: LevelClaim | null; spaces?: string[] | null } | null) => {
           if (!alive || !d?.footprints) return;
           setMine(d.footprints);
+          footprintsShared.set(d.footprints);
           const level = levelOf(d.footprints.earned).level, got = [...waiting.current, ...(d.claim?.got ?? [])], bonus = waitingBonus.current + (d.claim?.bonus ?? 0);
           // 레벨이 바뀌어도 알린다 — 마을이 새 입장권을 내서 다른 사람에게도 새 레벨이 보인다(2026-12-14)
           if (d.claim?.got.length || (lastLevel.current > 0 && level !== lastLevel.current)) tellProfileChanged();

@@ -152,9 +152,9 @@ test('every character card shows a sex mark between age and job', () => {
 
 test('발자국으로 데려오기는 공개된 컬렉션(1~32)만(GAME-139)', async () => {
   const { forSale, SALE_LAST } = await import('../lib/characters/model.ts');
-  assert.equal(SALE_LAST, 32);
-  for (const id of [1, 16, 17, 32]) assert.ok(forSale(id), String(id));
-  for (const id of [0, 33, 97, 101, 1.5, NaN]) assert.ok(!forSale(id), String(id));
+  assert.equal(SALE_LAST, 48);
+  for (const id of [1, 16, 17, 32, 33, 48]) assert.ok(forSale(id), String(id));
+  for (const id of [0, 49, 97, 101, 1.5, NaN]) assert.ok(!forSale(id), String(id));
 });
 
 test('상점 캐릭터 칸: 얻는 방법 글에서 받는 레벨을 뽑는다', async () => {

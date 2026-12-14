@@ -4,7 +4,9 @@ import { track } from "@/lib/analytics";
 // 같이 공부하기 마을 (GAME-31). 캐릭터를 고르고 들어가 방향키로 걷고, 말풍선으로 이야기하고, 앉아서 집중한다.
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { levelOf } from "@/lib/footprints/level";
+import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
@@ -575,6 +577,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  // 내 레벨·경험치·발자국(GAME-182). 상단 바가 읽은 값을 같이 쓴다
+  const wallet = useSyncExternalStore(footprintsShared.subscribe, footprintsShared.get, footprintsShared.server);
+  const walletLevel = wallet ? levelOf(wallet.earned) : null;
   const [telepathy, setTelepathy] = useState<TelepathyState | null>(null);
   const villageTeam = useVillageTeam(!!meId);
   // 목록·카드·사람 메뉴를 연 동안 사람마다 있는 곳을 2초마다 다시 센다
@@ -2021,7 +2026,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
+          <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
             <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
               title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
@@ -2061,6 +2066,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <div className={styles.top}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
+        {wallet && walletLevel && (
+          <a className={`${styles.chip} ${styles.wallet}`} href="/me/footprints" target="_blank" rel="noopener" title="발자국 내역 · 레벨 올리는 법"
+            aria-label={`레벨 ${walletLevel.level}, 경험치 ${walletLevel.need ? `${walletLevel.exp} / ${walletLevel.need}` : "최고"}, 발자국 ${wallet.balance.toLocaleString()}개`}>
+            <b>Lv.{walletLevel.level}</b>
+            <span className={styles.walletBar} aria-hidden="true"><i style={{ width: `${Math.round(walletLevel.progress * 100)}%` }} /></span>
+            <span className={styles.wide}>{walletLevel.need ? `${walletLevel.exp}/${walletLevel.need}` : "MAX"}</span>
+            <span>🐾 {wallet.balance.toLocaleString()}</span>
+          </a>
+        )}
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
