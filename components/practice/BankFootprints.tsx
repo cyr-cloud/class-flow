@@ -55,30 +55,54 @@ export function AccountProgressSync({ userId, done, single = [] }: { userId: str
 // 숫자는 lib/practice/reward.ts 한 곳에서 계산한다(DB 규칙과 같은 값).
 
 /** 제목 아래 한 줄: 이 문제로 받을 발자국. 단계마다 받음·정답 봄·첫 시도 0을 함께 보여 준다 */
-export function RewardLine({ kind, earn, fp }: { kind: RewardKind; earn: StageEarn; fp: Fp | null | undefined }) {
+export function RewardBox({ kind, earn, fp, firstTry = false }: { kind: RewardKind; earn: StageEarn; fp: Fp | null | undefined; firstTry?: boolean }) {
+  // 2026-12-14 사용자 「위쪽에 박스로 보여주는게 낫지않나」: 제목 영역 오른쪽(좁은 화면은 제목 아래) 테두리 박스 하나에
+  // 이 문제 발자국(단계마다 칸)과 오늘 받은 발자국을 묶는다. 예전 「오늘 받은 발자국」 알약 자리
   const r = rewardOf(kind, earn, fp);
-  if (!r) return null;
+  if (!r || !fp) return null;
+  const box = "w-full shrink-0 rounded-2xl border-2 px-4 py-3 sm:w-auto sm:min-w-[15rem] sm:max-w-sm";
   if (!r.eligible) {
     return (
-      <p className="mt-2 text-sm text-ink-soft">
-        마을 회원은 맞히면 발자국을 받아요 <span className="text-mute">· 이 문제로 받을 수 있었던 발자국 {r.total}개</span>
-      </p>
+      <section aria-label="이 문제 발자국" className={`${box} border-line bg-cream`}>
+        <p className="text-xs font-semibold text-ink-soft">이 문제 발자국</p>
+        <p className="mt-1 text-sm font-semibold text-ink">마을 회원은 맞히면 발자국을 받아요</p>
+        <p className="mt-0.5 text-xs text-mute">받을 수 있었던 발자국 <b className="tabular-nums text-ink-soft">{r.total}개</b></p>
+      </section>
     );
   }
-  const parts = r.stages.map((s) => ({ key: s.stage, text: kind === "single" ? s.label : `${s.stage}단계 ${s.label}`, open: !s.state || s.state === "solved" }));
+  const single = kind === "single";
+  const s1 = r.stages[0];
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-label="이 문제로 받는 발자국">
-      <span className="font-semibold text-ink">발자국</span>
-      {parts.map((p, i) => (
-        <span key={p.key} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden className="text-line-strong">·</span>}
-          <span className={p.open ? "font-semibold tabular-nums text-mocha-deep" : "text-mute"}>{p.text}</span>
-        </span>
-      ))}
-      {kind === "steps" && <span className="tabular-nums text-mute">(합계 {r.total})</span>}
-      {r.bonus && <span className="rounded-full bg-mocha-tint px-2 py-0.5 text-xs font-semibold text-mocha-deep">2배 적용</span>}
-      {r.capped && <span className="text-xs text-mute">· 오늘 한도로 지금은 {r.capLeft}개까지만 받아요</span>}
-    </p>
+    <section aria-label="이 문제 발자국" className={`${box} border-mocha/40 bg-mocha-tint`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-xs font-semibold text-mocha-deep">이 문제 발자국{r.bonus && <span className="ml-1.5 rounded-full bg-paper px-1.5 py-0.5 text-[11px]">2배 적용</span>}</p>
+        <p className="text-2xl font-bold tabular-nums text-ink">
+          {single ? (s1.state && s1.state !== "solved" ? 0 : s1.amount) : r.total}<span className="ml-0.5 text-sm font-semibold text-mute">개{single ? "" : " 합계"}</span>
+        </p>
+      </div>
+      {single ? (
+        s1.state && s1.state !== "solved"
+          ? <p className="mt-1 text-xs font-semibold text-ink-soft">{s1.label}</p>
+          : firstTry && <p className="mt-1 text-xs text-ink-soft">고르기는 처음 한 번에 맞혀야 받아요</p>
+      ) : (
+        <ul className="mt-2 grid grid-cols-3 gap-1.5">
+          {r.stages.map((s) => {
+            const open = !s.state || s.state === "solved";
+            return (
+              <li key={s.stage} className={`rounded-lg border px-2 py-1 text-center ${open ? "border-mocha/40 bg-paper" : "border-line bg-cream"}`}>
+                <p className="text-[11px] text-mute">{s.stage}단계</p>
+                <p className={`tabular-nums ${open ? "text-base font-bold text-mocha-deep" : "text-sm font-bold text-mute line-through"}`}>{s.amount}</p>
+                {!open && <p className="text-[10px] leading-tight text-ink-soft">{s.state === "got" ? "받음" : s.label}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-2 border-t border-mocha/20 pt-1.5 text-[11px] text-ink-soft" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
+        오늘 받은 발자국 <b className="tabular-nums text-ink">{fp.today} / {fp.cap}</b>
+        {r.capped && <span className="block text-mocha-deep">오늘 한도로 지금은 {r.capLeft}개까지만 받아요</span>}
+      </p>
+    </section>
   );
 }
 
