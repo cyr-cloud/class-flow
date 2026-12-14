@@ -67,18 +67,19 @@ test('DB 권한·연결 오류에서는 기존 RPC로 우회하지 않는다', a
   }
 });
 
-function route(access = 'forbidden') {
-  const calls = [];
+function route(access = 'forbidden', libCorrect = true) {
+  const calls = [], notes = [];
   const { POST } = load('app/api/practice/route.ts', {
     '@/lib/auth/admin': { checkAdmin: async () => ({ access }) },
     '@/lib/auth/config': { authConfig: () => true },
     '@/lib/practice/categories': { isTrainId: v => typeof v === 'string' && /^TR-\d{3}$/.test(v), isLibraryId: v => typeof v === 'string' && /^PB-\d{3}$/.test(v) },
-    '@/lib/practice/library': { gradeLibrary: () => ({ correct: true }), revealLibrary: () => ({ code: 'print(1)' }) },
+    '@/lib/practice/library': { gradeLibrary: () => ({ correct: libCorrect, wrong: [] }), revealLibrary: () => ({ code: 'print(1)' }) },
     '@/lib/practice/bankAward': { awardBank: async (...args) => { calls.push(['award', ...args]); return null; }, revealBankAward: async () => {} },
+    '@/lib/practice/mistakes': { noteMistake: async (...args) => { notes.push(args); } },
     '@/lib/practice/train': { practiceTrainAction: async (...args) => { calls.push(args); return { correct: true }; } },
   });
   const request = (body, origin = 'https://example.test') => new Request('https://example.test/api/practice', { method: 'POST', headers: { origin }, body: JSON.stringify(body) });
-  return { POST, request, calls };
+  return { POST, request, calls, notes };
 }
 
 test('채점 API는 비로그인·다른 출처·잘못된 단계와 답안을 차단한다', async () => {
@@ -94,4 +95,29 @@ test('채점 API는 비로그인·다른 출처·잘못된 단계와 답안을 �
   assert.equal(member.calls.length, 0);
   assert.equal((await member.POST(member.request(body))).status, 200);
   assert.equal(member.calls.length, 1);
+});
+
+test('오답 노트: 틀리면 wrong, 맞히면 right, 정답 보기는 reveal로 남긴다(PRAC-17)', async () => {
+  const wrong = route('member', false);
+  await wrong.POST(wrong.request({ do: 'submit', problem: 'PB-001', stage: 2, answer: { output: 'x' } }));
+  assert.deepEqual(wrong.notes, [['PB-001', 2, 'wrong']]);
+  const right = route('member', true);
+  await right.POST(right.request({ do: 'submit', problem: 'PB-001', stage: 1, answer: ['a'] }));
+  await right.POST(right.request({ do: 'reveal', problem: 'PB-001', stage: 3 }));
+  await right.POST(right.request({ do: 'submit', problem: 'TR-001', stage: 1, answer: ['a'] }));
+  assert.deepEqual(right.notes, [['PB-001', 1, 'right'], ['PB-001', 3, 'reveal'], ['TR-001', 1, 'right']]);
+  const anon = route('anonymous', false);
+  await anon.POST(anon.request({ do: 'submit', problem: 'PB-001', stage: 1, answer: ['a'] }));
+  assert.equal(anon.notes.length, 0);
+});
+
+test('오답 노트 SQL: 본인 것만 읽고, 직접 쓰기는 막고, 되돌리기가 있다', () => {
+  const sql = readFileSync(new URL('../docs/sql/20261214_practice_mistakes.sql', import.meta.url), 'utf8');
+  assert.match(sql, /enable row level security/);
+  assert.match(sql, /using \(user_id = auth\.uid\(\)\)/);
+  assert.match(sql, /revoke all on public\.practice_mistakes from anon, authenticated/);
+  assert.match(sql, /security definer set search_path = ''/);
+  assert.doesNotMatch(sql.replace(/--.*$/gm, ''), /train_progress|footprints|practice_bank_progress/); // 주석 밖에서 다른 표를 건드리지 않는다
+  const rb = readFileSync(new URL('../docs/sql/20261214_practice_mistakes.rollback.sql', import.meta.url), 'utf8');
+  assert.match(rb, /drop table if exists public\.practice_mistakes/);
 });

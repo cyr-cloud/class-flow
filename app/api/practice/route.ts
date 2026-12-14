@@ -4,6 +4,7 @@ import { authConfig } from '@/lib/auth/config';
 import { isLibraryId, isTrainId } from '@/lib/practice/categories';
 import { gradeLibrary, revealLibrary } from '@/lib/practice/library';
 import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
+import { noteMistake } from '@/lib/practice/mistakes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,10 +35,11 @@ export async function POST(request: Request) {
   if (body.do === 'reveal') {
     if (isTrainId(problem)) {
       const r = await practiceTrainAction('reveal', problem, stage);
+      if (!('error' in r)) await noteMistake(problem, stage, 'reveal');
       return 'error' in r ? Response.json({ message: r.error }, { status: 400, headers }) : Response.json({ reveal: r }, { headers });
     }
     const r = revealLibrary(problem, stage);
-    if (r) await revealBankAward(problem, stage); // 자료실 문제도 발자국은 DB가 기록(PRAC-11)
+    if (r) await Promise.all([revealBankAward(problem, stage), noteMistake(problem, stage, 'reveal')]); // 자료실 문제도 발자국은 DB가 기록(PRAC-11)
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   const blanks = Array.isArray(answer) && answer.length <= 8 && answer.every((a) => typeof a === 'string' && a.length <= 200);
@@ -45,10 +47,12 @@ export async function POST(request: Request) {
   if (stage === 1 ? !blanks : !output) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
   if (isTrainId(problem)) {
     const r = await practiceTrainAction('submit', problem, stage, stage === 1 ? answer as string[] : { output: (answer as { output: string }).output });
+    if (!('error' in r) && 'correct' in r) await noteMistake(problem, stage, r.correct ? 'right' : 'wrong');
     return 'error' in r ? Response.json({ message: r.error }, { status: 400, headers }) : Response.json({ result: r }, { headers });
   }
   const r = gradeLibrary(problem, stage, stage === 1 ? (answer as string[]) : { output: (answer as { output: string }).output });
   if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  await noteMistake(problem, stage, r.correct ? 'right' : 'wrong');
   const fp = r.correct ? await awardBank(problem, stage, stage === 1 ? answer : { output: (answer as { output: string }).output }) : null;
   return Response.json({ result: { ...r, fp } }, { headers });
 }
