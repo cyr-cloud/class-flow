@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 드래곤 모습 고르기(GAME-180, 2026-12-14). 자란 단계까지의 모습 중 하나로 데리고 다닌다(DB user_pets.look 202612140250)
+    id: "dragon-look", posted: "2026-12-14", tag: "NEW · 드래곤 모습", title: "다 큰 드래곤을 아기 모습으로도 데리고 다녀요", village: true, tone: "bg-[#f6e3dd]",
+    text: "마을 아래 「👕 내 모습」의 드래곤 칸에서 지금까지 자란 모습 중 하나를 골라 저장해요. 언제든 다시 바꿀 수 있고, 키운 단계는 그대로예요. 아기 · 꼬마 · 청소년 모습일 때는 탈 수 없어요.",
+    chips: ["🐉 자란 모습 중에서 고르기", "🔁 언제든 바꾸기", "🍼 키운 단계는 그대로"],
+    art: <div className="flex h-full items-end justify-center gap-[6%] px-4 pb-3" aria-hidden="true"><Image src="/home/dragon3.webp" alt="" width={280} height={410} className="min-w-0 max-w-[34%] object-contain object-bottom" style={{ height: "92%" }} /><span className="self-center text-[44px] leading-none">⇄</span><Image src="/home/dragon0.webp" alt="" width={280} height={410} className="min-w-0 max-w-[24%] object-contain object-bottom" style={{ height: "46%" }} /></div>,
+  },
+  {
     // 마을 팀 · 팀 의뢰 · 팀 텔레파시(GAME-167, 2026-12-14). 숫자는 DB 그대로(팀 10명 202612140210 · 의뢰 30 · 모두 +50 202612140220 · 텔레파시 하루 3판 202612140230)
     id: "team", posted: "2026-12-14", tag: "NEW · 팀", title: "친구와 팀을 맺고 팀 의뢰를 해요", village: true, tone: "bg-[#e6eefb]",
     text: "마을에서 친구를 눌러 「👥 팀 초대」를 보내요. 팀이 생기면 의뢰판에 「👥 팀 의뢰」가 열리고, 매주 3개를 팀원 기록을 합쳐서 끝내요. 판타지 모험대 작전본부 의자에 앉으면 팀원을 부르고 「🔮 팀 텔레파시」도 할 수 있어요.",
