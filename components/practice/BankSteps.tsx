@@ -14,7 +14,7 @@ import { usePython, type PythonRun } from "@/components/space/usePython";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { FootprintPill, gainedText, rewardText, RewardLine, type Fp, type FpResult } from "./BankFootprints";
+import { gainedText, rewardText, RewardBox, type Fp, type FpResult } from "./BankFootprints";
 import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 import type { PracticeStage } from "@/lib/practice/categories";
 import { markPracticeStage, usePracticeProgress } from "@/lib/practice/progress";
@@ -147,10 +147,9 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
       <TrainCheer show={cheer} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
-        <h1 className="text-xl font-bold sm:text-2xl">{item.title}</h1>
-        <FootprintPill fp={fp} />
+        <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
+        <RewardBox kind="steps" earn={earn} fp={fp} />
       </div>
-      <RewardLine kind="steps" earn={earn} fp={fp} />
       {p.note && <p className="mt-2 rounded-xl bg-cream px-4 py-2 text-xs text-ink-soft">{p.note}</p>}
       {item.sections
         ? <><StoryBox s={item.sections} /><ConceptBox s={item.sections} /><QuestionBox s={item.sections} /><HelpBox s={item.sections} /></>

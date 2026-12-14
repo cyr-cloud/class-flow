@@ -10,7 +10,7 @@ import PracticeCrumbs from "@/components/practice/PracticeCrumbs";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { RewardLine } from "./BankFootprints";
+import { RewardBox } from "./BankFootprints";
 import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
@@ -174,19 +174,14 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
       <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <PracticeCrumbs group="코딩" subject={{ name: "파이썬 기초", href: "/practice" }} unit={practiceCategory(p.category).name} />
-        {fp && (isTrain || fp.cap > 0) && (
-          <p className="rounded-full border border-line bg-cream px-3 py-1 text-xs" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
-            오늘 받은 발자국 <b className="tabular-nums">{fp.today} / {fp.cap}</b>{fp.bonus ? " · 2배" : ""}
-          </p>
-        )}
+        <RewardBox kind="steps" earn={earn} fp={fp} />
       </div>
 
       <section className="mt-3 rounded-2xl border border-line bg-paper p-5">
         <p className="text-xs font-bold text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
         <h1 className="mt-0.5 text-xl font-bold">{p.title}</h1>
-        <RewardLine kind="steps" earn={earn} fp={fp} />
         <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
 
         <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="단계">

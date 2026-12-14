@@ -10,7 +10,7 @@ import { ConceptBox, HelpBox, QuestionBox, StoryBox } from "./ProblemSections";
 import { bankPath, type BankItem } from "@/lib/practice/tree";
 import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgress";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { FootprintPill, gainedText, RewardLine, type Fp, type FpResult } from "./BankFootprints";
+import { gainedText, RewardBox, type Fp, type FpResult } from "./BankFootprints";
 import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 
 type Near = { id: string; title: string } | undefined;
@@ -96,14 +96,13 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
     <main className="min-w-0 py-2">
       <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
-        <h1 className="text-xl font-bold sm:text-2xl">{item.title}</h1>
-        <FootprintPill fp={fp} />
+        <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
+        <RewardBox kind="single" earn={earn} fp={fp} firstTry={item.kind === "pick"} />
       </div>
       <p className="mt-1 text-xs text-mute">
         {item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
         {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : ""}
       </p>
-      <RewardLine kind="single" earn={earn} fp={fp} />
 
       {item.sections
         ? <><StoryBox s={item.sections} /><ConceptBox s={item.sections} /><QuestionBox s={item.sections} /></>
@@ -165,7 +164,6 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
       )}
 
       {/* 고르기 발자국 규칙(PRAC-18): 채점 전에 작게 안내 */}
-      {item.kind === "pick" && !done && fp && fp.cap > 0 && !earn[1] && <p className="mt-3 text-xs text-mute">고르기는 처음 한 번에 맞혀야 발자국을 받아요.</p>}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!done && <button type="button" onClick={() => void submit()} disabled={busy} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">채점하기</button>}
         {!done && <button type="button" onClick={() => void reveal()} disabled={busy} className="rounded-full px-4 py-2 text-sm text-mute hover:text-ink">정답 보기</button>}
