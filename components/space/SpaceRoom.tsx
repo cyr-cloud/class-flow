@@ -1076,7 +1076,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         if (mine.go) {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
-          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current ? RIDE_BOOST : 1)
+          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current || wingFlyRef.current ? RIDE_BOOST : 1)
             * (!flying.current && activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
@@ -1631,6 +1631,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 날개로 날 때도 드래곤처럼 장애물·물을 모두 통과한다(2026-12-14 사용자 「나는거니까 조금 더 높게 날아서 다 통과하게」)
   const wingFlyNow = useTestWing && testWingFlight;
   useEffect(() => { flying.current = flyNow || wingFlyNow; }, [flyNow, wingFlyNow]);
+  // 날개로 날면 드래곤을 탈 때처럼 1.2배 빠르다(2026-12-14 사용자 「날개 달렸을 때 좀 더 빨라지는 거 아냐? 오히려 달릴 때가 더 빠른 거 같은데」)
+  const wingFlyRef = useRef(false);
+  useEffect(() => { wingFlyRef.current = wingFlyNow; }, [wingFlyNow]);
   useEffect(() => {
     if (!useTestWing && testWingFlight) setTestWingFlight(false);
   }, [useTestWing, testWingFlight]);
