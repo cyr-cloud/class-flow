@@ -26,3 +26,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 캐릭터·의상
 
 - 캐릭터나 커스텀 의상을 새로 만들 때는 앉기, 걷기(옆·앞·뒤), 집기를 항상 함께 만들고 옷장·마을·강의 화면에 연결한다(2026-12-01 사용자 요청). 하나라도 빠지면 완료가 아니다.
+
+- 기능 하나를 시작할 때 해당 체크리스트 ID를 .codex/feature-records.json에 pending으로 등록한다. 각 기능의 실제 캡처를 generated/worklog 아래에 저장하고 기능별 노션 페이지에 삽입한 뒤, 되읽은 notion-file-block 참조를 기록한다. 외부 접근이 막히면 blockedReason에 실제 사유를 쓰고 체크리스트 완료 처리를 보류한다. Codex Stop 훅은 이 기록을 점검한다.

@@ -84,6 +84,9 @@ const liveBuffs = (p: Person) => (p.buffs ?? []).filter((b) => b.until > Date.no
 type Where = "village" | "office" | "medieval" | "fantasy";
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
 const parentOf = (w: Where): Where => (w === "fantasy" ? "medieval" : "village");
+import { wingImage, type WingId } from "./WingShopPreview";
+
+const WingShopPreview = dynamic(() => import("./WingShopPreview"));
 const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
 
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
@@ -278,6 +281,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [looks, setLooks] = useState(firstLooks);
   const [meId, setMeId] = useState("");
   const [admin, setAdmin] = useState(false);
+  const wingShopTest = admin || process.env.NODE_ENV === "development";
   /** 판타지 모험대(테스트 중): 관리자이고 그림을 받았을 때만 */
   const fantasyOn = admin && !!village.fground;
   const fantasyRef = useRef(fantasyOn);
@@ -386,6 +390,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 중세 왕국 용 둥지(GAME-82): 앞에 서면 E로 드래곤 알 사기
   const [nestOpen, setNestOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
+  const [wingShopOpen, setWingShopOpen] = useState(false);
+  const [testWings, setTestWings] = useState<WingId[]>([]);
+  const [testWing, setTestWing] = useState<WingId | null>(null);
+  const [testWingFlight, setTestWingFlight] = useState(false);
   const [spiritOpen, setSpiritOpen] = useState(false);
   const [cave, setCave] = useState<{ initial: CaveState; visit: string } | null>(null);
   const caveEntering = useRef(false);
@@ -1464,6 +1472,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (p.kind === "office") return { title: "오피스 들어가기", go: () => openDoor.current("office") };
     if (p.kind === "marchgate") return { title: "중세 왕국 가기", go: () => openDoor.current("medieval") };
     if (p.kind === "cave") return { title: "동굴 들어가기", go: () => void enterCave() };
+    if (wingShopTest && p.kind === "fshop") return { title: "루루의 날개 상점", go: () => setWingShopOpen(true) };
     if (p.kind === "alchemy") return { title: "정령 공방", go: openSpiritWorkshop };
     if (p.kind === "qboard" || p.kind === "questboard") return { title: "오늘의 의뢰판 보기", go: () => setQuestOpen(true) };
     if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
@@ -1590,6 +1599,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const canFly = canRide && (parsePetTag(mine?.pet)?.stage ?? 0) >= FLY_STAGE && !!village[flyFile(flyId)] && !!village[flyFile(flyId, true)];
   const flyNow = canFly && rideNow && !!mine?.fly;
   useEffect(() => { flying.current = flyNow; }, [flyNow]);
+  const useTestWing = wingShopTest && where === "fantasy" && !!testWing && !rideNow && !mine?.focus && !mine?.sit;
+  useEffect(() => {
+    if (!useTestWing && testWingFlight) setTestWingFlight(false);
+  }, [useTestWing, testWingFlight]);
   // 날 수 있는 드래곤은 「걷기」와 「날기」 둘뿐: 들어오자마자·드래곤을 바꾼 뒤 타고만 있으면 바로 날아오른다
   // (2026-12-09 「내리기 - 날기만 있어야하는데 맨처음엔 타기 모드네」)
   const rideOnly = canFly && rideNow && !mine?.fly;
@@ -1706,6 +1719,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
+        {wingShopTest && where === "fantasy" && FANTASY.props.filter((p) => p.kind === "fshop").map((p) => (
+          <div key="wing-shop" className={styles.wingShopDisplay} style={{ left: p.x, top: p.y - p.h - 18, zIndex: Math.round(p.y) + 1 }}>
+            <button type="button" className={styles.wingShopSign} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setWingShopOpen(true); }}>루루의 날개 상점</button>
+            <div className={styles.wingShopSamples} aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {["sun-feather", "firefly", "crescent"].map((id) => <img key={id} src={`/test-wings/${id}-open.webp`} alt="" draggable={false} />)}
+            </div>
+          </div>
+        ))}
         {where === "fantasy" && FANTASY.props.filter((p) => p.kind === "alchemy").map((p) => (
           <span key="spirit-workshop" className={styles.mailLabel} style={{ left: p.x, top: p.y - p.h - 16 }}>정령 공방</span>
         ))}
@@ -1734,8 +1756,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {looks[lookOf(p)]?.grade === "전설" && <span className={styles.sparkle} aria-hidden="true"><i /><i /><i /><i /></span>}
             {/* 희귀·전설·유니크(2026-12-07): 걸을 때 캐릭터 뒤로 반짝이가 따라온다 */}
             {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
-            <button type="button" className={styles.body} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
+            <button type="button" className={styles.body} data-test-wing-flight={p.pid === meId && useTestWing && testWingFlight || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
+              {p.pid === meId && useTestWing && testWing && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className={styles.testWing} src={wingImage(testWing, testWingFlight)} alt="" draggable={false} />
+              )}
               {looks[lookOf(p)] && <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
@@ -2061,6 +2087,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
+      {wingShopTest && wingShopOpen && where === "fantasy" && <WingShopPreview avatar={mine ? looks[lookOf(mine)]?.stand : undefined} inventory={testWings}
+        onBuy={(id) => setTestWings((items) => items.includes(id) ? items : [...items, id])}
+        onEquip={(id) => { setTestWing(id); setTestWingFlight(false); setWingShopOpen(false); if (rideNow) socket.current?.emit("ride", false); }}
+        onClose={() => setWingShopOpen(false)} />}
       {shopOpen && <ShopDialog onClose={() => setShopOpen(false)} />}
       {boardOpen && <BoardDialog data={board} admin={admin} onChange={setBoard} onClose={() => setBoardOpen(false)} />}
       {libraryOpen && <LibraryDialog onClose={() => setLibraryOpen(false)} onOutside={(href, host) => setLinkAsk({ href, host, by: "도서관" })} />}
@@ -2195,6 +2225,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
           {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{rideNow ? "🐉 내리기" : "🐉 타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
+          {useTestWing && <button type="button" aria-pressed={testWingFlight} onClick={() => setTestWingFlight((flight) => !flight)}>{testWingFlight ? "날개 착지" : "날개 이륙"}</button>}
           {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {mine?.focus

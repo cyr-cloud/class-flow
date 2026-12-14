@@ -15,6 +15,7 @@ import { NOTICES_CHANGED } from "@/components/notices/Letter";
 import EggGift from "./EggGift";
 import Wardrobe from "./Wardrobe";
 import PetCollection from "./PetCollection";
+import WingShopPreview from "@/components/space/WingShopPreview";
 import type { Nest } from "@/lib/space/nest";
 import { PETS } from "@/lib/space/pets";
 import { saveVoice, voiceOn } from "@/lib/characters/voicePref";
@@ -50,6 +51,7 @@ interface Props {
   /** 실제 기록으로 볼 때(가입 첫날 해 보기). 없으면 예시 미리보기 */
   real?: { signupOpened: boolean; egg: EggFiles | null; admin: boolean; level: number; footprints: number };
   /** 펫 컬렉션(GAME-82): 내 드래곤과 그림. 없으면 상위 탭을 보이지 않는다 */
+  wingPreviewAllowed?: boolean;
   pets?: { nest: Nest | null; images: Record<string, string> };
   /** 다음에 열릴 컬렉션(학생 화면). 그 컬렉션 캐릭터를 한 명만 얻어도 열린다 */
   next?: { name: string; level: number | null; prev: string | null; have: number; total: number } | null;
@@ -68,7 +70,7 @@ function gainText(how: string, id: number): string {
 
 const NO_DANCES: Record<number, string> = {};
 
-export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, dances = NO_DANCES, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real, pets, next }: Props) {
+export default function CharacterRoom({ roster, images: baseImages, held: baseHeld, walks: baseWalks, dances = NO_DANCES, videos, backgrounds, owned, costumes = NO_COSTUMES, avatar, guide, real, pets, next, wingPreviewAllowed = false }: Props) {
   const [worn, setWorn] = useState<Record<string, boolean>>({});
   const [wardrobe, setWardrobe] = useState<{ focus: number | null } | null>(null);
   const closet = costumes.map((c) => ({ ...c, wearing: worn[`${c.id}-${c.costume}`] ?? c.wearing }));
@@ -79,6 +81,8 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
     return out;
   };
   const images = dress(baseImages, (c) => c.image);
+  const [wingPreview, setWingPreview] = useState(false);
+  const canTryWings = wingPreviewAllowed || process.env.NODE_ENV === "development";
   const held = dress(baseHeld, (c) => c.held);
   const walks = dress(baseWalks, (c) => c.walk);
   const router = useRouter();
@@ -214,13 +218,15 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         <div className={styles.coached} data-coach={stepKey === "egg"}><EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" /></div>
       ))}
 
-      {pets && (
+      {(pets || canTryWings) && (
         <div className={styles.kinds} role="group" aria-label="컬렉션 종류">
           <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터 컬렉션<i>{has.size}/{roster.length}</i></button>
-          <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫 컬렉션<i>{pets.nest?.pets.length ?? 0}/{PETS.length}</i></button>
+          {pets && <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫 컬렉션<i>{pets.nest?.pets.length ?? 0}/{PETS.length}</i></button>}
+          {canTryWings && <button type="button" onClick={() => setWingPreview(true)}>날개 체험<i>5종</i></button>}
         </div>
       )}
 
+      {canTryWings && wingPreview && <WingShopPreview tryOnly avatar={repChar ? images[repChar.id] : undefined} onClose={() => setWingPreview(false)} />}
       {kind === "pet" && pets ? <PetCollection nest={pets.nest} images={pets.images} bg={backgrounds["중세 왕국"]} /> : <>
       <div className={styles.tabs} ref={tabs} data-coach={stepKey === "tabs"}>
         {collections.map(({ name }) => {

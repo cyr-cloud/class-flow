@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .codex/hooks/feature-record-check.cjs",
+            "timeout": 10,
+            "statusMessage": "기능별 노션 기록과 실제 캡처 확인"
+          }
+        ]
+      }
+    ]
+  }
+}

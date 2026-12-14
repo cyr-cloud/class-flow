@@ -891,3 +891,17 @@
   0% { left: calc((var(--t0x, 0px) - var(--b0x, 0px)) * var(--dir)); top: calc(var(--t0y, 0px) - var(--b0y, 0px)); } 25% { left: calc((var(--t1x, 0px) - var(--b1x, 0px)) * var(--dir)); top: calc(var(--t1y, 0px) - var(--b1y, 0px)); }
   50% { left: calc((var(--t2x, 0px) - var(--b2x, 0px)) * var(--dir)); top: calc(var(--t2y, 0px) - var(--b2y, 0px)); } 75%, 100% { left: calc((var(--t3x, 0px) - var(--b3x, 0px)) * var(--dir)); top: calc(var(--t3y, 0px) - var(--b3y, 0px)); }
 }
+
+/* 개발용 판타지 숲 날개 진열 */
+.wingShopDisplay { position: absolute; translate: -50%; text-align: center; pointer-events: none; }
+.wingShopSign { pointer-events: auto; white-space: nowrap; border: 2px solid #a77b49; border-radius: 9px; background: #422d50; padding: 4px 12px; color: #fff3c9; font-size: 15px; font-weight: 800; }
+.wingShopSamples { display: flex; justify-content: center; gap: 10px; margin-top: 67px; padding: 7px 12px; border-radius: 8px; background: #422d50; border: 2px solid #a77b49; }
+.wingShopSamples img { width: 58px; height: 30px; object-fit: contain; }
+
+.body .testWing { position: absolute; left: 50%; bottom: 35px; width: 102px; height: 62px; object-fit: contain; translate: -50%; max-width: none; }
+.body[data-test-wing-flight=true] .testWing { width: 184px; bottom: 43px; }
+.body[data-test-wing-flight=true] > img { translate: 0 -34px; animation: wingTestBob 1.2s ease-in-out infinite alternate; }
+.body[data-test-wing-flight=true] > .testWing { translate: -50% -34px; }
+.person[data-face=back] .body .testWing { z-index: 2; }
+@keyframes wingTestBob { to { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .body[data-test-wing-flight=true] > img { animation: none; } }
