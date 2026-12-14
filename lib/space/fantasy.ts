@@ -136,6 +136,11 @@ export const CAMPFIRE_LOOKS = [
 /** 길드장 의자(부엉이 의자). 앉으면 「길드장 자리」로 보인다 */
 export const GUILD_SEAT: Spot = { x: 4760, y: 1562 };
 export const atGuildSeat = (p: Spot) => Math.hypot(p.x - GUILD_SEAT.x, p.y - GUILD_SEAT.y) < 12;
+/** 작전본부 의자: 탁자 여섯의 12자리 + 본부장 의자. 여기 앉아야 팀원 부르기 · 팀 텔레파시가 뜬다
+ *  (2026-12-14 사용자 「왜 여기 앉아도 팀 텔레파시가 떠?」 — 본부 구역 바닥에 앉아도 떴다). 자리는 PLACED의 gtable · world.ts SEATS와 같다 */
+export const HQ_SEATS: Spot[] = [...([[3600, 1960], [4100, 1960], [4600, 1960], [3600, 2280], [4100, 2280], [4600, 2280]] as const)
+  .flatMap(([x, y]) => [{ x: x - 54, y: y - 60 }, { x: x + 54, y: y - 60 }]), GUILD_SEAT];
+export const atHqSeat = (p: Spot) => HQ_SEATS.some((s) => Math.hypot(p.x - s.x, p.y - s.y) < 16);
 /** 의뢰판 앞에 서면 「📜 의뢰판 보기」 */
 export const QUEST_BOARD: Spot = { x: 3560, y: 1660 };
 export const nearQuestBoard = (p: Spot) => Math.hypot(p.x - QUEST_BOARD.x, p.y - QUEST_BOARD.y) < 150;

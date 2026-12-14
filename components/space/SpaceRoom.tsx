@@ -11,7 +11,7 @@ import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
-import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
+import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
@@ -1740,23 +1740,27 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   };
   const teamInvites = teamView?.incoming.length ?? 0;
   // 작전본부 의자에 앉은 팀원(GAME-167): 팀원 모두 부르기 · 팀 텔레파시
-  const atHq = !!mine?.sit && !mine.focus && where === "fantasy" && fzoneOf(mine)?.id === "guild" && !!teamView?.team;
+  // 버튼은 본부 의자(탁자 12자리 · 본부장 의자)에 앉았을 때만. 본부 구역 바닥에 앉은 것은 아니다
+  const atHq = !!mine?.sit && !mine.focus && where === "fantasy" && atHqSeat(mine) && !!teamView?.team;
+  // 작전본부 구역 안에 있는 팀원(앉지 않아도). 내 위치는 걸을 때마다 바뀌는 place로 본다
+  const inHq = where === "fantasy" && (place === "작전본부" || place === "본부장 자리") && !!teamView?.team;
   const mates = teamView?.team ? people.filter((p) => p.pid !== meId && teamView.team!.members.some((m) => !m.me && m.name === p.name)) : [];
   function callTeam() {
     if (!mates.length) return tell("지금 마을에 있는 팀원이 없어요.");
     socket.current?.emit("summon:team", mates.map((p) => p.pid).slice(0, 9), (r: { ok: boolean; error?: string; sent?: number }) =>
       tell(r.ok ? `📣 팀원 ${r.sent}명을 불렀어요. 수락하면 작전본부로 와요` : r.error ?? "부르지 못했어요."));
   }
-  // 앉아 있는 동안 팀원이 판을 시작하면 내 화면에도 창이 열린다(6초마다 확인)
+  // 작전본부에 있는 동안 팀원이 판을 시작하면 내 화면에도 창이 열린다(4초마다 확인).
+  // 앉은 사람만 6초마다 보던 것을 바꿈(2026-12-14 사용자 「텔레파시 창이 팀원한테 안뜨나본데」 — 모이는 시간이 15초뿐이라 서 있거나 늦으면 못 봤다)
   const telepathyOpen = !!telepathy;
   useEffect(() => {
-    if (!atHq || telepathyOpen) return;
+    if (!inHq || telepathyOpen) return;
     let alive = true;
     const poll = window.setInterval(() => {
       telepathyRequest("state").then((state) => { if (alive && state.game && state.game.phase !== "done" && !state.game.mine) setTelepathy(state); }).catch(() => {});
-    }, 6000);
+    }, 4000);
     return () => { alive = false; window.clearInterval(poll); };
-  }, [atHq, telepathyOpen]);
+  }, [inHq, telepathyOpen]);
   async function openTelepathy() {
     try { const state = await telepathyRequest("state"); if (state.team) setTelepathy(state); else tell("팀에 들어가면 팀 텔레파시를 할 수 있어요."); }
     catch (e) { tell(e instanceof Error ? e.message : "텔레파시에 연결하지 못했어요."); }

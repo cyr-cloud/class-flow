@@ -13,6 +13,8 @@ export interface CaveMatch {
   answer: string | null;
   explanation: string | null;
   weeklyClear: boolean;
+  /** 이 판을 이겨서 내가 받은 발자국(GAME-184). 하루 상한에 걸리면 0 */
+  reward?: number;
 }
 
 export interface CaveState {

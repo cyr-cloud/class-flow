@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { footprintsChanged } from "@/lib/footprints/changed";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
 import styles from "./CaveBossDialog.module.css";
 
@@ -87,6 +88,9 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
   }
 
   const match = state.match;
+  // 처치 보상을 받으면 위쪽 발자국 칸도 새로 읽는다(GAME-184)
+  const rewarded = match?.phase === "won" ? match.reward ?? 0 : 0;
+  useEffect(() => { if (rewarded > 0) footprintsChanged(); }, [rewarded]);
   const active = match?.phase === "question" || match?.phase === "review";
   const seconds = match ? Math.min(10, Math.max(0, Math.ceil((Date.parse(match.deadline) - clock - clockOffset) / 1000))) : 0;
   const pose = match?.phase === "won" ? "down"
@@ -126,6 +130,7 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
       </> : <>
         {match && <div role="status">
           <p className={styles.prompt}>{match.phase === "won" ? "동굴 보스 처치!" : "우리 팀의 하트가 다 떨어졌어요."}</p>
+          {match.phase === "won" && <p>{(match.reward ?? 0) > 0 ? `🐾 발자국 ${match.reward}을 받았어요.` : "오늘 발자국을 다 모았거나 이 판에 답을 내지 않아서 발자국은 받지 못했어요."}</p>}
           {match.weeklyClear && <p>이번 주 첫 동굴 클리어를 기록했어요.</p>}
           <Review match={match} />
         </div>}
