@@ -3,7 +3,7 @@
 // 문제은행 3단계 문제(PRAC-09, 2026-12-14 사용자 카드 「파이썬만 먼저」). 파이썬 기초(PracticeSolver)와 같은 빈칸 → 한 줄 → 전체.
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
 // 판다스 등 패키지는 코드가 불러올 때 처음 한 번만 받고, 빅분기 연습 데이터는 data/ 폴더에 넣어 준다(로그인 회원만 받는 경로).
-// 진도는 이 브라우저(localStorage)에만 둔다. 발자국 없음.
+// 진도는 이 브라우저(localStorage)에 두고, 맞히면 서버가 DB에 남기며 발자국을 준다(PRAC-11, BankFootprints.tsx).
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
@@ -12,6 +12,8 @@ import TrainCheer from "@/components/space/TrainCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
+import { footprintsChanged } from "@/lib/footprints/changed";
+import { FootprintPill, gainedText, rewardText, type Fp, type FpResult } from "./BankFootprints";
 import type { PracticeStage } from "@/lib/practice/categories";
 import { markPracticeStage, usePracticeProgress } from "@/lib/practice/progress";
 import { markBank, setBankLast } from "@/lib/practice/bankProgress";
@@ -19,7 +21,7 @@ import { bankPath, type BankItem, type BankSteps as Steps } from "@/lib/practice
 
 type Reveal = { blanks: string[] } | { line: string } | { code: string };
 type Near = { id: string; title: string } | undefined;
-interface Props { item: BankItem & { steps: Steps }; subjectName: string; userId: string; prev: Near; next: Near }
+interface Props { item: BankItem & { steps: Steps }; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null }
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -32,7 +34,8 @@ const subscribeReady = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export default function BankSteps({ item, subjectName, userId, prev, next }: Props) {
+export default function BankSteps({ item, subjectName, userId, prev, next, footprints }: Props) {
+  const [fp, setFp] = useState<Fp | null>(footprints ?? null);
   const p = item.steps;
   const heavy = p.files.length > 0 || /\bimport\s+(pandas|numpy|sklearn|scipy|statsmodels|matplotlib|requests)|\bfrom\s+(pandas|numpy|sklearn|scipy|statsmodels)\b/.test(p.starter + p.lineCode);
   const done = usePracticeProgress(userId)[item.id] ?? [];
@@ -74,11 +77,13 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
     markPracticeStage(userId, item.id, stage, revealed);
     if (stage === 3 && !revealed) markBank(userId, item.id, true);
   };
-  const passed = (value: string | string[]) => {
+  const passed = (value: string | string[], got?: FpResult | null) => {
     saveTrainAnswer(storageKey, "correct", value);
     record(false);
     setCheer((n) => n + 1);
-    setNote({ good: true, text: stage === 3 ? "정답! 이 문제를 끝까지 풀었어요." : "정답! 다음 단계로 넘어가 보세요." });
+    if (got) { setFp({ today: got.today, cap: got.cap, bonus: got.bonus }); if (got.gained > 0) footprintsChanged(); }
+    const fpText = gainedText(got);
+    setNote({ good: true, text: fpText ? `정답! ${fpText}` : stage === 3 ? "정답! 이 문제를 끝까지 풀었어요." : "정답! 다음 단계로 넘어가 보세요." });
   };
 
   const submitBlanks = async () => {
@@ -86,9 +91,9 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
     if (myBlanks.some((b) => !b.trim())) { setNote({ good: false, text: "빈칸을 모두 채워 주세요." }); return; }
     setBusy(true); setNote(null);
     try {
-      const { result } = await post<{ result: { correct: boolean; wrong: number[] } }>({ do: "submit", problem: item.id, stage: 1, answer: myBlanks });
+      const { result } = await post<{ result: { correct: boolean; wrong: number[]; fp?: FpResult | null } }>({ do: "submit", problem: item.id, stage: 1, answer: myBlanks });
       setWrong(result.wrong);
-      if (result.correct) passed(myBlanks);
+      if (result.correct) passed(myBlanks, result.fp);
       else setNote({ good: false, text: `${result.wrong.map((n) => `${n}번`).join(", ")} 빈칸이 달라요. 다시 생각해 볼까요?` });
     } catch (e) { setNote({ good: false, text: (e as Error).message }); }
     setBusy(false);
@@ -103,8 +108,8 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
       if (!r.ok) setNote({ good: false, text: "코드에 오류가 있어요. 아래 오류를 보고 고쳐 보세요." });
       else {
         try {
-          const { result } = await post<{ result: { correct: boolean } }>({ do: "submit", problem: item.id, stage, answer: { output: r.out.slice(0, 15000) } });
-          if (result.correct) passed(code);
+          const { result } = await post<{ result: { correct: boolean; fp?: FpResult | null } }>({ do: "submit", problem: item.id, stage, answer: { output: r.out.slice(0, 15000) } });
+          if (result.correct) passed(code, result.fp);
           else setNote({ good: false, text: "출력이 예시와 달라요. 실행 결과와 출력 예시를 비교해 보세요." });
         } catch (e) { setNote({ good: false, text: (e as Error).message }); }
       }
@@ -136,7 +141,10 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
     <main className="min-w-0 py-2">
       <TrainCheer show={cheer} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit}{item.level ? ` · 난이도 ${item.level}/5` : ""} · 출처 {item.origin}</p>
-      <h1 className="mt-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
+        <h1 className="text-xl font-bold sm:text-2xl">{item.title}</h1>
+        <FootprintPill fp={fp} />
+      </div>
       {p.note && <p className="mt-2 rounded-xl bg-cream px-4 py-2 text-xs text-ink-soft">{p.note}</p>}
       {item.problem && <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>}
 
@@ -155,7 +163,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
           })}
         </div>
         <p className="mt-2 text-xs text-mute">
-          {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 볼 수 있어요." : "이미 푼 단계예요. 다시 풀어 봐도 돼요.") : "앞 단계를 풀면 다음 단계가 열려요."}
+          {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 볼 수 있어요." : "이미 푼 단계예요. 다시 풀어 봐도 돼요.") : rewardText(fp, TRAIN_STAGES[stage - 1].reward) ?? "앞 단계를 풀면 다음 단계가 열려요."}
         </p>
 
         {stage === 1 ? (
