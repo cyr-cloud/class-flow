@@ -1730,12 +1730,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
               </>}
             </button>
-            {p.pid === meId && spirit && (
-              <span className={`${styles.headCrown} ${styles.spiritAnchor}`} aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={spiritImage(spirit)} alt="" draggable={false} />
-              </span>
-            )}
+            {(() => {
+              const companion = p.pid === meId ? spirit : p.spirit;
+              return companion && (
+                <span className={`${styles.headCrown} ${styles.spiritAnchor}`} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={spiritImage(companion)} alt="" draggable={false} />
+                </span>
+              );
+            })()}
             {/* 왕좌의 왕(GAME-84): 머리 위에 왕관. 모두에게 보이고, 왕 시간이 끝나거나 왕이 바뀌면 사라진다.
                 앉으면(의자·왕좌) 앉은 그림 높이로, 드래곤을 타면 탄 자리로 같이 옮긴다 */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2048,7 +2051,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               <b>{chosen.name}</b>
               <div className={styles.cardBlessings} aria-label="현재 가호">
                 {([...new Set([...(chosen.spirit ? [chosen.spirit] : []), ...liveBuffs(chosen).map((b) => b.e)])]).map((element) => (
-                  <span key={element} title={chosen.spirit === element ? "본인가호" : liveBuffs(chosen).filter((b) => b.e === element).map((b) => `${b.from}님이 준 가호`).join("\n")}>
+                  <span key={element} title={`${chosen.spirit === element ? "본인 가호" : liveBuffs(chosen).filter((b) => b.e === element).map((b) => `${b.from}님이 준 가호`).join("\n")}\n${SPIRIT_EFFECTS[element]}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={spiritImage(element)} alt="" width={28} height={28} draggable={false} />
                     {SPIRIT_NAMES[element]}의 가호
