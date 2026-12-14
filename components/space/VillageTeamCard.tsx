@@ -6,7 +6,7 @@
 import type { TeamState } from "@/lib/space/villageTeam";
 import styles from "./SpaceRoom.module.css";
 
-const SHOW = 6;
+const SHOW = 10; // 팀은 10명까지(2026-12-14 사용자 「팀은 10명 제한으로 두자」)
 
 export default function VillageTeamCard({ state, invites, online, onOpen }: {
   state: TeamState | null; invites: number; online: (name: string) => boolean; onOpen: () => void;

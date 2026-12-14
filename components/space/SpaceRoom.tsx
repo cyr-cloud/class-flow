@@ -24,6 +24,7 @@ import SummonInvite from "./SummonInvite";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
 import { footprintsChanged } from "@/lib/footprints/changed";
+import { PROFILE_CHANGED } from "@/lib/characters/mine";
 import { isTouch, useTouch } from "./touch";
 import LinkDialog from "./LinkDialog";
 import LibraryDialog from "./LibraryDialog";
@@ -1469,11 +1470,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const asked = await s.timeout(5000).emitWithAck("ox:ask", { round: d.round, statement: d.statement, seconds: d.seconds, sig: d.sig }).catch(() => null) as { ok: boolean; error?: string } | null;
     return asked?.ok ? null : asked?.error ?? "문제를 내지 못했어요.";
   }
+  /** 새 입장권으로 모습·레벨을 다시 알린다. done이 비면 조용히(레벨업 때) */
   async function rejoin(done: string) {
     const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) }).catch(() => null);
     const d = await r?.json().catch(() => null);
-    if (typeof d?.ticket === "string") await applyLook(d.ticket, done).catch((e: Error) => tell(e.message));
+    if (typeof d?.ticket === "string") await applyLook(d.ticket, done).catch((e: Error) => { if (done) tell(e.message); });
   }
+  // 레벨이 오르면(헤더가 PROFILE_CHANGED를 알린다) 다른 사람 화면에도 새 레벨이 보이게 입장권을 새로 낸다
+  // (2026-12-14 사용자 「조고구마님은 렙 52인데 왜 51로 보이지 나한테」 — 레벨은 들어올 때 입장권에만 담겼다)
+  const rejoinRef = useRef(rejoin);
+  useEffect(() => { rejoinRef.current = rejoin; });
+  useEffect(() => {
+    const changed = () => { if (socket.current) void rejoinRef.current(""); };
+    window.addEventListener(PROFILE_CHANGED, changed);
+    return () => window.removeEventListener(PROFILE_CHANGED, changed);
+  }, []);
   /** 지금 보이는 마을 화면을 찍는다(GAME-93). 찍는 동안 잠깐 걷기를 멈춘다 */
   async function shoot() {
     if (shooting || !view.current || !world.current) return;
@@ -1578,7 +1589,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.auth = { ticket: fresh };
     const r: { ok: boolean; error?: string } | null = await s.timeout(5000).emitWithAck("profile", fresh).catch(() => null);
     if (!r?.ok) throw Error(r?.error ?? "저장은 됐어요. 마을에 다시 들어오면 바뀐 모습이 보여요.");
-    tell(done);
+    if (done) tell(done);
   }
   function startFocus(topic: number, minutes: number) {
     setFocusOpen(false);
@@ -1686,6 +1697,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const res = await fetch("/api/space/catch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: r.code }) }).then(async (x) => ({ ok: x.ok, d: await x.json() })).catch(() => null);
     // 잡은 것은 가운데 알림이 말한다. 받지 못했을 때만 따로 알린다
     if (res?.ok) footprintsChanged();
+    // 하루 발자국 1000을 다 채웠으면 발자국은 0이지만 잡은 횟수는 센다(2026-12-14)
+    if (res?.ok && res.d?.catch?.gained === 0) { setBotWon("오늘 발자국 1000을 다 모아서 발자국은 못 받았지만, 잡은 횟수는 세었어요!"); setTimeout(() => setBotWon(null), 8000); }
     if (!res?.ok) { setBotWon(res?.d?.message ?? "연결하지 못했어요. 발자국을 받지 못했어요."); setTimeout(() => setBotWon(null), 8000); }
   };
   useEffect(() => { grabRef.current = () => void grab(); });
