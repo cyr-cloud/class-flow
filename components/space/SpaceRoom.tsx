@@ -93,7 +93,9 @@ const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
 
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 import VillageTeamCard from "./VillageTeamCard";
+import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
+const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 
 type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings";
 // 루루의 날개 상점 앞(문 아래)에 서면 E로 연다(2026-12-14 사용자 「루루의 날개 상점은 E키가 안 먹는 거 같은데」)
@@ -571,6 +573,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [telepathy, setTelepathy] = useState<TelepathyState | null>(null);
   const villageTeam = useVillageTeam(!!meId);
   // 목록·카드·사람 메뉴를 연 동안 사람마다 있는 곳을 2초마다 다시 센다
   useEffect(() => {
@@ -1712,6 +1715,28 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     incoming: villageTeam.state.incoming.filter((invitation) => !muted.has(invitation.name)),
   };
   const teamInvites = teamView?.incoming.length ?? 0;
+  // 작전본부 의자에 앉은 팀원(GAME-167): 팀원 모두 부르기 · 팀 텔레파시
+  const atHq = !!mine?.sit && !mine.focus && where === "fantasy" && fzoneOf(mine)?.id === "guild" && !!teamView?.team;
+  const mates = teamView?.team ? people.filter((p) => p.pid !== meId && teamView.team!.members.some((m) => !m.me && m.name === p.name)) : [];
+  function callTeam() {
+    if (!mates.length) return tell("지금 마을에 있는 팀원이 없어요.");
+    socket.current?.emit("summon:team", mates.map((p) => p.pid).slice(0, 9), (r: { ok: boolean; error?: string; sent?: number }) =>
+      tell(r.ok ? `📣 팀원 ${r.sent}명을 불렀어요. 수락하면 작전본부로 와요` : r.error ?? "부르지 못했어요."));
+  }
+  // 앉아 있는 동안 팀원이 판을 시작하면 내 화면에도 창이 열린다(6초마다 확인)
+  const telepathyOpen = !!telepathy;
+  useEffect(() => {
+    if (!atHq || telepathyOpen) return;
+    let alive = true;
+    const poll = window.setInterval(() => {
+      telepathyRequest("state").then((state) => { if (alive && state.game && state.game.phase !== "done" && !state.game.mine) setTelepathy(state); }).catch(() => {});
+    }, 6000);
+    return () => { alive = false; window.clearInterval(poll); };
+  }, [atHq, telepathyOpen]);
+  async function openTelepathy() {
+    try { const state = await telepathyRequest("state"); if (state.team) setTelepathy(state); else tell("팀에 들어가면 팀 텔레파시를 할 수 있어요."); }
+    catch (e) { tell(e instanceof Error ? e.message : "텔레파시에 연결하지 못했어요."); }
+  }
   const myPlace = mine ? place : "";
   const talker = ALL_NPCS.find((n) => n.id === talk?.id);
   // 대화창은 말 거는 동안(talker) 잠깐 빠졌다가 다시 붙는다. 다시 붙을 때도 맨 아래(최근 말)로 내린다(2026-12-12 「퀴즈를 누르면 채팅창이 가장 위로 올라가있는 문제」)
@@ -2320,6 +2345,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
         onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()} />}
+      {atHq && !telepathy && !talk && !focusOpen && (
+        <div className={styles.hqBar} onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" onClick={callTeam}>📣 팀원 모두 부르기</button>
+          <button type="button" onClick={openTelepathy}>🔮 팀 텔레파시</button>
+        </div>
+      )}
+      {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
       {questOpen && <QuestDialog image={village.questboard ?? village.qboard} onClose={() => setQuestOpen(false)} onGo={goQuest} />}
