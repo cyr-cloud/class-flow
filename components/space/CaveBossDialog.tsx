@@ -110,11 +110,14 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
     <section className={styles.controls}>
       {match?.phase === "question" ? <>
         <div className={styles.round}><b>라운드 {match.round}</b><span role="timer" aria-label="남은 시간">{seconds}초</span></div>
-        {match.prompt ? <><p className={styles.prompt}>{match.prompt}</p>
-          <div className={styles.choices}>{match.choices.map((choice) => <button key={choice} type="button"
-            disabled={busy || !!match.choice || seconds === 0} aria-pressed={match.choice === choice}
-            onClick={() => void submit(choice)}>{choice}</button>)}</div>
-          {(match.choice || seconds === 0) && <p className={styles.hint}>팀의 결과를 기다리고 있어요.</p>}
+        {match.prompt ? <>
+          <p className={styles.prompt}>{match.prompt}</p>
+          <ul className={styles.choices} aria-label="보기 단어">
+            {match.choices.map((choice) => <li key={choice}>{choice}</li>)}
+          </ul>
+          {match.choice ? <p className={styles.hint}>제출한 답 · {match.choice} · 팀의 결과를 기다리고 있어요.</p>
+            : <CaveAnswerForm key={`${match.id}-${match.round}`} disabled={busy || seconds === 0} onSubmit={submit} />}
+          {!match.choice && seconds === 0 && <p className={styles.hint}>팀의 결과를 기다리고 있어요.</p>}
         </> : <p>이미 시작한 판을 보고 있어요. 다음 도전부터 함께할 수 있어요.</p>}
       </> : match?.phase === "review" ? <>
         <p className={styles.prompt} role="status">{match.hitBoss ? "바위 괴물의 하트가 한 칸 줄었어요." : "우리 팀의 하트가 한 칸 줄었어요."}</p>
@@ -136,6 +139,27 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
       {active && <p className={styles.hint}>답을 낸 팀원 중 절반을 넘게 맞히면 보스에게 피해를 줘요.</p>}
     </section>
   </dialog>;
+}
+
+function CaveAnswerForm({ disabled, onSubmit }: { disabled: boolean; onSubmit: (answer: string) => Promise<void> }) {
+  const [draft, setDraft] = useState("");
+  const composing = useRef(false);
+  return <form className={styles.answerForm} onSubmit={(event) => {
+    event.preventDefault();
+    const answer = draft.trim();
+    if (!disabled && !composing.current && answer) void onSubmit(answer);
+  }}>
+    <input aria-label="정답 입력" placeholder="정답 단어를 직접 입력하세요" value={draft} disabled={disabled}
+      autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={120}
+      onChange={(event) => setDraft(event.target.value)}
+      onPaste={(event) => event.preventDefault()} onDrop={(event) => event.preventDefault()}
+      onCompositionStart={() => { composing.current = true; }}
+      onCompositionEnd={() => { composing.current = false; }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
+      }} />
+    <button className={styles.primary} type="submit" disabled={disabled || !draft.trim()}>제출</button>
+  </form>;
 }
 
 function Review({ match }: { match: NonNullable<CaveState["match"]> }) {
