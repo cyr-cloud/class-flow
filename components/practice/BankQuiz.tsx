@@ -11,7 +11,7 @@ import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgr
 
 type Near = { id: string; title: string } | undefined;
 interface Props { item: BankItem; subjectName: string; userId: string; prev: Near; next: Near }
-type Result = { correct: boolean; wrong?: number[]; answer?: string };
+type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[] };
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -29,7 +29,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
   const [picks, setPicks] = useState<number[]>([]);
   const [fills, setFills] = useState<string[]>(() => Array.from({ length: blankCount }, () => ""));
   const [wrong, setWrong] = useState<number[]>([]);
-  const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
+  const [note, setNote] = useState<{ good: boolean; text: string; more?: string } | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
   const [rightPicks, setRightPicks] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,9 +55,11 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
         setNote({ good: true, text: "정답이에요. 아래 해설을 읽고 다음 문제로 가 보세요." });
       } else if (item.kind === "fill") {
         setWrong(result.wrong ?? []);
-        setNote({ good: false, text: `${(result.wrong ?? []).map((n) => `${n}번`).join(", ")} 빈칸이 달라요. 이야기 속 대사를 다시 읽어 보세요.` });
+        const ws = result.wrong ?? [];
+        setNote({ good: false, text: blankCount === 1 ? "빈칸이 달라요. 다시 써 보세요." : `${ws.map((n) => NUM[n - 1]).join(", ")} 빈칸이 달라요. 다시 써 보세요.`,
+          more: result.hints?.length ? result.hints.map((h, i) => (blankCount === 1 ? h : `${NUM[ws[i] - 1]} ${h}`)).join("\n\n") : undefined });
       } else {
-        setNote({ good: false, text: multi ? `아니에요. 골라야 할 것은 ${item.pickCount}개예요. 다시 골라 보세요.` : "아니에요. 다시 골라 보세요." });
+        setNote({ good: false, text: multi ? `아니에요. 골라야 할 것은 ${item.pickCount}개예요. 다시 골라 보세요.` : "아니에요. 다시 골라 보세요.", more: result.hint });
       }
     } catch (e) { setNote({ good: false, text: (e as Error).message }); }
     setBusy(false);
@@ -80,10 +82,10 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
 
   return (
     <main className="min-w-0 py-2">
-      <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit} · 출처 {item.origin}</p>
+      <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit}{item.level ? ` · 난이도 ${item.level}/5` : ""} · 출처 {item.origin}</p>
       <h1 className="mt-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
       <p className="mt-1 text-xs text-mute">
-        {item.kind === "fill" ? "빈칸을 채우고 채점해 보세요." : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
+        {item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
         {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : ""}
       </p>
 
@@ -116,8 +118,9 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
             if (!m) return <span key={i}>{part}</span>;
             const n = Number(m[1]);
             return (
-              <input key={i} aria-label={`${n}번 빈칸`} value={fills[n - 1] ?? ""} disabled={done} placeholder={String(n)} spellCheck={false} autoComplete="off"
-                size={Math.max(4, (fills[n - 1] ?? "").length + 2)}
+              <input key={i} aria-label={`${NUM[n - 1]} 빈칸${item.blankLabels?.[n - 1] ? `: ${item.blankLabels[n - 1]}` : ""}`} value={fills[n - 1] ?? ""} disabled={done}
+                placeholder={`${NUM[n - 1]}${item.blankLabels?.[n - 1] ? ` ${item.blankLabels[n - 1]}` : ""}`} spellCheck={false} autoComplete="off"
+                size={Math.max(4, (fills[n - 1] || `${NUM[n - 1]} ${item.blankLabels?.[n - 1] ?? ""}`).length + 2)}
                 onChange={(e) => { const v = [...fills]; v[n - 1] = e.target.value; setFills(v); setWrong((w) => w.filter((x) => x !== n)); }}
                 onKeyDown={(e) => { if (e.key === "Enter") void submit(); }}
                 className={`mx-0.5 rounded-md border-2 bg-paper px-1.5 py-0.5 text-center font-semibold outline-none focus:border-mocha ${wrong.includes(n) ? "border-[#e0392b]" : done ? "border-tendril" : "border-line-strong"}`} />
@@ -126,7 +129,12 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
         </pre>
       )}
 
-      {note && <p role="status" className={`mt-4 rounded-xl px-4 py-2 text-sm font-semibold ${note.good ? "bg-[#eef6e8]" : "bg-[#fdecea] text-[#b3261e]"}`}>{note.text}</p>}
+      {note && (
+        <div role="status" className={`mt-4 rounded-xl px-4 py-2 text-sm ${note.good ? "bg-[#eef6e8]" : "bg-[#fdecea]"}`}>
+          <p className={`font-semibold ${note.good ? "" : "text-[#b3261e]"}`}>{note.text}</p>
+          {note.more && <div className="mt-1 text-ink-soft"><GuideMarkdown source={note.more} /></div>}
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!done && <button type="button" onClick={() => void submit()} disabled={busy} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">채점하기</button>}
