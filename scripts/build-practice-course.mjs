@@ -41,13 +41,17 @@ function mdTilde(md) {
 
 const BLANK = /\{\{([^{}]+)\}\}/g;
 const MARK = /\s+#@([23])\s+(.+)$/;
-/** {{낱말}}·#@ 표시가 붙은 코드 → 3단계 문제 한 벌 */
+const HINT = /^(\s*)#@1\s+(.+)$/;
+/** {{낱말}}·#@ 표시가 붙은 코드 → 3단계 문제 한 벌. `#@1` 줄은 1단계(빈칸)에서만 주석으로 보인다 */
 function steps(code) {
-  const lines = code.split('\n');
+  const all = code.split('\n');
+  const lines = all.filter((l) => !HINT.test(l));
   const plain = (l) => l.replace(MARK, '').replace(BLANK, '$1');
   const solution = lines.map(plain).join('\n');
   const blanks = [];
-  const blankCode = lines.map((l) => l.replace(MARK, '').replace(BLANK, (_, t) => { blanks.push(t); return `[[${blanks.length}]]`; })).join('\n');
+  const blankCode = all.map((l) => { const h = HINT.exec(l); return h ? `${h[1]}# ${h[2]}` : l.replace(MARK, '').replace(BLANK, (_, t) => { blanks.push(t); return `[[${blanks.length}]]`; }); }).join('\n');
+  const hints = all.filter((l) => HINT.test(l)).length;
+  if (hints && hints !== blanks.length) throw new Error(`빈칸 ${blanks.length}개인데 #@1 안내는 ${hints}줄이에요`);
   const indent = (l) => l.match(/^\s*/)[0];
   const line2 = lines.filter((l) => MARK.exec(l)?.[1] === '2');
   if (line2.length !== 1) throw new Error('#@2 줄은 하나여야 해요');
@@ -61,20 +65,25 @@ for (const name of COURSES) {
   const { COURSE, ITEMS } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course', `${name}.mjs`)).href);
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
-    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, problem: mdTilde(it.problem) };
-    for (const t of [it.title, it.problem, it.answer ?? '', ...(it.options ?? []), it.fill ?? '']) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
+    if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
+    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem) };
+    for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
+    if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);
     if (it.kind === 'pick') {
       if (!it.options?.length || !it.correct?.length || it.correct.some((c) => c < 0 || c >= it.options.length)) throw new Error(`${it.key}: 보기·정답 확인`);
-      items.push({ ...base, options: it.options, correct: it.correct, answer: mdTilde(it.answer) });
+      if (it.correct.length === 1 && (it.why?.length !== it.options.length || it.options.some((_, i) => !it.correct.includes(i) && !it.why[i]))) throw new Error(`${it.key}: 틀린 보기마다 why(까닭)를 적어요`);
+      if (it.correct.length > 1 && !it.hint) throw new Error(`${it.key}: 여러 개 고르기는 hint를 적어요`);
+      items.push({ ...base, options: it.options, correct: it.correct, ...(it.why ? { why: it.why.map((w) => (w ? mdTilde(w) : null)) } : {}), ...(it.hint ? { hint: mdTilde(it.hint) } : {}), answer: mdTilde(it.answer) });
     } else if (it.kind === 'fill') {
       const n = [...it.fill.matchAll(/\[\[(\d+)\]\]/g)].length;
       if (n !== it.blanks.length) throw new Error(`${it.key}: 빈칸 수와 답 수가 달라요`);
-      items.push({ ...base, fill: it.fill, blanks: it.blanks, answer: mdTilde(it.answer) });
+      if (it.label?.length !== n || it.blankHint?.length !== n) throw new Error(`${it.key}: 빈칸마다 label·blankHint를 적어요`);
+      items.push({ ...base, fill: it.fill, label: it.label, blanks: it.blanks, blankHint: it.blankHint.map(mdTilde), answer: mdTilde(it.answer) });
     } else if (it.kind === 'steps') {
       const s = steps(it.code);
       const a = await run(s.solution), b = await run(s.solution);
       if (!a || a !== b) throw new Error(`${it.key}: 출력이 없거나 돌릴 때마다 달라요`);
-      const filled = s.blankCode.replace(/\[\[(\d+)\]\]/g, (_, k) => s.blanks[k - 1]);
+      const filled = s.blankCode.split('\n').filter((l, i) => !HINT.test(it.code.split('\n')[i])).join('\n').replace(/\[\[(\d+)\]\]/g, (_, k) => s.blanks[k - 1]);
       if (filled !== s.solution) throw new Error(`${it.key}: 빈칸을 채워도 정답 코드와 달라요`);
       items.push({ ...base, answer: '', step: { ...s, expected: a, files: [] } });
     } else throw new Error(`${it.key}: 모르는 종류 ${it.kind}`);

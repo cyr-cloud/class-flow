@@ -68,5 +68,5 @@ export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as rea
 /** 3단계 문제가 화면에 받는 것(빈칸 답·한 줄 답·정답 코드는 빠진다) */
 export interface BankSteps { blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; files: string[]; note?: string }
 /** pick: multi면 여러 개 고르기(정답 수 pickCount) · fill: [[n]] 빈칸이 든 프롬프트 글 */
-export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps; pickCount?: number; fill?: string }
+export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps; pickCount?: number; fill?: string; level?: number; blankLabels?: string[] }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;

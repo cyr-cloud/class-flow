@@ -135,7 +135,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
   return (
     <main className="min-w-0 py-2">
       <TrainCheer show={cheer} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
-      <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit} · 출처 {item.origin}</p>
+      <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit}{item.level ? ` · 난이도 ${item.level}/5` : ""} · 출처 {item.origin}</p>
       <h1 className="mt-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
       {p.note && <p className="mt-2 rounded-xl bg-cream px-4 py-2 text-xs text-ink-soft">{p.note}</p>}
       {item.problem && <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>}
@@ -164,7 +164,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next }: Pro
               <input key={i} aria-label={`${part}번 빈칸`} value={myBlanks[part - 1] ?? ""} spellCheck={false} autoCapitalize="off" autoComplete="off"
                 onChange={(e) => { const v = [...myBlanks]; v[part - 1] = e.target.value; setBlanks(v); saveTrainAnswer(storageKey, "draft", v); setWrong((w) => w.filter((n) => n !== part)); }}
                 onKeyDown={(e) => { if (e.key === "Enter") void submitBlanks(); }}
-                placeholder={String(part)} size={Math.max(4, (myBlanks[part - 1] ?? "").length + 1)}
+                placeholder={"①②③④⑤⑥⑦⑧⑨⑩"[part - 1] ?? String(part)} size={Math.max(4, (myBlanks[part - 1] ?? "").length + 1)}
                 className={`mx-0.5 rounded-md border-2 bg-[#3a332e] px-1.5 py-0.5 text-center font-mono text-[#ffe9a8] outline-none focus:border-mocha ${wrong.includes(part) ? "border-[#e0392b]" : "border-[#6b5d52]"}`} />
             ))}
           </pre>

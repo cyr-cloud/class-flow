@@ -10,7 +10,7 @@ import { isAllowedOrigin, isCertSubject, isOpenBankKind, type BankItem, type Ban
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }
-interface Row extends Omit<BankItem, 'steps'> { answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][] }
+interface Row extends Omit<BankItem, 'steps' | 'blankLabels'> { answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[] }
 
 // 3단계로 바꾼 문제(scripts/build-practice-steps.mjs → steps.json). 있으면 kind가 steps가 되어 열린다
 const STEPS = (stepsData as unknown as { items: Record<string, StepRow> }).items;
@@ -46,11 +46,11 @@ export const listBank = (subject: string): BankListItem[] =>
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);
   if (!r) return null;
-  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill } = r;
+  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label } = r;
   return {
-    id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}),
+    id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}), ...(level ? { level } : {}),
     ...(kind === 'pick' && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
-    ...(kind === 'fill' && fill ? { fill } : {}),
+    ...(kind === 'fill' && fill ? { fill, ...(label ? { blankLabels: label } : {}) } : {}),
     ...(step ? { steps: { blankCode: step.blankCode, blankCount: step.blanks.length, lineCode: step.lineCode, starter: step.starter, expected: step.expected, files: step.files, ...(step.note ? { note: step.note } : {}) } } : {}),
   };
 }
@@ -67,22 +67,26 @@ export function revealBank(id: string): BankReveal | null {
 const loose = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 
 /** 과정 복습 고르기(PRAC-10): 고른 번호 묶음이 정답 묶음과 같아야 맞다. 맞혔을 때만 해설을 보낸다 */
-export function gradePick(id: string, picks: unknown): { correct: boolean; answer?: string } | null {
+export function gradePick(id: string, picks: unknown): { correct: boolean; answer?: string; hint?: string } | null {
   const r = BY_ID.get(id);
   if (!r || r.kind !== 'pick' || !r.options || !Array.isArray(r.correct)) return null;
   if (!Array.isArray(picks) || picks.length > r.options.length || picks.some((p) => !Number.isInteger(p) || p < 0 || p >= r.options!.length)) return null;
   const got = new Set(picks as number[]);
   const correct = got.size === r.correct.length && r.correct.every((c) => got.has(c));
-  return correct ? { correct, answer: r.answer } : { correct };
+  if (correct) return { correct, answer: r.answer };
+  // 틀렸을 때: 하나 고르기는 고른 보기가 왜 아닌지(why), 여러 개 고르기는 방향(hint). 정답 번호는 보내지 않는다
+  const one = got.size === 1 ? r.why?.[[...got][0]] : null;
+  const hint = one ?? r.hint;
+  return hint ? { correct, hint } : { correct };
 }
 
 /** 과정 복습 빈칸(PRAC-10): 빈칸마다 허용 답 가운데 하나와 같으면 맞다. 틀린 빈칸 번호(1부터)를 돌려준다 */
-export function gradeFill(id: string, answers: unknown): { correct: boolean; wrong: number[]; answer?: string } | null {
+export function gradeFill(id: string, answers: unknown): { correct: boolean; wrong: number[]; answer?: string; hints?: string[] } | null {
   const r = BY_ID.get(id);
   if (!r || r.kind !== 'fill' || !r.blanks) return null;
   if (!Array.isArray(answers) || answers.length !== r.blanks.length || answers.some((a) => typeof a !== 'string' || a.length > 200)) return null;
   const wrong = r.blanks.flatMap((ok, i) => (ok.some((o) => loose(o) === loose(answers[i] as string)) ? [] : [i + 1]));
-  return wrong.length ? { correct: false, wrong } : { correct: true, wrong, answer: r.answer };
+  return wrong.length ? { correct: false, wrong, ...(r.blankHint ? { hints: wrong.map((n) => r.blankHint![n - 1]) } : {}) } : { correct: true, wrong, answer: r.answer };
 }
 
 export type StepStage = 1 | 2 | 3;
