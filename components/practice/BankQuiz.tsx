@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import GuideMarkdown from "@/components/lecture/GuideMarkdown";
+import { ConceptBox, HelpBox, QuestionBox, StoryBox } from "./ProblemSections";
 import { bankPath, type BankItem } from "@/lib/practice/tree";
 import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgress";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -99,7 +100,9 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
         {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : rewardText(fp, 1, item.kind === "pick") ? ` · ${rewardText(fp, 1, item.kind === "pick")}` : ""}
       </p>
 
-      <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>
+      {item.sections
+        ? <><StoryBox s={item.sections} /><ConceptBox s={item.sections} /><QuestionBox s={item.sections} /></>
+        : <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>}
 
       {item.kind === "pick" && item.options && (
         <ol className="mt-4 space-y-2" aria-label={multi ? "여러 개 고르기" : "하나 고르기"}>
@@ -146,6 +149,8 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
           ))}
         </ul>
       )}
+
+      {item.sections && <HelpBox s={item.sections} />}
 
       {note && (
         <div role="status" className={`mt-4 rounded-xl px-4 py-2 text-sm ${note.good ? "bg-[#eef6e8]" : "bg-[#fdecea]"}`}>
