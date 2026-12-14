@@ -74,6 +74,7 @@ function route(access = 'forbidden') {
     '@/lib/auth/config': { authConfig: () => true },
     '@/lib/practice/categories': { isTrainId: v => typeof v === 'string' && /^TR-\d{3}$/.test(v), isLibraryId: v => typeof v === 'string' && /^PB-\d{3}$/.test(v) },
     '@/lib/practice/library': { gradeLibrary: () => ({ correct: true }), revealLibrary: () => ({ code: 'print(1)' }) },
+    '@/lib/practice/bankAward': { awardBank: async (...args) => { calls.push(['award', ...args]); return null; }, revealBankAward: async () => {} },
     '@/lib/practice/train': { practiceTrainAction: async (...args) => { calls.push(args); return { correct: true }; } },
   });
   const request = (body, origin = 'https://example.test') => new Request('https://example.test/api/practice', { method: 'POST', headers: { origin }, body: JSON.stringify(body) });

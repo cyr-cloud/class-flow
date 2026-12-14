@@ -99,6 +99,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds }: {
                 );
               }
               const ids = bankIds[s.id] ?? [];
+              if (s.draft && !ids.length) return null; // 검토 중 과목은 운영에서 자리도 보이지 않는다
               if (s.kind === "soon" || !ids.length) {
                 return (
                   <li key={s.id} className="rounded-2xl border border-dashed border-line-strong p-5 text-mute">
