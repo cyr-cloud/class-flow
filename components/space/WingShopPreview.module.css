@@ -11,10 +11,9 @@
 .model { position: absolute; left: 50%; bottom: 16px; width: 290px; height: 165px; translate: -50%; transition: bottom .3s; }
 .model[data-flight=true] { bottom: 35px; animation: float 1.5s ease-in-out infinite alternate; }
 .model img { position: absolute; left: 50%; translate: -50%; object-fit: contain; }
-.wing { height: 150px; width: 105px; top: 8px; }
-.model[data-flight=true] .wing { width: min(280px, 90%); height: 125px; }
-.model[data-avatar=true] .wing { top: 43px; height: 105px; }
-.model[data-avatar=true][data-flight=true] .wing { height: 94px; width: 215px; }
+/* 상점에서는 서 있을 때도 펼친 날개를 보여 준다(2026-12-14 사용자 「여기도 날개가 펼쳐진걸로 보여줘야할듯」) */
+.wing { width: min(280px, 90%); height: 125px; top: 8px; }
+.model[data-avatar=true] .wing { top: 43px; height: 94px; width: 215px; }
 .avatar { bottom: 0; width: 110px; height: 145px; object-position: bottom; }
 .shadow { position: absolute; left: 50%; bottom: 10px; width: 86px; height: 10px; translate: -50%; border-radius: 50%; background: #69462950; }
 .shadow[data-flight=true] { scale: .7; opacity: .6; }

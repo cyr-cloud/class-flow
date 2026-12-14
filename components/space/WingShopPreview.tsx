@@ -42,7 +42,7 @@ export default function WingShopPreview({ avatar, onClose, tryOnly = false, shop
       <div className={styles.stage}>
         <div className={styles.shadow} data-flight={flying} />
         <div className={styles.model} data-flight={flying} data-avatar={!!avatar}>
-          <img className={styles.wing} src={wingImage(wing.id, flying)} alt={`${wing.name} ${flying ? "펼친 모습" : "접은 모습"}`} />
+          <img className={styles.wing} src={wingImage(wing.id, true)} alt={`${wing.name} 펼친 모습`} />
           {avatar && <img className={styles.avatar} src={avatar} alt="내 캐릭터" />}
         </div>
       </div>
