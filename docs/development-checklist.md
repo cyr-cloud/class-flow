@@ -730,6 +730,8 @@ PPTX에는 업로드한 원본 내용이 유지된다. 수업 중 추가한 이�
 - [x] **PRAC-06 운영 배포** (2026-12-14 사용자 「배포해」·「오늘 작업만 배포」) — master 최신 위에 오늘 커밋 9개만 옮겨 d95038a로 master 반영, Vercel 운영 class.yuniq-coding.shop 확인. 운영 DB classflow-prod에 docs/sql/20261213_practice_train.sql 적용 전 롤백 리허설 통과, 적용 후 함수 3개 본문이 개발 DB와 같고 실행 권한 authenticated(+service_role)만. 운영 크롬에서 헤더 2줄·강사 선택·마이페이지 강사 구역·/practice 훈련장 문제 목록·이어서 풀기(TR-105)·PB-001 1단계 정답 확인. 되돌리기: Vercel 이전 배포(2bbe713) 승격 + docs/sql/20261213_practice_train.rollback.sql
 - [ ] **PRAC-07** 빈칸 놀이터 문제은행 카테고리 설계(기획, 초안·사용자 확정 전) — 대분류(자격증·코딩·프롬프트·도메인 지식) > 과목 > 단원, 유형·난이도·공개·출처 꼬리표. 설계 docs/practice-categories.md
 - [x] **PRAC-08** 빈칸 놀이터 문제은행 첫 적용(2026-12-14, 운영 배포 b8df97e) — 첫 화면 분야 > 과목 트리, 자료실 827문제(객관식 자동 채점 · 읽기+정답 보기), 자격증 기출 모음(빅분기 실기 85, 복원 문제 출처 표시). 운영 로그인 채점·정답 보기 확인 완료, 폰 확인 남음
+- [x] **PRAC-08c** 3단계 아닌 과목 「준비 중」으로 막기(2026-12-14 사용자 카드 「master에 push해 운영 배포」, cf082e3) — 서버에서 BANK_OPEN_KINDS=['steps']만 목록·문제·정답·그림을 연다
+- [ ] **PRAC-09** 파이썬 문제은행 3단계(2026-12-14 사용자 카드 「파이썬만 먼저」, efa3503, push 승인 대기) — 빅분기 실기 85 · 데이터분석 46 · 파이썬 활용 8 = 139문제를 빈칸 → 한 줄 → 전체로. scripts/build-practice-steps.mjs(정답 코드를 Pyodide 0.27.7로 돌려 출력 예시, `--check` 139/139 통과), content/practice/steps.json · data/(연습 CSV 36개), /api/practice/bank/data/[name](로그인·열린 문제만), BankSteps.tsx, py-worker 패키지·데이터 자동 불러오기·pyodide-http. 남긴 33: 파일 입출력 10 · 그래프만 7 · 앞 셀 변수 필요 7 · 긴 노트북 5 · 랜덤 3 · 서술 1. 크롬: 판다스·API 문제 1→3단계 통과, 판다스 첫 실행 약 4초
 
 - [x] **PRAC-04 코드·자동 검증** 로그인 회원용 훈련장 목록·채점·정답 보기 경로, DB 미적용 시 기존 권한으로 호환, 무보상 회원 안내. 타입·린트·기존 전체 테스트와 접근 테스트 통과. SQL 적용·롤백 초안은 docs/sql/, 적용 순서는 docs/practice-rollout.md.
 - [ ] **PRAC-04 DB·화면·공개** 개발 DB SQL 적용 및 비로그인/일반 회원/마을 회원의 단계·진도·중복 제출·발자국 검증, 실제 화면 캡처. 이후 운영 DB 적용과 배포. 아직 SQL 실행·push·배포하지 않음.

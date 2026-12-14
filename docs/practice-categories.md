@@ -88,3 +88,11 @@ node scripts/build-practice-cert.mjs <bigbun-practice>                        # 
 - 정답 쪽 그림 주소는 「정답 보기」로 받는 해설 안에만 있다.
 - 외부 주소 그림·없는 파일·`blocked-image-hashes.json`·`scripts/practice-img-rejected.txt`(사람이 그림을 하나씩 보고 뺀 59장: 브라우저 프로필 이름·개인 북마크·강사 실명·실제 인물 사진·저작권 그림)는 쓰지 않는다. 그런 그림이 문제 쪽에 있으면 문제째 뺀다.
 - 결과: 문제 941개(그림 문제 232개 추가 → 정리 후 +114), 그림 385장 4.8MB.
+
+## 파이썬 문제 3단계(PRAC-09, 2026-12-14)
+
+- 만들기: `node scripts/build-practice-steps.mjs ../bigbun-practice` (약 20초). 검사만: 끝에 `--check`
+- 빅분기 실기는 bigbun-practice의 Levels 규격(`{{빈칸}}`, `#@2`, `#@3`)을 그대로 읽는다. 자료실 문제는 코드 덩어리를 이어 붙이고 빈칸·한 줄을 자동으로 고른다
+- 출력 예시는 브라우저와 같은 Pyodide 0.27.7로 정답 코드를 두 번 돌려 같을 때만 쓴다. 경고 글은 끈다
+- 연습 CSV는 `content/practice/data/`에 두고 로그인 회원에게 열린 문제의 파일만 내준다(`public/`에 두지 않는다)
+- 3단계가 된 문제는 자동으로 열리고(`BANK_OPEN_KINDS`), 남은 33문제는 `generated/practice-steps-report.json`에 이유가 있다
