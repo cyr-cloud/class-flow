@@ -29,11 +29,11 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
-    // 마을 팀 · 팀 의뢰(GAME-167, 2026-12-14). 숫자는 DB 그대로(팀 10명 202612140210 · 의뢰 30 · 모두 +50 202612140220)
+    // 마을 팀 · 팀 의뢰 · 팀 텔레파시(GAME-167, 2026-12-14). 숫자는 DB 그대로(팀 10명 202612140210 · 의뢰 30 · 모두 +50 202612140220 · 텔레파시 하루 3판 202612140230)
     id: "team", posted: "2026-12-14", tag: "NEW · 팀", title: "친구와 팀을 맺고 팀 의뢰를 해요", village: true, tone: "bg-[#e6eefb]",
-    text: "마을에서 친구를 눌러 팀에 초대해요. 팀이 생기면 의뢰판에 「👥 팀 의뢰」가 열려요. 매주 3개가 붙고, 팀원 기록을 모두 합쳐서 끝내요. 함께한 팀원은 의뢰마다 발자국을 받아요.",
-    chips: ["👥 팀은 10명까지", "📜 매주 팀 의뢰 3개", "🐾 의뢰마다 30 · 셋 다 끝내면 +50"],
-    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">👥</span><span aria-hidden="true" className="text-[80px] leading-none">📜</span></div>,
+    text: "마을에서 친구를 눌러 「👥 팀 초대」를 보내요. 팀이 생기면 의뢰판에 「👥 팀 의뢰」가 열리고, 매주 3개를 팀원 기록을 합쳐서 끝내요. 판타지 모험대 작전본부 의자에 앉으면 팀원을 부르고 「🔮 팀 텔레파시」도 할 수 있어요.",
+    chips: ["👥 팀은 10명까지", "📜 매주 팀 의뢰 3개 · 의뢰마다 🐾 30", "🔮 텔레파시 하루 3판"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">👥</span><span aria-hidden="true" className="text-[80px] leading-none">🔮</span></div>,
   },
   {
     // 마을 7번 춤(GAME-161, 2026-12-11). 캐릭터·의상마다 성격에 맞는 4박자 춤. 걷거나 앉으면 멈춘다
