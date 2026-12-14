@@ -17,7 +17,7 @@ export const ZONE_INFO: Record<string, { icon: string; name: string; how: string
     video: { src: "/media/medieval-zone-chapter2.mp4", poster: "/media/medieval-zone-chapter2-poster.jpg", title: "CHAPTER 2. 왁자지껄 왕국", length: "2:24" } },
   // 2026-12-14 사용자 「앱에 연결해」 — CHAPTER 3 소개영상. 판타지 컬렉션에는 아직 space가 없어(관리자만 입장)
   // 「존이 열렸어요」 창은 뜨지 않고, 존에 들어올 때 ZoneIntroDialog로만 나온다
-  fantasy: { icon: "🗺️", name: "판타지 모험대", how: "중세 왕국 안의 「🗺️ 판타지 모험대」 문으로 들어갈 수 있어요.", what: "모험가 길드·모닥불 광장·별의 탑 도서관·정령의 샘이 있고, 숲 동물들이 AI 에이전트·프롬프트 퀴즈를 내요.",
+  fantasy: { icon: "🗺️", name: "판타지 모험대", how: "중세 왕국 안의 「🗺️ 판타지 모험대」 문으로 들어갈 수 있어요.", what: "작전본부·모닥불 광장·별의 탑 도서관·정령의 샘이 있고, 숲 동물들이 AI 에이전트·프롬프트 퀴즈를 내요.",
     video: { src: "/media/fantasy-zone-chapter3.mp4", poster: "/media/fantasy-zone-chapter3-poster.jpg", title: "CHAPTER 3. 길 잃은 모험대", length: "2:27" } },
 };
 

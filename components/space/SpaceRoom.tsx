@@ -162,7 +162,7 @@ const ZONES: { id: Where; label: string; note: string }[] = [
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : WORLD);
 /** 판타지 장소 이름(위치 표시·카드) */
-const forestName = (p: Spot & { sit?: boolean }) => (p.sit && atGuildSeat(p) ? "길드장 자리" : fzoneOf(p)?.name ?? "숲길");
+const forestName = (p: Spot & { sit?: boolean }) => (p.sit && atGuildSeat(p) ? "본부장 자리" : fzoneOf(p)?.name ?? "숲길");
 interface Stats { people: number; focusing: number; minutes: number }
 type WireSpiritTrace = { id: string; element: Spirit; place: Where; x: number; y: number; left: number; boosted?: boolean; /** 상생으로 늘어난 분(1~5) — 표식 크기 */ boost?: number };
 type SpiritTrace = Omit<WireSpiritTrace, "left"> & { expiresAt: number; appears: boolean };

@@ -5,12 +5,16 @@
 // 매일 바뀌는 오늘의 의뢰 3개(모두에게 같다) · 진행도 · 「보상 받기」. 의뢰마다 발자국 15, 3개 모두 받으면 20 더.
 // 진행도는 DB가 이미 쌓이는 활동 기록으로 센다(my_guild_quests).
 // 2026-12-07 사용자 「길게 만드는거보다 탭을 나눠줘, 주간미션과 일간미션」 → 「오늘의 의뢰 / 이번 주 의뢰」 탭.
+// 2026-12-14 사용자 「팀 기반 의뢰게시판도 개설해줘」 「의뢰 내용은 더 다양하게 구성해서 랜덤으로」 「팀원이 늘어날수록 … 올라가야해」
+//   → 「👥 팀 의뢰」 탭: 팀마다 · 주마다 랜덤 3개, 목표는 팀원 수만큼 커지고 진행도는 팀원 기록을 합친다(my_team_quests).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
 interface Quest { id: string; title: string; goal: number; unit: string; now: number; claimed: boolean; go?: string | null }
 interface Week { start: string; end: string; reward: number; bonus: number; bonusClaimed: boolean; quests: Quest[] | null }
+interface TeamQuest { id: string; slot: number; title: string; goal: number; unit: string; now: number; mine: number; claimed: boolean; go?: string | null; perMember: boolean; by?: { name: string; n: number; me: boolean }[] | null }
+interface TeamBoard { team: { name: string; members: number } | null; start: string; end: string; reward: number; bonus: number; bonusClaimed?: boolean; quests?: TeamQuest[] }
 interface Board { day: string; reward: number; bonus: number; bonusClaimed: boolean; quests: Quest[]; week?: Week }
 
 export default function QuestDialog({ image, onClose, onGo }: { image?: string; onClose: () => void; onGo?: (go: string) => void }) {
@@ -19,7 +23,13 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [told, setTold] = useState("");
-  const [tab, setTab] = useState<"day" | "week">("day");
+  const [tab, setTab] = useState<"day" | "week" | "team">("day");
+  const [team, setTeam] = useState<TeamBoard | null>(null);
+  const readTeam = useCallback(async (): Promise<TeamBoard | null> => {
+    const r = await fetch("/api/space/quest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "team" }) }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    return r?.ok ? d.team as TeamBoard : null;
+  }, []);
   /** 의뢰판 읽기(상태는 부르는 쪽이 바꾼다) */
   const read = useCallback(async (): Promise<{ board?: Board; error?: string }> => {
     const r = await fetch("/api/space/quest", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
@@ -27,7 +37,20 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
     return r?.ok ? { board: d.board as Board } : { error: typeof d?.message === "string" ? d.message : "의뢰판을 불러오지 못했어요." };
   }, []);
   const apply = useCallback((x: { board?: Board; error?: string }) => { setError(x.error ?? ""); if (x.board) setBoard(x.board); }, []);
-  useEffect(() => { ref.current?.showModal(); read().then(apply); }, [read, apply]);
+  useEffect(() => { ref.current?.showModal(); read().then(apply); readTeam().then(setTeam); }, [read, apply, readTeam]);
+
+  async function claimTeam(slot: number) {
+    setBusy(`team${slot}`); setTold("");
+    try {
+      const r = await fetch("/api/space/quest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "teamclaim", slot }) }).catch(() => null);
+      const d = await r?.json().catch(() => null);
+      if (!r?.ok) { setTold(typeof d?.message === "string" ? d.message : "보상을 받지 못했어요."); return; }
+      const got = (d.result?.gained ?? 0) + (d.result?.bonus ?? 0);
+      setTold(d.result?.bonus ? `🎉 이번 주 팀 의뢰를 모두 끝냈어요! 발자국 ${got}개를 받았어요` : got ? `🐾 발자국 ${got}개를 받았어요` : "오늘 받을 수 있는 발자국을 다 받았어요. 내일 다시 받아 주세요");
+      footprintsChanged();
+      setTeam(await readTeam());
+    } finally { setBusy(""); }
+  }
 
   async function claim(id: string) {
     setBusy(id); setTold("");
@@ -49,7 +72,32 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   const tabs = [
     { id: "day" as const, label: "☀️ 오늘의 의뢰", left: ready(board?.quests) },
     ...(week?.quests?.length ? [{ id: "week" as const, label: "🗓️ 이번 주 의뢰", left: ready(week.quests) }] : []),
+    // 팀이 있는 사람에게만 탭이 보인다(2026-12-14 사용자 「팀이 있는 사람한테만 보여야하는거 알지?」)
+    ...(team?.team ? [{ id: "team" as const, label: "👥 팀 의뢰", left: (team.quests ?? []).filter((q) => !q.claimed && q.now >= q.goal && q.mine > 0).length }] : []),
   ];
+  const teamAll = !!team?.quests?.length && team.quests.every((q) => q.claimed);
+  function teamCard(q: TeamQuest, reward: number) {
+    const done = q.now >= q.goal, key = `team${q.slot}`;
+    return (
+      <section key={q.slot} className="rounded-2xl border border-line bg-cream px-4 py-3" data-done={done || undefined}>
+        <div className="flex items-center justify-between gap-2">
+          <b className="flex-1 text-base">{q.title}</b>
+          {q.go && onGo && !q.claimed && !done && <button type="button" onClick={() => { const go = q.go!; ref.current?.close(); onGo(go); }}
+            className="shrink-0 rounded-full border border-mocha px-3 py-1.5 text-xs font-bold text-mocha-deep hover:bg-mocha-tint">이동하기 👣</button>}
+          {q.claimed ? <span className="shrink-0 rounded-full bg-[#e5eedc] px-3 py-1 text-xs font-bold text-tendril">받음 ✓</span>
+            : <button type="button" disabled={!done || q.mine < 1 || !!busy} onClick={() => claimTeam(q.slot)}
+                className="shrink-0 rounded-full bg-mocha px-3 py-1.5 text-xs font-bold text-paper disabled:bg-line-strong disabled:text-paper">{busy === key ? "받는 중…" : !done ? "진행 중" : q.mine < 1 ? "함께해야 받아요" : `보상 받기 +${reward}`}</button>}
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-gardenia" role="progressbar" aria-valuemin={0} aria-valuemax={q.goal} aria-valuenow={q.now} aria-label={`${q.title} 진행도`}>
+          <div className="h-full rounded-full bg-tendril" style={{ width: `${Math.round((q.now / q.goal) * 100)}%` }} />
+        </div>
+        <p className="mt-1 text-right text-xs text-mute">팀 합계 {q.now} / {q.goal}{q.unit}</p>
+        {q.by?.length ? <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="팀원별 기록">
+          {q.by.map((m, i) => <li key={i} className={`rounded-full border px-2 py-0.5 text-xs ${m.me ? "border-mocha bg-mocha-tint font-bold" : "border-line bg-paper text-ink-soft"}`}>{m.name} {m.n}{q.unit}</li>)}
+        </ul> : null}
+      </section>
+    );
+  }
   const shown = tabs.some((t) => t.id === tab) ? tab : "day";
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   function card(q: Quest, reward: number) {
@@ -110,6 +158,12 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
           <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{week.bonusClaimed || weekAll ? `🎉 이번 주 의뢰 완료! 보너스 ${week.bonus} 받음` : `이번 주 의뢰를 모두 받으면 보너스 발자국 ${week.bonus}`}</p>
           <p className="text-center text-xs text-mute">월요일부터 한 일로 세요.</p>
         </> : null}
+        {shown === "team" && team && (team.team ? <>
+          <p className="text-xs text-mute">{team.team.name} · {team.team.members}명 · {md(team.start)}~{md(team.end)} · 의뢰마다 발자국 {team.reward}, 모두 받으면 {team.bonus} 더</p>
+          {(team.quests ?? []).map((q) => teamCard(q, team.reward))}
+          <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{team.bonusClaimed || teamAll ? `🎉 이번 주 팀 의뢰 완료! 보너스 ${team.bonus} 받음` : `팀 의뢰를 모두 받으면 보너스 발자국 ${team.bonus}`}</p>
+          <p className="text-center text-xs text-mute">팀마다 매주 다른 의뢰가 붙어요. 팀원이 늘면 목표도 함께 커져요. 한 번이라도 함께한 팀원이 각자 보상을 받아요.</p>
+        </> : null)}
         {told && <p className="text-center font-bold text-mocha-deep">{told}</p>}
       </div>
     </dialog>

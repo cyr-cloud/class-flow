@@ -13,6 +13,6 @@ export const QUEST_SPOTS: Record<string, QuestSpot> = {
   // GAME-124 존마다 퀴즈 의뢰 — 그 존 퀴즈 NPC 앞
   oquiz: { place: 'office', x: 2875, y: 1380, label: '오피스 백 사장님' },
   mquiz: { place: 'medieval', x: 2380, y: 1530, label: '중세 별님 대마법사' },
-  forest: { place: 'fantasy', x: 3330, y: 1840, label: '판타지 부엉 길드장' },
+  forest: { place: 'fantasy', x: 3330, y: 1840, label: '판타지 부엉 본부장' },
 };
 export const QUEST_BOARD_LINK = '/me#my-room';
