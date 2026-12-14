@@ -567,7 +567,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [hits, setHits] = useState<Record<string, number>>({});
   const [lines, setLines] = useState<Line[]>([]);
   // 대화창은 들어올 때마다 열려 있다(2026-12-01 사용자 요청)
-  const [logOpen, setLogOpen] = useState(true);
+  // 대화창은 닫힌 채로 시작하고, 누가 말하면(내 말 포함) 열린다(2026-12-14 사용자 「채팅창을 기본으론 닫아두고 채팅을 했을때만 자동으로 열어주면」)
+  const [logOpen, setLogOpen] = useState(false);
   const logList = useRef<HTMLOListElement>(null);
   // 차단: 이 브라우저에 닉네임으로 기억한다(상대는 모른다)
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
@@ -937,6 +938,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     // 대표 자리 공지는 📢를 붙인다
     s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => {
       if (blocked(pid) || (place ?? "village") !== whereRef.current) return;
+      if (!mutedRef.current.has(all.get(pid)?.name ?? "")) setLogOpen(true);
       // 팀 구역·회의실·라운지 안에서 한 말은 그 구역 사람에게만 갔으니 대화 기록에 [3팀]처럼 구역 이름을 붙인다(GAME-159, 보낸 사람 화면 포함).
       // 복도(hall)는 오피스 전체라 붙이지 않는다. 머리 위 말풍선은 같은 구역 사람에게만 뜨니 그대로 둔다
       if (zone !== "boss") { say(pid, text, zone && zone !== "hall" ? OFFICE_ZONES.find((z) => z.id === zone)?.name : undefined); return; }
