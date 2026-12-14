@@ -49,6 +49,7 @@ import QuestDialog from "./QuestDialog";
 import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import { SpiritTraceFeedback, SpiritTraceMarker, type LiveTraceReaction, type TraceReaction } from "./SpiritTraceFeedback";
 import dynamic from "next/dynamic";
+import { useVillageTeam } from "@/lib/space/villageTeam";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
 import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
 import SpiritShareDialog from "./SpiritShareDialog";
@@ -89,6 +90,7 @@ import { wingImage, type WingId } from "./WingShopPreview";
 const WingShopPreview = dynamic(() => import("./WingShopPreview"));
 const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
 
+const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 
 type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen";
@@ -558,6 +560,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 차단: 이 브라우저에 닉네임으로 기억한다(상대는 모른다)
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const villageTeam = useVillageTeam(!!meId);
   // 목록·카드·사람 메뉴를 연 동안 사람마다 있는 곳을 2초마다 다시 센다
   useEffect(() => {
     if (!listOpen && !card && !menu) return;
@@ -683,6 +687,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     setTimeout(() => { if (noteId.current === id) setNote(""); }, 3200);
   }, []);
   const noteId = useRef(0);
+  async function inviteVillageTeam(name: string) {
+    setMenu(null);
+    try {
+      await villageTeam.change({ action: "invite", target: name });
+      tell(`${name}님에게 팀 초대를 보냈어요.`);
+    } catch (failure) {
+      tell(failure instanceof Error ? failure.message : "팀 초대를 보내지 못했어요.");
+    }
+  }
   const plantSpirit = useCallback(async () => {
     const player = live.current.get(me.current);
     const connection = socket.current;
@@ -1649,6 +1662,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     try { return await socket.current!.timeout(6000).emitWithAck("duel", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; }
   };
   const chosen = people.find((p) => p.pid === menu);
+  const teamView = villageTeam.state && {
+    ...villageTeam.state,
+    incoming: villageTeam.state.incoming.filter((invitation) => !muted.has(invitation.name)),
+  };
+  const teamInvites = teamView?.incoming.length ?? 0;
   const myPlace = mine ? place : "";
   const talker = ALL_NPCS.find((n) => n.id === talk?.id);
   // 대화창은 말 거는 동안(talker) 잠깐 빠졌다가 다시 붙는다. 다시 붙을 때도 맨 아래(최근 말)로 내린다(2026-12-12 「퀴즈를 누르면 채팅창이 가장 위로 올라가있는 문제」)
@@ -1933,7 +1951,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       {/* 오피스에서는 유튜브 화면을 끄고 차분한 배경음만(2026-12-02 사용자 요청) */}
       {introZone && <ZoneIntroDialog zone={introZone} onClose={() => setIntroZone(null)} />}
-      {voteOpen && !introZone && !cave && <VotePopup onClose={() => setVoteOpen(false)} />}
+      {voteOpen && !introZone && !cave && !teamOpen && <VotePopup onClose={() => setVoteOpen(false)} />}
       {music.on && where === "office" && !introZone && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
       {music.on && where === "medieval" && !introZone && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
@@ -2133,6 +2151,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {/* GAME-122 · 집중 중인 사람은 마을 서버가 신청을 막는다 — 고르기 전에 미리 알려 준다 */}
           <button type="button" disabled={!!chosen.focus} title={chosen.focus ? "집중이 끝나면 신청할 수 있어요" : undefined} onClick={() => { keys.current.clear(); target.current = null; setInvite(null); myAsk.current = { to: chosen.pid, id: null }; setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>{chosen.focus ? "⚔️ 대결 (집중이 끝난 뒤에)" : "⚔️ 대결 (퀴즈·타격)"}</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
+          {!muted.has(chosen.name) && teamView?.team?.mineLeader !== false && (
+            <button type="button" disabled={villageTeam.busy} onClick={() => void inviteVillageTeam(chosen.name)}>👥 팀 초대</button>
+          )}
           {blessing?.element && <button type="button" onClick={() => { keys.current.clear(); target.current = null; setSharing({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>✨ {SPIRIT_NAMES[blessing.element]}의 가호 나눠주기{blessing.shareLeft !== undefined && ` · 오늘 ${Math.max(0, blessing.shareLeft)}/3`}</button>}
           <button type="button" onClick={() => {
             const n = new Set(muted), off = n.delete(chosen.name);
@@ -2158,6 +2179,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </BigMap>
       )}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
+        <button type="button" aria-haspopup="dialog" aria-label={teamInvites ? `팀 · 받은 초대 ${teamInvites}건` : "팀"}
+          className="flex h-9 items-center gap-1.5 rounded-xl border border-line-strong bg-paper px-2.5 text-sm font-bold text-ink shadow-sm"
+          onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }}
+          onClick={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }}>
+          <span aria-hidden="true">👥</span> 팀
+          {teamInvites > 0 && <span className="rounded-full bg-mocha px-1.5 text-xs text-paper">{teamInvites}</span>}
+        </button>
         <div className={styles.zoom} role="group" aria-label="지도와 확대·축소">
           <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
           <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
@@ -2234,6 +2262,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
         </div>
       </div>
+      {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
+        onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
       {questOpen && <QuestDialog image={village.questboard ?? village.qboard} onClose={() => setQuestOpen(false)} onGo={goQuest} />}
