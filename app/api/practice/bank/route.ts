@@ -1,0 +1,36 @@
+import { checkAdmin } from '@/lib/auth/admin';
+import { authConfig } from '@/lib/auth/config';
+import { gradeBank, revealBank } from '@/lib/practice/bank';
+import { isBankId } from '@/lib/practice/tree';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+// 빈칸 놀이터 문제은행(PRAC-08) 채점·정답 보기. 로그인 회원만. 진도는 브라우저에 둔다(DB 변경 없음).
+// choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
+export async function POST(request: Request) {
+  const origin = request.headers.get('origin');
+  if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
+    return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
+  }
+  if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
+  const me = await checkAdmin();
+  if (me.access === 'anonymous') return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
+
+  let body: Record<string, unknown> | null = null;
+  try {
+    const raw = await request.text();
+    body = raw.length < 1024 ? JSON.parse(raw) : null;
+  } catch { /* 아래에서 막는다 */ }
+  const headers = { 'Cache-Control': 'private, no-store' };
+  if (!body || !isBankId(body.problem)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+  if (body.do === 'reveal') {
+    const r = revealBank(body.problem);
+    return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  }
+  if (body.do === 'choose' && Number.isInteger(body.pick)) {
+    const r = gradeBank(body.problem, body.pick as number);
+    return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  }
+  return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+}

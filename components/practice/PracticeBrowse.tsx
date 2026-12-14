@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { PRACTICE_CATEGORIES, practiceCategory, practicePath, type PracticeCategoryId, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
 import { mergeDone, usePracticeProgress, usePracticeLast, useTrainLive } from "@/lib/practice/progress";
+import { bankPath, CERT_EXAMS, PRACTICE_GROUPS, PRACTICE_SUBJECTS } from "@/lib/practice/tree";
+import { useBankProgress } from "@/lib/practice/bankProgress";
 
 export type BrowseItem = Pick<PracticeItem, "id" | "source" | "category" | "chapter" | "title" | "locked">;
 
@@ -34,7 +36,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
     <div>
       <p className="eyebrow text-mocha-deep">빈칸 놀이터</p>
       <h1 className="mt-1 text-2xl font-bold">빈칸 놀이터</h1>
-      <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기, 세 단계로 채워 가며 풀어요. 지금은 파이썬 문제가 있어요(코드는 이 브라우저 안에서만 실행돼요).</p>
+      <p className="mt-1 text-sm text-ink-soft">분야 → 과목을 골라 풀어요. 파이썬 기초는 빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기 세 단계로, 다른 과목은 객관식과 「직접 풀고 정답 보기」로 풀어요.</p>
       <p className="mt-1 text-xs text-mute">
         {trainOpen ? "훈련장 문제는 진도가 계정에 저장되고, 마을 회원은 발자국을 받아요. 실습 문제는 발자국 없이 진도가 이 브라우저에 저장돼요." : "실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 훈련장 문제는 공개를 준비 중이에요."}
       </p>
@@ -42,8 +44,9 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
   );
 }
 
-export function PracticeHome({ items, userId, trainDone, trainOpen }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean }) {
+export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]> }) {
   const doneOf = useDone(userId, trainDone);
+  const bank = useBankProgress(userId);
   // 「이어서 풀기」(2026-12-14): 마지막으로 연 문제. 처음이면 버튼을 숨긴다
   const last = usePracticeLast(userId).all;
   const lastItem = last && items.find((x) => x.id === last.id && !x.locked);
@@ -60,32 +63,102 @@ export function PracticeHome({ items, userId, trainDone, trainOpen }: { items: B
           <span className="shrink-0 text-sm font-bold">계속 →</span>
         </Link>
       )}
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {PRACTICE_CATEGORIES.map((c) => {
-          const list = items.filter((x) => x.category === c.id);
-          const solved = list.filter((x) => doneOf(x).length === 3).length;
-          const train = list.filter((x) => x.source === "train").length;
-          const pct = list.length ? Math.round((solved / list.length) * 100) : 0;
-          return (
-            <li key={c.id}>
-              <Link href={practicePath(c.id)} aria-disabled={c.locked || undefined}
-                className="block rounded-2xl border border-line bg-paper p-5 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold">{c.name}{c.locked ? " (잠김)" : ""}</h2>
-                    <p className="mt-0.5 text-xs text-mute">{c.blurb}</p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-cream px-3 py-1 text-sm font-semibold tabular-nums">{solved}/{list.length}</span>
-                </div>
-                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-gardenia" aria-hidden>
-                  <div className="h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
-                </div>
-                <p className="mt-2 text-xs text-ink-soft">{train ? `훈련장 ${train} · ` : ""}실습 {list.length - train}</p>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {PRACTICE_GROUPS.map((g) => (
+        <section key={g.id} className="mt-8" aria-labelledby={`group-${g.id}`}>
+          <h2 id={`group-${g.id}`} className="text-lg font-bold">{g.name}</h2>
+          <p className="text-xs text-mute">{g.blurb}</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {PRACTICE_SUBJECTS.filter((s) => s.group === g.id).map((s) => {
+              if (s.kind === "python") {
+                return (
+                  <li key={s.id} className="rounded-2xl border border-line bg-paper p-5 sm:col-span-2 lg:col-span-3">
+                    <h3 className="font-bold">{s.name}</h3>
+                    <p className="mt-0.5 text-xs text-mute">{s.blurb}</p>
+                    <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {PRACTICE_CATEGORIES.map((c) => {
+                        const list = items.filter((x) => x.category === c.id);
+                        const solved = list.filter((x) => doneOf(x).length === 3).length;
+                        const pct = list.length ? Math.round((solved / list.length) * 100) : 0;
+                        return (
+                          <li key={c.id}>
+                            <Link href={practicePath(c.id)} aria-disabled={c.locked || undefined}
+                              className="block rounded-xl border border-line px-4 py-3 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
+                              <span className="flex items-center justify-between gap-2">
+                                <b className="truncate text-sm">{c.name}{c.locked ? " (잠김)" : ""}</b>
+                                <span className="shrink-0 text-xs font-semibold tabular-nums text-mute">{solved}/{list.length}</span>
+                              </span>
+                              <span className="mt-2 block h-1 overflow-hidden rounded-full bg-gardenia" aria-hidden>
+                                <span className="block h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                );
+              }
+              const ids = bankIds[s.id] ?? [];
+              if (s.kind === "soon" || !ids.length) {
+                return (
+                  <li key={s.id} className="rounded-2xl border border-dashed border-line-strong p-5 text-mute">
+                    <h3 className="font-bold">{s.name}</h3>
+                    <p className="mt-0.5 text-xs">{s.blurb}</p>
+                    <p className="mt-3 text-xs font-semibold">준비 중</p>
+                  </li>
+                );
+              }
+              const solved = ids.filter((id) => bank[id]?.ok).length;
+              const pct = Math.round((solved / ids.length) * 100);
+              return (
+                <li key={s.id}>
+                  <Link href={bankPath(s.id)} className="block h-full rounded-2xl border border-line bg-paper p-5 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
+                    <span className="flex items-start justify-between gap-3">
+                      <span>
+                        <b className="block">{s.name}</b>
+                        <span className="mt-0.5 block text-xs text-mute">{s.blurb}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-cream px-3 py-1 text-sm font-semibold tabular-nums">{solved}/{ids.length}</span>
+                    </span>
+                    <span className="mt-4 block h-1.5 overflow-hidden rounded-full bg-gardenia" aria-hidden>
+                      <span className="block h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <section className="mt-10 rounded-2xl border border-line bg-cream p-5" aria-labelledby="cert-title">
+        <h2 id="cert-title" className="text-lg font-bold">자격증 기출 모음</h2>
+        <p className="mt-0.5 text-xs text-mute">시험별로 따로 모아요. 기출 원문은 싣지 않고, 유형을 따라 만든 자체 제작 문제와 수험생 기억으로 되살린 「복원 문제」만 출처를 붙여 넣어요.</p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {CERT_EXAMS.map((e) => {
+            const ids = bankIds[e.id] ?? [];
+            if (!ids.length) return (
+              <li key={e.id} className="rounded-xl border border-dashed border-line-strong bg-paper p-4 text-mute">
+                <b className="text-sm text-ink-soft">{e.name}</b>
+                <p className="mt-1 text-xs">{e.parts.join(" · ")}</p>
+                <p className="mt-2 text-xs font-semibold">준비 중</p>
+              </li>
+            );
+            const solved = ids.filter((id) => bank[id]?.ok).length;
+            return (
+              <li key={e.id}>
+                <Link href={bankPath(e.id)} className="block h-full rounded-xl border border-line bg-paper p-4 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
+                  <span className="flex items-start justify-between gap-2">
+                    <b className="text-sm">{e.name}</b>
+                    <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold tabular-nums">{solved}/{ids.length}</span>
+                  </span>
+                  <span className="mt-1 block text-xs text-mute">{e.parts.join(" · ")}</span>
+                  <span className="mt-2 block text-xs text-ink-soft">자체 제작 · 복원 문제(출처를 문제마다 표시)</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </main>
   );
 }

@@ -1,0 +1,855 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "LB-1baf6cb378",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "결측치 채우기·삭제 후 집계",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 데이터를 처리한 후, 구한 답을 소문항별로 【제출 형식】에 맞춰 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 할인율이 없는 주문은 할인율의 중앙값으로 결측치를 채운다.\n2. 배송일수가 없는 주문은 해당 주문을 삭제한다.\n3. 남은 주문의 할인율 평균을 계산한다.\n4. 지점별 평균 배송일수를 구하고, 두 번째로 평균 배송일수가 긴 지점의 평균 배송일수를 계산한다.\n\n**문항**\n\n1. 수행순서 3)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `6.36`\n2. `3.85`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\nmed = df['할인율'].median()\ndf['할인율'] = df['할인율'].fillna(med)\ndf = df.dropna(subset=['배송일수'])\navg = df['할인율'].mean()\nm = df.groupby('지점')['배송일수'].mean()\ntop2 = m.sort_values(ascending=False).iloc[1]\nprint(round(avg, 2))\nprint(round(top2, 2))\n```\n\n**짚을 점**\n\n- fillna·dropna 는 결과를 다시 대입해야 반영된다.\n- 두 번째로 큰 값: 내림차순 정렬 뒤 iloc[1]"
+  },
+  {
+   "id": "LB-b2948a30ab",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "결측치 채우기·삭제 후 집계 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 콜레스테롤이 없는 사람은 콜레스테롤의 평균으로 결측치를 채운다.\n2. 주당운동횟수가 0인 사람은 삭제한다.\n3. 남은 사람의 콜레스테롤 표준편차를 계산한다.\n4. 지역별 평균 콜레스테롤을 구하고, 평균이 가장 낮은 지역의 평균 콜레스테롤을 계산한다.\n\n**문항**\n\n1. 수행순서 3)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `27.1`\n2. `182.07`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nmean = df['콜레스테롤'].mean()\ndf['콜레스테롤'] = df['콜레스테롤'].fillna(mean)\ndf = df[df['주당운동횟수'] != 0]\nsd = df['콜레스테롤'].std()\nm = df.groupby('지역')['콜레스테롤'].mean()\nlow = m.min()\nprint(round(sd, 2))\nprint(round(low, 2))\n```\n\n**짚을 점**\n\n- fillna·dropna 는 결과를 다시 대입해야 반영된다.\n- 두 번째로 큰 값: 내림차순 정렬 뒤 iloc[1]"
+  },
+  {
+   "id": "LB-74433bccbc",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "IQR로 이상치 찾기",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 배송일수의 이상치를 찾으려고 한다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 배송일수가 없는 주문을 삭제한다.\n2. 배송일수의 1사분위수(Q1), 3사분위수(Q3), IQR(Q3-Q1)을 구한다.\n3. Q1 - 1.5×IQR 보다 작거나 Q3 + 1.5×IQR 보다 큰 값을 이상치로 보고, 이상치의 개수를 구한다.\n4. 이상치를 제외한 주문의 배송일수 평균을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 이상치의 개수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `40`\n2. `3.27`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf = df.dropna(subset=['배송일수'])\nq1 = df['배송일수'].quantile(0.25)\nq3 = df['배송일수'].quantile(0.75)\niqr = q3 - q1\nlow = q1 - 1.5 * iqr\nhigh = q3 + 1.5 * iqr\ncond = (df['배송일수'] < low) | (df['배송일수'] > high)\nn_out = cond.sum()\nm = df[~cond]['배송일수'].mean()\nprint(n_out)\nprint(round(m, 2))\n```\n\n**짚을 점**\n\n- 조건 두 개를 '또는'으로 묶을 때는 | , 각 조건은 괄호로 감싼다.\n- 조건의 반대는 ~cond"
+  },
+  {
+   "id": "LB-3f6af96b3c",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "IQR로 이상치 찾기 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 수축기혈압의 이상치를 평균과 표준편차로 찾으려고 한다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 수축기혈압의 평균과 표준편차를 구한다.\n2. (평균 − 2×표준편차)보다 작거나 (평균 + 2×표준편차)보다 큰 값을 이상치로 본다.\n3. 이상치의 개수를 구한다.\n4. 이상치를 제외한 사람들의 수축기혈압 중앙값을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 이상치의 개수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 첫째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `42`\n2. `122`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\navg = df['수축기혈압'].mean()\nsd = df['수축기혈압'].std()\nlow = avg - 2 * sd\nhigh = avg + 2 * sd\ncond = (df['수축기혈압'] < low) | (df['수축기혈압'] > high)\nn_out = sum(cond)\nmed = df[~cond]['수축기혈압'].median()\nprint(n_out)\nprint(round(med, 1))\n```\n\n**짚을 점**\n\n- 조건 두 개를 '또는'으로 묶을 때는 | , 각 조건은 괄호로 감싼다.\n- 조건의 반대는 ~cond"
+  },
+  {
+   "id": "LB-e101f14de2",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "날짜에서 월·요일 뽑기",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 주문일을 날짜 자료형으로 바꾼다.\n2. 수량과 단가를 곱해 매출을 만든다.\n3. 월별 매출 합계를 구하고, 매출 합계가 가장 큰 월을 구한다.\n4. 토요일 또는 일요일에 들어온 주문의 건수를 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 월을 숫자로 입력하시오. (예: 3월이면 3) — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `12`\n2. `354`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf['주문일'] = pd.to_datetime(df['주문일'])\ndf['매출'] = df['수량'] * df['단가']\ndf['월'] = df['주문일'].dt.month\ns = df.groupby('월')['매출'].sum()\nbest = s.idxmax()\nwk = df['주문일'].dt.dayofweek\nn_weekend = (wk >= 5).sum()\nprint(best)\nprint(n_weekend)\n```\n\n**짚을 점**\n\n- dayofweek 은 월요일이 0, 토요일 5, 일요일 6\n- 최댓값의 '이름(인덱스)'은 idxmax()"
+  },
+  {
+   "id": "LB-83ccd6e9cd",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "날짜 더하기와 주 단위 집계 (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 배송일수가 없는 주문을 삭제하고, 주문일을 날짜 자료형으로 바꾼다.\n2. 주문일에 배송일수(일)를 더해 완료일을 만든다.\n3. 주문한 달과 완료한 달이 서로 다른 주문의 건수를 구한다.\n4. 주문일 기준 주 단위(일요일까지를 한 주)로 주문 건수를 세고, 주문이 가장 많았던 주의 주문 건수를 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `112`\n2. `31`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf = df.dropna(subset=['배송일수'])\ndf['주문일'] = pd.to_datetime(df['주문일'])\ndf['완료일'] = df['주문일'] + pd.to_timedelta(df['배송일수'], unit='D')\nn_cross = (df['주문일'].dt.month != df['완료일'].dt.month).sum()\nw = df.set_index('주문일').resample('W')['주문번호'].count()\nbest = w.max()\nprint(n_cross)\nprint(best)\n```\n\n**짚을 점**\n\n- 날짜 + 일수: pd.to_timedelta(일수, unit='D') 를 더한다.\n- resample 은 날짜가 인덱스일 때 쓴다 → set_index('주문일')"
+  },
+  {
+   "id": "LB-d5aedaf0d4",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "조건 필터·정렬·상위 N개 바꾸기",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 상품분류가 '가전'이면서 수량이 3 이상인 주문의 단가 표준편차를 구한다.\n2. 전체 주문을 단가 기준 내림차순으로 정렬한다.\n3. 단가 상위 10개의 값을 10번째 단가 값으로 모두 바꾼다.\n4. 고객등급이 'VIP'인 주문의 단가 평균을 구한다.\n\n**문항**\n\n1. 수행순서 1)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `65590.84`\n2. `48726`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ncond = (df['상품분류'] == '가전') & (df['수량'] >= 3)\nsd = df[cond]['단가'].std()\ndf = df.sort_values('단가', ascending=False)\ntenth = df['단가'].iloc[9]\ndf.iloc[:10, df.columns.get_loc('단가')] = tenth\nvip = df[df['고객등급'] == 'VIP']['단가'].mean()\nprint(round(sd, 2))\nprint(int(vip))\n```\n\n**짚을 점**\n\n- 정렬 뒤에는 인덱스가 섞이므로 '위에서 N개'는 iloc 으로\n- 10번째 값의 위치 번호는 9"
+  },
+  {
+   "id": "LB-6af496777d",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "조건 필터·정렬·앞 70% 자르기 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 흡연여부가 'Y'이면서 나이가 50 이상인 사람의 수축기혈압 분산을 구한다.\n2. 전체 자료를 나이 오름차순(나이가 같으면 수검번호 오름차순)으로 정렬한다.\n3. 정렬한 자료의 앞에서 70%에 해당하는 행만 고른다. (행 개수 × 0.7 을 버림한 개수)\n4. 고른 사람들의 몸무게 중앙값을 구한다.\n\n**문항**\n\n1. 수행순서 1)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `134.65`\n2. `63.65`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\ncond = (df['흡연여부'] == 'Y') & (df['나이'] >= 50)\nv = df[cond]['수축기혈압'].var()\ndf = df.sort_values(['나이', '수검번호'])\nn = int(len(df) * 0.7)\npart = df.iloc[:n]\nmed = part['몸무게'].median()\nprint(round(v, 2))\nprint(round(med, 2))\n```\n\n**짚을 점**\n\n- 앞 70%: int(len(df) * 0.7) 개를 iloc[:n] 으로\n- 정렬 기준이 둘이면 sort_values([기준1, 기준2])"
+  },
+  {
+   "id": "LB-a893825ae5",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "그룹별 비율과 다중 그룹 집계",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 고객등급이 '골드' 또는 'VIP'인 주문을 우수고객 주문으로 본다.\n2. 지점별로 전체 주문 중 우수고객 주문의 비율을 구한다.\n3. 그 비율이 가장 높은 지점과 그 비율을 구한다.\n4. 지점·상품분류 조합별 수량 합계를 구하고, 그중 가장 큰 값을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 지점 이름을 입력하시오. — 문자 그대로 작성\n2. 수행순서 3)에서 구한 비율을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n3. 수행순서 4)에서 구한 값을 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `잠실`\n2. `0.299`\n3. `393`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf['우수'] = df['고객등급'].isin(['골드', 'VIP'])\nratio = df.groupby('지점')['우수'].mean()\nname = ratio.idxmax()\nval = ratio.max()\ng = df.groupby(['지점', '상품분류'])['수량'].sum()\nbig = g.max()\nprint(name)\nprint(round(val, 3))\nprint(big)\n```\n\n**짚을 점**\n\n- True/False 컬럼의 평균은 곧 비율이다.\n- 여러 기준으로 묶을 때는 groupby([...]) 에 리스트"
+  },
+  {
+   "id": "LB-f54d175b36",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "그룹별 비율과 다중 그룹 집계 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 흡연여부가 'Y'인 사람을 흡연자로 본다.\n2. 지역별로 전체 인원 중 흡연자의 비율을 구한다.\n3. 그 비율이 가장 높은 지역과 그 비율을 구한다.\n4. 성별·지역 조합별 평균 주당운동횟수를 구하고, 그중 가장 큰 값을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 지역 이름을 입력하시오. — 문자 그대로 작성\n2. 수행순서 3)에서 구한 비율을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n3. 수행순서 4)에서 구한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `대전`\n2. `0.292`\n3. `3.95`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\ndf['흡연'] = df['흡연여부'] == 'Y'\nratio = df.groupby('지역')['흡연'].mean()\nname = ratio.idxmax()\nval = ratio.max()\ng = df.groupby(['성별', '지역'])['주당운동횟수'].mean()\nbig = g.max()\nprint(name)\nprint(round(val, 3))\nprint(round(big, 2))\n```\n\n**짚을 점**\n\n- True/False 컬럼의 평균은 곧 비율이다.\n- 여러 기준으로 묶을 때는 groupby([...]) 에 리스트"
+  },
+  {
+   "id": "LB-bc16d27cc8",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "파생변수 만들고 두 그룹 비교",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. BMI = 몸무게 ÷ (키를 m로 바꾼 값의 제곱) 으로 BMI 컬럼을 만든다.\n2. BMI가 25 이상인 사람을 비만으로 보고, 비만인 사람 수를 구한다.\n3. 비만인 사람과 아닌 사람의 수축기혈압 평균을 각각 구한다.\n4. 두 평균의 차이를 절댓값으로 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 사람 수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `295`\n2. `9.29`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\ndf['BMI'] = df['몸무게'] / (df['키'] / 100) ** 2\ncond = df['BMI'] >= 25\nn = sum(cond)\na = df[cond]['수축기혈압'].mean()\nb = df[~cond]['수축기혈압'].mean()\ndiff = abs(a - b)\nprint(n)\nprint(round(diff, 2))\n```\n\n**짚을 점**\n\n- len(cond) 는 전체 행 수다. 조건에 맞는 개수는 sum(cond)\n- 제곱은 ** 2"
+  },
+  {
+   "id": "LB-ec94566808",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "파생변수 만들고 두 그룹 비교 (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 할인율이 없는 주문은 할인율을 0으로 채운다.\n2. 결제금액 = 수량 × 단가 × (1 − 할인율/100) 으로 결제금액 컬럼을 만든다.\n3. 결제금액이 300,000 이상인 주문의 건수를 구한다.\n4. 결제수단별 평균 결제금액을 구하고, '카드'와 '현금'의 평균 결제금액 차이를 절댓값으로 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `226`\n2. `406`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf['할인율'] = df['할인율'].fillna(0)\ndf['결제금액'] = df['수량'] * df['단가'] * (1 - df['할인율'] / 100)\nn = len(df[df['결제금액'] >= 300000])\nm = df.groupby('결제수단')['결제금액'].mean()\ndiff = abs(m['카드'] - m['현금'])\nprint(n)\nprint(int(diff))\n```\n\n**짚을 점**\n\n- len(cond) 는 전체 행 수다. 조건에 맞는 개수는 sum(cond)\n- 제곱은 ** 2"
+  },
+  {
+   "id": "LB-5034dafd6d",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "표준화·최소-최대 스케일링",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 콜레스테롤 결측치를 콜레스테롤 평균으로 채운다.\n2. 콜레스테롤을 표준화(StandardScaler)한다.\n3. 표준화한 값이 1.5보다 큰 사람 수를 구한다.\n4. 나이를 최소-최대 스케일링(MinMaxScaler)한 뒤, 그 값이 0.5보다 큰 사람들의 스케일링 값 평균을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 사람 수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `62`\n2. `0.754`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom sklearn.preprocessing import StandardScaler, MinMaxScaler\ndf['콜레스테롤'] = df['콜레스테롤'].fillna(df['콜레스테롤'].mean())\nss = StandardScaler()\ndf['z'] = ss.fit_transform(df[['콜레스테롤']])\nn = (df['z'] > 1.5).sum()\nmm = MinMaxScaler()\ndf['나이_s'] = mm.fit_transform(df[['나이']])\nm = df[df['나이_s'] > 0.5]['나이_s'].mean()\nprint(n)\nprint(round(m, 3))\n```\n\n**짚을 점**\n\n- 스케일러에는 대괄호 두 겹 df[['컬럼']] (표 모양)으로 넣는다.\n- fit_transform 한 번이면 학습과 변환이 같이 된다."
+  },
+  {
+   "id": "LB-1dedfe23b3",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "표준화·최소-최대 스케일링 (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 단가를 최소-최대 스케일링(MinMaxScaler)한다.\n2. 스케일링한 값이 0.3보다 큰 주문의 건수를 구한다.\n3. 수량을 표준화(StandardScaler)한다.\n4. 표준화한 값이 1보다 큰 주문의 평균 단가(원래 단가)를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `141`\n2. `43402`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\nfrom sklearn.preprocessing import MinMaxScaler, StandardScaler\nmm = MinMaxScaler()\ndf['단가_s'] = mm.fit_transform(df[['단가']])\nn = (df['단가_s'] > 0.3).sum()\nss = StandardScaler()\ndf['z'] = ss.fit_transform(df[['수량']])\nm = df[df['z'] > 1]['단가'].mean()\nprint(n)\nprint(int(m))\n```\n\n**짚을 점**\n\n- 스케일러에는 대괄호 두 겹 df[['컬럼']] (표 모양)으로 넣는다.\n- fit_transform 한 번이면 학습과 변환이 같이 된다."
+  },
+  {
+   "id": "LB-7981086b93",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "가로로 긴 표를 세로로 (melt)",
+   "problem": "제공된 데이터(city_temp.csv)는 도시·연도별 월평균 기온을 가로로 나열한 자료이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 도시 | 도시 이름 |\n| 연도 | 관측 연도 |\n| 1월 ~ 12월 | 월평균 기온(℃) |\n\n**수행 순서**\n\n1. 연도가 2025인 자료만 남긴다.\n2. 1월~12월 컬럼을 '월', '기온' 두 컬럼으로 녹여 세로로 긴 표를 만든다.\n3. 도시별 평균 기온을 구하고, 평균 기온이 가장 높은 도시를 구한다.\n4. 그 도시에서 기온이 (2025년 전체 도시·월) 평균 기온보다 높은 달의 개수를 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 도시 이름을 입력하시오. — 문자 그대로 작성\n2. 수행순서 4)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/city_temp.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `제주`\n2. `7`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/city_temp.csv\")\n\ndf = df[df['연도'] == 2025]\nlong = pd.melt(df, id_vars=['도시', '연도'], var_name='월', value_name='기온')\nm = long.groupby('도시')['기온'].mean()\ncity = m.idxmax()\navg = long['기온'].mean()\ncnt = len(long[(long['도시'] == city) & (long['기온'] > avg)])\nprint(city)\nprint(cnt)\n```\n\n**짚을 점**\n\n- melt(표, id_vars=[그대로 둘 컬럼], var_name=, value_name=)\n- 조건 두 개를 '그리고'로 묶을 때는 &"
+  },
+  {
+   "id": "LB-48b14fe434",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "가로로 긴 표를 세로로 (melt) (변형)",
+   "problem": "제공된 데이터(city_temp.csv)는 도시·연도별 월평균 기온을 가로로 나열한 자료이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 도시 | 도시 이름 |\n| 연도 | 관측 연도 |\n| 1월 ~ 12월 | 월평균 기온(℃) |\n\n**수행 순서**\n\n1. 도시가 '서울'인 자료만 남긴다.\n2. 1월~12월 컬럼을 '월', '기온' 두 컬럼으로 녹여 세로로 긴 표를 만든다.\n3. 연도별 평균 기온을 구하고, 평균 기온이 가장 높은 연도를 구한다.\n4. 세로로 긴 표에서 기온이 20 이상인 행의 개수를 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 연도를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/city_temp.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `2023`\n2. `11`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/city_temp.csv\")\n\ndf = df[df['도시'] == '서울']\nlong = df.melt(id_vars=['도시', '연도'], var_name='월', value_name='기온')\nm = long.groupby('연도')['기온'].mean()\nyear = m.idxmax()\ncnt = (long['기온'] >= 20).sum()\nprint(year)\nprint(cnt)\n```\n\n**짚을 점**\n\n- melt(표, id_vars=[그대로 둘 컬럼], var_name=, value_name=)\n- 조건 두 개를 '그리고'로 묶을 때는 &"
+  },
+  {
+   "id": "LB-cad2d0c257",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "두 표 합치기 (merge)",
+   "problem": "제공된 데이터(store_sales.csv)는 주문 기록이고, branch_info.csv는 지점 정보이다. 두 자료를 합쳐 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n| (branch_info) 권역 | 지점이 속한 권역 |\n| (branch_info) 개점연도 | 지점 개점 연도 |\n| (branch_info) 매장면적 | 매장 면적(㎡) |\n\n**수행 순서**\n\n1. 수량과 단가를 곱해 매출을 만든다.\n2. 주문 기록에 지점 정보를 '지점' 기준으로 붙인다.\n3. 권역별 매출 합계를 구하고, 전체 매출에서 '영남' 권역이 차지하는 비율을 구한다.\n4. 지점별 매출 합계를 매장면적으로 나눈 값(면적당 매출)이 가장 큰 지점을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 비율을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n2. 수행순서 4)에서 구한 지점 이름을 입력하시오. — 문자 그대로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\ninfo = pd.read_csv(\"data/branch_info.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.285`\n2. `광주`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\ninfo = pd.read_csv(\"data/branch_info.csv\")\n\ndf['매출'] = df['수량'] * df['단가']\nm = pd.merge(df, info, on='지점', how='left')\ns = m.groupby('권역')['매출'].sum()\nr = s['영남'] / s.sum()\ng = m.groupby('지점').agg(매출=('매출', 'sum'), 면적=('매장면적', 'first'))\ng['면적당'] = g['매출'] / g['면적']\nbest = g['면적당'].idxmax()\nprint(round(r, 3))\nprint(best)\n```\n\n**짚을 점**\n\n- merge(왼쪽, 오른쪽, on='공통 컬럼', how='left')\n- 비율 = 부분 ÷ 전체 합계"
+  },
+  {
+   "id": "LB-a88fcd31b2",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "두 표 합치기 (merge) (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 주문 기록이고, branch_info.csv는 지점 정보이다. 두 자료를 합쳐 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n| (branch_info) 권역 | 지점이 속한 권역 |\n| (branch_info) 개점연도 | 지점 개점 연도 |\n| (branch_info) 매장면적 | 매장 면적(㎡) |\n\n**수행 순서**\n\n1. 주문 기록에 지점 정보를 '지점' 기준으로 붙인다.\n2. 개점연도가 2016 이후(2016 포함)인 지점에서 받은 주문의 건수를 구한다.\n3. 권역별 평균 단가를 구한다.\n4. 평균 단가가 가장 높은 권역과 그 평균 단가를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 권역 이름을 입력하시오. — 문자 그대로 작성\n3. 수행순서 4)에서 구한 평균 단가를 입력하시오. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\ninfo = pd.read_csv(\"data/branch_info.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `510`\n2. `호남`\n3. `57321`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\ninfo = pd.read_csv(\"data/branch_info.csv\")\n\nm = df.merge(info, on='지점', how='left')\nn = len(m[m['개점연도'] >= 2016])\ng = m.groupby('권역')['단가'].mean()\nbest = g.idxmax()\nval = g.max()\nprint(n)\nprint(best)\nprint(int(val))\n```\n\n**짚을 점**\n\n- merge(왼쪽, 오른쪽, on='공통 컬럼', how='left')\n- 비율 = 부분 ÷ 전체 합계"
+  },
+  {
+   "id": "LB-f5696c1e05",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "문자열 자르기와 값 치환",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 주문번호에서 맨 앞 글자 S를 뺀 숫자 부분을 정수로 바꾼다.\n2. 그 숫자가 짝수인 주문만 골라, 결제수단을 카드=1, 간편결제=2, 현금=3 으로 바꾼다.\n3. 바꾼 값의 합계를 구한다.\n4. (전체 주문에서) 주문일의 월이 12월인 주문의 평균 수량을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 계산한 값을 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `943`\n2. `5.02`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf['번호'] = df['주문번호'].str[1:].astype(int)\neven = df[df['번호'] % 2 == 0].copy()\neven['코드'] = even['결제수단'].map({'카드': 1, '간편결제': 2, '현금': 3})\ntotal = even['코드'].sum()\ndec = df[df['주문일'].str[5:7] == '12']\navg = dec['수량'].mean()\nprint(total)\nprint(round(avg, 2))\n```\n\n**짚을 점**\n\n- .str 을 빼먹으면 문자열 자르기가 되지 않는다.\n- '2025-12-03' 에서 월은 5번째~6번째 위치 → [5:7]"
+  },
+  {
+   "id": "LB-f5205f21e4",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "문자열 자르기·포함 여부·값 치환 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 수검번호에서 맨 앞 글자 H를 뺀 숫자 부분을 정수로 바꾼다.\n2. 그 숫자가 3의 배수인 사람만 골라, 흡연여부를 Y=1, N=0 으로 바꾼다.\n3. 바꾼 값의 합계를 구한다.\n4. (전체에서) 지역 이름에 '광'이 들어 있는 사람의 평균 나이를 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 계산한 값을 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `67`\n2. `48.77`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\ndf['번호'] = df['수검번호'].str[1:].astype(int)\nthree = df[df['번호'] % 3 == 0].copy()\nthree['흡연코드'] = three['흡연여부'].map({'Y': 1, 'N': 0})\ntotal = three['흡연코드'].sum()\ngw = df[df['지역'].str.contains('광')]\navg = gw['나이'].mean()\nprint(total)\nprint(round(avg, 2))\n```\n\n**짚을 점**\n\n- .str 을 빼먹으면 문자열 자르기가 되지 않는다.\n- '2025-12-03' 에서 월은 5번째~6번째 위치 → [5:7]"
+  },
+  {
+   "id": "LB-8f284a5419",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "그룹 평균으로 결측치 채우기, N번째 값",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 콜레스테롤이 없는 사람은 그 사람이 사는 지역의 평균 콜레스테롤로 결측치를 채운다.\n2. 전체 콜레스테롤 평균을 계산한다.\n3. 지역·성별 조합별 평균 콜레스테롤을 구한다.\n4. 그 평균들 중 세 번째로 큰 값을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `184.23`\n2. `186.51`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\ng = df.groupby('지역')['콜레스테롤'].transform('mean')\ndf['콜레스테롤'] = df['콜레스테롤'].fillna(g)\navg = df['콜레스테롤'].mean()\nm = df.groupby(['지역', '성별'])['콜레스테롤'].mean()\nthird = m.sort_values(ascending=False).iloc[2]\nprint(round(avg, 2))\nprint(round(third, 2))\n```\n\n**짚을 점**\n\n- transform('mean') 은 원래 행 수 그대로 그룹 평균을 돌려준다.\n- 세 번째로 큰 값: 내림차순 정렬 뒤 iloc[2]"
+  },
+  {
+   "id": "LB-9cbd4f98e4",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "그룹 평균으로 결측치 채우기, N번째 값 (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 배송일수가 없는 주문은 그 주문을 받은 지점의 배송일수 중앙값으로 결측치를 채운다.\n2. 전체 배송일수 평균을 계산한다.\n3. 지점·결제수단 조합별 평균 배송일수를 구한다.\n4. 그 평균들 중 두 번째로 작은 값을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `3.61`\n2. `3.2`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ng = df.groupby('지점')['배송일수'].transform('median')\ndf['배송일수'] = df['배송일수'].fillna(g)\navg = df['배송일수'].mean()\nm = df.groupby(['지점', '결제수단'])['배송일수'].mean()\nsecond = m.sort_values().iloc[1]\nprint(round(avg, 2))\nprint(round(second, 2))\n```\n\n**짚을 점**\n\n- transform('median') 은 원래 행 수 그대로 그룹 중앙값을 돌려준다.\n- 두 번째로 작은 값: 오름차순 정렬 뒤 iloc[1]"
+  },
+  {
+   "id": "LB-69fe5bec5a",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "문자열 단어 수 세기",
+   "problem": "제공된 데이터(reviews.csv)는 쇼핑몰 상품 리뷰이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 리뷰번호 | 리뷰 고유 번호 |\n| 상품분류 | 상품 종류 |\n| 평점 | 1~5점 |\n| 리뷰 | 리뷰 내용(띄어쓰기로 단어 구분) |\n| 도움수 | 도움이 됐다고 누른 수 |\n\n**수행 순서**\n\n1. 리뷰를 띄어쓰기로 나눠 단어 수를 센다.\n2. 단어 수가 5개 이상인 리뷰의 평균 평점을 구한다.\n3. 리뷰에 '배송'이 들어 있는 리뷰의 개수를 구한다.\n4. 상품분류별 평균 단어 수를 구하고, 평균 단어 수가 가장 큰 상품분류를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 3)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n3. 수행순서 4)에서 구한 상품분류 이름을 입력하시오. — 문자 그대로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/reviews.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `3.7`\n2. `206`\n3. `가전`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/reviews.csv\")\n\ndf['단어수'] = df['리뷰'].str.split().str.len()\nm = df[df['단어수'] >= 5]['평점'].mean()\nn = df['리뷰'].str.contains('배송').sum()\ntop = df.groupby('상품분류')['단어수'].mean().idxmax()\nprint(round(m, 2))\nprint(n)\nprint(top)\n```\n\n**짚을 점**\n\n- str.split() 은 리스트를 만든다. 리스트 길이는 .str.len()\n- 포함 여부는 str.contains('글자')"
+  },
+  {
+   "id": "LB-7cd20901e8",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "문자열 단어 수 세기 (변형)",
+   "problem": "제공된 데이터(reviews.csv)는 쇼핑몰 상품 리뷰이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 리뷰번호 | 리뷰 고유 번호 |\n| 상품분류 | 상품 종류 |\n| 평점 | 1~5점 |\n| 리뷰 | 리뷰 내용(띄어쓰기로 단어 구분) |\n| 도움수 | 도움이 됐다고 누른 수 |\n\n**수행 순서**\n\n1. 리뷰를 띄어쓰기로 나눠 단어 수를 센다.\n2. 단어 수가 3개 이하인 리뷰의 평균 도움수를 구한다.\n3. 리뷰에 '환불'이 들어 있는 리뷰의 개수를 구한다.\n4. 평점별 평균 단어 수를 구하고, 평균 단어 수가 가장 큰 평점을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 3)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n3. 수행순서 4)에서 구한 평점을 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/reviews.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `3.08`\n2. `62`\n3. `5`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/reviews.csv\")\n\ndf['단어수'] = df['리뷰'].str.split().str.len()\nm = df[df['단어수'] <= 3]['도움수'].mean()\nn = df['리뷰'].str.contains('환불').sum()\ntop = df.groupby('평점')['단어수'].mean().idxmax()\nprint(round(m, 2))\nprint(n)\nprint(top)\n```\n\n**짚을 점**\n\n- str.split() 은 리스트를 만든다. 리스트 길이는 .str.len()\n- 포함 여부는 str.contains('글자')"
+  },
+  {
+   "id": "LB-269de67ee0",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "피벗 테이블로 펼쳐서 비교",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 지점을 행, 상품분류를 열로 하여 수량 합계를 담은 표를 만든다.\n2. '가전' 수량 합계가 가장 큰 지점을 구한다.\n3. 지점별로 식품 수량 ÷ 의류 수량 비율을 구하고, 그 비율의 최댓값을 구한다.\n4. '도서' 수량 합계가 지점 평균보다 큰 지점의 개수를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 지점 이름을 입력하시오. — 문자 그대로 작성\n2. 수행순서 3)에서 구한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n3. 수행순서 4)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `강남`\n2. `1.4`\n3. `3`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\npt = df.pivot_table(index='지점', columns='상품분류', values='수량', aggfunc='sum')\nname = pt['가전'].idxmax()\npt['비율'] = pt['식품'] / pt['의류']\nval = pt['비율'].max()\nn = (pt['도서'] > pt['도서'].mean()).sum()\nprint(name)\nprint(round(val, 2))\nprint(n)\n```\n\n**짚을 점**\n\n- pivot_table(index=행, columns=열, values=값, aggfunc='sum')\n- 피벗 결과의 열 하나는 pt['열이름']"
+  },
+  {
+   "id": "LB-e13aed376a",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "피벗 테이블로 펼쳐서 비교 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 지역을 행, 성별을 열로 하여 평균 수축기혈압을 담은 표를 만든다.\n2. 남성(M) 평균 수축기혈압이 가장 높은 지역을 구한다.\n3. 지역별로 (남성 평균 − 여성 평균) 차이를 구하고, 그 차이의 최댓값을 구한다.\n4. 여성(F) 평균 수축기혈압이, 지역별 여성 평균들의 평균보다 큰 지역의 개수를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 지역 이름을 입력하시오. — 문자 그대로 작성\n2. 수행순서 3)에서 구한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n3. 수행순서 4)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `대전`\n2. `2.46`\n3. `2`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\npt = df.pivot_table(index='지역', columns='성별', values='수축기혈압', aggfunc='mean')\nname = pt['M'].idxmax()\npt['차이'] = pt['M'] - pt['F']\nval = pt['차이'].max()\nn = (pt['F'] > pt['F'].mean()).sum()\nprint(name)\nprint(round(val, 2))\nprint(n)\n```\n\n**짚을 점**\n\n- pivot_table(index=행, columns=열, values=값, aggfunc='sum')\n- 피벗 결과의 열 하나는 pt['열이름']"
+  },
+  {
+   "id": "LB-a3754cafdf",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "구간 나누기와 빈도 세기",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**수행 순서**\n\n1. 나이를 20대(20~29), 30대, 40대, 50대, 60대, 70대(70~79)로 나눠 연령대 컬럼을 만든다.\n2. 인원이 가장 많은 연령대와 그 인원을 구한다.\n3. 연령대별 평균 수축기혈압을 구한다.\n4. 평균 수축기혈압이 가장 높은 연령대와 가장 낮은 연령대의 평균 차이를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 연령대를 입력하시오. (예: 30대) — 문자 그대로 작성\n2. 수행순서 2)에서 구한 인원을 입력하시오. — 정수(integer)로 작성\n3. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `40대`\n2. `156`\n3. `17.96`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nbins = [19, 29, 39, 49, 59, 69, 79]\nlabels = ['20대', '30대', '40대', '50대', '60대', '70대']\ndf['연령대'] = pd.cut(df['나이'], bins=bins, labels=labels)\nvc = df['연령대'].value_counts()\ntop = vc.index[0]\ncnt = vc.iloc[0]\nm = df.groupby('연령대', observed=True)['수축기혈압'].mean()\ngap = m.max() - m.min()\nprint(top)\nprint(cnt)\nprint(round(gap, 2))\n```\n\n**짚을 점**\n\n- pd.cut 의 구간은 (왼쪽 초과, 오른쪽 이하] → 20~29 는 (19, 29]\n- value_counts() 는 많은 순으로 정렬되어 나온다."
+  },
+  {
+   "id": "LB-148d7af856",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "같은 개수로 구간 나누기 (분위수) (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 단가를 주문 수가 같도록 4개 구간(낮은 순서대로 저가, 중저가, 중고가, 고가)으로 나눠 가격대 컬럼을 만든다.\n2. '고가' 구간의 주문 건수를 구한다.\n3. 가격대별 평균 수량을 구한다.\n4. 평균 수량이 가장 큰 가격대와 그 평균 수량을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 주문 건수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 가격대 이름을 입력하시오. — 문자 그대로 작성\n3. 수행순서 4)에서 구한 평균 수량을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `300`\n2. `중저가`\n3. `5.19`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\nlabels = ['저가', '중저가', '중고가', '고가']\ndf['가격대'] = pd.qcut(df['단가'], 4, labels=labels)\nn = (df['가격대'] == '고가').sum()\nm = df.groupby('가격대', observed=True)['수량'].mean()\nname = m.idxmax()\nval = m.max()\nprint(n)\nprint(name)\nprint(round(val, 2))\n```\n\n**짚을 점**\n\n- pd.cut 은 값의 경계로, pd.qcut 은 개수가 같도록(분위수로) 나눈다.\n- pd.qcut(값, 구간 수, labels=이름)"
+  },
+  {
+   "id": "LB-46a649d815",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "왜도·첨도와 로그 변환",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 단가의 왜도와 첨도를 구한다.\n2. 단가에 로그 변환(log1p)을 적용한다.\n3. 로그 변환한 단가의 왜도를 구한다.\n4. 변환 전 왜도와 변환 후 왜도의 차이를 절댓값으로 구한다.\n\n**문항**\n\n1. 수행순서 1)에서 구한 왜도를 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n2. 수행순서 1)에서 구한 첨도를 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n3. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\nimport numpy as np\n```",
+   "answer": "**정답 값**\n\n1. `2.453`\n2. `5.991`\n3. `1.708`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\nimport numpy as np\n\ns1 = df['단가'].skew()\nk1 = df['단가'].kurt()\ndf['단가_log'] = np.log1p(df['단가'])\ns2 = df['단가_log'].skew()\ndiff = abs(s1 - s2)\nprint(round(s1, 3))\nprint(round(k1, 3))\nprint(round(diff, 3))\n```\n\n**짚을 점**\n\n- 왜도 skew(), 첨도 kurt()\n- log1p(x) 는 log(1 + x)"
+  },
+  {
+   "id": "LB-1534756cc6",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "왜도·첨도와 로그 변환 (변형)",
+   "problem": "제공된 데이터(bike_train.csv)는 공공 자전거의 시간대별 대여 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 기록ID | 기록 고유 번호 |\n| 계절 | 봄·여름·가을·겨울 |\n| 시간 | 0~23시 |\n| 기온 | ℃ |\n| 습도 | % |\n| 풍속 | m/s |\n| 날씨 | 맑음·흐림·비 |\n| 휴일 | 0 평일, 1 휴일 |\n| 대여량 | 해당 시간 대여 건수 |\n\n**수행 순서**\n\n1. 대여량의 왜도와 첨도를 구한다.\n2. 대여량에 제곱근 변환(sqrt)을 적용한다.\n3. 제곱근 변환한 대여량의 왜도를 구한다.\n4. 변환 전 왜도와 변환 후 왜도의 차이를 절댓값으로 구한다.\n\n**문항**\n\n1. 수행순서 1)에서 구한 왜도를 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n2. 수행순서 1)에서 구한 첨도를 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n3. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/bike_train.csv\")\nimport numpy as np\n```",
+   "answer": "**정답 값**\n\n1. `1.24`\n2. `1.464`\n3. `0.747`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/bike_train.csv\")\nimport numpy as np\n\ns1 = df['대여량'].skew()\nk1 = df['대여량'].kurt()\ndf['대여량_s'] = np.sqrt(df['대여량'])\ns2 = df['대여량_s'].skew()\ndiff = abs(s1 - s2)\nprint(round(s1, 3))\nprint(round(k1, 3))\nprint(round(diff, 3))\n```\n\n**짚을 점**\n\n- 왜도 skew(), 첨도 kurt()\n- log1p(x) 는 log(1 + x)"
+  },
+  {
+   "id": "LB-83da26ee95",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "누적합과 전월 대비 변화",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 주문일을 날짜 자료형으로 바꾸고, 수량과 단가를 곱해 매출을 만든다.\n2. 월별 매출 합계를 구한다.\n3. 1월부터 매출을 차례로 더해 갈 때, 누적 매출이 처음으로 연간 전체 매출의 50%를 넘는 월을 구한다.\n4. 전월 대비 매출 증가액(이번 달 매출 − 지난달 매출)이 가장 큰 월을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 월을 숫자로 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 월을 숫자로 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `6`\n2. `12`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf['주문일'] = pd.to_datetime(df['주문일'])\ndf['매출'] = df['수량'] * df['단가']\ns = df.groupby(df['주문일'].dt.month)['매출'].sum()\ncum = s.cumsum()\nhalf = cum[cum > s.sum() * 0.5].index[0]\nd = s - s.shift(1)\nbest = d.idxmax()\nprint(half)\nprint(best)\n```\n\n**짚을 점**\n\n- 누적합 cumsum(), 한 칸 뒤로 밀기 shift(1)\n- 조건에 맞는 첫 번째 인덱스: s[조건].index[0]"
+  },
+  {
+   "id": "LB-b24533fcdb",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "누적 건수와 전월 대비 증가율 (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**수행 순서**\n\n1. 지점이 '강남'인 주문만 남기고, 주문일을 날짜 자료형으로 바꾼다.\n2. 월별 주문 건수를 구한다.\n3. 1월부터 주문 건수를 차례로 더해 갈 때, 누적 건수가 처음으로 100건을 넘는 월을 구한다.\n4. 전월 대비 주문 건수 증가율이 가장 큰 월을 구한다.\n\n**문항**\n\n1. 수행순서 3)에서 구한 월을 숫자로 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 구한 월을 숫자로 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `5`\n2. `8`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\ndf = df[df['지점'] == '강남']\ndf['주문일'] = pd.to_datetime(df['주문일'])\ns = df.groupby(df['주문일'].dt.month)['주문번호'].count()\ncum = s.cumsum()\nfirst = cum[cum > 100].index[0]\nr = s.pct_change()\nbest = r.idxmax()\nprint(first)\nprint(best)\n```\n\n**짚을 점**\n\n- 전월 대비 증가율은 pct_change()\n- 조건에 맞는 첫 번째 인덱스: s[조건].index[0]"
+  },
+  {
+   "id": "LB-45ab919d64",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "중복 제거와 결측치 처리",
+   "problem": "제공된 데이터(members.csv)는 쇼핑몰 회원 정보이며, 완전히 같은 행이 여러 번 들어가 있다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 회원번호 | 회원 고유 번호 |\n| 가입일 | 가입한 날짜 |\n| 등급 | 브론즈·실버·골드·플래티넘 |\n| 나이 | 만 나이 |\n| 포인트 | 보유 포인트 |\n| 지역 | 거주 지역 |\n\n**수행 순서**\n\n1. 모든 값이 완전히 같은 중복 행을 제거한다(첫 번째 행만 남긴다).\n2. 제거된 행의 개수를 구한다.\n3. 나이가 없는 회원을 삭제하고, 남은 회원 수를 구한다.\n4. 포인트가 없는 회원은 0으로 채운 뒤, 등급별 평균 포인트 중 가장 큰 값을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 3)에서 구한 회원 수를 입력하시오. — 정수(integer)로 작성\n3. 수행순서 4)에서 구한 값을 입력하시오. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/members.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `37`\n2. `470`\n3. `7283`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/members.csv\")\n\nn0 = len(df)\ndf = df.drop_duplicates()\nremoved = n0 - len(df)\ndf = df.dropna(subset=['나이'])\nn1 = len(df)\ndf['포인트'] = df['포인트'].fillna(0)\nbest = df.groupby('등급')['포인트'].mean().max()\nprint(removed)\nprint(n1)\nprint(int(best))\n```\n\n**짚을 점**\n\n- drop_duplicates() 는 결과를 다시 대입해야 반영된다.\n- 특정 컬럼의 결측만 볼 때는 dropna(subset=[컬럼])"
+  },
+  {
+   "id": "LB-414ad8f51a",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "결측치 보간과 앞 값으로 채우기",
+   "problem": "제공된 데이터(sensor.csv)는 한 건물의 하루 단위 측정 기록이며 날짜순으로 정렬되어 있다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 날짜 | 측정한 날 (하루 한 줄, 날짜순) |\n| 기온 | 하루 평균 기온(℃) |\n| 전력사용량 | 하루 전력 사용량(kWh) |\n\n**수행 순서**\n\n1. 기온의 결측치를 앞뒤 값 사이를 직선으로 잇는 선형 보간으로 채운다.\n2. 보간한 뒤 기온의 평균을 구한다.\n3. 전력사용량의 결측치를 바로 앞 날의 값으로 채운다.\n4. 채운 뒤 전력사용량의 합계를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/sensor.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `10.74`\n2. `61487`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/sensor.csv\")\n\nn_na = df['기온'].isnull().sum()\ndf['기온'] = df['기온'].interpolate()\navg = df['기온'].mean()\ndf['전력사용량'] = df['전력사용량'].ffill()\ntotal = df['전력사용량'].sum()\nprint(round(avg, 2))\nprint(int(total))\n```\n\n**짚을 점**\n\n- 선형 보간은 interpolate()\n- 앞 값으로 채우기 ffill(), 뒤 값으로 채우기 bfill()"
+  },
+  {
+   "id": "LB-97eef65709",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "전일 값·이동평균·차이",
+   "problem": "제공된 데이터(sensor.csv)는 한 건물의 하루 단위 측정 기록이며 날짜순으로 정렬되어 있다. 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 날짜 | 측정한 날 (하루 한 줄, 날짜순) |\n| 기온 | 하루 평균 기온(℃) |\n| 전력사용량 | 하루 전력 사용량(kWh) |\n\n**수행 순서**\n\n1. 전력사용량의 결측치를 바로 앞 날의 값으로 채운다.\n2. 전날보다 전력사용량이 늘어난 날의 수를 구한다.\n3. 전력사용량의 7일 이동평균(그날 포함 최근 7일 평균)을 구하고, 이동평균의 최댓값을 구한다.\n4. 전날 대비 전력사용량 증가량이 가장 큰 날의 날짜를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 날의 수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 3)에서 구한 값을 입력하시오. — 반올림하여 소수 둘째 자리까지 작성\n3. 수행순서 4)에서 구한 날짜를 입력하시오. (예: 2025-03-01) — 데이터에 있는 날짜 형식 그대로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/sensor.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `79`\n2. `441.57`\n3. `2025-02-19`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/sensor.csv\")\n\ndf['전력사용량'] = df['전력사용량'].ffill()\ndf['전일'] = df['전력사용량'].shift(1)\nn_up = (df['전력사용량'] > df['전일']).sum()\ndf['이동평균'] = df['전력사용량'].rolling(7).mean()\ntop = df['이동평균'].max()\nd = df['전력사용량'].diff()\nday = df.loc[d.idxmax(), '날짜']\nprint(n_up)\nprint(round(top, 2))\nprint(day)\n```\n\n**짚을 점**\n\n- shift(1) 은 한 칸 아래로 민다(어제 값이 오늘 줄로).\n- diff() 는 '오늘 − 어제', rolling(7).mean() 은 7일 이동평균"
+  },
+  {
+   "id": "LB-4679665ace",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "json 파일 읽어서 집계",
+   "problem": "제공된 데이터(products.json)는 온라인 상점의 상품 목록이며 json 형식이다. 파일을 읽어 아래 수행 순서에 따라 처리한 후 답을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 상품코드 | 상품 고유 번호 |\n| 분류 | 상품 분류 |\n| 가격 | 원 |\n| 재고 | 남은 수량 |\n| 평점 | 1~5점 |\n\n**수행 순서**\n\n1. products.json 파일을 표(DataFrame)로 읽는다.\n2. 재고가 0인 상품의 개수를 구한다.\n3. 분류별 가격 중앙값을 구하고, 중앙값이 가장 큰 분류를 구한다.\n4. 평점이 4.5 이상인 상품의 평균 가격을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 구한 개수를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 3)에서 구한 분류 이름을 입력하시오. — 문자 그대로 작성\n3. 수행순서 4)에서 계산한 값을 입력하시오. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n```",
+   "answer": "**정답 값**\n\n1. `11`\n2. `캠핑`\n3. `25644`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_json(\"data/products.json\")\nn = len(df[df['재고'] == 0])\nm = df.groupby('분류')['가격'].median()\ntop = m.idxmax()\nr = df[df['평점'] >= 4.5]['가격'].mean()\nprint(n)\nprint(top)\nprint(int(r))\n```\n\n**짚을 점**\n\n- json 파일은 pd.read_json(경로)\n- 읽은 뒤에는 csv 와 똑같이 다룬다."
+  },
+  {
+   "id": "LB-01e1a6d479",
+   "origin": "복원 문제 (빅데이터분석기사 실기 13회)",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "13회 유형 · 조건 고객의 요금제별 비율, 파생변수 그룹 평균",
+   "problem": "제공된 데이터(telecom.csv)는 통신사 고객의 요금제와 이용 현황에 관한 자료이다. 아래 수행 순서에 따라 데이터를 처리한 후, 구한 답을 소문항별로 【제출 형식】에 맞춰 답안 제출 페이지에 답안을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 고객ID | 고객 고유 식별자 |\n| 연령대 | 고객 연령대 |\n| 요금제 | 가입 요금제 [basic, standard, premium] |\n| 월요금 | 월 납부 요금(원) |\n| 데이터사용량 | 월 데이터 사용량(GB) |\n| 스트리밍시간 | 월 스트리밍 이용 시간(분) |\n| 민원건수 | 민원 접수 건수 |\n| 가입개월 | 가입 후 경과 개월 수 |\n\n**수행 순서**\n\n1. 스트리밍시간이 200을 초과하고 민원건수가 0인 고객을 추출한다.\n2. 추출한 고객 중에서 요금제별 고객 비율을 구하고, 가장 높은 비율을 구한다.\n3. 전체 고객에 대하여 (데이터사용량 ÷ 월요금) × 1000 으로 '사용량당요금' 변수를 생성한다.\n4. 연령대 및 요금제별 '사용량당요금'의 평균을 구하고, 그중 최댓값을 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/telecom.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.474`\n2. `0.765`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/telecom.csv\")\n\ncond = (df['스트리밍시간'] > 200) & (df['민원건수'] == 0)\nsub = df[cond]\nratio = sub['요금제'].value_counts(normalize=True)\ntop = ratio.max()\ndf['사용량당요금'] = df['데이터사용량'] / df['월요금'] * 1000\nm = df.groupby(['연령대', '요금제'])['사용량당요금'].mean()\nbest = m.max()\nprint(round(top, 3))\nprint(round(best, 3))\n```\n\n**짚을 점**\n\n- 비율 문제는 분모가 무엇인지부터 확인한다. 여기서는 '추출한 고객 수'\n- value_counts(normalize=True) 는 개수 대신 비율을 준다."
+  },
+  {
+   "id": "LB-23b18f4690",
+   "origin": "복원 문제 (빅데이터분석기사 실기 13회)",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "13회 유형 · 이동평균 이격과 골든크로스",
+   "problem": "제공된 데이터(stock_price.csv)는 어느 종목의 일별 주가에 관한 자료이다. 아래 계산식과 수행 순서에 따라 데이터를 처리한 후, 구한 답을 소문항별로 【제출 형식】에 맞춰 답안 제출 페이지에 답안을 입력하시오. (단, t는 당일 거래일을 뜻하며, 이동평균을 계산할 수 없는 거래일은 제외한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 날짜 | 거래일 (날짜 오름차순) |\n| 종가 | 해당 거래일의 종가(원) |\n| 거래량 | 해당 거래일의 거래량 |\n\n**수행 순서**\n\n1. 계산식에 따라 MA5(t)와 MA20(t)를 구한다.\n2. 이격(t)의 절댓값 중 최댓값을 구한다.\n3. 계산식의 골든크로스 조건을 만족하는 거래일을 찾는다.\n4. 골든크로스 발생 횟수를 구한다.\n\n**문항**\n\n1. 수행순서 2)에서 계산한 값을 입력하시오. — 반올림하여 소수 첫째 자리까지 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/stock_price.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `8345`\n2. `8`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/stock_price.csv\")\n\ndf['ma5'] = df['종가'].rolling(5).mean()\ndf['ma20'] = df['종가'].rolling(20).mean()\ndiff = (df['ma5'] - df['ma20']).abs()\nbig = diff.max()\nprev = df['ma5'].shift(1) <= df['ma20'].shift(1)\nnow = df['ma5'] > df['ma20']\nn = (prev & now).sum()\nprint(round(big, 1))\nprint(n)\n```\n\n**짚을 점**\n\n- 당일 포함 n일 평균은 rolling(n).mean(). 앞쪽 n−1행은 값이 없다(NaN).\n- '전일 값'은 shift(1). NaN 과의 비교는 항상 False 라 앞쪽 행은 자동으로 빠진다."
+  },
+  {
+   "id": "LB-b0429a055a",
+   "origin": "복원 문제 (빅데이터분석기사 실기 13회)",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제1유형",
+   "kind": "read",
+   "title": "13회 유형 · 밀려 기록된 값 복원",
+   "problem": "제공된 데이터(store_score.csv)는 매장별 고객 평가에 관한 자료이며, 만족도 칼럼은 입력 오류로 모든 값이 일정한 행 수(k)만큼 아래로 밀려 기록되어 있다. store_ref.csv는 매장별 올바른 만족도 합계이다. 아래 수행 순서에 따라 데이터를 처리한 후, 구한 답을 소문항별로 【제출 형식】에 맞춰 답안 제출 페이지에 답안을 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 기록번호 | 기록 순서 |\n| store_id | 매장 식별자 |\n| 멤버십 | 고객 멤버십 등급 |\n| 별점 | 고객이 준 별점(1~5) |\n| 만족도 | 고객 만족도 점수 (일정한 행 수만큼 아래로 밀려 기록됨) |\n| (store_ref) store_id | 매장 식별자 |\n| (store_ref) 만족도합계 | 매장별 올바른 만족도 합계 |\n\n**수행 순서**\n\n1. 만족도를 k행 위로 이동시켰을 때, store_id별 만족도 합계가 store_ref.csv의 만족도합계와 모두 일치하는 k를 찾는다. (k는 1 이상 10 이하의 정수)\n2. 찾은 k만큼 만족도를 위로 이동시켜 데이터를 복원한다.\n3. 복원한 데이터에서 만족도와 별점을 더하여 복합점수를 구한다.\n4. store_id별 복합점수 평균을 구하고, 최댓값과 최솟값의 차이의 절댓값을 구한다.\n\n**문항**\n\n1. 수행순서 1)에서 찾은 k를 입력하시오. — 정수(integer)로 작성\n2. 수행순서 4)에서 계산한 값을 입력하시오. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_score.csv\")\nref = pd.read_csv(\"data/store_ref.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `6`\n2. `17.504`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_score.csv\")\nref = pd.read_csv(\"data/store_ref.csv\")\n\nref_sum = ref.set_index('store_id')['만족도합계']\nfor k in range(1, 11):\n    moved = df['만족도'].shift(-k)\n    s = moved.groupby(df['store_id']).sum()\n    if (s == ref_sum).all():\n        best_k = k\ndf['만족도'] = df['만족도'].shift(-best_k)\ndf['복합점수'] = df['만족도'] + df['별점']\nm = df.groupby('store_id')['복합점수'].mean()\ngap = abs(m.max() - m.min())\nprint(best_k)\nprint(round(gap, 3))\n```\n\n**짚을 점**\n\n- shift(양수)는 아래로 밀고, shift(음수)는 위로 당긴다.\n- 후보가 몇 개 안 되면 for 문으로 전부 해 보고 조건에 맞는 것을 고른다."
+  },
+  {
+   "id": "LB-4ca06fd60f",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "회귀 — 중고차 가격 예측 (RMSE)",
+   "problem": "제공된 학습용 데이터(usedcar_train.csv)는 중고차 매물 기록이다. 학습용 데이터를 활용하여 가격을 예측하는 모형을 개발하고, 모형을 평가용 데이터(usedcar_test.csv)에 적용하여 가격을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- usedcar_train.csv: 학습용 데이터, 2,000개\n- usedcar_test.csv : 평가용 데이터, 800개  평가용 데이터는 가격 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 차량ID | 차량 고유 번호 |\n| 제조사 | 제조 회사 |\n| 연식 | 제조 연도 |\n| 주행거리 | km |\n| 연료 | 연료 종류 |\n| 변속기 | 자동·수동 |\n| 배기량 | cc |\n| 사고이력 | 0 없음, 1 있음 |\n| 색상 | 차량 색상 |\n| 가격 | 판매 가격(만원) |\n\n**유의 사항**\n\n- 예측 결과는 RMSE(Root Mean Squared Error) 평가지표에 따라 평가함\n- 우수한 평가지표 획득을 위해 다양한 모형을 대상으로 초매개변수 조합을 탐색하고 비교하여 최적의 모형을 찾는 과정이 필요함\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 가격 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 800개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/usedcar_train.csv\")\ntest = pd.read_csv(\"data/usedcar_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/usedcar_train.csv\")\ntest = pd.read_csv(\"data/usedcar_test.csv\")\n\ntarget = train.pop('가격')\ntrain = train.drop('차량ID', axis=1)\ntest = test.drop('차량ID', axis=1)\ntrain['색상'] = train['색상'].fillna('없음')\ntest['색상'] = test['색상'].fillna('없음')\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestRegressor\nmodel = RandomForestRegressor(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict(X_val)\nfrom sklearn.metrics import mean_squared_error\nprint('RMSE:', mean_squared_error(y_val, pred) ** 0.5)\npred = model.predict(test)\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- 가격처럼 연속된 숫자를 맞히면 회귀 → RandomForestRegressor\n- 제출 파일은 pred 칼럼 1개, index=False"
+  },
+  {
+   "id": "LB-b1af558cfa",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "회귀 — 자전거 대여량 예측 (MAE) (변형)",
+   "problem": "제공된 학습용 데이터(bike_train.csv)는 공공 자전거의 시간대별 대여 기록이다. 학습용 데이터를 활용하여 대여량을 예측하는 모형을 개발하고, 모형을 평가용 데이터(bike_test.csv)에 적용하여 대여량을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- bike_train.csv: 학습용 데이터, 1,900개\n- bike_test.csv : 평가용 데이터, 700개  평가용 데이터는 대여량 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 기록ID | 기록 고유 번호 |\n| 계절 | 봄·여름·가을·겨울 |\n| 시간 | 0~23시 |\n| 기온 | ℃ |\n| 습도 | % |\n| 풍속 | m/s |\n| 날씨 | 맑음·흐림·비 |\n| 휴일 | 0 평일, 1 휴일 |\n| 대여량 | 해당 시간 대여 건수 |\n\n**유의 사항**\n\n- 예측 결과는 MAE(Mean Absolute Error) 평가지표에 따라 평가함\n- 우수한 평가지표 획득을 위해 다양한 모형을 대상으로 초매개변수 조합을 탐색하고 비교하여 최적의 모형을 찾는 과정이 필요함\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 대여량 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 700개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/bike_train.csv\")\ntest = pd.read_csv(\"data/bike_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/bike_train.csv\")\ntest = pd.read_csv(\"data/bike_test.csv\")\n\ntarget = train.pop('대여량')\ntrain = train.drop('기록ID', axis=1)\ntest = test.drop('기록ID', axis=1)\nm = train['풍속'].median()\ntrain['풍속'] = train['풍속'].fillna(m)\ntest['풍속'] = test['풍속'].fillna(m)\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestRegressor\nmodel = RandomForestRegressor(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict(X_val)\nfrom sklearn.metrics import mean_absolute_error\nprint('MAE:', mean_absolute_error(y_val, pred))\npred = model.predict(test)\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- MAE 는 mean_absolute_error(실제값, 예측값)\n- 제출 파일은 pred 칼럼 1개, index=False"
+  },
+  {
+   "id": "LB-1f998e3bc3",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "이진 분류 — 이탈 확률 예측 (ROC-AUC)",
+   "problem": "제공된 학습용 데이터(churn_train.csv)는 통신사 고객의 이용 기록이다. 학습용 데이터를 활용하여 고객의 이탈 여부를 예측하는 모형을 개발하고, 모형을 평가용 데이터(churn_test.csv)에 적용하여 이탈할 확률을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- churn_train.csv: 학습용 데이터, 2,500개\n- churn_test.csv : 평가용 데이터, 1,000개  평가용 데이터는 이탈 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 고객ID | 고객 고유 번호 |\n| 성별 | 남·여 |\n| 나이 | 만 나이 |\n| 가입개월 | 가입 후 지난 개월 수 |\n| 요금제 | 베이직·스탠다드·프리미엄 |\n| 월요금 | 원 |\n| 고객센터문의 | 최근 문의 횟수 |\n| 결제방식 | 자동이체·카드·지로 |\n| 데이터사용량 | 월 사용량(GB) |\n| 이탈 | 0 유지, 1 이탈 |\n\n**유의 사항**\n\n- 예측 결과는 ROC-AUC 평가지표에 따라 평가함\n- 이탈(1)일 확률을 제출함 (0 또는 1의 예측값이 아님)\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 이탈 확률 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 1,000개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/churn_train.csv\")\ntest = pd.read_csv(\"data/churn_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/churn_train.csv\")\ntest = pd.read_csv(\"data/churn_test.csv\")\n\ntarget = train.pop('이탈')\ntrain = train.drop('고객ID', axis=1)\ntest = test.drop('고객ID', axis=1)\nm = train['데이터사용량'].median()\ntrain['데이터사용량'] = train['데이터사용량'].fillna(m)\ntest['데이터사용량'] = test['데이터사용량'].fillna(m)\nfrom sklearn.preprocessing import LabelEncoder\nfor col in ['성별', '요금제', '결제방식']:\n    le = LabelEncoder()\n    train[col] = le.fit_transform(train[col])\n    test[col] = le.transform(test[col])\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestClassifier\nmodel = RandomForestClassifier(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict_proba(X_val)[:, 1]\nfrom sklearn.metrics import roc_auc_score\nprint('ROC-AUC:', roc_auc_score(y_val, pred))\npred = model.predict_proba(test)[:, 1]\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- 확률 제출 → predict_proba(...)[:, 1]\n- test 에는 fit 없이 transform 만"
+  },
+  {
+   "id": "LB-6b5034247b",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "이진 분류 — 쿠폰 사용 확률 예측 (ROC-AUC) (변형)",
+   "problem": "제공된 학습용 데이터(promo_train.csv)는 쇼핑몰 회원에게 쿠폰을 보낸 기록이다. 학습용 데이터를 활용하여 쿠폰 사용 여부를 예측하는 모형을 개발하고, 모형을 평가용 데이터(promo_test.csv)에 적용하여 쿠폰을 사용할 확률을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- promo_train.csv: 학습용 데이터, 2,200개\n- promo_test.csv : 평가용 데이터, 800개  평가용 데이터는 쿠폰사용 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 회원ID | 회원 고유 번호 |\n| 나이 | 만 나이 |\n| 최근방문횟수 | 최근 한 달 방문 횟수 |\n| 누적구매액 | 원 |\n| 앱설치 | Y, N |\n| 발송채널 | 문자·앱푸시·이메일 |\n| 회원등급 | 일반·실버·골드 |\n| 마지막구매후일수 | 일 |\n| 쿠폰사용 | 0 미사용, 1 사용 |\n\n**유의 사항**\n\n- 예측 결과는 ROC-AUC 평가지표에 따라 평가함\n- 쿠폰사용(1)일 확률을 제출함 (0 또는 1의 예측값이 아님)\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 쿠폰 사용 확률 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 800개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/promo_train.csv\")\ntest = pd.read_csv(\"data/promo_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/promo_train.csv\")\ntest = pd.read_csv(\"data/promo_test.csv\")\n\ntarget = train.pop('쿠폰사용')\ntrain = train.drop('회원ID', axis=1)\ntest = test.drop('회원ID', axis=1)\nm = train['누적구매액'].median()\ntrain['누적구매액'] = train['누적구매액'].fillna(m)\ntest['누적구매액'] = test['누적구매액'].fillna(m)\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestClassifier\nmodel = RandomForestClassifier(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict_proba(X_val)[:, 1]\nfrom sklearn.metrics import roc_auc_score\nprint('ROC-AUC:', roc_auc_score(y_val, pred))\npred = model.predict_proba(test)[:, 1]\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- 확률 제출 → predict_proba(...)[:, 1]\n- test 에는 fit 없이 transform 만"
+  },
+  {
+   "id": "LB-487d251acc",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "다중 분류 — 신용등급 예측 (macro F1)",
+   "problem": "제공된 학습용 데이터(credit_train.csv)는 대출 신청자의 정보이다. 학습용 데이터를 활용하여 신용등급(A, B, C)을 예측하는 모형을 개발하고, 모형을 평가용 데이터(credit_test.csv)에 적용하여 신용등급을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- credit_train.csv: 학습용 데이터, 2,400개\n- credit_test.csv : 평가용 데이터, 900개  평가용 데이터는 신용등급 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 신청ID | 신청 고유 번호 |\n| 나이 | 만 나이 |\n| 직업군 | 직업 분류 |\n| 연소득 | 만원 |\n| 부채비율 | % |\n| 연체횟수 | 최근 연체 횟수 |\n| 주택소유 | 자가·전세·월세 |\n| 근속연수 | 년 |\n| 신용등급 | A, B, C |\n\n**유의 사항**\n\n- 예측 결과는 macro F1-score 평가지표에 따라 평가함\n- 예측한 등급(A, B, C) 자체를 제출함 (확률이 아님)\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 신용등급 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 900개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/credit_train.csv\")\ntest = pd.read_csv(\"data/credit_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/credit_train.csv\")\ntest = pd.read_csv(\"data/credit_test.csv\")\n\ntarget = train.pop('신용등급')\ntrain = train.drop('신청ID', axis=1)\ntest = test.drop('신청ID', axis=1)\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestClassifier\nmodel = RandomForestClassifier(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict(X_val)\nfrom sklearn.metrics import f1_score\nprint('F1:', f1_score(y_val, pred, average='macro'))\npred = model.predict(test)\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- 등급 자체를 제출 → predict()\n- 다중 분류의 f1_score 는 average='macro' 를 꼭 적는다."
+  },
+  {
+   "id": "LB-15ea1d4861",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "다중 분류 — 와인 품질등급 예측 (Accuracy) (변형)",
+   "problem": "제공된 학습용 데이터(wine_train.csv)는 와인의 성분 측정 기록이다. 학습용 데이터를 활용하여 품질등급(상, 중, 하)을 예측하는 모형을 개발하고, 모형을 평가용 데이터(wine_test.csv)에 적용하여 품질등급을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- wine_train.csv: 학습용 데이터, 2,000개\n- wine_test.csv : 평가용 데이터, 700개  평가용 데이터는 품질등급 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 와인ID | 와인 고유 번호 |\n| 종류 | 레드·화이트·로제 |\n| 산지 | 북부·중부·남부·해안 |\n| 산도 | 산도 |\n| 당도 | 잔여 당 |\n| 알코올 | 도수(%) |\n| 황산염 | 황산염 함량 |\n| 품질등급 | 상, 중, 하 |\n\n**유의 사항**\n\n- 예측 결과는 정확도(Accuracy) 평가지표에 따라 평가함\n- 예측한 등급(상, 중, 하) 자체를 제출함 (확률이 아님)\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 품질등급 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 700개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/wine_train.csv\")\ntest = pd.read_csv(\"data/wine_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/wine_train.csv\")\ntest = pd.read_csv(\"data/wine_test.csv\")\n\ntarget = train.pop('품질등급')\ntrain = train.drop('와인ID', axis=1)\ntest = test.drop('와인ID', axis=1)\nfrom sklearn.preprocessing import LabelEncoder\nfor col in ['종류', '산지']:\n    le = LabelEncoder()\n    train[col] = le.fit_transform(train[col])\n    test[col] = le.transform(test[col])\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestClassifier\nmodel = RandomForestClassifier(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict(X_val)\nfrom sklearn.metrics import accuracy_score\nprint('Accuracy:', accuracy_score(y_val, pred))\npred = model.predict(test)\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- 등급 자체를 제출 → predict()\n- test 에는 fit 없이 transform 만"
+  },
+  {
+   "id": "LB-ff086f07cd",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "회귀 — 월세 예측 (RMSLE)",
+   "problem": "제공된 학습용 데이터(rent_train.csv)는 주택 월세 매물 기록이다. 학습용 데이터를 활용하여 월세를 예측하는 모형을 개발하고, 모형을 평가용 데이터(rent_test.csv)에 적용하여 월세를 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- rent_train.csv: 학습용 데이터, 1,800개\n- rent_test.csv : 평가용 데이터, 700개  평가용 데이터는 월세 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 매물ID | 매물 고유 번호 |\n| 자치구 | 매물이 있는 구 |\n| 주택유형 | 원룸·오피스텔·빌라·아파트 |\n| 전용면적 | ㎡ |\n| 층 | 층수 |\n| 건축연수 | 지은 지 지난 햇수 |\n| 역거리 | 가까운 역까지 거리(m) |\n| 주차 | 가능·불가 |\n| 월세 | 만원 |\n\n**유의 사항**\n\n- 예측 결과는 RMSLE(Root Mean Squared Logarithmic Error) 평가지표에 따라 평가함\n- 예측값에 음수가 있으면 RMSLE를 계산할 수 없음\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 월세 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 700개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/rent_train.csv\")\ntest = pd.read_csv(\"data/rent_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/rent_train.csv\")\ntest = pd.read_csv(\"data/rent_test.csv\")\n\nimport numpy as np\ntarget = train.pop('월세')\ntrain = train.drop('매물ID', axis=1)\ntest = test.drop('매물ID', axis=1)\ntrain['주차'] = train['주차'].fillna('모름')\ntest['주차'] = test['주차'].fillna('모름')\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\ny = np.log1p(target)\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, y, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestRegressor\nmodel = RandomForestRegressor(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = np.expm1(model.predict(X_val))\nfrom sklearn.metrics import mean_squared_log_error\nprint('RMSLE:', mean_squared_log_error(np.expm1(y_val), pred) ** 0.5)\npred = np.expm1(model.predict(test))\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- RMSLE = mean_squared_log_error(실제값, 예측값) ** 0.5\n- 타깃을 log1p 로 학습했다면 예측값은 expm1 로 되돌려 제출한다."
+  },
+  {
+   "id": "LB-ae523daca2",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "회귀 — 자전거 대여량 예측 (RMSLE) (변형)",
+   "problem": "제공된 학습용 데이터(bike_train.csv)는 공공 자전거의 시간대별 대여 기록이다. 학습용 데이터를 활용하여 대여량을 예측하는 모형을 개발하고, 모형을 평가용 데이터(bike_test.csv)에 적용하여 대여량을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- bike_train.csv: 학습용 데이터, 1,900개\n- bike_test.csv : 평가용 데이터, 700개  평가용 데이터는 대여량 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 기록ID | 기록 고유 번호 |\n| 계절 | 봄·여름·가을·겨울 |\n| 시간 | 0~23시 |\n| 기온 | ℃ |\n| 습도 | % |\n| 풍속 | m/s |\n| 날씨 | 맑음·흐림·비 |\n| 휴일 | 0 평일, 1 휴일 |\n| 대여량 | 해당 시간 대여 건수 |\n\n**유의 사항**\n\n- 예측 결과는 RMSLE(Root Mean Squared Logarithmic Error) 평가지표에 따라 평가함\n- 예측값에 음수가 있으면 RMSLE를 계산할 수 없음\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 대여량 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 700개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/bike_train.csv\")\ntest = pd.read_csv(\"data/bike_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/bike_train.csv\")\ntest = pd.read_csv(\"data/bike_test.csv\")\n\nimport numpy as np\ntarget = train.pop('대여량')\ntrain = train.drop('기록ID', axis=1)\ntest = test.drop('기록ID', axis=1)\nm = train['풍속'].median()\ntrain['풍속'] = train['풍속'].fillna(m)\ntest['풍속'] = test['풍속'].fillna(m)\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\ny = np.log1p(target)\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, y, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestRegressor\nmodel = RandomForestRegressor(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = np.expm1(model.predict(X_val))\nfrom sklearn.metrics import mean_squared_log_error\nprint('RMSLE:', mean_squared_log_error(np.expm1(y_val), pred) ** 0.5)\npred = np.expm1(model.predict(test))\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- RMSLE = mean_squared_log_error(실제값, 예측값) ** 0.5\n- 타깃을 log1p 로 학습했다면 예측값은 expm1 로 되돌려 제출한다."
+  },
+  {
+   "id": "LB-5c66b5b5a6",
+   "origin": "복원 문제 (빅데이터분석기사 실기 13회)",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제2유형",
+   "kind": "read",
+   "title": "13회 유형 · 4개 등급 분류 (macro F1, 결측 컬럼 5개)",
+   "problem": "제공된 학습용 데이터(tier_train.csv)는 쇼핑몰 회원의 이용 기록이다. 학습용 데이터를 활용하여 회원 등급(브론즈, 실버, 골드, 플래티넘)을 예측하는 모형을 개발하고, 모형을 평가용 데이터(tier_test.csv)에 적용하여 등급을 예측하시오. 예측 결과는 아래의 【유의 사항】과 【제출 형식】을 준수하여, CSV 파일로 생성하는 코드를 제출하시오.\n\n**데이터**\n\n- tier_train.csv: 학습용 데이터, 4,100개\n- tier_test.csv : 평가용 데이터, 1,300개  평가용 데이터는 등급 칼럼 미제공\n\n| 칼럼 | 설명 |\n|---|---|\n| 회원ID | 회원 고유 번호 |\n| 나이 | 만 나이 (결측 있음) |\n| 지역 | 거주 권역 (결측 있음) |\n| 가입경로 | 검색·지인추천·광고·SNS (결측 있음) |\n| 월방문수 | 한 달 방문 횟수 |\n| 월결제액 | 원 (결측 있음) |\n| 앱사용시간 | 한 달 사용 시간 (결측 있음) |\n| 쿠폰사용수 | 한 달 쿠폰 사용 횟수 |\n| 등급 | 브론즈, 실버, 골드, 플래티넘 |\n\n**유의 사항**\n\n- 예측 결과는 macro F1-score 평가지표에 따라 평가함\n- 학습용·평가용 데이터 모두 일부 칼럼에 결측치가 있음\n\n**제출 형식**\n\n- CSV 파일명: result.csv (파일명에 디렉토리·폴더 지정불가)\n- 예측 등급 칼럼명: pred\n- 제출 칼럼 개수: pred 칼럼 1개\n- 평가용 데이터 개수와 예측 결과 데이터 개수 일치: 1,300개\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/tier_train.csv\")\ntest = pd.read_csv(\"data/tier_test.csv\")\n\n# 사용자 코딩\n\n# 답안 제출 참고\n# 아래 코드는 예시이며 변수명 등 개인별로 변경하여 활용\n# pd.DataFrame변수.to_csv(\"result.csv\", index=False)\n```",
+   "answer": "제2유형은 정해진 값이 없어요. 아래처럼 모델을 만들어 result.csv를 저장하면 돼요(점수는 데이터·모델마다 달라요).\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ntrain = pd.read_csv(\"data/tier_train.csv\")\ntest = pd.read_csv(\"data/tier_test.csv\")\n\ntarget = train.pop('등급')\ntrain = train.drop('회원ID', axis=1)\ntest = test.drop('회원ID', axis=1)\nfor col in ['나이', '월결제액', '앱사용시간']:\n    m = train[col].median()\n    train[col] = train[col].fillna(m)\n    test[col] = test[col].fillna(m)\nfor col in ['지역', '가입경로']:\n    train[col] = train[col].fillna('unknown')\n    test[col] = test[col].fillna('unknown')\ndf = pd.concat([train, test])\ndf = pd.get_dummies(df)\ntrain = df.iloc[:len(train)]\ntest = df.iloc[len(train):]\nfrom sklearn.model_selection import train_test_split\nX_tr, X_val, y_tr, y_val = train_test_split(train, target, test_size=0.2, random_state=0)\nfrom sklearn.ensemble import RandomForestClassifier\nmodel = RandomForestClassifier(random_state=0)\nmodel.fit(X_tr, y_tr)\npred = model.predict(X_val)\nfrom sklearn.metrics import f1_score\nprint('F1:', f1_score(y_val, pred, average='macro'))\npred = model.predict(test)\npd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)\n```\n\n**짚을 점**\n\n- 숫자 컬럼은 중앙값, 문자 컬럼은 최빈값이나 'unknown' 으로 채우는 것이 무난하다.\n- test 결측치는 train 에서 구한 값으로 채운다."
+  },
+  {
+   "id": "LB-51fb89c915",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "단일표본 t검정",
+   "problem": "제공된 데이터(battery.csv)는 배터리 수명 시험 결과이다. 제조사는 P1 공장 제품의 평균 수명이 500시간이라고 주장한다. P1 공장 제품에 대해 이 주장을 유의수준 0.05에서 검정하려고 한다. 소문항별로 답을 구한 후, 제시된 [제출 형식]에 맞춰 답안 제출 페이지에 입력하시오. (귀무가설: 평균 수명은 500시간이다 / 양측 검정)\n\n| 칼럼 | 설명 |\n|---|---|\n| 제품번호 | 제품 고유 번호 |\n| 공장 | 생산 공장 (P1, P2) |\n| 수명시간 | 배터리 수명(시간) |\n\n**문항**\n\n1. P1 공장 수명시간의 정규성을 Shapiro-Wilk 검정으로 확인할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 단일표본 t-검정의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 단일표본 t-검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 유의수준 0.05에서 귀무가설의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.915`\n2. `0.555`\n3. `0.581`\n4. `채택`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n\nfrom scipy import stats\nx = df[df['공장'] == 'P1']['수명시간']\nsw = stats.shapiro(x)\nres = stats.ttest_1samp(x, 500)\nstat = res.statistic\np = res.pvalue\nresult = '기각' if p < 0.05 else '채택'\nprint(round(sw.pvalue, 3))\nprint(round(stat, 3))\nprint(round(p, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- ttest_1samp(표본, 비교할 모평균)\n- p-값 < 유의수준 → 귀무가설 기각"
+  },
+  {
+   "id": "LB-bbdacfd859",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "단일표본 t검정 (단측) (변형)",
+   "problem": "제공된 데이터(battery.csv)는 배터리 수명 시험 결과이다. P2 공장 제품의 평균 수명이 500시간보다 짧다는 의심이 있어, P2 공장 제품에 대해 유의수준 0.05에서 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (귀무가설: 평균 수명 ≥ 500, 대립가설: 평균 수명 < 500)\n\n| 칼럼 | 설명 |\n|---|---|\n| 제품번호 | 제품 고유 번호 |\n| 공장 | 생산 공장 (P1, P2) |\n| 수명시간 | 배터리 수명(시간) |\n\n**문항**\n\n1. P2 공장 수명시간의 정규성을 Shapiro-Wilk 검정으로 확인할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 단일표본 t-검정(단측)의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 단일표본 t-검정(단측)의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 유의수준 0.05에서 귀무가설의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.456`\n2. `-0.103`\n3. `0.459`\n4. `채택`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n\nfrom scipy import stats\nx = df[df['공장'] == 'P2']['수명시간']\nsw = stats.shapiro(x)\nres = stats.ttest_1samp(x, 500, alternative='less')\nstat = res.statistic\np = res.pvalue\nresult = '기각' if p < 0.05 else '채택'\nprint(round(sw.pvalue, 3))\nprint(round(stat, 3))\nprint(round(p, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- 대립가설이 '500보다 작다' → alternative='less'\n- p-값 < 유의수준 → 귀무가설 기각"
+  },
+  {
+   "id": "LB-6f8d08bfd0",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "대응표본 t검정 (단측)",
+   "problem": "제공된 데이터(diet.csv)는 체중 관리 프로그램 참가자의 시작·종료 체중이다. 프로그램 A 참가자의 체중이 프로그램 후에 줄었는지 유의수준 0.05에서 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (μd = 종료체중 − 시작체중의 평균, 귀무가설: μd ≥ 0, 대립가설: μd < 0)\n\n| 칼럼 | 설명 |\n|---|---|\n| 참가자 | 참가자 번호 |\n| 프로그램 | 참여 프로그램 (A, B) |\n| 시작체중 | 시작할 때 체중(kg) |\n| 종료체중 | 끝났을 때 체중(kg) |\n\n**문항**\n\n1. 프로그램 A 참가자의 (종료체중 − 시작체중) 평균을 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n2. 대응표본 t-검정의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 대응표본 t-검정의 p-값을 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n4. 유의수준 0.05에서 귀무가설의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/diet.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `-1.74`\n2. `-3.517`\n3. `0.0007`\n4. `기각`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/diet.csv\")\n\nfrom scipy import stats\na = df[df['프로그램'] == 'A']\nd = a['종료체중'] - a['시작체중']\ndm = d.mean()\nres = stats.ttest_rel(a['종료체중'], a['시작체중'], alternative='less')\nstat = res.statistic\np = res.pvalue\nresult = '기각' if p < 0.05 else '채택'\nprint(round(dm, 2))\nprint(round(stat, 3))\nprint(round(p, 4))\nprint(result)\n```\n\n**짚을 점**\n\n- ttest_rel(앞, 뒤) 는 '앞 − 뒤'를 본다. 대립가설이 '앞 < 뒤'면 alternative='less'\n- 넣는 순서와 alternative 방향을 함께 맞춘다."
+  },
+  {
+   "id": "LB-f382986e3f",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "대응표본 t검정 (양측) (변형)",
+   "problem": "제공된 데이터(diet.csv)는 체중 관리 프로그램 참가자의 시작·종료 체중이다. 프로그램 B 참가자의 체중이 프로그램 전후로 달라졌는지 유의수준 0.05에서 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (귀무가설: 전후 체중의 평균 차이는 0이다 / 양측 검정)\n\n| 칼럼 | 설명 |\n|---|---|\n| 참가자 | 참가자 번호 |\n| 프로그램 | 참여 프로그램 (A, B) |\n| 시작체중 | 시작할 때 체중(kg) |\n| 종료체중 | 끝났을 때 체중(kg) |\n\n**문항**\n\n1. 프로그램 B 참가자의 (종료체중 − 시작체중) 평균을 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n2. 대응표본 t-검정의 검정통계량을 구하여라. (종료체중 − 시작체중 순서) — 반올림하여 소수 셋째 자리까지 작성\n3. 대응표본 t-검정의 p-값을 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n4. 유의수준 0.05에서 귀무가설의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/diet.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `-1.26`\n2. `-3.375`\n3. `0.0021`\n4. `기각`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/diet.csv\")\n\nfrom scipy import stats\nb = df[df['프로그램'] == 'B']\nd = b['종료체중'] - b['시작체중']\ndm = d.mean()\nres = stats.ttest_rel(b['종료체중'], b['시작체중'])\nstat = res.statistic\np = res.pvalue\nresult = '기각' if p < 0.05 else '채택'\nprint(round(dm, 2))\nprint(round(stat, 3))\nprint(round(p, 4))\nprint(result)\n```\n\n**짚을 점**\n\n- 양측 검정은 alternative 를 적지 않아도 된다(기본값 two-sided).\n- ttest_rel(앞, 뒤) 의 통계량 부호는 '앞 − 뒤' 기준"
+  },
+  {
+   "id": "LB-9f82de4adb",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "독립표본 t검정 (등분산 확인)",
+   "problem": "제공된 데이터(battery.csv)는 배터리 수명 시험 결과이다. P1 공장과 P2 공장 제품의 평균 수명에 차이가 있는지 유의수준 0.05에서 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 제품번호 | 제품 고유 번호 |\n| 공장 | 생산 공장 (P1, P2) |\n| 수명시간 | 배터리 수명(시간) |\n\n**문항**\n\n1. 두 공장 수명시간의 등분산 여부를 Levene 검정으로 확인할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 등분산을 가정한 독립표본 t-검정의 검정통계량을 구하여라. (P1 − P2 순서) — 반올림하여 소수 셋째 자리까지 작성\n3. 독립표본 t-검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 두 공장 평균 수명의 차이(P1 − P2)를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.063`\n2. `0.425`\n3. `0.672`\n4. `1.66`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n\nfrom scipy import stats\na = df[df['공장'] == 'P1']['수명시간']\nb = df[df['공장'] == 'P2']['수명시간']\nlev = stats.levene(a, b)\nres = stats.ttest_ind(a, b, equal_var=True)\ndiff = a.mean() - b.mean()\nprint(round(lev.pvalue, 3))\nprint(round(res.statistic, 3))\nprint(round(res.pvalue, 3))\nprint(round(diff, 2))\n```\n\n**짚을 점**\n\n- 등분산이면 equal_var=True, 아니면 False(Welch)\n- ttest_ind(a, b) 의 통계량 부호는 a − b 기준"
+  },
+  {
+   "id": "LB-08cdd5e3ff",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "독립표본 t검정 (등분산 가정 안 함) (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 남성(M)과 여성(F)의 평균 수축기혈압에 차이가 있는지 유의수준 0.05에서 검정하려고 한다. 등분산을 가정하지 않는 검정(Welch)을 쓴다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 두 집단 수축기혈압의 등분산 여부를 Levene 검정으로 확인할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 등분산을 가정하지 않는 독립표본 t-검정의 검정통계량을 구하여라. (M − F 순서) — 반올림하여 소수 셋째 자리까지 작성\n3. 두 집단 평균 수축기혈압의 차이(M − F)를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n4. 유의수준 0.05에서 귀무가설(두 집단의 평균은 같다)의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.861`\n2. `-0.807`\n3. `-0.69`\n4. `채택`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom scipy import stats\na = df[df['성별'] == 'M']['수축기혈압']\nb = df[df['성별'] == 'F']['수축기혈압']\nlev = stats.levene(a, b)\nres = stats.ttest_ind(a, b, equal_var=False)\ndiff = a.mean() - b.mean()\nresult = '기각' if res.pvalue < 0.05 else '채택'\nprint(round(lev.pvalue, 3))\nprint(round(res.statistic, 3))\nprint(round(diff, 2))\nprint(result)\n```\n\n**짚을 점**\n\n- 등분산이면 equal_var=True, 아니면 False(Welch)\n- ttest_ind(a, b) 의 통계량 부호는 a − b 기준"
+  },
+  {
+   "id": "LB-2818acfeb3",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "카이제곱 독립성 검정",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. 성별과 선호브랜드가 서로 관련이 있는지(독립인지) 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 남성 응답자 중 '가' 브랜드를 선호하는 비율을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 독립성 검정의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 독립성 검정의 p-값을 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n4. 독립성 검정의 자유도를 구하여라. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.42`\n2. `4.639`\n3. `0.0983`\n4. `2`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\nfrom scipy import stats\ntab = pd.crosstab(df['성별'], df['선호브랜드'])\nratio = tab.loc['남', '가'] / tab.loc['남'].sum()\nchi2, p, dof, expected = stats.chi2_contingency(tab)\nprint(round(ratio, 3))\nprint(round(chi2, 3))\nprint(round(p, 4))\nprint(dof)\n```\n\n**짚을 점**\n\n- chi2_contingency 는 (통계량, p-값, 자유도, 기대도수) 4개를 돌려준다.\n- 교차표의 한 칸: tab.loc['행이름', '열이름']"
+  },
+  {
+   "id": "LB-93ed4fcb32",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "카이제곱 독립성 검정 (변형)",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. 연령대와 재구매의향이 서로 관련이 있는지(독립인지) 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 20대 응답자 중 재구매의향이 '예'인 비율을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 독립성 검정의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 독립성 검정의 p-값을 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n4. 독립성 검정의 자유도를 구하여라. — 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.581`\n2. `2.744`\n3. `0.4327`\n4. `3`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\nfrom scipy import stats\ntab = pd.crosstab(df['연령대'], df['재구매의향'])\nratio = tab.loc['20대', '예'] / tab.loc['20대'].sum()\nchi2, p, dof, expected = stats.chi2_contingency(tab)\nprint(round(ratio, 3))\nprint(round(chi2, 3))\nprint(round(p, 4))\nprint(dof)\n```\n\n**짚을 점**\n\n- chi2_contingency 는 (통계량, p-값, 자유도, 기대도수) 4개를 돌려준다.\n- 교차표의 한 칸: tab.loc['행이름', '열이름']"
+  },
+  {
+   "id": "LB-ea56fcc623",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "카이제곱 적합도 검정",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. 회사는 고객의 연령대 비율이 20대 30%, 30대 30%, 40대 25%, 50대 15% 라고 알고 있다. 설문 응답자의 연령대 분포가 이 비율을 따르는지 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 40대의 기대도수를 구하여라. — 정수(integer)로 작성\n2. 적합도 검정의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 적합도 검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `100`\n2. `6.932`\n3. `0.074`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\nfrom scipy import stats\nobs = df['연령대'].value_counts().sort_index()\nn = len(df)\nexp = [0.30 * n, 0.30 * n, 0.25 * n, 0.15 * n]\ne40 = exp[2]\nres = stats.chisquare(obs, f_exp=exp)\nprint(int(e40))\nprint(round(res.statistic, 3))\nprint(round(res.pvalue, 3))\n```\n\n**짚을 점**\n\n- 관측도수와 기대도수의 순서가 같아야 한다 → sort_index()\n- 기대도수 = 전체 개수 × 비율"
+  },
+  {
+   "id": "LB-000ed19a07",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "카이제곱 적합도 검정 (변형)",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. 세 브랜드(가, 나, 다)의 선호도가 모두 같다고(1/3씩) 볼 수 있는지 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. '가' 브랜드의 기대도수를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n2. 적합도 검정의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 적합도 검정의 p-값을 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `133.33`\n2. `4.985`\n3. `0.0827`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\nfrom scipy import stats\nobs = df['선호브랜드'].value_counts().sort_index()\nn = len(df)\nexp = [n / 3] * 3\ne = exp[0]\nres = stats.chisquare(obs, f_exp=exp)\nprint(round(e, 2))\nprint(round(res.statistic, 3))\nprint(round(res.pvalue, 4))\n```\n\n**짚을 점**\n\n- 관측도수와 기대도수의 순서가 같아야 한다 → sort_index()\n- 기대도수 = 전체 개수 × 비율"
+  },
+  {
+   "id": "LB-1973c7c228",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "일원분산분석 (ANOVA)",
+   "problem": "제공된 데이터(fertilizer.csv)는 비료 종류별 수확량 시험 결과이다. 비료 종류에 따라 평균 수확량에 차이가 있는지 일원분산분석으로 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 구획 | 시험 구획 번호 |\n| 비료 | 사용한 비료 (A, B, C) |\n| 수확량 | 수확량(kg) |\n\n**문항**\n\n1. 분산분석의 F 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 잔차(Residual)의 제곱합을 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n3. 비료 C와 비료 A의 평균 수확량 차이(C − A)를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n4. 유의수준 0.05에서 귀무가설(세 비료의 평균 수확량은 같다)의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/fertilizer.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `16.388`\n2. `1857.56`\n3. `5.94`\n4. `기각`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/fertilizer.csv\")\n\nfrom statsmodels.formula.api import ols\nfrom statsmodels.stats.anova import anova_lm\nmodel = ols('수확량 ~ C(비료)', data=df).fit()\ntable = anova_lm(model)\nf = table.loc['C(비료)', 'F']\np = table.loc['C(비료)', 'PR(>F)']\nsse = table.loc['Residual', 'sum_sq']\nm = df.groupby('비료')['수확량'].mean()\ndiff = m['C'] - m['A']\nresult = '기각' if p < 0.05 else '채택'\nprint(round(f, 3))\nprint(round(sse, 2))\nprint(round(diff, 2))\nprint(result)\n```\n\n**짚을 점**\n\n- 범주형 요인은 식에서 C(컬럼) 으로 감싼다.\n- 분산분석표의 열 이름: df, sum_sq, mean_sq, F, PR(>F)"
+  },
+  {
+   "id": "LB-373ae5058b",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "일원분산분석 (ANOVA) (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 지역에 따라 평균 수축기혈압에 차이가 있는지 일원분산분석으로 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 분산분석의 F 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 분산분석의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 잔차(Residual)의 자유도를 구하여라. — 정수(integer)로 작성\n4. 유의수준 0.05에서 귀무가설(지역별 평균 수축기혈압은 같다)의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `1.95`\n2. `0.1`\n3. `895`\n4. `채택`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom statsmodels.formula.api import ols\nfrom statsmodels.stats.anova import anova_lm\nmodel = ols('수축기혈압 ~ C(지역)', data=df).fit()\ntable = anova_lm(model)\nf = table.loc['C(지역)', 'F']\np = table.loc['C(지역)', 'PR(>F)']\ndfr = table.loc['Residual', 'df']\nresult = '기각' if p < 0.05 else '채택'\nprint(round(f, 3))\nprint(round(p, 3))\nprint(int(dfr))\nprint(result)\n```\n\n**짚을 점**\n\n- 범주형 요인은 식에서 C(컬럼) 으로 감싼다.\n- 분산분석표의 열 이름: df, sum_sq, mean_sq, F, PR(>F)"
+  },
+  {
+   "id": "LB-0448ec96d6",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "일원분산분석 (f_oneway) (변형)",
+   "problem": "제공된 데이터(fertilizer.csv)는 비료 종류별 수확량 시험 결과이다. 세 비료(A, B, C)의 평균 수확량에 차이가 있는지 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 구획 | 시험 구획 번호 |\n| 비료 | 사용한 비료 (A, B, C) |\n| 수확량 | 수확량(kg) |\n\n**문항**\n\n1. 세 집단 이상의 평균을 비교하는 검정(일원분산분석)의 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 세 집단의 등분산 여부를 Levene 검정으로 확인할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 유의수준 0.05에서 귀무가설(세 비료의 평균 수확량은 같다)의 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/fertilizer.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `16.388`\n2. `0.167`\n3. `기각`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/fertilizer.csv\")\n\nfrom scipy import stats\na = df[df['비료'] == 'A']['수확량']\nb = df[df['비료'] == 'B']['수확량']\nc = df[df['비료'] == 'C']['수확량']\nres = stats.f_oneway(a, b, c)\nf = res.statistic\np = res.pvalue\nlev = stats.levene(a, b, c)\nresult = '기각' if p < 0.05 else '채택'\nprint(round(f, 3))\nprint(round(lev.pvalue, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- 세 집단 이상 평균 비교 → stats.f_oneway(집단1, 집단2, 집단3)\n- ols + anova_lm 으로 구한 F 값과 같다."
+  },
+  {
+   "id": "LB-3ae85273e2",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "다중 선형 회귀 (OLS)",
+   "problem": "제공된 데이터(apartment.csv)는 아파트 매매 기록이다. 가격을 종속변수로, 나머지 모든 변수를 독립변수로 하는 다중 선형 회귀 모형을 적합하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (단, 모델은 절편항을 포함한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 면적 | 전용면적(㎡) |\n| 층 | 층수 |\n| 건축연수 | 지은 지 지난 햇수 |\n| 역거리 | 가까운 역까지 거리(m) |\n| 방수 | 방 개수 |\n| 가격 | 매매 가격(만원) |\n\n**문항**\n\n1. 면적의 회귀계수를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 방수의 회귀계수에 대한 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 모형의 결정계수(R-squared)를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 면적 84, 층 10, 건축연수 15, 역거리 500, 방수 3 인 아파트의 예측 가격을 구하여라. — 버림하여 정수(integer)로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `514.228`\n2. `0.129`\n3. `0.896`\n4. `42817`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n\nfrom statsmodels.formula.api import ols\nmodel = ols('가격 ~ 면적 + 층 + 건축연수 + 역거리 + 방수', data=df).fit()\ncoef = model.params['면적']\npv = model.pvalues['방수']\nr2 = model.rsquared\nnew = pd.DataFrame({'면적': [84], '층': [10], '건축연수': [15], '역거리': [500], '방수': [3]})\npred = model.predict(new)[0]\nprint(round(coef, 3))\nprint(round(pv, 3))\nprint(round(r2, 3))\nprint(int(pred))\n```\n\n**짚을 점**\n\n- print(model.summary()) 로 전체 표를 먼저 본다.\n- 계수 params, p-값 pvalues, 결정계수 rsquared"
+  },
+  {
+   "id": "LB-116fd5cb9e",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "다중 선형 회귀 (OLS) (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 수축기혈압을 종속변수로, 나이·키·몸무게·주당운동횟수를 독립변수로 하는 다중 선형 회귀 모형을 적합하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (단, 모델은 절편항을 포함한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 나이의 회귀계수를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 유의수준 0.05에서 유의한 독립변수의 개수를 구하여라. (절편은 세지 않는다) — 정수(integer)로 작성\n3. 모형의 수정 결정계수(Adjusted R-squared)를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 나이 45, 키 170, 몸무게 70, 주당운동횟수 3 인 사람의 예측 수축기혈압을 구하여라. — 반올림하여 소수 첫째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.339`\n2. `3`\n3. `0.37`\n4. `122.4`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom statsmodels.formula.api import ols\nmodel = ols('수축기혈압 ~ 나이 + 키 + 몸무게 + 주당운동횟수', data=df).fit()\ncoef = model.params['나이']\nn_sig = (model.pvalues.drop('Intercept') < 0.05).sum()\nadj = model.rsquared_adj\nnew = pd.DataFrame({'나이': [45], '키': [170], '몸무게': [70], '주당운동횟수': [3]})\npred = model.predict(new)[0]\nprint(round(coef, 3))\nprint(n_sig)\nprint(round(adj, 3))\nprint(round(pred, 1))\n```\n\n**짚을 점**\n\n- 유의한 변수를 셀 때 절편(Intercept)은 뺀다.\n- 수정 결정계수는 rsquared_adj"
+  },
+  {
+   "id": "LB-2804b4918c",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "로지스틱 회귀 (오즈비)",
+   "problem": "제공된 데이터(loan.csv)는 대출 심사 기록이다. 승인을 종속변수로, 부채비율·신용점수·연체경험을 독립변수로 하는 로지스틱 회귀 모형을 적합하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (단, 모델은 절편항을 포함한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 나이 | 만 나이 |\n| 소득 | 연소득(만원) |\n| 부채비율 | % |\n| 신용점수 | 점 |\n| 연체경험 | 0 없음, 1 있음 |\n| 승인 | 0 거절, 1 승인 |\n\n**문항**\n\n1. 부채비율의 회귀계수를 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n2. 연체경험의 오즈비(odds ratio)를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 모형의 잔차이탈도(residual deviance)를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n4. 예측 확률이 0.5보다 크면 승인으로 볼 때, 전체 데이터에 대한 정확도를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/loan.csv\")\nimport numpy as np\n```",
+   "answer": "**정답 값**\n\n1. `-0.0341`\n2. `0.23`\n3. `648.31`\n4. `0.712`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/loan.csv\")\nimport numpy as np\n\nfrom statsmodels.formula.api import logit\nmodel = logit('승인 ~ 부채비율 + 신용점수 + 연체경험', data=df).fit()\ncoef = model.params['부채비율']\nodds = np.exp(model.params['연체경험'])\ndev = -2 * model.llf\npred = (model.predict(df) > 0.5).astype(int)\nacc = (pred == df['승인']).mean()\nprint(round(coef, 4))\nprint(round(odds, 3))\nprint(round(dev, 2))\nprint(round(acc, 3))\n```\n\n**짚을 점**\n\n- 오즈비 = np.exp(회귀계수)\n- 잔차이탈도 = -2 × 로그우도(llf)"
+  },
+  {
+   "id": "LB-72a273d4ce",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "로지스틱 회귀 (오즈비) (변형)",
+   "problem": "제공된 데이터(churn_train.csv)는 통신사 고객의 이용 기록이다. 이탈을 종속변수로, 가입개월·고객센터문의·나이를 독립변수로 하는 로지스틱 회귀 모형을 적합하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (단, 모델은 절편항을 포함한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 고객ID | 고객 고유 번호 |\n| 성별 | 남·여 |\n| 나이 | 만 나이 |\n| 가입개월 | 가입 후 지난 개월 수 |\n| 요금제 | 베이직·스탠다드·프리미엄 |\n| 월요금 | 원 |\n| 고객센터문의 | 최근 문의 횟수 |\n| 결제방식 | 자동이체·카드·지로 |\n| 데이터사용량 | 월 사용량(GB) |\n| 이탈 | 0 유지, 1 이탈 |\n\n**문항**\n\n1. 가입개월의 회귀계수를 구하여라. — 반올림하여 소수 넷째 자리까지 작성\n2. 고객센터문의의 오즈비(odds ratio)를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 유의수준 0.05에서 유의한 독립변수의 개수를 구하여라. (절편은 세지 않는다) — 정수(integer)로 작성\n4. 예측 확률이 0.5보다 크면 이탈로 볼 때, 전체 데이터에 대한 정확도를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/churn_train.csv\")\nimport numpy as np\n```",
+   "answer": "**정답 값**\n\n1. `-0.0399`\n2. `1.476`\n3. `3`\n4. `0.777`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/churn_train.csv\")\nimport numpy as np\n\nfrom statsmodels.formula.api import logit\nmodel = logit('이탈 ~ 가입개월 + 고객센터문의 + 나이', data=df).fit()\ncoef = model.params['가입개월']\nodds = np.exp(model.params['고객센터문의'])\nn_sig = (model.pvalues.drop('Intercept') < 0.05).sum()\npred = (model.predict(df) > 0.5).astype(int)\nacc = (pred == df['이탈']).mean()\nprint(round(coef, 4))\nprint(round(odds, 3))\nprint(n_sig)\nprint(round(acc, 3))\n```\n\n**짚을 점**\n\n- 오즈비 = np.exp(회귀계수)\n- 잔차이탈도 = -2 × 로그우도(llf)"
+  },
+  {
+   "id": "LB-79da262a4a",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "상관분석",
+   "problem": "제공된 데이터(apartment.csv)는 아파트 매매 기록이다. 변수들과 가격 사이의 상관관계를 알아보려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 면적 | 전용면적(㎡) |\n| 층 | 층수 |\n| 건축연수 | 지은 지 지난 햇수 |\n| 역거리 | 가까운 역까지 거리(m) |\n| 방수 | 방 개수 |\n| 가격 | 매매 가격(만원) |\n\n**문항**\n\n1. 면적과 가격의 피어슨 상관계수를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 건축연수와 가격의 스피어만 상관계수를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 층과 가격의 피어슨 상관계수에 대한 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 가격을 제외한 변수 중 가격과의 피어슨 상관계수 절댓값이 가장 큰 변수 이름을 구하여라. — 문자 그대로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.884`\n2. `-0.273`\n3. `0.457`\n4. `면적`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n\nfrom scipy import stats\nr, p = stats.pearsonr(df['면적'], df['가격'])\nrho, p2 = stats.spearmanr(df['건축연수'], df['가격'])\nr3, p3 = stats.pearsonr(df['층'], df['가격'])\nc = df.corr()['가격'].drop('가격')\nname = c.abs().idxmax()\nprint(round(r, 3))\nprint(round(rho, 3))\nprint(round(p3, 3))\nprint(name)\n```\n\n**짚을 점**\n\n- pearsonr·spearmanr 는 (상관계수, p-값) 2개를 돌려준다.\n- 절댓값이 가장 큰 것: abs() 뒤에 idxmax()"
+  },
+  {
+   "id": "LB-fc5486dd89",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "상관분석 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 변수들과 수축기혈압 사이의 상관관계를 알아보려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 나이와 수축기혈압의 피어슨 상관계수를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 키와 몸무게의 스피어만 상관계수를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 주당운동횟수와 수축기혈압의 피어슨 상관계수에 대한 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 수축기혈압을 제외한 숫자형 변수 중 수축기혈압과의 피어슨 상관계수 절댓값이 가장 큰 변수 이름을 구하여라. — 문자 그대로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.499`\n2. `0.583`\n3. `0.867`\n4. `나이`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom scipy import stats\nr, p = stats.pearsonr(df['나이'], df['수축기혈압'])\nrho, p2 = stats.spearmanr(df['키'], df['몸무게'])\nr3, p3 = stats.pearsonr(df['주당운동횟수'], df['수축기혈압'])\nc = df.corr(numeric_only=True)['수축기혈압'].drop('수축기혈압')\nname = c.abs().idxmax()\nprint(round(r, 3))\nprint(round(rho, 3))\nprint(round(p3, 3))\nprint(name)\n```\n\n**짚을 점**\n\n- 문자 컬럼이 섞여 있으면 corr(numeric_only=True)\n- pearsonr·spearmanr 는 (상관계수, p-값) 2개를 돌려준다."
+  },
+  {
+   "id": "LB-1fe5d3c355",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "두 집단 분산 비교(F)와 합동분산 t검정",
+   "problem": "제공된 데이터(battery.csv)는 배터리 수명 시험 결과이다. P1 공장과 P2 공장 제품의 수명시간에 차이가 있는지 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 제품번호 | 제품 고유 번호 |\n| 공장 | 생산 공장 (P1, P2) |\n| 수명시간 | 배터리 수명(시간) |\n\n**문항**\n\n1. 두 공장 수명시간의 분산에 차이가 있는지 알아보기 위한 F-검정의 검정통계량을 구하여라. (단, 큰 분산을 분자로 한다.) — 반올림하여 소수 셋째 자리까지 작성\n2. 두 공장 수명시간의 합동 분산 추정량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 합동 분산을 이용한(등분산 가정) 독립표본 t-검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `1.472`\n2. `456.046`\n3. `0.672`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n\nfrom scipy import stats\na = df[df['공장'] == 'P1']['수명시간']\nb = df[df['공장'] == 'P2']['수명시간']\nv1 = a.var()\nv2 = b.var()\nf = max(v1, v2) / min(v1, v2)\nn1, n2 = len(a), len(b)\nsp = ((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2)\nres = stats.ttest_ind(a, b, equal_var=True)\nprint(round(f, 3))\nprint(round(sp, 3))\nprint(round(res.pvalue, 3))\n```\n\n**짚을 점**\n\n- 합동 분산 = ((n1−1)·분산1 + (n2−1)·분산2) ÷ (n1+n2−2)\n- 판다스 var() 는 표본분산(n−1로 나눔)"
+  },
+  {
+   "id": "LB-20469cddae",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "두 집단 분산 비교(F)와 합동분산 t검정 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 흡연자(Y)와 비흡연자(N)의 수축기혈압에 차이가 있는지 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 두 집단 수축기혈압의 분산에 차이가 있는지 알아보기 위한 F-검정의 검정통계량을 구하여라. (단, 큰 분산을 분자로 한다.) — 반올림하여 소수 셋째 자리까지 작성\n2. 두 집단 수축기혈압의 합동 분산 추정량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 합동 분산을 이용한(등분산 가정) 독립표본 t-검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `1.059`\n2. `163.96`\n3. `0.62`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom scipy import stats\na = df[df['흡연여부'] == 'Y']['수축기혈압']\nb = df[df['흡연여부'] == 'N']['수축기혈압']\nv1 = a.var()\nv2 = b.var()\nf = max(v1, v2) / min(v1, v2)\nn1, n2 = len(a), len(b)\nsp = ((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2)\nres = stats.ttest_ind(a, b, equal_var=True)\nprint(round(f, 3))\nprint(round(sp, 3))\nprint(round(res.pvalue, 3))\n```\n\n**짚을 점**\n\n- 합동 분산 = ((n1−1)·분산1 + (n2−1)·분산2) ÷ (n1+n2−2)\n- 판다스 var() 는 표본분산(n−1로 나눔)"
+  },
+  {
+   "id": "LB-919cb46cb4",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "점추정과 신뢰구간",
+   "problem": "제공된 데이터(apartment.csv)는 아파트 매매 기록이다. 평균 가격의 95% 신뢰구간과, 가격을 면적·층·건축연수·역거리로 설명하는 다중 선형 회귀 모형에서 면적 회귀계수의 95% 신뢰구간을 구하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 면적 | 전용면적(㎡) |\n| 층 | 층수 |\n| 건축연수 | 지은 지 지난 햇수 |\n| 역거리 | 가까운 역까지 거리(m) |\n| 방수 | 방 개수 |\n| 가격 | 매매 가격(만원) |\n\n**문항**\n\n1. 평균 가격의 95% 신뢰구간 하한을 구하여라. (t분포 이용) — 버림하여 정수(integer)로 작성\n2. 평균 가격의 95% 신뢰구간 상한을 구하여라. — 버림하여 정수(integer)로 작성\n3. 면적 회귀계수의 95% 신뢰구간 하한을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 면적 회귀계수의 95% 신뢰구간 상한을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `40572`\n2. `43489`\n3. `510.098`\n4. `544.72`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n\nfrom scipy import stats\nfrom statsmodels.formula.api import ols\nx = df['가격']\nse = stats.sem(x)\nlow, high = stats.t.interval(0.95, len(x) - 1, loc=x.mean(), scale=se)\nmodel = ols('가격 ~ 면적 + 층 + 건축연수 + 역거리', data=df).fit()\nci = model.conf_int(alpha=0.05)\na_low = ci.loc['면적', 0]\na_high = ci.loc['면적', 1]\nprint(int(low))\nprint(int(high))\nprint(round(a_low, 3))\nprint(round(a_high, 3))\n```\n\n**짚을 점**\n\n- stats.t.interval(신뢰수준, 자유도, loc=평균, scale=표준오차)\n- conf_int() 결과의 0번 열이 하한, 1번 열이 상한"
+  },
+  {
+   "id": "LB-d92bf095eb",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "점추정과 신뢰구간 (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 평균 수축기혈압의 99% 신뢰구간과, 수축기혈압을 나이·몸무게로 설명하는 다중 선형 회귀 모형에서 나이 회귀계수의 99% 신뢰구간을 구하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 평균 수축기혈압의 99% 신뢰구간 하한을 구하여라. (t분포 이용) — 반올림하여 소수 둘째 자리까지 작성\n2. 평균 수축기혈압의 99% 신뢰구간 상한을 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n3. 나이 회귀계수의 99% 신뢰구간 하한을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 나이 회귀계수의 99% 신뢰구간 상한을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `121.9`\n2. `124.1`\n3. `0.292`\n4. `0.399`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom scipy import stats\nfrom statsmodels.formula.api import ols\nx = df['수축기혈압']\nse = stats.sem(x)\nlow, high = stats.t.interval(0.99, len(x) - 1, loc=x.mean(), scale=se)\nmodel = ols('수축기혈압 ~ 나이 + 몸무게', data=df).fit()\nci = model.conf_int(alpha=0.01)\na_low = ci.loc['나이', 0]\na_high = ci.loc['나이', 1]\nprint(round(low, 2))\nprint(round(high, 2))\nprint(round(a_low, 3))\nprint(round(a_high, 3))\n```\n\n**짚을 점**\n\n- 99% 신뢰구간이면 신뢰수준 0.99, conf_int 의 alpha 는 0.01\n- conf_int() 결과의 0번 열이 하한, 1번 열이 상한"
+  },
+  {
+   "id": "LB-dd4d3c427b",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "이원분산분석 (상호작용)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 성별과 흡연여부, 그리고 둘의 상호작용이 수축기혈압에 영향을 주는지 이원분산분석(Type 2)으로 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 성별 주효과의 F 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 흡연여부 주효과의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 성별과 흡연여부 상호작용 효과의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 유의수준 0.05에서 상호작용 효과가 있는지 판단하여라. — 있다 또는 없다 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.618`\n2. `0.646`\n3. `0.118`\n4. `없다`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom statsmodels.formula.api import ols\nfrom statsmodels.stats.anova import anova_lm\nmodel = ols('수축기혈압 ~ C(성별) * C(흡연여부)', data=df).fit()\ntable = anova_lm(model, typ=2)\nf_sex = table.loc['C(성별)', 'F']\np_smoke = table.loc['C(흡연여부)', 'PR(>F)']\np_int = table.loc['C(성별):C(흡연여부)', 'PR(>F)']\nresult = '있다' if p_int < 0.05 else '없다'\nprint(round(f_sex, 3))\nprint(round(p_smoke, 3))\nprint(round(p_int, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- A * B 는 A + B + A:B (상호작용 포함)\n- 상호작용 행의 이름은 'C(A):C(B)'"
+  },
+  {
+   "id": "LB-7802e61f43",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "이원분산분석 (상호작용) (변형)",
+   "problem": "제공된 데이터(store_sales.csv)는 한 유통 회사의 지점별 주문 기록이다. 지점과 결제수단, 그리고 둘의 상호작용이 배송일수에 영향을 주는지 이원분산분석(Type 2)으로 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (배송일수가 없는 주문은 먼저 삭제한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 주문번호 | 주문 고유 번호 |\n| 주문일 | 주문한 날짜 |\n| 지점 | 주문을 받은 지점 |\n| 상품분류 | 상품 종류 |\n| 수량 | 주문 수량 |\n| 단가 | 상품 1개 가격(원) |\n| 할인율 | 할인율(%) |\n| 고객등급 | 일반·실버·골드·VIP |\n| 배송일수 | 배송에 걸린 일수 |\n| 결제수단 | 카드·현금·간편결제 |\n\n**문항**\n\n1. 지점 주효과의 F 검정통계량을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 결제수단 주효과의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 지점과 결제수단 상호작용 효과의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 유의수준 0.05에서 상호작용 효과가 있는지 판단하여라. — 있다 또는 없다 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `1.176`\n2. `0.359`\n3. `0.914`\n4. `없다`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/store_sales.csv\")\n\nfrom statsmodels.formula.api import ols\nfrom statsmodels.stats.anova import anova_lm\ndf = df.dropna(subset=['배송일수'])\nmodel = ols('배송일수 ~ C(지점) * C(결제수단)', data=df).fit()\ntable = anova_lm(model, typ=2)\nf_b = table.loc['C(지점)', 'F']\np_pay = table.loc['C(결제수단)', 'PR(>F)']\np_int = table.loc['C(지점):C(결제수단)', 'PR(>F)']\nresult = '있다' if p_int < 0.05 else '없다'\nprint(round(f_b, 3))\nprint(round(p_pay, 3))\nprint(round(p_int, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- A * B 는 A + B + A:B (상호작용 포함)\n- 상호작용 행의 이름은 'C(A):C(B)'"
+  },
+  {
+   "id": "LB-a11eb19ea6",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "비모수 검정 (Wilcoxon · Mann-Whitney)",
+   "problem": "제공된 데이터(diet.csv)는 체중 관리 프로그램 참가자의 시작·종료 체중이다. 정규성을 가정하지 않고 검정하려고 한다. 체중 변화는 (종료체중 − 시작체중)이다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 참가자 | 참가자 번호 |\n| 프로그램 | 참여 프로그램 (A, B) |\n| 시작체중 | 시작할 때 체중(kg) |\n| 종료체중 | 끝났을 때 체중(kg) |\n\n**문항**\n\n1. 프로그램 B 참가자의 체중 변화가 0과 다른지 Wilcoxon 부호순위 검정(양측)을 할 때 검정통계량을 구하여라. — 반올림하여 소수 첫째 자리까지 작성\n2. 위 Wilcoxon 부호순위 검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 프로그램 A와 B의 체중 변화에 차이가 있는지 Mann-Whitney U 검정(양측)을 할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 유의수준 0.05에서 Mann-Whitney U 검정의 귀무가설 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/diet.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `75`\n2. `0.002`\n3. `0.51`\n4. `채택`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/diet.csv\")\n\nfrom scipy import stats\ndf['변화'] = df['종료체중'] - df['시작체중']\na = df[df['프로그램'] == 'A']['변화']\nb = df[df['프로그램'] == 'B']['변화']\nw = stats.wilcoxon(b)\nmw = stats.mannwhitneyu(a, b, alternative='two-sided')\nresult = '기각' if mw.pvalue < 0.05 else '채택'\nprint(round(w.statistic, 1))\nprint(round(w.pvalue, 3))\nprint(round(mw.pvalue, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- 대응(전후) 자료 → wilcoxon(차이), 독립인 두 집단 → mannwhitneyu(a, b)\n- Wilcoxon p-값은 scipy 버전에 따라 조금 다를 수 있다."
+  },
+  {
+   "id": "LB-ca64970800",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "비모수 검정 (Wilcoxon · Mann-Whitney) (변형)",
+   "problem": "제공된 데이터(battery.csv)는 배터리 수명 시험 결과이다. 정규성을 가정하지 않고 검정하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 제품번호 | 제품 고유 번호 |\n| 공장 | 생산 공장 (P1, P2) |\n| 수명시간 | 배터리 수명(시간) |\n\n**문항**\n\n1. P1 공장 수명시간의 중앙값이 500과 다른지 Wilcoxon 부호순위 검정(양측)을 할 때 검정통계량을 구하여라. (수명시간 − 500 에 대해 검정) — 반올림하여 소수 첫째 자리까지 작성\n2. 위 Wilcoxon 부호순위 검정의 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. P1과 P2 공장의 수명시간에 차이가 있는지 Mann-Whitney U 검정(양측)을 할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 유의수준 0.05에서 Mann-Whitney U 검정의 귀무가설 기각 여부를 판단하여라. — 기각 또는 채택 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `989`\n2. `0.585`\n3. `0.901`\n4. `채택`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/battery.csv\")\n\nfrom scipy import stats\na = df[df['공장'] == 'P1']['수명시간']\nb = df[df['공장'] == 'P2']['수명시간']\nw = stats.wilcoxon(a - 500)\nmw = stats.mannwhitneyu(a, b, alternative='two-sided')\nresult = '기각' if mw.pvalue < 0.05 else '채택'\nprint(round(w.statistic, 1))\nprint(round(w.pvalue, 3))\nprint(round(mw.pvalue, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- 대응(전후) 자료 → wilcoxon(차이), 독립인 두 집단 → mannwhitneyu(a, b)\n- Wilcoxon p-값은 scipy 버전에 따라 조금 다를 수 있다."
+  },
+  {
+   "id": "LB-ea3ac9f1c1",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "모형 비교 (AIC · BIC)",
+   "problem": "제공된 데이터(apartment.csv)는 아파트 매매 기록이다. 가격을 설명하는 두 회귀 모형을 비교하려고 한다. 모형 m1: 가격 ~ 면적 + 건축연수, 모형 m2: 가격 ~ 면적 + 건축연수 + 역거리 + 층. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 면적 | 전용면적(㎡) |\n| 층 | 층수 |\n| 건축연수 | 지은 지 지난 햇수 |\n| 역거리 | 가까운 역까지 거리(m) |\n| 방수 | 방 개수 |\n| 가격 | 매매 가격(만원) |\n\n**문항**\n\n1. 모형 m1의 AIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n2. 모형 m2의 AIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n3. 모형 m2의 BIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n4. AIC 기준으로 더 좋은 모형을 고르시오. — m1 또는 m2 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `10208.02`\n2. `10013.32`\n3. `10034.4`\n4. `m2`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/apartment.csv\")\n\nfrom statsmodels.formula.api import ols\nm1 = ols('가격 ~ 면적 + 건축연수', data=df).fit()\nm2 = ols('가격 ~ 면적 + 건축연수 + 역거리 + 층', data=df).fit()\naic1 = m1.aic\naic2 = m2.aic\nbic2 = m2.bic\nbetter = 'm2' if aic2 < aic1 else 'm1'\nprint(round(aic1, 2))\nprint(round(aic2, 2))\nprint(round(bic2, 2))\nprint(better)\n```\n\n**짚을 점**\n\n- AIC·BIC 는 작을수록 좋은 모형\n- 적합한 모형의 .aic, .bic"
+  },
+  {
+   "id": "LB-7adcc22606",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "모형 비교 (AIC · BIC) (변형)",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 수축기혈압을 설명하는 두 회귀 모형을 비교하려고 한다. 모형 m1: 수축기혈압 ~ 나이, 모형 m2: 수축기혈압 ~ 나이 + 몸무게 + 키. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 모형 m1의 AIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n2. 모형 m2의 AIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n3. 모형 m1의 BIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n4. AIC 기준으로 더 좋은 모형을 고르시오. — m1 또는 m2 중 하나로 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `6888.4`\n2. `6731.09`\n3. `6898`\n4. `m2`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom statsmodels.formula.api import ols\nm1 = ols('수축기혈압 ~ 나이', data=df).fit()\nm2 = ols('수축기혈압 ~ 나이 + 몸무게 + 키', data=df).fit()\naic1 = m1.aic\naic2 = m2.aic\nbic1 = m1.bic\nbetter = 'm2' if aic2 < aic1 else 'm1'\nprint(round(aic1, 2))\nprint(round(aic2, 2))\nprint(round(bic1, 2))\nprint(better)\n```\n\n**짚을 점**\n\n- AIC·BIC 는 작을수록 좋은 모형\n- 적합한 모형의 .aic, .bic"
+  },
+  {
+   "id": "LB-9e2720e51f",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "이항분포·포아송분포 확률",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. 재구매의향이 '예'인 비율을 한 사람이 '예'라고 답할 확률 p로 본다. 또 이 회사 고객센터에는 한 시간에 평균 2.5건의 문의가 들어오며 문의 건수는 포아송분포를 따른다고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 재구매의향이 '예'인 비율 p를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 고객 10명을 뽑았을 때 정확히 7명이 '예'라고 답할 확률을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 고객 10명을 뽑았을 때 8명 이상이 '예'라고 답할 확률을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 한 시간 동안 문의가 정확히 4건 들어올 확률을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.608`\n2. `0.222`\n3. `0.18`\n4. `0.134`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\nfrom scipy import stats\np = (df['재구매의향'] == '예').mean()\np7 = stats.binom.pmf(7, 10, p)\np8 = 1 - stats.binom.cdf(7, 10, p)\nlam = 2.5\npp = stats.poisson.pmf(4, lam)\nprint(round(p, 3))\nprint(round(p7, 3))\nprint(round(p8, 3))\nprint(round(pp, 3))\n```\n\n**짚을 점**\n\n- 정확히 k번: pmf(k, n, p) / k번 이하: cdf(k, n, p)\n- '8명 이상' = 1 − '7명 이하'"
+  },
+  {
+   "id": "LB-3c9b9f7831",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "이항분포·포아송분포 확률 (변형)",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. 선호브랜드가 '가'인 비율을 한 사람이 '가' 브랜드를 고를 확률 p로 본다. 또 이 회사 매장에는 10분에 평균 4명의 손님이 오며 손님 수는 포아송분포를 따른다고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 선호브랜드가 '가'인 비율 p를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 고객 20명을 뽑았을 때 정확히 8명이 '가' 브랜드를 고를 확률을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 고객 20명을 뽑았을 때 5명 이하가 '가' 브랜드를 고를 확률을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 10분 동안 손님이 2명 이하로 올 확률을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.382`\n2. `0.177`\n3. `0.161`\n4. `0.238`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\nfrom scipy import stats\np = (df['선호브랜드'] == '가').mean()\np8 = stats.binom.pmf(8, 20, p)\np5 = stats.binom.cdf(5, 20, p)\nlam = 4\npp = stats.poisson.cdf(2, lam)\nprint(round(p, 3))\nprint(round(p8, 3))\nprint(round(p5, 3))\nprint(round(pp, 3))\n```\n\n**짚을 점**\n\n- 정확히 k번: pmf(k, n, p) / k번 이하: cdf(k, n, p)\n- '8명 이상' = 1 − '7명 이하'"
+  },
+  {
+   "id": "LB-c2e4564b53",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "지지도·신뢰도·향상도",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. A = 선호브랜드가 '가', B = 재구매의향이 '예' 라고 할 때, 규칙 A → B 의 연관성을 알아보려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 규칙 A → B 의 지지도(A와 B가 함께 일어난 비율)를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 규칙 A → B 의 신뢰도를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 규칙 A → B 의 향상도를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.272`\n2. `0.712`\n3. `1.173`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\na = df['선호브랜드'] == '가'\nb = df['재구매의향'] == '예'\nsupport = (a & b).mean()\nconf = support / a.mean()\nlift = conf / b.mean()\nresult = '양의 연관' if lift > 1 else '연관 없음 또는 음의 연관'\nprint(round(support, 3))\nprint(round(conf, 3))\nprint(round(lift, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- 지지도 = P(A∩B), 신뢰도 = P(A∩B) ÷ P(A), 향상도 = 신뢰도 ÷ P(B)\n- True/False 의 평균은 비율이다."
+  },
+  {
+   "id": "LB-130af10294",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "지지도·신뢰도·향상도 (변형)",
+   "problem": "제공된 데이터(survey.csv)는 소비자 설문 결과이다. A = 성별이 '여', B = 선호브랜드가 '다' 라고 할 때, 규칙 A → B 의 연관성을 알아보려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 응답자 | 응답자 번호 |\n| 성별 | 남·여 |\n| 연령대 | 20대~50대 |\n| 선호브랜드 | 가·나·다 |\n| 재구매의향 | 예·아니오 |\n\n**문항**\n\n1. 규칙 A → B 의 지지도(A와 B가 함께 일어난 비율)를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. 규칙 A → B 의 신뢰도를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 규칙 A → B 의 향상도를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.155`\n2. `0.343`\n3. `1.171`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/survey.csv\")\n\na = df['성별'] == '여'\nb = df['선호브랜드'] == '다'\nsupport = (a & b).mean()\nconf = support / a.mean()\nlift = conf / b.mean()\nresult = '양의 연관' if lift > 1 else '연관 없음 또는 음의 연관'\nprint(round(support, 3))\nprint(round(conf, 3))\nprint(round(lift, 3))\nprint(result)\n```\n\n**짚을 점**\n\n- 지지도 = P(A∩B), 신뢰도 = P(A∩B) ÷ P(A), 향상도 = 신뢰도 ÷ P(B)\n- True/False 의 평균은 비율이다."
+  },
+  {
+   "id": "LB-a36aee89fb",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "로지스틱 회귀 2단계 (유의한 변수만 다시 적합)",
+   "problem": "제공된 데이터(loan.csv)는 대출 심사 기록이다. 먼저 승인을 종속변수로, 나머지 모든 변수를 독립변수로 하는 로지스틱 회귀 모형(1단계)을 적합한다. 그다음 1단계에서 유의수준 0.05에서 유의한 독립변수만 골라 다시 적합한다(2단계). 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오. (단, 모델은 절편항을 포함한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| 나이 | 만 나이 |\n| 소득 | 연소득(만원) |\n| 부채비율 | % |\n| 신용점수 | 점 |\n| 연체경험 | 0 없음, 1 있음 |\n| 승인 | 0 거절, 1 승인 |\n\n**문항**\n\n1. 1단계 모형에서 유의한 독립변수의 개수를 구하여라. (절편은 세지 않는다) — 정수(integer)로 작성\n2. 2단계 모형의 잔차이탈도(residual deviance)를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n3. 2단계 모형에서 연체경험의 오즈비를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 2단계 모형의 AIC를 구하여라. — 반올림하여 소수 둘째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/loan.csv\")\nimport numpy as np\n```",
+   "answer": "**정답 값**\n\n1. `4`\n2. `642.54`\n3. `0.229`\n4. `652.54`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/loan.csv\")\nimport numpy as np\n\nfrom statsmodels.formula.api import logit\nm1 = logit('승인 ~ 나이 + 소득 + 부채비율 + 신용점수 + 연체경험', data=df).fit()\npv = m1.pvalues.drop('Intercept')\nkeep = pv[pv < 0.05].index\nn_keep = len(keep)\nm2 = logit('승인 ~ ' + ' + '.join(keep), data=df).fit()\ndev2 = -2 * m2.llf\nodds = np.exp(m2.params['연체경험'])\nprint(n_keep)\nprint(round(dev2, 2))\nprint(round(odds, 3))\nprint(round(m2.aic, 2))\n```\n\n**짚을 점**\n\n- 유의한 변수를 고를 때 절편(Intercept)은 뺀다.\n- ' + '.join(['a', 'b']) 는 'a + b' 가 된다."
+  },
+  {
+   "id": "LB-c122472457",
+   "origin": "자체 제작",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "상황에 맞는 검정 고르기",
+   "problem": "제공된 데이터(health_check.csv)는 건강검진 기록이다. 아래 네 가지 상황마다 알맞은 검정 방법을 골라 p-값을 구하려고 한다. 소문항별로 답을 구한 후 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 수검번호 | 고유 번호 |\n| 성별 | M 남성, F 여성 |\n| 나이 | 만 나이 |\n| 키 | cm |\n| 몸무게 | kg |\n| 수축기혈압 | mmHg |\n| 콜레스테롤 | mg/dL |\n| 흡연여부 | Y, N |\n| 지역 | 거주 지역 |\n| 주당운동횟수 | 일주일 운동 횟수 |\n\n**문항**\n\n1. 흡연자(Y)와 비흡연자(N)의 평균 수축기혈압에 차이가 있는지 검정할 때 p-값을 구하여라. (등분산 가정) — 반올림하여 소수 셋째 자리까지 작성\n2. 지역(5곳)에 따라 평균 수축기혈압에 차이가 있는지 검정할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 성별과 흡연여부가 서로 관련이 있는지 검정할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n4. 수축기혈압이 정규분포를 따르는지 검정할 때 p-값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.62`\n2. `0.1`\n3. `0.187`\n4. `0.216`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/health_check.csv\")\n\nfrom scipy import stats\ny = df[df['흡연여부'] == 'Y']['수축기혈압']\nn = df[df['흡연여부'] == 'N']['수축기혈압']\np1 = stats.ttest_ind(y, n).pvalue\ngroups = [part['수축기혈압'] for _, part in df.groupby('지역')]\np2 = stats.f_oneway(*groups).pvalue\ntab = pd.crosstab(df['성별'], df['흡연여부'])\np3 = stats.chi2_contingency(tab).pvalue\np4 = stats.shapiro(df['수축기혈압']).pvalue\nprint(round(p1, 3))\nprint(round(p2, 3))\nprint(round(p3, 3))\nprint(round(p4, 3))\n```\n\n**짚을 점**\n\n- 두 집단 평균 → ttest_ind / 세 집단 이상 평균 → f_oneway\n- 범주형끼리 관계 → chi2_contingency / 정규분포 여부 → shapiro"
+  },
+  {
+   "id": "LB-9683a15124",
+   "origin": "복원 문제 (빅데이터분석기사 실기 13회)",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "13회 유형 · 대응표본 t검정과 신뢰구간 길이",
+   "problem": "제공된 데이터(ai_work.csv)는 동일한 작업자가 같은 유형의 과제를 기존 방식과 AI 활용 방식으로 각각 수행한 작업시간에 관한 자료이다. 소문항별로 답을 구한 후, 구한 답을 제시된 [제출 형식]에 맞춰 답안 제출 페이지에 입력하시오.\n\n| 칼럼 | 설명 |\n|---|---|\n| 참가자 | 작업자 식별자 |\n| 순서 | 먼저 수행한 방식 [AI먼저, 기존먼저] |\n| 기존시간 | 기존 방식 작업시간(분) |\n| AI시간 | AI 활용 방식 작업시간(분) |\n\n**문항**\n\n1. AI 활용 방식의 작업시간이 기존 방식보다 짧은지 알아보기 위해 대응표본 t-검정을 수행할 때 유의확률을 구하여라. (귀무가설: 두 방식의 작업시간에 차이가 없다. 대립가설: AI 활용 방식의 작업시간이 더 짧다.) — 반올림하여 소수 셋째 자리까지 작성\n2. ①의 검정을 바탕으로, 95% 신뢰수준에서 두 방식의 작업시간 차이에 대한 신뢰구간의 길이를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 먼저 수행한 방식(순서)에 따라 작업시간 차이(기존시간 − AI시간)의 평균에 차이가 있는지 알아보기 위해 독립표본 t-검정을 수행할 때 유의확률을 구하여라. (단, 등분산을 가정한다.) — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/ai_work.csv\")\n```",
+   "answer": "**정답 값**\n\n1. `0.368`\n2. `1.701`\n3. `0.226`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/ai_work.csv\")\n\nfrom scipy import stats\nr1 = stats.ttest_rel(df['AI시간'], df['기존시간'], alternative='less')\nr2 = stats.ttest_rel(df['AI시간'], df['기존시간'])\nci = r2.confidence_interval(0.95)\nlength = ci.high - ci.low\ndf['차이'] = df['기존시간'] - df['AI시간']\na = df[df['순서'] == 'AI먼저']['차이']\nb = df[df['순서'] == '기존먼저']['차이']\nr3 = stats.ttest_ind(a, b, equal_var=True)\nprint(round(r1.pvalue, 3))\nprint(round(length, 3))\nprint(round(r3.pvalue, 3))\n```\n\n**짚을 점**\n\n- ①처럼 alternative 를 넣은 결과로 신뢰구간을 구하면 한쪽 끝이 무한대(inf)라 길이가 나오지 않는다.\n- 길이를 물으면 같은 자료로 alternative 없이(양측) 다시 검정한 뒤 confidence_interval(0.95) 의 high − low 를 구한다."
+  },
+  {
+   "id": "LB-295c401a4c",
+   "origin": "복원 문제 (빅데이터분석기사 실기 13회)",
+   "subject": "bigdata-practical",
+   "unit": "작업형 제3유형",
+   "kind": "read",
+   "title": "13회 유형 · 로지스틱 회귀 (기준 범주 지정)",
+   "problem": "제공된 데이터(heart.csv)는 심장질환 검사에 관한 자료이다. id가 1~250인 자료를 학습용, 251~303인 자료를 평가용으로 분리한다. 학습용 자료로 disease를 종속변수로, 나이·혈압·흉통을 독립변수로 하는 로지스틱 회귀 모형을 적합하려고 한다. 소문항별로 답을 구한 후, 구한 답을 제시된 [제출 형식]에 맞춰 답안 제출 페이지에 입력하시오. (단, 모델은 절편항을 포함하며, 흉통의 기준 범주는 typical로 한다.)\n\n| 칼럼 | 설명 |\n|---|---|\n| id | 환자 식별 번호 (1~303) |\n| 나이 | 만 나이 |\n| 혈압 | 안정 시 혈압 |\n| 흉통 | 흉통(협심증) 유형 [typical, nontypical, nonanginal, asymptomatic] |\n| disease | 심장질환 여부 [0: 없음, 1: 있음] |\n\n**문항**\n\n1. 흉통이 typical일 때 대비 nontypical일 때의 오즈비를 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n2. ①에서 적합한 모형으로 나이 58, 혈압 140, 흉통 nontypical 인 환자가 심장질환일 확률의 예측값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n3. 위에서 적합한 모형으로 평가용 자료를 예측했을 때, 예측 확률이 0.5를 초과하면 1, 그렇지 않으면 0으로 한다. 예측값과 실젯값이 모두 1인 자료의 예측 확률 중 최솟값을 구하여라. — 반올림하여 소수 셋째 자리까지 작성\n\n> 연습 데이터(CSV)는 아직 여기서 내려받을 수 없어요. 코드를 읽고 직접 써 본 뒤 「정답 보기」로 풀이와 비교해 보세요.\n\n**기본 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/heart.csv\")\nimport numpy as np\n```",
+   "answer": "**정답 값**\n\n1. `0.785`\n2. `0.317`\n3. `0.554`\n\n**풀이 코드**\n\n```python\nimport pandas as pd\n\ndf = pd.read_csv(\"data/heart.csv\")\nimport numpy as np\n\nfrom statsmodels.formula.api import logit\ntrain = df[df['id'] <= 250]\ntest = df[df['id'] > 250].copy()\nmodel = logit(\"disease ~ 나이 + 혈압 + C(흉통, Treatment(reference='typical'))\", data=train).fit()\nodds = np.exp(model.params[\"C(흉통, Treatment(reference='typical'))[T.nontypical]\"])\nnew = pd.DataFrame({'나이': [58], '혈압': [140], '흉통': ['nontypical']})\np_new = model.predict(new)[0]\ntest['prob'] = model.predict(test)\nlow = test[(test['disease'] == 1) & (test['prob'] > 0.5)]['prob'].min()\nprint(round(odds, 3))\nprint(round(p_new, 3))\nprint(round(low, 3))\n```\n\n**짚을 점**\n\n- 기준 범주 지정: C(컬럼, Treatment(reference='기준값'))\n- 새 자료의 예측 확률: 컬럼 이름이 같은 DataFrame 을 만들어 model.predict(new)"
+  }
+ ]
+}

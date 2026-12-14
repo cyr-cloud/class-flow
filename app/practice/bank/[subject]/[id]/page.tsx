@@ -1,0 +1,31 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import BankNav from '@/components/practice/BankNav';
+import BankSolver from '@/components/practice/BankSolver';
+import { bankItem, listBank } from '@/lib/practice/bank';
+import { bankUser } from '@/lib/practice/bankLoad';
+import { bankSubject, isBankId } from '@/lib/practice/tree';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: '문제 풀기 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
+
+type Props = { params: Promise<{ subject: string; id: string }> };
+
+// 문제은행(PRAC-08) 문제 하나: 객관식은 골라서 채점, 코드·서술 문제는 읽고 직접 푼 뒤 「정답 보기」. 정답은 처음에 보내지 않는다.
+export default async function BankProblemPage({ params }: Props) {
+  const { subject, id } = await params;
+  const s = bankSubject(subject);
+  if (!s || !isBankId(id)) notFound();
+  const item = bankItem(id);
+  if (!item || item.subject !== subject) notFound();
+  const userId = await bankUser(`/practice/bank/${subject}/${id}`);
+  const list = listBank(subject);
+  const index = list.findIndex((x) => x.id === id);
+  const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
+  return (
+    <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+      <BankNav subject={subject} subjectName={s.name} items={list} current={id} userId={userId} />
+      <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={near(list[index - 1])} next={near(list[index + 1])} />
+    </div>
+  );
+}

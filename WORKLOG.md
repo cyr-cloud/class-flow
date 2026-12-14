@@ -1,5 +1,12 @@
 # WORKLOG
 
+## PRAC-08 빈칸 놀이터 문제은행 · 2026-12-14
+
+- 사용자 「다른 문제들도 카테고리마다 분류해서 넣어봐」 · 「자격증은 기출문제 따로」 · 「복원 문제라고 써두면 될걸?」 · 카드 「열어서 복원 문제로 넣기」(bigbun-practice 읽기만).
+- 첫 화면을 분야 > 과목 트리로(lib/practice/tree.ts). 자료실 827문제(content/practice/bank.json), 빅분기 실기 85문제(content/practice/cert.json) — 둘 다 서버 전용, 화면에는 id·제목·단원만, 정답은 /api/practice/bank로.
+- 검증: tsc · eslint(바뀐 폴더) · next build 통과, 테스트 420 중 416 통과(실패 4개는 origin/master에서도 같은 마을 테스트). 로그인 없이 그리는 임시 화면으로 크롬 확인(generated/worklog/2026-12-14/PRAC-08), 임시 화면은 지움. 로그인한 채 채점·정답 보기 API는 화면에서 아직 못 눌러 봄.
+- DB 변경 없음. 운영 배포 안 함.
+
 ## CLS-61 웹교안 첫 연결 403 · 2026-12-07
 
 - 원인: 교안 연결 전 통과증을 요청하지만 학생용 조건(이미 연결된 교안)만 검사함. WebDeckConnect는 실패도 숨기고 다시 시도하지 않았음.

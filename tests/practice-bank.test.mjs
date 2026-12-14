@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { PRACTICE_SUBJECTS, CERT_EXAMS, isBankId, isAllowedOrigin, bankSubject } from '../lib/practice/tree.ts';
+
+// PRAC-08 빈칸 놀이터 문제은행 (2026-12-14 사용자 「다른 문제들도 카테고리마다 분류해서 넣어봐」)
+const bank = JSON.parse(readFileSync(new URL('../content/practice/bank.json', import.meta.url), 'utf8'));
+
+test('문제은행은 서버 전용 폴더에만 있다', () => {
+  assert.ok(!existsSync(new URL('../public/practice-bank.json', import.meta.url)));
+  assert.ok(bank.items.length > 500);
+});
+
+test('모든 문제가 있는 과목에 들어가고 id가 겹치지 않는다', () => {
+  const ids = new Set();
+  for (const i of bank.items) {
+    assert.ok(isBankId(i.id), i.id);
+    assert.ok(!ids.has(i.id), i.id); ids.add(i.id);
+    assert.ok(bankSubject(i.subject), i.subject);
+    assert.ok(i.unit && i.title && i.answer !== undefined);
+  }
+  assert.ok(PRACTICE_SUBJECTS.some((s) => s.kind === 'python'));
+});
+
+test('출처: 일반 과목은 자체 제작만, 복원 문제는 자격증 구역에서만', () => {
+  for (const i of bank.items) assert.equal(i.origin, '자체 제작', i.id);
+  const cert = JSON.parse(readFileSync(new URL('../content/practice/cert.json', import.meta.url), 'utf8'));
+  for (const i of cert.items) { assert.ok(isAllowedOrigin(i.origin, true), i.id); assert.ok(bankSubject(i.subject), i.subject); }
+  assert.ok(isAllowedOrigin('복원 문제 (빅데이터분석기사 필기 8회)', true));
+  assert.ok(!isAllowedOrigin('복원 문제 (빅데이터분석기사 필기 8회)', false));
+  assert.ok(!isAllowedOrigin('시중 교재', true));
+  assert.ok(CERT_EXAMS.length >= 2);
+});
+
+test('객관식은 정답 표시가 보기에 남지 않고 정답 번호가 보기 안에 있다', () => {
+  for (const i of bank.items.filter((x) => x.kind === 'choice')) {
+    assert.ok(i.options.length >= 2 && i.correct >= 0 && i.correct < i.options.length, i.id);
+    for (const o of i.options) assert.ok(!/✅|✔/.test(o), i.id);
+  }
+});
+
+test('열쇠·노션·드라이브 주소·그림이 문제에 없다', () => {
+  const text = JSON.stringify(bank.items);
+  assert.ok(!/sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{30,}/.test(text));
+  assert.ok(!/notion\.(so|site)|drive\.google|docs\.google|yura-secret-diary|watchlist-yura/i.test(text));
+  for (const i of bank.items) assert.ok(!/!\[[^\]]*\]\(|<img/i.test(i.problem), i.id);
+});

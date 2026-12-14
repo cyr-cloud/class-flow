@@ -1,0 +1,25 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import BankResume from '@/components/practice/BankResume';
+import { listBank } from '@/lib/practice/bank';
+import { bankUser } from '@/lib/practice/bankLoad';
+import { bankSubject } from '@/lib/practice/tree';
+
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ subject: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const s = bankSubject((await params).subject);
+  return { title: `${s?.name ?? '문제은행'} · 빈칸 놀이터 — ClassFlow`, robots: { index: false, follow: false } };
+}
+
+// 문제은행(PRAC-08) 과목 입구. 파이썬 카테고리처럼 목록 없이 이어서 풀 문제로 보낸다(다른 문제는 왼쪽 목차에서).
+export default async function BankSubjectPage({ params }: Props) {
+  const { subject } = await params;
+  if (!bankSubject(subject)) notFound();
+  const userId = await bankUser(`/practice/bank/${subject}`);
+  const ids = listBank(subject).map((x) => x.id);
+  if (!ids.length) notFound();
+  return <BankResume subject={subject} ids={ids} userId={userId} />;
+}
