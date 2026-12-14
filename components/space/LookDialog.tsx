@@ -18,6 +18,7 @@ import type { Nest } from "@/lib/space/nest";
 import { ADULT_STAGE, FLY_STAGE, PET_STAGES, flyFile, PETS, parsePetTag, petImage, petTag, rideFile } from "@/lib/space/pets";
 import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
+import { WINGS, wingImage, type WingId } from "./WingShopPreview";
 import type { SpiritOffer } from "@/lib/space/spiritBlessing";
 
 /** 약관 동의를 아직 하지 않은 계정. 이 창에서 바로 받는다 */
@@ -33,7 +34,8 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
   return data ?? {};
 }
 
-export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void }) {
+
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; equip: (id: WingId | null) => void } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
@@ -55,7 +57,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   // 용 둥지의 관리자 드래곤 테스트와 같은 값(이 탭 sessionStorage)을 쓰고, DB의 내 드래곤 단계는 바꾸지 않는다
   const [admin] = useState(() => !!accountStatus.read()?.admin);
   const [testNow] = useState(() => (admin ? readTestPet() : ""));
-  const [kind, setKind] = useState<"char" | "pet">("char");
+  const [kind, setKind] = useState<"char" | "pet" | "wing">("char");
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -165,10 +167,23 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               <input value={name} maxLength={NICKNAME_MAX} autoComplete="nickname" disabled={busy} onChange={(e) => setName(e.target.value)} />
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
-            {petTiles.length > 0 && (
+            {(petTiles.length > 0 || wings) && (
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
-                <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫<i>{admin ? PETS.length : myPets.length}</i></button>
+                {petTiles.length > 0 && <button type="button" aria-pressed={kind === "pet"} onClick={() => setKind("pet")}>🐉 펫<i>{admin ? PETS.length : myPets.length}</i></button>}
+                {wings && <button type="button" aria-pressed={kind === "wing"} onClick={() => setKind("wing")}>날개<i>{WINGS.length}</i></button>}
+              </div>
+            )}
+            {kind === "wing" && wings && (
+              <div className={styles.lookWingPicks} role="group" aria-label="체험할 날개">
+                {WINGS.map((wing) => (
+                  <button key={wing.id} type="button" aria-pressed={wings.selected === wing.id} onClick={() => { wings.equip(wing.id); ref.current?.close(); }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={wingImage(wing.id, true)} alt="" draggable={false} />
+                    <span>{wing.name}</span>
+                  </button>
+                ))}
+                {wings.selected && <button type="button" onClick={() => { wings.equip(null); ref.current?.close(); }}>날개 벗기</button>}
               </div>
             )}
             {kind === "char" && cols.length > 1 && (
@@ -176,7 +191,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                 {cols.map((n) => <button key={n} type="button" aria-pressed={n === col} onClick={() => setCol(n)}>{n}</button>)}
               </div>
             )}
-            {kind === "pet" ? (
+            {kind === "pet" && (
               <div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
                 <div className={styles.lookTile}>
                   <button type="button" aria-pressed={pet === null} disabled={busy} onClick={() => setPetPick("")}>
@@ -196,7 +211,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                   </div>
                 ))}
               </div>
-            ) : (
+            )}
+            {kind === "char" && (
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">
               {!items && !message && <p>내 캐릭터를 불러오는 중이에요…</p>}
               {items?.filter((c) => c.col === col).map((c) => (
