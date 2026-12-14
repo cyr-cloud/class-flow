@@ -21,3 +21,10 @@ test("메인존 노래는 머리말이 빈 블록 없이 나뉜다", async () =>
   assert.ok(b.every((x) => x.lines.length > 0));
   assert.equal(MAIN_SONG.src, "/music/main-song.mp3");
 });
+
+test("판타지 모험대 존 노래는 연주곡 파일로 연결된다", async () => {
+  const { FANTASY_SONG } = await import("../lib/music/songs.ts");
+  assert.equal(FANTASY_SONG.id, "fantasy");
+  assert.equal(FANTASY_SONG.src, "/music/fantasy-song.mp3");
+  assert.equal(lyricBlocks(FANTASY_SONG.lyrics)[0].head, "연주곡");
+});

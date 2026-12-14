@@ -102,6 +102,16 @@ export const MEDIEVAL_SONG: ZoneSong = {
 가사 없이 웅장한 중세풍 연주만 흘러요`,
 };
 
+/** 판타지 모험대 존 노래(2026-12-14 사용자 「유코와 함께 하는 신비한 판타지체험」「2안으로」). 가사 없는 연주곡 */
+export const FANTASY_SONG: ZoneSong = {
+  id: "fantasy",
+  title: "유코와 함께하는 신비한 숲",
+  src: "/music/fantasy-song.mp3",
+  lyrics: `[연주곡]
+하프와 첼레스타가 반짝이는 신비한 숲
+멀리서 들리는 합창과 함께 유코와 모험을 떠나요`,
+};
+
 /** 가사를 [Verse 1] 같은 머리말 단위로 나눈다 */
 export function lyricBlocks(lyrics: string): { head: string; lines: string[] }[] {
   const out: { head: string; lines: string[] }[] = [];
