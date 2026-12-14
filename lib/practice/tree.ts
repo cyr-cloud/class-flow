@@ -54,5 +54,12 @@ export const bankPath = (subject: string, id?: string) => `/practice/bank/${subj
 /** 출처 표시: 일반 과목은 「자체 제작」만. 자격증 기출 모음만 「복원 문제 (시험명 회차)」를 허용한다(2026-12-14 사용자 「복원 문제라고 써두면 될걸?」) */
 export const isCertSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.group === 'cert');
 export const isAllowedOrigin = (origin: string, cert: boolean) => origin === '자체 제작' || (cert && /^복원 문제 \(.+\)$/.test(origin));
-export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: 'read' | 'choice'; title: string; problem: string; options?: string[] }
+/** read = 읽고 정답 보기 · choice = 객관식 · steps = 3단계(빈칸 → 한 줄 → 전체) */
+export type BankKind = 'read' | 'choice' | 'steps';
+// 2026-12-14 사용자 「3단계 및 빈칸 채우기로 구현 안된곳은 일단 준비중으로 막아놔」: 3단계 문제만 연다.
+// 데이터는 그대로 두고 여기서만 막으므로, 3단계로 바뀐 문제는 자동으로 열린다. 과목에 열린 문제가 없으면 「준비 중」.
+export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps'];
+export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as readonly string[]).includes(kind);
+
+export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[] }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;

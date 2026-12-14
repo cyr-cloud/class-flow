@@ -53,3 +53,12 @@ test('열쇠·노션·드라이브 주소·그림이 문제에 없다', () => {
   }
   assert.ok(!existsSync(new URL('../public/practice', import.meta.url)));
 });
+
+test('3단계가 아닌 문제(읽기·객관식)는 서버에서 막는다', () => {
+  const tree = readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8');
+  const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
+  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps'\]/);
+  assert.match(bankTs, /isOpenBankKind\(r\.kind\)/);
+  const img = readFileSync(new URL('../app/api/practice/bank/img/[name]/route.ts', import.meta.url), 'utf8');
+  assert.match(img, /isOpenBankImage\(name\)/);
+});

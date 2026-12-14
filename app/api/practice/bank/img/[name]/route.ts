@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
+import { isOpenBankImage } from '@/lib/practice/bank';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
   if (!/^[0-9a-f]{16}\.webp$/.test(name)) return new Response('Not found', { status: 404 });
+  if (!isOpenBankImage(name)) return new Response('Not found', { status: 404 });
   if (!authConfig()) return new Response('Not found', { status: 404 });
   const me = await checkAdmin();
   if (me.access === 'anonymous') return new Response('로그인이 필요해요.', { status: 401 });

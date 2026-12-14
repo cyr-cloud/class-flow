@@ -36,7 +36,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
     <div>
       <p className="eyebrow text-mocha-deep">빈칸 놀이터</p>
       <h1 className="mt-1 text-2xl font-bold">빈칸 놀이터</h1>
-      <p className="mt-1 text-sm text-ink-soft">분야 → 과목을 골라 풀어요. 파이썬 기초는 빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기 세 단계로, 다른 과목은 객관식과 「직접 풀고 정답 보기」로 풀어요.</p>
+      <p className="mt-1 text-sm text-ink-soft">분야 → 과목을 골라 빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기 세 단계로 풀어요. 세 단계로 바꾸는 중인 과목은 「준비 중」이에요.</p>
       <p className="mt-1 text-xs text-mute">
         {trainOpen ? "훈련장 문제는 진도가 계정에 저장되고, 마을 회원은 발자국을 받아요. 실습 문제는 발자국 없이 진도가 이 브라우저에 저장돼요." : "실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 훈련장 문제는 공개를 준비 중이에요."}
       </p>
