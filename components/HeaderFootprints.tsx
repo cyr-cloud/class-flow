@@ -30,6 +30,7 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
   // 수업 화면에서 받은 캐릭터는 다른 화면으로 갈 때까지 들고 있는다
   const waiting = useRef<NewCharacter[]>([]);
   const waitingBonus = useRef(0);
+  const lastLevel = useRef(0);
   useEffect(() => {
     let alive = true, busy = false;
     const load = () => {
@@ -41,7 +42,9 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
           if (!alive || !d?.footprints) return;
           setMine(d.footprints);
           const level = levelOf(d.footprints.earned).level, got = [...waiting.current, ...(d.claim?.got ?? [])], bonus = waitingBonus.current + (d.claim?.bonus ?? 0);
-          if (d.claim?.got.length) tellProfileChanged();
+          // 레벨이 바뀌어도 알린다 — 마을이 새 입장권을 내서 다른 사람에게도 새 레벨이 보인다(2026-12-14)
+          if (d.claim?.got.length || (lastLevel.current > 0 && level !== lastLevel.current)) tellProfileChanged();
+          lastLevel.current = level;
           if (IN_CLASS.test(pathname)) { waiting.current = got; waitingBonus.current = bonus; return; }
           waiting.current = []; waitingBonus.current = 0;
           const seen = readSeen();
