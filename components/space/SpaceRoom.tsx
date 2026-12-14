@@ -720,8 +720,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const player = live.current.get(me.current);
     const connection = socket.current;
     if (!tracesReady || !spirit || !player || !connection?.connected || planting.current) return;
-    if (player.fly || player.sit || player.focus) {
-      tell("땅 위에 서서 표식을 심어 주세요.");
+    // 날 때도 발밑 땅에 심는다(2026-12-14 사용자 「날때도 표식 심는거」). 서버 chat-server/spirit-trace.mjs와 같은 조건
+    if ((player.sit && !player.fly) || player.focus) {
+      tell("일어나서 표식을 심어 주세요.");
       return;
     }
     const x = Math.round(player.x), y = Math.round(player.y);

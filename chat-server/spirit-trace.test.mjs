@@ -134,3 +134,12 @@ test('boost level counts each minute of support for the marker size', () => {
   const wood = system.snapshot('room', 3000).find(t => t.id === 'wood');
   assert.equal(wood.boost, 2);
 });
+
+test('날 때(드래곤·날개)도 발밑에 심고, 땅에 앉았거나 집중 중이면 막는다', () => {
+  const system = createSpiritTraces();
+  const at = (extra) => system.plant('room', { ...point, id: 'u', ...extra }, { ...point, id: 't' + JSON.stringify(extra), element: 'fire' }, 1000);
+  assert.ok(at({ fly: true }).added);
+  assert.ok(at({ fly: true, sit: true }).added);
+  assert.equal(at({ sit: true }).ok, false);
+  assert.equal(at({ focus: { topic: 'x' } }).ok, false);
+});

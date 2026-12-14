@@ -78,9 +78,10 @@ export function createSpiritTraces() {
       // 같은 표로 다시 보낸 요청은 한 번만 심는다
       if ((traces.get(ticket.id)?.expiresAt ?? 0) > now || (absorbed.get(ticket.id) ?? 0) > now) return { ok: true, ...quotaOf(player.id, now) };
       const near = (spot) => spot.place === ticket.place && Math.hypot(spot.x - ticket.x, spot.y - ticket.y) <= 36;
-      if (player.place !== ticket.place || player.fly || player.sit || player.focus
+      // 날 때(드래곤·날개)도 발밑 땅에 심는다(2026-12-14 사용자 「날때는 표식 왜 못심어?」 「날때도 표식 심는거」). 땅에 앉았거나 집중 중일 때만 막는다
+      if (player.place !== ticket.place || (player.sit && !player.fly) || player.focus
         || !(near(player) || player.tracePositions?.some((spot) => spot.at > now - 4000 && near(spot)))) {
-        return { ok: false, error: '땅 위에서 다시 심어 주세요.' };
+        return { ok: false, error: '일어나서 다시 심어 주세요.' };
       }
       const overlapping = active(room, now).filter((trace) => trace.place === ticket.place
         && Math.hypot(trace.x - ticket.x, trace.y - ticket.y) <= OVERLAP_RADIUS);
