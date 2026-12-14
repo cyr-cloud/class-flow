@@ -15,7 +15,7 @@ export function StoryBox({ s }: { s: ProblemSectionsData }) {
     <section aria-label="이야기" className="mt-5 overflow-hidden rounded-2xl border border-line bg-gardenia/60">
       {s.image && (
         // eslint-disable-next-line @next/next/no-img-element -- 로그인 회원 전용 경로에서 받는 그림이라 next/image 최적화를 쓰지 않는다
-        <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" className="block aspect-[16/9] w-full object-cover" />
+        <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" className="block aspect-[16/9] w-full object-cover object-[center_30%] sm:aspect-[5/2]" />
       )}
       <div className="px-5 py-4">
         <Label>이야기</Label>

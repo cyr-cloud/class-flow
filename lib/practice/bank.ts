@@ -30,7 +30,7 @@ const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknow
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
 
 // 열린 문제가 쓰는 그림만 내준다
-const OPEN_IMAGES = new Set(ROWS.flatMap((r) => [...`${r.problem}\n${r.answer}`.matchAll(/\/api\/practice\/bank\/img\/([0-9a-f]{16}\.webp)/g)].map((m) => m[1])));
+const OPEN_IMAGES = new Set(ROWS.flatMap((r) => [...`${r.problem}\n${r.answer}\n${r.sections?.image?.src ?? ''}`.matchAll(/\/api\/practice\/bank\/img\/([0-9a-f]{16}\.webp)/g)].map((m) => m[1])));
 export const isOpenBankImage = (name: string): boolean => OPEN_IMAGES.has(name);
 // 열린 3단계 문제가 쓰는 연습 데이터(content/practice/data)만 내준다
 const OPEN_DATA = new Set(ROWS.flatMap((r) => r.step?.files ?? []));
