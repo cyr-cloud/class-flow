@@ -12,7 +12,7 @@ import { footprintsChanged } from "@/lib/footprints/changed";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
 import { practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
-import { markPracticeStage, usePracticeProgress } from "@/lib/practice/progress";
+import { markPracticeStage, noteTrainStage, rememberPractice, usePracticeProgress } from "@/lib/practice/progress";
 import TrainCheer from "@/components/space/TrainCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
 
@@ -53,6 +53,8 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   const [picked, setPicked] = useState<PracticeStage | null>(null);
   const stage = picked ?? openStage;
   const [fp, setFp] = useState(firstFootprints);
+  // 카테고리를 다시 누르면 여기서 이어서 풀도록 마지막으로 연 문제를 적어 둔다
+  useEffect(() => { rememberPractice(userId, p.category, p.id); }, [userId, p.category, p.id]);
   const [blanks, setBlanks] = useState<string[] | null>(null);
   const [codes, setCodes] = useState<Record<number, string>>({});
   const [output, setOutput] = useState<PythonRun | null>(null);
@@ -84,7 +86,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
 
   const record = (revealed: boolean) => {
     setPicked(stage); // 맞힌 단계 화면에 머문다(다음 단계는 버튼으로)
-    if (isTrain) setTrainProgress((d) => (d.some((x) => x.stage === stage) ? d : [...d, { stage, revealed }]));
+    if (isTrain) { setTrainProgress((d) => (d.some((x) => x.stage === stage) ? d : [...d, { stage, revealed }])); noteTrainStage(p.id, stage, revealed); }
     else markPracticeStage(userId, p.id, stage, revealed);
   };
 
@@ -164,7 +166,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
       <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료! 🎉" : "정답!"} onDone={endCheer} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={practicePath(p.category)} className="text-sm text-mute hover:text-mocha">← 문제 목록</Link>
+        <Link href="/practice" className="text-sm text-mute hover:text-mocha">← 카테고리</Link>
         {isTrain && fp && (
           <p className="rounded-full border border-line bg-cream px-3 py-1 text-xs" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
             오늘 받은 발자국 <b className="tabular-nums">🐾 {fp.today} / {fp.cap}</b>{fp.bonus ? " · 🏰 2배" : ""}

@@ -7,13 +7,14 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { PRACTICE_CATEGORIES, practiceCategory, practicePath, type PracticeCategoryId, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
-import { usePracticeProgress } from "@/lib/practice/progress";
+import { mergeDone, usePracticeProgress, usePracticeLast, useTrainLive } from "@/lib/practice/progress";
 
 export type BrowseItem = Pick<PracticeItem, "id" | "source" | "category" | "chapter" | "title" | "locked">;
 
 export function useDone(userId: string, trainDone: Record<string, StageDone[]>) {
   const local = usePracticeProgress(userId);
-  return (item: Pick<PracticeItem, "id" | "source">): StageDone[] => (item.source === "train" ? trainDone[item.id] : local[item.id]) ?? [];
+  const live = useTrainLive();
+  return (item: Pick<PracticeItem, "id" | "source">): StageDone[] => (item.source === "train" ? mergeDone(trainDone[item.id], live[item.id]) : local[item.id]) ?? [];
 }
 
 export function StageDots({ done }: { done: StageDone[] }) {
@@ -43,9 +44,22 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
 
 export function PracticeHome({ items, userId, trainDone, trainOpen }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean }) {
   const doneOf = useDone(userId, trainDone);
+  // 「이어서 풀기」(2026-12-14): 마지막으로 연 문제. 처음이면 버튼을 숨긴다
+  const last = usePracticeLast(userId).all;
+  const lastItem = last && items.find((x) => x.id === last.id && !x.locked);
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Intro trainOpen={trainOpen} />
+      {lastItem && (
+        <Link href={practicePath(lastItem.category, lastItem.id)}
+          className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-white hover:bg-mocha-deep focus-visible:outline-2 focus-visible:outline-mocha">
+          <span className="min-w-0">
+            <span className="block text-xs text-white/70">이어서 풀기 · {practiceCategory(lastItem.category).name}</span>
+            <span className="block truncate font-bold">{lastItem.source === "train" ? "🗡️ " : "📘 "}{lastItem.title}</span>
+          </span>
+          <span className="shrink-0 text-sm font-bold">계속 →</span>
+        </Link>
+      )}
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {PRACTICE_CATEGORIES.map((c) => {
           const list = items.filter((x) => x.category === c.id);

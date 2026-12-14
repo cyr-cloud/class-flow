@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PracticeList } from '@/components/practice/PracticeBrowse';
+import PracticeResume from '@/components/practice/PracticeResume';
 import { isPracticeCategory, practiceCategory } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
 
@@ -14,11 +14,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${name} · 문제 풀이 — ClassFlow`, robots: { index: false, follow: false } };
 }
 
-// 문제 풀이 탭(PRAC-01) 카테고리 안 문제 목록. 문제마다 1·2·3단계 완료 표시.
+// 문제 풀이 탭(PRAC-01) 카테고리 입구. 목록 없이 이어서 풀 문제로 바로 보낸다(2026-12-14, 다른 문제는 문제 화면 왼쪽 목차에서 고른다).
 export default async function PracticeCategoryPage({ params }: Props) {
   const { category } = await params;
   if (!isPracticeCategory(category)) notFound();
   const data = await loadPractice(`/practice/${category}`);
-  const items = data.items.filter((x) => x.category === category).map(({ id, source, category, chapter, title, locked }) => ({ id, source, category, chapter, title, locked }));
-  return <PracticeList category={category} items={items} userId={data.userId} trainDone={data.trainDone} trainOpen={data.trainOpen} />;
+  const items = data.items.filter((x) => x.category === category).map(({ id, source, locked }) => ({ id, source, locked }));
+  return <PracticeResume category={category} items={items} userId={data.userId} trainDone={data.trainDone} />;
 }

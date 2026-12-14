@@ -59,3 +59,64 @@ export function markPracticeStage(userId: string, problemId: string, stage: Prac
     window.dispatchEvent(new Event(EVENT));
   } catch { /* 저장 못 해도 계속 푼다 */ }
 }
+
+// ── 훈련장 진도 즉시 반영(2026-12-14) ─────────────────────────────
+// 훈련장 진도는 서버가 페이지와 함께 내려주므로, 이 탭에서 방금 푼 단계는 여기 얹어 목차 점이 새로고침 없이 바뀌게 한다.
+let trainLive: Record<string, StageDone[]> = {};
+
+function subscribeLive(onChange: () => void) {
+  window.addEventListener(EVENT, onChange);
+  return () => window.removeEventListener(EVENT, onChange);
+}
+
+export function useTrainLive(): Record<string, StageDone[]> {
+  return useSyncExternalStore(subscribeLive, () => trainLive, () => EMPTY);
+}
+
+export function noteTrainStage(problemId: string, stage: PracticeStage, revealed: boolean) {
+  const list = trainLive[problemId] ?? [];
+  if (list.some((d) => d.stage === stage)) return;
+  trainLive = { ...trainLive, [problemId]: [...list, { stage, revealed }].sort((a, b) => a.stage - b.stage) };
+  window.dispatchEvent(new Event(EVENT));
+}
+
+/** 서버 진도와 이 탭에서 방금 푼 진도를 합친다 */
+export function mergeDone(a: StageDone[] = [], b: StageDone[] = []): StageDone[] {
+  if (!b.length) return a;
+  const out = [...a];
+  for (const d of b) if (!out.some((x) => x.stage === d.stage)) out.push(d);
+  return out.sort((x, y) => x.stage - y.stage);
+}
+
+// ── 마지막으로 연 문제(2026-12-14 「바로 푼 문제부터 이어서」) ─────────────
+const lastKey = (userId: string) => `classflow:practice-last:${encodeURIComponent(userId)}`;
+export interface PracticeLast { all?: { category: string; id: string }; byCat: Record<string, string> }
+const EMPTY_LAST: PracticeLast = { byCat: {} };
+const lastCache = new Map<string, { raw: string | null; value: PracticeLast }>();
+
+function readLast(userId: string): PracticeLast {
+  let raw: string | null = null;
+  try { raw = window.localStorage.getItem(lastKey(userId)); } catch { /* 무시 */ }
+  const hit = lastCache.get(userId);
+  if (hit && hit.raw === raw) return hit.value;
+  let value = EMPTY_LAST;
+  try {
+    const v = JSON.parse(raw ?? "null") as PracticeLast | null;
+    if (v && typeof v === "object" && v.byCat && typeof v.byCat === "object") value = { all: v.all, byCat: v.byCat };
+  } catch { /* 무시 */ }
+  lastCache.set(userId, { raw, value });
+  return value;
+}
+
+export function usePracticeLast(userId: string): PracticeLast {
+  return useSyncExternalStore(subscribe, () => readLast(userId), () => EMPTY_LAST);
+}
+
+export function rememberPractice(userId: string, category: string, id: string) {
+  try {
+    const now = readLast(userId);
+    const next: PracticeLast = { all: { category, id }, byCat: { ...now.byCat, [category]: id } };
+    window.localStorage.setItem(lastKey(userId), JSON.stringify(next));
+    window.dispatchEvent(new Event(EVENT));
+  } catch { /* 무시 */ }
+}
