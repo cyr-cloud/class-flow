@@ -5,7 +5,7 @@
 //   node scripts/build-practice-course.mjs [bigbun-practice 경로] --check  다시 돌려 저장된 것과 같은지만 본다
 //
 // 코드 문제의 출력 예시는 브라우저와 같은 Pyodide 0.27.7(bigbun-practice/node_modules/pyodide)로 정답 코드를 두 번 돌려 만든다.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,6 +38,14 @@ async function run(code) {
 // 문제 = 「**문제** —」 줄 또는 item.question · 할 일 = 주어진 변수·만들 함수·단계별로 할 일 · 푸는 방법 · 막힐 때. 코드 울타리 안은 자르지 않는다.
 const CONCEPT = /^(이 문제에서 배우는 것|알아 둘 말|알아 둘 것|다시 보기|예시.*)$/;
 const TASK = /^(주어진 변수|만들 함수|단계별로 할 일)$/;
+// 이야기 삽화(PRAC-16, docs/practice-illustrations.md): content/practice/img 안의 파일만, 로그인 회원 전용 경로로
+function imageOf(it) {
+  const { file, alt } = it.image;
+  if (!/^[0-9a-f]{16}\.webp$/.test(file) || !existsSync(new URL(`../content/practice/img/${file}`, import.meta.url))) throw new Error(`${it.key}: 그림 ${file}이 content/practice/img에 없어요`);
+  if (!alt || alt.length < 10) throw new Error(`${it.key}: 그림 설명(alt)을 적어 주세요`);
+  return { src: `/api/practice/bank/img/${file}`, alt };
+}
+
 function splitSections(md, it) {
   const blocks = [];
   let cur = { key: 'story', lines: [] }, fence = false;
@@ -99,7 +107,7 @@ for (const name of COURSES) {
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
-    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), sections: Object.fromEntries(Object.entries(splitSections(it.problem, it)).map(([k, v]) => [k, mdTilde(v)])), ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
+    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), sections: { ...Object.fromEntries(Object.entries(splitSections(it.problem, it)).map(([k, v]) => [k, mdTilde(v)])), ...(it.image ? { image: imageOf(it) } : {}) }, ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
     for (const t of [it.unit, it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (COURSE_WORDS.test(t)) throw new Error(`${it.key}: 화면 글에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(t)[0]}`);
     for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
     if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);
