@@ -120,7 +120,7 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
   const context = { enabled, open, setOpen: toggle, fullscreen, setFullscreen, unread, status, error, name, id, teacher: role === 'teacher', data, send, history, rename, draft, setDraft, sendDraft, busy };
   return <Context.Provider value={context}>
     <div className={enabled && open && !fullscreen ? 'lg:pr-96' : ''}>{children}</div>
-    {enabled && open && !fullscreen && <div className="fixed bottom-0 right-0 z-40 h-[65dvh] w-full lg:top-14 lg:h-auto lg:w-96"><ChatPanel /></div>}
+    {enabled && open && !fullscreen && <div className="fixed bottom-0 right-0 z-40 h-[65dvh] w-full lg:top-24 lg:h-auto lg:w-96"><ChatPanel /></div>}
     {enabled && <dialog ref={dialog} aria-label="채팅 참여 이름" className="m-auto w-[min(92vw,420px)] rounded-2xl bg-paper p-6 shadow-xl backdrop:bg-black/50">
       <form onSubmit={e => {
         e.preventDefault();

@@ -5,10 +5,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { rememberSession, useLastSession } from "@/lib/lastSession";
 import { useDeckState } from "@/lib/lecture/useDeck";
 import HeaderAccount from "./HeaderAccount";
+import { accountStatus } from "@/lib/auth/statusStore";
+import { chooseRole, useChosenRole } from "@/lib/nav/role";
+import { navTabs, roleOfPath } from "@/lib/nav/tabs";
 
 export default function AppHeader() {
   const pathname = usePathname() ?? "/";
@@ -18,7 +21,15 @@ export default function AppHeader() {
   // 지금 보고 있는 세션 (URL에서). 없으면 마지막으로 열었던 세션을 쓴다.
   const match = pathname.match(/^\/(teacher|student)\/([^/]+)/);
   const role = match?.[1] as "teacher" | "student" | undefined;
+  // 강사|학생 모드(2026-12-14 사용자 「강사 인증한 사람만 강사 탭으로 보여 주면 되잖아」).
+  // 강사 인증(강사·관리자 역할)이면 전환이 보이고, 경로로 안 정해지는 화면에서는 마지막 선택(처음엔 강사)을 따른다.
+  // 그 밖의 회원·비로그인은 전환을 숨기고 늘 학생이다.
+  const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
+  const canTeach = !!status?.teacher;
+  const chosen = useChosenRole();
+  const headerRole = canTeach ? (roleOfPath(pathname) ?? chosen) : "student";
   const sessionId = match?.[2] ?? lastSession;
+  const tabs = navTabs(headerRole, { session: sessionId, game: !!status?.game });
 
   // 결과물은 수업 안에 담겨 있다 — 실습 슬라이드에서 바로 열린다.
   // 세션은 계속 구독해 둔다: 역할을 바꿔도 같은 수업으로 이어가야 한다.
@@ -31,8 +42,12 @@ export default function AppHeader() {
   }, [here, deck]);
 
   // 수업 중(강사·학생 화면)이면 같은 수업의 강사 화면으로, 아니면 「내 수업」(수업 만들기)으로 간다 (CLS-40)
-  const openTeacher = () => router.push(role && sessionId ? `/teacher/${sessionId}` : "/me/courses");
+  const openTeacher = () => {
+    chooseRole("teacher");
+    router.push(role && sessionId ? `/teacher/${sessionId}` : "/me/courses");
+  };
   const openStudent = () => {
+    chooseRole("student");
     if (sessionId) router.push(`/student/${sessionId}`);
     else router.push("/");
   };
@@ -58,19 +73,14 @@ export default function AppHeader() {
         </Link>
 
         <nav aria-label="수업 메뉴" className="flex min-w-0 items-center gap-1 sm:gap-3">
-          <div role="group" aria-label="강사·학생 화면 전환" className="flex shrink-0 items-center rounded-full bg-white/10 p-1">
-            <button type="button" onClick={openTeacher} aria-pressed={role === "teacher"} className={roleButton(role === "teacher")}>
+          {canTeach && <div role="group" aria-label="강사·학생 화면 전환" className="flex shrink-0 items-center rounded-full bg-white/10 p-1">
+            <button type="button" onClick={openTeacher} aria-pressed={headerRole === "teacher"} className={roleButton(headerRole === "teacher")}>
               강사
             </button>
-            <button type="button" onClick={openStudent} aria-pressed={role === "student"} className={roleButton(role === "student")}>
+            <button type="button" onClick={openStudent} aria-pressed={headerRole === "student"} className={roleButton(headerRole === "student")}>
               학생
             </button>
-          </div>
-          {/* 빈칸 놀이터(PRAC-01, 2026-12-13 · 2026-12-14 사용자가 이름 「빈칸 놀이터」로 정함 — 코드뿐 아니라 프롬프트 채우기도 담을 예정). 로그인 회원만 — 비로그인은 로그인 화면으로 간다 */}
-          <Link href="/practice" aria-current={pathname.startsWith("/practice") ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap ${roleButton(pathname.startsWith("/practice"))}`}>
-            빈칸 놀이터
-          </Link>
+          </div>}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-3">
@@ -85,6 +95,23 @@ export default function AppHeader() {
           <HeaderAccount />
         </div>
       </div>
+      {/* 두 번째 줄: 지금 모드(강사|학생)의 기능 탭. 목록은 lib/nav/tabs.ts 한 곳에만 둔다. 좁은 화면은 가로로 밀어 본다 */}
+      <nav aria-label={headerRole === "teacher" ? "강사 메뉴" : "학생 메뉴"} className="border-t border-white/10 bg-ink">
+        <ul className="mx-auto flex h-10 max-w-6xl items-center gap-1 overflow-x-auto px-3 [scrollbar-width:none] sm:px-6">
+          <li className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-widest text-white/40">{headerRole === "teacher" ? "강사" : "학생"}</li>
+          {tabs.map((t) => {
+            const on = t.match(pathname);
+            return (
+              <li key={t.id} className="shrink-0">
+                <Link href={t.href({ session: sessionId, game: !!status?.game })} aria-current={on ? "page" : undefined}
+                  className={`flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-mocha ${on ? "bg-white/15 text-white" : "text-white/65 hover:text-white"}`}>
+                  <span aria-hidden>{t.icon}</span>{t.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </header>
   );
 }

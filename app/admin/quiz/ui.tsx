@@ -37,7 +37,7 @@ export default function QuizAdmin({ list }: { list: QuizQuestion[] }) {
         ))}
         <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="문제 찾기" aria-label="문제 찾기" className="ml-auto w-44 rounded-xl border border-line-strong bg-paper px-3 py-2 text-sm" />
       </div>
-      <div className="sticky top-14 z-10 mt-3 flex flex-wrap items-center gap-2 bg-cream py-2">
+      <div className="sticky top-24 z-10 mt-3 flex flex-wrap items-center gap-2 bg-cream py-2">
         <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" className="h-4 w-4 accent-mocha" checked={seen.length > 0 && chosen.length === seen.length} onChange={(e) => setPicked(new Set(e.target.checked ? seen.map((q) => q.id) : []))} />보이는 것 모두 ({chosen.length}/{seen.length})</label>
         {show !== 'on' && <button type="button" disabled={busy || !chosen.length} className="rounded-full bg-mocha px-4 py-2 text-sm font-bold text-white disabled:opacity-40" onClick={() => run(() => setQuiz(chosen, 'on'))}>켜기</button>}
         {show !== 'off' && <button type="button" disabled={busy || !chosen.length} className={BUTTON} onClick={() => run(() => setQuiz(chosen, 'off'))}>내리기</button>}

@@ -63,7 +63,7 @@ export default function PracticeNav({ category, items, current, userId, trainDon
   );
   return (
     <>
-      <nav aria-label="문제 목차" className="hidden max-h-[calc(100dvh-8rem)] overflow-auto rounded-2xl border border-line bg-paper p-2 lg:sticky lg:top-20 lg:mt-6 lg:block">
+      <nav aria-label="문제 목차" className="hidden max-h-[calc(100dvh-10.5rem)] overflow-auto rounded-2xl border border-line bg-paper p-2 lg:sticky lg:top-30 lg:mt-6 lg:block">
         {list()}
       </nav>
       <button type="button" onClick={() => setDrawer(true)} aria-haspopup="dialog"

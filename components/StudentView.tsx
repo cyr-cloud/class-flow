@@ -161,7 +161,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         </div>
       </div>
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
-      <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
+      <header className="sticky top-24 z-20 border-b border-line-strong bg-paper">
         <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2">

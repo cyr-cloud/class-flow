@@ -412,7 +412,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         </div>
       </div>
       {/* 지금 어느 수업을 진행 중인지가 이 화면에서 제일 큰 글자여야 한다 */}
-      <header className="sticky top-14 z-20 border-b border-line-strong bg-paper">
+      <header className="sticky top-24 z-20 border-b border-line-strong bg-paper">
         <div className="page-x page-rail flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2">
