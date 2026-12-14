@@ -1175,10 +1175,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           p.y += (p.ty - p.y) * f;
         }
         if (!p.el) continue;
-        const bridgeLift = p.place === "fantasy" && !p.fly ? fantasyBridgeLift(p) : 0;
+        // 날고 있으면(드래곤·날개) 바위·건물 같은 물체보다 위에 그린다(2026-12-14 폭포 바위 위를 날 때 몸이 가려졌다). 다리 높이도 안 탄다
+        const aloft = isFlying(p) || (p.pid === me.current && flying.current);
+        const bridgeLift = p.place === "fantasy" && !p.fly && !aloft ? fantasyBridgeLift(p) : 0;
         p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
-        p.el.style.zIndex = String(bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
+        p.el.style.zIndex = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
         p.el.dataset.go = String(p.go);
         p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
         p.px = p.x;
