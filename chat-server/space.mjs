@@ -9,6 +9,8 @@ import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 /** 내 옆으로 부르기(GAME-158): 다시 부를 수 있는 간격·답을 기다리는 시간(ms) */
 const SUMMON_GAP = 10000, SUMMON_TTL = 60000;
+/** 판타지 작전본부 구역(lib/space/fantasy.ts FANTASY_ZONES의 guild와 같은 값) */
+const HQ = { left: 3100, right: 5280, top: 1300, bottom: 2400 };
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
@@ -741,6 +743,26 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       you.summons = { ...(you.summons ?? {}), [me.pid]: t };
       you.socket.emit('summon', { from: me.pid, name: me.name });
       ack({ ok: true });
+    });
+    // 작전본부 팀 호출(GAME-167 · 2026-12-14 사용자 「작전본부 의자에 앉으면 앉은 사람이 같은 팀원들 전부다 호출할수 있도록」).
+    // 마을 팀은 DB에 있어 화면이 팀원 pid를 골라 보낸다. 판타지 작전본부 의자에 앉은 사람만, 30초에 한 번, 9명까지.
+    // 받는 쪽은 「내 옆으로 부르기」와 같은 카드로 수락해야 온다(summon:answer 그대로).
+    socket.on('summon:team', (pids, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !Array.isArray(pids) || pids.length < 1 || pids.length > 9 || !pids.every((p) => typeof p === 'string')) return ack({ ok: false, error: '부르지 못했어요.' });
+      if (me.place !== 'fantasy' || !me.sit || me.x < HQ.left || me.x > HQ.right || me.y < HQ.top || me.y > HQ.bottom) return ack({ ok: false, error: '작전본부 의자에 앉아서 불러 주세요.' });
+      const t = now();
+      if (t - (me.teamCallAt ?? -1e9) < 30000) return ack({ ok: false, error: '30초 뒤에 다시 부를 수 있어요.' });
+      let sent = 0;
+      for (const you of room.people.values()) {
+        if (you === me || !pids.includes(you.pid) || !mayEnter(you, 'fantasy')) continue;
+        you.summons = { ...(you.summons ?? {}), [me.pid]: t };
+        you.socket.emit('summon', { from: me.pid, name: me.name, team: true });
+        sent++;
+      }
+      if (!sent) return ack({ ok: false, error: '지금 부를 수 있는 팀원이 마을에 없어요.' });
+      me.teamCallAt = t;
+      ack({ ok: true, sent });
     });
     socket.on('summon:answer', (m, ack) => {
       if (typeof ack !== 'function') return;

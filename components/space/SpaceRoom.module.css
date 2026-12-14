@@ -948,3 +948,9 @@
 .teamMore { font-size: 11.5px; }
 .teamCardHint { font-size: 11.5px; line-height: 1.4; color: var(--color-ink-soft); }
 @media (max-width: 640px) { .teamCard { top: 40%; width: 138px; padding: 7px 9px; } .teamCard ul { font-size: 11.5px; } }
+
+/* 작전본부 의자에 앉은 팀원에게 뜨는 버튼 묶음(GAME-167) */
+.hqBar { position: absolute; z-index: 6; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); }
+.hqBar button { min-height: 44px; border: 1px solid #4b3f6b; border-radius: 999px; background: #231d38f2; color: #f3ecff; padding: 0 16px; font-weight: 700; font-size: 14px; }
+.hqBar button:focus-visible { outline: 3px solid #e3d6ff; outline-offset: 2px; }
+@media (max-width: 640px) { .hqBar { bottom: calc(var(--dock, 120px) + 64px); } }

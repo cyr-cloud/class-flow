@@ -39,7 +39,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -340,6 +340,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return Response.json({ message: status === 503 ? '팀 기능을 준비하고 있어요.' : error.message }, { status, headers });
     }
     return Response.json({ state: data }, { headers });
+  }
+
+  // 팀 텔레파시(2026-12-14): 주제에 맞는 단어 5개, 같은 단어를 적은 사람 수가 점수(DB 202612140230)
+  if (action === 'telepathy') {
+    const operation = body.do, words = body.words;
+    if ((operation !== 'state' && operation !== 'start' && operation !== 'submit')
+      || (operation === 'submit' && (!Array.isArray(words) || words.length !== 5 || !words.every((w) => typeof w === 'string' && w.length <= 40)))) {
+      return Response.json({ message: '잘못된 요청이에요.' }, { status: 400, headers });
+    }
+    const { data, error } = await (await createUserClient()).rpc('team_telepathy', { p_action: operation, p_words: operation === 'submit' ? words : null });
+    if (error) {
+      const status = error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503;
+      return Response.json({ message: status === 503 ? '텔레파시를 준비하고 있어요.' : error.message }, { status, headers });
+    }
+    return Response.json({ telepathy: data }, { headers });
   }
 
   if (action === 'cave') {

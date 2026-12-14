@@ -470,3 +470,17 @@ test('용을 타면 몸 폭(half)만큼 부품에 먼저 닿는다', () => {
   const inside = { x: b.left - 50, y };
   assert.notDeepEqual(map.stepTo(inside, -10, 0, 100), inside);
 });
+
+test('team call (GAME-167): the server HQ box matches the fantasy 작전본부 zone, and only seated HQ members may call', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const server = await readFile(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../lib/space/fantasy.ts', import.meta.url), 'utf8');
+  const zone = client.match(/id: 'guild', name: '작전본부', left: (\d+), right: (\d+), top: (\d+), bottom: (\d+)/);
+  const hq = server.match(/const HQ = \{ left: (\d+), right: (\d+), top: (\d+), bottom: (\d+) \}/);
+  assert.ok(zone && hq);
+  assert.deepEqual(hq.slice(1), zone.slice(1));
+  const handler = server.slice(server.indexOf("socket.on('summon:team'"), server.indexOf("socket.on('summon:answer'"));
+  assert.match(handler, /me\.place !== 'fantasy' \|\| !me\.sit/);
+  assert.match(handler, /pids\.length > 9/);
+  assert.match(handler, /mayEnter\(you, 'fantasy'\)/);
+});
