@@ -33,10 +33,10 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
   return (
     <div>
       <p className="eyebrow text-mocha-deep">빈칸 놀이터</p>
-      <h1 className="mt-1 text-2xl font-bold">🧩 빈칸 놀이터</h1>
+      <h1 className="mt-1 text-2xl font-bold">빈칸 놀이터</h1>
       <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기, 세 단계로 채워 가며 풀어요. 지금은 파이썬 문제가 있어요(코드는 이 브라우저 안에서만 실행돼요).</p>
       <p className="mt-1 text-xs text-mute">
-        {trainOpen ? "🗡️ 표시는 훈련장 문제예요(진도는 계정에 저장, 마을 회원은 발자국 🐾). 📘 표시는 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장)." : "📘 자료실 실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 훈련장 문제는 공개를 준비 중이에요."}
+        {trainOpen ? "훈련장 문제는 진도가 계정에 저장되고, 마을 회원은 발자국을 받아요. 실습 문제는 발자국 없이 진도가 이 브라우저에 저장돼요." : "실습 문제예요(발자국 없음, 진도는 이 브라우저에 저장). 훈련장 문제는 공개를 준비 중이에요."}
       </p>
     </div>
   );
@@ -55,7 +55,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen }: { items: B
           className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-white hover:bg-mocha-deep focus-visible:outline-2 focus-visible:outline-mocha">
           <span className="min-w-0">
             <span className="block text-xs text-white/70">이어서 풀기 · {practiceCategory(lastItem.category).name}</span>
-            <span className="block truncate font-bold">{lastItem.source === "train" ? "🗡️ " : "📘 "}{lastItem.title}</span>
+            <span className="block truncate font-bold">{lastItem.title}</span>
           </span>
           <span className="shrink-0 text-sm font-bold">계속 →</span>
         </Link>
@@ -72,7 +72,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen }: { items: B
                 className="block rounded-2xl border border-line bg-paper p-5 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold">{c.locked ? "🔒 " : ""}{c.name}</h2>
+                    <h2 className="text-lg font-bold">{c.name}{c.locked ? " (잠김)" : ""}</h2>
                     <p className="mt-0.5 text-xs text-mute">{c.blurb}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-cream px-3 py-1 text-sm font-semibold tabular-nums">{solved}/{list.length}</span>
@@ -80,7 +80,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen }: { items: B
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-gardenia" aria-hidden>
                   <div className="h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-2 text-xs text-ink-soft">{train ? `🗡️ 훈련장 ${train} · ` : ""}📘 자료실 {list.length - train}</p>
+                <p className="mt-2 text-xs text-ink-soft">{train ? `훈련장 ${train} · ` : ""}실습 {list.length - train}</p>
               </Link>
             </li>
           );
@@ -96,7 +96,7 @@ export function PracticeList({ category, items, userId, trainDone, trainOpen }: 
   const groups = useMemo(() => {
     const out: { name: string; items: BrowseItem[] }[] = [];
     for (const x of items) {
-      const name = x.source === "train" ? `🗡️ 훈련장 · ${x.chapter || "훈련 문제"}` : "📘 자료실 실습";
+      const name = x.source === "train" ? `훈련장 · ${x.chapter || "훈련 문제"}` : "실습";
       if (out.at(-1)?.name !== name) out.push({ name, items: [] });
       out.at(-1)!.items.push(x);
     }
@@ -121,7 +121,7 @@ export function PracticeList({ category, items, userId, trainDone, trainOpen }: 
                 <li key={x.id}>
                   <Link href={practicePath(category, x.id)}
                     className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2.5 text-sm hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
-                    <span className="min-w-0 truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.locked ? "🔒 " : ""}{x.title}</span>
+                    <span className="min-w-0 truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title}{x.locked ? " (잠김)" : ""}</span>
                     <StageDots done={doneOf(x)} />
                   </Link>
                 </li>

@@ -16,6 +16,7 @@ import { listMyCourses } from '@/lib/course/dayStore';
 import LogoutButton from './LogoutButton';
 import MyClassroom from '@/components/me/MyClassroom';
 import RankingHideToggle from '@/components/ranking/RankingHideToggle';
+import MeModeSections from '@/components/me/MeModeSections';
 import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
 import { canSeeOps } from '@/lib/ops/participation';
@@ -88,9 +89,9 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           <p className="text-sm leading-relaxed text-ink-soft"><b className="block text-[15px] text-ink">캐릭터 · 마을 — {GAME_NOTICE[state].title}</b>{GAME_NOTICE[state].text}</p>
         </section>
       )}
-      {/* 넓은 화면에서는 레벨 · 내 캐릭터 · 같이 공부하기를 한 줄로(CLS-62 「왜 이렇게 가로 너비가 좁아?」) */}
+      {/* 넓은 화면에서는 레벨 · 내 캐릭터를 한 줄로(CLS-62). 마을(같이 공부하기)은 2026-12-14부터 아래 학생 구역 바로 가기에 있다 */}
       {open && (
-      <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-label="레벨과 발자국" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-line-strong bg-paper px-5 py-4">
           {/* 지금은 강아지 퀴즈(GAME-49)로 쌓인다. 차시·결과물은 GAME-38에서 잇는다 */}
           <span aria-hidden="true" className="text-2xl">🐾</span>
@@ -102,7 +103,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           <Link href="/me/footprints" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">발자국 내역</Link>
         </section>
         <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
-        <MenuLink href="/space" title="같이 공부하기" text="마을에서 함께 공부하는 사람 만나기" strong />
       </div>
       )}
       {open && (
@@ -114,10 +114,13 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         </section>
       )}
 
-      {/* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */}
-      <MyClassroom account={await listMyJoins(await createUserClient({ readOnly: true })).catch(() => null)} />
-
-      {teacher && (
+      {/* 학생·강사 구역(2026-12-14). 위 레벨·발자국·캐릭터·마을과 아래 계정 정보는 두 모드 공통 */}
+      <MeModeSections teacher={teacher} game={open}
+        student={
+          /* 학생 「내 강의실」(CLS-43) — 이 브라우저에서 참여한 수업 · 내 답 · 내 결과물 */
+          <MyClassroom account={await listMyJoins(await createUserClient({ readOnly: true })).catch(() => null)} />
+        }
+        teacherBody={teacher ? (
         <section aria-labelledby="my-courses-title" id="my-courses" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="flex items-center justify-between gap-3 border-b border-line bg-gardenia px-5 py-3">
             <h2 id="my-courses-title" className="text-sm font-bold text-ink">내 수업</h2>
@@ -146,11 +149,11 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
             <Link href={`/teacher/${quickCode()}`} className="font-medium text-mocha underline-offset-2 hover:underline">바로 수업 열기 →</Link>
           </p>
         </section>
-      )}
+        ) : null} />
 
       {isAdmin && <SpiritPreviewSettings preview={spiritPreview} saved={previewSaved} />}
 
-      <section aria-labelledby="account"className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+      <section aria-labelledby="account" className="mt-10 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="account" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">계정 정보</h2>
         <dl className="divide-y divide-line">
           {rows.map((r) => (

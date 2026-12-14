@@ -13,7 +13,6 @@ export interface NavCtx {
 export interface NavTab {
   id: string;
   label: string;
-  icon: string;
   /** 마이페이지 카드에 쓰는 한 줄 설명 */
   blurb: string;
   href: (c: NavCtx) => string;
@@ -25,15 +24,15 @@ export interface NavTab {
 
 export const NAV_TABS: Record<NavRole, readonly NavTab[]> = {
   student: [
-    { id: 'room', label: '내 강의실', icon: '📚', blurb: '듣는 강의와 차시, 실습 결과', href: () => '/me#my-room', match: (p) => p === '/me' || p.startsWith('/courses/') },
-    { id: 'practice', label: '빈칸 놀이터', icon: '🧩', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채워 가며 풀기', href: () => '/practice', match: (p) => p.startsWith('/practice') },
-    { id: 'live', label: '수업 참여', icon: '📺', blurb: '마지막으로 들어간 실시간 수업', href: (c) => `/student/${c.session}`, match: (p) => p.startsWith('/student/'), show: (c) => !!c.session },
-    { id: 'village', label: '마을', icon: '🏡', blurb: '캐릭터와 같이 공부하는 마을', href: () => '/space', match: (p) => p.startsWith('/space'), show: (c) => c.game },
+    { id: 'room', label: '내 강의실', blurb: '듣는 강의와 차시, 실습 결과', href: () => '/me#my-room', match: (p) => p === '/me' || p.startsWith('/courses/') },
+    { id: 'practice', label: '빈칸 놀이터', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채워 가며 풀기', href: () => '/practice', match: (p) => p.startsWith('/practice') },
+    { id: 'live', label: '수업 참여', blurb: '마지막으로 들어간 실시간 수업', href: (c) => `/student/${c.session}`, match: (p) => p.startsWith('/student/'), show: (c) => !!c.session },
+    { id: 'village', label: '마을', blurb: '캐릭터와 같이 공부하는 마을', href: () => '/space', match: (p) => p.startsWith('/space'), show: (c) => c.game },
   ],
   teacher: [
-    { id: 'courses', label: '내 수업', icon: '📋', blurb: '내가 만든 수업과 차시', href: () => '/me#my-courses', match: (p) => p === '/me' || p.startsWith('/me/courses/') && !p.startsWith('/me/courses/new') },
-    { id: 'new', label: '새 수업', icon: '➕', blurb: '수업을 새로 만들기', href: () => '/me/courses/new', match: (p) => p.startsWith('/me/courses/new') },
-    { id: 'live', label: '강의 진행', icon: '🎙️', blurb: '마지막으로 연 수업의 강사 화면', href: (c) => `/teacher/${c.session}`, match: (p) => p.startsWith('/teacher/'), show: (c) => !!c.session },
+    { id: 'courses', label: '내 수업', blurb: '내가 만든 수업과 차시', href: () => '/me#my-courses', match: (p) => p === '/me' || p.startsWith('/me/courses/') && !p.startsWith('/me/courses/new') },
+    { id: 'new', label: '새 수업', blurb: '수업을 새로 만들기', href: () => '/me/courses/new', match: (p) => p.startsWith('/me/courses/new') },
+    { id: 'live', label: '강의 진행', blurb: '마지막으로 연 수업의 강사 화면', href: (c) => `/teacher/${c.session}`, match: (p) => p.startsWith('/teacher/'), show: (c) => !!c.session },
   ],
 };
 

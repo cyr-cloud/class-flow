@@ -24,7 +24,7 @@ export default function PracticeNav({ category, items, current, userId, trainDon
   const groups = useMemo(() => {
     const out: { name: string; items: PracticeNavItem[] }[] = [];
     for (const x of items) {
-      const name = x.source === "train" ? `🗡️ ${x.chapter || "훈련 문제"}` : "📘 자료실 실습";
+      const name = x.source === "train" ? `훈련장 · ${x.chapter || "훈련 문제"}` : "실습";
       if (out.at(-1)?.name !== name) out.push({ name, items: [] });
       out.at(-1)!.items.push(x);
     }
@@ -46,7 +46,7 @@ export default function PracticeNav({ category, items, current, userId, trainDon
             {g.items.map((x, i) => (
               <li key={x.id}>
                 {x.locked ? (
-                  <span className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-mute">🔒 <span className="truncate">{i + 1}. {x.title}</span></span>
+                  <span className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-mute"><span className="truncate">{i + 1}. {x.title} (잠김)</span></span>
                 ) : (
                   <Link ref={x.id === current && !onPick ? active : undefined} href={practicePath(category, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
                     className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ${x.id === current ? "bg-mocha-tint font-bold" : "hover:bg-cream"}`}>
@@ -67,14 +67,14 @@ export default function PracticeNav({ category, items, current, userId, trainDon
         {list()}
       </nav>
       <button type="button" onClick={() => setDrawer(true)} aria-haspopup="dialog"
-        className="fixed bottom-5 right-5 z-40 rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white shadow-lg lg:hidden">☰ 문제 목차</button>
+        className="fixed bottom-5 right-5 z-40 rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white shadow-lg lg:hidden">문제 목차</button>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="문제 목차">
           <button type="button" aria-label="목차 닫기" className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col bg-paper shadow-xl">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <b className="text-sm">문제 목차</b>
-              <button type="button" onClick={() => setDrawer(false)} className="text-sm text-mute hover:text-ink">닫기 ✕</button>
+              <button type="button" onClick={() => setDrawer(false)} className="text-sm text-mute hover:text-ink">닫기</button>
             </div>
             <div className="flex-1 overflow-auto p-2">{list(() => setDrawer(false))}</div>
           </div>

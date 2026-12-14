@@ -108,8 +108,8 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
     if (r && r.cap > 0) {
       setFp({ today: r.today, cap: r.cap, bonus: r.bonus });
       if (r.gained > 0) footprintsChanged();
-      setNote({ good: true, text: r.gained > 0 ? `정답! 발자국 🐾 ${r.gained}개를 받았어요.` : r.already ? "정답! (이미 푼 단계라 발자국은 없어요)" : "정답! 오늘 발자국 한도를 다 채워서 이번엔 발자국이 없어요." });
-    } else setNote({ good: true, text: stage === 3 ? "정답! 이 문제를 끝까지 풀었어요 🎉" : "정답! 다음 단계로 넘어가 보세요." });
+      setNote({ good: true, text: r.gained > 0 ? `정답! 발자국 ${r.gained}개를 받았어요.` : r.already ? "정답! (이미 푼 단계라 발자국은 없어요)" : "정답! 오늘 발자국 한도를 다 채워서 이번엔 발자국이 없어요." });
+    } else setNote({ good: true, text: stage === 3 ? "정답! 이 문제를 끝까지 풀었어요." : "정답! 다음 단계로 넘어가 보세요." });
   };
 
   const submitBlanks = async () => {
@@ -164,18 +164,18 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-      <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료! 🎉" : "정답!"} onDone={endCheer} />
+      <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/practice" className="text-sm text-mute hover:text-mocha">← 카테고리</Link>
         {isTrain && fp && (
           <p className="rounded-full border border-line bg-cream px-3 py-1 text-xs" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
-            오늘 받은 발자국 <b className="tabular-nums">🐾 {fp.today} / {fp.cap}</b>{fp.bonus ? " · 🏰 2배" : ""}
+            오늘 받은 발자국 <b className="tabular-nums">{fp.today} / {fp.cap}</b>{fp.bonus ? " · 2배" : ""}
           </p>
         )}
       </div>
 
       <section className="mt-3 rounded-2xl border border-line bg-paper p-5">
-        <p className="text-xs font-bold text-mocha-deep">{isTrain ? `🗡️ 훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : "📘 자료실 실습 · 발자국 없음"}</p>
+        <p className="text-xs font-bold text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : "실습 · 발자국 없음"}</p>
         <h1 className="mt-0.5 text-xl font-bold">{p.title}</h1>
         <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
 
@@ -187,14 +187,14 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
             return (
               <button key={n} type="button" role="tab" aria-selected={stage === n} disabled={locked} onClick={() => goStage(n)}
                 className={`rounded-full px-3 py-1.5 text-sm font-semibold ${stage === n ? "bg-ink text-white" : "bg-cream text-ink"} disabled:opacity-40`}>
-                {locked ? "🔒" : d ? (d.revealed ? "👁" : "✓") : `${n}`} {s.name}
+                {locked ? "잠김 ·" : d ? (d.revealed ? "정답 봄 ·" : "✓") : `${n}`} {s.name}
               </button>
             );
           })}
         </div>
         <p className="mt-2 text-xs text-mute">
           {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 볼 수 있어요." : "이미 푼 단계예요. 다시 풀어 봐도 돼요.")
-            : isTrain && fp ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 🐾 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
+            : isTrain && fp ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 발자국 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
             : "앞 단계를 풀면 다음 단계가 열려요."}
         </p>
 
@@ -209,7 +209,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
             ))}
           </pre>
         ) : (
-          <textarea aria-label={stage === 2 ? "✏️ 표시한 줄을 채워 코드 완성하기" : "코드 전부 쓰기"} value={code} spellCheck={false} autoCapitalize="off" autoComplete="off"
+          <textarea aria-label={stage === 2 ? "표시한 줄을 채워 코드 완성하기" : "코드 전부 쓰기"} value={code} spellCheck={false} autoCapitalize="off" autoComplete="off"
             rows={Math.max(8, code.split("\n").length + 2)}
             onChange={(e) => editCode(e.target.value)}
             onKeyDown={(e) => {

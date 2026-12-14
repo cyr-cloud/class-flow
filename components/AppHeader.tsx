@@ -41,15 +41,17 @@ export default function AppHeader() {
     if (here && deck) rememberSession(here);
   }, [here, deck]);
 
-  // 수업 중(강사·학생 화면)이면 같은 수업의 강사 화면으로, 아니면 「내 수업」(수업 만들기)으로 간다 (CLS-40)
+  // 모드 전환(2026-12-14): 마이페이지·첫 화면처럼 모드가 경로로 안 정해지는 화면에서는 그 자리에서 모드만 바꾼다(두 번째 줄 탭·마이페이지 구역이 바뀐다).
+  // 강사 화면에서 학생으로, 빈칸 놀이터·학생 화면에서 강사로 바꿀 때만 그 모드 화면으로 옮긴다.
+  // 수업 중(강사·학생 화면)이면 같은 수업의 반대쪽 화면으로, 아니면 「내 수업」/첫 화면으로 간다 (CLS-40)
+  const fixed = roleOfPath(pathname);
   const openTeacher = () => {
     chooseRole("teacher");
-    router.push(role && sessionId ? `/teacher/${sessionId}` : "/me/courses");
+    if (fixed === "student") router.push(role && sessionId ? `/teacher/${sessionId}` : "/me/courses");
   };
   const openStudent = () => {
     chooseRole("student");
-    if (sessionId) router.push(`/student/${sessionId}`);
-    else router.push("/");
+    if (fixed === "teacher") router.push(role && sessionId ? `/student/${sessionId}` : "/practice");
   };
 
   const roleButton = (active: boolean) =>
@@ -104,8 +106,8 @@ export default function AppHeader() {
             return (
               <li key={t.id} className="shrink-0">
                 <Link href={t.href({ session: sessionId, game: !!status?.game })} aria-current={on ? "page" : undefined}
-                  className={`flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-mocha ${on ? "bg-white/15 text-white" : "text-white/65 hover:text-white"}`}>
-                  <span aria-hidden>{t.icon}</span>{t.label}
+                  className={`flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-mocha ${on ? "bg-white/15 text-white" : "text-white/65 hover:text-white"}`}>
+                  {t.label}
                 </Link>
               </li>
             );
