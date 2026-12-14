@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 발자국 상점에 판타지 모험대 캐릭터(GAME-181, 2026-12-14). 숫자는 DB 그대로(character_sale 33~48: 200 · 500 · 1500, 중세 왕국을 연 사람만 202612140260)
+    id: "fantasy-sale", posted: "2026-12-14", tag: "NEW · 발자국 상점", title: "상점에서 판타지 모험대 캐릭터를 데려와요", village: true, tone: "bg-[#e3efe6]",
+    text: "중세 왕국을 연 사람은 발자국 상점 「캐릭터」 칸에서 판타지 모험대 캐릭터를 데려올 수 있어요. 한 명만 데려와도 판타지 모험대 존이 열려요.",
+    chips: ["🏰 중세 왕국을 열면 진열", "🐾 기본 200 · 희귀 500 · 전설 1500", "🗺️ 한 명만 있어도 판타지 입장"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">🛒</span><span aria-hidden="true" className="text-[80px] leading-none">🧙</span></div>,
+  },
+  {
     // 드래곤 모습 고르기(GAME-180, 2026-12-14). 자란 단계까지의 모습 중 하나로 데리고 다닌다(DB user_pets.look 202612140250)
     id: "dragon-look", posted: "2026-12-14", tag: "NEW · 드래곤 모습", title: "다 큰 드래곤을 아기 모습으로도 데리고 다녀요", village: true, tone: "bg-[#f6e3dd]",
     text: "마을 아래 「👕 내 모습」의 드래곤 칸에서 지금까지 자란 모습 중 하나를 골라 저장해요. 언제든 다시 바꿀 수 있고, 키운 단계는 그대로예요. 아기 · 꼬마 · 청소년 모습일 때는 탈 수 없어요.",
