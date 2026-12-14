@@ -1,12 +1,14 @@
 import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
 import { gradeBank, gradeFill, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
+import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
 import { isBankId } from '@/lib/practice/tree';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 빈칸 놀이터 문제은행(PRAC-08) 채점·정답 보기. 로그인 회원만. 진도는 브라우저에 둔다(DB 변경 없음).
+// 빈칸 놀이터 문제은행(PRAC-08) 채점·정답 보기. 로그인 회원만. 채점은 여기(TS)서 하고, 맞히면(고르기는 틀려도) DB 함수가
+// 다시 채점해 발자국과 계정 진도를 남긴다(PRAC-11, lib/practice/bankAward.ts). 결과의 fp가 발자국(함수가 없으면 null).
 // choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
 // 과정 복습(PRAC-10): pick { problem, picks:number[] } · fill { problem, answers:string[] }
 // 3단계(PRAC-09): submit { problem, stage, answer } — 채점 · reveal { problem, stage } — 그 단계 정답
@@ -30,19 +32,26 @@ export async function POST(request: Request) {
   const isStage = stage === 1 || stage === 2 || stage === 3;
   if (body.do === 'submit' && isStage) {
     const r = gradeSteps(body.problem, stage, body.answer);
-    return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    const fp = r.correct ? await awardBank(body.problem, stage, stage === 1 ? body.answer : { output: (body.answer as { output: string }).output }) : null;
+    return Response.json({ result: { ...r, fp } }, { headers });
   }
   if (body.do === 'reveal' && isStage) {
     const r = revealSteps(body.problem, stage);
+    if (r) await revealBankAward(body.problem, stage);
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   if (body.do === 'reveal') {
     const r = revealBank(body.problem);
+    if (r) await revealBankAward(body.problem, 1);
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   if (body.do === 'pick' || body.do === 'fill') {
     const r = body.do === 'pick' ? gradePick(body.problem, body.picks) : gradeFill(body.problem, body.answers);
-    return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    // 고르기는 틀린 것도 DB에 남겨야 「처음 한 번에 맞혔을 때만」을 지킬 수 있다
+    const fp = r.correct || body.do === 'pick' ? await awardBank(body.problem, 1, body.do === 'pick' ? body.picks : body.answers) : null;
+    return Response.json({ result: { ...r, fp: r.correct ? fp : null } }, { headers });
   }
   if (body.do === 'choose' && Number.isInteger(body.pick)) {
     const r = gradeBank(body.problem, body.pick as number);

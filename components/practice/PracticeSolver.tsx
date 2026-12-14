@@ -2,7 +2,7 @@
 
 // 문제 풀이 탭(PRAC-01, 2026-12-13) — 문제 하나를 훈련장과 같은 3단계로 푼다(components/space/TrainRoom.tsx 화면·실행기 재사용).
 // 사용자 「지금 파이썬 훈련소처럼 빈칸 채우기 → 한 문장 채우기 → 전체 문장 채우기 형태로 다 묶어주는 게 좋을 것 같아」
-// 훈련장 문제는 /api/practice(DB 채점·발자국·진도), 자료실 문제는 /api/practice(서버 채점, 발자국 없음, 진도는 이 브라우저).
+// 훈련장 문제는 /api/practice(DB 채점·발자국·진도), 자료실 문제는 /api/practice(서버 채점 → 맞히면 DB가 다시 채점해 발자국, PRAC-11. 진도는 이 브라우저 + 계정).
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
 
 import Link from "next/link";
@@ -96,8 +96,9 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
       const { result } = await post<{ result: TrainResult }>("/api/practice", { do: "submit", problem: p.id, stage, answer });
       return { correct: result.correct, wrong: result.wrong, train: result };
     }
-    const { result } = await post<{ result: { correct: boolean; wrong: number[] } }>("/api/practice", { do: "submit", problem: p.id, stage, answer });
-    return result;
+    // 자료실 문제도 맞히면 발자국(PRAC-11). fp가 훈련장 결과와 같은 모양(gained·already·today·cap·bonus)이다
+    const { result } = await post<{ result: { correct: boolean; wrong: number[]; fp?: TrainResult | null } }>("/api/practice", { do: "submit", problem: p.id, stage, answer });
+    return { correct: result.correct, wrong: result.wrong, train: result.fp ?? undefined };
   };
 
   const passed = (g: Grade, value: string | string[]) => {
@@ -167,7 +168,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
       <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/practice" className="text-sm text-mute hover:text-mocha">← 카테고리</Link>
-        {isTrain && fp && (
+        {fp && (isTrain || fp.cap > 0) && (
           <p className="rounded-full border border-line bg-cream px-3 py-1 text-xs" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
             오늘 받은 발자국 <b className="tabular-nums">{fp.today} / {fp.cap}</b>{fp.bonus ? " · 2배" : ""}
           </p>
@@ -175,7 +176,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
       </div>
 
       <section className="mt-3 rounded-2xl border border-line bg-paper p-5">
-        <p className="text-xs font-bold text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : "실습 · 발자국 없음"}</p>
+        <p className="text-xs font-bold text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
         <h1 className="mt-0.5 text-xl font-bold">{p.title}</h1>
         <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
 
@@ -194,7 +195,8 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
         </div>
         <p className="mt-2 text-xs text-mute">
           {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 볼 수 있어요." : "이미 푼 단계예요. 다시 풀어 봐도 돼요.")
-            : isTrain && fp ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 발자국 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
+            : !isTrain && fp && fp.cap <= 0 ? "마을 회원은 맞히면 발자국을 받아요."
+            : fp ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 발자국 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
             : "앞 단계를 풀면 다음 단계가 열려요."}
         </p>
 

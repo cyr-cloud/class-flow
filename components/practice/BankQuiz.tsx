@@ -8,10 +8,12 @@ import { useEffect, useState } from "react";
 import GuideMarkdown from "@/components/lecture/GuideMarkdown";
 import { bankPath, type BankItem } from "@/lib/practice/tree";
 import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgress";
+import { footprintsChanged } from "@/lib/footprints/changed";
+import { FootprintPill, gainedText, rewardText, type Fp, type FpResult } from "./BankFootprints";
 
 type Near = { id: string; title: string } | undefined;
-interface Props { item: BankItem; subjectName: string; userId: string; prev: Near; next: Near }
-type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[] };
+interface Props { item: BankItem; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null }
+type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[]; fp?: FpResult | null };
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -22,7 +24,9 @@ async function post<T>(body: object): Promise<T> {
 
 const NUM = "①②③④⑤⑥⑦⑧⑨";
 
-export default function BankQuiz({ item, subjectName, userId, prev, next }: Props) {
+export default function BankQuiz({ item, subjectName, userId, prev, next, footprints }: Props) {
+  const [fp, setFp] = useState<Fp | null>(footprints ?? null);
+  const [missed, setMissed] = useState(false);
   const state = useBankProgress(userId)[item.id];
   const multi = (item.pickCount ?? 1) > 1;
   const blankCount = item.fill ? [...item.fill.matchAll(/\[\[(\d+)\]\]/g)].length : 0;
@@ -49,10 +53,13 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
     setBusy(true); setNote(null);
     try {
       const { result } = await post<{ result: Result }>(item.kind === "pick" ? { do: "pick", problem: item.id, picks } : { do: "fill", problem: item.id, answers: fills });
+      if (!result.correct) setMissed(true);
       if (result.correct) {
         setAnswer(result.answer ?? ""); setWrong([]); setRightPicks(picks);
         markBank(userId, item.id, true);
-        setNote({ good: true, text: "정답이에요. 아래 해설을 읽고 다음 문제로 가 보세요." });
+        if (result.fp) { setFp({ today: result.fp.today, cap: result.fp.cap, bonus: result.fp.bonus }); if (result.fp.gained > 0) footprintsChanged(); }
+        const fpText = gainedText(result.fp, missed && item.kind === "pick");
+        setNote({ good: true, text: `정답이에요.${fpText ? ` ${fpText}` : ""} 아래 해설을 읽고 다음 문제로 가 보세요.` });
       } else if (item.kind === "fill") {
         setWrong(result.wrong ?? []);
         const ws = result.wrong ?? [];
@@ -83,10 +90,13 @@ export default function BankQuiz({ item, subjectName, userId, prev, next }: Prop
   return (
     <main className="min-w-0 py-2">
       <p className="eyebrow text-mocha-deep">{subjectName} · {item.unit}{item.level ? ` · 난이도 ${item.level}/5` : ""} · 출처 {item.origin}</p>
-      <h1 className="mt-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
+        <h1 className="text-xl font-bold sm:text-2xl">{item.title}</h1>
+        <FootprintPill fp={fp} />
+      </div>
       <p className="mt-1 text-xs text-mute">
         {item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
-        {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : ""}
+        {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : rewardText(fp, 1, item.kind === "pick") ? ` · ${rewardText(fp, 1, item.kind === "pick")}` : ""}
       </p>
 
       <section className="mt-4 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>

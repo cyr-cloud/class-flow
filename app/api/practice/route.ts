@@ -3,6 +3,7 @@ import { checkAdmin } from '@/lib/auth/admin';
 import { authConfig } from '@/lib/auth/config';
 import { isLibraryId, isTrainId } from '@/lib/practice/categories';
 import { gradeLibrary, revealLibrary } from '@/lib/practice/library';
+import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
       return 'error' in r ? Response.json({ message: r.error }, { status: 400, headers }) : Response.json({ reveal: r }, { headers });
     }
     const r = revealLibrary(problem, stage);
+    if (r) await revealBankAward(problem, stage); // 자료실 문제도 발자국은 DB가 기록(PRAC-11)
     return r ? Response.json({ reveal: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
   }
   const blanks = Array.isArray(answer) && answer.length <= 8 && answer.every((a) => typeof a === 'string' && a.length <= 200);
@@ -46,5 +48,7 @@ export async function POST(request: Request) {
     return 'error' in r ? Response.json({ message: r.error }, { status: 400, headers }) : Response.json({ result: r }, { headers });
   }
   const r = gradeLibrary(problem, stage, stage === 1 ? (answer as string[]) : { output: (answer as { output: string }).output });
-  return r ? Response.json({ result: r }, { headers }) : Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+  const fp = r.correct ? await awardBank(problem, stage, stage === 1 ? answer : { output: (answer as { output: string }).output }) : null;
+  return Response.json({ result: { ...r, fp } }, { headers });
 }
