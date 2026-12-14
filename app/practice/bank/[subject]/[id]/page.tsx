@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import BankNav from '@/components/practice/BankNav';
+import BankQuiz from '@/components/practice/BankQuiz';
 import BankSolver from '@/components/practice/BankSolver';
 import BankSteps from '@/components/practice/BankSteps';
 import { bankItem, listBank } from '@/lib/practice/bank';
@@ -28,6 +29,8 @@ export default async function BankProblemPage({ params }: Props) {
       <BankNav subject={subject} subjectName={s.name} items={list} current={id} userId={userId} />
       {item.steps
         ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} prev={near(list[index - 1])} next={near(list[index + 1])} />
+        : item.kind === 'pick' || item.kind === 'fill'
+        ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={near(list[index - 1])} next={near(list[index + 1])} />
         : <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={near(list[index - 1])} next={near(list[index + 1])} />}
     </div>
   );

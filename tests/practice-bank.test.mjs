@@ -57,7 +57,10 @@ test('열쇠·노션·드라이브 주소·그림이 문제에 없다', () => {
 test('3단계가 아닌 문제(읽기·객관식)는 서버에서 막는다', () => {
   const tree = readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8');
   const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
-  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps'\]/);
+  const open = /BANK_OPEN_KINDS: readonly BankKind\[\] = \[([^\]]*)\]/.exec(tree)[1];
+  assert.ok(!/'read'|'choice'/.test(open), '자료실 읽기·객관식은 열지 않는다');
+  // pick·fill은 직접 만든 과정 복습 문제에만 있다(자료실 문제가 이 종류로 열리면 안 된다)
+  assert.ok(!bank.items.some((i) => i.kind === 'pick' || i.kind === 'fill'));
   assert.match(bankTs, /isOpenBankKind\(r\.kind\)/);
   const img = readFileSync(new URL('../app/api/practice/bank/img/[name]/route.ts', import.meta.url), 'utf8');
   assert.match(img, /isOpenBankImage\(name\)/);
@@ -80,4 +83,25 @@ test('3단계 문제(steps.json)는 짝이 맞고, 화면에는 정답을 보내
   const sent = bankTs.slice(bankTs.indexOf('export function bankItem'), bankTs.indexOf('export type BankReveal'));
   assert.ok(!/step\.(blanks|lineAnswer|solution)\b/.test(sent.replace('blankCount: step.blanks.length', '')), '화면으로 보내는 문항에 정답이 들어가면 안 된다');
   assert.ok(!existsSync(new URL('../public/practice-data', import.meta.url)));
+});
+
+test('과정 복습(새싹 3주차): 고르기·빈칸·3단계 문제는 열리고 정답은 서버에서만 채점한다', () => {
+  const course = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8')).items;
+  assert.equal(course.length, 5);
+  assert.ok(bankSubject('sesac-w3'));
+  const kinds = course.map((i) => i.kind);
+  assert.deepEqual(kinds, ['pick', 'fill', 'pick', 'steps', 'steps']);
+  for (const i of course) {
+    assert.ok(isBankId(i.id) && i.origin === '자체 제작' && i.subject === 'sesac-w3', i.id);
+    assert.ok(!/[\u{1F000}-\u{1FAFF}]/u.test(i.problem + i.title + i.answer), i.id);
+    if (i.kind === 'pick') assert.ok(i.correct.length >= 1 && i.correct.every((c) => c >= 0 && c < i.options.length));
+    if (i.kind === 'fill') assert.equal([...i.fill.matchAll(/\[\[\d+\]\]/g)].length, i.blanks.length);
+    if (i.kind === 'steps') assert.equal(i.step.blankCode.replace(/\[\[(\d+)\]\]/g, (_, n) => i.step.blanks[n - 1]), i.step.solution);
+  }
+  const tree = readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8');
+  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps', 'pick', 'fill'\]/);
+  const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
+  const sent = bankTs.slice(bankTs.indexOf('export function bankItem'), bankTs.indexOf('export type BankReveal'));
+  assert.ok(!/r\.blanks|correct: r\.correct/.test(sent), '화면으로 보내는 문항에 고르기 정답·빈칸 답이 들어가면 안 된다');
+  assert.ok(!existsSync(new URL('../public/course.json', import.meta.url)));
 });

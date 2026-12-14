@@ -2,6 +2,7 @@ import 'server-only';
 import data from '@/content/practice/bank.json';
 import cert from '@/content/practice/cert.json';
 import stepsData from '@/content/practice/steps.json';
+import course from '@/content/practice/course.json';
 import { outputMatches, wrongBlanks } from './grade';
 import { isAllowedOrigin, isCertSubject, isOpenBankKind, type BankItem, type BankListItem } from './tree';
 
@@ -9,7 +10,7 @@ import { isAllowedOrigin, isCertSubject, isOpenBankKind, type BankItem, type Ban
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }
-interface Row extends Omit<BankItem, 'steps'> { answer: string; correct?: number; step?: StepRow }
+interface Row extends Omit<BankItem, 'steps'> { answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][] }
 
 // 3단계로 바꾼 문제(scripts/build-practice-steps.mjs → steps.json). 있으면 kind가 steps가 되어 열린다
 const STEPS = (stepsData as unknown as { items: Record<string, StepRow> }).items;
@@ -20,7 +21,8 @@ const withSteps = (r: Row): Row => {
 
 // 일반 과목은 자체 제작만, 자격증 기출 모음(cert.json)만 「복원 문제 (…)」도 싣는다(빌드 스크립트가 거르지만 한 번 더)
 // 3단계가 아닌 문제(읽기·객관식)는 여기서 빠진다 → 목록·문제 화면·정답 API·그림 모두 응답하지 않는다(BANK_OPEN_KINDS)
-const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items]
+// 과정 복습 문제(PRAC-10, scripts/build-practice-course.mjs → course.json)는 3단계 문제가 step을 이미 갖고 있다
+const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items]
   .map(withSteps)
   .filter((r) => isAllowedOrigin(r.origin, isCertSubject(r.subject)) && isOpenBankKind(r.kind));
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
@@ -44,18 +46,43 @@ export const listBank = (subject: string): BankListItem[] =>
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);
   if (!r) return null;
-  const { id: rid, origin, subject, unit, kind, title, problem, options, step } = r;
+  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill } = r;
   return {
     id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}),
+    ...(kind === 'pick' && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
+    ...(kind === 'fill' && fill ? { fill } : {}),
     ...(step ? { steps: { blankCode: step.blankCode, blankCount: step.blanks.length, lineCode: step.lineCode, starter: step.starter, expected: step.expected, files: step.files, ...(step.note ? { note: step.note } : {}) } } : {}),
   };
 }
 
-export type BankReveal = { answer: string; correct?: number };
+export type BankReveal = { answer: string; correct?: number | number[]; blanks?: string[] };
 
 export function revealBank(id: string): BankReveal | null {
   const r = BY_ID.get(id);
-  return r && r.kind !== 'steps' ? { answer: r.answer, ...(r.kind === 'choice' ? { correct: r.correct } : {}) } : null;
+  if (!r || r.kind === 'steps') return null;
+  return { answer: r.answer, ...(r.kind === 'choice' || r.kind === 'pick' ? { correct: r.correct } : {}), ...(r.kind === 'fill' && r.blanks ? { blanks: r.blanks.map((b) => b[0]) } : {}) };
+}
+
+/** 빈칸 답 비교: 공백을 모두 빼고 대소문자를 무시한다(「두 개」·「2개」처럼 쓰는 방식이 달라도 허용 목록 안이면 맞다) */
+const loose = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+
+/** 과정 복습 고르기(PRAC-10): 고른 번호 묶음이 정답 묶음과 같아야 맞다. 맞혔을 때만 해설을 보낸다 */
+export function gradePick(id: string, picks: unknown): { correct: boolean; answer?: string } | null {
+  const r = BY_ID.get(id);
+  if (!r || r.kind !== 'pick' || !r.options || !Array.isArray(r.correct)) return null;
+  if (!Array.isArray(picks) || picks.length > r.options.length || picks.some((p) => !Number.isInteger(p) || p < 0 || p >= r.options!.length)) return null;
+  const got = new Set(picks as number[]);
+  const correct = got.size === r.correct.length && r.correct.every((c) => got.has(c));
+  return correct ? { correct, answer: r.answer } : { correct };
+}
+
+/** 과정 복습 빈칸(PRAC-10): 빈칸마다 허용 답 가운데 하나와 같으면 맞다. 틀린 빈칸 번호(1부터)를 돌려준다 */
+export function gradeFill(id: string, answers: unknown): { correct: boolean; wrong: number[]; answer?: string } | null {
+  const r = BY_ID.get(id);
+  if (!r || r.kind !== 'fill' || !r.blanks) return null;
+  if (!Array.isArray(answers) || answers.length !== r.blanks.length || answers.some((a) => typeof a !== 'string' || a.length > 200)) return null;
+  const wrong = r.blanks.flatMap((ok, i) => (ok.some((o) => loose(o) === loose(answers[i] as string)) ? [] : [i + 1]));
+  return wrong.length ? { correct: false, wrong } : { correct: true, wrong, answer: r.answer };
 }
 
 export type StepStage = 1 | 2 | 3;
@@ -84,7 +111,7 @@ export function revealSteps(id: string, stage: StepStage): StepAnswer | null {
 /** 객관식 채점. 맞든 틀리든 해설은 함께 보낸다(틀리면 다시 고를 수 있게 정답 번호는 맞혔을 때만) */
 export function gradeBank(id: string, pick: number): { correct: boolean; answer?: string } | null {
   const r = BY_ID.get(id);
-  if (!r || r.kind !== 'choice' || !r.options || pick < 0 || pick >= r.options.length) return null;
+  if (!r || r.kind !== 'choice' || !r.options || typeof r.correct !== 'number' || pick < 0 || pick >= r.options.length) return null;
   const correct = pick === r.correct;
   return correct ? { correct, answer: r.answer } : { correct };
 }
