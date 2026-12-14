@@ -6,7 +6,6 @@ export const TRACE_MAX_LIFETIME = 10 * 60_000;
 // 전통 오행의 상생·상극 순환. 시간 연장은 게임 규칙이다.
 const GENERATES = { wood: 'fire', fire: 'earth', earth: 'metal', metal: 'water', water: 'wood' };
 const CONTROLS = { wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', metal: 'wood' };
-const NAMES = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
 export const TRACE_WINDOW = 60 * 60_000;
 export const SPRING_BOUNDS = { left: 1900, right: 3700, top: 300, bottom: 1300 };
 const ELEMENTS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
@@ -85,11 +84,8 @@ export function createSpiritTraces() {
       }
       const overlapping = active(room, now).filter((trace) => trace.place === ticket.place
         && Math.hypot(trace.x - ticket.x, trace.y - ticket.y) <= OVERLAP_RADIUS);
-      const blocker = overlapping.find((trace) => CONTROLS[trace.element] === ticket.element);
-      if (blocker) {
-        return { ok: false, error: `상극 · ${NAMES[blocker.element]} → ${NAMES[ticket.element]}: 이곳에는 심을 수 없어요.`,
-          reactions: [{ id: ticket.id, kind: 'blocked', element: ticket.element, source: blocker.element, place: ticket.place, x: ticket.x, y: ticket.y }] };
-      }
+      // 상극도 한 방향만(2026-12-14 사용자 「상극도 한방향이어야하는거 알지?」): 새 기운이 기존 표식을 이길 때(물→불처럼)만
+      // 기존 표식이 사라진다. 거꾸로(기존 물 옆에 불)는 막지 않고 아무 일 없이 둘 다 남는다.
       const reactions = overlapping.filter((trace) => CONTROLS[ticket.element] === trace.element)
         .map((trace) => ({ id: trace.id, kind: 'control', element: trace.element, source: ticket.element, place: trace.place, x: trace.x, y: trace.y,
           ...(trace.expiresAt > trace.plantedAt + TRACE_LIFETIME && { boosted: true }) }));

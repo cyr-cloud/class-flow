@@ -19,10 +19,10 @@ test('reaction feedback follows actual changes, persists boost, and never replay
   const destruction = removed.reactions.find(r => r.kind === 'control');
   assert.equal(destruction.id, 'wood');
   assert.equal(destruction.boosted, true);
-  const blocked = plant(system, 'blocked-wood', 'wood', 5000);
-  assert.equal(blocked.ok, false);
-  assert.equal(blocked.reactions[0].kind, 'blocked');
-  assert.equal(blocked.removed, undefined);
+  const reverse = plant(system, 'reverse-wood', 'wood', 5000); // 기존 쇠가 나무를 이기는 거꾸로 방향: 아무 일 없음
+  assert.equal(reverse.ok, true);
+  assert.equal(reverse.reactions, undefined);
+  assert.deepEqual(reverse.removed, []);
 });
 test('maximum lifetime feedback reports zero; quota replacement is not control', () => {
   const system = createSpiritTraces();
@@ -45,16 +45,13 @@ for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
     plant(system, 'old', elements[i]);
     const result = plant(system, 'new', elements[j], 2000);
     const distance = (j - i + 5) % 5;
-    if (distance === 2) {
-      assert.equal(result.ok, false); // existing element controls incoming
-      assert.equal(system.snapshot('room', 2000).length, 1);
-    } else {
+    {
       assert.equal(result.ok, true);
       assert.deepEqual(result.removed, distance === 3 ? ['old'] : []);
       const generates = distance === 4; // 새 기운이 기존 기운을 키울 때만(한 방향)
       assert.equal(result.added?.left, generates ? undefined : TRACE_LIFETIME);
       assert.equal(result.updated?.[0]?.left, generates ? TRACE_LIFETIME - 1000 + TRACE_BOOST : undefined);
-      assert.equal(system.snapshot('room', 2000).length, distance === 0 || distance === 1 ? 2 : 1);
+      assert.equal(system.snapshot('room', 2000).length, distance === 0 || distance === 1 || distance === 2 ? 2 : 1); // 같은 기운·거꾸로 상생·거꾸로 상극은 둘 다 남는다
       if (generates) assert.equal(system.snapshot('room', 2000)[0].id, 'old');
     }
   });
@@ -84,13 +81,14 @@ test('existing neighboring traces grow once each and the new trace never persist
   assert.deepEqual(system.snapshot('room', 1000).map(t => t.id), ['wood1', 'wood2']);
 });
 
-test('blocked planting is atomic even when another overlapping trace could be removed or boosted', () => {
+test('control is one-way: an existing trace that would beat the new one does not block it', () => {
   const system = createSpiritTraces();
   plant(system, 'water', 'water', 1000, { ...point, x: 2000 });
   plant(system, 'metal', 'metal', 1000, { ...point, x: 2200 });
-  const before = system.snapshot('room', 2000);
-  assert.equal(plant(system, 'fire', 'fire', 2000).ok, false);
-  assert.deepEqual(system.snapshot('room', 2000), before);
+  const result = plant(system, 'fire', 'fire', 2000); // 불은 쇠를 이기고(쇠 사라짐), 기존 물은 불을 막지 않는다
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.removed, ['metal']);
+  assert.deepEqual(system.snapshot('room', 2000).map(t => t.id).sort(), ['fire', 'water']);
 });
 
 test('distance, room, place and expiry isolate interactions', () => {
