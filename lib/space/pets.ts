@@ -112,11 +112,11 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   jupiter: { x: 0.49, y: 0.36, w: 340 },
   saturn: { x: 0.44, y: 0.43, w: 380 },
   // 오방신수(GAME-186, 2026-12-15): 탈 때 그림 서기(pet-ridestand)에서 안장 윗면 가운데를 잰 값. 덩치가 커서 드래곤보다 조금 크게
-  cheongryong: { x: 0.41, y: 0.49, w: 400 },
-  jujak: { x: 0.37, y: 0.42, w: 400 },
-  baekho: { x: 0.31, y: 0.44, w: 400 },
-  hyeonmu: { x: 0.46, y: 0.33, w: 420 },
-  hwangryong: { x: 0.33, y: 0.42, w: 400 },
+  cheongryong: { x: 0.47, y: 0.45, w: 400 },
+  jujak: { x: 0.43, y: 0.38, w: 400 },
+  baekho: { x: 0.37, y: 0.40, w: 400 },
+  hyeonmu: { x: 0.46, y: 0.29, w: 420 },
+  hwangryong: { x: 0.39, y: 0.38, w: 400 },
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
