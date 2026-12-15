@@ -84,7 +84,7 @@ Show clear emotion on the faces. Medium shot, characters large enough to read ex
 
 ### 오솔길 진도 띠 그림 (PRAC-21b)
 
-`public/practice/trail/` — 로그인 없이도 보이는 꾸밈 그림이라 공개 폴더에 둔다(정답·이야기 없음).
+`public/ui/trail/` — 로그인 없이도 보이는 꾸밈 그림이라 공개 폴더에 둔다(정답·이야기 없음). `public/practice`는 테스트가 막는 자리(문제 그림은 로그인 회원 전용 경로)라 쓰지 않는다.
 
 | 파일 | 쓰는 곳 | 크기 |
 |---|---|---|

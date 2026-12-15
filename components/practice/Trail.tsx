@@ -3,7 +3,7 @@
 // 오솔길 진도(PRAC-21, 2026-12-15 사용자 「현재 카테고리에서 어느 정도까지 달성했는지 오솔길 그림 위에 발자국으로 달성도 표시」
 // · 「맨 위쪽에 오솔길 표시하면 좋겠고, 소과목 기준으로」). 화면 맨 위 가로 띠: 단원 = 이정표, 푼 문제 = 발자국.
 // 발자국(보상) 수와 헷갈리지 않게 글은 늘 「n문제 중 m문제」로 쓴다. 자리 계산은 lib/practice/trail.ts,
-// 그림(풀밭·흙길·발자국·팻말·깃발·장식)은 Codex 이미지 생성(public/practice/trail, docs/practice-illustrations.md). 2026-12-15 사용자 「디자인 같은 건 코덱스 이용해서 이쁘게」
+// 그림(풀밭·흙길·발자국·팻말·깃발·장식)은 Codex 이미지 생성(public/ui/trail, docs/practice-illustrations.md). 2026-12-15 사용자 「디자인 같은 건 코덱스 이용해서 이쁘게」
 
 import Link from "next/link";
 import { useEffect, useId, useSyncExternalStore } from "react";
@@ -19,7 +19,7 @@ const noop = () => () => {};
 // 이 탭에서 이미 본 발자국 수(소과목마다). 늘어난 만큼만 살짝 움직인다
 const seen = new Map<string, number>();
 
-const ART = "/practice/trail";
+const ART = "/ui/trail";
 // 길가 장식(Codex 그림): 길 좌표 t와 길에서 떨어진 정도(+아래, -위), 크기
 const DECO = [
   { f: "deco1", t: 0.07, off: -24, s: 13 }, { f: "deco3", t: 0.2, off: 25, s: 12 }, { f: "deco2", t: 0.33, off: -23, s: 11 },

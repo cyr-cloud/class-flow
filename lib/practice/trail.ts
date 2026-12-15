@@ -46,7 +46,7 @@ export function trailPath(from: number, to: number, steps = 90): string {
   return pts.join(" ");
 }
 
-/** 발자국 그림(public/practice/trail/foot.webp, Codex로 만든 왼발, 발가락이 위). 길 좌표계 크기 */
+/** 발자국 그림(public/ui/trail/foot.webp, Codex로 만든 왼발, 발가락이 위). 길 좌표계 크기 */
 export const FOOT_IMG = { w: 9.5, h: 18 };
 /** 그림의 「위(발가락)」가 가는 쪽을 보게 돌리는 각도와 좌우 뒤집기(오른발)
  *  (2026-12-15 사용자 「발자국 모양이 반대인데」 → 발가락이 진행 방향, 뒤꿈치가 뒤) */
