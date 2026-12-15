@@ -1,7 +1,7 @@
 // CLS-80 운영진 「일자별 한눈에」: 날짜마다 실시간 퀴즈·실습·복습을 모으고, 학생은 이름으로 이어 붙인다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCourseDaily, dayLabel, toPracticeDays } from '../lib/ops/daily.ts';
+import { buildCourseDaily, dayLabel, studentsOn, toPracticeDays } from '../lib/ops/daily.ts';
 
 const student = (name, quizAnswered, posts, named = true) => ({ name, named, participation: 80, accuracy: 50, quizAnswered, posts, chats: 0 });
 const session = (students, averageParticipation = 60) => ({
@@ -54,6 +54,8 @@ test('학생별 표: 같은 이름은 한 사람, 이름 없는 회원은 번호
     ],
   );
   assert.equal(out.unnamedLive, 1);
+  assert.equal(out.rows[0].unnamedLive, 1);
+  assert.deepEqual(studentsOn(out, '2026-12-16').map((s) => [s.name, s.practice, s.live]), [['김철수', 2, false], ['이름 없는 회원 1', 1, false]]);
   assert.deepEqual(out.students.map((s) => [s.name, s.named]), [['김철수', true], ['이름 없는 회원 1', false]]);
   const kim = out.students[0];
   assert.deepEqual(kim.byDay['2026-12-15'], { quiz: 4, posts: 1, practice: 5, live: true });

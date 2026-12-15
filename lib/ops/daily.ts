@@ -33,6 +33,8 @@ export interface DailyRow {
   /** 실시간 수업 기록이 있는 날만 */
   live: { students: number; quizAnswers: number; averageParticipation: number | null; posts: number } | null;
   practice: { students: number; solved: number };
+  /** 그날 이름 없이 참여한 실시간 수업 학생 수(학생별 표에는 없다) */
+  unnamedLive: number;
 }
 
 export interface StudentCell { quiz: number; posts: number; practice: number; live: boolean }
@@ -102,8 +104,9 @@ export function buildCourseDaily(days: DayInput[], practice: PracticeDay[]): Cou
   const rows: DailyRow[] = [];
   for (const day of [...titles.keys()].sort()) {
     const sessions = sessionsOf.get(day) ?? [];
+    let dayUnnamed = 0;
     for (const st of sessions.flatMap((s) => s.students)) {
-      if (!st.named) { unnamedLive += 1; continue; }
+      if (!st.named) { unnamedLive += 1; dayUnnamed += 1; continue; }
       const c = cell(st.name, true, day);
       c.quiz += st.quizAnswered;
       c.posts += st.posts;
@@ -124,6 +127,7 @@ export function buildCourseDaily(days: DayInput[], practice: PracticeDay[]): Cou
         posts: sessions.reduce((a, s) => a + s.posts, 0),
       },
       practice: { students: new Set(todays.filter((p) => p.solved > 0).map((p) => p.member)).size, solved: todays.reduce((a, p) => a + p.solved, 0) },
+      unnamedLive: dayUnnamed,
     });
   }
 
@@ -139,7 +143,12 @@ export function buildCourseDaily(days: DayInput[], practice: PracticeDay[]): Cou
   return { rows, students: list, unnamedLive };
 }
 
-const weekday = ['일', '월', '화', '수', '목', '금', '토'];
+/** 그날 기록이 있는 학생들(이름 있는 사람 먼저, 가나다순) */
+export function studentsOn(daily: CourseDaily, day: string): ({ name: string; named: boolean } & StudentCell)[] {
+  return daily.students.flatMap((s) => (s.byDay[day] ? [{ name: s.name, named: s.named, ...s.byDay[day] }] : []));
+}
+
+const weekday =['일', '월', '화', '수', '목', '금', '토'];
 /** 2026-12-15 → 12.15 (화) */
 export function dayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
