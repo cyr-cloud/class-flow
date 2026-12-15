@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { BankTrail } from '@/components/practice/Trail';
 import BankNav from '@/components/practice/BankNav';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
 import TheoryReader from '@/components/practice/TheoryReader';
 import { bankTheory, listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
-import { bankPath, bankSubject, groupName, theoryPath } from '@/lib/practice/tree';
+import { bankPath, bankSubject, groupName, theoryPath, unitsOf } from '@/lib/practice/tree';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '이론 정리 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
@@ -28,6 +29,8 @@ export default async function BankTheoryPage({ params }: Props) {
   const prevUnit = theory.find((y) => y.n === n - 1)?.unit;
   const before = prevUnit ? list.filter((x) => x.unit === prevUnit).at(-1) : undefined;
   return (
+    <>
+    <BankTrail subject={subject} units={unitsOf(list)} userId={userId} />
     <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={`theory/${n}`} userId={userId} theory={theory} />
       <div className="min-w-0">
@@ -37,5 +40,6 @@ export default async function BankTheoryPage({ params }: Props) {
           prev={before ? { href: bankPath(subject, before.id), title: before.title.replace(/`/g, '') } : null} />
       </div>
     </div>
+    </>
   );
 }

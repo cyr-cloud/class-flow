@@ -1,0 +1,66 @@
+// 오솔길 진도(PRAC-21) 계산. 화면과 떨어진 순수 함수라 테스트에서 바로 부른다.
+// 단원 = 이정표, 푼 문제 = 발자국. 이론 쪽은 넣지 않는다. 코드 문제는 단계(1·2·3)만큼 길이 칠해진다.
+
+export interface TrailUnitIn { name: string; items: { id: string; title: string; href: string; done: number }[] } // done 0~1
+export interface TrailUnit { name: string; solved: number; total: number; href: string; from: number; to: number }
+/** slots = 문제 칸마다 푼 정도(0~1, 목록 순서). 발자국·진한 길은 실제로 푼 칸에만 찍힌다 */
+export interface TrailData { solved: number; total: number; fill: number; slots: number[]; units: TrailUnit[]; next: { href: string; title: string; at: number } | null }
+
+export function buildTrail(units: TrailUnitIn[]): TrailData {
+  const total = units.reduce((n, u) => n + u.items.length, 0);
+  let at = 0, solved = 0, part = 0;
+  const slots: number[] = [];
+  const out: TrailUnit[] = [];
+  let next: TrailData["next"] = null;
+  for (const u of units) {
+    const s = u.items.filter((x) => x.done >= 1).length;
+    const open = u.items.find((x) => x.done < 1);
+    if (!next && open) next = { href: open.href, title: open.title, at: total ? (at + u.items.indexOf(open) + 0.5) / total : 0 };
+    for (const x of u.items) slots.push(Math.max(0, Math.min(1, x.done)));
+    out.push({ name: u.name, solved: s, total: u.items.length, href: (open ?? u.items[0])?.href ?? "", from: total ? at / total : 0, to: total ? (at + u.items.length) / total : 0 });
+    at += u.items.length;
+    solved += s;
+    part += u.items.reduce((n, x) => n + Math.max(0, Math.min(1, x.done)), 0);
+  }
+  return { solved, total, fill: total ? part / total : 0, slots, units: out, next };
+}
+
+/** 길 모양: 구불구불한 선 위의 점(t = 0~1). 가로 1000 × 세로 100 좌표 */
+export const TRAIL_W = 1000, TRAIL_H = 100;
+const X0 = 24, X1 = 950;
+export function trailPoint(t: number): { x: number; y: number; angle: number } {
+  const x = X0 + t * (X1 - X0);
+  const k = Math.PI * 2 * 2.25;
+  const y = 50 + 14 * Math.sin(t * k + 0.4);
+  const dy = 14 * k * Math.cos(t * k + 0.4) / (X1 - X0);
+  return { x, y, angle: (Math.atan(dy) * 180) / Math.PI };
+}
+export function trailPath(from: number, to: number, steps = 90): string {
+  if (to <= from) return "";
+  const pts: string[] = [];
+  const n = Math.max(2, Math.ceil(steps * (to - from)));
+  for (let i = 0; i <= n; i++) {
+    const p = trailPoint(from + ((to - from) * i) / n);
+    pts.push(`${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+  }
+  return pts.join(" ");
+}
+
+/** 발자국 자리: 끝까지 푼 문제 칸 가운데에 왼발·오른발을 번갈아 */
+export function footprintSpots(slots: number[]) {
+  const total = slots.length;
+  return slots.flatMap((v, i) => (v >= 1 ? [i] : [])).map((i) => {
+    const t = (i + 0.5) / total;
+    const p = trailPoint(t);
+    const side = i % 2 ? 1 : -1;
+    const r = (p.angle * Math.PI) / 180;
+    return { x: p.x - Math.sin(r) * 5 * side, y: p.y + Math.cos(r) * 5 * side, angle: p.angle };
+  });
+}
+
+/** 진도를 읽는 문장(스크린리더·툴팁) */
+export function trailText(name: string, d: TrailData): string {
+  const head = `${name} 진도: ${d.total}문제 중 ${d.solved}문제를 풀었어요.`;
+  const units = d.units.map((u) => `${u.name} ${u.solved}/${u.total}`).join(", ");
+  return d.units.length > 1 ? `${head} 단원별 ${units}.` : head;
+}
