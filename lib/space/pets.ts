@@ -113,7 +113,7 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   saturn: { x: 0.44, y: 0.43, w: 380 },
   // 오방신수(GAME-188, 2026-12-15): 탈 때 그림 서기(pet-ridestand)에서 안장 윗면 가운데를 잰 값. 덩치가 커서 드래곤보다 조금 크게
   cheongryong: { x: 0.47, y: 0.45, w: 400 },
-  jujak: { x: 0.46, y: 0.35, w: 400 },
+  jujak: { x: 0.46, y: 0.38, w: 400 },
   baekho: { x: 0.37, y: 0.40, w: 400 },
   hyeonmu: { x: 0.46, y: 0.29, w: 420 },
   hwangryong: { x: 0.39, y: 0.38, w: 400 },
