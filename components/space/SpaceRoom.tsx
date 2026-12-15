@@ -1896,6 +1896,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "fantasy" && FANTASY.props.filter((p) => p.kind === "alchemy").map((p) => (
           <span key="spirit-workshop" className={styles.mailLabel} style={{ left: p.x, top: p.y - p.h - 16 }}>정령 공방</span>
         ))}
+        {/* 콘텐츠가 있는 곳은 위에 이름표를 단다(GAME-193, 2026-12-15 사용자 「콘텐츠 있는곳은 위에 이름표도 달아줘야지」「빠진곳도 다 넣어줘」). 누르면 E와 같이 열린다 */}
+        {where === "fantasy" && GUARDIAN_HOUSE && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GUARDIAN_HOUSE.x, top: GUARDIAN_HOUSE.y - GUARDIAN_HOUSE.h - 16 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openStand("guardian"); }}>🐉 오방신수의 집</button>}
+        {where === "fantasy" && FANTASY.props.filter((p) => p.kind === "cave").map((p) => (
+          <button key="cave-label" type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: p.x, top: p.y - p.h - 16 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openStand("cave"); }}>🕳️ 동굴</button>
+        ))}
+        {where === "medieval" && ([["nest", "nest", "🥚 용 둥지"], ["stall", "feed", "🧪 시장 노점 · 펫 영양제"], ["rack", "train", "⚔️ 훈련장"]] as const).map(([kind, stand, label]) => MEDIEVAL.props.filter((p) => p.kind === kind).map((p, i) => (
+          <button key={`${kind}-label${i}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: p.x, top: p.y - p.h - 16 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openStand(stand); }}>{label}</button>
+        )))}
         {where === "village" && VILLAGE.props.filter((p) => p.kind === "xmastree").map((p, i) => (
           <div key={`lights${i}`} className={styles.lights} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
             <b />
