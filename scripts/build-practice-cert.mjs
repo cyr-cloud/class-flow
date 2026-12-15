@@ -1,4 +1,4 @@
-// 빈칸 놀이터 「자격증 기출 모음」(PRAC-08, 2026-12-14): 빅분기 실기 연습 사이트(bigbun-practice)의 작업형 문제를 옮긴다.
+// 배움 오솔길 「자격증 기출 모음」(PRAC-08, 2026-12-14): 빅분기 실기 연습 사이트(bigbun-practice)의 작업형 문제를 옮긴다.
 // 사용자 「어차피 원문 공개가 안돼서 복원 문제라고 써두면 될걸?」 · 카드 「열어서 복원 문제로 넣기」.
 //
 //   node scripts/build-practice-cert.mjs <bigbun-practice 경로>
@@ -6,7 +6,7 @@
 // 읽는 것: js/levels.js · js/units*.js(문제) · generated/answers.json(정답 값). key/(제2유형 정답 파일)·data/는 읽지 않는다. 원본 폴더는 고치지 않는다.
 // 만드는 것: content/practice/cert.json(서버 전용 — 풀이 코드·정답 값이 들어 있다)
 // 출처: 13회 유형을 본뜬 문제(id에 e13)는 「복원 문제 (빅데이터분석기사 실기 13회)」, 나머지는 「자체 제작」(기출 지문을 옮기지 않고 유형만 따른 문제).
-// 문제 유형: 판다스·사이킷런·CSV가 필요해 지금 빈칸 놀이터 실행기(기본 파이썬)로는 돌릴 수 없다 → 「읽고 직접 풀기 + 정답 보기」로 넣는다.
+// 문제 유형: 판다스·사이킷런·CSV가 필요해 지금 배움 오솔길 실행기(기본 파이썬)로는 돌릴 수 없다 → 「읽고 직접 풀기 + 정답 보기」로 넣는다.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';

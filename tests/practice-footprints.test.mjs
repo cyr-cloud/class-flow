@@ -1,4 +1,4 @@
-// PRAC-11 빈칸 놀이터 발자국: SQL 권한·규칙과 정답 키 스크립트를 확인한다(DB 접속 없음).
+// PRAC-11 배움 오솔길 발자국: SQL 권한·규칙과 정답 키 스크립트를 확인한다(DB 접속 없음).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

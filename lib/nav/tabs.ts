@@ -25,7 +25,7 @@ export interface NavTab {
 export const NAV_TABS: Record<NavRole, readonly NavTab[]> = {
   student: [
     { id: 'room', label: '내 강의실', blurb: '듣는 강의와 차시, 실습 결과', href: () => '/me#my-room', match: (p) => p === '/me' || p.startsWith('/courses/') },
-    { id: 'practice', label: '빈칸 놀이터', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채워 가며 풀기', href: () => '/practice', match: (p) => p.startsWith('/practice') },
+    { id: 'practice', label: '배움 오솔길', blurb: '읽고, 풀고, 한 걸음씩 — 단원 이론과 문제', href: () => '/practice', match: (p) => p.startsWith('/practice') },
     { id: 'live', label: '수업 참여', blurb: '마지막으로 들어간 실시간 수업', href: (c) => `/student/${c.session}`, match: (p) => p.startsWith('/student/'), show: (c) => !!c.session },
     { id: 'village', label: '마을', blurb: '캐릭터와 같이 공부하는 마을', href: () => '/space', match: (p) => p.startsWith('/space'), show: (c) => c.game },
   ],

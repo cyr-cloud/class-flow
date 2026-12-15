@@ -2,7 +2,7 @@ import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { isMissingPracticeFunction } from './rpc';
 
-// 빈칸 놀이터 오답 노트(PRAC-17, 2026-12-14 사용자 「틀린 문제만 따로 모아놓는 오답노트 같은 것도 있으면 좋겠어」).
+// 배움 오솔길 오답 노트(PRAC-17, 2026-12-14 사용자 「틀린 문제만 따로 모아놓는 오답노트 같은 것도 있으면 좋겠어」).
 // 채점 API가 결과에 따라 DB 함수 practice_mistake_note를 부른다(틀림·정답 봄·맞힘). 발자국과는 상관없다.
 // SQL: docs/sql/20261214_practice_mistakes.sql. 함수가 아직 없으면(운영 적용 전) 조용히 넘어가고 문제는 그대로 풀린다.
 

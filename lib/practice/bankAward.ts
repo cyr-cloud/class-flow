@@ -2,7 +2,7 @@ import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { isMissingPracticeFunction } from './rpc';
 
-// 빈칸 놀이터 발자국(PRAC-11, 2026-12-14 사용자 카드 「훈련장 규칙대로 구현」). 훈련장 밖 문제(문제은행·새싹·자료실 파이썬 기초)도
+// 배움 오솔길 발자국(PRAC-11, 2026-12-14 사용자 카드 「훈련장 규칙대로 구현」). 훈련장 밖 문제(문제은행·새싹·자료실 파이썬 기초)도
 // 맞히면 DB 함수 practice_bank_submit이 정답 키로 다시 채점해 발자국을 준다: 고르기·빈칸 1개(고르기는 처음 한 번에 맞혔을 때만),
 // 코드 단계 2/4/8개, 마을 자격 없는 회원·정답 본 단계는 0, 훈련장과 하루 1000 공유. SQL: docs/sql/20261214_practice_bank_footprints.sql
 // DB에 함수가 아직 없으면(운영 적용 전) 발자국 없이 지금처럼 풀린다.

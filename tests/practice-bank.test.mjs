@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { PRACTICE_SUBJECTS, CERT_EXAMS, isBankId, isAllowedOrigin, bankSubject } from '../lib/practice/tree.ts';
 
-// PRAC-08 빈칸 놀이터 문제은행 (2026-12-14 사용자 「다른 문제들도 카테고리마다 분류해서 넣어봐」)
+// PRAC-08 배움 오솔길 문제은행 (2026-12-14 사용자 「다른 문제들도 카테고리마다 분류해서 넣어봐」)
 const bank = JSON.parse(readFileSync(new URL('../content/practice/bank.json', import.meta.url), 'utf8'));
 
 test('문제은행은 서버 전용 폴더에만 있다', () => {

@@ -13,7 +13,7 @@ import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
 import { bankEarn, leftOf } from '@/lib/practice/reward';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '문제 풀기 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '문제 풀기 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ subject: string; id: string }> };
 

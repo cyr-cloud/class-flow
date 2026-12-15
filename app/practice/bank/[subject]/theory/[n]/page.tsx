@@ -8,7 +8,7 @@ import { bankUser } from '@/lib/practice/bankLoad';
 import { bankPath, bankSubject, groupName, theoryPath } from '@/lib/practice/tree';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '이론 정리 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '이론 정리 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ subject: string; n: string }> };
 

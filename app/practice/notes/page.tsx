@@ -5,9 +5,9 @@ import { listMistakes } from '@/lib/practice/mistakes';
 import { buildMistakeNote, type NoteGroup } from '@/lib/practice/mistakeNote';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '오답 노트 · 빈칸 놀이터 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '오답 노트 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
-// 빈칸 놀이터 오답 노트(PRAC-17, 2026-12-14 사용자 「틀린 문제만 따로 모아놓는 오답노트 같은 것도 있으면 좋겠어」).
+// 배움 오솔길 오답 노트(PRAC-17, 2026-12-14 사용자 「틀린 문제만 따로 모아놓는 오답노트 같은 것도 있으면 좋겠어」).
 // 계정에 남은 틀린 문제·정답 본 문제를 대분류 > 과목으로 묶는다. 다시 풀어 맞히면 「다시 맞힌 문제」로 내려간다(발자국 추가 없음).
 const day = (iso: string) => {
   const d = new Date(iso);
@@ -55,7 +55,7 @@ export default async function MistakeNotePage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <nav aria-label="현재 위치" className="flex items-center gap-2 text-sm">
-        <Link href="/practice" className="text-mute hover:text-mocha">빈칸 놀이터</Link>
+        <Link href="/practice" className="text-mute hover:text-mocha">배움 오솔길</Link>
         <span aria-hidden className="text-line-strong">/</span>
         <span aria-current="page" className="font-bold text-ink">오답 노트</span>
       </nav>

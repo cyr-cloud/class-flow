@@ -6,7 +6,7 @@ import course from '@/content/practice/course.json';
 import { outputMatches, wrongBlanks } from './grade';
 import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, type BankItem, type BankListItem, type BankTheoryRef } from './tree';
 
-// 빈칸 놀이터 문제은행(PRAC-08). scripts/build-practice-bank.py가 자료실에서 만든 서버 전용 JSON을 읽는다.
+// 배움 오솔길 문제은행(PRAC-08). scripts/build-practice-bank.py가 자료실에서 만든 서버 전용 JSON을 읽는다.
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }

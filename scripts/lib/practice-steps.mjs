@@ -1,4 +1,4 @@
-// 빈칸 놀이터 3단계(빈칸 → 한 줄 → 전체) 만들기 도구. build-practice.mjs(파이썬 기초)와 build-practice-steps.mjs(문제은행)가 함께 쓴다.
+// 배움 오솔길 3단계(빈칸 → 한 줄 → 전체) 만들기 도구. build-practice.mjs(파이썬 기초)와 build-practice-steps.mjs(문제은행)가 함께 쓴다.
 
 const KEYWORD_SCORE = {
   def: 9, return: 9, lambda: 9, for: 8, while: 8, elif: 8, break: 8, continue: 8, if: 7, import: 7, else: 5, in: 6, not: 6, and: 6, or: 6, None: 4, True: 3, False: 3,
