@@ -28,7 +28,8 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'git', group: 'coding', name: 'Git · 협업', blurb: '버전 관리 · GitHub 협업', kind: 'bank' },
   // 과목은 과정명이 아니라 주제명(2026-12-14 사용자 「카테고리에 새싹3주차라고 넣으면 안되지」). 처음 문제는 새싹 2기 3주차 1일 복습으로 만들었고
   // 그 연결은 문제의 tags(내부 꼬리표)에만 둔다. 검토가 끝날 때까지 운영에서 숨긴다(draft, 카드 「새싹만 빼고 배포」). 개발 서버에서는 보인다
-  { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할 · 출력 형식 · CoT · Few-shot · Temperature', kind: 'bank', draft: true },
+  // 2026-12-15 사용자 「오솔길 배포해」: 검토 끝, 운영에 공개(draft 해제)
+  { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할 · 출력 형식 · CoT · Few-shot · Temperature', kind: 'bank' },
   { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
   { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
   { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
