@@ -133,3 +133,18 @@ test('과정 복습 문제는 모두 이야기·개념·문제 구역과 삽화�
     assert.ok(!/새싹|주차|수업/.test(Object.values(it.sections).join('\n')), it.id);
   }
 });
+
+test('단원마다 이론 쪽이 1개씩, 한 화면 분량에 다섯 구역이 있다(PRAC-19)', () => {
+  const { items, theory } = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8'));
+  for (const subject of new Set(items.map((x) => x.subject))) {
+    const units = [...new Set(items.filter((x) => x.subject === subject).map((x) => x.unit))];
+    const pages = theory.filter((t) => t.subject === subject);
+    assert.deepEqual(pages.map((t) => t.unit), units, `${subject}: 단원 순서대로 1쪽씩`);
+    assert.deepEqual(pages.map((t) => t.n), units.map((_, i) => i + 1));
+    for (const t of pages) {
+      for (const head of ['이 단원에서 배우는 것', '핵심 개념', '좋은 예와 아쉬운 예', '흔한 실수', '한 줄 정리']) assert.ok(t.body.includes(`**${head}`), `${t.unit}: ${head}`);
+      assert.ok(t.body.length <= 3500, `${t.unit}: 한 화면 분량`);
+      assert.doesNotMatch(t.title + t.body, /새싹|주차|수업|강의|교안|IMPORTANT/);
+    }
+  }
+});

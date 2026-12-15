@@ -79,3 +79,6 @@ export interface BankItem { id: string; origin: string; subject: string; unit: s
 /** 문제 본문 구역(과정 복습 문제만). image는 이야기 삽화(로그인 회원 전용 경로) */
 export interface ProblemSections { story: string; concept: string; question: string; task?: string; howto?: string; help?: string; image?: { src: string; alt: string } }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;
+/** 단원 이론 쪽(PRAC-19). 문제가 아니라 채점·발자국·진도 숫자에 들어가지 않는다. n = 단원 순서(1부터) */
+export interface BankTheoryRef { n: number; unit: string; title: string }
+export const theoryPath = (subject: string, n: number) => `/practice/bank/${subject}/theory/${n}`;

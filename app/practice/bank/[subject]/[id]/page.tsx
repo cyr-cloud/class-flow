@@ -4,7 +4,7 @@ import BankNav from '@/components/practice/BankNav';
 import BankQuiz from '@/components/practice/BankQuiz';
 import BankSolver from '@/components/practice/BankSolver';
 import BankSteps from '@/components/practice/BankSteps';
-import { bankItem, listBank } from '@/lib/practice/bank';
+import { bankItem, listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
 import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
@@ -35,17 +35,24 @@ export default async function BankProblemPage({ params }: Props) {
   const earn = bankEarn(status?.earn);
   const rewards = Object.fromEntries(list.map((x) => [x.id, leftOf(x.kind === 'steps' ? 'steps' : 'single', earn[x.id], fp)]));
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
+  // 단원이 바뀌는 곳에서는 앞뒤 링크가 그 단원의 이론 쪽으로 이어진다(PRAC-19)
+  const theory = listTheory(subject);
+  const unitTheory = (unit: string) => theory.find((t) => t.unit === unit);
+  const prevT = list[index - 1]?.unit !== item.unit ? unitTheory(item.unit) : undefined;
+  const nextT = list[index + 1] && list[index + 1].unit !== item.unit ? unitTheory(list[index + 1].unit) : undefined;
+  const prevNear = prevT ? { id: `theory/${prevT.n}`, title: `이론 정리 · ${prevT.unit}` } : near(list[index - 1]);
+  const nextNear = nextT ? { id: `theory/${nextT.n}`, title: `이론 정리 · ${nextT.unit}` } : near(list[index + 1]);
   return (
     <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
-      <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} />
+      <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} />
       <div className="min-w-0">
       <PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />
       {item.steps
-        ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={near(list[index - 1])} next={near(list[index + 1])} />
+        ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
         : item.kind === 'pick' || item.kind === 'fill'
-        ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={near(list[index - 1])} next={near(list[index + 1])} />
-        : <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={near(list[index - 1])} next={near(list[index + 1])} />}
+        ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
+        : <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={prevNear} next={nextNear} />}
       </div>
     </div>
   );

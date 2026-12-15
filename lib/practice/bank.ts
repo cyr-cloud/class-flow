@@ -4,7 +4,7 @@ import cert from '@/content/practice/cert.json';
 import stepsData from '@/content/practice/steps.json';
 import course from '@/content/practice/course.json';
 import { outputMatches, wrongBlanks } from './grade';
-import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, type BankItem, type BankListItem } from './tree';
+import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, type BankItem, type BankListItem, type BankTheoryRef } from './tree';
 
 // 빈칸 놀이터 문제은행(PRAC-08). scripts/build-practice-bank.py가 자료실에서 만든 서버 전용 JSON을 읽는다.
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
@@ -28,6 +28,12 @@ const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknow
   .map(withSteps)
   .filter((r) => isAllowedOrigin(r.origin, isCertSubject(r.subject)) && isOpenBankKind(r.kind) && (showDrafts || !isDraftSubject(r.subject)));
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
+
+// 단원 이론 쪽(PRAC-19, scripts/practice-course/<과목>.theory.mjs → course.json theory). 정답이 없는 읽을거리다
+interface TheoryRow extends BankTheoryRef { subject: string; body: string }
+const THEORY = ((course as unknown as { theory?: TheoryRow[] }).theory ?? []).filter((t) => showDrafts || !isDraftSubject(t.subject));
+export const listTheory = (subject: string): BankTheoryRef[] => THEORY.filter((t) => t.subject === subject).map(({ n, unit, title }) => ({ n, unit, title }));
+export const bankTheory = (subject: string, n: number): TheoryRow | null => THEORY.find((t) => t.subject === subject && t.n === n) ?? null;
 
 // 열린 문제가 쓰는 그림만 내준다
 const OPEN_IMAGES = new Set(ROWS.flatMap((r) => [...`${r.problem}\n${r.answer}\n${r.sections?.image?.src ?? ''}`.matchAll(/\/api\/practice\/bank\/img\/([0-9a-f]{16}\.webp)/g)].map((m) => m[1])));
