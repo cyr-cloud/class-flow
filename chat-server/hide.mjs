@@ -2,6 +2,7 @@
 // 마을에서 여는 숨바꼭질. 모집 → 숨기 → 찾기 → 끝.
 // 사용자 결정(2026-12-15 「어차피 에셋 뒤에 숨을 공간은 많으니 이름표만 안보이게 가려주면 될듯? 6으로 치고 다니면서 찾을수있게」):
 // 소품으로 변신하지 않는다. 숨는 사람은 건물·나무 뒤에 숨고 이름표만 가린다. 술래가 6번(치기)으로 치면 들킨다.
+// 힌트는 없다(2026-12-15 사용자 「힌트 빼도 될거같은데」). 마을 안에서만 하고, 다른 존으로 나가면 빠진다.
 // 방(마을) 하나에 한 판. 판정은 모두 서버가 한다. 보상은 아직 없다.
 export const HIDE = {
   GATHER: 20000, // 모집
@@ -10,7 +11,6 @@ export const HIDE = {
   MIN: 3, // 술래 1 + 숨는 사람 2
   MAX: 12,
   COOL: 30000, // 한 판이 끝나고 다음 판을 열 수 있을 때까지
-  HINT: 30000, // 숨은 사람 머리 위에 표시가 잠깐 뜨는 간격
 };
 
 /**
@@ -60,7 +60,7 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
       if (g) return { ok: false, error: '이미 숨바꼭질이 열려 있어요.' };
       if (t < coolUntil) return { ok: false, error: `조금 뒤에 다시 열 수 있어요. (${Math.ceil((coolUntil - t) / 1000)}초)` };
       if (!people().some((x) => x.pid === p.pid)) return { ok: false, error: '마을에서만 열 수 있어요.' };
-      g = { phase: 'gather', endsAt: t + HIDE.GATHER, host: p.pid, players: new Map([[p.pid, p.name]]), seeker: null, hiders: new Set(), found: new Set(), hintAt: 0 };
+      g = { phase: 'gather', endsAt: t + HIDE.GATHER, host: p.pid, players: new Map([[p.pid, p.name]]), seeker: null, hiders: new Set(), found: new Set() };
       tell();
       return { ok: true };
     },
@@ -101,12 +101,9 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
     /** 1초에 몇 번 불러도 된다. 시간이 되면 다음 단계로 넘긴다 */
     tick(t = now()) {
       if (!g) return;
-      if (t < g.endsAt) {
-        if (g.phase === 'seek' && t >= g.hintAt) { g.hintAt = t + HIDE.HINT; send('hide:hint', [...g.hiders]); }
-        return;
-      }
+      if (t < g.endsAt) return;
       if (g.phase === 'gather') return startHiding();
-      if (g.phase === 'hiding') { g.phase = 'seek'; g.endsAt = t + HIDE.SEEK; g.hintAt = t + HIDE.HINT; return tell(); }
+      if (g.phase === 'hiding') { g.phase = 'seek'; g.endsAt = t + HIDE.SEEK; return tell(); }
       end('hiders', 'time');
     },
   };

@@ -850,7 +850,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     // 숨바꼭질(GAME-189)
     s.on("hide", hideOf);
     s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => { pop(pid, "🔎"); tell(pid === me.current ? "🔎 들켰어요!" : `🔎 ${name}님을 찾았어요!`); });
-    s.on("hide:hint", (pids: string[]) => { for (const pid of pids) if (pid !== me.current) pop(pid, "❗"); });
     s.on("hide:end", ({ win, why, seeker, survivors }: { win: "seeker" | "hiders" | null; why: string; seeker: string | null; survivors: string[] }) => {
       const text = win === "seeker" ? `🙈 숨바꼭질 끝! 술래 ${seeker ?? ""}님이 모두 찾았어요.` : win === "hiders" ? `🙈 숨바꼭질 끝! 끝까지 숨은 사람: ${survivors.join(", ")}` : why === "few" ? "🙈 숨바꼭질은 3명부터 할 수 있어요." : "🙈 숨바꼭질이 끝났어요.";
       tell(text);

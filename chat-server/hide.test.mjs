@@ -61,12 +61,13 @@ test('찾는 시간에만 들키고, 다 찾으면 술래가 이긴다', () => {
   assert.deepEqual(end.found, ['사람1', '사람2']);
 });
 
-test('시간이 끝날 때까지 남은 사람이 있으면 숨은 쪽이 이기고, 그 사이 힌트가 나간다', () => {
+test('시간이 끝날 때까지 남은 사람이 있으면 숨은 쪽이 이기고, 힌트는 나가지 않는다', () => {
   const s = setup(3);
   s.all();
   s.go(HIDE.GATHER); s.go(HIDE.HIDING);
-  s.go(HIDE.HINT);
-  assert.deepEqual(s.last('hide:hint'), ['p1', 'p2']);
+  s.go(60000);
+  assert.equal(s.last('hide:hint'), undefined);
+  assert.equal(s.hide.view().phase, 'seek');
   s.go(HIDE.SEEK);
   const end = s.last('hide:end');
   assert.equal(end.win, 'hiders');
