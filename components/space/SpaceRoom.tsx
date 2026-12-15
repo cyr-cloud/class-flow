@@ -192,7 +192,10 @@ function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
   return { ...trace, expiresAt: Date.now() + left, appears: left > 299_000 };
 }
 
-interface Welcome { spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+/** 숨바꼭질(GAME-189) 한 판의 상태. until은 이 단계가 끝나는 때(내 시계) */
+interface HideWire { phase: "gather" | "hiding" | "seek"; left: number; host: string; seeker: string | null; players: string[]; hiders: string[]; found: string[] }
+type HideView = HideWire & { until: number };
+interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -468,9 +471,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [ox, setOx] = useState<OxRound | null>(null);
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
+  const [hide, setHide] = useState<HideView | null>(null);
   const [nowMs, setNowMs] = useState(0);
   const hasTraces = traces.length > 0;
-  const clockTicking = hasTraces || traceReactions.length > 0 || !!(king || ox || Object.keys(ghosts).length);
+  const clockTicking = hasTraces || traceReactions.length > 0 || !!(king || ox || hide || Object.keys(ghosts).length);
   useEffect(() => {
     if (!clockTicking) return;
     const tick = () => {
@@ -793,6 +797,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit })));
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
+    const hideOf = (h: HideWire | null) => setHide(h ? { ...h, until: Date.now() + h.left } : null);
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
     const add = (p: Person) => all.set(p.pid, { ...p, buffs: toBuffs(p.buffs), tx: p.x, ty: p.y, el: null, tag: null, face: p.face ?? "side", faceSent: !!p.face, v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
@@ -826,7 +831,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setBotOn(!!w.bot);
       if (w.screen) setScreen({ state: w.screen, at: performance.now() });
       setFights(Object.fromEntries((w.fights ?? []).flatMap((f) => [[f.a, "vs" as const], [f.b, "vs" as const]])));
-      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []);
+      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null);
       need(w.people);
       sync();
     });
@@ -842,6 +847,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     // OX 퀴즈존(GAME-84)
     s.on("king", kingOf);
+    // 숨바꼭질(GAME-189)
+    s.on("hide", hideOf);
+    s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => { pop(pid, "🔎"); tell(pid === me.current ? "🔎 들켰어요!" : `🔎 ${name}님을 찾았어요!`); });
+    s.on("hide:hint", (pids: string[]) => { for (const pid of pids) if (pid !== me.current) pop(pid, "❗"); });
+    s.on("hide:end", ({ win, why, seeker, survivors }: { win: "seeker" | "hiders" | null; why: string; seeker: string | null; survivors: string[] }) => {
+      const text = win === "seeker" ? `🙈 숨바꼭질 끝! 술래 ${seeker ?? ""}님이 모두 찾았어요.` : win === "hiders" ? `🙈 숨바꼭질 끝! 끝까지 숨은 사람: ${survivors.join(", ")}` : why === "few" ? "🙈 숨바꼭질은 3명부터 할 수 있어요." : "🙈 숨바꼭질이 끝났어요.";
+      tell(text);
+      setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
+    });
     s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
     // 시간이 끝나면 내 자리 표를 사이트에 내고 정답을 받아 온다. 받은 정답(사이트 서명)은 마을 서버에 알려 유령을 정하게 한다
     s.on("ox:judge", ({ round, side, token }: { round: string; side: "O" | "X" | ""; token: string }) => {
@@ -1802,6 +1816,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const mapCtx = { playing: !!screen?.state.now, art: village, teams };
   const cardOf = card ? people.find((p) => p.pid === card) ?? null : null;
   /** 지금 서 있는 팀 구역(팀 이름을 바꿀 수 있는 곳) */
+  // 숨바꼭질(GAME-189): 숨기·찾기 동안 아직 안 들킨 사람의 이름표를 가린다(본인 화면에서는 보인다)
+  const hiddenNames = new Set(hide && hide.phase !== "gather" ? hide.hiders : []);
+  const hideSeeker = hide && hide.phase !== "gather" ? hide.seeker : null;
+  const hideMine = !!hide?.players.includes(meId);
+  const hideLeft = hide ? Math.max(0, Math.ceil((hide.until - (nowMs || Date.now())) / 1000)) : 0;
+  const hideAct = (event: "hide:open" | "hide:join") => socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
   const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
   /** 이름 바꾸기 창이 열린 팀 */
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
@@ -2054,7 +2074,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
-            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
+            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{hideSeeker === p.pid && "🔦 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
               title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}
@@ -2183,6 +2203,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
+      {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
+      {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
+      {(where === "village" || hideMine) && !talk && !focusOpen && <div className={styles.hideBar}>
+        {!hide && <button type="button" onClick={() => hideAct("hide:open")}>🙈 숨바꼭질 열기</button>}
+        {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine && <button type="button" onClick={() => hideAct("hide:join")}>참가</button>}</>}
+        {hide?.phase === "hiding" && <span>{hide.seeker === meId ? `🙈 눈 감는 중 · ${hideLeft}초` : hideMine ? `🏃 숨으세요! · ${hideLeft}초` : `🙈 숨바꼭질 · 숨는 중 ${hideLeft}초`}</span>}
+        {hide?.phase === "seek" && <span>{hide.seeker === meId ? "🔦 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 남은 {hide.hiders.length}명 · {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</span>}
+      </div>}
       {quest && current && (
         <section className={styles.quest} aria-label="마을 안내" onPointerDown={(e) => e.stopPropagation()}>
           <div className={styles.questTop}><span>처음 온 친구 안내</span><b>{STEPS.indexOf(current) + 1} / {STEPS.length}</b></div>

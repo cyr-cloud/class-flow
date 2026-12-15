@@ -1384,3 +1384,59 @@ test('team lock (GAME-190): 팀장이 잠그면 같은 팀원은 드나들고, �
     assert.deepEqual(l2.team1.sort(), [lead.me, mate.me].sort());
   } finally { await t.stop(); }
 });
+
+test('hide and seek (GAME-189): 모집 → 숨기 → 술래가 6번으로 치면 들키고, 다 찾으면 술래가 이긴다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const a = await t.enter(actor('ha')), b = await t.enter(actor('hb')), c = await t.enter(actor('hc'));
+    const by = new Map([[a.me, a], [b.me, b], [c.me, c]]);
+    assert.equal((await b.s.emitWithAck('hide:join')).ok, false);
+    const opened = once(c.s, 'hide', (h) => h?.phase === 'gather');
+    assert.deepEqual(await a.s.emitWithAck('hide:open'), { ok: true });
+    await opened;
+    assert.equal((await b.s.emitWithAck('hide:open')).ok, false);
+    const full = once(a.s, 'hide', (h) => h?.players.length === 3);
+    assert.deepEqual(await b.s.emitWithAck('hide:join'), { ok: true });
+    assert.deepEqual(await c.s.emitWithAck('hide:join'), { ok: true });
+    await full;
+    const hiding = once(a.s, 'hide', (h) => h?.phase === 'hiding');
+    clock += 20500;
+    const h = await hiding;
+    const seeker = by.get(h.seeker), hiders = h.hiders.map((pid) => by.get(pid));
+    assert.equal(hiders.length, 2);
+    // 숨는 시간의 술래는 못 움직인다
+    const back = once(seeker.s, 'place');
+    seeker.s.emit('move', { x: 2000, y: 1500, go: true, left: false });
+    await back;
+    // 숨는 시간에는 쳐도 안 들킨다
+    seeker.s.emit('punch');
+    await wait(200);
+    const seek = once(a.s, 'hide', (v) => v?.phase === 'seek');
+    clock += 30500;
+    await seek;
+    // 술래가 숨은 사람 곁으로 걸어가서 친다. 한 명씩 들킨다
+    const spot = (x) => x.people.find((p) => p.pid === x.me);
+    const pos = { ...spot(seeker) };
+    const goTo = async (to) => {
+      for (let i = 0; i < 40 && Math.hypot(to.x - pos.x, to.y - pos.y) > 40; i++) {
+        const d = Math.hypot(to.x - pos.x, to.y - pos.y), k = Math.min(1, 60 / d);
+        pos.x += (to.x - pos.x) * k; pos.y += (to.y - pos.y) * k;
+        clock += 150;
+        seeker.s.emit('move', { x: pos.x, y: pos.y, go: true, left: false });
+        await wait(20);
+      }
+      clock += 200;
+    };
+    await goTo(spot(hiders[0]));
+    const f1 = once(a.s, 'hide:found');
+    seeker.s.emit('punch');
+    assert.equal((await f1).pid, hiders[0].me);
+    await goTo(spot(hiders[1]));
+    const end = once(a.s, 'hide:end');
+    seeker.s.emit('punch');
+    const result = await end;
+    assert.equal(result.win, 'seeker');
+    assert.equal(result.found.length, 2);
+  } finally { await t.stop(); }
+});

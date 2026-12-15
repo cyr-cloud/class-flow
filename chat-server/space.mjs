@@ -3,6 +3,7 @@
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
+import { createHide } from './hide.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
 import { createSpiritTraces, insideSpring, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
 import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
@@ -159,6 +160,20 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     player.socket.emit('spirit:quota', quota);
   }
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map() }));
+  // 숨바꼭질(GAME-189): 마을 방마다 한 판. 시작하면 참가자의 집중·앉기·춤을 푼다
+  for (const room of rooms) room.hide = createHide({
+    now,
+    people: () => [...room.people.values()].filter((p) => p.place === 'village').map((p) => ({ pid: p.pid, name: p.name })),
+    send: (event, payload) => space.to(room.key).emit(event, payload),
+    prepare: (pids) => {
+      for (const p of room.people.values()) {
+        if (!pids.includes(p.pid)) continue;
+        endFocus(room, p);
+        if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
+        if (p.dance) { p.dance = false; space.to(room.key).emit('dance', { pid: p.pid, dance: false }); }
+      }
+    },
+  });
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   const luckyUsed = new Map(); // 전설 축하 표 → 끝나는 때(한 번만 쓰게, GAME-94)
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
@@ -328,6 +343,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const mayEnter = (p, place) => place === 'village' || p.admin === true || (p.spaces ?? []).includes(place);
   function leave(room, p) {
     endFocus(room, p);
+    room.hide.drop(p.pid);
     room.people.delete(p.id);
     room.screen.leave(p.id);
     for (const [id, f] of room.fights) if ((f.a === p.pid || f.b === p.pid) && !f.strike) endFight(room, id);
@@ -376,7 +392,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
     me.traceQuota = spiritTraces.quota(me.id, now());
-    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), ghosts: ghostView(room), spiritTraces: spiritTraces.snapshot(room.key, now()) });
+    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), hide: room.hide.view(), ghosts: ghostView(room), spiritTraces: spiritTraces.snapshot(room.key, now()) });
     socket.to(room.key).emit('join', view(me));
     tellStats(room);
 
@@ -389,6 +405,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     };
     socket.on('move', (m) => {
       if (!allowed() || !m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+      // 숨바꼭질(GAME-189): 숨는 시간의 술래는 제자리
+      if (room.hide.frozen(me.pid)) { socket.emit('place', { x: me.x, y: me.y }); return; }
       const t = now(), dx = m.x - me.x, dy = m.y - me.y, far = Math.hypot(dx, dy);
       // 순간 이동을 막는다: 걸을 수 있는 거리까지만 움직인다.
       // 걸음 값은 통에 모아 쓴다. 메시지가 망에서 몰려 도착해도(사이 시간이 0에 가까워도) 뒤로 당기지 않게(2026-12-02 회원 신고)
@@ -677,6 +695,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true });
     });
     // 꼬마 AI 잡기: 가까이에 있어야 한다(하루 몇 번이든). 값은 잡은 사람에게만 준다
+    // 숨바꼭질(GAME-189): 마을에서 열고(모집 20초), 모집 중에 참가한다
+    socket.on('hide:open', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || me.place !== 'village') return ack({ ok: false, error: '마을에서만 열 수 있어요.' });
+      ack(room.hide.open({ pid: me.pid, name: me.name }));
+    });
+    socket.on('hide:join', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || me.place !== 'village') return ack({ ok: false, error: '마을에 있어야 참가할 수 있어요.' });
+      ack(room.hide.join({ pid: me.pid, name: me.name }));
+    });
     socket.on('catch', (ack) => {
       if (typeof ack !== 'function') return;
       const b = bots.get(room.key), it = active;
@@ -742,6 +771,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       if (t - (me.gotoAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       if (!mayEnter(me, you.place)) return ack({ ok: false, error: `${SPACE_COLLECTION[you.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      if (room.hide.playing(you.pid) || room.hide.playing(me.pid)) return ack({ ok: false, error: '숨바꼭질 중에는 갈 수 없어요.' });
       admit(room, teamZone(you), me);
       if (lockedOut(room.locks, teamZone(you), me.pid)) return ack({ ok: false, error: '그 사람은 잠긴 팀 방에 있어요.' });
       me.gotoAt = t;
@@ -937,7 +967,18 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         const d = Math.hypot(p.x - me.x, airY(p) - airY(me));
         if (d <= best) { best = d; to = p; }
       }
+      // 숨바꼭질(GAME-189): 찾는 중인 술래는 닿는 거리 안의 숨은 사람을 먼저 치고, 맞으면 들킨다
+      if (room.hide.seeking(me.pid)) {
+        let near = PUNCH_NEAR, hit = null;
+        for (const p of room.people.values()) {
+          if (p.place !== me.place || !room.hide.hidden(p.pid)) continue;
+          const d = Math.hypot(p.x - me.x, airY(p) - airY(me));
+          if (d <= near) { near = d; hit = p; }
+        }
+        if (hit) to = hit;
+      }
       space.to(room.key).emit('punch', { from: me.pid, to: to?.pid ?? null });
+      if (to && room.hide.seeking(me.pid)) room.hide.found(to.pid);
       if (fight && strikeHit(fight[1], me.pid, to?.pid, t)) {
         const [id, f] = fight;
         for (const p of room.people.values()) if (p.pid === f.a || p.pid === f.b) p.socket.emit('strike', { id, hits: f.hits });
@@ -1016,6 +1057,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     for (const room of rooms) {
       if (room.dirty.size) space.to(room.key).emit('moves', [...room.dirty].map((p) => [p.pid, Math.round(p.x), Math.round(p.y), p.left ? 1 : 0, p.go ? 1 : 0, FACES.indexOf(p.face ?? 'side')]));
       room.dirty.clear();
+    }
+    if (turn % 5 === 0) for (const room of rooms) {
+      // 숨바꼭질: 마을을 떠난 참가자는 빠지고, 시간이 되면 다음 단계로
+      for (const p of room.people.values()) if (p.place !== 'village' && room.hide.has(p.pid)) room.hide.drop(p.pid);
+      room.hide.tick(t);
     }
     if (++turn % 10 === 0) {
       for (const room of rooms) for (const player of room.people.values()) sendTraceQuota(player, t);
