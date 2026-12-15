@@ -6,7 +6,7 @@ import { GUARDIANS, GUARDIAN_AWAKE, GUARDIAN_FILES, guardianFor, type GuardianId
 import { SPIRIT_NAMES, type Spirit } from "@/lib/space/spiritBlessing";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
-// 오방신수 모시기(GAME-188). 정령 공방 안에서 연다. 값·조건은 DB(buy_guardian)가 정하고, 여기서는 보여 주기만 한다
+// 오방신수 모시기(GAME-188). 다리 건너 오른쪽 오두막(오방신수의 집) 앞에서 E로 연다(2026-12-15). 값·조건은 DB(buy_guardian)가 정하고, 여기서는 보여 주기만 한다
 interface Owned { id: GuardianId; following: boolean; mins: number; awake: number }
 interface Shop { balance: number; element: Spirit | null; shop: boolean; admin: boolean; own: number; other: number; owned: Owned[] }
 
