@@ -666,6 +666,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const live = useRef(new Map<string, Live>());
   const me = useRef("");
   const view = useRef<HTMLDivElement>(null);
+  // 위쪽 막대가 두 줄로 접히면 작은 지도·의뢰 카드와 겹친다(GAME-195, 2026-12-15 사용자 「왜 지도랑 겹쳐있지」). 막대 높이를 재서 그 아래로 내린다
+  const topBar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = topBar.current, root = view.current;
+    if (!bar || !root || typeof ResizeObserver === "undefined") return;
+    const fit = () => root.style.setProperty("--bar-h", `${Math.round(bar.offsetHeight)}px`);
+    const ro = new ResizeObserver(fit);
+    ro.observe(bar); fit();
+    return () => ro.disconnect();
+  }, []);
   const world = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
   const stick = useRef<Spot | null>(null);
@@ -2129,7 +2139,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {music.on && where === "fantasy" && !introZone && <ZoneSong song={FANTASY_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
-      <div className={styles.top}>
+      <div className={styles.top} ref={topBar}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         {wallet && walletLevel && (
