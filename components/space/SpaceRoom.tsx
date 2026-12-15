@@ -355,6 +355,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [stampOpen, setStampOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [zonesOpen, setZonesOpen] = useState(false);
+  // 위쪽 「🎮 게임」 메뉴(2026-12-15 사용자 「숨바꼭질 열기를 저렇게 대놓고 놓는거보다는 위에 게임 버튼 눌러서 거기서 드롭다운으로」)
+  const [gamesOpen, setGamesOpen] = useState(false);
+  useEffect(() => {
+    if (!gamesOpen) return;
+    const close = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.("[data-games]")) setGamesOpen(false); };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [gamesOpen]);
   // 존 목록 밖을 누르면 닫는다
   useEffect(() => {
     if (!zonesOpen) return;
@@ -2135,6 +2143,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </div>
           )}
         </div>
+        <div className={styles.zoneWrap} data-games>
+          <button type="button" className={styles.chip} aria-expanded={gamesOpen} aria-haspopup="true" title="마을에서 같이 하는 게임" onClick={() => setGamesOpen((v) => !v)}>🎮 <span className={styles.wide}>게임</span></button>
+          {gamesOpen && (
+            <div className={styles.zoneMenu} role="menu" aria-label="게임">
+              <button type="button" role="menuitem" disabled={where !== "village" || (!!hide && (hide.phase !== "gather" || hideMine))}
+                onClick={() => { setGamesOpen(false); hideAct(hide ? "hide:join" : "hide:open"); }}>
+                <b>🙈 숨바꼭질 {hide?.phase === "gather" && !hideMine ? "참가" : "열기"}</b>
+                <small>{where !== "village" ? "마을에서만 할 수 있어요" : hide?.phase === "gather" ? (hideMine ? "모집 중 · 참가했어요" : `모집 중 · ${hide.players.length}명`) : hide ? "지금 한 판이 진행 중이에요" : "3명부터 · 술래가 6번으로 쳐서 찾아요"}</small>
+              </button>
+            </div>
+          )}
+        </div>
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
@@ -2204,8 +2224,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {note && <p className={styles.note} role="status">{note}</p>}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
-      {(where === "village" || hideMine) && !talk && !focusOpen && <div className={styles.hideBar}>
-        {!hide && <button type="button" onClick={() => hideAct("hide:open")}>🙈 숨바꼭질 열기</button>}
+      {hide && (where === "village" || hideMine) && !talk && !focusOpen && <div className={styles.hideBar}>
         {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine && <button type="button" onClick={() => hideAct("hide:join")}>참가</button>}</>}
         {hide?.phase === "hiding" && <span>{hide.seeker === meId ? `🙈 눈 감는 중 · ${hideLeft}초` : hideMine ? `🏃 숨으세요! · ${hideLeft}초` : `🙈 숨바꼭질 · 숨는 중 ${hideLeft}초`}</span>}
         {hide?.phase === "seek" && <span>{hide.seeker === meId ? "🔦 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 남은 {hide.hiders.length}명 · {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</span>}
