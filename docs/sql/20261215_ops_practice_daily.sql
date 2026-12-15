@@ -5,7 +5,8 @@
 -- 누가 「그 과정 학생」인가: 그 과정 일자의 실시간 수업 코드(live_code · past_live_codes)로 로그인해서 들어온 회원(class_joins).
 -- 무엇을 주나: 회원 · 날짜(서울)마다 푼 단계 수와 정답 본 단계 수만. 문제·답·오답 노트 내용, 계정 id, 이메일은 주지 않는다.
 --   member는 과정 id와 계정 id를 섞어 가린 값이라 과정이 다르면 같은 사람도 다른 값이 된다.
---   name은 그 과정 실시간 수업에서 학생이 직접 적은 이름(class_joins.name, 가장 최근 것).
+--   name은 그 과정 실시간 수업에서 학생이 직접 적은 이름(class_joins.name, 가장 최근 것). 이름을 안 적었으면 계정 닉네임(profiles.display_name).
+--   2026-12-15 사용자 「이렇게 되면 어느과정에 참여한 학생인지를 어떻게 알아?」(「이름 없는 회원 1」만 보임) → 닉네임으로 채운다.
 -- 기간: 과정 시작일부터 종료일 7일 뒤까지(날짜가 비어 있으면 그쪽은 열어 둔다). 다른 때 푼 기록은 이 과정 화면에 안 나온다.
 -- 볼 수 있는 사람: ops_courses()와 같다(관리자는 전부, 운영자는 지정된 과정만). 아니면 빈 결과.
 -- practice_bank_progress.at은 「맞힌 시각」(맞히면 now로 고침) 또는 처음 기록된 시각이다.
@@ -29,14 +30,16 @@ language sql stable security definer set search_path = '' as $$
     from public.practice_bank_progress g join members m on m.user_id = g.user_id
     where g.solved or g.revealed
   )
-  select md5(p_course::text || ':' || m.user_id::text) as member, m.name, d.day,
+  select md5(p_course::text || ':' || m.user_id::text) as member,
+    coalesce(m.name, nullif(btrim(pr.display_name), '')) as name, d.day,
     (count(*) filter (where d.solved))::integer as solved,
     (count(*) filter (where d.revealed and not d.solved))::integer as revealed
   from done d join members m on m.user_id = d.user_id cross join course
+  left join public.profiles pr on pr.id = m.user_id
   where (course.starts_on is null or d.day >= course.starts_on)
     and (course.ends_on is null or d.day <= course.ends_on + 7)
-  group by m.user_id, m.name, d.day
-  order by d.day, m.name nulls last;
+  group by m.user_id, m.name, pr.display_name, d.day
+  order by d.day, 2 nulls last;
 $$;
 
 revoke all on function public.ops_practice_daily(uuid) from public, anon;

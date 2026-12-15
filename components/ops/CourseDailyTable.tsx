@@ -113,7 +113,7 @@ export default function CourseDailyTable({ daily, practiceReady }: { daily: Cour
                 <summary className={`${COLS} cursor-pointer list-none px-4 py-3 text-sm hover:bg-cream group-open:bg-cream [&::-webkit-details-marker]:hidden`}>
                   <DaySummary r={r} />
                   <span className="flex justify-end">
-                    <span className="rounded-full border border-line-strong bg-paper px-3 py-1 text-xs text-ink-soft group-hover:border-mocha group-hover:text-mocha group-open:border-mocha group-open:bg-mocha group-open:text-white">
+                    <span className="rounded-full border border-line-strong bg-paper px-3 py-1 text-xs text-ink-soft group-hover:border-mocha group-hover:text-mocha group-open:border-mocha group-open:bg-mocha group-open:text-white group-open:group-hover:border-mocha-deep group-open:group-hover:bg-mocha-deep group-open:group-hover:text-white">
                       <span className="group-open:hidden">학생 {people}명 보기</span>
                       <span className="hidden group-open:inline">접기</span>
                     </span>
