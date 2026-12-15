@@ -77,3 +77,38 @@ Show clear emotion on the faces. Medium shot, characters large enough to read ex
 2. `node scripts/build-practice-course.mjs` — 파일이 없거나 alt가 짧으면 빌드가 멈춘다. `sections.image`로 나간다.
 3. 화면은 「이야기」 구역 맨 위에 그림을 띄운다(`components/practice/ProblemSections.tsx`).
 4. 만든 그림을 한 장 확인판으로 모아 인물 외형·글자 없음·잘림을 눈으로 확인한 뒤 넣는다.
+
+## 그림 성격의 디자인은 Codex로 (2026-12-15)
+
+사용자 「디자인 같은 건 코덱스 이용해서 이쁘게 만들어」, 「발자국도 코덱스로 만들어」. 배움 오솔길에서 **삽화·발자국·이정표·깃발·장식·빈 상태 그림·아이콘류처럼 그림 성격인 것은 코드로 도형을 그리지 않고** 이 PC의 Codex 이미지 생성으로 만든다. 레이아웃·글자·진도 계산·배치는 코드로 둔다.
+
+### 오솔길 진도 띠 그림 (PRAC-21b)
+
+`public/practice/trail/` — 로그인 없이도 보이는 꾸밈 그림이라 공개 폴더에 둔다(정답·이야기 없음).
+
+| 파일 | 쓰는 곳 | 크기 |
+|---|---|---|
+| `foot.webp` | 발자국 도장(왼발, 발가락이 위). 코드에서 길 접선 + 90도로 돌리고 오른발은 좌우 뒤집기. 아직 안 밟은 칸은 같은 그림을 투명도 0.16으로 | 51×96, 2.7KB |
+| `sign.webp` | 단원 경계 팻말 | 4.8KB |
+| `here.webp` | 「지금 여기」 표식 | 2.9KB |
+| `flag.webp` · `flagdone.webp` | 도착 깃발(기본 · 다 걸음) | 4.4KB · 5.8KB |
+| `deco1~5.webp` | 길가 풀·돌·꽃·덤불 | 2.4~4.3KB |
+| `meadow.webp` | 띠 바탕 풀밭 | 31KB |
+| `dirt.webp` | 흙길 무늬(SVG pattern으로 길 선에 입힘) | 2.8KB |
+
+만드는 법:
+
+1. 그림마다 폴더를 만들고 `prompt.txt`를 넣어 여러 개를 한꺼번에 돌린다: `codex exec --skip-git-repo-check --sandbox workspace-write - < prompt.txt`(한 장 1~2분).
+2. 공통 문장: 위 삽화와 같은 화풍(따뜻한 손그림 과슈, 모카 브라운 `#855e4c`·`#a47864`, 크림 `#faf7f3`, 세이지 `#8ba475`), 글자·숫자·로고 금지.
+3. 배경을 지울 그림은 **배경을 단색 마젠타 `#FF00FF`로**(그림 안에는 마젠타·분홍 금지). 흰 배경은 크림색 깃발이 같이 지워진다.
+4. 발자국은 「LEFT bare foot, seen from directly above, toes pointing straight UP」로 한 장만 만들고 오른발은 코드에서 뒤집는다.
+5. 장식은 한 장에 5개를 가로 한 줄, 넓은 간격으로 만들게 한 뒤 투명 열로 잘라 나눈다.
+6. 후처리 `python scripts/practice-trail-keyout.py <작업 폴더>`: 마젠타 거리로 알파를 만들고 가장자리 마젠타 번짐을 덜어낸 뒤, 그림 테두리에 맞춰 자르고 긴 변 72~140px로 줄인다. 확인판(`sheet.png`, 체크 무늬 바탕)으로 잘림·번짐을 눈으로 본 뒤 webp(품질 85, 바탕은 72)로 저장.
+7. 마을의 발자국(보상) 표시는 지금 글자뿐이라 바꾸지 않았다. 같은 `foot.webp`를 아이콘으로 쓸 수는 있다(사용자 결정 후).
+
+프롬프트 원문(발자국):
+
+```
+Square 1:1. A single cute stylized footprint stamp of a LEFT human bare foot seen from directly above, as if pressed into soft earth: one rounded sole shape with a smaller heel and five small round toe dots, toes pointing straight UP toward the top of the image, heel at the bottom. Dark mocha-brown with soft gouache texture and slightly irregular hand-stamped edges. Centered, taking about 70 percent of the height, nothing else in the image.
+The background must be ONE perfectly flat, solid pure magenta color (#FF00FF) filling the whole canvas, with no gradient, no shadow on the background, no texture and no border, so it can be removed later. Do not use any magenta or pink inside the object itself.
+```

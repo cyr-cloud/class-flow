@@ -46,14 +46,13 @@ export function trailPath(from: number, to: number, steps = 90): string {
   return pts.join(" ");
 }
 
-/** 발자국 모양(가는 쪽 = 지역 좌표 +x). 앞쪽에 넓은 발바닥과 발가락, 뒤쪽에 작은 뒤꿈치
- *  (2026-12-15 사용자 「발자국 모양이 반대인데」 — 예전에는 큰 쪽이 뒤에 있어 뒤로 걷는 것처럼 보였다) */
-export const FOOT = {
-  sole: { cx: 1.6, rx: 3.6, ry: 2.5 },
-  heel: { cx: -4.4, rx: 1.9, ry: 1.6 },
-  toes: [{ cx: 5.9, cy: -1.7 }, { cx: 6.4, cy: 0 }, { cx: 5.9, cy: 1.7 }],
-  toeR: 0.85,
-};
+/** 발자국 그림(public/practice/trail/foot.webp, Codex로 만든 왼발, 발가락이 위). 길 좌표계 크기 */
+export const FOOT_IMG = { w: 9.5, h: 18 };
+/** 그림의 「위(발가락)」가 가는 쪽을 보게 돌리는 각도와 좌우 뒤집기(오른발)
+ *  (2026-12-15 사용자 「발자국 모양이 반대인데」 → 발가락이 진행 방향, 뒤꿈치가 뒤) */
+export function footPose(s: { angle: number; left: boolean }) {
+  return { rotate: s.angle + 90, mirror: !s.left };
+}
 
 /** 발자국 자리: 끝까지 푼 문제 칸 가운데에 왼발·오른발을 번갈아 */
 export function footprintSpots(slots: number[]) {
