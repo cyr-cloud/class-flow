@@ -104,8 +104,26 @@ function steps(code) {
 }
 
 const items = [];
+const theory = [];
 for (const name of COURSES) {
   const { COURSE, ITEMS } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course', `${name}.mjs`)).href);
+  // 단원 이론 쪽(PRAC-19): <과목>.theory.mjs의 THEORY[단원] = { title, body }. 단원마다 1쪽이 있어야 빌드된다
+  const units = [...new Set(ITEMS.map((it) => it.unit))];
+  const theoryFile = join(ROOT, 'scripts/practice-course', `${name}.theory.mjs`);
+  if (!existsSync(theoryFile)) throw new Error(`${name}: 단원 이론 쪽 파일(${name}.theory.mjs)이 없어요`);
+  const { THEORY } = await import(pathToFileURL(theoryFile).href);
+  for (const k of Object.keys(THEORY)) if (!units.includes(k)) throw new Error(`${name}: 문제에 없는 단원의 이론 쪽이에요: ${k}`);
+  units.forEach((unit, i) => {
+    const t = THEORY[unit];
+    if (!t?.title || !t?.body) throw new Error(`${name}: 단원 「${unit}」의 이론 쪽(title·body)이 없어요`);
+    for (const head of ['이 단원에서 배우는 것', '핵심 개념', '좋은 예와 아쉬운 예', '흔한 실수', '한 줄 정리']) if (!t.body.includes(`**${head}`)) throw new Error(`${unit}: 이론 쪽에 「${head}」 구역이 없어요`);
+    for (const x of [t.title, t.body]) {
+      if (COURSE_WORDS.test(x)) throw new Error(`${unit}: 이론 쪽에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(x)[0]}`);
+      if (EMOJI.test(x)) throw new Error(`${unit}: 이론 쪽에 이모지는 쓰지 않아요`);
+    }
+    if (t.body.length > 3500) throw new Error(`${unit}: 이론 쪽은 한 화면 분량(3500자 이내)으로 써요`);
+    theory.push({ subject: COURSE.subject, n: i + 1, unit, title: t.title, body: mdTilde(t.body) });
+  });
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
@@ -134,12 +152,12 @@ for (const name of COURSES) {
   }
 }
 
-const json = JSON.stringify({ version: 1, items }, null, 1) + '\n';
+const json = JSON.stringify({ version: 1, items, theory }, null, 1) + '\n';
 if (CHECK) {
   const same = readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === json;
   console.log(`검사 ${items.length}문제 · ${same ? '저장된 것과 같음' : '저장된 것과 다름(다시 만들어야 함)'}`);
   process.exit(same ? 0 : 1);
 }
 writeFileSync(OUT, json);
-console.log(`과정 복습 ${items.length}문제 → content/practice/course.json`);
+console.log(`과정 복습 ${items.length}문제 · 이론 ${theory.length}쪽 → content/practice/course.json`);
 for (const i of items) if (i.step) console.log(`--- ${i.title}\n${i.step.expected}`);
