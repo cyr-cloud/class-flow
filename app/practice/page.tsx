@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { PracticeHome } from '@/components/practice/PracticeBrowse';
 import { loadPractice } from '@/lib/practice/load';
-import { bankIdsBySubject } from '@/lib/practice/bank';
+import { bankIdsBySubject, listBank } from '@/lib/practice/bank';
+import { unitsOf } from '@/lib/practice/tree';
 import { listMistakes } from '@/lib/practice/mistakes';
 import { buildMistakeNote } from '@/lib/practice/mistakeNote';
 import { bankStatus } from '@/lib/practice/bankAward';
@@ -19,5 +20,8 @@ export default async function PracticePage() {
   const rewards = rewardSummary(data.items, earnMap(status, data.trainDone), rewardFp(status, data.footprints));
   const mistakes = rows ? buildMistakeNote(rows, data.items).openCount : null;
   const items = data.items.map(({ id, source, category, chapter, title, locked }) => ({ id, source, category, chapter, title, locked }));
-  return <PracticeHome items={items} userId={data.userId} trainDone={data.trainDone} trainOpen={data.trainOpen} bankIds={bankIdsBySubject()} mistakes={mistakes} rewards={rewards} />;
+  const bankIds = bankIdsBySubject();
+  // 오솔길 진도(PRAC-21): 문제은행 과목마다 단원 묶음(id·제목만, 정답 없음)
+  const bankUnits = Object.fromEntries(Object.keys(bankIds).map((s) => [s, unitsOf(listBank(s))]));
+  return <PracticeHome items={items} userId={data.userId} trainDone={data.trainDone} trainOpen={data.trainOpen} bankIds={bankIds} bankUnits={bankUnits} mistakes={mistakes} rewards={rewards} />;
 }

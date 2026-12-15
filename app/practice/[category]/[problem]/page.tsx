@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { PyTrail } from '@/components/practice/Trail';
 import PracticeNav from '@/components/practice/PracticeNav';
 import PracticeSolver from '@/components/practice/PracticeSolver';
 import { characterFiles } from '@/lib/characters/files';
@@ -37,6 +38,8 @@ export default async function PracticeProblemPage({ params }: Props) {
   // 왼쪽 목차(2026-12-14 사용자 「기존 훈련장처럼 사이드바에」): 같은 카테고리 문제를 장마다 묶어 보여 준다. 정답은 넣지 않는다
   const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked }));
   return (
+    <>
+    <PyTrail category={category} items={nav} userId={data.userId} trainDone={data.trainDone} />
     <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       {status && item.source !== 'train' && <AccountProgressSync userId={data.userId} done={status.done} />}
       <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} rewards={rewards} />
@@ -44,5 +47,6 @@ export default async function PracticeProblemPage({ params }: Props) {
       footprints={item.source === 'train' ? data.footprints : status && { today: status.today, cap: status.cap, bonus: status.bonus }} knightUrl={files?.url.get('space/npc-knight.webp')}
       prev={near(list[index - 1])} next={near(list[index + 1])} />
     </div>
+    </>
   );
 }

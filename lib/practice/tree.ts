@@ -81,4 +81,13 @@ export interface ProblemSections { story: string; concept: string; question: str
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;
 /** 단원 이론 쪽(PRAC-19). 문제가 아니라 채점·발자국·진도 숫자에 들어가지 않는다. n = 단원 순서(1부터) */
 export interface BankTheoryRef { n: number; unit: string; title: string }
+/** 단원별로 묶기(목록 순서 유지) — 오솔길 진도(PRAC-21) */
+export function unitsOf<T extends { unit: string; id: string; title: string }>(list: T[]): { name: string; items: { id: string; title: string }[] }[] {
+  const out: { name: string; items: { id: string; title: string }[] }[] = [];
+  for (const x of list) {
+    if (out.at(-1)?.name !== x.unit) out.push({ name: x.unit, items: [] });
+    out.at(-1)!.items.push({ id: x.id, title: x.title });
+  }
+  return out;
+}
 export const theoryPath = (subject: string, n: number) => `/practice/bank/${subject}/theory/${n}`;

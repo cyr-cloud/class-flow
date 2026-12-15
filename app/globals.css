@@ -201,3 +201,8 @@ h2 {
 
 /* 마을 지도에 들어가 있는 동안은 공통 헤더를 숨기고 지도가 화면 맨 위부터 쓴다. 나가기는 마을 안 「← 나가기」(2026-12-14) */
 body:has(.village-full) .app-header { display: none; }
+
+/* 오솔길 진도(PRAC-21): 새로 찍힌 발자국만 살짝 나타난다. 동작 줄이기 설정이면 움직이지 않는다 */
+@keyframes trail-step { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+.trail-step-new { transform-box: fill-box; transform-origin: center; animation: trail-step .45s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .trail-step-new { animation: none; } }

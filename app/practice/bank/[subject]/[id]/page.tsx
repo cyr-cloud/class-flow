@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { BankTrail } from '@/components/practice/Trail';
 import BankNav from '@/components/practice/BankNav';
 import BankQuiz from '@/components/practice/BankQuiz';
 import BankSolver from '@/components/practice/BankSolver';
@@ -8,7 +9,7 @@ import { bankItem, listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
 import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
-import { bankPath, bankSubject, groupName, isBankId, MOVED_SUBJECTS } from '@/lib/practice/tree';
+import { bankPath, bankSubject, groupName, isBankId, MOVED_SUBJECTS, unitsOf } from '@/lib/practice/tree';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
 import { bankEarn, leftOf } from '@/lib/practice/reward';
 
@@ -43,6 +44,8 @@ export default async function BankProblemPage({ params }: Props) {
   const prevNear = prevT ? { id: `theory/${prevT.n}`, title: `이론 정리 · ${prevT.unit}` } : near(list[index - 1]);
   const nextNear = nextT ? { id: `theory/${nextT.n}`, title: `이론 정리 · ${nextT.unit}` } : near(list[index + 1]);
   return (
+    <>
+    <BankTrail subject={subject} units={unitsOf(list)} userId={userId} />
     <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
       <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} />
@@ -55,5 +58,6 @@ export default async function BankProblemPage({ params }: Props) {
         : <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={prevNear} next={nextNear} />}
       </div>
     </div>
+    </>
   );
 }

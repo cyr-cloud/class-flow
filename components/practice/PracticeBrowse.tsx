@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { PRACTICE_CATEGORIES, practiceCategory, practicePath, type PracticeCategoryId, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
+import { HomeTrail, TrailMini, type BankTrailUnit } from "./Trail";
 import { mergeDone, usePracticeProgress, usePracticeLast, useTrainLive } from "@/lib/practice/progress";
 import { bankPath, CERT_EXAMS, PRACTICE_GROUPS, PRACTICE_SUBJECTS } from "@/lib/practice/tree";
 import { useBankProgress } from "@/lib/practice/bankProgress";
@@ -45,13 +46,16 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
   );
 }
 
-export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mistakes, rewards = {} }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; mistakes: number | null; rewards?: Record<string, { left: number; total: number }> }) {
+export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, bankUnits = {}, mistakes, rewards = {} }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; bankUnits?: Record<string, BankTrailUnit[]>; mistakes: number | null; rewards?: Record<string, { left: number; total: number }> }) {
   const doneOf = useDone(userId, trainDone);
   const bank = useBankProgress(userId);
   // 「이어서 풀기」(2026-12-14): 마지막으로 연 문제. 처음이면 버튼을 숨긴다
   const last = usePracticeLast(userId).all;
   const lastItem = last && items.find((x) => x.id === last.id && !x.locked);
   return (
+    <>
+    {/* 맨 위 오솔길(PRAC-21): 마지막으로 걸은 소과목 하나 */}
+    <HomeTrail userId={userId} items={items} trainDone={trainDone} bankUnits={bankUnits} />
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Intro trainOpen={trainOpen} />
       {/* 오답 노트(PRAC-17): 다시 풀 문제 수. DB 함수가 없으면(운영 적용 전) 숨긴다 */}
@@ -98,19 +102,16 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mis
                           {PRACTICE_CATEGORIES.map((c) => {
                             const list = items.filter((x) => x.category === c.id);
                             const solved = list.filter((x) => doneOf(x).length === 3).length;
-                            const pct = list.length ? Math.round((solved / list.length) * 100) : 0;
                             return (
                               <li key={c.id}>
                                 <Link href={practicePath(c.id)} aria-disabled={c.locked || undefined}
                                   className="block rounded-xl bg-cream px-4 py-3 transition-colors hover:bg-mocha-tint focus-visible:outline-2 focus-visible:outline-mocha">
                                   <span className="flex items-center justify-between gap-2">
                                     <span className="truncate text-sm font-semibold text-ink-soft">{c.name}{c.locked ? " (잠김)" : ""}</span>
-                                    <span className="shrink-0 text-xs tabular-nums text-mute">{solved}/{list.length}</span>
+                                    <span className="shrink-0 text-xs tabular-nums text-mute">진도 {solved}/{list.length}</span>
                                   </span>
                                   {rewards[`py:${c.id}`] && <span className="mt-1 block text-[11px] tabular-nums text-mute">발자국 {rewards[`py:${c.id}`].left}/{rewards[`py:${c.id}`].total} 남음</span>}
-                                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-gardenia" aria-hidden>
-                                    <span className="block h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
-                                  </span>
+                                  <TrailMini fill={list.length ? list.reduce((n, x) => n + doneOf(x).length / 3, 0) / list.length : 0} className="mt-1" />
                                 </Link>
                               </li>
                             );
@@ -121,21 +122,16 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mis
                   }
                   const ids = bankIds[s.id] ?? [];
                   const solved = ids.filter((id) => bank[id]?.ok).length;
-                  const pct = Math.round((solved / ids.length) * 100);
                   return (
                     <li key={s.id}>
                       <Link href={bankPath(s.id)} className="flex h-full flex-col rounded-2xl border border-line bg-paper p-5 transition-colors hover:border-mocha focus-visible:outline-2 focus-visible:outline-mocha">
                         <span className="flex items-start justify-between gap-3">
                           <b className="text-lg leading-snug text-ink">{s.name}</b>
-                          <span className="shrink-0 pt-1 text-xs tabular-nums text-mute">{solved}/{ids.length}</span>
+                          <span className="shrink-0 pt-1 text-xs tabular-nums text-mute">진도 {solved}/{ids.length}</span>
                         </span>
                         <span className="mt-1 block text-xs text-mute">{s.blurb}</span>
                         {rewards[s.id] && <span className="mt-2 block text-[11px] tabular-nums text-mute">발자국 {rewards[s.id].left}/{rewards[s.id].total} 남음</span>}
-                        <span className="mt-auto block pt-4" aria-hidden>
-                          <span className="block h-1.5 overflow-hidden rounded-full bg-gardenia">
-                            <span className="block h-full rounded-full bg-tendril" style={{ width: `${pct}%` }} />
-                          </span>
-                        </span>
+                        <span className="mt-auto block pt-3"><TrailMini fill={ids.length ? solved / ids.length : 0} /></span>
                       </Link>
                     </li>
                   );
@@ -183,6 +179,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, mis
         </ul>
       </section>
     </main>
+    </>
   );
 }
 
