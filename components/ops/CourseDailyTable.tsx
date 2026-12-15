@@ -5,7 +5,7 @@ import { dayLabel, studentsOn, type CourseDaily, type DailyRow } from '@/lib/ops
 // 2026-12-15 사용자 「가독성이 별로야」「일자별로 한번더 눌러서 들어가면 학생별로 퀴즈응답, 실습 제출, 복습단계 표로」
 // → 날짜 줄을 누르면 그날 학생별 표가 펼쳐진다(details). 여러 날을 한 칸에 몰아 넣던 학생×날짜 표는 뺐다.
 
-const COLS = 'grid grid-cols-[minmax(11rem,1.6fr)_repeat(6,minmax(4.5rem,1fr))] items-center gap-x-2';
+const COLS = 'grid grid-cols-[minmax(11rem,1.6fr)_repeat(6,minmax(4.5rem,1fr))_7.5rem] items-center gap-x-2';
 const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
 const count = (v: number, unit = '') => (v > 0 ? `${v}${unit}` : '—');
 
@@ -82,13 +82,13 @@ export default function CourseDailyTable({ daily, practiceReady }: { daily: Cour
       <div className="px-4">
         <h3 className="font-semibold text-ink">일자별 한눈에</h3>
         <p className="mt-1 text-xs leading-relaxed text-mute">
-          날짜를 누르면 그날 학생별 퀴즈 응답 · 실습 제출 · 복습 단계가 열려요. 복습 단계는 배움 오솔길에서 맞힌 단계 수예요.
+          「학생 보기」를 누르면 그날 학생별 퀴즈 응답 · 실습 제출 · 복습 단계가 열려요. 복습 단계는 배움 오솔길에서 맞힌 단계 수예요.
           {practiceReady ? ' 복습은 그 과정 실시간 수업에 로그인해서 들어온 학생만 세요.' : ' 복습 기록은 아직 연결 전이에요.'}
         </p>
       </div>
       <div className="mt-3 overflow-x-auto">
         <div className="min-w-[720px]">
-          <div className={`${COLS} border-b border-line-strong px-7 pb-2 text-xs text-mute`}>
+          <div className={`${COLS} border-b border-line-strong px-4 pb-2 text-xs text-mute`}>
             <span>날짜</span>
             <span className="text-right">참여 인원</span>
             <span className="text-right">퀴즈 응답</span>
@@ -96,23 +96,26 @@ export default function CourseDailyTable({ daily, practiceReady }: { daily: Cour
             <span className="text-right">실습 제출</span>
             <span className="text-right">복습한 학생</span>
             <span className="text-right">복습 단계</span>
+            <span />
           </div>
           {daily.rows.map((r) => {
-            const hasStudents = studentsOn(daily, r.day).length > 0;
-            if (!hasStudents) {
+            const people = studentsOn(daily, r.day).length;
+            if (people === 0) {
               return (
-                <div key={r.day} className={`${COLS} border-b border-line px-7 py-3 text-sm last:border-b-0`}>
+                <div key={r.day} className={`${COLS} border-b border-line px-4 py-3 text-sm last:border-b-0`}>
                   <DaySummary r={r} />
+                  <span />
                 </div>
               );
             }
             return (
               <details key={r.day} className="group border-b border-line last:border-b-0">
-                <summary className="cursor-pointer list-none py-3 pl-3 pr-7 text-sm hover:bg-cream [&::-webkit-details-marker]:hidden">
-                  <span className="flex items-center">
-                    <span aria-hidden className="w-4 shrink-0 text-sm font-semibold text-mocha transition-transform group-open:rotate-90">&gt;</span>
-                    <span className={`${COLS} flex-1 pl-0`}>
-                      <DaySummary r={r} />
+                <summary className={`${COLS} cursor-pointer list-none px-4 py-3 text-sm hover:bg-cream group-open:bg-cream [&::-webkit-details-marker]:hidden`}>
+                  <DaySummary r={r} />
+                  <span className="flex justify-end">
+                    <span className="rounded-full border border-line-strong bg-paper px-3 py-1 text-xs text-ink-soft group-hover:border-mocha group-hover:text-mocha group-open:border-mocha group-open:bg-mocha group-open:text-white">
+                      <span className="group-open:hidden">학생 {people}명 보기</span>
+                      <span className="hidden group-open:inline">접기</span>
                     </span>
                   </span>
                 </summary>
