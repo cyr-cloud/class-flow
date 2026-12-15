@@ -43,8 +43,9 @@ export async function readVillage(admin = false): Promise<Record<string, string>
   // 오방신수(GAME-188): 저장소가 아니라 앱에 둔 그림
   Object.assign(out, GUARDIAN_FILES);
   // 판타지 모험대 그림(2026-12-14 학생 공개): 모두에게 보낸다. 들어갈 수 있는지는 마을 서버가 정한다
+  // 오방신수의 집(ghouse, 2026-12-15 사용자 「건물도 오방신수의집에 맞게 변경해줘」): 신수 그림처럼 저장소가 아니라 앱에 둔다
   const fantasy = FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
-    ? `/media/fantasy-npcs/${n}.webp` : url?.get(`space/${n}.webp`)] as const);
+    ? `/media/fantasy-npcs/${n}.webp` : n === 'ghouse' ? '/media/guardians/house.webp' : url?.get(`space/${n}.webp`)] as const);
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
   if (out.alchemy) out.alchemy = '/media/spirit-workshop/building.webp';
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;

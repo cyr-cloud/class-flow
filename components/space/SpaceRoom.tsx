@@ -106,7 +106,7 @@ type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest
 const WING_SHOP = FANTASY.props.find((p) => p.kind === "fshop");
 const nearWingShop = (p: Spot) => !!WING_SHOP && Math.abs(p.x - WING_SHOP.x) <= 110 && p.y >= WING_SHOP.y + 8 && p.y <= WING_SHOP.y + 150;
 // 오방신수 모시는 곳: 다리 건너 오른쪽 오두막 앞(2026-12-15 사용자 「신수 데려오는 곳을 다리 건너 집에 놔두는 게 나을 것 같은데」)
-const GUARDIAN_HOUSE = FANTASY.props.find((p) => p.kind === "fcottage" && p.x > 4500 && p.y > 2500);
+const GUARDIAN_HOUSE = FANTASY.props.find((p) => p.kind === "ghouse");
 const nearGuardianHouse = (p: Spot) => !!GUARDIAN_HOUSE && Math.abs(p.x - GUARDIAN_HOUSE.x) <= 120 && p.y >= GUARDIAN_HOUSE.y + 8 && p.y <= GUARDIAN_HOUSE.y + 150;
 const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
