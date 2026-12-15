@@ -13,7 +13,8 @@
 .model img { position: absolute; left: 50%; translate: -50%; object-fit: contain; }
 /* 상점에서는 서 있을 때도 펼친 날개를 보여 준다(2026-12-14 사용자 「여기도 날개가 펼쳐진걸로 보여줘야할듯」) */
 .wing { width: min(280px, 90%); height: 125px; top: 8px; }
-.model[data-avatar=true] .wing { top: 43px; height: 94px; width: 215px; }
+/* 날개가 머리 옆에 떠 보여서 등 높이로 내렸다(2026-12-15 사용자 「미리보기에서 날개 위치를 밑으로 내려야 할 듯」). 마을(.testWing)과 같은 비율 */
+.model[data-avatar=true] .wing { top: 66px; height: 94px; width: 215px; }
 .avatar { bottom: 0; width: 110px; height: 145px; object-position: bottom; }
 .shadow { position: absolute; left: 50%; bottom: 10px; width: 86px; height: 10px; translate: -50%; border-radius: 50%; background: #69462950; }
 .shadow[data-flight=true] { scale: .7; opacity: .6; }
