@@ -1982,7 +1982,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                     hopPet.current(p.pid); socket.current?.emit("pethop", p.pid);
                   }}>
                   <span className={styles.petShadow} />
-                  {/* 각성 ★3(GAME-188 「주기적으로 속성 마크가 번쩍」): 탈 때 그림에는 문장이 없어 머리 위에 띄운다 */}
+                  {/* 각성 ★3(GAME-188): 신수 몸 크기 가호 문양이 두근두근 나타났다 사라진다(2026-12-15 사용자 요청으로 번쩍임에서 바꿈) */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {tag.awake === 3 && guardianOf(tag.id) && <img className={styles.guardMark} src={spiritImage(guardianOf(tag.id)!.element)} alt="" draggable={false} />}
                   {PET_LOOKS.map((m) => (
