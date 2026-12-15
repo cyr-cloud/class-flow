@@ -355,7 +355,8 @@
 .roster small { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--color-ink-soft); }
 .roster small + small { margin-left: 0; }
 .face { flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: var(--color-gardenia); border: 1.5px solid var(--color-line-strong); }
-.face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.75); transform-origin: 50% 6%; }
+/* 얼굴이 캐릭터마다 다른 높이에서 시작한다(그림 위 여백 2~49px). 가장 낮은 캐릭터도 턱까지 들어오게 덜 확대한다(2026-12-15 사용자 「내 캐릭터는 얼굴이 왜 제대로 안나옴?」) */
+.face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.55); transform-origin: 50% 10%; }
 @media (max-width: 640px) { .wide { display: none; } }
 .bot { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; overflow: visible; cursor: pointer; }
 .bot img { position: absolute; left: -46px; bottom: 8px; width: 92px; height: auto; max-width: none; padding: 0; filter: drop-shadow(0 0 10px #ffe9a8); animation: float 1.1s ease-in-out infinite alternate; }
