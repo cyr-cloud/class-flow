@@ -11,7 +11,7 @@ type Props = { params: Promise<{ subject: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = bankSubject((await params).subject);
-  return { title: `${s?.name ?? '문제은행'} · 빈칸 놀이터 — ClassFlow`, robots: { index: false, follow: false } };
+  return { title: `${s?.name ?? '문제은행'} · 배움 오솔길 — ClassFlow`, robots: { index: false, follow: false } };
 }
 
 // 문제은행(PRAC-08) 과목 입구. 파이썬 카테고리처럼 목록 없이 이어서 풀 문제로 보낸다(다른 문제는 왼쪽 목차에서).

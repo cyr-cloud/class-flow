@@ -8,7 +8,7 @@ import { isBankId } from '@/lib/practice/tree';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 빈칸 놀이터 문제은행(PRAC-08) 채점·정답 보기. 로그인 회원만. 채점은 여기(TS)서 하고, 맞히면(고르기는 틀려도) DB 함수가
+// 배움 오솔길 문제은행(PRAC-08) 채점·정답 보기. 로그인 회원만. 채점은 여기(TS)서 하고, 맞히면(고르기는 틀려도) DB 함수가
 // 다시 채점해 발자국과 계정 진도를 남긴다(PRAC-11, lib/practice/bankAward.ts). 결과의 fp가 발자국(함수가 없으면 null).
 // choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
 // 과정 복습(PRAC-10): pick { problem, picks:number[] } · fill { problem, answers:string[] }

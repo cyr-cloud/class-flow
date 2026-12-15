@@ -15,7 +15,7 @@ interface Props { subject: string; subjectName: string; groupName?: string; item
 export function NavHead({ groupName, subjectName, solved, total }: { groupName?: string; subjectName: string; solved: number; total: number }) {
   return (
     <div className="mb-2 border-b border-line px-3 pb-3 pt-2">
-      <Link href="/practice" className="text-xs text-mute hover:text-mocha">빈칸 놀이터{groupName ? ` / ${groupName}` : ""}</Link>
+      <Link href="/practice" className="text-xs text-mute hover:text-mocha">배움 오솔길{groupName ? ` / ${groupName}` : ""}</Link>
       <p className="mt-0.5 flex items-baseline justify-between gap-2">
         <b className="text-base leading-snug text-ink">{subjectName}</b>
         <span className="shrink-0 text-xs tabular-nums text-mute">{solved}/{total}</span>

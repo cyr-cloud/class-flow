@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PRAC-11(2026-12-14): 빈칸 놀이터 정답 키 → DB practice_bank_keys. 발자국을 줄 때 DB가 다시 채점하는 데 쓴다.
+// PRAC-11(2026-12-14): 배움 오솔길 정답 키 → DB practice_bank_keys. 발자국을 줄 때 DB가 다시 채점하는 데 쓴다.
 //
 //   node scripts/sync-practice-keys.mjs --ref=<프로젝트 ref> [--dry]
 //

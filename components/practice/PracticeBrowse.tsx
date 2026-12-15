@@ -34,11 +34,12 @@ export function StageDots({ done }: { done: StageDone[] }) {
 function Intro({ trainOpen }: { trainOpen: boolean }) {
   return (
     <div>
-      <p className="eyebrow text-mocha-deep">빈칸 놀이터</p>
-      <h1 className="mt-1 text-2xl font-bold">빈칸 놀이터</h1>
-      <p className="mt-1 text-sm text-ink-soft">분야 → 과목을 골라 빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기 세 단계로 풀어요. 세 단계로 바꾸는 중인 과목은 「준비 중」이에요.</p>
+      <p className="eyebrow text-mocha-deep">배움 오솔길</p>
+      <h1 className="mt-1 text-2xl font-bold">배움 오솔길</h1>
+      <p className="mt-1 text-sm font-semibold text-mocha-deep">읽고, 풀고, 한 걸음씩</p>
+      <p className="mt-1 text-sm text-ink-soft">분야와 과목을 골라 단원마다 이론을 읽고 문제를 풀어요. 코드 문제는 빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기 세 단계로 나아가요. 세 단계로 바꾸는 중인 과목은 「준비 중」이에요.</p>
       <p className="mt-1 text-xs text-mute">
-        {trainOpen ? "빈칸 놀이터 문제는 모두 진도가 계정에 저장되고, 마을 회원은 맞힐 때마다 발자국을 받아요(고르기·빈칸 1개, 코드 단계 2·4·8개)." : "진도는 계정에 저장돼요. 마을 회원이 되면 맞힐 때마다 발자국을 받아요. 훈련장 문제는 공개를 준비 중이에요."}
+        {trainOpen ? "배움 오솔길 문제는 모두 진도가 계정에 저장되고, 마을 회원은 맞힐 때마다 발자국을 받아요(고르기·빈칸 1개, 코드 단계 2·4·8개)." : "진도는 계정에 저장돼요. 마을 회원이 되면 맞힐 때마다 발자국을 받아요. 훈련장 문제는 공개를 준비 중이에요."}
       </p>
     </div>
   );

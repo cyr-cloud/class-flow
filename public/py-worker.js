@@ -73,7 +73,7 @@ def failed(checks, code):
 `;
 let featuresReady = false;
 
-// 빈칸 놀이터 문제은행 3단계(PRAC-09): 판다스 등 패키지는 코드가 불러올 때만 처음 한 번 받고, 연습 데이터는 data/ 폴더에 넣는다.
+// 배움 오솔길 문제은행 3단계(PRAC-09): 판다스 등 패키지는 코드가 불러올 때만 처음 한 번 받고, 연습 데이터는 data/ 폴더에 넣는다.
 // 받는 동안은 화면에 「패키지 불러오는 중」을 알린다(실행 시간 제한도 그동안은 세지 않는다).
 const written = new Set();
 let httpPatched = false;
