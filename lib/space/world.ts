@@ -211,7 +211,7 @@ export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
 export interface GameMap {
   area: Rect; props: Prop[]; seats: Spot[];
-  walkable(p: Spot): boolean; stepTo(from: Spot, dx: number, dy: number, half?: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
+  walkable(p: Spot): boolean; /** 물체(바위·건물…) 몸에 겹쳤는가(신수가 통과할 때 반투명, GAME-186) */ solidAt(p: Spot, half?: number): boolean; stepTo(from: Spot, dx: number, dy: number, half?: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
 }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
 const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28,
@@ -236,6 +236,7 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   };
   return {
     area, props, seats, walkable,
+    solidAt: (p, half = 0) => blocks.some((b) => p.y > b.top && p.y < b.bottom + 8 && p.x + half > b.left && p.x - half < b.right),
     /** 한 걸음. 막히면 옆으로 미끄러지고, 이미 막힌 자리에 있으면(앉은 자리) 빠져나갈 수 있게 둔다.
      *  half: 몸이 넓을 때(용을 탔을 때) 발 줄 양 끝까지 본다(2026-12-09 사용자 「드래곤을 탔을때 에셋에 닿는 기준이 좀 애매」) */
     stepTo(from, dx, dy, half = 0) {

@@ -3,6 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
+import { GUARDIAN_FILES, awakeOf, isGuardian } from '@/lib/space/guardians';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -39,6 +40,8 @@ export async function readVillage(admin = false): Promise<Record<string, string>
     if (out[name]) out[name] = `/media/dragon-rides/${name}-v2.webp`;
   }
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
+  // 오방신수(GAME-186): 저장소가 아니라 앱에 둔 그림
+  Object.assign(out, GUARDIAN_FILES);
   // 판타지 모험대 그림(2026-12-14 학생 공개): 모두에게 보낸다. 들어갈 수 있는지는 마을 서버가 정한다
   const fantasy = FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
     ? `/media/fantasy-npcs/${n}.webp` : url?.get(`space/${n}.webp`)] as const);
@@ -64,6 +67,9 @@ async function followingPet(): Promise<string> {
     // 단계(GAME-83)가 붙은 값: 'mars' 아기 · 'mars3' 성인. stage 칸이 아직 없으면(0031 전) 아기로 읽는다
     const c = await createUserClient({ readOnly: true });
     // look(GAME-180): 고른 모습 단계. 칸이 아직 없으면(0250 전) 지금 단계로 읽는다
+    // 신수(GAME-186): 끝 숫자가 각성 ★. awake_mins 칸이 아직 없으면(202612150001 전) 신수도 없다
+    const g = await c.from('user_pets').select('pet, awake_mins').eq('following', true).maybeSingle();
+    if (!g.error && isGuardian(g.data?.pet)) return `${g.data.pet}${awakeOf(Number(g.data.awake_mins ?? 0))}`;
     const l = await c.from('user_pets').select('pet, stage, look').eq('following', true).maybeSingle();
     const r = l.error ? await c.from('user_pets').select('pet, stage').eq('following', true).maybeSingle() : l;
     const data: { pet?: string; stage?: number; look?: number | null } | null = r.error ? (await c.from('user_pets').select('pet').eq('following', true).maybeSingle()).data : r.data;

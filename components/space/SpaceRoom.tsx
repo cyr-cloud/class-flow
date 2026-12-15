@@ -65,6 +65,7 @@ import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
+import { guardianOf, isGuardian } from "@/lib/space/guardians";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
@@ -92,6 +93,7 @@ import { isWing, wingImage, type WingId } from "@/lib/space/wingList";
 
 const WingShopPreview = dynamic(() => import("./WingShopPreview"));
 const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
+const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 import VillageTeamCard from "./VillageTeamCard";
@@ -123,7 +125,8 @@ function petVars(pet: string | undefined, images: Record<string, string>): React
   if (saddle) RIDE_STEPS[tag.id]?.forEach(([x, y], k) => { steps[`--s${k}x`] = `${Math.round(x * rw)}px`; steps[`--s${k}y`] = `${Math.round(y * rw)}px`; });
   if (fs) FLY_STEPS[tag.id]?.forEach(([x, y], k) => { steps[`--t${k}x`] = `${Math.round(x * fw)}px`; steps[`--t${k}y`] = `${Math.round(y * fh)}px`; });
   if (fs) FLY_BODY[tag.id]?.forEach(([x, y], k) => { steps[`--b${k}x`] = `${Math.round(x * fw)}px`; steps[`--b${k}y`] = `${Math.round(y * fh)}px`; });
-  return { ...fly, ...steps, "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
+  const gc = guardianOf(tag.id)?.color;
+  return { ...fly, ...steps, ...(gc ? { "--gc": gc } : {}), "--pw": `${pw}px`, "--puff": puffScale(tag.id, tag.stage), ...(tag.stage >= ADULT_STAGE ? { "--rw": `${rw}px` } : {}), ...(saddle ? { "--rx": `${Math.round((seat.x - 0.5) * rw)}px`, "--ry": `${Math.round(6 - rw * (0.875 - seat.y))}px` } : {}) } as React.CSSProperties;
 }
 /** 비행 드래곤을 타고 나는 중인가(GAME-141). 화면에서는 드래곤째 떠 있다(CSS flyBob) */
 const isFlying = (p: { pet?: string; walk?: boolean; fly?: boolean } | null | undefined) => !!p && !!p.fly && !p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE;
@@ -412,6 +415,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 내 날개 상점 정보(발자국 잔액·가진 날개). 상점을 열 때 읽는다 */
   const [wingShop, setWingShop] = useState<{ balance: number; owned: WingId[]; wearing: WingId | null; price: number; open: boolean } | null>(null);
   const [spiritOpen, setSpiritOpen] = useState(false);
+  const [guardianOpen, setGuardianOpen] = useState(false);
   const [cave, setCave] = useState<{ initial: CaveState; visit: string } | null>(null);
   const caveEntering = useRef(false);
   const [blessing, setBlessing] = useState<SpiritOffer | null>(null);
@@ -509,6 +513,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 내가 다 자란 드래곤을 타고 있나(걸음 빠르기 RIDE_BOOST) */
   /** 용을 탔으면 부딪힘 판정 반폭(px), 안 탔으면 0 */
   const riding = useRef(0);
+  /** 신수를 타고 있다(GAME-186): 물체를 통과한다 */
+  const ghostRide = useRef(false);
   const flying = useRef(false);
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
@@ -1102,7 +1108,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             * (!flying.current && activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
-          let next = flying.current
+          // 신수를 타면(GAME-186 「요소랑 부딪힐 때마다 반투명해지면서 다 통과」) 날 때처럼 물체를 지나간다. 물·구역 끝은 땅처럼 막는다
+          const to = { x: mine.x + mx, y: mine.y + my };
+          let next = flying.current || (ghostRide.current && (map.walkable(to) || map.solidAt(to, 18)))
             ? { x: Math.max(map.area.left, Math.min(map.area.right, mine.x + mx)), y: Math.max(map.area.top, Math.min(map.area.bottom, mine.y + my)) }
             : map.stepTo(mine, mx, my, riding.current);
           // 잠긴 팀 방(2026-12-07): 잠글 때 안에 없던 사람은 문턱에서 멈춘다(벽처럼 옆으로는 미끄러진다)
@@ -1203,6 +1211,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
+        // 신수를 타고 물체에 겹치면 반투명(GAME-186). 남의 신수도 각자 화면이 같은 지도로 잰다
+        const gt = p.walk ? null : parsePetTag(p.pet);
+        p.el.dataset.through = String(!!gt && isGuardian(gt.id) && !p.sit && !p.focus && mapOf(p.place).solidAt(p, rideHalf(gt.id)));
         p.el.dataset.go = String(p.go);
         p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
         p.px = p.x;
@@ -1643,7 +1654,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const canRide = !wingEquipped && !!mine && (parsePetTag(mine.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(mine)]?.sit;
   const rideNow = canRide && !mine?.walk;
   const rideId = rideNow ? parsePetTag(mine?.pet)?.id ?? null : null;
-  useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; }, [rideId]);
+  useEffect(() => { riding.current = rideId ? rideHalf(rideId) : 0; ghostRide.current = isGuardian(rideId); }, [rideId]);
   // 탈 때·날 때 움직이는 그림을 띠로 바꿔 둔다(2026-12-10). 띠가 생기면 드래곤 장 넘김과 탄 캐릭터 위치가 같은 CSS 시계로 움직인다
   const [strips, setStrips] = useState<Record<string, Strip>>({});
   const stripKeys = [...new Set(people.flatMap((p) => {
@@ -1865,7 +1876,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {people.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
-            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars }} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            data-awake={(() => { const t = parsePetTag(p.pet); return t?.awake && isGuardian(t.id) ? t.awake : undefined; })()}
+            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars, "--gd": `${-([...p.pid].reduce((a, c) => a + c.charCodeAt(0), 0) % 80) / 10}s` } as React.CSSProperties} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 날 때 땅에 남는 그림자(2026-12-09 「그림자라도 넣어서 날고있다는거 티나게」) */}
             <span className={styles.flyShadow} aria-hidden="true" />
@@ -1946,6 +1958,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                     hopPet.current(p.pid); socket.current?.emit("pethop", p.pid);
                   }}>
                   <span className={styles.petShadow} />
+                  {/* 각성 ★3(GAME-186 「주기적으로 속성 마크가 번쩍」): 탈 때 그림에는 문장이 없어 머리 위에 띄운다 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {tag.awake === 3 && guardianOf(tag.id) && <img className={styles.guardMark} src={spiritImage(guardianOf(tag.id)!.element)} alt="" draggable={false} />}
                   {PET_LOOKS.map((m) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img key={m} data-m={m} src={petImage(village, m, tag.id, tag.stage)} alt="" draggable={false} loading="lazy" />
@@ -2391,7 +2406,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       )}
       {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} />}
-      {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
+      {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} onGuardian={() => { setSpiritOpen(false); setGuardianOpen(true); }} />}
+      {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => rejoin(m)} />}
       {questOpen && <QuestDialog image={village.questboard ?? village.qboard} onClose={() => setQuestOpen(false)} onGo={goQuest} />}
       {nestOpen && <NestDialog images={village} admin={admin} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
       {where === "medieval" && (ox || oxMine || (king?.pid === meId && king.until > nowMs)) && (

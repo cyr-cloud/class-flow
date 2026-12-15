@@ -15,6 +15,8 @@ import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { forSale } from '@/lib/characters/model';
 import { buyEgg, feedPet, followPet, lookPet, readNest } from '@/lib/space/nest';
+import { buyGuardian, followGuardian, readGuardians } from '@/lib/space/guardianShop';
+import { isGuardian, type GuardianId } from '@/lib/space/guardians';
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
@@ -41,7 +43,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -165,6 +167,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return train ? Response.json({ train }, { headers }) : Response.json({ message: '훈련장을 불러오지 못했어요.' }, { status: 503 });
   }
     // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null } | feed { pet }(영양제, GAME-83). 값·뽑기는 DB 함수가 정한다
+  // 오방신수(GAME-186): 목록 | buy { id } | follow { id | null }. 값·조건·각성은 DB가 정한다
+  if (action === 'guardian') {
+    if (body.do === 'buy' || body.do === 'follow') {
+      if (body.do === 'buy' ? !isGuardian(body.id) : body.id !== null && !isGuardian(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const err = body.do === 'buy' ? await buyGuardian(body.id as GuardianId) : await followGuardian(body.id as GuardianId | null);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    }
+    const guardians = await readGuardians();
+    return guardians ? Response.json({ guardians }, { headers }) : Response.json({ message: '신수를 불러오지 못했어요.' }, { status: 503 });
+  }
   // 날개(2026-12-14 학생 공개): 목록·발자국 500으로 사기·달기/벗기. 값·잔액·권한은 DB가 정한다
   if (action === 'wings') {
     if (body.do === 'buy' || body.do === 'wear') {

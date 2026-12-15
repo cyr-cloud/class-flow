@@ -1,3 +1,5 @@
+import { guardianOf, isGuardian, type GuardianId } from './guardians.ts';
+
 // 아기 드래곤 펫 (GAME-82, 2026-12-03 사용자 「아기 드래곤 만들어봐, 다 다르게 생긴애로」「수금지화목토」「6종」
 // 「여기서 팔면 되겠다」(용 둥지)「펫이기 때문에 캐릭터보다 훨 작아야 함」, 랜덤 알 · 바로 부화).
 // 용 둥지에서 발자국으로 알을 사면 아직 없는 드래곤 중 하나가 같은 확률로 바로 깨어난다. 값·뽑기는 DB 함수(buy_dragon_egg)가 정한다.
@@ -13,7 +15,7 @@ export const PETS = [
 export type PetId = (typeof PETS)[number]['id'];
 export const PET_IDS: readonly string[] = PETS.map((p) => p.id);
 export const isPet = (v: unknown): v is PetId => typeof v === 'string' && PET_IDS.includes(v);
-export const petName = (id: string) => PETS.find((p) => p.id === id)?.name ?? '드래곤';
+export const petName = (id: string) => PETS.find((p) => p.id === id)?.name ?? guardianOf(id)?.name ?? '드래곤';
 /** 작은 종류 이름(「화성 드래곤」). 이름은 귀엽게, 종류는 작게 (2026-12-03 사용자 「펫 이름이 너무 귀엽지가 않아」) */
 export const petKind = (id: string) => PETS.find((p) => p.id === id)?.kind ?? '드래곤';
 
@@ -109,6 +111,12 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   mars: { x: 0.41, y: 0.44, w: 340 },
   jupiter: { x: 0.49, y: 0.36, w: 340 },
   saturn: { x: 0.44, y: 0.43, w: 380 },
+  // 오방신수(GAME-186, 2026-12-15): 탈 때 그림 서기(pet-ridestand)에서 안장 윗면 가운데를 잰 값. 덩치가 커서 드래곤보다 조금 크게
+  cheongryong: { x: 0.41, y: 0.49, w: 400 },
+  jujak: { x: 0.37, y: 0.42, w: 400 },
+  baekho: { x: 0.31, y: 0.44, w: 400 },
+  hyeonmu: { x: 0.46, y: 0.33, w: 420 },
+  hwangryong: { x: 0.33, y: 0.42, w: 400 },
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
@@ -135,8 +143,10 @@ export function petImage(images: Record<string, string>, m: PetMotion | 'puff', 
 }
 /** 마을 입장권·실시간 서버에 싣는 값: 'mars'(아기) · 'mars3'(성인) · 'mars4'(비행) */
 export const petTag = (id: string, stage: number) => (stage > 0 ? `${id}${stage}` : id);
-export function parsePetTag(tag: string | undefined): { id: PetId; stage: number } | null {
+/** 신수(GAME-186)는 늘 다 자란 모습(성인 단계)이고, 끝 숫자는 각성 ★(1~3)다: 'cheongryong2' */
+export function parsePetTag(tag: string | undefined): { id: PetId | GuardianId; stage: number; awake?: number } | null {
   const m = /^([a-z]+)([0-4]?)$/.exec(tag ?? '');
+  if (m && isGuardian(m[1])) return { id: m[1], stage: ADULT_STAGE, awake: Math.min(3, Math.max(1, Number(m[2] || 1))) };
   return m && isPet(m[1]) ? { id: m[1], stage: Number(m[2] || 0) } : null;
 }
 

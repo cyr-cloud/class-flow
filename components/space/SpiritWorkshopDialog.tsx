@@ -5,7 +5,7 @@ import { SPIRIT_NAMES, spiritImage, spiritOffer, type Spirit, type SpiritOffer }
 import { strongestSpirit } from "@/lib/space/spirits";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
-export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onClose: () => void; offer: SpiritOffer | null; onOffer: (offer: SpiritOffer) => void }) {
+export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardian }: { onClose: () => void; offer: SpiritOffer | null; onOffer: (offer: SpiritOffer) => void; /** 오방신수 모시기(GAME-186) */ onGuardian?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const date = useRef<HTMLInputElement>(null);
   const time = useRef<HTMLInputElement>(null);
@@ -124,6 +124,9 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer }: { onCl
           {error && <p role="alert" className="text-sm text-mocha-deep">생년월일과 시간을 다시 확인해 주세요.</p>}
           <button type="submit" className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper">내 정령 알아보기</button>
         </form>
+      )}
+      {onGuardian && offerReady && (
+        <button type="button" onClick={onGuardian} className="mt-4 w-full rounded-xl border border-mocha px-4 py-2.5 font-bold text-mocha-deep">🐉 오방신수 모시기</button>
       )}
       <details className="mt-5 border-t border-line pt-3 text-xs leading-6 text-ink-soft">
         <summary className="cursor-pointer font-bold">오행 표식의 상생·상극</summary>
