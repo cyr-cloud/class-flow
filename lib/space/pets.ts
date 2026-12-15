@@ -116,7 +116,7 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   jujak: { x: 0.46, y: 0.38, w: 400 },
   baekho: { x: 0.37, y: 0.40, w: 400 },
   hyeonmu: { x: 0.46, y: 0.29, w: 420 },
-  hwangryong: { x: 0.39, y: 0.38, w: 400 },
+  hwangryong: { x: 0.42, y: 0.38, w: 400 },
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
