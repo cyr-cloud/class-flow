@@ -10,7 +10,7 @@ import { bankPath, bankSubject, groupName } from "@/lib/practice/tree";
 import { practiceCategory, practicePath, type PracticeCategoryId, type PracticeSource, type StageDone } from "@/lib/practice/categories";
 import { useBankProgress } from "@/lib/practice/bankProgress";
 import { usePracticeLast } from "@/lib/practice/progress";
-import { buildTrail, footprintSpots, trailPath, trailPoint, trailText, TRAIL_H, TRAIL_W, type TrailData, type TrailUnitIn } from "@/lib/practice/trail";
+import { buildTrail, FOOT, footprintSpots, trailPath, trailPoint, trailText, TRAIL_H, TRAIL_W, type TrailData, type TrailUnitIn } from "@/lib/practice/trail";
 import { rememberTrail, useTrailLast } from "@/lib/practice/trailLast";
 import { useDone } from "./PracticeBrowse";
 
@@ -18,12 +18,14 @@ const noop = () => () => {};
 // 이 탭에서 이미 본 발자국 수(소과목마다). 늘어난 만큼만 살짝 움직인다
 const seen = new Map<string, number>();
 
-function Foot({ x, y, angle, fresh, delay }: { x: number; y: number; angle: number; fresh: boolean; delay: number }) {
+function Foot({ x, y, angle, fresh = false, delay = 0, scale = 1 }: { x: number; y: number; angle: number; fresh?: boolean; delay?: number; scale?: number }) {
   return (
-    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`}>
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${scale})`}>
       <g className={fresh ? "trail-step-new" : undefined} style={fresh ? { animationDelay: `${delay}ms` } : undefined}>
-        <ellipse cx="-1" cy="0" rx="4.4" ry="2.6" className="fill-mocha-deep" />
-        <circle cx="5" cy="0" r="1.7" className="fill-mocha-deep" />
+        {/* 앞(가는 쪽, +x)이 넓은 발바닥·발가락, 뒤가 작은 뒤꿈치 — lib/practice/trail.ts FOOT */}
+        <ellipse cx={FOOT.sole.cx} cy="0" rx={FOOT.sole.rx} ry={FOOT.sole.ry} className="fill-mocha-deep" />
+        <ellipse cx={FOOT.heel.cx} cy="0" rx={FOOT.heel.rx} ry={FOOT.heel.ry} className="fill-mocha-deep" />
+        {FOOT.toes.map((t, i) => <circle key={i} cx={t.cx} cy={t.cy} r={FOOT.toeR} className="fill-mocha-deep" />)}
       </g>
     </g>
   );
@@ -32,14 +34,14 @@ function Foot({ x, y, angle, fresh, delay }: { x: number; y: number; angle: numb
 /** 작은 오솔길: 과목 카드·좁은 화면용. 10칸 중 진도만큼 발자국 */
 export function TrailMini({ fill, className = "" }: { fill: number; className?: string }) {
   const slots = 10, k = Math.round(Math.max(0, Math.min(1, fill)) * slots);
-  const pt = (t: number) => ({ x: 6 + t * 176, y: 14 + 5 * Math.sin(t * Math.PI * 3) });
+  const pt = (t: number) => ({ x: 6 + t * 176, y: 14 + 5 * Math.sin(t * Math.PI * 3), angle: (Math.atan((5 * Math.PI * 3 * Math.cos(t * Math.PI * 3)) / 176) * 180) / Math.PI });
   const d = (a: number, b: number) => Array.from({ length: 31 }, (_, i) => { const p = pt(a + ((b - a) * i) / 30); return `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join(" ");
   return (
     <svg viewBox="0 0 200 28" className={`block h-7 w-full ${className}`} aria-hidden>
       <path d={d(0, 1)} className="fill-none stroke-gardenia" strokeWidth="7" strokeLinecap="round" />
       {k > 0 && <path d={d(0, k / slots)} className="fill-none stroke-mocha/25" strokeWidth="7" strokeLinecap="round" />}
       <path d={d(k / slots, 1)} className="fill-none stroke-line-strong" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
-      {Array.from({ length: k }, (_, i) => { const p = pt((i + 0.5) / slots); return <ellipse key={i} cx={p.x} cy={p.y + (i % 2 ? 2 : -2)} rx="3.2" ry="1.9" className="fill-mocha-deep" />; })}
+      {Array.from({ length: k }, (_, i) => { const p = pt((i + 0.5) / slots); return <Foot key={i} x={p.x} y={p.y + (i % 2 ? 2.2 : -2.2)} angle={p.angle} scale={0.62} />; })}
       <line x1="190" y1="22" x2="190" y2="4" className="stroke-ink-soft" strokeWidth="1.5" />
       <path d="M190 4 L198 7 L190 10 Z" className={fill >= 1 ? "fill-tendril" : "fill-line-strong"} />
     </svg>
@@ -76,7 +78,7 @@ export function TrailBand({ eyebrow, name, href, data, track }: { eyebrow: strin
             {data.slots.map((v, i) => v > 0 && <path key={i} d={trailPath(i / n, (i + v) / n)} className="fill-none stroke-mocha/30" strokeWidth="16" />)}
             {data.units.slice(1).map((u) => { const p = trailPoint(u.from); return <line key={u.name} x1={p.x} y1={p.y - 13} x2={p.x} y2={p.y + 13} className="stroke-line-strong" strokeWidth="2" strokeLinecap="round" />; })}
             <circle cx={trailPoint(0).x} cy={trailPoint(0).y} r="4" className="fill-ink-soft" />
-            {spots.map((s, i) => <Foot key={i} {...s} fresh={i >= from} delay={(i - from) * 90} />)}
+            {spots.map((s, i) => <Foot key={i} x={s.x} y={s.y} angle={s.angle} fresh={i >= from} delay={(i - from) * 90} />)}
             <line x1={end.x + 16} y1={end.y + 12} x2={end.x + 16} y2={end.y - 26} className="stroke-ink-soft" strokeWidth="2.5" strokeLinecap="round" />
             <path d={`M${end.x + 16} ${end.y - 26} L${end.x + 34} ${end.y - 20} L${end.x + 16} ${end.y - 14} Z`} className={done ? "fill-tendril" : "fill-line-strong"} />
           </svg>
