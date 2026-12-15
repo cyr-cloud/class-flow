@@ -86,7 +86,7 @@ export const RIDE_STEPS: Record<string, [number, number][]> = {
   jujak: [[0.0437, -0.0271], [-0.0396, -0.0271], [0.0187, -0.0271], [-0.0396, -0.0271]],
   baekho: [[0.0125, -0.0354], [-0.0167, -0.0396], [0.0146, -0.0417], [-0.0167, -0.0396]],
   hyeonmu: [[0.0063, -0.0125], [-0.0208, -0.0292], [0.0063, -0.0292], [-0.0208, -0.0292]],
-  hwangryong: [[0.0021, -0.0042], [0.0021, -0.0104], [0.0021, -0.0042], [0.0021, -0.0104]],
+  hwangryong: [[0.0083, -0.025], [-0.0146, -0.025], [0.0083, -0.0292], [-0.0146, -0.025]],
 };
 export const FLY_STEPS: Record<string, [number, number][]> = {
   mercury: [[0.0298, 0.1037], [-0.0024, 0.0741], [0.0226, 0], [-0.0024, 0.0741]],
@@ -122,7 +122,7 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   jujak: { x: 0.46, y: 0.38, w: 400 },
   baekho: { x: 0.37, y: 0.40, w: 400 },
   hyeonmu: { x: 0.46, y: 0.29, w: 420 },
-  hwangryong: { x: 0.42, y: 0.38, w: 400 },
+  hwangryong: { x: 0.424, y: 0.415, w: 400 },
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
