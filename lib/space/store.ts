@@ -141,10 +141,17 @@ export async function finishStep(step: string): Promise<boolean> {
   return !error && data === true;
 }
 
+/** 내 팀 번호와 팀장 여부(GAME-190 팀장이 잠근 팀 방에 팀원이 드나들기). 팀이 없거나 못 읽으면 null — 입장은 막지 않는다 */
+export async function myTeamTag(): Promise<{ id: string; lead: boolean } | null> {
+  const { data, error } = await (await createUserClient()).rpc('my_team_tag');
+  const t = data as { id?: unknown; lead?: unknown } | null;
+  return !error && t && typeof t.id === 'string' ? { id: t.id, lead: t.lead === true } : null;
+}
+
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
 /** wing: 단 날개(2026-12-14 학생 공개). 날개를 달면 드래곤은 데리고 다니지 않는다(pet '') */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string }): string {
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; team?: { id: string; lead: boolean } | null }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, lv: p.lv, n: p.n, ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

@@ -927,12 +927,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (!m || whereRef.current !== "office") return;
       setTimeout(() => say(pid, `🎡 오늘 점심 추천: ${m.icon} ${m.name}!`), pid === me.current ? 3200 : 0);
     });
-    s.on("locks", (next: Record<string, string[]>, info?: { zone: string; by: string; on: boolean }) => {
+    s.on("locks", (next: Record<string, string[]>, info?: { zone: string; by: string; on: boolean; team?: boolean }) => {
       locksRef.current = next ?? {};
       setLocks(locksRef.current);
       const z = info && OFFICE_ZONES.find((x) => x.id === info.zone);
       if (z && info && whereRef.current === "office") {
-        const text = info.on ? `${info.by}님이 ${z.name} 방을 잠갔어요. 지금 안에 있는 사람만 드나들 수 있어요.` : `${info.by}님이 ${z.name} 방을 열었어요.`;
+        const text = info.on ? `${info.by}님이 ${z.name} 방을 잠갔어요. ${info.team ? "지금 안에 있는 사람과 팀장의 팀원만" : "지금 안에 있는 사람만"} 드나들 수 있어요.` : `${info.by}님이 ${z.name} 방을 열었어요.`;
         tell(text);
         setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🔒 팀 방", text }]);
       }
@@ -2116,7 +2116,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
           {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
-          {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
+          {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : teamView?.team?.mineLeader ? "지금 안에 있는 사람과 우리 팀원만 드나들 수 있게 잠가요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
         {renameZone && (
           <form className={styles.teamForm} onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => {
             e.preventDefault();

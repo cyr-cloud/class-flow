@@ -1351,3 +1351,36 @@ test('spirit spring (GAME-166k): asking away from the spring is refused and the 
     assert.equal(a.spiritQuota.limit, 5);
   } finally { await t.stop(); }
 });
+
+test('team lock (GAME-190): 팀장이 잠그면 같은 팀원은 드나들고, 다른 사람은 못 들어간다', async () => {
+  const t = await start();
+  try {
+    const team = 'a'.repeat(16), zone = { x: 1000, y: 1380 };
+    assert.throws(() => verifySpaceTicket(sign(actor(1, { team: 'x' })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor(1, { team, lead: 'yes' })), secret));
+    const lead = await t.enter(actor('lead', { admin: true, team, lead: true }), 'office');
+    const mate = await t.enter(actor('mate', { admin: true, team }), 'office');
+    const other = await t.enter(actor('other', { admin: true, team: 'b'.repeat(16) }), 'office');
+    await walkTo(lead.s, OFFICE_START, zone);
+    const first = new Promise((res) => other.s.once('locks', (l, i) => res([l, i])));
+    assert.deepEqual(await lead.s.emitWithAck('team:lock', true), { ok: true });
+    const [locks, info] = await first;
+    assert.equal(info.team, true);
+    assert.deepEqual(locks.team1.sort(), [lead.me, mate.me].sort());
+    // 나중에 들어온 팀원도 바로 들어 있다
+    const added = once(lead.s, 'locks', (l) => l.team1?.length === 3);
+    const late = await t.enter(actor('late', { admin: true, team }), 'office');
+    assert.ok((await added).team1.includes(late.me));
+    assert.ok(late.locks.team1.includes(late.me));
+    // 순간 이동: 팀원은 가고, 다른 팀은 못 간다
+    assert.equal((await mate.s.emitWithAck('goto', lead.me)).ok, true);
+    assert.match((await other.s.emitWithAck('goto', lead.me)).error, /잠긴 팀 방/);
+    // 팀장이 아닌 사람이 잠그면 예전처럼 안에 있는 사람만
+    await lead.s.emitWithAck('team:lock', false);
+    const plain = new Promise((res) => { const h = (l, i) => { if (i?.on) { other.s.off('locks', h); res([l, i]); } }; other.s.on('locks', h); });
+    assert.deepEqual(await mate.s.emitWithAck('team:lock', true), { ok: true });
+    const [l2, i2] = await plain;
+    assert.equal(i2.team, undefined);
+    assert.deepEqual(l2.team1.sort(), [lead.me, mate.me].sort());
+  } finally { await t.stop(); }
+});

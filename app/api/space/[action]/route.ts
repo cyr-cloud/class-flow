@@ -33,7 +33,7 @@ import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
 import { ALL_NPCS, FANTASY_NPC_IDS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS, isStep } from '@/lib/space/npcs';
-import { eggWaiting, finishStep, readCloset, readLooks, readStroll, spaceCharacter, spaceTicket } from '@/lib/space/store';
+import { eggWaiting, finishStep, readCloset, readLooks, readStroll, myTeamTag, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -480,12 +480,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
-  const [look, fp, wing] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing()]);
+  const [look, fp, wing, team] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing(), myTeamTag().catch(() => null)]);
   if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
   // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
   const testWithoutPet = action === 'join' && me.access === 'admin' && body.testWithoutPet === true;
   const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   return Response.json({ ticket, url }, { headers });
 }
