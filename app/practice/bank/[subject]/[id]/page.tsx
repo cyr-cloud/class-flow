@@ -4,6 +4,7 @@ import { BankTrail } from '@/components/practice/Trail';
 import BankNav from '@/components/practice/BankNav';
 import BankQuiz from '@/components/practice/BankQuiz';
 import BankSolver from '@/components/practice/BankSolver';
+import PracticeLayout from '@/components/practice/PracticeLayout';
 import BankSteps from '@/components/practice/BankSteps';
 import { bankItem, listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
@@ -44,20 +45,18 @@ export default async function BankProblemPage({ params }: Props) {
   const prevNear = prevT ? { id: `theory/${prevT.n}`, title: `이론 정리 · ${prevT.unit}` } : near(list[index - 1]);
   const nextNear = nextT ? { id: `theory/${nextT.n}`, title: `이론 정리 · ${nextT.unit}` } : near(list[index + 1]);
   return (
-    <>
-    <BankTrail subject={subject} units={unitsOf(list)} userId={userId} />
-    <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-      {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
-      <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} />
-      <div className="min-w-0">
-      <PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />
+    <PracticeLayout
+      trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} />}
+      nav={<>
+        {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
+        <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} />
+      </>}
+      crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />}>
       {item.steps
         ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
         : item.kind === 'pick' || item.kind === 'fill'
         ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
         : <BankSolver key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} prev={prevNear} next={nextNear} />}
-      </div>
-    </div>
-    </>
+    </PracticeLayout>
   );
 }

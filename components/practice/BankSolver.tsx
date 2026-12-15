@@ -57,7 +57,7 @@ export default function BankSolver({ item, subjectName, userId, prev, next }: Pr
   }
 
   return (
-    <main className="min-w-0 py-6">
+    <main className="min-w-0 py-2">
       <p className="eyebrow text-mocha-deep">출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
       <h1 className="mt-1 text-xl font-bold sm:text-2xl"><InlineCode text={item.title} /></h1>
       <p className="mt-1 text-xs text-mute">

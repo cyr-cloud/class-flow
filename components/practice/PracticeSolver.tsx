@@ -6,7 +6,6 @@
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
 
 import Link from "next/link";
-import PracticeCrumbs from "@/components/practice/PracticeCrumbs";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -14,7 +13,7 @@ import { RewardBox } from "./BankFootprints";
 import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
-import { practiceCategory, practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
+import { practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
 import { markPracticeStage, noteTrainStage, rememberPractice, usePracticeProgress } from "@/lib/practice/progress";
 import TrainCheer from "@/components/space/TrainCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
@@ -172,19 +171,19 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   const full = !!fp && fp.today >= fp.cap;
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+    <main className="min-w-0 py-2">
       <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PracticeCrumbs group="코딩" subject={{ name: "파이썬 기초", href: "/practice" }} unit={practiceCategory(p.category).name} />
+      <p className="eyebrow text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
+        <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{p.title}</h1>
         <RewardBox kind="steps" earn={earn} fp={fp} />
       </div>
+      <section className="mt-4 rounded-2xl border border-line bg-paper p-5">
+        <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
+      </section>
 
-      <section className="mt-3 rounded-2xl border border-line bg-paper p-5">
-        <p className="text-xs font-bold text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
-        <h1 className="mt-0.5 text-xl font-bold">{p.title}</h1>
-        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>
-
-        <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="단계">
+      <section className="mt-4 rounded-2xl border border-line bg-paper p-5">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="단계">
           {TRAIN_STAGES.map((s) => {
             const n = s.stage as PracticeStage;
             const d = doneOf(n);
@@ -232,14 +231,14 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
         <button type="button" disabled={busy || !ready} onClick={resetAnswer} className="mt-2 text-xs text-mute underline hover:text-ink disabled:opacity-50">처음 코드로 되돌리기</button>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold text-mute">출력 예시</p>
-            <pre className="mt-1 min-h-12 overflow-x-auto rounded-xl bg-cream p-3 font-mono text-sm">{p.expected}</pre>
+            <pre className="mt-1 min-h-12 max-h-96 overflow-auto rounded-xl bg-cream p-3 font-mono text-sm">{p.expected}</pre>
           </div>
           {stage > 1 && (
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-bold text-mute">실행 결과</p>
-              <pre aria-live="polite" className={`mt-1 min-h-12 overflow-x-auto whitespace-pre-wrap rounded-xl p-3 font-mono text-sm ${output && !output.ok ? "bg-[#fdecea] text-[#b3261e]" : "bg-cream"}`}>
+              <pre aria-live="polite" className={`mt-1 min-h-12 max-h-96 overflow-auto whitespace-pre-wrap rounded-xl p-3 font-mono text-sm ${output && !output.ok ? "bg-[#fdecea] text-[#b3261e]" : "bg-cream"}`}>
                 {output ? (output.out + (output.error ? (output.out ? "\n" : "") + output.error : "")) || "(출력 없음)" : py.state === "loading" ? "파이썬을 준비하는 중… (처음 한 번만 조금 걸려요)" : py.state === "error" ? "파이썬을 불러오지 못했어요. 새로고침해 보세요." : "▶ 실행을 눌러 보세요"}
               </pre>
             </div>

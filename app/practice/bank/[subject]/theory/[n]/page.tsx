@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { BankTrail } from '@/components/practice/Trail';
 import BankNav from '@/components/practice/BankNav';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
+import PracticeLayout from '@/components/practice/PracticeLayout';
 import TheoryReader from '@/components/practice/TheoryReader';
 import { bankTheory, listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
@@ -29,17 +30,13 @@ export default async function BankTheoryPage({ params }: Props) {
   const prevUnit = theory.find((y) => y.n === n - 1)?.unit;
   const before = prevUnit ? list.filter((x) => x.unit === prevUnit).at(-1) : undefined;
   return (
-    <>
-    <BankTrail subject={subject} units={unitsOf(list)} userId={userId} />
-    <div className="mx-auto grid max-w-7xl gap-2 px-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-      <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={`theory/${n}`} userId={userId} theory={theory} />
-      <div className="min-w-0">
-        <PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={t.unit} />
-        <TheoryReader userId={userId} readKey={`${subject}:${n}`} title={t.title} unit={t.unit} body={t.body}
-          first={first ? { href: bankPath(subject, first.id), title: first.title.replace(/`/g, '') } : null}
-          prev={before ? { href: bankPath(subject, before.id), title: before.title.replace(/`/g, '') } : null} />
-      </div>
-    </div>
-    </>
+    <PracticeLayout
+      trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} />}
+      nav={<BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={`theory/${n}`} userId={userId} theory={theory} />}
+      crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={t.unit} />}>
+      <TheoryReader userId={userId} readKey={`${subject}:${n}`} title={t.title} unit={t.unit} body={t.body}
+        first={first ? { href: bankPath(subject, first.id), title: first.title.replace(/`/g, '') } : null}
+        prev={before ? { href: bankPath(subject, before.id), title: before.title.replace(/`/g, '') } : null} />
+    </PracticeLayout>
   );
 }
