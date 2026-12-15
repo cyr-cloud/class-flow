@@ -16,7 +16,7 @@ import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
 import { forSale } from '@/lib/characters/model';
 import { buyEgg, feedPet, followPet, lookPet, readNest } from '@/lib/space/nest';
 import { buyGuardian, followGuardian, readGuardians } from '@/lib/space/guardianShop';
-import { isGuardian, type GuardianId } from '@/lib/space/guardians';
+import { GUARDIAN_LUCKY, isGuardian, type GuardianId } from '@/lib/space/guardians';
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
@@ -121,8 +121,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (body.do !== 'start' && body.do !== 'end') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     if (body.do === 'start' && body.minutes !== 25 && body.minutes !== 50) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const db = await createUserClient();
+    // 오방신수 각성 ★3(GAME-188, 2026-12-15 사용자 「3단계 달성하면 전체 공지도 띄워줘, 전설 캐릭터 나왔을 때처럼」):
+    // 집중을 끝낸 이번에 ★3이 된 신수가 있으면 전설 캐릭터와 같은 축하 표를 붙인다. 각성은 DB focus_end가 올리고, 여기서는 앞뒤만 견준다
+    const secret = process.env.CHAT_TOKEN_SECRET;
+    const before = body.do === 'end' && secret ? await readGuardians() : null;
     const { data, error } = body.do === 'start' ? await db.rpc('focus_start', { p_plan: body.minutes }) : await db.rpc('focus_end');
-    return error ? Response.json({ message: '집중 시간을 적지 못했어요.' }, { status: 503 }) : Response.json({ ok: true, value: data }, { headers });
+    if (error) return Response.json({ message: '집중 시간을 적지 못했어요.' }, { status: 503 });
+    const risen = before?.owned.some((g) => g.following && g.awake < 3) ? (await readGuardians())?.owned.find((g) => g.awake === 3 && before.owned.some((o) => o.id === g.id && o.awake < 3)) : undefined;
+    return Response.json({ ok: true, value: data, ...(risen && secret ? { lucky: luckyTicket(secret, { userId: me.userId, char: `${GUARDIAN_LUCKY}${risen.id}` }) } : {}) }, { headers });
   }
   if (action === 'footprints') return Response.json({ footprints: await readFootprints() }, { headers });
   // 상단 바: 발자국과 함께 닿은 레벨의 캐릭터를 받는다(캐릭터 조건표 v4). 받은 뒤에 읽어야 새 캐릭터가 맞다

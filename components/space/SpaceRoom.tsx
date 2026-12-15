@@ -65,7 +65,7 @@ import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
-import { guardianOf, isGuardian } from "@/lib/space/guardians";
+import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/space/guardians";
 import FeedDialog from "./FeedDialog";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
@@ -222,8 +222,9 @@ const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}�
 const STANDS = { board: { x: 1700, y: 1100 }, shop: { x: 2480, y: 1110 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
 
 /** 집중 시작·끝을 기록한다(명예의 전당 집중왕). 창을 닫는 중에도 가도록 keepalive */
-function focusLog(what: "start" | "end", minutes?: number) {
-  fetch("/api/space/focus", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: what, minutes }) }).catch(() => {});
+function focusLog(what: "start" | "end", minutes?: number, onLucky?: (ticket: string) => void) {
+  fetch("/api/space/focus", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: what, minutes }) })
+    .then((r) => (r.ok && onLucky ? r.json() : null)).then((d: { lucky?: unknown } | null) => { if (typeof d?.lucky === "string") onLucky?.(d.lucky); }).catch(() => {});
 }
 
 /** 마을에 들어온 것을 한 번만 센다(STAT-01) */
@@ -937,7 +938,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (pid === me.current && p.focus && !focus) tell("집중을 마쳤어요. 수고했어요! 🎉");
       // 명예의 전당 집중왕(2026-12-04): 시작·끝을 사이트 DB에 알린다. 시간은 DB 시계로 잰다
       if (pid === me.current && focus && p.focus?.since !== focus.since) { focusOn.current = true; focusLog("start", focus.minutes); track("focus_start", { plan: focus.minutes }); if (focus.minutes === 25 || focus.minutes === 50) writeFocusNow({ since: Date.now(), minutes: focus.minutes, from: "village" }); }
-      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end"); clearFocusNow("village"); track("focus_end", { mins: Math.max(0, Math.round((Date.now() - p.focus.since) / 60000)), plan: p.focus.minutes }); }
+      if (pid === me.current && !focus && p.focus) { focusOn.current = false; focusLog("end", undefined, (ticket) => s.emit("lucky", ticket)); clearFocusNow("village"); track("focus_end", { mins: Math.max(0, Math.round((Date.now() - p.focus.since) / 60000)), plan: p.focus.minutes }); }
       if (pid === me.current && focus) finishRef.current("focus");
       // 남은 시간은 내 시계로 센다(서버 시계와 어긋나도 맞게)
       p.focus = focus && { ...focus, since: pid === me.current || Date.now() - focus.since > 5000 ? focus.since : Date.now() };
@@ -1036,9 +1037,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     // 선물상자에서 전설 캐릭터가 나오면 모든 마을에 축하(GAME-94). 표는 사이트가 서명하고 마을 서버가 확인한다
     s.on("lucky", ({ name, char }: { name: string; char: string }) => {
       if (typeof name !== "string" || typeof char !== "string") return;
-      const text = `🎉 ${name}님이 선물상자에서 전설 캐릭터 「${char}」를 뽑았어요!`;
-      show({ kind: "notice", text, by: "🎁 선물상자" });
-      setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🎁 선물상자", text }]);
+      // 오방신수 각성 ★3도 같은 표로 온다(GAME-188). char가 "guardian:<id>"면 신수 축하
+      const g = char.startsWith(GUARDIAN_LUCKY) ? guardianOf(char.slice(GUARDIAN_LUCKY.length)) : undefined;
+      if (char.startsWith(GUARDIAN_LUCKY) && !g) return;
+      const by = g ? "🐉 오방신수" : "🎁 선물상자";
+      const text = g ? `🐉 ${name}님의 ${g.name}${/[룡작]$/.test(g.name) ? "이" : "가"} 각성 ★★★에 올랐어요! 가호의 문양이 깨어났어요.` : `🎉 ${name}님이 선물상자에서 전설 캐릭터 「${char}」를 뽑았어요!`;
+      show({ kind: "notice", text, by });
+      setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: by, text }]);
     });
     s.on("notice", ({ text, name }: { text: string; name: string }) => {
       show({ kind: "notice", text, by: name });
@@ -1992,7 +1997,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   <span className={styles.petShadow} />
                   {/* 각성 ★3(GAME-188): 신수 몸 크기 가호 문양이 두근두근 나타났다 사라진다(2026-12-15 사용자 요청으로 번쩍임에서 바꿈) */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {tag.awake === 3 && guardianOf(tag.id) && <img className={styles.guardMark} src={spiritImage(guardianOf(tag.id)!.element)} alt="" draggable={false} />}
+                  {tag.awake === 3 && guardianOf(tag.id) && <img className={styles.guardMark} src={guardianCrest(guardianOf(tag.id)!.element)} alt="" draggable={false} />}
                   {PET_LOOKS.map((m) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img key={m} data-m={m} src={petImage(village, m, tag.id, tag.stage)} alt="" draggable={false} loading="lazy" />

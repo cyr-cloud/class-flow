@@ -22,3 +22,12 @@ test('정령 다섯에 신수가 하나씩, 그림과 안장 자리가 다 있�
   for (const g of GUARDIANS) assert.ok(RIDE_SEAT[g.id], g.id);
   for (const url of Object.values(GUARDIAN_FILES)) assert.ok(existsSync(`public${url}`), url);
 });
+
+test("★3 축하 표: 마을 서버가 받는 char 길이(30자) 안이고 문양 그림이 있다", async () => {
+  const { GUARDIANS, GUARDIAN_LUCKY, guardianCrest } = await import("../lib/space/guardians.ts");
+  const { existsSync } = await import("node:fs");
+  for (const g of GUARDIANS) {
+    assert.ok(`${GUARDIAN_LUCKY}${g.id}`.length <= 30);
+    assert.ok(existsSync(new URL(`../public${guardianCrest(g.element)}`, import.meta.url)), g.element);
+  }
+});

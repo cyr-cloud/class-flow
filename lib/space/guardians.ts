@@ -19,6 +19,12 @@ export const isGuardian = (v: unknown): v is GuardianId => typeof v === "string"
 export const guardianOf = (id: string) => GUARDIANS.find((g) => g.id === id);
 export const guardianFor = (element: Spirit | null | undefined) => GUARDIANS.find((g) => g.element === element);
 
+/** ★3 가호 문양(신수가 둥글게 감싼 문장). 정령 공방 물방울 그림이 「간지가 안 난다」고 해서 새로 그렸다(2026-12-15) */
+export const guardianCrest = (element: Spirit) => `/media/guardians/crest-${element}.webp`;
+
+/** ★3 달성 축하 표의 char 앞머리. 마을 서버는 전설 캐릭터 축하(lucky)와 같은 표로 받고, 화면이 이 앞머리로 문구를 가른다 */
+export const GUARDIAN_LUCKY = "guardian:";
+
 /** 값(발자국). DB buy_guardian과 같아야 한다 */
 export const GUARDIAN_PRICE = { own: 3000, other: 5000 } as const;
 /** 각성 기준(분). ★2 600분 · ★3 1800분. DB guardian_awake와 같아야 한다 */
