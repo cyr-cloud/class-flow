@@ -46,15 +46,25 @@ export function trailPath(from: number, to: number, steps = 90): string {
   return pts.join(" ");
 }
 
+/** 발자국 모양(가는 쪽 = 지역 좌표 +x). 앞쪽에 넓은 발바닥과 발가락, 뒤쪽에 작은 뒤꿈치
+ *  (2026-12-15 사용자 「발자국 모양이 반대인데」 — 예전에는 큰 쪽이 뒤에 있어 뒤로 걷는 것처럼 보였다) */
+export const FOOT = {
+  sole: { cx: 1.6, rx: 3.6, ry: 2.5 },
+  heel: { cx: -4.4, rx: 1.9, ry: 1.6 },
+  toes: [{ cx: 5.9, cy: -1.7 }, { cx: 6.4, cy: 0 }, { cx: 5.9, cy: 1.7 }],
+  toeR: 0.85,
+};
+
 /** 발자국 자리: 끝까지 푼 문제 칸 가운데에 왼발·오른발을 번갈아 */
 export function footprintSpots(slots: number[]) {
   const total = slots.length;
   return slots.flatMap((v, i) => (v >= 1 ? [i] : [])).map((i) => {
     const t = (i + 0.5) / total;
     const p = trailPoint(t);
+    // 왼발(짝수 번째)은 가는 쪽 기준 왼쪽 = 화면 위쪽(SVG는 y가 아래로 커진다)
     const side = i % 2 ? 1 : -1;
     const r = (p.angle * Math.PI) / 180;
-    return { x: p.x - Math.sin(r) * 5 * side, y: p.y + Math.cos(r) * 5 * side, angle: p.angle };
+    return { x: p.x - Math.sin(r) * 5 * side, y: p.y + Math.cos(r) * 5 * side, angle: p.angle, left: side < 0 };
   });
 }
 

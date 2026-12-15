@@ -1,7 +1,7 @@
 // PRAC-21 오솔길 진도: 단원 이정표·발자국 자리·이어 풀 곳 계산
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTrail, footprintSpots, trailPoint, trailText } from '../lib/practice/trail.ts';
+import { buildTrail, FOOT, footprintSpots, trailPoint, trailText } from '../lib/practice/trail.ts';
 
 const u = (name, dones) => ({ name, items: dones.map((d, i) => ({ id: `${name}${i}`, title: `${name}-${i}`, href: `/x/${name}${i}`, done: d })) });
 
@@ -36,4 +36,22 @@ test('길 위 점은 그림 안에, 진도 문장은 문제 수로', () => {
   const text = trailText('프롬프트 설계 기초', buildTrail([u('A', [1, 0]), u('B', [0])]));
   assert.match(text, /3문제 중 1문제/);
   assert.match(text, /A 1\/2/);
+});
+
+test('발자국은 가는 쪽(오른쪽 깃발)을 향하고 왼발·오른발이 번갈아 길 양쪽에', () => {
+  // 모양: 앞(+x)에 발바닥·발가락, 뒤(-x)에 작은 뒤꿈치
+  assert.ok(FOOT.heel.cx < FOOT.sole.cx && FOOT.toes.every((t) => t.cx > FOOT.sole.cx));
+  assert.ok(FOOT.heel.rx < FOOT.sole.rx);
+  const spots = footprintSpots(Array(8).fill(1));
+  spots.forEach((s, i) => {
+    const t = (i + 0.5) / 8, a = trailPoint(t - 0.001), b = trailPoint(t + 0.001);
+    const tangent = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    assert.ok(Math.abs(s.angle - tangent) < 0.5, `${i}: 회전각 ${s.angle} vs 접선 ${tangent}`);
+    assert.ok(Math.abs(s.angle) < 90, '앞이 오른쪽(가는 쪽)');
+    assert.equal(s.left, i % 2 === 0);
+    const c = trailPoint(t), r = (c.angle * Math.PI) / 180;
+    // 가는 쪽 기준 왼쪽 = 법선(sin, -cos) 방향(SVG y 아래)
+    const side = (s.x - c.x) * Math.sin(r) - (s.y - c.y) * Math.cos(r);
+    assert.ok(i % 2 === 0 ? side > 0 : side < 0, `${i}: 왼발은 왼쪽`);
+  });
 });
