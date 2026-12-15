@@ -49,6 +49,8 @@ export const MEDIEVAL_IDS = [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
 /** 판타지 모험대 16명 */
 export const FANTASY_IDS = [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48];
 /** 카드 영상이 있는 캐릭터 (GAME-30). 17~32 중세 왕국은 2026-12-02, 33~48 판타지 모험대(말하는 버전)는 2026-12-05 추가 */
+/** 크리에이터 스튜디오 16명(아직 공개 전). 앞·뒤·앉기·바닥·춤 그림은 2026-12-15 GAME-186에서 연결 */
+export const CREATOR_IDS = [49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64];
 export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS];
 export const videoPath = (id: number) => `v2/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
@@ -72,7 +74,7 @@ export const levelText = (how: string): string | null => (how.startsWith('가입
 export const LEVEL_GIVEN_LAST = 32; // 2026-12-09 GAME-142 중세 왕국 17~32도 레벨만으로(「추가 보상 조건 지금 달성 못하니까 레벨만으로」)
 export const forSale = (id: number) => Number.isInteger(id) && id >= 1 && id <= SALE_LAST;
 // 판타지 모험대(33~48) 앞·뒤·앉기·바닥 그림은 12-02에 만들어 두고 올리지 않았다(2026-12-09 「앉기 상태인데 왜 이렇게 나와?」)
-export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, 97, ...OWNER_IDS];
+export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, ...CREATOR_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
 /** 멈춘 뒷모습(GAME-163): 뒤로 걷기 4장 중 두 발이 땅에 붙은 장. 뒤로 걷다 멈추면 정면 대신 이 그림으로 선다. 의상은 job/backstand·<계절 의상>/backstand */
@@ -82,8 +84,8 @@ export const SIT_IDS = FRONT_BACK_IDS;
 export const sitPath = (id: number) => `sit/${number3(id)}.webp`;
 /** 바닥에 앉은 그림(돗자리, 자리가 없는 곳) */
 export const floorPath = (id: number) => `floor/${number3(id)}.webp`;
-/** 춤(마을 7번, GAME-160): 성격별 4박자 움직이는 webp. 오피스·중세·판타지 1~48과 유코·테리. 의상은 job/dance·<계절 의상>/dance */
-export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), 97, 101];
+/** 춤(마을 7번, GAME-160): 성격별 4박자 움직이는 webp. 오피스·중세·판타지 1~48, 크리에이터 스튜디오 49~64(2026-12-15)와 유코·테리. 의상은 job/dance·<계절 의상>/dance */
+export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), ...CREATOR_IDS, 97, 101];
 export const dancePath = (id: number) => `dance/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;
