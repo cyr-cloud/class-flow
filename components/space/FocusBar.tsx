@@ -5,69 +5,15 @@
 //  - 마을(다른 탭)에서 이미 집중 중이면 그 남은 시간을 보여 주기만 한다 — 기록은 마을이 하고 있다(두 번 세지 않게)
 //  - 아니면 여기서 25분·50분을 시작한다. 시간이 다 되거나 「끝내기」·탭 닫기·페이지 떠나기에서 끝낸다
 
-import { useEffect, useRef, useState } from "react";
-import { FOCUS_NOW, clearFocusNow, clock, focusLeft, readFocusNow, writeFocusNow, type FocusNow } from "@/lib/space/focusNow";
+import { clock } from "@/lib/space/focusNow";
+import { useFocusTimer } from "@/lib/space/useFocusTimer";
 
-function focusLog(what: "start" | "end", minutes?: number) {
-  return fetch("/api/space/focus", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: what, minutes }) })
-    .then((r) => r.ok).catch(() => false);
-}
+// 동작은 lib/space/useFocusTimer.ts(배움 오솔길 문제 화면과 함께 쓴다, PRAC-25). 이 파일은 훈련장 화면만
+const NOTE = { "": "", done: "집중을 마쳤어요. 수고했어요! 🎉", fail: "집중 시간을 적지 못했어요. 타이머는 그대로 써도 돼요." } as const;
 
 export default function FocusBar() {
-  const [now, setNow] = useState<FocusNow | null>(null);
-  const [at, setAt] = useState(0); // 화면에 쓰는 지금 시각(1초마다)
-  const [note, setNote] = useState("");
-  const mine = useRef(false); // 이 탭이 기록 중인가
-
-  // 처음 읽기 + 다른 탭(마을)에서 시작·끝내면 따라간다
-  useEffect(() => {
-    const read = () => { const f = readFocusNow(); if (!mine.current) { setAt(Date.now()); setNow(f); } };
-    read();
-    const onStorage = (e: StorageEvent) => { if (e.key === FOCUS_NOW || e.key === null) read(); };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  // 1초마다 남은 시간. 다 되면 끝낸다
-  useEffect(() => {
-    if (!now) return;
-    const id = window.setInterval(() => {
-      const t = Date.now();
-      setAt(t);
-      if (focusLeft(now, t) > 0) return;
-      if (mine.current) { mine.current = false; void focusLog("end"); clearFocusNow("train"); setNote("집중을 마쳤어요. 수고했어요! 🎉"); }
-      setNow(null);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [now]);
-
-  // 페이지를 떠나면 여기서 시작한 집중은 그때까지만 센다(마을과 같다)
-  useEffect(() => {
-    const stop = () => { if (mine.current) { mine.current = false; void focusLog("end"); clearFocusNow("train"); } };
-    window.addEventListener("pagehide", stop);
-    return () => { window.removeEventListener("pagehide", stop); stop(); };
-  }, []);
-
-  async function start(minutes: 25 | 50) {
-    setNote("");
-    if (readFocusNow()) return; // 그 사이 마을에서 시작했다
-    const f: FocusNow = { since: Date.now(), minutes, from: "train" };
-    mine.current = true;
-    writeFocusNow(f);
-    setAt(f.since);
-    setNow(f);
-    if (!(await focusLog("start", minutes))) setNote("집중 시간을 적지 못했어요. 타이머는 그대로 써도 돼요.");
-  }
-  function stop() {
-    if (!mine.current) return;
-    mine.current = false;
-    void focusLog("end");
-    clearFocusNow("train");
-    setNow(null);
-    setNote("집중을 마쳤어요. 수고했어요! 🎉");
-  }
-
-  const left = now ? focusLeft(now, Math.max(at, now.since)) : 0;
+  const { now, left, note: code, start, stop } = useFocusTimer();
+  const note = NOTE[code];
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm" aria-live="polite">
       {now ? (
