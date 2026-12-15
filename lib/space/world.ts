@@ -211,7 +211,7 @@ export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
 export interface GameMap {
   area: Rect; props: Prop[]; seats: Spot[];
-  walkable(p: Spot): boolean; /** 물체(바위·건물…) 몸에 겹쳤는가(신수가 통과할 때 반투명, GAME-186) */ solidAt(p: Spot, half?: number): boolean; stepTo(from: Spot, dx: number, dy: number, half?: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
+  walkable(p: Spot): boolean; /** 물체(바위·건물…) 몸에 겹쳤는가(신수가 통과할 때 반투명, GAME-188) */ solidAt(p: Spot, half?: number): boolean; stepTo(from: Spot, dx: number, dy: number, half?: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
 }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
 const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28,

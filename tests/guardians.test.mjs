@@ -1,4 +1,4 @@
-// 오방신수(GAME-186): 입장권 값 읽기 · 각성 · 그림 파일 · 안장 자리
+// 오방신수(GAME-188): 입장권 값 읽기 · 각성 · 그림 파일 · 안장 자리
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';

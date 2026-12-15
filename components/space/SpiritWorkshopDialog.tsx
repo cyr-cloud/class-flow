@@ -5,7 +5,7 @@ import { SPIRIT_NAMES, spiritImage, spiritOffer, type Spirit, type SpiritOffer }
 import { strongestSpirit } from "@/lib/space/spirits";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
-export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardian }: { onClose: () => void; offer: SpiritOffer | null; onOffer: (offer: SpiritOffer) => void; /** 오방신수 모시기(GAME-186) */ onGuardian?: () => void }) {
+export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardian }: { onClose: () => void; offer: SpiritOffer | null; onOffer: (offer: SpiritOffer) => void; /** 오방신수 모시기(GAME-188) */ onGuardian?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const date = useRef<HTMLInputElement>(null);
   const time = useRef<HTMLInputElement>(null);

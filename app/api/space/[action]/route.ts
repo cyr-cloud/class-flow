@@ -167,7 +167,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return train ? Response.json({ train }, { headers }) : Response.json({ message: '훈련장을 불러오지 못했어요.' }, { status: 503 });
   }
     // 용 둥지(GAME-82): 읽기 | buy(알 사기 · 바로 부화) | follow { pet | null } | feed { pet }(영양제, GAME-83). 값·뽑기는 DB 함수가 정한다
-  // 오방신수(GAME-186): 목록 | buy { id } | follow { id | null }. 값·조건·각성은 DB가 정한다
+  // 오방신수(GAME-188): 목록 | buy { id } | follow { id | null }. 값·조건·각성은 DB가 정한다
   if (action === 'guardian') {
     if (body.do === 'buy' || body.do === 'follow') {
       if (body.do === 'buy' ? !isGuardian(body.id) : body.id !== null && !isGuardian(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });

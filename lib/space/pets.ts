@@ -111,7 +111,7 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   mars: { x: 0.41, y: 0.44, w: 340 },
   jupiter: { x: 0.49, y: 0.36, w: 340 },
   saturn: { x: 0.44, y: 0.43, w: 380 },
-  // 오방신수(GAME-186, 2026-12-15): 탈 때 그림 서기(pet-ridestand)에서 안장 윗면 가운데를 잰 값. 덩치가 커서 드래곤보다 조금 크게
+  // 오방신수(GAME-188, 2026-12-15): 탈 때 그림 서기(pet-ridestand)에서 안장 윗면 가운데를 잰 값. 덩치가 커서 드래곤보다 조금 크게
   cheongryong: { x: 0.47, y: 0.45, w: 400 },
   jujak: { x: 0.43, y: 0.38, w: 400 },
   baekho: { x: 0.37, y: 0.40, w: 400 },
@@ -143,7 +143,7 @@ export function petImage(images: Record<string, string>, m: PetMotion | 'puff', 
 }
 /** 마을 입장권·실시간 서버에 싣는 값: 'mars'(아기) · 'mars3'(성인) · 'mars4'(비행) */
 export const petTag = (id: string, stage: number) => (stage > 0 ? `${id}${stage}` : id);
-/** 신수(GAME-186)는 늘 다 자란 모습(성인 단계)이고, 끝 숫자는 각성 ★(1~3)다: 'cheongryong2' */
+/** 신수(GAME-188)는 늘 다 자란 모습(성인 단계)이고, 끝 숫자는 각성 ★(1~3)다: 'cheongryong2' */
 export function parsePetTag(tag: string | undefined): { id: PetId | GuardianId; stage: number; awake?: number } | null {
   const m = /^([a-z]+)([0-4]?)$/.exec(tag ?? '');
   if (m && isGuardian(m[1])) return { id: m[1], stage: ADULT_STAGE, awake: Math.min(3, Math.max(1, Number(m[2] || 1))) };

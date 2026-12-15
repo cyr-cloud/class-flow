@@ -962,7 +962,7 @@
 .walletBar { width: 54px; height: 7px; border-radius: 99px; background: var(--color-gardenia); overflow: hidden; }
 .walletBar i { display: block; height: 100%; border-radius: 99px; background: var(--color-mocha); }
 
-/* 오방신수(GAME-186). 탄 채 바위·건물에 겹치면 반투명으로 지나간다 */
+/* 오방신수(GAME-188). 탄 채 바위·건물에 겹치면 반투명으로 지나간다 */
 .person[data-through="true"] { opacity: 0.5; }
 .person { transition: opacity 0.15s; }
 /* 각성: ★2 옅은 속성 빛, ★3 조금 더 진한 빛 + 속성색 테두리. 날리는 입자는 없다(등급 별가루와 겹치지 않게) */

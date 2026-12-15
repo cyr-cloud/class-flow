@@ -513,7 +513,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 내가 다 자란 드래곤을 타고 있나(걸음 빠르기 RIDE_BOOST) */
   /** 용을 탔으면 부딪힘 판정 반폭(px), 안 탔으면 0 */
   const riding = useRef(0);
-  /** 신수를 타고 있다(GAME-186): 물체를 통과한다 */
+  /** 신수를 타고 있다(GAME-188): 물체를 통과한다 */
   const ghostRide = useRef(false);
   const flying = useRef(false);
   const openDoor = useRef<(d: Door) => void>(() => {});
@@ -1108,7 +1108,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             * (!flying.current && activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
-          // 신수를 타면(GAME-186 「요소랑 부딪힐 때마다 반투명해지면서 다 통과」) 날 때처럼 물체를 지나간다. 물·구역 끝은 땅처럼 막는다
+          // 신수를 타면(GAME-188 「요소랑 부딪힐 때마다 반투명해지면서 다 통과」) 날 때처럼 물체를 지나간다. 물·구역 끝은 땅처럼 막는다
           const to = { x: mine.x + mx, y: mine.y + my };
           let next = flying.current || (ghostRide.current && (map.walkable(to) || map.solidAt(to, 18)))
             ? { x: Math.max(map.area.left, Math.min(map.area.right, mine.x + mx)), y: Math.max(map.area.top, Math.min(map.area.bottom, mine.y + my)) }
@@ -1211,7 +1211,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
-        // 신수를 타고 물체에 겹치면 반투명(GAME-186). 남의 신수도 각자 화면이 같은 지도로 잰다
+        // 신수를 타고 물체에 겹치면 반투명(GAME-188). 남의 신수도 각자 화면이 같은 지도로 잰다
         const gt = p.walk ? null : parsePetTag(p.pet);
         p.el.dataset.through = String(!!gt && isGuardian(gt.id) && !p.sit && !p.focus && mapOf(p.place).solidAt(p, rideHalf(gt.id)));
         p.el.dataset.go = String(p.go);
@@ -1958,7 +1958,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                     hopPet.current(p.pid); socket.current?.emit("pethop", p.pid);
                   }}>
                   <span className={styles.petShadow} />
-                  {/* 각성 ★3(GAME-186 「주기적으로 속성 마크가 번쩍」): 탈 때 그림에는 문장이 없어 머리 위에 띄운다 */}
+                  {/* 각성 ★3(GAME-188 「주기적으로 속성 마크가 번쩍」): 탈 때 그림에는 문장이 없어 머리 위에 띄운다 */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {tag.awake === 3 && guardianOf(tag.id) && <img className={styles.guardMark} src={spiritImage(guardianOf(tag.id)!.element)} alt="" draggable={false} />}
                   {PET_LOOKS.map((m) => (

@@ -3,7 +3,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { isSpirit, type Spirit } from './spiritBlessing';
 import { isGuardian, type GuardianId } from './guardians';
 
-// 오방신수(GAME-186): 내 신수 · 모시기 · 데리고 다니기. 값·잔액·조건·각성은 DB 함수(my_guardians · buy_guardian · follow_pet, 202612150001)가 정한다
+// 오방신수(GAME-188): 내 신수 · 모시기 · 데리고 다니기. 값·잔액·조건·각성은 DB 함수(my_guardians · buy_guardian · follow_pet, 202612150001)가 정한다
 export interface MyGuardian { id: GuardianId; following: boolean; mins: number; awake: number }
 export interface GuardianShop { balance: number; element: Spirit | null; shop: boolean; admin: boolean; own: number; other: number; owned: MyGuardian[] }
 
