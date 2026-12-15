@@ -7,6 +7,8 @@ import { readTranscript, type OpsChat } from '@/lib/ops/chat';
 import { canSeeOps, chatCountsOf, opsSession, type OpsSession } from '@/lib/ops/participation';
 import { createUserClient } from '@/lib/supabase/server';
 import PageContainer from '@/components/PageContainer';
+import CourseDailyTable from '@/components/ops/CourseDailyTable';
+import { buildCourseDaily, toPracticeDays } from '@/lib/ops/daily';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '수업 참여 현황 — ClassFlow', robots: { index: false, follow: false } };
@@ -58,9 +60,18 @@ export default async function OpsPage() {
   const { data: courseRows } = await client.rpc('ops_courses');
   const courses = (courseRows ?? []) as Course[];
   const blocks = await Promise.all(courses.map(async (c) => {
-    const { data } = await client.rpc('ops_days', { p_course: c.id });
+    const [{ data }, practiceRes] = await Promise.all([
+      client.rpc('ops_days', { p_course: c.id }),
+      client.rpc('ops_practice_daily', { p_course: c.id }),
+    ]);
     const days = ((data ?? []) as Day[]).filter((d) => d.live_code || (d.past_live_codes ?? []).length > 0);
-    return { course: c, days: await Promise.all(days.map(async (d) => ({ day: d, rows: await sessionsOf(d) }))) };
+    const withRows = await Promise.all(days.map(async (d) => ({ day: d, rows: await sessionsOf(d) })));
+    // CLS-80 일자별 한눈에: 복습 함수가 아직 DB에 없으면(오류) 실시간 수업 숫자만
+    const daily = buildCourseDaily(
+      withRows.map(({ day, rows }) => ({ day: day.day, title: day.title, sessions: rows.flatMap((r) => (r.stats ? [r.stats] : [])) })),
+      practiceRes.error ? [] : toPracticeDays(practiceRes.data),
+    );
+    return { course: c, days: withRows, daily, practiceReady: !practiceRes.error };
   }));
 
   return (
@@ -68,15 +79,16 @@ export default async function OpsPage() {
       <p className="eyebrow">OPS</p>
       <h1 className="mt-3 text-2xl font-bold text-ink">수업 참여 현황</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-        맡은 과정의 실시간 수업마다 참여 인원, 학생별 참여, 퀴즈 응답, 실습 결과물, 채팅을 보여 줘요. 보기 전용이에요. 새로 고침하면 지금 기록으로 바뀌어요.
+        맡은 과정의 날짜별 퀴즈 응답 · 실습 제출 · 복습 풀이를 한눈에 보고, 그 아래에서 실시간 수업마다 참여 인원, 학생별 참여, 퀴즈 응답, 실습 결과물, 채팅을 볼 수 있어요. 보기 전용이에요. 새로 고침하면 지금 기록으로 바뀌어요.
       </p>
 
       {blocks.length === 0 && <p className="mt-10 rounded-2xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">아직 맡은 과정이 없어요. 강사가 과정을 연결하면 여기에 보여요.</p>}
 
-      {blocks.map(({ course, days }) => (
+      {blocks.map(({ course, days, daily, practiceReady }) => (
         <section key={course.id} className="mt-10">
           <h2 className="text-lg font-semibold text-ink">{course.title}</h2>
           {course.org && <p className="text-xs text-mute">{course.org}</p>}
+          <CourseDailyTable daily={daily} practiceReady={practiceReady} />
           {days.length === 0 && <p className="mt-3 text-sm text-mute">아직 열린 실시간 수업이 없어요.</p>}
           {days.map(({ day, rows }) => (
             <div key={day.id} className="mt-4 rounded-2xl border border-line bg-paper">
