@@ -1,0 +1,57 @@
+"use client";
+
+// 존별 할 거리 안내 (GAME-203). 위쪽 「🧭 할 거리」로 연다. 존마다 어떤 콘텐츠가 있고 어떻게 하는지, 무엇을 받는지 보여 준다.
+// 지금 있는 존의 콘텐츠는 「여기로 가기」를 누르면 그 자리로 걸어간다. 다른 존은 들어가는 방법만 알려 준다.
+
+import { useEffect, useRef, useState } from "react";
+import { GUIDE, GUIDE_ANYWHERE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
+
+export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlace; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [tab, setTab] = useState<GuidePlace>(where);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const zone = GUIDE_ZONES.find((z) => z.id === tab) ?? GUIDE_ZONES[0];
+  const here = tab === where;
+  return (
+    <dialog ref={ref} onClose={(e) => { if (e.target === ref.current) onClose(); }} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="guide-title"
+      className="m-auto w-[min(760px,calc(100vw-24px))] max-h-[90dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
+      <div className="sticky top-0 z-10 bg-cream px-6 pb-3 pt-6">
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 id="guide-title" className="text-2xl font-bold">🧭 할 거리</h2>
+            <p className="mt-1 text-sm text-ink-soft">존마다 무엇을 할 수 있는지 모았어요. 지금 있는 존은 눌러서 바로 갈 수 있어요.</p>
+          </div>
+          <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
+        </div>
+        <div role="tablist" aria-label="존" className="mt-3 flex flex-wrap gap-1.5">
+          {GUIDE_ZONES.map((z) => (
+            <button key={z.id} type="button" role="tab" aria-selected={tab === z.id} onClick={() => setTab(z.id)}
+              className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${tab === z.id ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
+              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="px-6 pb-6 pt-4">
+        {!here && <p className="mb-3 rounded-2xl bg-gardenia px-4 py-2.5 text-sm text-ink-soft">{zone.enter}</p>}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {GUIDE[tab].map((it) => (
+            <li key={it.name} className="flex flex-col rounded-2xl border border-line p-3.5">
+              <h3 className="text-base font-bold">{it.name}{it.isNew && <span className="ml-1.5 rounded-full bg-mocha px-2 py-0.5 align-middle text-[10px] font-black text-white">NEW</span>}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">{it.how}</p>
+              {it.get && <p className="mt-1.5 text-xs font-bold text-mocha-deep">🐾 {it.get}</p>}
+              {it.need && <p className="mt-1 text-xs text-mute">조건: {it.need}</p>}
+              {here && it.spot && (
+                <button type="button" onClick={() => { onGo(it.spot!); ref.current?.close(); }} className="mt-2.5 self-start rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white">여기로 가기 ›</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <h3 className="mt-5 text-sm font-bold">어느 존에서나</h3>
+        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+          {GUIDE_ANYWHERE.map((t) => <li key={t}>{t}</li>)}
+        </ul>
+      </div>
+    </dialog>
+  );
+}

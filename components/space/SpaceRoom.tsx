@@ -70,6 +70,7 @@ import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/spa
 import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
+import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
@@ -483,6 +484,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [feedOpen, setFeedOpen] = useState(false);
   const [raceOpen, setRaceOpen] = useState(false);
   const [raceKick, setRaceKick] = useState(0);
+  const [guideOpen, setGuideOpen] = useState(false);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
   const [ox, setOx] = useState<OxRound | null>(null);
@@ -2209,6 +2211,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </div>
           )}
         </div>
+        {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
+        <button type="button" className={styles.chip} title="존마다 할 수 있는 것 보기" onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span></button>
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
@@ -2533,6 +2537,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
+      {guideOpen && <GuideDialog where={where} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => setGuideOpen(false)} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
