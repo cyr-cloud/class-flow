@@ -20,7 +20,7 @@ import LecturePdfLink from "./lecture/LecturePdfLink";
 import { useSync } from "@/lib/sync/useSync";
 import { useCurrentSlide, useDeckState, useLabSlides } from "@/lib/lecture/useDeck";
 import LiveStatus from "./lecture/LiveStatus";
-import StrollCharacter from "./lecture/StrollCharacter";
+import StrollCharacter, { StrollToggle } from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
@@ -185,6 +185,8 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         <div className="flex min-h-0 w-full flex-col items-end gap-3">
           <LiveRanking sessionId={sessionId} docked />
           <GuideTocCard />
+          {/* CLS-89: 걷는 캐릭터 켬/끔은 오른쪽 카드 열 맨 아래 한 줄 */}
+          <StrollToggle />
         </div>
       </div>
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}

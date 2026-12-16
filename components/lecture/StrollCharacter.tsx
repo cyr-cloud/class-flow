@@ -19,9 +19,29 @@ export default function StrollCharacter({ slide, started, over = false }: { slid
 
   useEffect(() => { if (ready && !off) void myCharacter.load(); }, [ready, off]);
 
-  if (!ready || !mayStroll(slide, started)) return null;
-  if (off) return <p className={styles.back} data-over={over}><button type="button" onClick={() => strollStore.write("")}>🐾 내 캐릭터 보기</button></p>;
+  if (!ready || off || !mayStroll(slide, started)) return null;
   return me ? <Lane me={me} over={over} onLost={() => myCharacter.clear()} /> : null;
+}
+
+/** 캐릭터 보이기 켬/끔 한 줄(CLS-89 · 2026-12-16 사용자 「캐릭터 걸어다니는거 숨기기, 보이기 버튼도 디자인이 통일되어있지가 않음」
+ *  → 「캐릭터 숨기기 보이기도 사이드바쪽에 통합해봐」). 수업 화면 오른쪽 카드 열과 전체화면 조작 바에 같은 모양으로 둔다.
+ *  설정은 이 브라우저에 기억된다(strollStore) — 화면을 옮겨도 그대로. dark = 전체화면 검은 바 */
+export function StrollToggle({ dark = false }: { dark?: boolean }) {
+  const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
+  const on = useSyncExternalStore(strollStore.subscribe, strollStore.read, strollStore.server) !== "off";
+  if (!status?.game) return null;
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => strollStore.write(on ? "off" : "")}
+      title={on ? "누르면 수업 화면에서 걷는 내 캐릭터를 숨겨요" : "누르면 수업 화면에 내 캐릭터가 다시 걸어 다녀요"}
+      className={dark
+        ? "flex items-center gap-2 rounded-full border border-white/25 px-3 py-2 text-sm text-white/80 transition-colors hover:border-white hover:text-white"
+        : "pointer-events-auto flex items-center gap-2 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:border-mocha"}>
+      캐릭터 보이기
+      <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full transition-colors ${on ? "bg-mocha" : dark ? "bg-white/25" : "bg-line-strong"}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-paper shadow transition-[left] ${on ? "left-[1.125rem]" : "left-0.5"}`} />
+      </span>
+    </button>
+  );
 }
 
 function Lane({ me, over, onLost }: { me: MyCharacter; over: boolean; onLost: () => void }) {
@@ -57,7 +77,6 @@ function Lane({ me, over, onLost }: { me: MyCharacter; over: boolean; onLost: ()
           <img className={styles.held} src={me.held} alt="" draggable={false} />
         </span>
       </button>
-      <button type="button" className={styles.hide} onClick={() => strollStore.write("off")}>숨기기</button>
     </div>
   );
 }
@@ -65,8 +84,7 @@ function Lane({ me, over, onLost }: { me: MyCharacter; over: boolean; onLost: ()
 /** 걷기와 집어 들기. 걷기는 한 번에 한 구간씩 CSS로 옮긴다(쉬는 동안은 아무 일도 하지 않는다). 정리 함수를 돌려준다 */
 function stroll(el: HTMLElement, box: HTMLElement): () => void {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  // 오른쪽 끝의 숨기기 버튼 자리는 비워 둔다
-  const room = () => Math.max(0, box.clientWidth - 72);
+  const room = () => Math.max(0, box.clientWidth);
   const most = () => Math.max(0, room() - STROLL.size);
   let x = most() / 2;
   let timer: ReturnType<typeof setTimeout>;

@@ -13,7 +13,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
 import SlideStage from "./SlideStage";
 import SlideActivities from "./SlideActivities";
-import StrollCharacter from "./StrollCharacter";
+import StrollCharacter, { StrollToggle } from "./StrollCharacter";
 import LiveTimer from "./LiveTimer";
 import LiveRanking from "./LiveRanking";
 import { liveClient } from "@/lib/live/client";
@@ -167,6 +167,8 @@ export default function PresentView({
         {/* 조작 바 */}
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-4 pt-1 text-white/80">
           {!isTeacher && reviewControls}
+          {/* CLS-89: 전체화면에는 카드 열이 없어 조작 바에 같은 켬/끔 */}
+          {!isTeacher && <StrollToggle dark />}
           {isTeacher ? (
             <>
               <button
