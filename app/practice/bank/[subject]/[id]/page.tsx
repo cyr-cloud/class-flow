@@ -27,10 +27,11 @@ export default async function BankProblemPage({ params }: Props) {
   if (!s || !isBankId(id)) notFound();
   const item = bankItem(id);
   if (!item || item.subject !== subject) notFound();
+  const statusP = bankStatus(); // 자격 확인과 함께 보낸다(PRAC-26)
   const userId = await bankUser(`/practice/bank/${subject}/${id}`);
   const list = listBank(subject);
   // 발자국(PRAC-11): 오늘 받은 수·한도와 계정 진도. DB 함수가 없으면 null(발자국 없이 지금처럼)
-  const status = await bankStatus();
+  const status = await statusP;
   const fp = status ? { today: status.today, cap: status.cap, bonus: status.bonus } : null;
   const index = list.findIndex((x) => x.id === id);
   // 문제마다 받을 발자국(PRAC-18): 상태는 DB, 숫자는 lib/practice/reward.ts

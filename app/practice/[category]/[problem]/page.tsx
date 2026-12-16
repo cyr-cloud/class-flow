@@ -23,15 +23,16 @@ export default async function PracticeProblemPage({ params }: Props) {
   const { category, problem } = await params;
   if (!isPracticeCategory(category)) notFound();
   const id = decodeURIComponent(problem);
+  const statusP = bankStatus(); // 자격 확인과 함께 보낸다(PRAC-26)
   const data = await loadPractice(`/practice/${category}/${encodeURIComponent(id)}`);
   const list = data.items.filter((x) => x.category === category);
   const index = list.findIndex((x) => x.id === id);
   const item = list[index];
   if (!item || item.locked) notFound();
   // 정답 축하 치즈 기사 그림(GAME-117)은 마을 자격이 있는 사람에게만 서명해 보낸다
-  const files = data.trainOpen ? await characterFiles() : null;
+  const filesP = data.trainOpen ? characterFiles() : null;
   // 자료실 문제도 발자국(PRAC-11): 훈련장 밖 문제는 practice_bank 함수로. 함수가 없으면 null(발자국 없이 지금처럼)
-  const status = await bankStatus();
+  const [files, status] = await Promise.all([filesP, statusP]);
   // 문제마다 받을 발자국(PRAC-18): 훈련장은 train_progress, 자료실은 practice_bank_status.earn
   const earn = earnMap(status, data.trainDone);
   const fpAll = rewardFp(status, data.footprints);

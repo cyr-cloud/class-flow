@@ -49,8 +49,9 @@ function Groups({ groups, fixed }: { groups: NoteGroup[]; fixed?: boolean }) {
 }
 
 export default async function MistakeNotePage() {
+  const rowsP = listMistakes(); // 자격 확인과 함께 보낸다(PRAC-26)
   const data = await loadPractice('/practice/notes');
-  const rows = await listMistakes();
+  const rows = await rowsP;
   const note = buildMistakeNote(rows ?? [], data.items);
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">

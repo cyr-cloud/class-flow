@@ -20,10 +20,15 @@ export interface PracticeData {
 }
 
 export async function loadPractice(next: string): Promise<PracticeData> {
-  const me = await checkGame();
+  // 자격 확인과 훈련장 목록을 한꺼번에 보낸다(PRAC-26). 예전에는 차례로 기다려 DB 왕복이 한 번 더 들었다.
+  // 비로그인이면 목록 요청은 실패하는데, 로그인 화면으로 보내기 전에 버려지므로 잡아 둔다.
+  const meP = checkGame();
+  const trainP = readPracticeTrain(meP.then((m) => m.open));
+  trainP.catch(() => {});
+  const me = await meP;
   if (me.access === 'anonymous' || !me.userId) redirect('/login?next=' + encodeURIComponent(next));
   const library = listLibraryProblems();
-  const train = await readPracticeTrain(me.open);
+  const train = await trainP;
   const trainItems: PracticeItem[] = (train?.problems ?? []).map((p) => ({
     id: p.id, source: 'train', category: categoryOfChapter(p.chapter), chapter: p.chapter ?? null, title: p.title, story: p.story,
     blankCode: p.blankCode, blankCount: p.blankCount, lineCode: p.lineCode, starter: p.starter, expected: p.expected, locked: false,
