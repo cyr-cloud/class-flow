@@ -84,7 +84,7 @@ export default function HeaderBell() {
             {list.map((n) => (
               <li key={n.key}>
                 <button type="button" onClick={() => choose(n)} className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left hover:bg-cream ${n.read ? "" : "bg-mocha-tint"}`}>
-                  <span aria-hidden="true" className="text-[22px] leading-none">{n.icon}</span>
+                  {n.icon ? <span aria-hidden="true" className="text-[22px] leading-none">{n.icon}</span> : <span aria-hidden="true" className="mx-[7px] mt-1.5 block h-2 w-2 shrink-0 rounded-full bg-mocha" />}
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm ${n.read ? "font-medium text-ink-soft" : "font-bold"}`}>{n.title}</span>
                     <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-soft">{n.letter && n.read ? "받은 선물을 다시 볼 수 있어요." : n.body}</span>

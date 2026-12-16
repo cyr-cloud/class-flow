@@ -52,6 +52,17 @@ export const EVENTS: Event[] = [
     href: 'https://forms.gle/qLBpeP4T7JhAdsDJ7',
     banner: { text: '🎄 유코 강사 연말모임에 초대해요!', link: '참석 설문 남기기 →' },
   },
+  {
+    // 배움 오솔길 공개 알림(NOTI-01, 2026-12-16 사용자 「배움 오솔길 오픈한것도 공지랑 배너에 띄워주고」). 새 화면 문구라 아이콘은 비운다(이모지 금지)
+    key: 'event-practice-open',
+    icon: '',
+    title: '배움 오솔길이 열렸어요',
+    body: '읽기 자료를 읽고 문제를 차례로 풀면서 발자국을 모으는 곳이에요. 파이썬 · SQL · 데이터분석 등 여러 과목과 새로 연 「프롬프트 설계 기초」 44문제가 있어요. 위쪽 「배움 오솔길」 탭에서 시작해요.',
+    from: '2026-12-16T00:00:00+09:00',
+    to: '2027-01-01T00:00:00+09:00',
+    href: '/practice',
+    banner: { text: '배움 오솔길이 열렸어요. 읽고 풀면서 발자국을 모아 보세요', link: '바로 가기 →' },
+  },
 ];
 
 const live = (e: Event, now: Date) => now >= new Date(e.from) && now < new Date(e.to);

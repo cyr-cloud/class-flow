@@ -53,8 +53,8 @@ test('year-end survey banner: shows Dec 4 to Dec 15 (KST) only, then disappears 
   const b = at('2026-12-04T00:00:00+09:00');
   assert.deepEqual(b, { key: 'event-yearend2026', text: '🎄 유코 강사 연말모임에 초대해요!', link: '참석 설문 남기기 →', href: 'https://forms.gle/qLBpeP4T7JhAdsDJ7' });
   assert.equal(at('2026-12-15T23:59:59+09:00')?.key, 'event-yearend2026');
-  assert.equal(at('2026-12-16T00:00:00+09:00'), null);
-  assert.deepEqual(noticeList([], new Date('2026-12-16T00:00:00+09:00')).map((n) => n.key), ['event-xmas2026']);
+  assert.notEqual(at('2026-12-16T00:00:00+09:00')?.key, 'event-yearend2026');
+  assert.deepEqual(noticeList([], new Date('2026-12-16T00:00:00+09:00')).map((n) => n.key), ['event-practice-open', 'event-xmas2026']);
 });
 
 test('survey link opens in a new tab; banner is for everyone but stays out of lessons', () => {
@@ -68,4 +68,15 @@ test('survey link opens in a new tab; banner is for everyone but stays out of le
   assert.match(banner, /teacher\|student/);
   assert.doesNotMatch(banner, /fetch\(|gameApiGuard|useSession/);
   assert.match(readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8'), /<AppHeader \/>\s*<SiteBanner \/>/);
+});
+
+test('배움 오솔길 공개 알림·배너(NOTI-01): 12월 16일부터 12월 31일까지, 이모지 없이', () => {
+  const at = (t) => activeBanner(new Date(t));
+  assert.notEqual(at('2026-12-15T23:59:59+09:00')?.key, 'event-practice-open');
+  assert.deepEqual(at('2026-12-16T00:00:00+09:00'), { key: 'event-practice-open', text: '배움 오솔길이 열렸어요. 읽고 풀면서 발자국을 모아 보세요', link: '바로 가기 →', href: '/practice' });
+  assert.equal(at('2027-01-01T00:00:00+09:00'), null);
+  const n = noticeList([], new Date('2026-12-20T00:00:00+09:00')).find((x) => x.key === 'event-practice-open');
+  assert.equal(n.href, '/practice');
+  assert.equal(n.icon, '');
+  assert.doesNotMatch(n.title + n.body, /\p{Extended_Pictographic}/u);
 });
