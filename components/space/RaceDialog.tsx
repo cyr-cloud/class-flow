@@ -93,7 +93,8 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
             {RACERS.map((r) => {
               const rank = state.finish ? state.finish.indexOf(r.no) : -1;
               const p = phase === "run" && rank >= 0 ? raceProgress(state.race, r.no, rank, u) : phase === "result" ? 1 : 0;
-              const src = petImage(images, "stand", r.id, ADULT_STAGE);
+              // 달리는 동안에는 마을에서 쓰는 옆걸음 그림(오른쪽을 본다)으로 달린다(2026-12-16 사용자 「걸어가는 모션으로 하는게 달리는거같자나, 왜 통통 튐?」)
+              const src = (phase === "run" && p < 1 ? petImage(images, "w", r.id, ADULT_STAGE) : undefined) ?? petImage(images, "stand", r.id, ADULT_STAGE);
               const chosen = state.mine?.dragon === r.no;
               return (
                 <li key={r.no} className={`relative h-14 border-b border-line/70 last:border-b-0 ${chosen ? "bg-mocha-tint" : ""}`}>
@@ -101,7 +102,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
                   <span aria-hidden="true" className="absolute bottom-0 right-10 top-0 w-1 bg-[repeating-linear-gradient(0deg,#262626_0_6px,#fff_6px_12px)]" />
                   <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-1 motion-safe:transition-[left] motion-safe:duration-100 motion-safe:ease-linear" style={{ left: `calc(24px + (100% - 110px) * ${p})` }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {src ? <img src={src} alt="" draggable={false} className={`h-12 w-12 object-contain ${phase === "run" ? "motion-safe:animate-bounce" : ""}`} /> : <span className="text-2xl">🐉</span>}
+                    {src ? <img src={src} alt="" draggable={false} className="h-12 w-12 object-contain" /> : <span className="text-2xl">🐉</span>}
                     {phase === "result" && rank === 0 && <span className="text-lg" aria-label="1등">🏆</span>}
                     {phase === "result" && rank > 0 && <span className="text-[11px] font-bold text-mute">{rank + 1}등</span>}
                   </span>
