@@ -46,12 +46,13 @@ export default function Letter({ kind = XMAS, onDone, onLater }: { kind?: string
       </div>
     );
   }
+  const all = gift.more ? [gift, ...gift.more] : [gift], names = all.map((g) => g.name).join(" · ");
   if (!shown) {
     return (
       <div className={styles.letter}>
         <div className={styles.paper}>
-          <p className={styles.to}>첫 캐릭터를 만난 당신에게</p>
-          <p>반가워요, 유코예요!<br />{gift.name} 캐릭터와 함께 시작하게 됐네요.</p>
+          <p className={styles.to}>{say.to ?? "첫 캐릭터를 만난 당신에게"}</p>
+          <p>반가워요, 유코예요!<br />{say.hello ? `${names} ${say.hello}` : `${gift.name} 캐릭터와 함께 시작하게 됐네요.`}</p>
           <p>{say.month}<br />작은 선물을 하나 준비했어요.</p>
           <p className={styles.from}>유코 드림</p>
         </div>
@@ -63,11 +64,13 @@ export default function Letter({ kind = XMAS, onDone, onLater }: { kind?: string
     <div className={styles.letter}>
       <div className={styles.gift}>
         {say.marks.map((mark, i) => <i key={i} aria-hidden="true">{mark}</i>)}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={gift.image} alt={`${say.gift}을 입은 ${gift.name}`} />
+        <div className={styles.row}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {all.map((g) => <img key={g.id} src={g.image} alt={`${say.gift}을 입은 ${g.name}`} />)}
+        </div>
       </div>
       <h2>{say.gift} 깜짝 선물!</h2>
-      <p>{gift.name} 캐릭터의 {say.gift}이에요.<br />옷장에서 언제든 갈아입을 수 있어요.</p>
+      <p>{names} 캐릭터의 {say.gift}이에요.<br />옷장에서 언제든 갈아입을 수 있어요.</p>
       <button type="button" className={styles.main} autoFocus onClick={onDone}>입은 모습 보러 가기</button>
     </div>
   );

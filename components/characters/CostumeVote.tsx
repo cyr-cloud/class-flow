@@ -14,6 +14,10 @@ interface Board { month: string; closes: string; open: boolean; votes: number; w
 export const DECIDED: Record<string, { ids: number[]; label: string; note: string }> = {
   '2026-12-01': { ids: [1, 2, 3, 4, 5, 6, 7, 8, 97, 101], label: '🐑 붉은 양 확정', note: '🐑 오피스 기본 8명(소담·하이·이든·코디·루미·데이·보미·준)과 유코·테리는 1월 붉은 양 의상이 이미 확정이라 「확정」으로 보여요. 그 밖의 캐릭터에 투표해 주세요.' },
 };
+/** 끝난 투표의 결과 안내(GAME-205). 2026-12: 2~8위가 1표 동률이라 1~3위만이 아니라 7명을 만든다(2026-12-16 사용자 「전부다 만들어도될거같아」 · 「태오는 안 만드는걸로」) */
+export const RESULT: Record<string, string> = {
+  '2026-12-01': '🎉 투표 결과: 1~3위만이 아니라 7명(별이·이현·토리·현·대시·유안·루네)의 붉은 양 의상을 만들어요. 1월 1일부터 발자국 상점에서 만나요. 투표해 준 분께는 투표한 캐릭터의 의상을 유코 강사가 쪽지로 선물해요.',
+};
 const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 const nextMonth = (d: string) => (Number(d.slice(5, 7)) % 12) + 1;
 
@@ -50,7 +54,7 @@ export default function CostumeVote({ names: given, bare }: { names?: Record<num
         {board.open ? `${md(board.month)} ~ ${md(board.closes)}까지 투표해요.` : `이번 달 투표는 ${md(board.closes)}에 끝났어요.`}{" "}
         1~{board.winners}위 캐릭터의 새 의상을 {sell}월 1일에 발자국으로 팔아요(그 캐릭터를 가진 사람만 살 수 있어요).
       </p>
-      {decided && <p className="mt-1 text-sm font-bold text-[#a33]">{decided.note}</p>}
+      {!board.open && RESULT[board.month] ? <p className="mt-1 text-sm font-bold text-[#a33]">{RESULT[board.month]}</p> : decided && <p className="mt-1 text-sm font-bold text-[#a33]">{decided.note}</p>}
       <p className="mt-1 text-sm text-ink-soft">내가 가진 캐릭터에만 한 달에 {board.votes}표까지, 서로 다른 캐릭터에 줄 수 있어요. 마감 전에는 빼고 다시 골라도 돼요.</p>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.4fr]">

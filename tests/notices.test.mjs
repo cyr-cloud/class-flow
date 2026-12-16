@@ -54,7 +54,7 @@ test('year-end survey banner: shows Dec 4 to Dec 15 (KST) only, then disappears 
   assert.deepEqual(b, { key: 'event-yearend2026', text: '🎄 유코 강사 연말모임에 초대해요!', link: '참석 설문 남기기 →', href: 'https://forms.gle/qLBpeP4T7JhAdsDJ7' });
   assert.equal(at('2026-12-15T23:59:59+09:00')?.key, 'event-yearend2026');
   assert.notEqual(at('2026-12-16T00:00:00+09:00')?.key, 'event-yearend2026');
-  assert.deepEqual(noticeList([], new Date('2026-12-16T00:00:00+09:00')).map((n) => n.key), ['event-practice-open', 'event-xmas2026']);
+  assert.deepEqual(noticeList([], new Date('2026-12-16T00:00:00+09:00')).map((n) => n.key), ['event-vote-2026-12', 'event-practice-open', 'event-xmas2026']);
 });
 
 test('survey link opens in a new tab; banner is for everyone but stays out of lessons', () => {

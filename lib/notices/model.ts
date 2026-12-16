@@ -42,6 +42,16 @@ export const EVENTS: Event[] = [
     href: '/me',
   },
   {
+    // 12월 의상 인기투표 결과(GAME-205, 2026-12-16 사용자 「전부다 만들어도될거같아」 · 「투표해준 사람들에게 투표한 캐릭터 의상 선물해줘」). 붉은 양 그림은 1월 전 비공개라 글로만 알린다
+    key: 'event-vote-2026-12',
+    icon: '🗳️',
+    title: '1월 의상 인기투표 결과',
+    body: '1~3위만이 아니라 7명(별이 · 이현 · 토리 · 현 · 대시 · 유안 · 루네)의 붉은 양 의상을 만들어요. 1월 1일부터 발자국 상점에서 그 캐릭터를 가진 사람이 살 수 있어요. 투표해 준 분께는 투표한 캐릭터의 의상을 1월 1일에 유코 강사가 쪽지로 선물해요.',
+    from: '2026-12-16T00:00:00+09:00',
+    to: '2027-01-01T00:00:00+09:00',
+    href: '/me/characters',
+  },
+  {
     // 유코 강사 연말모임 참석 설문(구글폼). 12월 15일이 끝나면 배너·알림 모두 사라진다
     key: 'event-yearend2026',
     icon: '🥂',
@@ -82,6 +92,8 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
   welcome: { icon: '🎉', title: '가입을 축하드립니다!', body: '도파민 터지는 수업, 함께 해볼까요?', letter: false, href: '/me' },
   xmas2026: { icon: '💌', title: '유코 강사에게서 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
   sheep2027: { icon: '🧧', title: '유코 강사에게서 새해 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
+  // 의상 인기투표 선물(GAME-205): 투표한 캐릭터의 붉은 양 의상. DB sheepvote2027_mine이 2027-01-01부터 넣는다
+  sheepvote2027: { icon: '🐑', title: '투표해 줘서 고마워요! 유코 강사의 선물 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
 };
 
 // 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 100과 함께 'mvp-YYYY-MM-부문'을 넣는다

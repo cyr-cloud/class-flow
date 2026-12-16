@@ -20,7 +20,8 @@ export interface CharacterFiles {
 export interface EggFiles { egg: string; hatch: string }
 /** letter: 아직 안 연 유코 강사의 쪽지(알림 키 = 의상 이름, LETTERS). 없으면 null */
 export interface EggResult { character: Character; image: string; opened: string | null; letter: string | null }
-export interface LetterResult { id: number; name: string; image: string; kind: string }
+/** more: 한 쪽지에 의상이 여러 벌일 때 둘째부터(GAME-205 투표 선물) */
+export interface LetterResult { id: number; name: string; image: string; kind: string; more?: { id: number; name: string; image: string }[] }
 export interface Costume { id: number; costume: string; wearing: boolean }
 export interface Holdings { owned: number[]; signupOpened: boolean; costumes: Costume[]; avatar: number | null; staff: number[] }
 
@@ -80,10 +81,12 @@ export async function openLetter(kind: string = XMAS): Promise<LetterResult> {
   if (!files) throw new Error('roster');
   const { data, error } = await (await createUserClient()).rpc(LETTERS[kind].rpc);
   if (error) throw error;
-  const id = data as number;
-  const image = files.url.get(seasonPath(kind, id, 'stand')), name = files.roster.find((c) => c.id === id)?.name;
-  if (!image || !name) throw new Error('letter');
-  return { id, name, image, kind };
+  // 쪽지 하나에 한 벌(번호) 또는 여러 벌(번호 목록, 투표 선물)
+  const costume = LETTERS[kind].costume ?? kind;
+  const gifts = (Array.isArray(data) ? (data as number[]) : [data as number]).map((id) => ({ id, image: files.url.get(seasonPath(costume, id, 'stand')), name: files.roster.find((c) => c.id === id)?.name }));
+  if (!gifts.length || gifts.some((g) => !g.image || !g.name)) throw new Error('letter');
+  const [first, ...more] = gifts as { id: number; name: string; image: string }[];
+  return { ...first, kind, ...(more.length ? { more } : {}) };
 }
 
 /** 갈아입기. 받은 의상이 아니면 false */

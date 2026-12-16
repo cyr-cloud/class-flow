@@ -79,9 +79,14 @@ test('마을 모습 값: 기본·크리스마스·직업 의상, 그림이 없�
 });
 
 test('붉은 양 의상(GAME-108): 오피스 기본 8명 + 유코·테리 커플룩, 마을 모습 값 끝 글자 s를 마을 API가 받는다', async () => {
-  const {lookKey, seasonOfKey, SHEEP_IDS} = await import('../lib/characters/model.ts');
+  const {lookKey, seasonOfKey, SHEEP_IDS, SHEEP_VOTE_IDS, SEASONS, LETTERS} = await import('../lib/characters/model.ts');
   assert.deepEqual(SHEEP_IDS, [1, 2, 3, 4, 5, 6, 7, 8, 97, 101]);
-  assert.equal(lookKey(97, 'sheep2027'), '97s'); assert.equal(lookKey(101, 'sheep2027'), '101s'); assert.equal(lookKey(9, 'sheep2027'), '9');
+  // 2026-12 인기투표에서 표를 받아 만든 7명(GAME-205, 14 태오는 만들지 않음). DB costume_releases(202612160010)와 같다
+  assert.deepEqual(SHEEP_VOTE_IDS, [9, 11, 13, 19, 22, 26, 31]);
+  assert.deepEqual(SEASONS.find((s) => s.costume === 'sheep2027').ids, [...SHEEP_IDS, ...SHEEP_VOTE_IDS]);
+  assert.equal(lookKey(26, 'sheep2027'), '26s'); assert.equal(seasonOfKey('26s'), 'sheep2027');
+  assert.deepEqual([LETTERS.sheepvote2027.rpc, LETTERS.sheepvote2027.costume], ['open_sheep_vote_letter', 'sheep2027']);
+  assert.equal(lookKey(97, 'sheep2027'), '97s'); assert.equal(lookKey(101, 'sheep2027'), '101s'); assert.equal(lookKey(10, 'sheep2027'), '10');
   assert.equal(seasonOfKey('101s'), 'sheep2027');
   const route = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
   const re = new RegExp(route.match(/\/(\^\(\[1-9\][^/]+\$)\/\.test\(k\)/)[1]);

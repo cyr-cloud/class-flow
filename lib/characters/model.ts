@@ -100,6 +100,13 @@ export const XMAS = 'xmas2026';
 export const SHEEP = 'sheep2027';
 /** 붉은 양 의상 그림: 오피스 기본 8명 + 유코(97)·테리(101) 커플룩(2026-12-07 사용자 「유코랑 테리까지 포함해서 10명 만들어」). 1월 첫 알 쪽지는 1~8만(DB sheep2027_mine) */
 export const SHEEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8, STAFF_ID, ...OWNER_IDS];
+/** 2026-12 의상 인기투표에서 표를 받은 캐릭터(GAME-205, 2026-12-16 사용자 「전부다 만들어도될거같아」): 9 이현 · 11 토리 · 13 현 · 19 대시 · 22 유안 · 26 별이 · 31 루네.
+ *  14 태오도 1표를 받았지만 시안을 보고 만들지 않기로 했다(같은 날 사용자 「태오는 안 만드는걸로」).
+ *  2027-01-01부터 발자국 상점에서 판다(DB costume_releases 202612160010과 같아야 한다). 투표한 사람은 쪽지(SHEEP_VOTE)로 받는다.
+ *  오피스 기본 8명(1~8)도 같은 날부터 상점에서 판다(같은 날 사용자 「같이 팔기」: 이미 그 캐릭터를 가진 회원은 첫 알 쪽지를 못 받으므로) */
+export const SHEEP_VOTE_IDS = [9, 11, 13, 19, 22, 26, 31];
+/** 붉은 양 의상을 입을 수 있는 캐릭터 모두 */
+export const SHEEP_ALL_IDS = [...SHEEP_IDS, ...SHEEP_VOTE_IDS];
 /** 계절 의상 그림: 폴더 이름이 의상 이름(xmas2026/stand/001.webp) */
 export type Motion = 'stand' | 'walk' | 'held' | 'front' | 'back' | 'backstand' | 'sit' | 'floor' | 'dance';
 export const MOTIONS: readonly Motion[] = ['stand', 'walk', 'held', 'front', 'back', 'backstand', 'sit', 'floor', 'dance'];
@@ -110,7 +117,7 @@ export const seasonPath = (costume: string, id: number, motion: Motion) => `${co
 export const SHEEP_FROM = '2027-01-01T00:00:00+09:00';
 export const SEASONS: { costume: string; ids: number[]; mark: string; from?: string }[] = [
   { costume: XMAS, ids: XMAS_IDS, mark: 'x' },
-  { costume: SHEEP, ids: SHEEP_IDS, mark: 's', from: SHEEP_FROM },
+  { costume: SHEEP, ids: SHEEP_ALL_IDS, mark: 's', from: SHEEP_FROM },
 ];
 /** 지금 공개된 계절 의상만 */
 export const liveSeasons = (now = Date.now()) => SEASONS.filter((s) => !s.from || now >= Date.parse(s.from));
@@ -130,12 +137,17 @@ export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.m
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '발자국 상점 · 선물상자' },
   [JOB]: { name: '직업 의상', icon: '💼', how: '발자국 상점에서 사요' },
-  [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지' },
+  [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지 · 발자국 상점' },
 };
-/** 유코 강사의 쪽지(GAME-28 크리스마스 · GAME-108 붉은 양). key = 알림 키 = 의상 이름, rpc = 쪽지를 여는 DB 함수 */
-export const LETTERS: Record<string, { rpc: string; month: string; gift: string; marks: string[] }> = {
+/** 의상 인기투표 선물 쪽지(GAME-205): 투표한 캐릭터의 붉은 양 의상. 알림 키이고, 의상 이름은 SHEEP이다 */
+export const SHEEP_VOTE = 'sheepvote2027';
+/** 유코 강사의 쪽지(GAME-28 크리스마스 · GAME-108 붉은 양 · GAME-205 투표 선물). key = 알림 키, rpc = 쪽지를 여는 DB 함수.
+ *  costume: 선물 의상 이름(없으면 키와 같다). to·hello: 편지 첫머리(없으면 첫 알 쪽지 글) */
+export const LETTERS: Record<string, { rpc: string; month: string; gift: string; marks: string[]; costume?: string; to?: string; hello?: string }> = {
   xmas2026: { rpc: 'open_xmas_letter', month: '12월에 와 준 게 고마워서', gift: '크리스마스 의상', marks: ['❄️', '✨', '⭐', '❄️', '✨', '❄️', '⭐', '✨'] },
   [SHEEP]: { rpc: 'open_sheep_letter', month: '새해 첫 달에 와 준 게 고마워서', gift: '붉은 양 의상', marks: ['🧧', '✨', '🐑', '🧧', '✨', '⭐', '🐑', '✨'] },
+  [SHEEP_VOTE]: { rpc: 'open_sheep_vote_letter', costume: SHEEP, to: '의상 인기투표에 참여해 준 당신에게', hello: '캐릭터에 투표해 줘서 고마워요.', month: '소중한 한 표가 고마워서',
+    gift: '붉은 양 의상', marks: ['🧧', '✨', '🐑', '🧧', '✨', '⭐', '🐑', '✨'] },
 };
 export interface CostumeFile { id: number; costume: string; wearing: boolean; image: string; walk?: string; held?: string; /** 춤(GAME-161). 옷장에서 카드에 올리면 보인다 */ dance?: string; /** 관리자 미리보기: 받지 않은 옷이라 저장하지 않는다 */ preview?: boolean; /** 아직 얻지 못한 옷: 그림자로만 보인다 */ locked?: boolean }
 export const costumePath = (id: number, motion: Motion) => seasonPath(XMAS, id, motion);
