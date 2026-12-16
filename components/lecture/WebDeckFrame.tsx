@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { cleanGuideToc, guideToc } from "@/lib/lecture/guideToc";
 import type { WebDeck } from "@/lib/lecture/webDeck";
+import { clickedJustNow } from "@/lib/lecture/deckClick";
 
 export default function WebDeckFrame({
   sessionId,
@@ -37,6 +38,7 @@ export default function WebDeckFrame({
   onPick?: (choice: number) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const docMode = useRef(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   // 처음 연 장으로 시작하고, 그다음부터는 메시지로만 넘긴다(주소를 바꾸면 새로 불러와 애니메이션이 끊긴다)
@@ -45,7 +47,24 @@ export default function WebDeckFrame({
   const [linkPage, setLinkPage] = useState<number | null>(null);
   // 가이드 장(CLS-55)은 긴 문서 — 교안이 알려 준 높이(폭 대비 비율)만큼 칸을 아래로 늘려 페이지 전체를 내려 읽는다
   const [doc, setDoc] = useState<{ slide: number; ratio: number } | null>(null);
-  const docRatio = fit === "width" && doc && doc.slide === page ? doc.ratio : 0;
+  // CLS-84 · 2026-12-16 사용자 「전체화면 모드에서는 가이드가 스크롤이 안 됨」: 전체화면(contain)은 16:9 칸에 가둬 가이드 장의
+  // 나머지가 잘렸다. 이제 전체화면에서도 가이드 장은 폭에 맞춰 길게 그리고, 그 칸 안에서 내려 읽는다
+  const docRatio = doc && doc.slide === page ? doc.ratio : 0;
+  const innerScroll = fit === "contain" && docRatio > 0;
+  useEffect(() => { docMode.current = innerScroll; }, [innerScroll]);
+  // CLS-83 · 2026-12-16 학생 QA 「넘기는 건 이전/다음 버튼으로만」, 사용자 「강사 화면에서도 마찬가지로」:
+  // 교안은 화면을 눌러도 다음으로 넘기라고(cf-key) 알린다 — 퀴즈·링크·펼치기 같은 상호작용과 헷갈린다.
+  // 교안 원본은 그대로 두고, 같은 사이트 iframe이라 교안 창의 클릭을 먼저 엿들어 «방금 누른 직후»의 넘김 요청만 버린다.
+  // 키보드(→ ← PageDown PageUp 스페이스, 발표용 리모컨)로 온 넘김은 그대로 받는다
+  const lastClick = useRef(-Infinity);
+  const watchClicks = useCallback(() => {
+    try {
+      const win = frameRef.current?.contentWindow as (Window & { __cfClickWatch?: boolean }) | null | undefined;
+      if (!win || win.__cfClickWatch) return;
+      win.addEventListener("click", () => { lastClick.current = performance.now(); }, true);
+      win.__cfClickWatch = true;
+    } catch { /* 다른 사이트 교안이면 엿들을 수 없다 — 그때는 예전처럼 */ }
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -53,14 +72,14 @@ export default function WebDeckFrame({
     const measure = () => {
       const cw = el.clientWidth;
       const ch = el.clientHeight;
-      const w = fit === "contain" && ch > 0 ? Math.min(cw, (ch * 16) / 9) : cw;
+      const w = fit === "contain" && ch > 0 && !docMode.current ? Math.min(cw, (ch * 16) / 9) : cw;
       setBox((prev) => (Math.abs(prev.w - w) < 0.5 ? prev : { w, h: (w * 9) / 16 }));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [fit]);
+  }, [fit, innerScroll]);
 
   useEffect(() => { if (box.w > 0) onSize(box.w, box.h); }, [box, onSize]);
 
@@ -92,13 +111,13 @@ export default function WebDeckFrame({
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
       const data = event.data as { type?: string; dir?: number } | null;
-      if (data?.type === "cf-ready") { send(); sendQuiz(); tellTocHost(); }
+      if (data?.type === "cf-ready") { watchClicks(); send(); sendQuiz(); tellTocHost(); }
       // 가이드 장 목차(CLS-74)는 교안이 보내고 학생 화면 오른쪽 열 카드(GuideTocCard)가 그린다
       const tocMsg = data as { type?: string; slide?: number } | null;
       if (tocMsg?.type === "cf-toc" && tocMsg.slide === page) guideToc.set(cleanGuideToc(tocMsg));
       const pick = data as { type?: string; slide?: number; choice?: number } | null;
       if (pick?.type === "cf-pick" && onPick && pick.slide === page && Number.isInteger(pick.choice)) onPick(pick.choice as number);
-      if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1)) onKey?.(data.dir);
+      if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1) && !clickedJustNow(lastClick.current)) onKey?.(data.dir);
       const links = data as { type?: string; slide?: number; has?: boolean } | null;
       if (links?.type === "cf-links" && Number.isInteger(links.slide)) setLinkPage(links.has ? links.slide as number : null);
       const docMsg = data as { type?: string; slide?: number; ratio?: number; y?: number } | null;
@@ -111,14 +130,16 @@ export default function WebDeckFrame({
         if (ratio > 0) tellTocHost();
       }
       // 왼쪽 목차를 누르면 그 자리까지 페이지를 내린다
-      if (docMsg?.type === "cf-scroll" && docMsg.slide === page && frameRef.current) {
+      if (docMsg?.type === "cf-scroll" && docMsg.slide === page && frameRef.current && innerScroll) {
+        wrapRef.current?.scrollTo({ top: Math.max(0, (Number(docMsg.y) || 0) - 12), behavior: "smooth" });
+      } else if (docMsg?.type === "cf-scroll" && docMsg.slide === page && frameRef.current) {
         const top = frameRef.current.getBoundingClientRect().top + window.scrollY + (Number(docMsg.y) || 0) - headerBottom() - 12;
         window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [interactive, onKey, send, sendQuiz, onPick, page, tellTocHost]);
+  }, [interactive, onKey, send, sendQuiz, onPick, page, tellTocHost, watchClicks, innerScroll]);
 
   // 목차 카드 쪽 — 장이 바뀌면 지난 장 목차를 지우고, 카드에서 누른 자리는 교안에 보낸다
   useEffect(() => {
@@ -128,9 +149,38 @@ export default function WebDeckFrame({
   // 카드가 생기거나 없어지면 교안 안 목차를 숨기거나 되살린다
   useEffect(() => guideToc.subscribe(tellTocHost), [tellTocHost]);
 
+  // 장을 넘기면 맨 위부터 — 긴 가이드 장을 내려 읽다 넘기면 다음 장이 중간부터 보였다(CLS-83)
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return; }
+    wrapRef.current?.scrollTo({ top: 0 });
+    const frame = frameRef.current;
+    if (!frame || fit !== "width") return;
+    const top = frame.getBoundingClientRect().top + window.scrollY - headerBottom() - 12;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top) });
+  }, [page, fit]);
+
+  // 전체화면 가이드 장: 칸 안 스크롤 위치를 교안에 알리고(목차 따라오기), 위아래 방향키로 내려 읽는다
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!innerScroll || !wrap) return;
+    const tell = () => frameRef.current?.contentWindow?.postMessage({ type: "cf-view", top: wrap.scrollTop, h: wrap.clientHeight }, window.location.origin);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      wrap.scrollBy({ top: e.key === "ArrowDown" ? 120 : -120 });
+    };
+    tell();
+    wrap.addEventListener("scroll", tell, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => { wrap.removeEventListener("scroll", tell); window.removeEventListener("keydown", onKey); };
+  }, [innerScroll]);
+
   // 늘어난 칸에서는 페이지 스크롤 위치를 교안에 알려 목차가 보이는 곳을 따라오게 한다
   useEffect(() => {
-    if (!docRatio) return;
+    if (!docRatio || innerScroll) return;
     const tell = () => {
       const frame = frameRef.current;
       if (!frame) return;
@@ -144,10 +194,10 @@ export default function WebDeckFrame({
     window.addEventListener("scroll", tell, { passive: true });
     window.addEventListener("resize", tell);
     return () => { window.removeEventListener("scroll", tell); window.removeEventListener("resize", tell); };
-  }, [docRatio]);
+  }, [docRatio, innerScroll]);
 
   return (
-    <div ref={wrapRef} data-doc={docRatio ? "" : undefined} className={fit === "contain" ? "flex h-full w-full items-center justify-center" : "flex w-full justify-center"}>
+    <div ref={wrapRef} data-doc={docRatio ? "" : undefined} className={innerScroll ? "h-full w-full overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-gutter:stable]" : fit === "contain" ? "flex h-full w-full items-center justify-center" : "flex w-full justify-center"}>
       <div
         className="overflow-hidden rounded-lg bg-[#0b0d12]"
         style={box.w > 0 ? { width: box.w, height: docRatio ? Math.ceil(box.w * docRatio) : box.h } : { width: "100%", aspectRatio: "16 / 9" }}
@@ -156,7 +206,7 @@ export default function WebDeckFrame({
           ref={frameRef}
           src={src}
           title={`${deck.title} · ${page}장`}
-          onLoad={() => { hostSent.current = null; send(); sendQuiz(); tellTocHost(); }}
+          onLoad={() => { hostSent.current = null; watchClicks(); send(); sendQuiz(); tellTocHost(); }}
           // 학생은 보기만 — 단, 퀴즈 장에서는 선택지를 누를 수 있게 연다
           className={`block h-full w-full border-0 ${interactive || quiz?.canPick || linkPage === page ? "" : "pointer-events-none"}`}
           // 같은 사이트의 교안만 띄운다(주소 검사: lib/lecture/webDeck.ts). 영상·전체화면용으로 허용만 최소로
