@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 중세 왕국 드래곤 경마장(GAME-202, 2026-12-16 사용자 「공지·배너 올려」). 숫자는 DB 함수 dragon_race 그대로(5분마다 · 여섯 마리 · 10개부터 · 배당 1.5~9배). 그림은 경기장 건물 그대로
+    id: "race", posted: "2026-12-16", tag: "NEW · 드래곤 경마장", title: "드래곤 경마장이 열렸어요", village: true, tone: "bg-[#f6ecd2]",
+    text: "중세 왕국 시장 옆에 경마장이 생겼어요. 5분마다 드래곤 여섯 마리가 달려요. 1등 할 드래곤에게 발자국을 걸고, 맞히면 건 만큼 × 배당을 받아요. 틀리면 건 발자국을 잃어요.",
+    chips: ["🐉 5분마다 한 판", "👣 10개부터 가진 만큼", "🏆 배당 1.5~9배"],
+    art: <div className="flex h-full items-center justify-center" aria-hidden="true"><Image src="/space/racecourse.webp" alt="" width={960} height={729} className="h-[86%] w-auto object-contain" /></div>,
+  },
+  {
     // 배움 오솔길 공개(NOTI-01, 2026-12-16 사용자 「배움 오솔길 오픈한것도 공지랑 배너에 띄워주고」). 새 화면 문구라 이모지 없이, 그림은 오솔길 띠 그림(Codex) 그대로
     id: "trail", posted: "2026-12-16", tag: "NEW · 배움 오솔길", title: "배움 오솔길이 열렸어요", href: "/practice", tone: "bg-[#eef3e2]",
     text: "읽기 자료를 읽고 문제를 차례로 풀면서 발자국을 모아요. 파이썬 기초 · 데이터분석 등 여러 과목과 새로 연 「프롬프트 설계 기초」 44문제가 있어요. 위쪽 「배움 오솔길」 탭에서 시작해요.",
