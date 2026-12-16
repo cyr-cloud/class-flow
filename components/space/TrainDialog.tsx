@@ -36,7 +36,7 @@ export default function TrainDialog({ onClose }: { onClose: () => void }) {
         {train && (
           <>
             <p>오늘 받은 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b>{train.today >= train.cap && " · 오늘 한도 끝(계속 연습할 수 있어요)"}</p>
-            <p className="text-ink-soft">단계마다 {TRAIN_STAGES.map((s) => `${s.name} ${s.reward * (train.bonus ? 2 : 1)}`).join(" · ")}{train.bonus ? " (중세 왕국 캐릭터라 2배!)" : ""}</p>
+            <p className="text-ink-soft">단계마다 {TRAIN_STAGES.map((s) => `${s.name} ${s.reward * (train.bonus ? 2 : 1)}`).join(" · ")}{train.bonus ? " (대표 캐릭터가 중세 왕국 캐릭터라 2배)" : ""}</p>
             <p className="text-ink-soft">끝까지 푼 문제 {done} / {train.problems.length}</p>
           </>
         )}

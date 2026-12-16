@@ -226,7 +226,7 @@ export default function TrainRoom({ first, knightUrl, userId }: { first: Train; 
         </div>
         <div className="rounded-2xl border border-line bg-cream px-4 py-2 text-sm">
           <p title="마을 전체에서 하루에 받을 수 있는 발자국은 1000개예요">오늘 받은 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b></p>
-          <p className="text-xs text-mute">{train.bonus ? "🏰 중세 왕국 캐릭터라 2배!" : "중세 왕국 캐릭터로 오면 2배"} · 끝까지 푼 문제 {solvedCount}/{train.problems.length}</p>
+          <p className="text-xs text-mute">{train.bonus ? "대표 캐릭터가 중세 왕국 캐릭터라 발자국 2배 적용 중" : "대표 캐릭터가 중세 왕국 캐릭터면 발자국 2배"} · 끝까지 푼 문제 {solvedCount}/{train.problems.length}</p>
         </div>
       </div>
 
