@@ -20,6 +20,7 @@ import { GUARDIAN_LUCKY, isGuardian, type GuardianId } from '@/lib/space/guardia
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
+import { noteMistake } from '@/lib/practice/mistakes';
 import { isPet, parsePetTag } from '@/lib/space/pets';
 import { openOxToken, signOxAnswer, signOxQuestion } from '@/lib/space/oxToken';
 import { oxAnswer, oxOpen } from '@/lib/space/oxStore';
@@ -160,6 +161,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if (typeof problem !== 'string' || !/^TR-\d{3}$/.test(problem) || (stage !== 1 && stage !== 2 && stage !== 3)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       if (body.do === 'reveal') {
         const r = await revealTrain(problem, stage);
+        if (!('error' in r)) await noteMistake(problem, stage, 'reveal'); // 훈련장에서 정답 본 것도 오답 노트에(GAME-203, 오솔길과 같은 기록)
         return 'error' in r ? Response.json({ message: r.error }, { status: 409 }) : Response.json({ reveal: r }, { headers });
       }
       const blanks = Array.isArray(answer) && answer.length <= 8 && answer.every((a) => typeof a === 'string' && a.length <= 200);
@@ -167,6 +169,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if (stage === 1 ? !blanks : !output) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const r = await submitTrain(problem, stage, stage === 1 ? (answer as string[]) : { output: (answer as { output: string }).output });
       if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
+      await noteMistake(problem, stage, r.correct ? 'right' : 'wrong'); // 틀리면 오답 노트에, 다시 맞히면 빠진다(GAME-203)
       return Response.json({ result: r }, { headers });
     }
     const train = await readTrain();
