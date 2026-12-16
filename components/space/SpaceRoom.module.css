@@ -623,6 +623,10 @@
    캐릭터는 가운데 ±38px쯤이라, 보이는 몸끼리 거의 닿게 두고 발끝 높이(사람 발밑 +6px)를 맞춘다. 걸을 때는 예전 간격 그대로 */
 .person:not([data-go="true"]) .pet { left: calc(-34px - var(--pw, 64px) * 0.81); bottom: calc(-6px - var(--pw, 64px) * 0.04); }
 .person[data-left="true"]:not([data-go="true"]) .pet { left: calc(34px - var(--pw, 64px) * 0.19); }
+/* 옆에 있는 내 펫·신수가 내 캐릭터를 덮지 않게 몸을 위에 그린다(GAME-204, 2026-12-16 사용자 「왜 내가 앞에 있는데 내가 가려져?」). 안고 있을 때만 펫이 앞 */
+.person .body { z-index: 1; }
+.person .pet { z-index: 0; }
+.person .pet[data-held="true"] { z-index: 2; }
 .pet img { display: none; width: 100%; position: relative; pointer-events: none; }
 .petShadow { position: absolute; left: 24%; right: 24%; bottom: 9px; height: 7px; border-radius: 50%; background: #3b2a1d33; }
 .pet img[data-m="stand"] { display: block; }
