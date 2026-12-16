@@ -718,6 +718,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('enter', (to, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
+      // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196)
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
       // 들어갈 때는 바깥 장소(마을, 판타지는 중세 왕국)의 그 존 문, 나갈 때는 지금 존의 나가는 문
       const from = ZONE[me.place];
       const out = me.place !== 'village' && to === parentOf(me.place);

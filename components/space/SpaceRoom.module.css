@@ -987,8 +987,21 @@
 @media (prefers-reduced-motion: reduce) { .person.person[data-awake="3"] .pet img.guardMark { animation: none !important; opacity: 0.25; } }
 
 /* 숨바꼭질(GAME-189) */
-.hideBar { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: #fff3d4; border: 1.5px solid #e4cf93; font-size: 13px; font-weight: 700; color: #554d47; white-space: nowrap; }
+.hideBar { position: absolute; left: 50%; top: max(58px, calc(var(--bar-h, 0px) + 22px)); transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: #fff3d4; border: 1.5px solid #e4cf93; font-size: 13px; font-weight: 700; color: #554d47; white-space: nowrap; }
 .hideBar button { padding: 3px 10px; border-radius: 99px; background: #a47864; color: #fff; font-weight: 700; font-size: 13px; }
 .hideBlind { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #262626; color: #fff; font-size: 16px; }
 .hideBlind b { font-size: 28px; }
-@media (max-width: 640px) { .hideBar { top: 96px; font-size: 12px; } }
+@media (max-width: 640px) { .hideBar { top: max(96px, calc(var(--bar-h, 0px) + 22px)); font-size: 12px; } }
+/* GAME-196: 남은 시간은 크게, 술래는 머리 위에 크게, 잡힌 사람은 가운데 알림, 숨는 사람은 반짝이도 가린다 */
+.hideClock { padding: 1px 10px; border-radius: 99px; background: #262626; color: #fff; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hideClock[data-soon] { background: #d9432f; }
+.seekerMark { position: absolute; left: 0; bottom: 122px; transform: translateX(-50%); padding: 2px 14px; border-radius: 99px; background: #ffc83d; border: 2.5px solid #fff; box-shadow: 0 3px 10px #0004; font-size: 20px; font-weight: 900; color: #4a2a00; white-space: nowrap; pointer-events: none; animation: seekerBob 1s ease-in-out infinite alternate; }
+.seekerMark + .focus, .seekerMark ~ .bubble { bottom: 164px; }
+.tag[data-ride="true"]:not([data-rest="true"]) .seekerMark { translate: var(--rx, 0px) calc(var(--ry, calc(var(--rw, var(--pw)) * -0.34)) + 20px); }
+.tag[data-fly="true"]:not([data-rest="true"]) .seekerMark { translate: var(--fx, 0px) calc(var(--fy, 0px) - 57px); }
+.tag[data-wingfly="true"] .seekerMark { translate: 0 -64px; }
+@keyframes seekerBob { to { margin-bottom: 6px; } }
+.hideNews { position: absolute; left: 50%; top: max(108px, calc(var(--bar-h, 0px) + 70px)); transform: translateX(-50%); z-index: 31; padding: 10px 26px; border-radius: 99px; background: #262626; color: #fff; font-size: 22px; font-weight: 800; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 20px #0005; animation: hideNewsIn .25s ease-out; pointer-events: none; }
+@keyframes hideNewsIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.92); } }
+.person[data-hider] :is(.trail, .sparkle) { display: none; }
+@media (prefers-reduced-motion: reduce) { .seekerMark, .hideNews { animation: none; } }

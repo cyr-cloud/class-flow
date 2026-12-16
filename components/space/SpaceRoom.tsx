@@ -481,6 +481,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [hide, setHide] = useState<HideView | null>(null);
+  /** 숨바꼭질에서 방금 잡힌 사람 알림(GAME-196). 위쪽 막대에 가려지지 않게 가운데에 크게 띄운다 */
+  const [hideNews, setHideNews] = useState<{ id: number; text: string } | null>(null);
+  useEffect(() => { if (!hideNews) return; const t = setTimeout(() => setHideNews(null), 3500); return () => clearTimeout(t); }, [hideNews]);
+  const hideRef = useRef<HideView | null>(null);
+  useEffect(() => { hideRef.current = hide; }, [hide]);
   const [nowMs, setNowMs] = useState(0);
   const hasTraces = traces.length > 0;
   const clockTicking = hasTraces || traceReactions.length > 0 || !!(king || ox || hide || Object.keys(ghosts).length);
@@ -868,7 +873,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("king", kingOf);
     // 숨바꼭질(GAME-189)
     s.on("hide", hideOf);
-    s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => { pop(pid, "🔎"); tell(pid === me.current ? "🔎 들켰어요!" : `🔎 ${name}님을 찾았어요!`); });
+    s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => {
+      pop(pid, "🔎");
+      const text = pid === me.current ? "🔎 들켰어요!" : `🔎 ${name}님이 잡혔어요!`;
+      setHideNews({ id: ++counter.current, text });
+      setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text: `🔎 ${name}님이 잡혔어요!` }]);
+    });
     s.on("hide:end", ({ win, why, seeker, survivors }: { win: "seeker" | "hiders" | null; why: string; seeker: string | null; survivors: string[] }) => {
       const text = win === "seeker" ? `🙈 숨바꼭질 끝! 술래 ${seeker ?? ""}님이 모두 찾았어요.` : win === "hiders" ? `🙈 숨바꼭질 끝! 끝까지 숨은 사람: ${survivors.join(", ")}` : why === "few" ? "🙈 숨바꼭질은 3명부터 할 수 있어요." : "🙈 숨바꼭질이 끝났어요.";
       tell(text);
@@ -1500,6 +1510,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 오피스 들어가기·나가기(GAME-73): 잠깐 어두워졌다가 서버가 옮겨 주면 그 장소가 보인다 */
   const moving = useRef(false);
   async function move(to: Where) {
+    // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196, 2026-12-16 사용자 「숨바꼭질 시간 동안에는 다른 존으로 이동못하게」)
+    if (hideRef.current?.players.includes(me.current)) { tell("🙈 숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요."); return; }
     const s = socket.current;
     if (!s || moving.current || whereRef.current === to) return;
     const from = whereRef.current;
@@ -1841,6 +1853,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 숨바꼭질(GAME-189): 숨기·찾기 동안 아직 안 들킨 사람의 이름표를 가린다(본인 화면에서는 보인다)
   const hiddenNames = new Set(hide && hide.phase !== "gather" ? hide.hiders : []);
   const hideSeeker = hide && hide.phase !== "gather" ? hide.seeker : null;
+  // 숨는 사람은 펫·날개·정령·가호까지 가린다(GAME-196, 2026-12-16 사용자 「숨는 사람들은 펫같은것도 다 숨겨줘야」). 화면에서만 가리고 실제 상태는 그대로
+  const veil = (p: Person): Person => hiddenNames.has(p.pid) ? { ...p, pet: "", wing: undefined, fly: false, buffs: undefined, spirit: null } : p;
+  const shown = people.map(veil);
   const hideMine = !!hide?.players.includes(meId);
   const hideLeft = hide ? Math.max(0, Math.ceil((hide.until - (nowMs || Date.now())) / 1000)) : 0;
   const hideAct = (event: "hide:open" | "hide:join") => socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
@@ -1928,8 +1943,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <b>🔥 {n}명이 모였어요</b>
           </div>
         ); }) : null; })()}
-        {people.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
+        {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
+          <div key={p.pid} className={styles.person} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
             data-awake={(() => { const t = parsePetTag(p.pet); return t?.awake && isGuardian(t.id) ? t.awake : undefined; })()}
             data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars, "--gd": `${-([...p.pid].reduce((a, c) => a + c.charCodeAt(0), 0) % 80) / 10}s` } as React.CSSProperties} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
@@ -1986,7 +2001,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               </>}
             </button>
             {(() => {
-              const companion = p.pid === meId ? spirit : p.spirit;
+              const companion = hiddenNames.has(p.pid) ? null : p.pid === meId ? spirit : p.spirit;
               return companion && (
                 <span className={`${styles.headCrown} ${styles.spiritAnchor}`} aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2101,14 +2116,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: TODAY_BOARD.x, top: TODAY_BOARD.y - 243 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>
         </>}
         {/* 이름표와 말풍선은 물건에 가려지지 않게 위에 따로 둔다 */}
-        {people.filter((p) => (p.place ?? "village") === where).map((p) => (
+        {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
-            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{hideSeeker === p.pid && "🔦 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
+            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
               title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}
             </span>}</span>
+            {hideSeeker === p.pid && <span className={styles.seekerMark}>🔦 술래</span>}
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
@@ -2247,10 +2263,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {note && <p className={styles.note} role="status">{note}</p>}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
+      {hideNews && <p key={hideNews.id} className={styles.hideNews} role="status">{hideNews.text}</p>}
       {hide && (where === "village" || hideMine) && !talk && !focusOpen && <div className={styles.hideBar}>
         {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine && <button type="button" onClick={() => hideAct("hide:join")}>참가</button>}</>}
-        {hide?.phase === "hiding" && <span>{hide.seeker === meId ? `🙈 눈 감는 중 · ${hideLeft}초` : hideMine ? `🏃 숨으세요! · ${hideLeft}초` : `🙈 숨바꼭질 · 숨는 중 ${hideLeft}초`}</span>}
-        {hide?.phase === "seek" && <span>{hide.seeker === meId ? "🔦 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 남은 {hide.hiders.length}명 · {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</span>}
+        {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
+        {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
       </div>}
       {quest && current && (
         <section className={styles.quest} aria-label="마을 안내" onPointerDown={(e) => e.stopPropagation()}>
