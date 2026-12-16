@@ -131,7 +131,8 @@ export default function SlideStage({
   return (
     <div className={`relative flex min-h-0 flex-col ${className ?? ""}`}>
       <div className={`relative min-h-0 ${fit === "contain" ? "flex-1" : ""}`}>
-      {content ? <div inert={readOnly} className={fit === "contain" ? "h-full w-full overflow-auto" : "w-full"}>
+      {/* 답할 수 없을 때(복습·다른 장)는 흐리게 — 눌러도 반응 없는 채로 두지 않는다(CLS-86) */}
+      {content ? <div inert={readOnly} className={`${fit === "contain" ? "h-full w-full overflow-auto" : "w-full"} ${readOnly && content.type !== "image" ? "cursor-not-allowed opacity-60" : ""}`}>
         {content.type === "survey" ? <SurveySlide key={content.id} sessionId={sessionId} content={content} teacher={canDraw} /> : content.type === "wordcloud" ? <WordCloudSlide key={content.id} sessionId={sessionId} slideId={content.id} prompt={content.prompt} teacher={canDraw} /> :
           <div className={`flex items-center justify-center rounded-xl bg-gardenia ${fit === "contain" ? "h-full" : "aspect-video"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

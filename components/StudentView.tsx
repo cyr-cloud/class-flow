@@ -8,7 +8,7 @@ import { ChatToggle } from "./chat/ChatRoom";
 // 실습 슬라이드에서는 그 실습의 게시판으로 바로 넘어갈 수 있다.
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
@@ -29,6 +29,7 @@ import { useDragMove } from "@/lib/ui/useDragMove";
 
 import LiveReward from "./lecture/LiveReward";
 import ReviewNav from "./lecture/ReviewNav";
+import ChapterPicker, { chapterList } from "./lecture/ChapterPicker";
 
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
 const reviewKey = (sessionId: string) => `classflow:review-page:${sessionId}`;
@@ -42,6 +43,16 @@ function savedReviewPage(sessionId: string, deckId: string): number {
 export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean }) {
   const { state } = useSync(sessionId);
   const { ref: railRef, style: railStyle, handle: railHandle } = useDragMove<HTMLDivElement>("cf-drag-student-rail");
+  // 위에 붙은 머리글 높이 — 오른쪽 카드 열을 그 아래에 둔다(이동 줄이 머리글 안으로 들어가 높이가 바뀐다, CLS-83)
+  const headRef = useRef<HTMLElement>(null);
+  const [headH, setHeadH] = useState(80);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setHeadH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
   const joinedTitle = state.title || state.pdfName || "";
@@ -89,7 +100,12 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   const page = alone ? view.page : state.currentSlide;
   const step = alone ? view.step : state.webStep ?? 0;
   const reveal = page === state.currentSlide && state.revealAnswer;
+  // CLS-86 · 2026-12-16 사용자 「복습 때는 입력 안 되는 게 좋을 것 같아, 대신 안내를 제대로 넣어놔」:
+  // 복습(내 강의실)에서는 강사님이 마지막에 띄운 장이라도 답을 받지 않는다. 실시간 중 혼자 볼 때는 강사님과 같은 장에서만
+  const canAnswer = !reviewStart && page === state.currentSlide;
   const slide = useCurrentSlide(sessionId, page);
+  // 이 장에 퀴즈·설문·워드클라우드가 있는가(교안 안 퀴즈 포함) — 답할 수 없을 때 안내를 띄운다
+  const hasQuestion = !!slide && (slide.items.length > 0 || slide.content?.type === "survey" || slide.content?.type === "wordcloud");
   const move = useCallback((dir: number) => {
     setReview((prev) => {
       if (!prev || prev.url !== deckId) return prev;
@@ -102,6 +118,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     setReview((prev) => (!prev || prev.url !== deckId ? prev : { ...prev, ...jumpReview(no, total || 1) }));
   }, [deckId, total]);
   const edges = reviewEdges(state.webDeck, deck?.slides ?? [], { page, step }, total || 1);
+  const chapters = useMemo(() => chapterList(total, deck?.slides ?? []), [total, deck]);
   const toggleReview = () => setReview(alone ? null : deckId ? { url: deckId, page: state.currentSlide || 1, step: state.webStep ?? 0 } : null);
   // 첫 화면에 그린 시작 장을 넘김 상태로 넘겨받는다(화면은 이미 그 장이라 바뀌는 게 없다)
   const bootPage = boot?.page ?? 0;
@@ -148,19 +165,22 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [alone, presenting, move, jump, total]);
-  const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 pb-3 text-sm">
-    {alone && <ReviewNav page={page} step={step} total={total} webDeck={!!state.webDeck} edges={edges} onJump={jump} onMove={move} />}
+  const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+    {alone && <ReviewNav page={page} step={step} total={total} webDeck={!!state.webDeck} edges={edges} chapters={chapters} onJump={jump} onMove={move} />}
+    {/* 따라가는 중에도 장 목록을 열 수 있다 — 고르면 혼자 넘겨 보기로 그 장을 연다(CLS-85) */}
+    {!alone && !!total && <ChapterPicker chapters={chapters} current={page} onPick={goToSlide} label="장 목록 열기 · 고르면 혼자 넘겨 보기로 그 장을 열어요">장 목록</ChapterPicker>}
     {alone && !reviewStart && <span className="text-mute">강사님은 {state.currentSlide}장</span>}
     <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>
   </div>;
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream" style={{ "--lesson-head": `${headH}px` } as CSSProperties}>
       <LiveTimer sessionId={sessionId} role="student" />
       {/* 오른쪽 열 떠 있는 카드: 참여 랭킹 → 가이드 장 목차(CLS-74) 순서로 쌓는다. 결과물 올리기 카드(bottom-24) 위에서 멈춘다 */}
       {/* 열째 끌어서 옮길 수 있다 — 위 손잡이(2026-12-10 사용자 「모달은 드래그해서 옮길수 있도록 해줘」).
           손잡이는 오른쪽 끝에 — 좁은 화면에서 «🏆 랭킹»·«📑 목차» 버튼만 있을 때 그 위에 오도록 */}
-      <div ref={railRef} style={railStyle} className="rail-fixed pointer-events-none fixed top-44 z-30 flex max-h-[calc(100svh-11rem-1rem)] flex-col items-end gap-1.5 xl:max-h-[calc(100svh-11rem-15rem)]">
+      {/* 머리글이 이동 줄로 높아지면 열도 그만큼 내려간다(--lesson-head = 머리글 높이) */}
+      <div ref={railRef} style={railStyle} className="rail-fixed pointer-events-none fixed top-[calc(6rem+var(--lesson-head))] z-30 flex max-h-[calc(100svh-6rem-var(--lesson-head)-1rem)] flex-col items-end gap-1.5 xl:max-h-[calc(100svh-6rem-var(--lesson-head)-15rem)]">
         <span {...railHandle} aria-hidden className="pointer-events-auto mr-2.5 flex h-3 w-14 select-none items-center justify-center self-end rounded-full bg-line-strong/70 hover:bg-mocha/60"><span className="h-0.5 w-6 rounded-full bg-paper" /></span>
         <div className="flex min-h-0 w-full flex-col items-end gap-3">
           <LiveRanking sessionId={sessionId} docked />
@@ -168,16 +188,17 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         </div>
       </div>
       {/* 강사 화면과 같은 짜임 — 배지 + 진행 상황 + 큰 제목 */}
-      <header className="sticky top-24 z-20 border-b border-line-strong bg-paper">
+      <header ref={headRef} className="sticky top-24 z-20 border-b border-line-strong bg-paper">
         <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-2">
               <span className="rounded-full bg-mocha px-2.5 py-1 text-xs font-semibold text-white">
                 수업 참여
               </span>
-              <span className="tabular-nums text-xs text-mute">
+              {/* 혼자 볼 때는 아래 이동 줄에 장 번호가 있다 — 두 번 쓰지 않는다 */}
+              {!alone && <span className="tabular-nums text-xs text-mute">
                 {state.totalSlides ? `${page} / ${state.totalSlides}장` : "대기 중"}
-              </span>
+              </span>}
               {slide?.title && <span className="min-w-0 truncate text-xs font-medium text-ink-soft">{slide.title}</span>}
             </p>
             {/* 강사 화면과 같은 수업 제목 — 지금 슬라이드 제목은 위 작은 줄에 둔다 */}
@@ -217,6 +238,9 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
             )}
           </div>
         </div>
+        {/* CLS-83 · 2026-12-16 사용자 「이전/다음/처음/끝 버튼은 fixed된 부분에 넣어야 할 것 같아. 가이드 같은 경우 스크롤하면 다음 버튼이 안 보여」
+            — 이동 줄을 위에 붙은 머리글 안으로. 오른쪽 카드 열과 겹치지 않게 넓은 화면에서는 그 자리를 비운다 */}
+        {reviewControls && <div className="page-x page-rail border-t border-line pb-3 pt-2">{reviewControls}</div>}
       </header>
       <VillageStrip />
 
@@ -255,8 +279,12 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-line bg-paper p-3">
-            {/* CLS-70 · 2026-12-08 사용자 「넘기는건 위에다」 「슬라이드 위로」 — 넘김 줄을 슬라이드 위에 */}
-            {reviewControls}
+            {!canAnswer && hasQuestion && <p role="note" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">
+              {reviewStart
+                ? <span>복습 중에는 답을 낼 수 없어요. 퀴즈·설문은 실시간 수업에서 강사님이 이 장을 띄웠을 때만 참여할 수 있어요.</span>
+                : <><span>지금은 혼자 보는 중이라 이 장에는 답할 수 없어요. 강사님이 이 장을 띄우면 참여할 수 있어요{state.currentSlide ? ` (지금 강사님은 ${state.currentSlide}장)` : ""}.</span>
+                  <button type="button" onClick={toggleReview} className="rounded-full border border-line-strong bg-paper px-3 py-1.5 text-ink hover:border-mocha">강사님 화면으로 돌아가기</button></>}
+            </p>}
             <SlideStage
               sessionId={sessionId}
               pdfKey={state.pdfKey}
@@ -264,7 +292,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
               webDeck={state.webDeck}
               webStep={step}
               onWebKey={alone ? move : undefined}
-              readOnly={page !== state.currentSlide}
+              readOnly={!canAnswer}
               reveal={reveal}
             />
           </div>
@@ -273,7 +301,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         <StrollCharacter slide={slide} started={!!state.pdfKey && !presenting} />
         <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={reveal} />
 
-        {page === state.currentSlide && <SlideActivities
+        {canAnswer && <SlideActivities
           sessionId={sessionId}
           slide={slide}
           posts={posts}
@@ -283,7 +311,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         />}
 
         <p className="mt-6 text-center text-xs text-mute">
-          {deckId ? (alone ? (reviewStart ? "복습 중이에요. ← → 키나 이전·다음 버튼으로 넘겨 보세요. 보던 장은 다음에 열 때 이어져요." : "← → 키나 이전·다음 버튼으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
+          {deckId ? (alone ? (reviewStart ? "복습 중이에요. 위 이전·다음 버튼, ← → 키, 장 번호를 눌러 여는 장 목록으로 넘겨 보세요. 퀴즈·참여는 실시간 수업에서만 할 수 있어요. 보던 장은 다음에 열 때 이어져요." : "위 이전·다음 버튼, ← → 키, 장 목록으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
         </p>
       </main>
 
@@ -301,7 +329,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           role="student"
           reveal={reveal}
           reviewControls={reviewControls}
-          readOnly={page !== state.currentSlide}
+          readOnly={!canAnswer}
           onPrev={alone ? () => move(-1) : undefined}
           onNext={alone ? () => move(1) : undefined}
           onClose={stopPresenting}
