@@ -1597,6 +1597,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (p.kind === "qboard" || p.kind === "questboard") return { title: "오늘의 의뢰판 보기", go: () => setQuestOpen(true) };
     if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
     if (p.kind === "stall") return { title: "시장 노점 · 펫 영양제 사기", go: () => setFeedOpen(true) };
+    // 경마장도 그림을 누르면 열린다(2026-12-16 사용자 「경마장 지금 안눌리는게 맞아?」)
+    if (p.kind === "racecourse") return { title: "드래곤 경마장 · 발자국 걸기", go: () => setRaceOpen(true) };
     if (p.kind === "rack" || p.kind === "dummy") return { title: "훈련장 · 파이썬 훈련", go: () => setTrainOpen(true) };
     return null;
   }
