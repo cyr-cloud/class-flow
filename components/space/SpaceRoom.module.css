@@ -1004,7 +1004,7 @@
 /* GAME-199: 찾음·들킴은 화면 한가운데 큰 그림 효과, 모집도 가운데 큰 카드 */
 .hideFx { position: absolute; left: 50%; top: 46%; z-index: 40; width: min(460px, 78vw); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; animation: hideFxIn 3.2s cubic-bezier(.2, 1.4, .4, 1) forwards; }
 .hideFx img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 26px #0005); }
-.hideFx p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+.hideFx p { position: absolute; inset: 0; background: radial-gradient(closest-side, #fffffff2 0 34%, #ffffffb0 50%, #fff0 68%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
 .hideFx b { font-size: clamp(40px, 9vw, 64px); font-weight: 900; line-height: 1.05; color: #7a4a00; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; }
 .hideFx[data-kind="caught"] b, .hideFx[data-kind="other"] b { color: #c8321f; }
 .hideFx span { max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(18px, 4vw, 26px); font-weight: 800; color: #262626; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }

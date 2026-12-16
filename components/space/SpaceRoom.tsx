@@ -2277,7 +2277,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <span>{hide.players.length}명 참가 · 시작까지 <em>{hideLeft}초</em></span>
         <button type="button" className={styles.hideCallGo} onClick={() => hideAct("hide:join")}>참가하기</button>
       </div>}
-      {hide && (where === "village" || hideMine) && !talk && !focusOpen && <div className={styles.hideBar}>
+      {/* 가운데 모집 카드가 떠 있으면 위쪽 막대는 중복이라 숨긴다(2026-12-16 사용자 「위에뜨는건 없어도될듯, 중복이니까」) */}
+      {hide && (where === "village" || hideMine) && !talk && !focusOpen && !(hide.phase === "gather" && where === "village" && !hideMine && !hideCallOff) && <div className={styles.hideBar}>
         {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine && <button type="button" onClick={() => hideAct("hide:join")}>참가</button>}</>}
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
         {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
