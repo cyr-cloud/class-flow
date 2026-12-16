@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { notePage } from "@/lib/space/villageExit";
 import { rememberSession, useLastSession } from "@/lib/lastSession";
 import { useDeckState } from "@/lib/lecture/useDeck";
 import HeaderAccount from "./HeaderAccount";
@@ -16,6 +17,8 @@ import { navTabs, roleOfPath } from "@/lib/nav/tabs";
 export default function AppHeader() {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
+  // 마을 「나가기」가 돌아올 화면을 적어 둔다(GAME-201)
+  useEffect(() => { notePage(pathname + window.location.search); }, [pathname]);
   const lastSession = useLastSession();
 
   // 지금 보고 있는 세션 (URL에서). 없으면 마지막으로 열었던 세션을 쓴다.

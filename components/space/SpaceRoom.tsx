@@ -5,6 +5,7 @@ import { track } from "@/lib/analytics";
 
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
@@ -259,6 +260,8 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
       setBusy(false);
     }
   }, []);
+  // 「나가기」가 갈 곳을 들어올 때 정해 둔다(GAME-201)
+  useEffect(() => { rememberVillageExit(); }, []);
   // 프로필에 정해 둔 대표 캐릭터로 바로 들어간다
   useEffect(() => {
     if (started.current) return;
@@ -297,9 +300,9 @@ function facing(dx: number, dy: number, now: Face): Face {
   return now === "side" ? now : dy < 0 ? "back" : "front";
 }
 
-/** 마을 밖으로: 들어오기 전 화면, 없으면(새 탭으로 바로 연 경우) 마이페이지. 헤더가 없으니 이게 유일한 출구다 */
+/** 마을 밖으로: 클래스플로우 안에서 들어왔으면 그 화면, 즐겨찾기·주소 입력·새 탭이면 마이페이지(GAME-201). 헤더가 없으니 이게 유일한 출구다 */
 function leaveVillage() {
-  if (window.history.length > 1) window.history.back(); else window.location.assign("/me");
+  window.location.assign(villageExitHref());
 }
 
 function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
