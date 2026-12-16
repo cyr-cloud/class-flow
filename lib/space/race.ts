@@ -21,6 +21,10 @@ export interface RaceState {
   mine: { dragon: number; amount: number; kind?: RaceKind; paid: boolean; won: number | null } | null;
   last: { race: number; dragon: number; amount: number; kind?: RaceKind; won: number | null; winner: number; rank?: number } | null;
   balance: number;
+  /** 누가 어디에 걸었나(드래곤 번호 → 건 사람들) */
+  who?: Record<string, { name: string; kind?: RaceKind }[]>;
+  /** 드래곤마다 지금까지 1등 한 횟수 · 끝난 판 수 */
+  wins?: number[]; races?: number;
 }
 export type RacePhase = 'bet' | 'closed' | 'run' | 'result';
 export const phaseOf = (s: Pick<RaceState, 'close' | 'start' | 'end'>, at: number): RacePhase => (at < s.close ? 'bet' : at < s.start ? 'closed' : at < s.end ? 'run' : 'result');

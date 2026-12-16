@@ -74,6 +74,13 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
       tell();
       return { ok: true };
     },
+    /** 모집 중에 참가를 취소한다(2026-12-16 사용자 「숨바꼭질 참가 취소 … 가능하게 해줘」). 숨기가 시작된 뒤에는 못 한다 */
+    leave(pid) {
+      if (!g || g.phase !== 'gather') return { ok: false, error: '숨기가 시작된 뒤에는 취소할 수 없어요.' };
+      if (!g.players.has(pid)) return { ok: true };
+      this.drop(pid);
+      return { ok: true };
+    },
     /** 판에서 빠진다(마을을 떠나거나 나감). 술래가 빠지면 판이 끝난다 */
     drop(pid) {
       if (!g || !g.players.has(pid)) return;

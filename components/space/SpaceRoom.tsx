@@ -1875,7 +1875,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const shown = people.map(veil);
   const hideMine = !!hide?.players.includes(meId);
   const hideLeft = hide ? Math.max(0, Math.ceil((hide.until - (nowMs || Date.now())) / 1000)) : 0;
-  const hideAct = (event: "hide:open" | "hide:join") => socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
+  const hideAct = (event: "hide:open" | "hide:join" | "hide:leave") => socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
   const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
   /** 이름 바꾸기 창이 열린 팀 */
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
@@ -2295,7 +2295,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>}
       {/* 가운데 모집 카드가 떠 있으면 위쪽 막대는 중복이라 숨긴다(2026-12-16 사용자 「위에뜨는건 없어도될듯, 중복이니까」) */}
       {hide && (where === "village" || hideMine) && !talk && !focusOpen && !(hide.phase === "gather" && where === "village" && !hideMine && !hideCallOff) && <div className={styles.hideBar}>
-        {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine && <button type="button" onClick={() => hideAct("hide:join")}>참가</button>}</>}
+        {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</>}
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
         {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
       </div>}

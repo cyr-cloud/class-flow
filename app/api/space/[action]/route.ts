@@ -159,7 +159,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'race') {
     const bet = body.do === 'bet';
     if (bet && (!Number.isInteger(body.dragon) || !Number.isInteger(body.amount))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : { p_do: 'state' });
+    const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : { p_do: body.do === 'cancel' ? 'cancel' : 'state' });
     if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '경마장을 불러오지 못했어요.' }, { status: error.code === 'P0001' ? 409 : 503 });
     return Response.json({ race: data }, { headers });
   }

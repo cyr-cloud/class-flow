@@ -94,3 +94,19 @@ test('모집 중에는 12명까지, 연 사람이 빠지면 다음 사람이 이
   assert.equal(s.hide.view().host, 'p1');
   assert.equal(s.hide.has('p0'), false);
 });
+
+test('모집 중에는 참가를 취소할 수 있고, 숨기가 시작되면 못 한다 (2026-12-16)', () => {
+  let t = 0; const sent = [];
+  const here = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }, { pid: 'd', name: 'D' }];
+  const h = createHide({ now: () => t, random: () => 0, people: () => here, send: (e, p) => sent.push([e, p]) });
+  h.open(here[0]); h.join(here[1]); h.join(here[2]); h.join(here[3]);
+  assert.deepEqual(h.leave('d'), { ok: true });
+  assert.equal(h.has('d'), false);
+  assert.deepEqual(h.view().players, ['a', 'b', 'c']);
+  assert.deepEqual(h.join(here[3]), { ok: true }); // 취소한 뒤 다시 참가
+  assert.deepEqual(h.leave('d'), { ok: true });
+  t = HIDE.GATHER; h.tick();
+  assert.equal(h.view().phase, 'hiding');
+  assert.equal(h.leave('b').ok, false);
+  assert.equal(h.has('b'), true);
+});

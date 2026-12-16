@@ -69,6 +69,14 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
+  // 걸기 취소: 마감 전에만(2026-12-16 사용자 「경매도 취소 가능하게 해줘」). 건 발자국을 그대로 돌려받고 다시 걸 수 있다
+  const cancel = async () => {
+    if (!state?.mine || !confirm("이번 판에 건 것을 취소할까요? 건 발자국은 그대로 돌려받아요.")) return;
+    setBusy(true); setError("");
+    try { apply(await post({ do: "cancel" })); footprintsChanged(); onBet?.(); }
+    catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  };
 
   return (
     <dialog ref={ref} onClose={(e) => { if (e.target === ref.current) onClose(); }} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="race-title"
@@ -155,14 +163,26 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
                     <span className={`text-sm tabular-nums ${useKind === "win" || state.mine ? "font-black text-mocha-deep" : "text-mute"}`}>1등 {state.odds[r.no - 1].toFixed(1)}배</span>
                     {state.place && <span className={`text-xs tabular-nums ${useKind === "place" && !state.mine ? "font-black text-mocha-deep" : "text-mute"}`}>3등 안 {state.place[r.no - 1].toFixed(2)}배</span>}
                     <span className="text-[11px] text-mute">{state.bets[String(r.no)] ?? 0}명 걸었어요</span>
+                    {state.wins && <span className="text-[11px] text-ink-soft">🏆 {state.wins[r.no - 1].toLocaleString()}승</span>}
                   </button>
                 </li>
               );
             })}
           </ul>
 
+          {/* 누가 어디에 걸었나(2026-12-16 사용자 「누가 어디에 걸었는지도 보여주고」) */}
+          {state.who && Object.keys(state.who).length > 0 && (
+            <ul className="mt-3 space-y-1 rounded-2xl border border-line px-4 py-3 text-xs text-ink-soft" aria-label="이번 판에 건 사람">
+              {RACERS.filter((r) => state.who?.[String(r.no)]?.length).map((r) => {
+                const list = state.who![String(r.no)];
+                return <li key={r.no}><b className="text-ink">{r.no}. {r.name}</b> — {list.slice(0, 8).map((w) => `${w.name}${w.kind === "place" ? "(3등 안)" : ""}`).join(", ")}{list.length > 8 ? ` 외 ${list.length - 8}명` : ""}</li>;
+              })}
+            </ul>
+          )}
+
           {state.mine ? (
-            <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">이번 판: <b>{RACERS[state.mine.dragon - 1].name}</b>에게 발자국 <b className="tabular-nums">{state.mine.amount.toLocaleString()}</b>개를 걸었어요({state.mine.kind === "place" ? "3등 안에 들기" : "1등 맞히기"}). {kindLabel(state.mine.kind)} <b className="tabular-nums">{Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}</b>개!</p>
+            <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">이번 판: <b>{RACERS[state.mine.dragon - 1].name}</b>에게 발자국 <b className="tabular-nums">{state.mine.amount.toLocaleString()}</b>개를 걸었어요({state.mine.kind === "place" ? "3등 안에 들기" : "1등 맞히기"}). {kindLabel(state.mine.kind)} <b className="tabular-nums">{Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}</b>개!
+              {phase === "bet" && !state.mine.paid && <button type="button" disabled={busy} onClick={() => void cancel()} className="ml-2 rounded-full border border-line-strong bg-paper px-3 py-1 text-xs font-bold text-ink-soft">걸기 취소</button>}</p>
           ) : phase === "bet" ? (
             <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void bet(); }}>
               <label className="text-sm font-bold" htmlFor="race-amount">걸 발자국</label>

@@ -718,6 +718,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed() || me.place !== 'village') return ack({ ok: false, error: '마을에 있어야 참가할 수 있어요.' });
       ack(room.hide.join({ pid: me.pid, name: me.name }));
     });
+    // 모집 중 참가 취소
+    socket.on('hide:leave', (ack) => {
+      if (typeof ack !== 'function') return;
+      ack(room.hide.leave(me.pid));
+    });
     socket.on('catch', (ack) => {
       if (typeof ack !== 'function') return;
       const b = bots.get(room.key), it = active;
