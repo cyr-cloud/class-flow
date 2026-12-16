@@ -157,7 +157,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   }
 
   return (
-    <dialog ref={ref} className={styles.look} aria-label="내 모습 바꾸기" onClose={onClose} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className={styles.look} aria-label="내 모습 바꾸기" onClose={(e) => { if (e.target === ref.current) onClose(); }} onPointerDown={(e) => { e.stopPropagation(); if (e.target === ref.current) ref.current?.close(); }}>
       <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className={styles.lookTop}>
           <h2>내 모습 바꾸기</h2>
