@@ -1,0 +1,31 @@
+// 중세 왕국 드래곤 경마장 (GAME-202, 2026-12-16 사용자 「드래곤 경마장 만드는거 어때? 발자국 걸고 어떤 드래곤이 이길지 맞추는거」).
+// 판·배당·결과·정산은 DB 함수(dragon_race)가 정한다. 여기는 화면이 쓰는 값과 달리는 모습 계산만 둔다.
+import { PETS } from './pets.ts';
+
+/** 경마장 문 앞. 주점이 있던 자리(lib/space/medieval.ts의 racecourse) */
+export const RACE_STAND = { x: 4650, y: 1900 } as const;
+export const nearRace = (p: { x: number; y: number }) => Math.abs(p.x - RACE_STAND.x) < 330 && p.y > 1800 && p.y < 1990;
+
+/** 달리는 드래곤(DB의 1~6번 = 펫 여섯 종 순서) */
+export const RACERS = PETS.map((p, i) => ({ no: i + 1, id: p.id, name: p.name }));
+export const MIN_BET = 10;
+
+export interface RaceState {
+  race: number; at: number; period: number; close: number; start: number; end: number;
+  odds: number[]; finish: number[] | null; bets: Record<string, number>;
+  mine: { dragon: number; amount: number; paid: boolean; won: number | null } | null;
+  last: { race: number; dragon: number; amount: number; won: number | null; winner: number } | null;
+  balance: number;
+}
+export type RacePhase = 'bet' | 'closed' | 'run' | 'result';
+export const phaseOf = (s: Pick<RaceState, 'close' | 'start' | 'end'>, at: number): RacePhase => (at < s.close ? 'bet' : at < s.start ? 'closed' : at < s.end ? 'run' : 'result');
+
+/** 달리는 동안 드래곤이 트랙의 어디쯤인지(0~1). u는 경주가 흐른 정도(0~1), rank는 들어온 순서(0 = 1등).
+ *  1등은 u 0.82에 들어오고 뒤로 갈수록 늦다. 중간에는 판·번호로 정해진 출렁임이 있어 앞뒤가 바뀌어 보이고, 끝으로 갈수록 사라진다 */
+export function raceProgress(race: number, no: number, rank: number, u: number): number {
+  const t = Math.min(1, Math.max(0, u));
+  const base = t / (0.82 + rank * 0.035);
+  const seed = ((race * 31 + no * 17) % 97) / 97;
+  const sway = 0.07 * Math.sin(t * Math.PI * (2 + seed * 3) + seed * 6.28) * (1 - t) * Math.min(1, t * 6);
+  return Math.min(1, Math.max(0, base + sway));
+}

@@ -35,8 +35,8 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   ...at('rack', [4200, 660]), ...at('target', [3720, 680], [4680, 680]),
   ...at('dummy', [3760, 930], [4200, 930], [4640, 930]),
   ...at('lbench', [3800, 1160], [4250, 1160], [4700, 1160]),
-  // 시장 · 주점(오른쪽 아래): 가게 · 주점 · 둥근 탁자 여섯(12자리)
-  ...at('stall', [3850, 1760]), ...at('tavern', [4650, 1820]), ...at('barrels', [4330, 1860]),
+  // 시장 · 경마장(오른쪽 아래): 가게 · 드래곤 경마장(GAME-202, 2026-12-16 사용자 「오른쪽 건물없애고 드래곤 경마장」, 주점 자리) · 둥근 탁자 여섯(12자리)
+  ...at('stall', [3850, 1760]), ...at('racecourse', [4650, 1840]), ...at('barrels', [4200, 1860]),
   ...tables([3800, 2080], [4250, 2080], [4700, 2080], [3800, 2300], [4250, 2300], [4700, 2300]),
   // 성 · 왕좌의 뜰(아래 가운데): 성 앞 왕좌 + 돌 벤치
   ...at('castle', [2700, 2640]),
@@ -61,7 +61,7 @@ export const MEDIEVAL_ZONES: MZone[] = [
   { id: 'library', name: '왕립 도서관', left: 300, right: 1760, top: 300, bottom: 1760 },
   { id: 'plaza', name: '분수 광장', left: 1850, right: 3500, top: 420, bottom: 2000 },
   { id: 'training', name: '훈련장', left: 3500, right: 5000, top: 420, bottom: 1300 },
-  { id: 'market', name: '시장·주점', left: 3500, right: 5100, top: 1300, bottom: 2420 },
+  { id: 'market', name: '시장·경마장', left: 3500, right: 5100, top: 1300, bottom: 2420 },
   { id: 'nest', name: '용 둥지', left: 4300, right: 5280, top: 2900, bottom: 3500 },
   { id: 'throne', name: '왕좌의 뜰', left: 1000, right: 4300, top: 2420, bottom: 3500 },
 ];
