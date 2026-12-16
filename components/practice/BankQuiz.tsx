@@ -12,6 +12,7 @@ import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgr
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { gainedText, RewardBox, type Fp, type FpResult } from "./BankFootprints";
 import { earnAfter, type StageEarn } from "@/lib/practice/reward";
+import { usePracticeCheer } from "./PracticeCheer";
 
 type Near = { id: string; title: string } | undefined;
 interface Props { item: BankItem; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null; earn?: StageEarn }
@@ -27,6 +28,7 @@ async function post<T>(body: object): Promise<T> {
 const NUM = "①②③④⑤⑥⑦⑧⑨";
 
 export default function BankQuiz({ item, subjectName, userId, prev, next, footprints, earn: firstEarn }: Props) {
+  const cheer = usePracticeCheer();
   const [fp, setFp] = useState<Fp | null>(footprints ?? null);
   const [earn, setEarn] = useState<StageEarn>(firstEarn ?? {});
   const [missed, setMissed] = useState(false);
@@ -60,6 +62,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
       setEarn((e) => earnAfter(e, 1, { correct: result.correct, gained: result.fp?.gained, already: result.fp?.already }, item.kind === "pick"));
       if (result.correct) {
         setAnswer(result.answer ?? ""); setWrong([]); setRightPicks(picks);
+        cheer(); // 정답 치즈 기사(PRAC-27)
         markBank(userId, item.id, true);
         if (result.fp) { setFp({ today: result.fp.today, cap: result.fp.cap, bonus: result.fp.bonus }); if (result.fp.gained > 0) footprintsChanged(); }
         const fpText = gainedText(result.fp, missed && item.kind === "pick");

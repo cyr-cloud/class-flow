@@ -6,10 +6,10 @@
 // 진도는 이 브라우저(localStorage)에 두고, 맞히면 서버가 DB에 남기며 발자국을 준다(PRAC-11, BankFootprints.tsx).
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import GuideMarkdown from "@/components/lecture/GuideMarkdown";
 import { ConceptBox, HelpBox, QuestionBox, StoryBox } from "./ProblemSections";
-import TrainCheer from "@/components/space/TrainCheer";
+import { usePracticeCheer } from "./PracticeCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
@@ -53,8 +53,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
   const [wrong, setWrong] = useState<number[]>([]);
-  const [cheer, setCheer] = useState(0);
-  const endCheer = useCallback(() => setCheer(0), []);
+  const cheer = usePracticeCheer(); // 정답 치즈 기사(PRAC-27, 오솔길 공통)
   const py = usePython();
   const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady);
   const storageKey = trainAnswerKey(userId, item.id, stage);
@@ -83,7 +82,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
   const passed = (value: string | string[], got?: FpResult | null) => {
     saveTrainAnswer(storageKey, "correct", value);
     record(false);
-    setCheer((n) => n + 1);
+    cheer(stage === 3 ? "문제 완료!" : "정답!");
     if (got) { setFp({ today: got.today, cap: got.cap, bonus: got.bonus }); if (got.gained > 0) footprintsChanged(); }
     if (got) setEarn((e) => earnAfter(e, stage, { correct: true, gained: got.gained, already: got.already }));
     const fpText = gainedText(got);
@@ -144,7 +143,6 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
 
   return (
     <main className="min-w-0 py-2">
-      <TrainCheer show={cheer} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{item.title}</h1>

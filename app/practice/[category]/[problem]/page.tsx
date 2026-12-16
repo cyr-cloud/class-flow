@@ -5,7 +5,6 @@ import PracticeNav from '@/components/practice/PracticeNav';
 import PracticeSolver from '@/components/practice/PracticeSolver';
 import PracticeLayout from '@/components/practice/PracticeLayout';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
-import { characterFiles } from '@/lib/characters/files';
 import { isPracticeCategory, practiceCategory } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
 import { bankStatus } from '@/lib/practice/bankAward';
@@ -29,10 +28,9 @@ export default async function PracticeProblemPage({ params }: Props) {
   const index = list.findIndex((x) => x.id === id);
   const item = list[index];
   if (!item || item.locked) notFound();
-  // 정답 축하 치즈 기사 그림(GAME-117)은 마을 자격이 있는 사람에게만 서명해 보낸다
-  const filesP = data.trainOpen ? characterFiles() : null;
+  // 정답 축하 치즈 기사 그림은 app/practice/layout.tsx가 한 번 보낸다(PRAC-27)
   // 자료실 문제도 발자국(PRAC-11): 훈련장 밖 문제는 practice_bank 함수로. 함수가 없으면 null(발자국 없이 지금처럼)
-  const [files, status] = await Promise.all([filesP, statusP]);
+  const status = await statusP;
   // 문제마다 받을 발자국(PRAC-18): 훈련장은 train_progress, 자료실은 practice_bank_status.earn
   const earn = earnMap(status, data.trainDone);
   const fpAll = rewardFp(status, data.footprints);
@@ -49,7 +47,7 @@ export default async function PracticeProblemPage({ params }: Props) {
       </>}
       crumbs={<PracticeCrumbs group="코딩" subject={{ name: '파이썬 기초', href: '/practice' }} unit={practiceCategory(category).name} />}>
       <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []} earn={earn[item.id]}
-      footprints={item.source === 'train' ? data.footprints : status && { today: status.today, cap: status.cap, bonus: status.bonus }} knightUrl={files?.url.get('space/npc-knight.webp')}
+      footprints={item.source === 'train' ? data.footprints : status && { today: status.today, cap: status.cap, bonus: status.bonus }}
       prev={near(list[index - 1])} next={near(list[index + 1])} />
     </PracticeLayout>
   );

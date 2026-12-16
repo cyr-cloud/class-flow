@@ -6,7 +6,7 @@
 // 1단계 빈칸은 서버가 글자로 채점하고, 2·3단계는 이 브라우저에서 파이썬을 돌린 출력을 서버가 정답 출력과 비교한다.
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { RewardBox } from "./BankFootprints";
@@ -15,7 +15,7 @@ import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
 import { practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
 import { markPracticeStage, noteTrainStage, rememberPractice, usePracticeProgress } from "@/lib/practice/progress";
-import TrainCheer from "@/components/space/TrainCheer";
+import { usePracticeCheer } from "./PracticeCheer";
 import { usePython, type PythonRun } from "@/components/space/usePython";
 
 type Reveal = { blanks: string[] } | { line: string } | { code: string };
@@ -41,12 +41,11 @@ interface Props {
   footprints: Footprints | null;
   /** 단계마다 발자국 상태(PRAC-18, lib/practice/reward.ts) */
   earn?: StageEarn;
-  knightUrl?: string;
   prev?: { id: string; title: string };
   next?: { id: string; title: string };
 }
 
-export default function PracticeSolver({ item: p, userId, trainDone, footprints: firstFootprints, earn: firstEarn, knightUrl, prev, next }: Props) {
+export default function PracticeSolver({ item: p, userId, trainDone, footprints: firstFootprints, earn: firstEarn, prev, next }: Props) {
   const [earn, setEarn] = useState<StageEarn>(firstEarn ?? {});
   const isTrain = p.source === "train";
   const local = usePracticeProgress(userId);
@@ -66,8 +65,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
   const [wrong, setWrong] = useState<number[]>([]);
-  const [cheer, setCheer] = useState(0);
-  const endCheer = useCallback(() => setCheer(0), []);
+  const cheer = usePracticeCheer(); // 정답 치즈 기사 — 오솔길 공통(PRAC-27)
   const py = usePython();
   const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady);
   // 답안·초안은 훈련장과 같은 칸에 둔다(같은 문제를 마을 훈련장에서 열어도 이어진다)
@@ -109,7 +107,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   const passed = (g: Grade, value: string | string[]) => {
     saveTrainAnswer(storageKey, "correct", value);
     record(false);
-    setCheer((n) => n + 1); // 맞힐 때마다 새 값으로 다시 튀어나온다
+    cheer(stage === 3 ? "문제 완료!" : "정답!"); // 맞힐 때마다 다시 튀어나온다
     const r = g.train;
     if (r) setEarn((e) => earnAfter(e, stage, { correct: true, gained: r.gained, already: r.already }));
     if (r && r.cap > 0) {
@@ -172,7 +170,6 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
 
   return (
     <main className="min-w-0 py-2">
-      <TrainCheer show={cheer} knightUrl={knightUrl} text={stage === 3 ? "문제 완료!" : "정답!"} onDone={endCheer} />
       <p className="eyebrow text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{p.title}</h1>
