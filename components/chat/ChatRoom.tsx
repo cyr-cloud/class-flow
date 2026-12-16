@@ -24,12 +24,22 @@ const EMPTY: Snapshot = { revision: -1, messages: [], pinned: null, hasMore: fal
 const serverLive = () => emptyLive;
 const noSubscribe = () => () => {};
 
+// 오른쪽 카드 열(--rail-w)이 본문 옆에 자리를 잡는 너비 — globals.css의 .page-rail(80rem)과 같다.
+// 이 너비부터는 채팅을 그 열 안의 카드로 연다(CLS-82). 그보다 좁으면 본문을 밀지 않고 위에 덮는다
+const RAIL_QUERY = '(min-width: 80rem)';
+const railSubscribe = (fn: () => void) => { const m = window.matchMedia(RAIL_QUERY); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); };
+const railSnapshot = () => window.matchMedia(RAIL_QUERY).matches;
+const railServer = () => false;
+/** 오른쪽 카드 열에 채팅을 넣을 수 있는 너비인가 */
+export const useRailChat = () => useSyncExternalStore(railSubscribe, railSnapshot, railServer);
+
 export default function ChatRoom({ children, sessionId, role, enabled }: { children: ReactNode; sessionId: string; role: 'teacher' | 'student'; enabled: boolean }) {
   const client = liveClient(sessionId);
   const live = useSyncExternalStore(enabled ? client.subscribe : noSubscribe, client.snapshot, serverLive);
   const roomReady = live.revision >= 0;
   const account = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const [open, setOpen] = useState(false), [fullscreen, setFullscreen] = useState(false);
+  const inRail = useRailChat();
   const [name, setName] = useState(''), [id, setId] = useState(''), [status, setStatus] = useState('연결 준비 중');
   const [error, setError] = useState(''), [data, setData] = useState<Snapshot>(EMPTY), [unread, setUnread] = useState(0);
   const [nameDraft, setNameDraft] = useState(''), [joining, setJoining] = useState(false);
@@ -119,8 +129,10 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
   const rename = () => { setNameDraft(name); dialog.current?.showModal(); };
   const context = { enabled, open, setOpen: toggle, fullscreen, setFullscreen, unread, status, error, name, id, teacher: role === 'teacher', data, send, history, rename, draft, setDraft, sendDraft, busy };
   return <Context.Provider value={context}>
-    <div className={enabled && open && !fullscreen ? 'lg:pr-96' : ''}>{children}</div>
-    {enabled && open && !fullscreen && <div className="fixed bottom-0 right-0 z-40 h-[65dvh] w-full lg:top-24 lg:h-auto lg:w-96"><ChatPanel /></div>}
+    {/* 채팅을 열어도 본문 폭은 그대로다(CLS-82, 학생 QA 「채팅을 펼쳤을 때랑 안 펼쳤을 때 너비가 달라진다」).
+        넓은 화면은 오른쪽 카드 열 안(ChatRailCard), 좁은 화면은 본문 위에 덮는 패널 */}
+    {children}
+    {enabled && open && !fullscreen && !inRail && <div className="fixed bottom-0 right-0 z-40 h-[65dvh] w-full lg:top-24 lg:h-auto lg:w-96"><ChatPanel /></div>}
     {enabled && <dialog ref={dialog} aria-label="채팅 참여 이름" className="m-auto w-[min(92vw,420px)] rounded-2xl bg-paper p-6 shadow-xl backdrop:bg-black/50">
       <form onSubmit={e => {
         e.preventDefault();
@@ -143,10 +155,25 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
 export function ChatToggle() {
   const chat = useChat();
   if (!chat?.enabled) return null;
-  return <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)} className="ui-action ui-action-blue rounded-full border px-4 py-2 text-sm font-medium">💬 채팅{chat.unread > 0 ? ` ${chat.unread}` : ''}</button>;
+  return <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)} className="ui-action ui-action-blue rounded-full border px-4 py-2 text-sm font-medium">채팅{chat.unread > 0 ? <span className="ml-1.5 inline-block min-w-5 rounded-full bg-mocha px-1.5 text-xs font-bold text-white">{chat.unread}</span> : ''}</button>;
 }
 
-export function ChatPanel() {
+/** 오른쪽 카드 열(StudentView·TeacherView)에 끼우는 채팅 카드. 열려 있고 열이 본문 옆에 있을 때만 그린다 */
+export function ChatRailCard({ className = '' }: { className?: string }) {
+  const chat = useChat();
+  const inRail = useRailChat();
+  if (!chat?.enabled || !chat.open || chat.fullscreen || !inRail) return null;
+  return <div className={`pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong shadow-md ${className}`}><ChatPanel card /></div>;
+}
+
+/** 지금 채팅이 오른쪽 카드 열을 쓰고 있는가 — 그동안 랭킹·목차 카드는 잠시 빠진다 */
+export function useChatInRail() {
+  const chat = useChat();
+  const inRail = useRailChat();
+  return !!chat?.enabled && chat.open && !chat.fullscreen && inRail;
+}
+
+export function ChatPanel({ card = false }: { card?: boolean }) {
   const chat = useChat();
   const [error, setError] = useState('');
   const bottom = useRef<HTMLDivElement>(null), nearBottom = useRef(true);
@@ -158,7 +185,7 @@ export function ChatPanel() {
   const render = (m: Message, pinned = false, grouped = false) => <ChatMessage key={m.id} message={m} grouped={grouped} pinned={pinned} teacher={chat.teacher} actorId={chat.id} run={run} />;
   const pinned = chat.data.pinned;
   const waiting = chat.data.people?.filter(p => !pinned?.reactions.some(r => r.actor === p.id)) || [];
-  return <aside aria-label="실시간 수업 채팅" className="flex h-full min-h-0 flex-col border-l border-line-strong bg-cream text-ink shadow-xl">
+  return <aside aria-label="실시간 수업 채팅" className={`flex h-full min-h-0 flex-col bg-cream text-ink ${card ? '' : 'border-l border-line-strong shadow-xl'}`}>
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-gardenia p-4 text-ink">
       <div><h2 className="font-bold">수업 채팅</h2><p className="text-xs text-ink-soft" role="status">{chat.status}</p></div>
       <div className="flex items-center gap-1">

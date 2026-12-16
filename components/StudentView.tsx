@@ -1,7 +1,7 @@
 "use client";
 import { trackOnce } from "@/lib/analytics";
 import VillageStrip from "./lecture/VillageStrip";
-import { ChatToggle } from "./chat/ChatRoom";
+import { ChatToggle, ChatRailCard, useChatInRail } from "./chat/ChatRoom";
 
 // 학생용 화면.
 // 강사가 넘긴 슬라이드를 자동으로 따라가고, 참여요소가 걸린 슬라이드에서는 직접 눌러 답한다.
@@ -43,6 +43,7 @@ function savedReviewPage(sessionId: string, deckId: string): number {
 export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean }) {
   const { state } = useSync(sessionId);
   const { ref: railRef, style: railStyle, handle: railHandle } = useDragMove<HTMLDivElement>("cf-drag-student-rail");
+  const chatInRail = useChatInRail();
   // 위에 붙은 머리글 높이 — 오른쪽 카드 열을 그 아래에 둔다(이동 줄이 머리글 안으로 들어가 높이가 바뀐다, CLS-83)
   const headRef = useRef<HTMLElement>(null);
   const [headH, setHeadH] = useState(80);
@@ -180,11 +181,13 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       {/* 열째 끌어서 옮길 수 있다 — 위 손잡이(2026-12-10 사용자 「모달은 드래그해서 옮길수 있도록 해줘」).
           손잡이는 오른쪽 끝에 — 좁은 화면에서 «🏆 랭킹»·«📑 목차» 버튼만 있을 때 그 위에 오도록 */}
       {/* 머리글이 이동 줄로 높아지면 열도 그만큼 내려간다(--lesson-head = 머리글 높이) */}
-      <div ref={railRef} style={railStyle} className="rail-fixed pointer-events-none fixed top-[calc(6rem+var(--lesson-head))] z-30 flex max-h-[calc(100svh-6rem-var(--lesson-head)-1rem)] flex-col items-end gap-1.5 xl:max-h-[calc(100svh-6rem-var(--lesson-head)-15rem)]">
+      <div ref={railRef} style={railStyle} className={`rail-fixed pointer-events-none fixed top-[calc(6rem+var(--lesson-head))] z-30 flex max-h-[calc(100svh-6rem-var(--lesson-head)-1rem)] flex-col items-end gap-1.5 xl:max-h-[calc(100svh-6rem-var(--lesson-head)-15rem)] ${chatInRail ? "h-[calc(100svh-6rem-var(--lesson-head)-15rem)]" : ""}`}>
         <span {...railHandle} aria-hidden className="pointer-events-auto mr-2.5 flex h-3 w-14 select-none items-center justify-center self-end rounded-full bg-line-strong/70 hover:bg-mocha/60"><span className="h-0.5 w-6 rounded-full bg-paper" /></span>
-        <div className="flex min-h-0 w-full flex-col items-end gap-3">
-          <LiveRanking sessionId={sessionId} docked />
-          <GuideTocCard />
+        <div className={`flex min-h-0 w-full flex-col items-end gap-3 ${chatInRail ? "flex-1" : ""}`}>
+          {/* CLS-82: 채팅은 이 열 안의 카드로 연다(본문 폭은 그대로). 여는 동안 랭킹·목차는 잠시 빠진다 */}
+          <ChatRailCard />
+          {!chatInRail && <><LiveRanking sessionId={sessionId} docked />
+          <GuideTocCard /></>}
           {/* CLS-89: 걷는 캐릭터 켬/끔은 오른쪽 카드 열 맨 아래 한 줄 */}
           <StrollToggle />
         </div>
