@@ -45,3 +45,8 @@ test('isVillagePath', () => {
   assert.ok(!isVillagePath('/spaces'));
   assert.ok(!isVillagePath('/me'));
 });
+
+test('바로 들어왔을 때 나갈 곳은 클래스플로우 첫 화면(/)', async () => {
+  const { VILLAGE_HOME } = await import('../lib/space/villageExit.ts');
+  assert.equal(VILLAGE_HOME, '/');
+});

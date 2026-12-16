@@ -300,7 +300,7 @@ function facing(dx: number, dy: number, now: Face): Face {
   return now === "side" ? now : dy < 0 ? "back" : "front";
 }
 
-/** 마을 밖으로: 클래스플로우 안에서 들어왔으면 그 화면, 즐겨찾기·주소 입력·새 탭이면 마이페이지(GAME-201). 헤더가 없으니 이게 유일한 출구다 */
+/** 마을 밖으로: 클래스플로우 안에서 들어왔으면 그 화면, 즐겨찾기·주소 입력·새 탭이면 클래스플로우 첫 화면(GAME-201). 헤더가 없으니 이게 유일한 출구다 */
 function leaveVillage() {
   window.location.assign(villageExitHref());
 }
