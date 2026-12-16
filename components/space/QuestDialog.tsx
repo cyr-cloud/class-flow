@@ -48,7 +48,8 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
       const got = (d.result?.gained ?? 0) + (d.result?.bonus ?? 0);
       setTold(d.result?.bonus ? `🎉 이번 주 팀 의뢰를 모두 끝냈어요! 발자국 ${got}개를 받았어요` : got ? `🐾 발자국 ${got}개를 받았어요` : "오늘 받을 수 있는 발자국을 다 받았어요. 내일 다시 받아 주세요");
       footprintsChanged();
-      setTeam(await readTeam());
+      setTeam((t) => t && { ...t, quests: t.quests?.map((q) => q.slot === slot ? { ...q, claimed: true } : q) });
+      void readTeam().then((t) => { if (t) setTeam(t); });
     } finally { setBusy(""); }
   }
 
@@ -61,7 +62,10 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
       const got = (d.result?.gained ?? 0) + (d.result?.bonus ?? 0);
       setTold(d.result?.bonus ? `🎉 ${d.result?.week ? "이번 주" : "오늘의"} 의뢰를 모두 끝냈어요! 발자국 ${got}개를 받았어요` : got ? `🐾 발자국 ${got}개를 받았어요` : "받을 수 있는 발자국을 이미 다 받았어요");
       footprintsChanged();
-      apply(await read());
+      // 받은 표시는 바로 바꾸고 버튼을 푼다. 전체 다시 읽기는 뒤에서(QUEST-FAST, 2026-12-16 사용자 「보상받기 누르는데 왜케 오래걸려」)
+      const mark = (qs: Quest[]) => qs.map((q) => q.id === id ? { ...q, claimed: true } : q);
+      setBoard((b) => b && { ...b, quests: mark(b.quests), week: b.week && { ...b.week, quests: b.week.quests && mark(b.week.quests) } });
+      void read().then(apply);
     } finally { setBusy(""); }
   }
 
