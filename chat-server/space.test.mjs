@@ -1440,3 +1440,42 @@ test('hide and seek (GAME-189): 모집 → 숨기 → 술래가 6번으로 치�
     assert.equal(result.found.length, 2);
   } finally { await t.stop(); }
 });
+
+test('hide and seek (GAME-196·197): 참가 중에는 다른 존으로 못 가고, 잠깐 끊겼다 돌아와도 같은 번호로 판에 남는다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const acts = { ra: actor('ra'), rb: actor('rb', { spaces: ['office'] }), rc: actor('rc') };
+    const a = await t.enter(acts.ra), b = await t.enter(acts.rb), c = await t.enter(acts.rc);
+    const key = new Map([[a.me, 'ra'], [b.me, 'rb'], [c.me, 'rc']]), by = new Map([[a.me, a], [b.me, b], [c.me, c]]);
+    assert.deepEqual(await a.s.emitWithAck('hide:open'), { ok: true });
+    const full = once(a.s, 'hide', (h) => h?.players.length === 3);
+    await b.s.emitWithAck('hide:join'); await c.s.emitWithAck('hide:join');
+    await full;
+    // 모집 중에도 다른 존으로 못 간다
+    assert.match((await b.s.emitWithAck('enter', 'office')).error, /숨바꼭질/);
+    const hiding = once(a.s, 'hide', (h) => h?.phase === 'hiding');
+    clock += 20500;
+    const h = await hiding;
+    assert.match((await b.s.emitWithAck('enter', 'office')).error, /숨바꼭질/);
+    // 숨는 사람 하나가 끊겼다가 바로 돌아온다: 번호가 같고 판에 그대로 있다
+    const seeker = by.get(h.seeker), [h1, h2] = h.hiders.map((pid) => by.get(pid));
+    const gone = once(seeker.s, 'leave');
+    h1.s.disconnect();
+    await gone;
+    const again = await t.enter(acts[key.get(h1.me)]);
+    assert.equal(again.me, h1.me);
+    assert.ok(again.hide.hiders.includes(h1.me));
+    assert.equal(again.hide.players.length, 3);
+    // 20초 넘게 안 돌아오면 판에서 빠진다
+    const gone2 = once(seeker.s, 'leave');
+    h2.s.disconnect();
+    await gone2;
+    const dropped = once(seeker.s, 'hide', (v) => v?.players.length === 2);
+    clock += 21000;
+    const v = await dropped;
+    assert.ok(!v.players.includes(h2.me));
+    const late = await t.enter(acts[key.get(h2.me)]);
+    assert.notEqual(late.me, h2.me);
+  } finally { await t.stop(); }
+});

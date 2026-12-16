@@ -17,8 +17,9 @@ export const HIDE = {
  * people(): 지금 마을(광장 있는 곳)에 있는 사람들 [{ pid, name }]
  * send(event, payload): 방 모두에게 알림
  * prepare(pids, seeker): 숨기가 시작될 때 참가자의 집중·앉기 등을 푼다
+ * away(pid): 접속이 잠깐 끊겨 돌아오기를 기다리는 사람인가(GAME-197). 숨기가 시작될 때 빼지 않는다
  */
-export function createHide({ now = Date.now, random = Math.random, people, send, prepare = () => {} }) {
+export function createHide({ now = Date.now, random = Math.random, people, send, prepare = () => {}, away = () => false }) {
   let g = null, coolUntil = 0;
   const view = () => g && { phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, seeker: g.seeker, players: [...g.players.keys()], hiders: [...g.hiders], found: [...g.found] };
   const tell = () => send('hide', view());
@@ -33,7 +34,7 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
   }
   function startHiding() {
     const here = new Set(people().map((p) => p.pid));
-    for (const pid of [...g.players.keys()]) if (!here.has(pid)) g.players.delete(pid);
+    for (const pid of [...g.players.keys()]) if (!here.has(pid) && !away(pid)) g.players.delete(pid);
     if (g.players.size < HIDE.MIN) return end(null, 'few');
     const pids = [...g.players.keys()];
     g.seeker = pids[Math.floor(random() * pids.length)];

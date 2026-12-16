@@ -165,6 +165,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     now,
     people: () => [...room.people.values()].filter((p) => p.place === 'village').map((p) => ({ pid: p.pid, name: p.name })),
     send: (event, payload) => space.to(room.key).emit(event, payload),
+    away: (pid) => [...hideAway.values()].some((w) => w.room === room && w.pid === pid && w.until > now()),
     prepare: (pids) => {
       for (const p of room.people.values()) {
         if (!pids.includes(p.pid)) continue;
@@ -286,6 +287,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
 
   const roomOf = (id) => rooms.find((r) => r.people.has(id));
   const free = () => rooms.find((r) => r.people.size < roomSize);
+  // 숨바꼭질 중에 접속이 끊긴 사람을 잠깐 기억한다(GAME-197). 20초 안에 돌아오면 같은 번호·같은 자리로 판에 그대로 남는다
+  const HIDE_AWAY_MS = 20000;
+  const hideAway = new Map(); // 계정 id → { room, pid, x, y, until }
   const today = () => new Date(now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
   function stats(room) {
@@ -343,7 +347,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const mayEnter = (p, place) => place === 'village' || p.admin === true || (p.spaces ?? []).includes(place);
   function leave(room, p) {
     endFocus(room, p);
-    room.hide.drop(p.pid);
+    if (room.hide.has(p.pid) && p.place === 'village') hideAway.set(p.id, { room, pid: p.pid, x: p.x, y: p.y, until: now() + HIDE_AWAY_MS });
+    else room.hide.drop(p.pid);
     room.people.delete(p.id);
     room.screen.leave(p.id);
     for (const [id, f] of room.fights) if ((f.a === p.pid || f.b === p.pid) && !f.strike) endFight(room, id);
@@ -373,7 +378,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       old.socket.emit('bye', '다른 창에서 들어와서 여기는 나갔어요.');
       old.socket.disconnect(true);
     }
-    const room = free();
+    const away = hideAway.get(a.id);
+    hideAway.delete(a.id);
+    const rejoin = away && away.until > now() && away.room.hide.has(away.pid) && away.room.people.size < roomSize ? away : null;
+    if (away && !rejoin) away.room.hide.drop(away.pid);
+    const room = rejoin ? rejoin.room : free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, spaces: a.spaces, admin: a.admin, lv: a.lv, n: a.n, team: a.team, lead: a.lead === true,
@@ -382,7 +391,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     };
     // 새로 고침해도 같은 장소로(2026-12-02 사용자 「새로 고침하면 마을로 가네, 똑같은 존 유지」). 들어갈 수 있는 장소일 때만, 그 장소 입구에서 시작
     const back = socket.handshake.auth?.place;
-    if (typeof back === 'string' && Object.hasOwn(SPACE_COLLECTION, back) && mayEnter(me, back)) {
+    if (rejoin) Object.assign(me, { pid: rejoin.pid, x: rejoin.x, y: rejoin.y });
+    else if (typeof back === 'string' && Object.hasOwn(SPACE_COLLECTION, back) && mayEnter(me, back)) {
       const spot = ZONE[back].start;
       Object.assign(me, { place: back, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15 });
     }
@@ -1063,6 +1073,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     if (turn % 5 === 0) for (const room of rooms) {
       // 숨바꼭질: 마을을 떠난 참가자는 빠지고, 시간이 되면 다음 단계로
       for (const p of room.people.values()) if (p.place !== 'village' && room.hide.has(p.pid)) room.hide.drop(p.pid);
+      for (const [id, w] of hideAway) if (w.room === room && w.until <= t) { hideAway.delete(id); room.hide.drop(w.pid); }
       room.hide.tick(t);
     }
     if (++turn % 10 === 0) {
