@@ -149,6 +149,16 @@
       "regions": [
         "icn1"
       ]
+    },
+    "app/practice/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/api/practice/**": {
+      "regions": [
+        "icn1"
+      ]
     }
   }
 }
