@@ -1589,6 +1589,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     // 상점을 열 때 잔액·가진 날개·값을 읽는다. 안 읽으면 값과 사기 버튼이 안 나왔다(2026-12-14 사용자 「날개는 가격이 안나온다는데」)
     if (p.kind === "fshop") return { title: "루루의 날개 상점", go: () => { setWingShopOpen(true); void wingApiRef.current?.({}).catch((e: Error) => tell(e.message)); } };
     if (p.kind === "alchemy") return { title: "정령 공방", go: openSpiritWorkshop };
+    // 오방신수의 집도 그림을 누르면 열린다(2026-12-16 사용자 「오방신수 집은 왜 클릭이 안되냐는데」)
+    if (p.kind === "ghouse") return { title: "오방신수의 집 · 신수 모시기", go: () => setGuardianOpen(true) };
     if (p.kind === "qboard" || p.kind === "questboard") return { title: "오늘의 의뢰판 보기", go: () => setQuestOpen(true) };
     if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
     if (p.kind === "stall") return { title: "시장 노점 · 펫 영양제 사기", go: () => setFeedOpen(true) };
