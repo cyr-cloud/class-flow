@@ -482,8 +482,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [hide, setHide] = useState<HideView | null>(null);
   /** 숨바꼭질에서 방금 잡힌 사람 알림(GAME-196). 위쪽 막대에 가려지지 않게 가운데에 크게 띄운다 */
-  const [hideNews, setHideNews] = useState<{ id: number; text: string } | null>(null);
-  useEffect(() => { if (!hideNews) return; const t = setTimeout(() => setHideNews(null), 3500); return () => clearTimeout(t); }, [hideNews]);
+  const [hideNews, setHideNews] = useState<{ id: number; kind: "found" | "caught" | "other"; name: string } | null>(null);
+  /** 모집 알림을 닫은 판(GAME-199). 판이 끝나면 다시 뜬다 */
+  const [hideCallOff, setHideCallOff] = useState(false);
+  useEffect(() => { if (!hideNews) return; const t = setTimeout(() => setHideNews(null), 3200); return () => clearTimeout(t); }, [hideNews]);
   const hideRef = useRef<HideView | null>(null);
   useEffect(() => { hideRef.current = hide; }, [hide]);
   const [nowMs, setNowMs] = useState(0);
@@ -821,7 +823,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit })));
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
-    const hideOf = (h: HideWire | null) => setHide(h ? { ...h, until: Date.now() + h.left } : null);
+    const hideOf = (h: HideWire | null) => { if (!h) setHideCallOff(false); setHide(h ? { ...h, until: Date.now() + h.left } : null); };
     const ghostsOf = (list: { pid: string; left: number }[]) => setGhosts(Object.fromEntries(list.map((g) => [g.pid, Date.now() + g.left])));
     const add = (p: Person) => all.set(p.pid, { ...p, buffs: toBuffs(p.buffs), tx: p.x, ty: p.y, el: null, tag: null, face: p.face ?? "side", faceSent: !!p.face, v: 0, px: p.x, py: p.y });
     s.on("welcome", (w: Welcome) => {
@@ -875,8 +877,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("hide", hideOf);
     s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => {
       pop(pid, "🔎");
-      const text = pid === me.current ? "🔎 들켰어요!" : `🔎 ${name}님이 잡혔어요!`;
-      setHideNews({ id: ++counter.current, text });
+      // 화면 가운데 큰 효과(GAME-199, 2026-12-16 사용자 「찾았어요가 엄청 크게 화면 중간에」「발견한거랑 발견당한거 효과를 좀 크게」)
+      setHideNews({ id: ++counter.current, kind: pid === me.current ? "caught" : hideRef.current?.seeker === me.current ? "found" : "other", name });
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text: `🔎 ${name}님이 잡혔어요!` }]);
     });
     s.on("hide:end", ({ win, why, seeker, survivors }: { win: "seeker" | "hiders" | null; why: string; seeker: string | null; survivors: string[] }) => {
@@ -2264,7 +2266,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {note && <p className={styles.note} role="status">{note}</p>}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
-      {hideNews && <p key={hideNews.id} className={styles.hideNews} role="status">{hideNews.text}</p>}
+      {hideNews && <div key={hideNews.id} className={styles.hideFx} data-kind={hideNews.kind} role="status">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={hideNews.kind === "found" ? "/space/hide-found.webp" : "/space/hide-caught.webp"} alt="" draggable={false} />
+        <p><b>{hideNews.kind === "found" ? "찾았다!" : hideNews.kind === "caught" ? "들켰다!" : "잡혔어요!"}</b>{hideNews.kind !== "caught" && <span>{hideNews.name}</span>}</p>
+      </div>}
+      {hide?.phase === "gather" && where === "village" && !hideMine && !hideCallOff && !talk && !focusOpen && <div className={styles.hideCall} role="dialog" aria-label="숨바꼭질 모집">
+        <button type="button" className={styles.hideCallX} aria-label="닫기" onClick={() => setHideCallOff(true)}>×</button>
+        <b>🙈 숨바꼭질 모집 중!</b>
+        <span>{hide.players.length}명 참가 · 시작까지 <em>{hideLeft}초</em></span>
+        <button type="button" className={styles.hideCallGo} onClick={() => hideAct("hide:join")}>참가하기</button>
+      </div>}
       {hide && (where === "village" || hideMine) && !talk && !focusOpen && <div className={styles.hideBar}>
         {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine && <button type="button" onClick={() => hideAct("hide:join")}>참가</button>}</>}
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}

@@ -1001,7 +1001,22 @@
 .tag[data-fly="true"]:not([data-rest="true"]) .seekerMark { translate: var(--fx, 0px) calc(var(--fy, 0px) - 57px); }
 .tag[data-wingfly="true"] .seekerMark { translate: 0 -64px; }
 @keyframes seekerBob { to { margin-bottom: 6px; } }
-.hideNews { position: absolute; left: 50%; top: max(108px, calc(var(--bar-h, 0px) + 70px)); transform: translateX(-50%); z-index: 31; padding: 10px 26px; border-radius: 99px; background: #262626; color: #fff; font-size: 22px; font-weight: 800; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 20px #0005; animation: hideNewsIn .25s ease-out; pointer-events: none; }
-@keyframes hideNewsIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.92); } }
+/* GAME-199: 찾음·들킴은 화면 한가운데 큰 그림 효과, 모집도 가운데 큰 카드 */
+.hideFx { position: absolute; left: 50%; top: 46%; z-index: 40; width: min(460px, 78vw); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; animation: hideFxIn 3.2s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.hideFx img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 26px #0005); }
+.hideFx p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+.hideFx b { font-size: clamp(40px, 9vw, 64px); font-weight: 900; line-height: 1.05; color: #7a4a00; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; }
+.hideFx[data-kind="caught"] b, .hideFx[data-kind="other"] b { color: #c8321f; }
+.hideFx span { max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(18px, 4vw, 26px); font-weight: 800; color: #262626; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
+@keyframes hideFxIn { 0% { opacity: 0; scale: .3; rotate: -8deg; } 10% { opacity: 1; scale: 1.12; rotate: 2deg; } 18% { scale: 1; rotate: 0deg; } 82% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.08; } }
+.hideCall { position: absolute; left: 50%; top: 42%; z-index: 39; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 44px 24px; border-radius: 28px; background: #fff3d4; border: 3px solid #e4cf93; box-shadow: 0 14px 40px #0006; text-align: center; animation: hideCallIn .35s cubic-bezier(.2, 1.4, .4, 1); }
+.hideCall b { font-size: clamp(26px, 6vw, 40px); font-weight: 900; color: #262626; white-space: nowrap; }
+.hideCall span { font-size: 18px; font-weight: 700; color: #554d47; }
+.hideCall em { font-style: normal; color: #d9432f; font-variant-numeric: tabular-nums; }
+.hideCallGo { margin-top: 4px; padding: 12px 44px; border-radius: 99px; background: #a47864; color: #fff; font-size: 22px; font-weight: 900; box-shadow: 0 4px 0 #855e4c; }
+.hideCallGo:hover { background: #855e4c; }
+.hideCallX { position: absolute; top: 8px; right: 12px; width: 32px; height: 32px; border-radius: 99px; font-size: 22px; line-height: 1; color: #8d837b; }
+@keyframes hideCallIn { from { opacity: 0; scale: .7; } }
 .person[data-hider] :is(.trail, .sparkle) { display: none; }
-@media (prefers-reduced-motion: reduce) { .seekerMark, .hideNews { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .seekerMark, .hideCall { animation: none; } .hideFx { animation: hideFxFade 3.2s forwards; } }
+@keyframes hideFxFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }

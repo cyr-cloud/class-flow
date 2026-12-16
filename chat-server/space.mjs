@@ -72,6 +72,8 @@ const PUNCH_NEAR = 160; // 치기가 닿는 거리(캐릭터 약 1.3명 너비)
 // (2026-12-09 「권투는 위에서 나가는데 밑에서 맞음」)
 export const FLY_LIFT = 290;
 const airY = (p) => p.y - (p.fly && (!p.walk || WINGS.has(p.wing)) ? FLY_LIFT : 0);
+// 치기 거리(GAME-199): 보이는 몸끼리의 거리와 땅(그림자)끼리의 거리 중 가까운 쪽. 땅에 선 사람이 나는 사람의 그림자 밑에서 쳐도, 떠 있는 몸 옆에서 쳐도 닿는다
+const reach = (a, b) => Math.min(Math.hypot(b.x - a.x, airY(b) - airY(a)), Math.hypot(b.x - a.x, b.y - a.y));
 const TEAM_IDS = new Set(OFFICE_ZONES.filter((z) => z.id.startsWith('team')).map((z) => z.id));
 export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom)?.id ?? 'hall' : null);
 /** 지금 만들어 둔 공간과 그 짝 컬렉션 이름(앱 lib/characters/model.ts COLLECTIONS의 space와 같아야 한다) */
@@ -973,10 +975,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 타격 대결 중이면 닿는 거리 안의 상대를 먼저 친다
       const fight = [...room.fights.entries()].find(([, f]) => strikeFoe(f, me.pid, t));
       const foe = fight && [...room.people.values()].find((p) => p.pid === strikeFoe(fight[1], me.pid, t));
-      if (foe && foe.place === me.place && !foe.focus && Math.hypot(foe.x - me.x, airY(foe) - airY(me)) <= PUNCH_NEAR) to = foe;
+      if (foe && foe.place === me.place && !foe.focus && reach(me, foe) <= PUNCH_NEAR) to = foe;
       else for (const p of room.people.values()) {
         if (p === me || p.pid === me.pid || p.place !== me.place || p.focus) continue;
-        const d = Math.hypot(p.x - me.x, airY(p) - airY(me));
+        const d = reach(me, p);
         if (d <= best) { best = d; to = p; }
       }
       // 숨바꼭질(GAME-189): 찾는 중인 술래는 닿는 거리 안의 숨은 사람을 먼저 치고, 맞으면 들킨다
@@ -984,7 +986,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         let near = PUNCH_NEAR, hit = null;
         for (const p of room.people.values()) {
           if (p.place !== me.place || !room.hide.hidden(p.pid)) continue;
-          const d = Math.hypot(p.x - me.x, airY(p) - airY(me));
+          const d = reach(me, p);
           if (d <= near) { near = d; hit = p; }
         }
         if (hit) to = hit;
