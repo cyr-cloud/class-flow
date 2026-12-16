@@ -86,6 +86,8 @@ export default function AppHeader() {
               학생
             </button>
           </div>}
+          {/* 강사 인증이 없는 회원은 전환 대신 눌리지 않는 꼬리표(2026-12-16 사용자 「토글 대신 학생용 화면입니다 이런거 띄워주는게 낫지않나」). 비로그인은 비워 둔다 */}
+          {!canTeach && status?.signedIn && <span className="shrink-0 select-none rounded-full bg-white/[0.06] px-3 py-1.5 text-xs text-white/55">학생용 화면</span>}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-3">
