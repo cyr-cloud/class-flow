@@ -24,10 +24,11 @@ import StrollCharacter from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
 import { liveClient, responderId } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
-import { moveReview } from "@/lib/lecture/review";
+import { jumpReview, moveReview, reviewEdges } from "@/lib/lecture/review";
 import { useDragMove } from "@/lib/ui/useDragMove";
 
 import LiveReward from "./lecture/LiveReward";
+import ReviewNav from "./lecture/ReviewNav";
 
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
 const reviewKey = (sessionId: string) => `classflow:review-page:${sessionId}`;
@@ -96,6 +97,11 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       return { ...prev, page: Math.max(1, Math.min(total || 1, prev.page + (dir > 0 ? 1 : -1))), step: 0 };
     });
   }, [deck, deckId, state.webDeck, total]);
+  // 처음·끝·장 번호로 가기(CLS-81). 혼자 넘겨 보기에서만 보이니 강사님 화면·다른 학생에게는 영향이 없다
+  const jump = useCallback((no: number) => {
+    setReview((prev) => (!prev || prev.url !== deckId ? prev : { ...prev, ...jumpReview(no, total || 1) }));
+  }, [deckId, total]);
+  const edges = reviewEdges(state.webDeck, deck?.slides ?? [], { page, step }, total || 1);
   const toggleReview = () => setReview(alone ? null : deckId ? { url: deckId, page: state.currentSlide || 1, step: state.webStep ?? 0 } : null);
   // 첫 화면에 그린 시작 장을 넘김 상태로 넘겨받는다(화면은 이미 그 장이라 바뀌는 게 없다)
   const bootPage = boot?.page ?? 0;
@@ -137,12 +143,13 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if ((e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable=true],[role="dialog"],[aria-label="실시간 수업 채팅"]')) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); move(e.key === "ArrowRight" ? 1 : -1); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); jump(e.key === "Home" ? 1 : total || 1); }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [alone, presenting, move]);
+  }, [alone, presenting, move, jump, total]);
   const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 pb-3 text-sm">
-    {alone && <><button type="button" onClick={() => move(-1)} className="rounded-full border px-4 py-2">← 이전</button><span className="tabular-nums">{page}{total ? ` / ${total}` : ""}장{state.webDeck ? ` · ${step}단계` : ""}</span><button type="button" onClick={() => move(1)} className="rounded-full border px-4 py-2">다음 →</button></>}
+    {alone && <ReviewNav page={page} step={step} total={total} webDeck={!!state.webDeck} edges={edges} onJump={jump} onMove={move} />}
     {alone && !reviewStart && <span className="text-mute">강사님은 {state.currentSlide}장</span>}
     <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>
   </div>;
