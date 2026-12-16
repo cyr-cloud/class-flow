@@ -35,10 +35,10 @@ export default function RaceWatch({ kick, quiet, onOpen }: { kick: number; quiet
         if (!last || last.race !== race) { if (again > 0) timers.push(setTimeout(() => finish(again - 1), 5000)); return; }
         footprintsChanged();
         show(last.won
-          ? { key: `end${race}`, tone: "win", text: `🎉 맞혔어요! 1등 ${RACERS[last.winner - 1]?.name} · 발자국 ${last.won.toLocaleString()}개를 받았어요` }
+          ? { key: `end${race}`, tone: "win", text: `🎉 맞혔어요! ${RACERS[last.dragon - 1]?.name} ${last.rank ?? 1}등 · 발자국 ${last.won.toLocaleString()}개를 받았어요` }
           : { key: `end${race}`, tone: "lose", text: `아쉬워요. 1등은 ${RACERS[last.winner - 1]?.name} · 건 발자국 ${last.amount.toLocaleString()}개를 잃었어요` });
       });
-      if (s.at < s.start) timers.push(setTimeout(() => show({ key: `go${race}`, tone: "go", text: `🐉 드래곤 경주 출발! ${name}에게 발자국 ${mine.amount.toLocaleString()}개를 걸었어요` }), (s.start - s.at) * 1000));
+      if (s.at < s.start) timers.push(setTimeout(() => show({ key: `go${race}`, tone: "go", text: `🐉 드래곤 경주 출발! ${name}에게 발자국 ${mine.amount.toLocaleString()}개를 걸었어요(${mine.kind === "place" ? "3등 안에 들기" : "1등 맞히기"})` }), (s.start - s.at) * 1000));
       timers.push(setTimeout(() => finish(3), Math.max(0, s.end - s.at + 1.5) * 1000));
     });
     return () => { alive = false; timers.forEach(clearTimeout); };

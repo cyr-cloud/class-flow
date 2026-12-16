@@ -9,12 +9,17 @@ export const nearRace = (p: { x: number; y: number }) => Math.abs(p.x - RACE_STA
 /** 달리는 드래곤(DB의 1~6번 = 펫 여섯 종 순서) */
 export const RACERS = PETS.map((p, i) => ({ no: i + 1, id: p.id, name: p.name }));
 export const MIN_BET = 10;
+/** 거는 방법: win = 1등 맞히기 · place = 3등 안에 들기(2026-12-16 사용자 「경마장 1등만 배당해?」「ㄱㄱ」) */
+export type RaceKind = 'win' | 'place';
+export const PLACE_RANKS = 3;
+/** 이 걸기가 맞았는지(finish = 들어온 순서) */
+export const raceHit = (kind: RaceKind | undefined, dragon: number, finish: number[]) => (kind === 'place' ? finish.slice(0, PLACE_RANKS).includes(dragon) : finish[0] === dragon);
 
 export interface RaceState {
   race: number; at: number; period: number; close: number; start: number; end: number;
-  odds: number[]; finish: number[] | null; bets: Record<string, number>;
-  mine: { dragon: number; amount: number; paid: boolean; won: number | null } | null;
-  last: { race: number; dragon: number; amount: number; won: number | null; winner: number } | null;
+  odds: number[]; /** 3등 안에 들기 배당(이 규칙 전에 만들어진 판은 null) */ place?: number[] | null; finish: number[] | null; bets: Record<string, number>;
+  mine: { dragon: number; amount: number; kind?: RaceKind; paid: boolean; won: number | null } | null;
+  last: { race: number; dragon: number; amount: number; kind?: RaceKind; won: number | null; winner: number; rank?: number } | null;
   balance: number;
 }
 export type RacePhase = 'bet' | 'closed' | 'run' | 'result';

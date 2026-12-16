@@ -1,13 +1,14 @@
 "use client";
 
 // 드래곤 경마장 (GAME-202). 중세 왕국 경마장 앞에서 연다. 5분마다 한 판, 모두 같은 경주를 본다.
-// 발자국을 걸고 1등 드래곤을 맞히면 건 만큼 × 배당을 받는다. 거는 개수·판수 한도 없음(2026-12-16 사용자 「한도는 안두는게 좋을거같음」).
+// 발자국을 걸고 맞히면 건 만큼 × 배당을 받는다. 거는 방법은 둘: 1등 맞히기 · 3등 안에 들기(자주 맞히고 배당은 낮다).
+// 거는 개수·판수 한도 없음(2026-12-16 사용자 「한도는 안두는게 좋을거같음」).
 // 판·배당·결과·잔액·정산은 DB 함수(dragon_race)가 정한다. 순서는 걸기가 마감된 뒤에만 내려온다.
 
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { ADULT_STAGE, petImage } from "@/lib/space/pets";
-import { MIN_BET, RACERS, phaseOf, raceProgress, type RaceState } from "@/lib/space/race";
+import { MIN_BET, RACERS, phaseOf, raceHit, raceProgress, type RaceKind, type RaceState } from "@/lib/space/race";
 
 async function post(body: object): Promise<RaceState> {
   const r = await fetch("/api/space/race", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -25,6 +26,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(0);
+  const [kind, setKind] = useState<RaceKind>("win");
   const [amount, setAmount] = useState("");
   const seen = useRef(-1);
 
@@ -51,14 +53,19 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
     seen.current = state.last.race;
   }, [state?.last]);
 
+  // 고른 방법의 배당(3등 안 배당이 없는 옛 판은 1등 맞히기만)
+  const useKind: RaceKind = kind === "place" && state?.place ? "place" : "win";
+  const oddsOf = (k: RaceKind | undefined, no: number) => (k === "place" ? state?.place?.[no - 1] : state?.odds[no - 1]) ?? 0;
+  const kindLabel = (k: RaceKind | undefined) => (k === "place" ? "3등 안에 들면" : "1등 하면");
+  const mineHit = !!state?.mine && !!state.finish && raceHit(state.mine.kind, state.mine.dragon, state.finish);
   const stake = Number(amount);
   const okStake = Number.isInteger(stake) && stake >= MIN_BET && !!state && stake <= state.balance;
   const bet = async () => {
     if (!state || !pick || !okStake) return;
     const r = RACERS[pick - 1];
-    if (!confirm(`${r.name}에게 발자국 ${stake.toLocaleString()}개를 걸까요?\n1등 하면 ${Math.floor(stake * state.odds[pick - 1]).toLocaleString()}개를 받고, 아니면 건 발자국을 잃어요.`)) return;
+    if (!confirm(`${r.name}에게 발자국 ${stake.toLocaleString()}개를 걸까요?\n${kindLabel(useKind)} ${Math.floor(stake * oddsOf(useKind, pick)).toLocaleString()}개를 받고, 아니면 건 발자국을 잃어요.`)) return;
     setBusy(true); setError("");
-    try { apply(await post({ do: "bet", dragon: pick, amount: stake })); footprintsChanged(); setAmount(""); onBet?.(); }
+    try { apply(await post({ do: "bet", dragon: pick, amount: stake, kind: useKind })); footprintsChanged(); setAmount(""); onBet?.(); }
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
@@ -70,7 +77,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
         <div>
           <p className="text-xs font-bold text-mocha-deep">중세 왕국 · 시장</p>
           <h2 id="race-title" className="mt-1 text-2xl font-bold">🐉 드래곤 경마장</h2>
-          <p className="mt-1 text-sm text-ink-soft">5분마다 한 판! 1등 할 드래곤에게 발자국을 걸어요. 맞히면 건 만큼 × 배당을 받아요.</p>
+          <p className="mt-1 text-sm text-ink-soft">5분마다 한 판! 1등을 맞히거나, 3등 안에 들 드래곤을 골라 발자국을 걸어요. 맞히면 건 만큼 × 배당을 받아요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
@@ -113,11 +120,24 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
 
           {/* 내 걸기 결과 */}
           {phase === "result" && state.mine && (
-            <p role="status" className={`mt-3 rounded-2xl px-4 py-3 text-sm font-bold ${state.mine.dragon === winner ? "bg-tendril/20 text-ink" : "bg-gardenia text-ink-soft"}`}>
-              {state.mine.dragon === winner
-                ? `🎉 맞혔어요! 발자국 ${Math.floor(state.mine.amount * state.odds[winner - 1]).toLocaleString()}개를 받아요.`
+            <p role="status" className={`mt-3 rounded-2xl px-4 py-3 text-sm font-bold ${mineHit ? "bg-tendril/20 text-ink" : "bg-gardenia text-ink-soft"}`}>
+              {mineHit
+                ? `🎉 맞혔어요! ${RACERS[state.mine.dragon - 1].name} ${(state.finish?.indexOf(state.mine.dragon) ?? 0) + 1}등 · 발자국 ${Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}개를 받아요.`
                 : `아쉬워요. ${RACERS[state.mine.dragon - 1].name}에게 건 발자국 ${state.mine.amount.toLocaleString()}개를 잃었어요.`}
             </p>
+          )}
+
+          {/* 거는 방법 고르기 */}
+          {phase === "bet" && !state.mine && state.place && (
+            <div role="radiogroup" aria-label="거는 방법" className="mt-4 grid grid-cols-2 gap-2">
+              {([["win", "🏆 1등 맞히기", "배당이 커요"], ["place", "🥉 3등 안에 들기", "자주 맞혀요 · 배당은 낮아요"]] as const).map(([k, label, note]) => (
+                <button key={k} type="button" role="radio" aria-checked={useKind === k} onClick={() => setKind(k)}
+                  className={`rounded-2xl border px-3 py-2 text-left ${useKind === k ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
+                  <b className="block text-sm">{label}</b>
+                  <span className="text-[11px] opacity-80">{note}</span>
+                </button>
+              ))}
+            </div>
           )}
 
           {/* 드래곤 고르기 */}
@@ -132,7 +152,8 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {src ? <img src={src} alt="" className="h-14 w-14 object-contain" /> : <span className="text-3xl">🐉</span>}
                     <b className="text-sm">{r.no}. {r.name}</b>
-                    <span className="text-sm font-black tabular-nums text-mocha-deep">{state.odds[r.no - 1].toFixed(1)}배</span>
+                    <span className={`text-sm tabular-nums ${useKind === "win" || state.mine ? "font-black text-mocha-deep" : "text-mute"}`}>1등 {state.odds[r.no - 1].toFixed(1)}배</span>
+                    {state.place && <span className={`text-xs tabular-nums ${useKind === "place" && !state.mine ? "font-black text-mocha-deep" : "text-mute"}`}>3등 안 {state.place[r.no - 1].toFixed(2)}배</span>}
                     <span className="text-[11px] text-mute">{state.bets[String(r.no)] ?? 0}명 걸었어요</span>
                   </button>
                 </li>
@@ -141,7 +162,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
           </ul>
 
           {state.mine ? (
-            <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">이번 판: <b>{RACERS[state.mine.dragon - 1].name}</b>에게 발자국 <b className="tabular-nums">{state.mine.amount.toLocaleString()}</b>개를 걸었어요. 1등 하면 <b className="tabular-nums">{Math.floor(state.mine.amount * state.odds[state.mine.dragon - 1]).toLocaleString()}</b>개!</p>
+            <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">이번 판: <b>{RACERS[state.mine.dragon - 1].name}</b>에게 발자국 <b className="tabular-nums">{state.mine.amount.toLocaleString()}</b>개를 걸었어요({state.mine.kind === "place" ? "3등 안에 들기" : "1등 맞히기"}). {kindLabel(state.mine.kind)} <b className="tabular-nums">{Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}</b>개!</p>
           ) : phase === "bet" ? (
             <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void bet(); }}>
               <label className="text-sm font-bold" htmlFor="race-amount">걸 발자국</label>
@@ -158,7 +179,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
           {state.last && state.last.race !== state.race && (
             <p className="mt-3 text-xs text-ink-soft">지난 내 판: 1등 {RACERS[state.last.winner - 1]?.name} · {state.last.won ? `발자국 ${state.last.won.toLocaleString()}개를 받았어요` : `발자국 ${state.last.amount.toLocaleString()}개를 잃었어요`}</p>
           )}
-          <p className="mt-4 text-[11px] leading-relaxed text-mute">배당은 판마다 달라져요. 배당이 높을수록 이길 가능성은 낮아요. 발자국은 마을에서만 쓰는 점수라 현금 가치가 없고, 사거나 팔거나 바꿀 수 없어요. 경마장에서 얻은 발자국은 레벨과 순위에 들어가지 않아요.</p>
+          <p className="mt-4 text-[11px] leading-relaxed text-mute">배당은 판마다 달라져요. 배당이 높을수록 맞힐 가능성은 낮아요. 한 판에 한 번만 걸 수 있어요. 발자국은 마을에서만 쓰는 점수라 현금 가치가 없고, 사거나 팔거나 바꿀 수 없어요. 경마장에서 얻은 발자국은 레벨과 순위에 들어가지 않아요.</p>
         </>}
       </div>
     </dialog>
