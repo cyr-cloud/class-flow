@@ -31,7 +31,7 @@ const SLIDES: Slide[] = [
   {
     // 배움 오솔길 공개(NOTI-01, 2026-12-16 사용자 「배움 오솔길 오픈한것도 공지랑 배너에 띄워주고」). 새 화면 문구라 이모지 없이, 그림은 오솔길 띠 그림(Codex) 그대로
     id: "trail", posted: "2026-12-16", tag: "NEW · 배움 오솔길", title: "배움 오솔길이 열렸어요", href: "/practice", tone: "bg-[#eef3e2]",
-    text: "읽기 자료를 읽고 문제를 차례로 풀면서 발자국을 모아요. 파이썬 · SQL · 데이터분석 등 여러 과목과 새로 연 「프롬프트 설계 기초」 44문제가 있어요. 위쪽 「배움 오솔길」 탭에서 시작해요.",
+    text: "읽기 자료를 읽고 문제를 차례로 풀면서 발자국을 모아요. 파이썬 기초 · 데이터분석 등 여러 과목과 새로 연 「프롬프트 설계 기초」 44문제가 있어요. 위쪽 「배움 오솔길」 탭에서 시작해요.",
     chips: ["읽기 자료 → 문제 차례로", "틀린 문제는 오답 노트에", "집중 타이머 함께"],
     art: <div className="relative h-full w-full" aria-hidden="true"><Image src="/ui/trail/meadow.webp" alt="" width={1400} height={788} className="h-full w-full object-cover" /><div className="absolute inset-0 flex items-end justify-center gap-[5%] pb-[10%]"><Image src="/ui/trail/foot.webp" alt="" width={51} height={96} className="h-[22%] w-auto -rotate-12 opacity-80" /><Image src="/ui/trail/foot.webp" alt="" width={51} height={96} className="mb-[4%] h-[22%] w-auto rotate-12 opacity-80" /><Image src="/ui/trail/sign.webp" alt="" width={115} height={120} className="h-[46%] w-auto" /><Image src="/ui/trail/flag.webp" alt="" width={108} height={140} className="mb-[6%] h-[50%] w-auto" /></div></div>,
   },
