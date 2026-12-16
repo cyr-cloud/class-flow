@@ -47,7 +47,7 @@ export default async function BankProblemPage({ params }: Props) {
   const nextNear = nextT ? { id: `theory/${nextT.n}`, title: `이론 정리 · ${nextT.unit}` } : near(list[index + 1]);
   return (
     <PracticeLayout
-      trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} />}
+      trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} theory={theory} />}
       nav={<>
         {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
         <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} />

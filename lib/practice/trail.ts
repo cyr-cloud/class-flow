@@ -1,7 +1,8 @@
 // 오솔길 진도(PRAC-21) 계산. 화면과 떨어진 순수 함수라 테스트에서 바로 부른다.
 // 단원 = 이정표, 푼 문제 = 발자국. 이론 쪽은 넣지 않는다. 코드 문제는 단계(1·2·3)만큼 길이 칠해진다.
 
-export interface TrailUnitIn { name: string; items: { id: string; title: string; href: string; done: number }[] } // done 0~1
+/** intro = 그 단원 이론 쪽(아직 안 읽었을 때만 넣는다). 단원에 푼 문제가 없으면 이정표·「지금 여기」가 이론 쪽을 가리킨다 */
+export interface TrailUnitIn { name: string; items: { id: string; title: string; href: string; done: number }[]; intro?: { href: string; title: string } } // done 0~1
 export interface TrailUnit { name: string; solved: number; total: number; href: string; from: number; to: number }
 /** slots = 문제 칸마다 푼 정도(0~1, 목록 순서). 발자국·진한 길은 실제로 푼 칸에만 찍힌다 */
 export interface TrailData { solved: number; total: number; fill: number; slots: number[]; units: TrailUnit[]; next: { href: string; title: string; at: number } | null }
@@ -15,14 +16,36 @@ export function buildTrail(units: TrailUnitIn[]): TrailData {
   for (const u of units) {
     const s = u.items.filter((x) => x.done >= 1).length;
     const open = u.items.find((x) => x.done < 1);
-    if (!next && open) next = { href: open.href, title: open.title, at: total ? (at + u.items.indexOf(open) + 0.5) / total : 0 };
+    // 아직 시작 안 한 단원은 이론 쪽부터(PRAC-28 사용자 「읽기 자료부터 열려야 하는데 퀴즈1부터 열리는거같은데」)
+    const intro = s === 0 && u.intro ? u.intro : null;
+    if (!next && open) next = intro ? { href: intro.href, title: intro.title, at: total ? (at + 0.5) / total : 0 } : { href: open.href, title: open.title, at: total ? (at + u.items.indexOf(open) + 0.5) / total : 0 };
     for (const x of u.items) slots.push(Math.max(0, Math.min(1, x.done)));
-    out.push({ name: u.name, solved: s, total: u.items.length, href: (open ?? u.items[0])?.href ?? "", from: total ? at / total : 0, to: total ? (at + u.items.length) / total : 0 });
+    out.push({ name: u.name, solved: s, total: u.items.length, href: intro?.href ?? (open ?? u.items[0])?.href ?? "", from: total ? at / total : 0, to: total ? (at + u.items.length) / total : 0 });
     at += u.items.length;
     solved += s;
     part += u.items.reduce((n, x) => n + Math.max(0, Math.min(1, x.done)), 0);
   }
   return { solved, total, fill: total ? part / total : 0, slots, units: out, next };
+}
+
+export type BankResumeTarget = { kind: "theory"; n: number } | { kind: "problem"; id: string };
+
+/** 과목 입구(이어 풀기)에서 열 곳. 풀 문제 = 마지막으로 연 안 푼 문제 → 안 푼 첫 문제 → 첫 문제.
+ *  그 문제의 단원에 아직 푼 문제가 없고 이론 쪽을 안 읽었으면 이론 쪽을 먼저 연다(PRAC-28) */
+export function bankResumeTarget(
+  items: readonly { id: string; unit: string }[],
+  theory: readonly { n: number; unit: string }[],
+  isDone: (id: string) => boolean,
+  isRead: (n: number) => boolean,
+  lastId?: string | null,
+): BankResumeTarget | null {
+  if (!items.length) return null;
+  const id = (lastId && items.some((x) => x.id === lastId) && !isDone(lastId) ? lastId : null) ?? items.find((x) => !isDone(x.id))?.id ?? items[0].id;
+  const unit = items.find((x) => x.id === id)!.unit;
+  const t = theory.find((x) => x.unit === unit);
+  const started = items.some((x) => x.unit === unit && isDone(x.id));
+  if (t && !started && !isRead(t.n)) return { kind: "theory", n: t.n };
+  return { kind: "problem", id };
 }
 
 /** 길 모양: 구불구불한 선 위의 점(t = 0~1). 가로 1000 × 세로 100 좌표 */

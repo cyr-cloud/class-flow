@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import BankResume from '@/components/practice/BankResume';
-import { listBank } from '@/lib/practice/bank';
+import { listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
 import { bankPath, bankSubject, MOVED_SUBJECTS } from '@/lib/practice/tree';
 
@@ -20,7 +20,7 @@ export default async function BankSubjectPage({ params }: Props) {
   if (MOVED_SUBJECTS[subject]) redirect(bankPath(MOVED_SUBJECTS[subject]));
   if (!bankSubject(subject)) notFound();
   const userId = await bankUser(`/practice/bank/${subject}`);
-  const ids = listBank(subject).map((x) => x.id);
-  if (!ids.length) notFound();
-  return <BankResume subject={subject} ids={ids} userId={userId} />;
+  const items = listBank(subject).map((x) => ({ id: x.id, unit: x.unit }));
+  if (!items.length) notFound();
+  return <BankResume subject={subject} items={items} theory={listTheory(subject)} userId={userId} />;
 }

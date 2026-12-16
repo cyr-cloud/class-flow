@@ -31,7 +31,7 @@ export default async function BankTheoryPage({ params }: Props) {
   const before = prevUnit ? list.filter((x) => x.unit === prevUnit).at(-1) : undefined;
   return (
     <PracticeLayout
-      trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} />}
+      trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} theory={theory} />}
       nav={<BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={`theory/${n}`} userId={userId} theory={theory} />}
       crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={t.unit} />}>
       <TheoryReader userId={userId} readKey={`${subject}:${n}`} title={t.title} unit={t.unit} body={t.body}

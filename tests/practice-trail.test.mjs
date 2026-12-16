@@ -58,3 +58,37 @@ test('발자국은 가는 쪽(오른쪽 깃발)을 향하고 왼발·오른발�
     assert.ok(i % 2 === 0 ? side > 0 : side < 0, `${i}: 왼발은 왼쪽`);
   });
 });
+
+// PRAC-28 「읽기 자료부터 열려야 하는데 퀴즈1부터 열리는거같은데」 — 시작 안 한 단원은 이론 쪽부터
+import { bankResumeTarget } from '../lib/practice/trail.ts';
+
+const items = [{ id: 'a1', unit: 'A' }, { id: 'a2', unit: 'A' }, { id: 'b1', unit: 'B' }, { id: 'b2', unit: 'B' }];
+const theory = [{ n: 1, unit: 'A' }, { n: 2, unit: 'B' }];
+const set = (...xs) => (x) => xs.includes(x);
+
+test('이어 풀기: 처음 여는 과목은 1단원 이론 쪽', () => {
+  assert.deepEqual(bankResumeTarget(items, theory, set(), set()), { kind: 'theory', n: 1 });
+});
+test('이어 풀기: 이론을 읽었으면 그 단원 첫 문제', () => {
+  assert.deepEqual(bankResumeTarget(items, theory, set(), set(1)), { kind: 'problem', id: 'a1' });
+});
+test('이어 풀기: 앞 단원을 다 풀고 다음 단원은 안 읽었으면 다음 단원 이론 쪽', () => {
+  assert.deepEqual(bankResumeTarget(items, theory, set('a1', 'a2'), set(1)), { kind: 'theory', n: 2 });
+});
+test('이어 풀기: 단원을 이미 시작했으면(다른 기기에서 읽었어도) 다음 안 푼 문제', () => {
+  assert.deepEqual(bankResumeTarget(items, theory, set('a1', 'a2', 'b1'), set()), { kind: 'problem', id: 'b2' });
+});
+test('이어 풀기: 마지막으로 연 안 푼 문제가 우선, 이론 쪽 없는 단원은 문제로', () => {
+  assert.deepEqual(bankResumeTarget(items, theory, set('a1'), set(1), 'a2'), { kind: 'problem', id: 'a2' });
+  assert.deepEqual(bankResumeTarget(items, [], set(), set()), { kind: 'problem', id: 'a1' });
+  assert.equal(bankResumeTarget([], theory, set(), set()), null);
+});
+test('오솔길 띠: 시작 안 한 단원의 이정표·「지금 여기」는 이론 쪽', () => {
+  const intro = (n) => ({ href: `/t/${n}`, title: `이론 ${n}` });
+  const d = buildTrail([{ ...u('A', [1, 1]), intro: intro(1) }, { ...u('B', [0, 0]), intro: intro(2) }]);
+  assert.equal(d.units[0].href, '/x/A0'); // 다 푼 단원은 그대로
+  assert.equal(d.units[1].href, '/t/2');
+  assert.equal(d.next.href, '/t/2');
+  const e = buildTrail([{ ...u('A', [1, 0]), intro: intro(1) }]);
+  assert.equal(e.next.href, '/x/A1'); // 시작한 단원은 다음 문제
+});

@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { PRACTICE_CATEGORIES, practiceCategory, practicePath, type PracticeCategoryId, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
 import { HomeTrail, TrailMini, type BankTrailUnit } from "./Trail";
 import { mergeDone, usePracticeProgress, usePracticeLast, useTrainLive } from "@/lib/practice/progress";
-import { bankPath, CERT_EXAMS, PRACTICE_GROUPS, PRACTICE_SUBJECTS } from "@/lib/practice/tree";
+import { bankPath, CERT_EXAMS, PRACTICE_GROUPS, PRACTICE_SUBJECTS, type BankTheoryRef } from "@/lib/practice/tree";
 import { useBankProgress } from "@/lib/practice/bankProgress";
 
 export type BrowseItem = Pick<PracticeItem, "id" | "source" | "category" | "chapter" | "title" | "locked">;
@@ -46,7 +46,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
   );
 }
 
-export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, bankUnits = {}, mistakes, rewards = {} }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; bankUnits?: Record<string, BankTrailUnit[]>; mistakes: number | null; rewards?: Record<string, { left: number; total: number }> }) {
+export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, bankUnits = {}, bankTheory = {}, mistakes, rewards = {} }: { items: BrowseItem[]; userId: string; trainDone: Record<string, StageDone[]>; trainOpen: boolean; bankIds: Record<string, string[]>; bankUnits?: Record<string, BankTrailUnit[]>; bankTheory?: Record<string, BankTheoryRef[]>; mistakes: number | null; rewards?: Record<string, { left: number; total: number }> }) {
   const doneOf = useDone(userId, trainDone);
   const bank = useBankProgress(userId);
   // 「이어서 풀기」(2026-12-14): 마지막으로 연 문제. 처음이면 버튼을 숨긴다
@@ -55,7 +55,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, ban
   return (
     <>
     {/* 맨 위 오솔길(PRAC-21): 마지막으로 걸은 소과목 하나 */}
-    <HomeTrail userId={userId} items={items} trainDone={trainDone} bankUnits={bankUnits} />
+    <HomeTrail userId={userId} items={items} trainDone={trainDone} bankUnits={bankUnits} bankTheory={bankTheory} />
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Intro trainOpen={trainOpen} />
       {/* 오답 노트(PRAC-17): 다시 풀 문제 수. DB 함수가 없으면(운영 적용 전) 숨긴다 */}

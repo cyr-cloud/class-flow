@@ -7,7 +7,8 @@
 
 import Link from "next/link";
 import { useEffect, useId, useSyncExternalStore } from "react";
-import { bankPath, bankSubject, groupName } from "@/lib/practice/tree";
+import { bankPath, bankSubject, groupName, theoryPath, type BankTheoryRef } from "@/lib/practice/tree";
+import { theoryKey, useTheoryRead } from "@/lib/practice/theoryRead";
 import { practiceCategory, practicePath, type PracticeCategoryId, type PracticeSource, type StageDone } from "@/lib/practice/categories";
 import { useBankProgress } from "@/lib/practice/bankProgress";
 import { usePracticeLast } from "@/lib/practice/progress";
@@ -134,14 +135,22 @@ export function TrailBand({ eyebrow, name, href, data, track }: { eyebrow: strin
 
 export interface BankTrailUnit { name: string; items: { id: string; title: string }[] }
 
-export function useBankTrail(subject: string, units: BankTrailUnit[], userId: string): TrailData {
+export function useBankTrail(subject: string, units: BankTrailUnit[], userId: string, theory: readonly BankTheoryRef[] = []): TrailData {
   const done = useBankProgress(userId);
-  return buildTrail(units.map((u) => ({ name: u.name, items: u.items.map((x) => ({ id: x.id, title: x.title.replace(/`/g, ""), href: bankPath(subject, x.id), done: done[x.id]?.ok ? 1 : 0 })) })));
+  const read = useTheoryRead(userId);
+  return buildTrail(units.map((u) => {
+    const t = theory.find((x) => x.unit === u.name);
+    return {
+      name: u.name,
+      items: u.items.map((x) => ({ id: x.id, title: x.title.replace(/`/g, ""), href: bankPath(subject, x.id), done: done[x.id]?.ok ? 1 : 0 })),
+      intro: t && !read.has(theoryKey(subject, t.n)) ? { href: theoryPath(subject, t.n), title: `${u.name} 이론 정리` } : undefined,
+    };
+  }));
 }
 
-export function BankTrail({ subject, units, userId, remember = true }: { subject: string; units: BankTrailUnit[]; userId: string; remember?: boolean }) {
+export function BankTrail({ subject, units, userId, remember = true, theory = [] }: { subject: string; units: BankTrailUnit[]; userId: string; remember?: boolean; theory?: readonly BankTheoryRef[] }) {
   const s = bankSubject(subject);
-  const data = useBankTrail(subject, units, userId);
+  const data = useBankTrail(subject, units, userId, theory);
   useEffect(() => { if (remember) rememberTrail(userId, "bank", subject); }, [remember, userId, subject]);
   return <TrailBand eyebrow={`진도 · ${s ? groupName(s.group) : ""}`} name={s?.name ?? subject} href={bankPath(subject)} data={data} track={`bank:${subject}`} />;
 }
@@ -167,11 +176,11 @@ export function PyTrail({ category, items, userId, trainDone, remember = true }:
 }
 
 /** 첫 화면 맨 위: 마지막으로 걸은 소과목 하나 */
-export function HomeTrail({ userId, items, trainDone, bankUnits }: { userId: string; items: (PyTrailItem & { category: PracticeCategoryId })[]; trainDone: Record<string, StageDone[]>; bankUnits: Record<string, BankTrailUnit[]> }) {
+export function HomeTrail({ userId, items, trainDone, bankUnits, bankTheory = {} }: { userId: string; items: (PyTrailItem & { category: PracticeCategoryId })[]; trainDone: Record<string, StageDone[]>; bankUnits: Record<string, BankTrailUnit[]>; bankTheory?: Record<string, BankTheoryRef[]> }) {
   const last = useTrailLast(userId);
   const py = usePracticeLast(userId).all;
   const pick = last ?? (py ? { kind: "py" as const, key: py.category } : null);
-  if (pick?.kind === "bank" && bankUnits[pick.key]) return <BankTrail subject={pick.key} units={bankUnits[pick.key]} userId={userId} remember={false} />;
+  if (pick?.kind === "bank" && bankUnits[pick.key]) return <BankTrail subject={pick.key} units={bankUnits[pick.key]} userId={userId} remember={false} theory={bankTheory[pick.key]} />;
   if (pick?.kind === "py" && items.some((x) => x.category === pick.key)) {
     const cat = pick.key as PracticeCategoryId;
     return <PyTrail category={cat} items={items.filter((x) => x.category === cat)} userId={userId} trainDone={trainDone} remember={false} />;
