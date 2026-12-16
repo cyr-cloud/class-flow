@@ -9,6 +9,7 @@ import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { cleanGuideToc, guideToc } from "@/lib/lecture/guideToc";
 import type { WebDeck } from "@/lib/lecture/webDeck";
 import { clickedJustNow } from "@/lib/lecture/deckClick";
+import { decorateDeck } from "@/lib/lecture/deckDecor";
 
 export default function WebDeckFrame({
   sessionId,
@@ -57,6 +58,8 @@ export default function WebDeckFrame({
   // 교안 원본은 그대로 두고, 같은 사이트 iframe이라 교안 창의 클릭을 먼저 엿들어 «방금 누른 직후»의 넘김 요청만 버린다.
   // 키보드(→ ← PageDown PageUp 스페이스, 발표용 리모컨)로 온 넘김은 그대로 받는다
   const lastClick = useRef(-Infinity);
+  const studentRef = useRef(!!onPick);
+  useEffect(() => { studentRef.current = !!onPick; }, [onPick]);
   const watchClicks = useCallback(() => {
     try {
       const win = frameRef.current?.contentWindow as (Window & { __cfClickWatch?: boolean }) | null | undefined;
@@ -64,6 +67,11 @@ export default function WebDeckFrame({
       win.addEventListener("click", () => { lastClick.current = performance.now(); }, true);
       win.__cfClickWatch = true;
     } catch { /* 다른 사이트 교안이면 엿들을 수 없다 — 그때는 예전처럼 */ }
+    // CLS-87·88: 눌리는 요소 표시 · 가이드 단계 들여쓰기(학생 = 보기를 눌러 답하는 쪽)
+    try {
+      const d = frameRef.current?.contentDocument;
+      if (d?.body) decorateDeck(d, studentRef.current);
+    } catch { /* 다른 사이트 교안이면 건너뛴다 */ }
   }, []);
 
   useEffect(() => {
