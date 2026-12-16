@@ -69,6 +69,7 @@ import NestDialog from "./NestDialog";
 import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/space/guardians";
 import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
+import RaceWatch from "./RaceWatch";
 import { nearRace } from "@/lib/space/race";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
@@ -481,6 +482,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, [spiritRead]);
   const [feedOpen, setFeedOpen] = useState(false);
   const [raceOpen, setRaceOpen] = useState(false);
+  const [raceKick, setRaceKick] = useState(0);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
   const [ox, setOx] = useState<OxRound | null>(null);
@@ -2530,7 +2532,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
-      {raceOpen && <RaceDialog images={village} onClose={() => setRaceOpen(false)} />}
+      {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
+      {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
+      <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
       {trainOpen && <TrainDialog onClose={() => setTrainOpen(false)} />}
       {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onSpiritChanged={setBlessing}

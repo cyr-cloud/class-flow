@@ -17,7 +17,7 @@ async function post(body: object): Promise<RaceState> {
 }
 const clock = (sec: number) => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.max(0, sec) % 60).padStart(2, "0")}`;
 
-export default function RaceDialog({ images, onClose }: { images: Record<string, string>; onClose: () => void }) {
+export default function RaceDialog({ images, onBet, onClose }: { images: Record<string, string>; /** 걸었을 때(마을 알림이 이 판을 지켜보게) */ onBet?: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<RaceState | null>(null);
   const [got, setGot] = useState(0); // state를 받은 시각(ms)
@@ -58,7 +58,7 @@ export default function RaceDialog({ images, onClose }: { images: Record<string,
     const r = RACERS[pick - 1];
     if (!confirm(`${r.name}에게 발자국 ${stake.toLocaleString()}개를 걸까요?\n1등 하면 ${Math.floor(stake * state.odds[pick - 1]).toLocaleString()}개를 받고, 아니면 건 발자국을 잃어요.`)) return;
     setBusy(true); setError("");
-    try { apply(await post({ do: "bet", dragon: pick, amount: stake })); footprintsChanged(); setAmount(""); }
+    try { apply(await post({ do: "bet", dragon: pick, amount: stake })); footprintsChanged(); setAmount(""); onBet?.(); }
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
