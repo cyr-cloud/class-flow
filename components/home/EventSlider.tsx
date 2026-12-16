@@ -15,7 +15,7 @@ import PromoVideo from "@/components/PromoVideo";
 import { accountStatus } from "@/lib/auth/statusStore";
 import { fresh, monthDay } from "@/lib/home/news";
 
-interface Slide { id: string; /** 배너를 올린 날(한국 시간) */ posted: string; /** 상시 안내·기간 이벤트라 일주일이 지나도 둔다 */ keep?: boolean; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 이때만 보인다 */ when?: () => boolean }
+interface Slide { id: string; /** 배너를 올린 날(한국 시간) */ posted: string; /** 상시 안내·기간 이벤트라 일주일이 지나도 둔다 */ keep?: boolean; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 마을이 아닌 곳으로 가는 소식이면 그 주소 */ href?: string; /** 이때만 보인다 */ when?: () => boolean }
 
 /** 2026년 12월(한국 시간) */
 const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
@@ -28,6 +28,13 @@ const SLIDES: Slide[] = [
   // 최신 소식이 앞에(2026-12-03 사용자 「지금까지 작업한거 메인페이지 배너에도 최신거위주로」)
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
+  {
+    // 배움 오솔길 공개(NOTI-01, 2026-12-16 사용자 「배움 오솔길 오픈한것도 공지랑 배너에 띄워주고」). 새 화면 문구라 이모지 없이, 그림은 오솔길 띠 그림(Codex) 그대로
+    id: "trail", posted: "2026-12-16", tag: "NEW · 배움 오솔길", title: "배움 오솔길이 열렸어요", href: "/practice", tone: "bg-[#eef3e2]",
+    text: "읽기 자료를 읽고 문제를 차례로 풀면서 발자국을 모아요. 파이썬 · SQL · 데이터분석 등 여러 과목과 새로 연 「프롬프트 설계 기초」 44문제가 있어요. 위쪽 「배움 오솔길」 탭에서 시작해요.",
+    chips: ["읽기 자료 → 문제 차례로", "틀린 문제는 오답 노트에", "집중 타이머 함께"],
+    art: <div className="relative h-full w-full" aria-hidden="true"><Image src="/ui/trail/meadow.webp" alt="" width={1400} height={788} className="h-full w-full object-cover" /><div className="absolute inset-0 flex items-end justify-center gap-[5%] pb-[10%]"><Image src="/ui/trail/foot.webp" alt="" width={51} height={96} className="h-[22%] w-auto -rotate-12 opacity-80" /><Image src="/ui/trail/foot.webp" alt="" width={51} height={96} className="mb-[4%] h-[22%] w-auto rotate-12 opacity-80" /><Image src="/ui/trail/sign.webp" alt="" width={115} height={120} className="h-[46%] w-auto" /><Image src="/ui/trail/flag.webp" alt="" width={108} height={140} className="mb-[6%] h-[50%] w-auto" /></div></div>,
+  },
   {
     // 마을 숨바꼭질(GAME-189, 2026-12-15). 숫자는 chat-server/hide.mjs 그대로(3~12명 · 모으기 20초 · 숨기 30초 · 찾기 3분)
     id: "hide", posted: "2026-12-15", tag: "NEW · 숨바꼭질", title: "마을에서 숨바꼭질을 해요", village: true, tone: "bg-[#e4ecdf]",
@@ -245,7 +252,7 @@ export default function EventSlider() {
         {slides.map((s, i) => (
           <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
             className={`w-full shrink-0 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
-            <Slot village={s.village} href={villageHref} label={`${s.title} — 마을로 가기`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
+            <Slot village={s.village || !!s.href} href={s.href ?? villageHref} label={`${s.title} — ${s.href ? "바로 가기" : "마을로 가기"}`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
               className="grid w-full grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
               <div className="page-x flex flex-col justify-center pb-16 pt-6 md:py-10 md:pb-16">
@@ -285,7 +292,7 @@ export default function EventSlider() {
   );
 }
 
-/** 마을 소식이면 배너 전체가 마을로 가는 링크, 아니면 그냥 상자 */
+/** 마을 소식(또는 갈 곳이 있는 소식)이면 배너 전체가 링크, 아니면 그냥 상자 */
 function Slot({ village, href, label, onClick, className, children }: { village?: boolean; href: string; label: string; onClick: (e: React.MouseEvent) => void; className: string; children: React.ReactNode }) {
   if (!village) return <div className={className}>{children}</div>;
   return <Link href={href} aria-label={label} onClick={onClick} draggable={false} className={`${className} cursor-pointer`}>{children}</Link>;
