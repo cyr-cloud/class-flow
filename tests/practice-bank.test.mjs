@@ -87,7 +87,7 @@ test('3단계 문제(steps.json)는 짝이 맞고, 화면에는 정답을 보내
 
 test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문제는 열리고 정답은 서버에서만 채점한다', () => {
   const course = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8')).items;
-  assert.equal(course.length, 18);
+  assert.equal(course.length, 44);
   assert.ok(bankSubject('prompt-design'));
   // 개념(단원)마다 고르기 → 빈칸 하나 → 고치기, 끝에 코드 3단계 두 문제(축소판 → 교안판)
   assert.deepEqual(course.slice(-2).map((i) => i.kind), ['steps', 'steps']);
@@ -140,7 +140,8 @@ test('단원마다 이론 쪽이 1개씩, 한 화면 분량에 다섯 구역이 
     const units = [...new Set(items.filter((x) => x.subject === subject).map((x) => x.unit))];
     const pages = theory.filter((t) => t.subject === subject);
     assert.deepEqual(pages.map((t) => t.unit), units, `${subject}: 단원 순서대로 1쪽씩`);
-    assert.deepEqual(pages.map((t) => t.n), units.map((_, i) => i + 1));
+    // 번호 = 단원 번호(⓪ 입문 단원이 있으면 0부터) — 기존 단원 번호가 밀리지 않는다(PRAC-29)
+    assert.deepEqual(pages.map((t) => t.n), units.map((u, i) => i + (units[0].startsWith('⓪') ? 0 : 1)));
     for (const t of pages) {
       for (const head of ['이 단원에서 배우는 것', '핵심 개념', '좋은 예와 아쉬운 예', '흔한 실수', '한 줄 정리']) assert.ok(t.body.includes(`**${head}`), `${t.unit}: ${head}`);
       assert.ok(t.body.length <= 3500, `${t.unit}: 한 화면 분량`);

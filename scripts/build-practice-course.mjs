@@ -122,7 +122,9 @@ for (const name of COURSES) {
       if (EMOJI.test(x)) throw new Error(`${unit}: 이론 쪽에 이모지는 쓰지 않아요`);
     }
     if (t.body.length > 3500) throw new Error(`${unit}: 이론 쪽은 한 화면 분량(3500자 이내)으로 써요`);
-    theory.push({ subject: COURSE.subject, n: i + 1, unit, title: t.title, body: mdTilde(t.body) });
+    // 번호는 단원 번호와 같게: 「⓪ …」로 시작하는 입문 단원이 맨 앞에 오면 0부터(PRAC-29). 기존 ①~ 단원의 번호(읽음 기록·주소)가 밀리지 않는다
+    const base0 = units[0]?.startsWith('⓪') ? 0 : 1;
+    theory.push({ subject: COURSE.subject, n: i + base0, unit, title: t.title, body: mdTilde(t.body) });
   });
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
