@@ -10,7 +10,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { clearTrainDraft, readTrainAnswer, saveTrainAnswer, trainAnswerKey } from "@/lib/space/trainAnswers";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { RewardBox } from "./BankFootprints";
-import { earnAfter, type StageEarn } from "@/lib/practice/reward";
+import { bonusFor, earnAfter, type StageEarn } from "@/lib/practice/reward";
 import { splitBlanks, TRAIN_STAGES } from "@/lib/space/trainRules";
 import type { TrainResult } from "@/lib/space/train";
 import { practicePath, type PracticeItem, type PracticeStage, type StageDone } from "@/lib/practice/categories";
@@ -165,7 +165,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
   };
 
   const mine = doneOf(stage);
-  const reward = TRAIN_STAGES[stage - 1].reward * (fp?.bonus ? 2 : 1);
+  const reward = TRAIN_STAGES[stage - 1].reward * (bonusFor(fp, isTrain) ? 2 : 1); // 2배는 훈련 문제만(PRAC-30)
   const full = !!fp && fp.today >= fp.cap;
 
   return (
@@ -173,7 +173,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
       <p className="eyebrow text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{p.title}</h1>
-        <RewardBox kind="steps" earn={earn} fp={fp} />
+        <RewardBox kind="steps" earn={earn} fp={fp} train={isTrain} />
       </div>
       <section className="mt-4 rounded-2xl border border-line bg-paper p-5">
         <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.story}</p>

@@ -34,7 +34,7 @@ export default async function PracticeProblemPage({ params }: Props) {
   // 문제마다 받을 발자국(PRAC-18): 훈련장은 train_progress, 자료실은 practice_bank_status.earn
   const earn = earnMap(status, data.trainDone);
   const fpAll = rewardFp(status, data.footprints);
-  const rewards = Object.fromEntries(list.map((x) => [x.id, x.locked ? null : leftOf('steps', earn[x.id], fpAll)]));
+  const rewards = Object.fromEntries(list.map((x) => [x.id, x.locked ? null : leftOf('steps', earn[x.id], fpAll, x.source === 'train')]));
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
   // 왼쪽 목차(2026-12-14 사용자 「기존 훈련장처럼 사이드바에」): 같은 카테고리 문제를 장마다 묶어 보여 준다. 정답은 넣지 않는다
   const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked }));

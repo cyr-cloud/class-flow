@@ -1,7 +1,7 @@
 // 배움 오솔길 문제마다 받을 발자국(PRAC-18, 2026-12-14 사용자 「각 문제마다 몇 발자국을 주는 건지 정확히 표시해주면 좋겠어」).
 // 표시 숫자는 이 파일 하나에서만 계산한다. 규칙은 DB 함수와 같다:
 //   고르기·빈칸 1개(고르기는 처음 한 번에 맞혔을 때만) · 코드 단계 2/4/8(train_reward, lib/space/trainRules.ts)
-//   중세 캐릭터 2배 · 정답 본 단계 0 · 마을 회원이 아니면 0 · 하루 1000을 넘으면 남은 만큼만(docs/sql/20261214_practice_bank_footprints.sql)
+//   중세 캐릭터 2배는 파이썬 훈련 문제만(PRAC-30, 2026-12-16 사용자 「파이썬 훈련장 외에는 두 배 안 되도록」) · 정답 본 단계 0 · 마을 회원이 아니면 0 · 하루 1000을 넘으면 남은 만큼만(docs/sql/20261214_practice_bank_footprints.sql)
 // 상태(earn)는 서버가 준다: 문제은행·자료실은 practice_bank_status의 earn, 훈련장은 train_progress(done·owed).
 
 export type RewardKind = 'single' | 'steps';
@@ -9,6 +9,11 @@ export type EarnState = 'got' | 'revealed' | 'lost' | 'solved';
 export type StageEarn = Partial<Record<1 | 2 | 3, EarnState>>;
 export type Earn = Record<string, StageEarn>;
 export interface RewardFp { today: number; cap: number; bonus: boolean }
+
+/** 2배를 받을 수 있는 문제인가: 파이썬 훈련 문제(TR-xxx)만. 문제은행·자료실·프롬프트 과목은 1배(DB practice_bank_submit도 같다) */
+export const doubles = (train: boolean) => train;
+/** 이 문제에 2배가 붙나: 대표 캐릭터가 중세 왕국 캐릭터(fp.bonus)이고 훈련 문제일 때 */
+export const bonusFor = (fp: RewardFp | null | undefined, train: boolean) => !!fp && fp.cap > 0 && fp.bonus && doubles(train);
 
 /** 단계마다 기본 발자국. DB train_reward(1·2·3단계 = 2·4·8)와 고르기·빈칸 1 */
 export const CODE_REWARD = { 1: 2, 2: 4, 3: 8 } as const;
@@ -33,10 +38,10 @@ export const stateLabel = (s: EarnState) =>
   : '풀었지만 0';
 
 /** 문제 하나의 발자국. fp가 없으면(DB 함수 없음) null */
-export function rewardOf(kind: RewardKind, earn: StageEarn | undefined, fp: RewardFp | null | undefined): Reward | null {
+export function rewardOf(kind: RewardKind, earn: StageEarn | undefined, fp: RewardFp | null | undefined, train = false): Reward | null {
   if (!fp) return null;
   const eligible = fp.cap > 0;
-  const bonus = eligible && fp.bonus;
+  const bonus = bonusFor(fp, train);
   const stages = baseStages(kind).map(({ stage, base }) => {
     const amount = base * (bonus ? 2 : 1);
     const state = earn?.[stage] ?? null;
@@ -51,8 +56,8 @@ export function rewardOf(kind: RewardKind, earn: StageEarn | undefined, fp: Rewa
 }
 
 /** 목록용: 남은 발자국 / 전체(2배 적용). 마을 회원이 아니면 null */
-export function leftOf(kind: RewardKind, earn: StageEarn | undefined, fp: RewardFp | null | undefined): { left: number; total: number } | null {
-  const r = rewardOf(kind, earn, fp ? { ...fp, today: 0 } : fp);
+export function leftOf(kind: RewardKind, earn: StageEarn | undefined, fp: RewardFp | null | undefined, train = false): { left: number; total: number } | null {
+  const r = rewardOf(kind, earn, fp ? { ...fp, today: 0 } : fp, train);
   return r && r.eligible ? { left: r.left, total: r.total } : null;
 }
 

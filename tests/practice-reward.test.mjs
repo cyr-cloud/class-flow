@@ -18,12 +18,26 @@ test('기본 숫자가 DB 규칙과 같다: 고르기·빈칸 1, 코드 2·4·8(
   assert.equal(code.left, 14);
 });
 
-test('2배 캐릭터는 실제 받는 수로 보여 준다', () => {
-  const r = rewardOf('steps', {}, { ...member, bonus: true });
+test('2배는 파이썬 훈련 문제만(PRAC-30): 훈련 문제는 실제 받는 수로, 다른 문제는 1배', () => {
+  const two = { ...member, bonus: true };
+  const r = rewardOf('steps', {}, two, true);
   assert.equal(r.bonus, true);
   assert.deepEqual(r.stages.map((s) => s.amount), [4, 8, 16]);
   assert.equal(r.total, 28);
-  assert.equal(rewardOf('single', {}, { ...member, bonus: true }).total, 2);
+  const bank = rewardOf('steps', {}, two);
+  assert.equal(bank.bonus, false);
+  assert.equal(bank.total, 14);
+  assert.equal(rewardOf('single', {}, two).total, 1);
+  assert.deepEqual(leftOf('steps', {}, two, true), { left: 28, total: 28 });
+  assert.deepEqual(leftOf('single', {}, two), { left: 1, total: 1 });
+  // 하루 한도는 2배 뒤 수 기준: 남은 자리만큼만
+  assert.equal(rewardOf('steps', {}, { today: 990, cap: 1000, bonus: true }, true).capLeft, 10);
+  // DB도 같다: 문제은행 채점은 2배를 곱하지 않고, 훈련 채점은 곱한다
+  const bankSql = readFileSync(new URL('../docs/sql/20261216_practice_bank_no_bonus.sql', import.meta.url), 'utf8');
+  assert.doesNotMatch(bankSql, /case when bonus then 2/);
+  assert.match(bankSql, /amt := case when k\.kind in \('pick', 'fill'\) then 1 else public\.train_reward\(p_stage\) end;/);
+  const trainSql = readFileSync(new URL('../docs/sql/20261213_practice_train.sql', import.meta.url), 'utf8');
+  assert.match(trainSql, /public\.train_reward\(p_stage\) \* \(case when bonus then 2 else 1 end\)/);
 });
 
 test('받음 · 정답을 봐서 0 · 첫 시도에만 지급 0', () => {

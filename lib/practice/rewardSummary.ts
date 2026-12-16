@@ -22,13 +22,13 @@ export function earnMap(status: BankStatus | null, trainDone: Record<string, (St
 }
 
 /** 키: 문제은행 과목 id, 파이썬 카테고리는 `py:<카테고리>`. 마을 회원이 아니면 빈 객체 */
-export function rewardSummary(items: Pick<PracticeItem, 'id' | 'category' | 'locked'>[], earn: Earn, fp: RewardFp | null): Record<string, Left> {
+export function rewardSummary(items: Pick<PracticeItem, 'id' | 'category' | 'locked' | 'source'>[], earn: Earn, fp: RewardFp | null): Record<string, Left> {
   const out: Record<string, Left> = {};
   if (!fp || fp.cap <= 0) return out;
   for (const x of items) {
     if (x.locked) continue;
     const key = `py:${x.category}`;
-    const v = add(out[key], leftOf('steps', earn[x.id], fp));
+    const v = add(out[key], leftOf('steps', earn[x.id], fp, x.source === 'train'));
     if (v) out[key] = v;
   }
   for (const s of PRACTICE_SUBJECTS) {
