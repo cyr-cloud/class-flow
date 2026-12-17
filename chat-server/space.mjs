@@ -846,7 +846,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       const spot = typeof id === 'string' && Object.hasOwn(HOUSE_DOORS, id) ? HOUSE_DOORS[id] : null;
       if (!allowed() || !spot) return ack({ ok: false, error: '가지 못했어요.' });
-      if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[spot.place]} 존에 갈 수 없어요.` });
+      if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${ZONE_NAME[spot.place]} 존에 갈 수 없어요.` });
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.jumpAt = t;
