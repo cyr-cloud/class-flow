@@ -700,6 +700,10 @@ test('one place per account, only an admin can remove someone', async () => {
 test('title: a ticket title key reaches everyone, a bad key is refused (GAME-213)', async () => {
   assert.equal(verifySpaceTicket(sign(actor(1, { title: 'founder' })), secret).title, 'founder');
   for (const bad of ['Founder', '태초', 'a'.repeat(17), 3, '']) assert.throws(() => verifySpaceTicket(sign(actor(1, { title: bad })), secret));
+  // 집 등급(GAME-211 이름표 집 표시): 1~5만
+  assert.equal(verifySpaceTicket(sign(actor(1, { home: 3 })), secret).home, 3);
+  assert.equal(verifySpaceTicket(sign(actor(1)), secret).home, undefined);
+  for (const bad of [0, 6, 2.5, '3', null]) assert.throws(() => verifySpaceTicket(sign(actor(1, { home: bad })), secret));
   const t = await start();
   try {
     const a = await t.enter(actor('founder', { admin: true, title: 'founder' })), b = await t.enter(actor('plain'));
@@ -712,6 +716,14 @@ test('title: a ticket title key reaches everyone, a bad key is refused (GAME-213
     seen = once(b.s, 'profile');
     assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('founder', { admin: true, exp: Date.now() + 120000 }))), { ok: true });
     assert.equal('title' in (await seen), false);
+    // 집 등급도 같은 길로: 새 입장권의 등급이 모두에게 보이고, 들어올 때 목록에도 실린다(GAME-211)
+    seen = once(b.s, 'profile');
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('founder', { admin: true, home: 5, exp: Date.now() + 150000 }))), { ok: true });
+    assert.equal((await seen).home, 5);
+    const c = await t.enter(actor('late', { home: 2 }));
+    assert.equal(c.people.find((p) => p.pid === a.me).home, 5);
+    assert.equal(c.people.find((p) => p.pid === c.me).home, 2);
+    assert.equal('home' in c.people.find((p) => p.pid === b.me), false);
   } finally { await t.stop(); }
 });
 

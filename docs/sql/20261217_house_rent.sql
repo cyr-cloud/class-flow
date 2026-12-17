@@ -256,6 +256,8 @@ grant execute on function public.house_act(text, text, integer, text[], text) to
 create or replace function public.my_house_titles() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
+    -- home: 지금 사는 집 가운데 가장 높은 등급(이름표 집 표시용, 칭호 기록은 아니다). 없으면 0
+    'home', (select coalesce(max(grade), 0) from public.house_leases where owner = auth.uid() and paid_until > now()),
     'house', (select (exists (select 1 from public.house_leases where owner = auth.uid()) or exists (select 1 from public.house_evictions where owner = auth.uid()))::int),
     'houses', (select count(*) from public.house_leases where owner = auth.uid() and paid_until > now()),
     'rent', greatest((select coalesce(max(weeks), 0) from public.house_leases where owner = auth.uid()), (select coalesce(max(weeks), 0) from public.house_evictions where owner = auth.uid())),

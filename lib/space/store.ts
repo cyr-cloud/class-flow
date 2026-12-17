@@ -151,8 +151,8 @@ export async function myTeamTag(): Promise<{ id: string; lead: boolean } | null>
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
 /** wing: 단 날개(2026-12-14 학생 공개). 날개를 달면 드래곤은 데리고 다니지 않는다(pet '') */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; team?: { id: string; lead: boolean } | null; /** 칭호 열쇠(GAME-213, lib/space/titles.ts) */ title?: string }): string {
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; team?: { id: string; lead: boolean } | null; /** 칭호 열쇠(GAME-213, lib/space/titles.ts) */ title?: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211 이름표 집 표시) */ home?: number }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, ...(p.title ? { title: p.title } : {}), lv: p.lv, n: p.n, ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), lv: p.lv, n: p.n, ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

@@ -87,7 +87,7 @@ import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[]; /** 칭호 열쇠(GAME-213) */ title?: string }
+interface Person { pid: string; name: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211). 없으면 안 온다 */ home?: number; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[]; /** 칭호 열쇠(GAME-213) */ title?: string }
 interface Person { spirit?: Spirit | null }
 interface Buff { e: Spirit; from: string; until: number }
 const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
@@ -988,10 +988,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("stats", setStats);
-    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing, title }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing" | "title">) => {
+    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing, title, home }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing" | "title" | "home">) => {
       const p = all.get(pid);
       if (!p) return;
-      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined, title });
+      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined, title, home });
       need([p]);
       sync();
     });
@@ -1633,6 +1633,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     window.addEventListener(PROFILE_CHANGED, changed);
     return () => window.removeEventListener(PROFILE_CHANGED, changed);
   }, []);
+  // 내 집 등급이 바뀌면(입주 · 올리기 · 나가기 · 퇴거) 이름표의 집 표시가 다른 사람에게도 바로 바뀌게 입장권을 새로 낸다(GAME-211)
+  const myHome = houseBoard ? Math.max(0, ...houseBoard.houses.filter((h) => h.mine).map((h) => h.grade)) : null;
+  const homeSeen = useRef<number | null>(null);
+  useEffect(() => {
+    if (myHome === null) return;
+    const was = homeSeen.current;
+    homeSeen.current = myHome;
+    if (was !== null && was !== myHome && socket.current) void rejoinRef.current("");
+  }, [myHome]);
   /** 지금 보이는 마을 화면을 찍는다(GAME-93). 찍는 동안 잠깐 걷기를 멈춘다 */
   async function shoot() {
     if (shooting || !view.current || !world.current) return;
@@ -2217,7 +2226,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
-            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{titleOf(p.title) && <span className={styles.titleRibbon} data-grade={titleOf(p.title)?.grade} data-on-tag="true">{titleOf(p.title)?.icon} {titleOf(p.title)?.label}</span>}{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
+            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{titleOf(p.title) && <span className={styles.titleRibbon} data-grade={titleOf(p.title)?.grade} data-on-tag="true">{titleOf(p.title)?.icon} {titleOf(p.title)?.label}</span>}{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{!!p.home && <span className={styles.homeMark} data-gold={p.home >= 4 || undefined} title={`${p.home}등급 집에 살아요`} aria-label={`${p.home}등급 집`}>🏠</span>}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
               title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}

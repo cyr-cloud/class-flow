@@ -634,6 +634,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
   const testWithoutPet = action === 'join' && me.access === 'admin' && body.testWithoutPet === true;
   const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title, home: titles?.home });
   return Response.json({ ticket, url }, { headers });
 }
