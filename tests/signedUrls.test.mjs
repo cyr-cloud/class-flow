@@ -46,8 +46,19 @@ test('낡은 주소(7일 넘음)는 쓰지 않고 새로 서명한다', async ()
 test('같이 쓰는 저장소가 고장 나도 주소는 나온다', async () => {
   const got = await stableSigned(paths.slice(0, 50), sign, async () => { throw new Error('down'); });
   assert.equal(got.length, 50);
-  const broken = await stableSigned(paths.slice(0, 50), sign, async () => ({ at: Date.now(), urls: [] }));
-  assert.equal(broken.length, 50, '빠진 묶음은 새로 서명');
+});
+
+test('저장소에 없는 그림은 빠진 채로 열리고, 나중에 올라오면 그것만 더해진다(운영에서 503이 났던 원인)', async () => {
+  const s = store(), some = paths.slice(0, 200), gone = new Set([some[3], some[77]]);
+  const partial = async (g) => (await sign(g)).filter(([p]) => !gone.has(p));
+  const first = new Map(await stableSigned(some, partial, s.shared));
+  assert.equal(first.size, 198);
+  const again = new Map(await stableSigned(some, partial, s.shared));
+  for (const [p, u] of first) assert.equal(again.get(p), u, '빠진 그림이 있어도 나머지 주소는 그대로');
+  gone.clear();
+  const later = new Map(await stableSigned(some, partial, s.shared));
+  assert.equal(later.size, 200);
+  for (const [p, u] of first) assert.equal(later.get(p), u);
 });
 
 test('서명이 실패하면 던진다(빠진 채로 굳지 않게)', async () => {

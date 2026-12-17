@@ -12,7 +12,7 @@ export const BUCKETS = 32;
 
 export type Pair = [path: string, url: string];
 export interface Signed { at: number; urls: Pair[] }
-/** 경로들을 서명해 [경로, 주소]로 돌려준다. 실패하면 던진다 */
+/** 경로들을 서명해 [경로, 주소]로 돌려준다. 저장소에 없는 경로는 빠진다. 요청이 실패하면 던진다 */
 export type Signer = (paths: string[]) => Promise<Pair[]>;
 /** 열쇠가 같으면 모든 서버가 같은 값을 받는 저장소. make는 값이 없을 때만 불린다 */
 export type Shared = (key: string[], make: () => Promise<Signed>) => Promise<Signed>;
@@ -38,8 +38,12 @@ export async function stableSigned(paths: readonly string[], sign: Signer, share
   const parts = await Promise.all(groups.map(async (g, i) => {
     let got: Signed | null = null;
     try { got = await shared(['v1', String(i), String(hash(g.join('\n'))), String(g.length)], () => fresh(g)); } catch { got = null; }
-    const ok = got && Array.isArray(got.urls) && now - got.at < SIGN_MAX_AGE && now >= got.at - 60_000 && got.urls.length === g.length;
-    return (ok ? got! : await fresh(g)).urls;
+    const ok = got && Array.isArray(got.urls) && now - got.at < SIGN_MAX_AGE && now >= got.at - 60_000;
+    const urls = (ok ? got! : await fresh(g)).urls;
+    // 저장소에 없어서 빠졌던 그림은 그것만 다시 서명해 본다(나중에 올린 그림이 6일 동안 안 보이지 않게). 여전히 없으면 그대로 둔다
+    const have = new Set(urls.map(([p]) => p)), missing = g.filter((p) => !have.has(p));
+    if (!ok || !missing.length) return urls;
+    return [...urls, ...await sign(missing).catch((): Pair[] => [])];
   }));
   return parts.flat();
 }

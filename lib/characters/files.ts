@@ -72,10 +72,8 @@ async function load(): Promise<Files | null> {
     const sign = async (group: string[]): Promise<Pair[]> => {
       const { data, error } = await bucket.createSignedUrls(group, SIGN_TTL);
       if (error) throw error;
-      const pairs = (data ?? []).flatMap((d): Pair[] => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : []));
-      // 하나라도 빠지면 저장하지 않는다(빠진 채로 6일 굳지 않게)
-      if (pairs.length !== group.length) throw new Error(`서명 ${pairs.length}/${group.length}`);
-      return pairs;
+      // 저장소에 아직 없는 그림은 빠진 채로 돌려준다(없어도 마을은 열린다). 나중에 올라오면 stableSigned가 빠진 것만 다시 서명한다
+      return (data ?? []).flatMap((d): Pair[] => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : []));
     };
     const shared: Shared = (key, make) => unstable_cache(make, ['character-files', ...key], { revalidate: SIGN_KEEP })();
     const [file, pairs] = await Promise.all([bucket.download('roster.json'), stableSigned(paths, sign, shared)]);
