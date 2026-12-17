@@ -10,7 +10,7 @@ export const LECTURE_LINKS: LectureLink[] = [
   { tag: '새싹 2기 3주차 1일', lecture: 'sesac2-w3d1', topic: 'AI 골든벨 출전 — 프롬프트 설계', subject: 'prompt-design' },
   { tag: '새싹 2기 3주차 2일', lecture: 'sesac2-w3d2', topic: 'AI 심판 VAR 판정실 — 검증과 구조화 출력', subject: 'verify-output' },
   { tag: '새싹 2기 3주차 3일', lecture: 'sesac2-w3d3', topic: '놀이공원 AI 안내 데스크 — RAG 기초', subject: 'rag-basics' },
-  { tag: '새싹 2기 3주차 4일', lecture: 'sesac2-w3d4', topic: '방탈출 카페 AI 게임마스터 — 보안과 명세', subject: null },
+  { tag: '새싹 2기 3주차 4일', lecture: 'sesac2-w3d4', topic: '방탈출 카페 AI 게임마스터 — 보안과 명세', subject: 'secure-spec' },
 ];
 
 /** 강의자료 끝에 거는 주소: 과목 입구(이어 풀 문제로 보낸다). 문제가 없으면 null */

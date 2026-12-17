@@ -22,7 +22,7 @@
 | 새싹 2기 3주차 1일 | sesac2-w3d1 | AI 골든벨 출전 — 프롬프트 설계 | 프롬프트 설계 기초 `prompt-design` | https://class.yuniq-coding.shop/practice/bank/prompt-design |
 | 새싹 2기 3주차 2일 | sesac2-w3d2 | AI 심판 VAR 판정실 — 검증과 구조화 출력 | 검증과 구조화 출력 `verify-output`(PRAC-34, 개발 · 운영 숨김) | https://class.yuniq-coding.shop/practice/bank/verify-output |
 | 새싹 2기 3주차 3일 | sesac2-w3d3 | 놀이공원 AI 안내 데스크 — RAG 기초 | RAG 기초 `rag-basics`(PRAC-35, 개발 · 운영 숨김) | https://class.yuniq-coding.shop/practice/bank/rag-basics |
-| 새싹 2기 3주차 4일 | sesac2-w3d4 | 방탈출 카페 AI 게임마스터 — 보안과 명세 | (문제 없음) | — |
+| 새싹 2기 3주차 4일 | sesac2-w3d4 | 방탈출 카페 AI 게임마스터 — 보안과 명세 | 보안과 명세 `secure-spec`(PRAC-36, 개발 · 운영 숨김) | https://class.yuniq-coding.shop/practice/bank/secure-spec |
 
 링크는 과목 입구(`/practice/bank/<과목>`)로 건다. 들어가면 이어 풀 문제로 보내 준다. 로그인하지 않았으면 로그인 뒤 돌아온다.
 
