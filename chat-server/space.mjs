@@ -37,8 +37,10 @@ export const HOUSE_DOORS = {
   m1: { place: 'medieval', x: 360, y: 2360 },
   m2: { place: 'medieval', x: 5060, y: 2760 },
   m3: { place: 'medieval', x: 600, y: 3320 },
-  f1: { place: 'fantasy', x: 420, y: 2360 },
+  f1: { place: 'fantasy', x: 820, y: 2290 },
   f2: { place: 'fantasy', x: 4800, y: 880 },
+  m4: { place: 'medieval', x: 1605, y: 2215 },
+  f3: { place: 'fantasy', x: 3745, y: 2935 },
 };
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];

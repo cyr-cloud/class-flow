@@ -1,5 +1,5 @@
 -- GAME-211 빈 집 분양 · 월세 · 등급 올리기 (2026-12-17)
--- 집 다섯 채(중세 m1 · m2 · m3(풍차), 판타지 f1 · f2). 값은 lib/space/houses.ts와 같아야 한다(tests/houses.test.mjs가 맞춰 본다).
+-- 집 일곱 채(중세 m1 · m2 · m3(풍차) · m4, 판타지 f1 · f2 · f3. m4 · f3과 판타지 월세 1,800은 20261217_house_rent_more.sql로 더함). 값은 lib/space/houses.ts와 같아야 한다(tests/houses.test.mjs가 맞춰 본다).
 -- 주 월세: 중세 1,500 · 판타지 2,000(등급과 상관없음). 올리는 값: 중세 1,500 / 3,000 / 5,000 / 8,000, 판타지 2,000 / 4,000 / 7,000 / 12,000.
 -- 한 주 = 입주한 시각부터 7일. 끝나는 시각이 지나면 다음에 누구든 집 상태를 읽을 때 잔액에서 다음 주 월세가 빠지고, 모자라면 집이 빈다(유예 없음).
 -- 여러 채 허용. 낸 발자국은 사라지고 돌려주지 않는다. 입주자가 바뀌면 1등급부터.
@@ -7,7 +7,7 @@
 begin;
 
 create table public.house_leases (
-  house text primary key check (house in ('m1', 'm2', 'm3', 'f1', 'f2')),
+  house text primary key check (house in ('m1', 'm2', 'm3', 'm4', 'f1', 'f2', 'f3')),
   owner uuid not null references auth.users(id) on delete cascade,
   grade smallint not null default 1 check (grade between 1 and 5),
   paid_until timestamptz not null,
@@ -47,7 +47,7 @@ alter table public.house_greet_reports enable row level security;
 
 create or replace function public.house_rent_of(p_house text) returns integer
 language sql immutable set search_path = '' as $$
-  select case when p_house like 'f%' then 2000 else 1500 end;
+  select case when p_house like 'f%' then 1800 else 1500 end;
 $$;
 
 -- p_grade: 지금 등급. 다음 등급으로 올리는 값(5등급이면 null)
@@ -166,7 +166,7 @@ begin
     update public.house_evictions set seen = true where owner = uid and not seen;
     return public.house_state();
   end if;
-  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'f1', 'f2') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave', 'yard', 'greet', 'report', 'ungreet') then
+  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'm4', 'f1', 'f2', 'f3') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave', 'yard', 'greet', 'report', 'ungreet') then
     raise exception '집을 다시 확인해 주세요.' using errcode = '22023';
   end if;
   if p_house like 'f%' and not public.fantasy_open_for_me() then

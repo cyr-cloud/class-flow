@@ -8,9 +8,9 @@ import {FANTASY} from '../lib/space/fantasy.ts';
 const maps = {medieval: MEDIEVAL, fantasy: FANTASY};
 const file = (src) => new URL(`../public${src}`, import.meta.url);
 
-test('분양 집은 다섯 채이고 지도의 오두막 · 풍차 자리와 같다 (GAME-211)', () => {
-  assert.equal(HOUSES.length, 5);
-  assert.deepEqual(HOUSE_RENT, {medieval: 1500, fantasy: 2000});
+test('분양 집은 일곱 채이고 지도의 오두막 · 풍차 자리와 같다 (GAME-211)', () => {
+  assert.equal(HOUSES.length, 7);
+  assert.deepEqual(HOUSE_RENT, {medieval: 1500, fantasy: 1800});
   for (const h of HOUSES) {
     assert.ok(maps[h.zone].props.some((p) => p.kind === h.kind && p.x === h.x && p.y === h.y), h.id);
     assert.equal(houseAt(h.zone, h.kind, h.x, h.y), h);
@@ -50,7 +50,11 @@ test('월세 · 올리는 값 · 집 번호가 DB 함수(docs/sql/20261217_house
   const {HOUSE_UPGRADE, upgradeCost, parseBoard, leftText} = await import('../lib/space/houses.ts');
   const sql = readFileSync(new URL('../docs/sql/20261217_house_rent.sql', import.meta.url), 'utf8');
   const ids = sql.match(/check \(house in \(([^)]+)\)\)/)[1].replace(/'/g, '').split(', ');
-  assert.deepEqual(ids, HOUSES.map((h) => h.id));
+  assert.deepEqual([...ids].sort(), HOUSES.map((h) => h.id).sort());
+  // 이미 적용한 DB에 더하는 파일도 같은 집 번호 · 같은 함수 본문이어야 한다
+  const more = readFileSync(new URL('../docs/sql/20261217_house_rent_more.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), base = sql.replace(/\r\n/g, '\n');
+  assert.deepEqual(more.match(/check \(house in \(([^)]+)\)\)/)[1], sql.match(/check \(house in \(([^)]+)\)\)/)[1]);
+  for (const name of ['house_rent_of', 'house_act']) { const cut = (t) => { const i = t.indexOf(`create or replace function public.${name}(`); return t.slice(i, t.indexOf('\n$$;', t.indexOf('$$', i) + 2)); }; assert.equal(cut(more), cut(base), name); }
   const rent = sql.match(/when p_house like 'f%' then (\d+) else (\d+) end;/);
   assert.deepEqual([Number(rent[2]), Number(rent[1])], [HOUSE_RENT.medieval, HOUSE_RENT.fantasy]);
   const up = sql.match(/then \(array\[([\d, ]+)\]\)\[p_grade\] else \(array\[([\d, ]+)\]\)\[p_grade\]/);

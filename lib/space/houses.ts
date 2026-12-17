@@ -1,6 +1,6 @@
 /** 분양 집(GAME-211). 빈 집은 1등급 그림 + 팻말, 입주하면 등급(1~5)마다 그림이 바뀐다.
  *  자리는 지도의 오두막 · 풍차와 같다(medieval.ts · fantasy.ts PLACED). 2026-12-17 사용자 결정:
- *  풍차도 집으로 · 판타지 주 월세 2,000 · 마당은 3등급부터 · 마당 자리 두 칸은 집주인이 고른다 */
+ *  풍차도 집으로 · 판타지 주 월세 1,800(처음 2,000에서 낮춤) · 마당은 3등급부터 · 마당 자리 두 칸은 집주인이 고른다 */
 export type HouseZone = 'medieval' | 'fantasy';
 /** m 중세 오두막 · w 중세 풍차 집 · f 판타지 오두막 */
 export type HouseStyle = 'm' | 'w' | 'f';
@@ -14,14 +14,18 @@ export const HOUSES: House[] = [
   { id: 'm1', zone: 'medieval', style: 'm', kind: 'cottage', x: 360, y: 2300 },
   { id: 'm2', zone: 'medieval', style: 'm', kind: 'cottage', x: 5060, y: 2700 },
   { id: 'm3', zone: 'medieval', style: 'w', kind: 'windmill', x: 600, y: 3260 },
-  { id: 'f1', zone: 'fantasy', style: 'f', kind: 'fcottage', x: 420, y: 2300 },
+  // f1은 옛 오두막 자리(420,2300)가 굽은 길 위라 두 길 사이 풀밭으로 옮겼다(2026-12-17 사용자 「판타지 모험대 집은 왜 길에 있어?」 → 「B」)
+  { id: 'f1', zone: 'fantasy', style: 'f', kind: 'fcottage', x: 820, y: 2230 },
   { id: 'f2', zone: 'fantasy', style: 'f', kind: 'fcottage', x: 4800, y: 820 },
+  // 더 지은 집(2026-12-17 사용자 「남는 공간에 집 몇채 더」「5단계 기준으로」): 5등급 집 + 마당이 길 · 물체에 닿지 않는 풀밭
+  { id: 'm4', zone: 'medieval', style: 'm', kind: 'cottage', x: 1605, y: 2155 },
+  { id: 'f3', zone: 'fantasy', style: 'f', kind: 'fcottage', x: 3745, y: 2875 },
 ];
 export const HOUSE_KINDS: ReadonlySet<string> = new Set(HOUSES.map((h) => h.kind));
 export const houseAt = (zone: string, kind: string, x: number, y: number) => HOUSES.find((h) => h.zone === zone && h.kind === kind && h.x === x && h.y === y) ?? null;
 
-/** 주 월세(발자국). 등급과 상관없이 존마다 하나 */
-export const HOUSE_RENT: Record<HouseZone, number> = { medieval: 1500, fantasy: 2000 };
+/** 주 월세(발자국). 등급과 상관없이 존마다 하나. 다음 존으로 갈 때마다 300씩 오른다(2026-12-17 사용자 「판타지 1800으로 낮춰, 앞으로 다음존 갈때마다 주세는 300씩」) */
+export const HOUSE_RENT: Record<HouseZone, number> = { medieval: 1500, fantasy: 1800 };
 export const HOUSE_NAMES: Record<HouseStyle, string> = { m: '영주의 집', w: '풍차 집', f: '숲지기의 집' };
 
 /** 등급별 그림의 지도 위 크기(가로, 세로). 3등급 폭이 옛 오두막 폭(400)과 같다 */
