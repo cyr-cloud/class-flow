@@ -124,7 +124,7 @@
   .log header { padding: 3px 4px 2px 14px; font-size: 13px; }
   .log ol { height: 72px; padding: 6px 14px; font-size: 13.5px; }
 }
-.dialog { margin: auto; border: 0; border-radius: 22px; padding: 26px; width: min(720px, calc(100vw - 24px)); background: var(--color-paper); color: var(--color-ink); }
+.dialog { margin: auto; border: 0; border-radius: 22px; padding: 26px; width: min(var(--space-dialog-w), calc(100vw - 24px)); background: var(--color-paper); color: var(--color-ink); }
 .dialog::backdrop { background: #262626a6; }
 .dialog h2 { margin: 0 0 14px; font-size: 21px; font-weight: 800; }
 .dialog p { margin: 14px 0; font-size: 14px; color: var(--color-ink-soft); }

@@ -1,5 +1,5 @@
 
-.shop { box-sizing: border-box; width: min(680px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 18px; border: 2px solid #8d603d; border-radius: 18px; background: #fff6df; color: #3d2619; }
+.shop { box-sizing: border-box; width: min(var(--space-dialog-w), calc(100vw - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 18px; border: 2px solid #8d603d; border-radius: 18px; background: #fff6df; color: #3d2619; }
 .shop::backdrop { background: #20130799; }
 .shop button { cursor: pointer; color: inherit; }
 .shop button:disabled { cursor: default; opacity: .65; }

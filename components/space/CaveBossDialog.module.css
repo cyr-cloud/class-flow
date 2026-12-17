@@ -1,5 +1,5 @@
 .dialog {
-  width: min(690px, calc(100% - 24px));
+  width: min(var(--space-dialog-w), calc(100vw - 24px));
   max-height: 90dvh;
   margin: auto;
   border: 1px solid #58473d;

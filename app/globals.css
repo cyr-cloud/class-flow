@@ -168,6 +168,8 @@ h2 {
   쓰는 법: components/PageContainer.tsx
 */
 :root {
+  /* 마을 팝업 너비(GAME-209, 2026-12-17 사용자 「웹에서는 너비 넓혀서 팝업 다 통일해줘」). 좁은 화면은 각 팝업의 min(…, 100vw - 24px)가 맡는다 */
+  --space-dialog-w: 960px;
   --page-gutter: 1rem;
   --page-read: 48rem;
   --page-narrow: 28rem;
