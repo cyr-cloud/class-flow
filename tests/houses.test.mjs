@@ -145,3 +145,17 @@ test('LEGAL-33: 인사말은 욕설을 거르고, 탈퇴하면 집 기록이 지
   assert.ok(dialog.includes('돌려받지 못해요') && dialog.includes('개인정보'));
   assert.ok(read('../app/(legal)/terms/page.tsx').includes('돌려주지 않아요') && read('../app/(legal)/privacy/page.tsx').includes('마을 집'));
 });
+
+test('E 키로 집 창 열기: 문 앞에서만 잡히고, 안내 글이 빈 집 · 내 집 · 남의 집을 가른다', async () => {
+  const { HOUSES, nearHouseOf, houseHint, houseDoor } = await import('../lib/space/houses.ts');
+  for (const h of HOUSES) {
+    const d = houseDoor(h);
+    assert.equal(nearHouseOf(h.zone, d)?.id, h.id);
+    assert.equal(nearHouseOf(h.zone, { x: d.x, y: d.y + 400 }), null);
+    assert.equal(nearHouseOf(h.zone === 'medieval' ? 'fantasy' : 'medieval', d)?.id === h.id, false);
+  }
+  const m1 = HOUSES[0];
+  assert.match(houseHint(m1, { houses: [] }), /입주하기/);
+  assert.match(houseHint(m1, { houses: [{ id: 'm1', owner: '유코', mine: true }] }), /내 집/);
+  assert.match(houseHint(m1, { houses: [{ id: 'm1', owner: '고구마', mine: false }] }), /고구마의 집/);
+});

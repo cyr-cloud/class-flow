@@ -93,6 +93,15 @@ export type HouseDo = (typeof HOUSE_DOS)[number];
 export const isHouseDo = (v: unknown): v is HouseDo => HOUSE_DOS.includes(v as HouseDo);
 /** 한 줄 인사말(2026-12-17 사용자 「직접 쓰는게 나을거같아, 그게 더 재미있을거같아」): 집주인이 직접 쓴다. 길이는 DB 제약과 같다.
  *  남이 쓴 글이 보이므로 신고 3건이면 가려지고 관리자가 지울 수 있다(DB house_act report · ungreet) */
+/** 문 앞(E 키로 집 창 열기, 2026-12-17 사용자 「E로도 입주하기 가능하게」): 문 앞 자리(houseDoor)에서 이 거리 안 */
+export const HOUSE_NEAR = 150;
+export const nearHouseOf = (zone: string, p: { x: number; y: number }): House | null =>
+  HOUSES.find((h) => h.zone === zone && Math.hypot(p.x - h.x, p.y - (h.y + 60)) < HOUSE_NEAR) ?? null;
+/** E 안내 글: 빈 집 · 내 집 · 남의 집 */
+export const houseHint = (h: House, board: { houses: { id: string; owner: string; mine: boolean }[] } | null): string => {
+  const s = board?.houses.find((x) => x.id === h.id);
+  return !s ? '🏠 빈 집 보기 · 입주하기' : s.mine ? '🏠 내 집 열기' : `🏠 ${s.owner}의 집 보기`;
+};
 export const HOUSE_GREET_MAX = 30;
 export const greetText = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, HOUSE_GREET_MAX) : '');
 const tagOf = (v: unknown): string | null => (typeof v === 'string' && /^[a-z]{3,12}[0-4]?$/.test(v) ? v : null);
