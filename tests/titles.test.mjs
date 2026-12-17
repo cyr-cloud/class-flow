@@ -75,3 +75,9 @@ test('맨 윗단계 알림: 단계가 여럿인 줄만, 앱이 세는 것 · 준
   assert.equal(tops.xmas, undefined);
   assert.equal(topTitle('quiz').label, '만 문제의 현자');
 });
+
+test('화면: 그릴 사람 목록에 칭호가 빠지지 않는다(운영에서 리본이 안 보였던 원인)', () => {
+  const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
+  const sync = room.split('\n').find((l) => l.includes('const sync = () => setPeople('));
+  assert.ok(sync && /spirit, title \}\) => \(\{[^}]*spirit, title \}\)/.test(sync));
+});
