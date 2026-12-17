@@ -157,8 +157,9 @@ function flyOffset(p: { pet?: string; left?: boolean }): { x: number; y: number 
 }
 /** 말풍선·장갑이 실제로 떠 있는 자리(땅 발밑 기준 px). CSS .tag의 data-wingfly · data-fly · data-ride translate와 같은 계산.
  * 예전에는 나는 사람만 셈해서, 탈것을 탄 사람이 치거나 맞으면 장갑이 안장 높이만큼 어긋났다(2026-12-17 사용자 「주먹이 엄청 위로가네」) */
-function headOffset(p: { pet?: string; left?: boolean; walk?: boolean; fly?: boolean; sit?: boolean; focus?: unknown; wing?: string }): { x: number; y: number } {
+function headOffset(p: { place?: string; x: number; y: number; pet?: string; left?: boolean; walk?: boolean; fly?: boolean; sit?: boolean; focus?: unknown; wing?: string }): { x: number; y: number } {
   if (wingFlying(p)) return { x: 0, y: -64 };
+  if (p.sit || p.focus) return { x: 0, y: -(mapOf(p.place as Where | undefined).chairLift(p) ?? 0) };
   const tag = parsePetTag(p.pet);
   if (!tag || tag.stage < ADULT_STAGE || p.walk || p.sit || p.focus) return { x: 0, y: 0 };
   if (isFlying(p) && FLY_SEAT[tag.id]) return flyOffset(p);
@@ -1358,6 +1359,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           ?? (earthSeats(tracesRef.current, p.place ?? "village", Date.now()).some((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6) ? EARTH_SEAT_LIFT : null) : null;
         p.el.dataset.chair = String(lift !== null);
         p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
+        // 높은 의자(통나무 벤치 72px)에 앉으면 말풍선이 얼굴을 가렸다(2026-12-17 사용자 「말풍선이 왜 여기서 나와」). 이름표 쪽 말풍선도 같이 올린다
+        p.tag?.style.setProperty("--lift", `${-(lift ?? 0)}px`);
         p.el.dataset.left = String(p.left);
         p.el.dataset.face = p.face;
         p.el.dataset.rest = String(!!(p.focus || p.sit));

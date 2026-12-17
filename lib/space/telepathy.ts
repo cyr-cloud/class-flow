@@ -14,7 +14,8 @@ export interface TelepathyGame {
   result: { players: number; total?: number; scores?: TelepathyScore[] } | null;
 }
 
-export interface TelepathyState { team: boolean; members?: number; left?: number; now?: string; game?: TelepathyGame }
+/** present: 이 판의 창을 연 사람 수. 이 사람들이 모두 내면 바로 채점한다(GAME-217) */
+export interface TelepathyState { team: boolean; members?: number; present?: number; left?: number; now?: string; game?: TelepathyGame }
 
 export async function telepathyRequest(action: "state" | "start" | "submit", words?: string[]): Promise<TelepathyState> {
   const response = await fetch("/api/space/telepathy", {

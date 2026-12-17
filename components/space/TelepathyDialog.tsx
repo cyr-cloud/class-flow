@@ -101,7 +101,7 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
           {game.mine ? (
             <>
               <ul className={styles.sent}>{game.mine.map((w, i) => <li key={i}>{w}</li>)}</ul>
-              <p className={styles.lead} aria-live="polite">냈어요! 팀원을 기다리는 중이에요 ({game.sent} / {state.members ?? "?"}명)</p>
+              <p className={styles.lead} aria-live="polite">냈어요! 팀원을 기다리는 중이에요 ({game.sent} / {state.present ?? state.members ?? "?"}명)</p>
             </>
           ) : (
             <form className={styles.form} onSubmit={(e) => { e.preventDefault(); if (filled) run("submit"); }}>
