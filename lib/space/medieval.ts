@@ -11,8 +11,8 @@ export const MEDIEVAL_EXIT: Spot = { x: 2700, y: 450 };
 /** 마을로 나가면 서는 곳(마을 아래 가운데 돌 아치 앞) */
 export const MEDIEVAL_OUTSIDE: Spot = { x: 2080, y: 2560 };
 export const MEDIEVAL_NEAR = 80;
-/** 나가는 선: 맨 위 줄 어디서든(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」). 서버와 같은 값 */
-export const MEDIEVAL_EXIT_BAND: Rect = { left: 0, right: MEDIEVAL_WORLD.width, top: 0, bottom: 470 };
+/** 나가는 선: 위쪽 성벽 문(돌기둥 사이 큰길) 폭만(2026-12-17 사용자 「중세왕국도 마을 이동할때 문으로만 나가지는게 아니라 판정이 이상하네」, 그 전엔 맨 위 줄 전체라 풀밭 끝에서도 나가졌다). 서버와 같은 값 */
+export const MEDIEVAL_EXIT_BAND: Rect = { left: 2520, right: 2880, top: 0, bottom: 470 };
 export const nearExit = (p: Spot) => inBand(p, MEDIEVAL_EXIT_BAND) || Math.hypot(p.x - MEDIEVAL_EXIT.x, p.y - MEDIEVAL_EXIT.y) < MEDIEVAL_NEAR;
 
 /** 도서관 책상 하나 = 높은 의자 둘(뒤) + 책상(앞) */

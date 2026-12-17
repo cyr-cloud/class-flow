@@ -35,7 +35,9 @@ test('문 자리와 선 위아래·옆 어디서든 넘어간다', () => {
   assert.equal(world.gateAt({x: 300, y: 2730}), null);
   assert.equal(world.gateAt({x: 3900, y: 2730}), null);
   assert.equal(world.gateAt(world.DOORS.library), null);
-  assert.ok(m.nearExit({x: 900, y: 450}));
+  // 중세에서 나갈 때도 성벽 문 폭만(2026-12-17 「문으로만 나가지는게 아니라 판정이 이상하네」)
+  assert.ok(m.nearExit({x: 2540, y: 450}) && m.nearExit({x: 2860, y: 450}));
+  assert.ok(!m.nearExit({x: 900, y: 450}) && !m.nearExit({x: 2300, y: 440}) && !m.nearExit({x: 3100, y: 440}));
   assert.ok(f.nearFantasyDoor({x: 200, y: 600}) && f.nearFantasyDoor({x: 200, y: 3000}));
   assert.ok(f.nearExit({x: 5200, y: 500}) && f.nearExit({x: 5200, y: 3300}));
   assert.ok(o.nearExit({x: 1200, y: 3460}));
