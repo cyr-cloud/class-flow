@@ -11,6 +11,7 @@ import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
 import { hasTitle, titleOf, wornTitle } from '@/lib/space/titles';
+import { hasBadWord } from '@/chat-server/badwords.mjs';
 import { chooseTitle, readTitleTops, readTitles } from '@/lib/space/titleStore';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
 import { changeNotice, readBoard } from '@/lib/space/board';
@@ -150,6 +151,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'house') {
     const client = await createUserClient();
     if (body.do !== undefined && (!isHouseDo(body.do) || (body.do !== 'seen' && !isHouseId(body.house)))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+    // 인사말은 남에게 보이는 글이라 욕설 · 비하 표현을 먼저 거른다(마을 서버 팀 이름과 같은 목록, LEGAL-33). 빠진 말은 신고 3건 가림으로 막는다
+    if (body.do === 'greet' && typeof body.text === 'string' && hasBadWord(body.text)) return Response.json({ message: '쓸 수 없는 말이 들어 있어요. 다른 말로 써 주세요.' }, { status: 409, headers });
     const { data, error } = body.do === undefined ? await client.rpc('house_state')
       : await client.rpc('house_act', { p_house: body.do === 'seen' ? null : body.house, p_do: body.do, p_grade: typeof body.grade === 'number' && Number.isInteger(body.grade) ? body.grade : null,
           ...(body.do === 'greet' ? { p_text: typeof body.text === 'string' ? body.text.slice(0, 200) : '' } : {}),

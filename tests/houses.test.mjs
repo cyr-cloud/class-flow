@@ -130,3 +130,18 @@ test('「내 집으로 가기」 자리는 마을 서버와 같고, 집이 5등�
     }
   } finally { for (const zone of ['medieval', 'fantasy']) maps[zone].setExtraBlocks([]); }
 });
+
+test('LEGAL-33: 인사말은 욕설을 거르고, 탈퇴하면 집 기록이 지워지며, 돌려받지 못한다는 안내가 화면 · 약관에 있다', async () => {
+  const {readFileSync} = await import('node:fs');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const {hasBadWord} = await import('../chat-server/badwords.mjs');
+  assert.ok(hasBadWord('시.발 어서 오세요')); assert.ok(!hasBadWord('어서 오세요, 반가워요!'));
+  assert.ok(read('../app/api/space/[action]/route.ts').includes("body.do === 'greet' && typeof body.text === 'string' && hasBadWord(body.text)"));
+  const sql = read('../docs/sql/20261217_house_rent.sql');
+  assert.equal((sql.match(/references auth\.users\(id\) on delete cascade/g) ?? []).length, 3, '집 표 세 개 모두 계정과 함께 지워진다');
+  const account = read('../docs/sql/20261217_house_rent_account.sql');
+  for (const t of ['house_leases where owner = uid', 'house_evictions where owner = uid', 'house_greet_reports where reporter_id = uid']) assert.ok(account.includes(`delete from public.${t};`), t);
+  const dialog = read('../components/space/HouseDialog.tsx');
+  assert.ok(dialog.includes('돌려받지 못해요') && dialog.includes('개인정보'));
+  assert.ok(read('../app/(legal)/terms/page.tsx').includes('돌려주지 않아요') && read('../app/(legal)/privacy/page.tsx').includes('마을 집'));
+});

@@ -150,7 +150,7 @@ function GreetBox({ now, hidden, busy, onSave }: { now: string; hidden: boolean;
           className="min-w-0 flex-1 rounded-xl border border-line-strong bg-paper px-3 py-2 text-sm" />
         <button type="submit" disabled={busy || text.trim() === now} className="shrink-0 rounded-xl bg-mocha px-3 py-2 text-sm font-bold text-paper disabled:opacity-50">저장</button>
       </div>
-      <p className="mt-1 text-[11px] text-mute">{text.length} / {HOUSE_GREET_MAX}자 · 다른 사람이 보는 글이에요. 신고가 쌓이면 가려져요.</p>
+      <p className="mt-1 text-[11px] text-mute">{text.length} / {HOUSE_GREET_MAX}자 · 다른 사람이 보는 글이에요. 이름 · 연락처 같은 개인정보나 남을 불편하게 하는 말은 쓰지 마세요. 신고가 쌓이면 가려져요.</p>
       {hidden && <p className="mt-1 text-xs font-bold text-[#a3301a]">신고가 쌓여 지금은 가려져 있어요. 고쳐 쓰면 다시 보여요.</p>}
     </form>
   );
