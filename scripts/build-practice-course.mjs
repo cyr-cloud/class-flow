@@ -126,6 +126,7 @@ for (const name of COURSES) {
     const base0 = units[0]?.startsWith('⓪') ? 0 : 1;
     theory.push({ subject: COURSE.subject, n: i + base0, unit, title: t.title, body: mdTilde(t.body) });
   });
+  const warns = [], slots = [];
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
@@ -135,6 +136,12 @@ for (const name of COURSES) {
     if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);
     if (it.kind === 'pick') {
       if (!it.options?.length || !it.correct?.length || it.correct.some((c) => c < 0 || c >= it.options.length)) throw new Error(`${it.key}: 보기·정답 확인`);
+      // 객관식 품질(PRAC-31, 2026-12-17 사용자 「정답 선택지가 항상 길다」「2,3번에 몰려있다」「최소 4지선다로」)
+      if (it.options.length < 4) throw new Error(`${it.key}: 고르기는 보기를 4개 이상 둬요(지금 ${it.options.length}개)`);
+      { const len = (s) => s.replace(/[`*\s]/g, '').length, wrong = it.options.filter((_, i) => !it.correct.includes(i));
+        const ratio = it.correct.reduce((n, c) => n + len(it.options[c]), 0) / it.correct.length / (wrong.reduce((n, o) => n + len(o), 0) / wrong.length);
+        if (ratio > 1.3) warns.push(`${it.key}: 정답 보기가 오답 평균보다 ${ratio.toFixed(2)}배 길어요(1.3배 이하로)`); }
+      if (it.correct.length === 1) slots.push(it.correct[0]);
       if (it.correct.length === 1 && (it.why?.length !== it.options.length || it.options.some((_, i) => !it.correct.includes(i) && !it.why[i]))) throw new Error(`${it.key}: 틀린 보기마다 why(까닭)를 적어요`);
       if (it.correct.length > 1 && !it.hint) throw new Error(`${it.key}: 여러 개 고르기는 hint를 적어요`);
       items.push({ ...base, options: it.options, correct: it.correct, ...(it.why ? { why: it.why.map((w) => (w ? mdTilde(w) : null)) } : {}), ...(it.hint ? { hint: mdTilde(it.hint) } : {}), answer: mdTilde(it.answer) });
@@ -152,6 +159,9 @@ for (const name of COURSES) {
       items.push({ ...base, answer: '', step: { ...s, expected: a, files: [] } });
     } else throw new Error(`${it.key}: 모르는 종류 ${it.kind}`);
   }
+  // 정답 번호 쏠림: 한 번호가 40%를 넘으면 경고(한 개 고르기만 센다)
+  for (let n = 0; n < 5; n++) { const k = slots.filter((x) => x === n).length; if (slots.length >= 5 && k / slots.length > 0.4) warns.push(`${COURSE.subject}: 정답이 ${n + 1}번에 ${k}/${slots.length}개 몰려 있어요(40% 이하로)`); }
+  for (const w of warns) console.warn(`[경고] ${w}`);
 }
 
 const json = JSON.stringify({ version: 1, items, theory }, null, 1) + '\n';
