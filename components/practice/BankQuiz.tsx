@@ -168,7 +168,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
 
       {/* 고르기 발자국 규칙(PRAC-18): 채점 전에 작게 안내 */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {!done && <button type="button" onClick={() => void submit()} disabled={busy} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">채점하기</button>}
+        {!done && <button type="button" onClick={() => void submit()} disabled={busy} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "채점하는 중…" : "채점하기"}</button>}
         {!done && <button type="button" onClick={() => void reveal()} disabled={busy} className="rounded-full px-4 py-2 text-sm text-mute hover:text-ink">정답 보기</button>}
         {done && next && <Link href={bankPath(item.subject, next.id)} className="ml-auto rounded-full bg-mocha px-5 py-2 text-sm font-bold text-white">다음 문제 →</Link>}
       </div>

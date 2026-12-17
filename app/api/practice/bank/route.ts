@@ -1,4 +1,4 @@
-import { checkAdmin } from '@/lib/auth/admin';
+import { sessionUserId } from '@/lib/auth/sessionUser';
 import { authConfig } from '@/lib/auth/config';
 import { gradeBank, gradeFill, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
 import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
@@ -19,8 +19,7 @@ export async function POST(request: Request) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
   }
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
-  const me = await checkAdmin();
-  if (me.access === 'anonymous') return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
+  if (!(await sessionUserId())) return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
 
   let body: Record<string, unknown> | null = null;
   try {
@@ -34,8 +33,11 @@ export async function POST(request: Request) {
   if (body.do === 'submit' && isStage) {
     const r = gradeSteps(body.problem, stage, body.answer);
     if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
-    await noteMistake(body.problem, stage, r.correct ? 'right' : 'wrong');
-    const fp = r.correct ? await awardBank(body.problem, stage, stage === 1 ? body.answer : { output: (body.answer as { output: string }).output }) : null;
+    // 오답 노트와 발자국은 서로 기다릴 까닭이 없어 함께 부른다(PRAC-33)
+    const [, fp] = await Promise.all([
+      noteMistake(body.problem, stage, r.correct ? 'right' : 'wrong'),
+      r.correct ? awardBank(body.problem, stage, stage === 1 ? body.answer : { output: (body.answer as { output: string }).output }) : null,
+    ]);
     return Response.json({ result: { ...r, fp } }, { headers });
   }
   if (body.do === 'reveal' && isStage) {
@@ -51,9 +53,11 @@ export async function POST(request: Request) {
   if (body.do === 'pick' || body.do === 'fill') {
     const r = body.do === 'pick' ? gradePick(body.problem, body.picks) : gradeFill(body.problem, body.answers);
     if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
-    await noteMistake(body.problem, 1, r.correct ? 'right' : 'wrong');
-    // 고르기는 틀린 것도 DB에 남겨야 「처음 한 번에 맞혔을 때만」을 지킬 수 있다
-    const fp = r.correct || body.do === 'pick' ? await awardBank(body.problem, 1, body.do === 'pick' ? body.picks : body.answers) : null;
+    // 고르기는 틀린 것도 DB에 남겨야 「처음 한 번에 맞혔을 때만」을 지킬 수 있다. 오답 노트와 함께 부른다(PRAC-33)
+    const [, fp] = await Promise.all([
+      noteMistake(body.problem, 1, r.correct ? 'right' : 'wrong'),
+      r.correct || body.do === 'pick' ? awardBank(body.problem, 1, body.do === 'pick' ? body.picks : body.answers) : null,
+    ]);
     return Response.json({ result: { ...r, fp: r.correct ? fp : null } }, { headers });
   }
   if (body.do === 'choose' && Number.isInteger(body.pick)) {

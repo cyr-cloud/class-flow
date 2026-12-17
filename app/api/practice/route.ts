@@ -1,5 +1,5 @@
 import { practiceTrainAction } from '@/lib/practice/train';
-import { checkAdmin } from '@/lib/auth/admin';
+import { sessionUserId } from '@/lib/auth/sessionUser';
 import { authConfig } from '@/lib/auth/config';
 import { isLibraryId, isTrainId } from '@/lib/practice/categories';
 import { gradeLibrary, revealLibrary } from '@/lib/practice/library';
@@ -18,8 +18,7 @@ export async function POST(request: Request) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
   }
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
-  const me = await checkAdmin();
-  if (me.access === 'anonymous') return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
+  if (!(await sessionUserId())) return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
 
   let body: Record<string, unknown> | null = null;
   try {
@@ -52,7 +51,9 @@ export async function POST(request: Request) {
   }
   const r = gradeLibrary(problem, stage, stage === 1 ? (answer as string[]) : { output: (answer as { output: string }).output });
   if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
-  await noteMistake(problem, stage, r.correct ? 'right' : 'wrong');
-  const fp = r.correct ? await awardBank(problem, stage, stage === 1 ? answer : { output: (answer as { output: string }).output }) : null;
+  const [, fp] = await Promise.all([
+    noteMistake(problem, stage, r.correct ? 'right' : 'wrong'),
+    r.correct ? awardBank(problem, stage, stage === 1 ? answer : { output: (answer as { output: string }).output }) : null,
+  ]);
   return Response.json({ result: { ...r, fp } }, { headers });
 }

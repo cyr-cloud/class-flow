@@ -70,7 +70,7 @@ test('DB 권한·연결 오류에서는 기존 RPC로 우회하지 않는다', a
 function route(access = 'forbidden', libCorrect = true) {
   const calls = [], notes = [];
   const { POST } = load('app/api/practice/route.ts', {
-    '@/lib/auth/admin': { checkAdmin: async () => ({ access }) },
+    '@/lib/auth/sessionUser': { sessionUserId: async () => (access === 'anonymous' ? null : 'u1') },
     '@/lib/auth/config': { authConfig: () => true },
     '@/lib/practice/categories': { isTrainId: v => typeof v === 'string' && /^TR-\d{3}$/.test(v), isLibraryId: v => typeof v === 'string' && /^PB-\d{3}$/.test(v) },
     '@/lib/practice/library': { gradeLibrary: () => ({ correct: libCorrect, wrong: [] }), revealLibrary: () => ({ code: 'print(1)' }) },
@@ -120,4 +120,29 @@ test('오답 노트 SQL: 본인 것만 읽고, 직접 쓰기는 막고, 되돌�
   assert.doesNotMatch(sql.replace(/--.*$/gm, ''), /train_progress|footprints|practice_bank_progress/); // 주석 밖에서 다른 표를 건드리지 않는다
   const rb = readFileSync(new URL('../docs/sql/20261214_practice_mistakes.rollback.sql', import.meta.url), 'utf8');
   assert.match(rb, /drop table if exists public\.practice_mistakes/);
+});
+
+test('채점 API는 오답 노트와 발자국 기록을 차례로가 아니라 함께 부른다(PRAC-33)', async () => {
+  const order = [];
+  const slow = (name) => async () => { order.push(`${name}:start`); await new Promise((r) => setTimeout(r, 30)); order.push(`${name}:end`); return null; };
+  const { POST } = load('app/api/practice/route.ts', {
+    '@/lib/auth/sessionUser': { sessionUserId: async () => 'u1' },
+    '@/lib/auth/config': { authConfig: () => true },
+    '@/lib/practice/categories': { isTrainId: () => false, isLibraryId: () => true },
+    '@/lib/practice/library': { gradeLibrary: () => ({ correct: true, wrong: [] }), revealLibrary: () => null },
+    '@/lib/practice/bankAward': { awardBank: slow('award'), revealBankAward: async () => {} },
+    '@/lib/practice/mistakes': { noteMistake: slow('note') },
+    '@/lib/practice/train': { practiceTrainAction: async () => ({ correct: true }) },
+  });
+  const res = await POST(new Request('https://example.test/api/practice', { method: 'POST', headers: { origin: 'https://example.test' }, body: JSON.stringify({ do: 'submit', problem: 'PB-001', stage: 1, answer: ['a'] }) }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(order.slice(0, 2).sort(), ['award:start', 'note:start']);
+});
+
+test('채점 API는 로그인 확인에 profiles 조회(checkAdmin)를 쓰지 않는다(PRAC-33)', () => {
+  for (const f of ['app/api/practice/route.ts', 'app/api/practice/bank/route.ts']) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /checkAdmin/);
+    assert.match(src, /sessionUserId/);
+  }
 });

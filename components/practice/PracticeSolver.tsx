@@ -246,11 +246,11 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {stage === 1 ? (
-            <button type="button" disabled={busy} onClick={() => void submitBlanks()} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">채점하기</button>
+            <button type="button" disabled={busy} onClick={() => void submitBlanks()} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "채점하는 중…" : "채점하기"}</button>
           ) : (
             <>
               <button type="button" disabled={busy || py.state === "error"} onClick={() => void runCode(false)} className="rounded-full bg-cream px-5 py-2 text-sm font-bold disabled:opacity-50">▶ 실행만</button>
-              <button type="button" disabled={busy || py.state === "error"} onClick={() => void runCode(true)} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "실행하는 중…" : "실행하고 채점하기"}</button>
+              <button type="button" disabled={busy || py.state === "error"} onClick={() => void runCode(true)} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? (py.state === "ready" ? "실행하는 중…" : "파이썬 준비 중…") : "실행하고 채점하기"}</button>
             </>
           )}
           {!mine && <button type="button" disabled={busy} onClick={() => void reveal()} className="rounded-full px-4 py-2 text-sm text-mute hover:text-ink">정답 보기</button>}
