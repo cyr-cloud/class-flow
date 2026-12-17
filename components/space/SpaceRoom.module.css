@@ -1027,7 +1027,8 @@
 @keyframes hideFxFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 /* 칭호 리본(GAME-213, 2026-12-17 사용자 「태초의 설계자」): 이름표 바로 위 리본. 등급마다 색이 다르고, 카드 · 「내 모습」 안에서는 제자리에 놓인다 */
 .titleRibbon { display: inline-block; padding: 1px 9px; border-radius: 99px; white-space: nowrap; font-size: 11px; font-weight: 800; line-height: 16px; color: #3d3d3d; border: 1px solid #b9b9b9; background: #f3f3f3; }
-.titleRibbon[data-grade="희귀"] { color: #24415c; border-color: #8fa9c4; background: linear-gradient(90deg, #dbe7f3, #ffffff, #dbe7f3); }
+/* 희귀는 일반(회색)과 한눈에 갈리게 또렷한 파랑(2026-12-17 사용자 「일반이랑 희귀 별로 차이가 안남, 더 푸르게」) */
+.titleRibbon[data-grade="희귀"] { color: #0b3a82; border-color: #3b82f6; background: linear-gradient(90deg, #a9cdff, #e6f1ff, #a9cdff); }
 .titleRibbon[data-grade="전설"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #f0c43a); }
 .titleRibbon[data-grade="유일"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #ffe27a, #f0c43a); background-size: 200% 100%; box-shadow: 0 0 8px #f0c43a99; animation: rainbowFlow 5s linear infinite; }
 .titleRibbon[data-on-tag="true"] { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; }
@@ -1040,7 +1041,8 @@
 .titleHead button[aria-pressed="true"] { background: var(--color-mocha-deep); border-color: var(--color-mocha-deep); color: #fff; }
 .titleAlert { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4d6; color: #5c3b00; font-size: 13px; }
 .titleList { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-.titleItem { display: grid; gap: 4px; justify-items: start; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--color-line); background: #fff; text-align: left; cursor: pointer; }
+/* 줄 높이가 달라도 리본이 세로로 늘어나지 않게 위에 붙인다(2026-12-17 사용자 「버튼 너비가 왜 세로로 넓은것도 있어?」) */
+.titleItem { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--color-line); background: #fff; text-align: left; cursor: pointer; }
 .titleItem small { font-size: 11.5px; color: var(--color-mute); }
 .titleItem[data-got="false"] { cursor: default; background: #f7f5f2; }
 .titleItem[data-got="false"] .titleRibbon { opacity: .45; filter: grayscale(1); }
