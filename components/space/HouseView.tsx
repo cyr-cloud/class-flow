@@ -20,7 +20,7 @@ export function HouseView({ house, state, onOpen }: { house: House; state: House
           <span>입주자<br />구함</span>
         </div>
       )}
-      {state && <div className={styles.plate} data-gold={look.grade >= 4 || undefined} style={{ left: look.plate.x, top: look.plate.y }}>{state.owner}의 {HOUSE_NAMES[house.style]}</div>}
+      {state && <div className={styles.plate} data-gold={look.grade >= 4 || undefined} style={{ left: look.plate.x, top: look.plate.y }}>{state.owner}의 {HOUSE_NAMES[house.style]}{state.greet && <small>“{state.greet}”</small>}</div>}
     </>
   );
 }

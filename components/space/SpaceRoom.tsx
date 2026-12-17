@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HouseView } from "./HouseView";
-import { HOUSES, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseBlock, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
+import { HOUSES, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, greetText, houseAt, houseBlock, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
 import HouseDialog, { HouseDueChip, HouseNotice, houseCall } from "./HouseDialog";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
@@ -193,7 +193,7 @@ const yardPet = (tag: string | null, art: Record<string, string>): YardPet | nul
 };
 const houseStateOf = (board: HouseBoard | null, id: string, art: Record<string, string>): HouseState | null => {
   const h = board?.houses.find((x) => x.id === id);
-  return h ? { grade: h.grade, owner: h.owner, yard: [yardPet(h.yard[0], art), yardPet(h.yard[1], art)] } : null;
+  return h ? { grade: h.grade, owner: h.owner, yard: [yardPet(h.yard[0], art), yardPet(h.yard[1], art)], greet: greetText(h.greet) } : null;
 };
 /** 들어올 때 알릴 것이 있는가: 못 내서 비워진 집, 또는 마감 3일 안쪽인 내 집 */
 const houseAlarm = (b: HouseBoard) => b.lost.length > 0 || b.houses.some((h) => h.mine && new Date(h.paidUntil).getTime() - new Date(b.now).getTime() < RENT_WARN_MS);

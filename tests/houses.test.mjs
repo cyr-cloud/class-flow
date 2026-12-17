@@ -98,3 +98,17 @@ test('집 상태 읽기: 마당 표시 값 · 내가 가진 드래곤 · 신수,
   const {GUARDIAN_IDS} = await import('../lib/space/guardians.ts');
   for (const g of GUARDIAN_IDS) assert.ok(sql.includes(`'${g}'`), g);
 });
+
+test('인사말은 미리 만든 문구에서만 고른다: 개수가 DB 제약과 같고, 모르는 번호는 없음으로 읽는다', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {HOUSE_GREETS, greetText, parseBoard, houseLook} = await import('../lib/space/houses.ts');
+  const sql = readFileSync(new URL('../docs/sql/20261217_house_rent.sql', import.meta.url), 'utf8');
+  assert.equal(Number(sql.match(/check \(greet between 0 and (\d+)\)/)[1]), HOUSE_GREETS.length);
+  assert.ok(sql.includes(`p_grade not between 0 and ${HOUSE_GREETS.length}`));
+  assert.equal(new Set(HOUSE_GREETS).size, HOUSE_GREETS.length);
+  for (const g of HOUSE_GREETS) assert.ok(g.length <= 20, g);
+  assert.equal(greetText(1), HOUSE_GREETS[0]); assert.equal(greetText(0), ''); assert.equal(greetText(99), ''); assert.equal(greetText('<b>'), '');
+  const b = parseBoard({now: 'x', balance: 0, houses: [{id: 'm1', grade: 1, paidUntil: 'x', greet: 3}, {id: 'm2', grade: 1, paidUntil: 'x', greet: 42}, {id: 'f1', grade: 1, paidUntil: 'x', greet: '<script>'}], lost: []});
+  assert.deepEqual(b.houses.map((h) => h.greet), [3, 0, 0]);
+  assert.equal(houseLook(HOUSES[0], {grade: 1, owner: '유코', greet: HOUSE_GREETS[0]}).grade, 1);
+});

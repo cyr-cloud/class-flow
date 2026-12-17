@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { HOUSES, HOUSE_RENT, RENT_WARN_MS, YARD, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GREETS, HOUSE_RENT, RENT_WARN_MS, YARD, greetText, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
 import { ADULT_STAGE, parsePetTag, petImage, petName } from "@/lib/space/pets";
 
 const n = (v: number) => v.toLocaleString("ko-KR");
@@ -71,7 +71,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
             <button type="button" disabled={busy || balance < rent} onClick={() => act("rent")} className={`${button} w-full bg-mocha text-paper`}>입주하기 · 👣 {n(rent)}</button>
           </>
         )}
-        {board && info && !info.mine && <p className="rounded-2xl bg-cream px-4 py-3 text-center leading-relaxed">{info.owner} 님이 사는 집이에요.<br />빈 집에는 「입주자 구함」 팻말이 서 있어요.</p>}
+        {board && info && !info.mine && <p className="rounded-2xl bg-cream px-4 py-3 text-center leading-relaxed">{greetText(info.greet) && <b className="mb-1 block text-base">“{greetText(info.greet)}”</b>}{info.owner} 님이 사는 집이에요.<br />빈 집에는 「입주자 구함」 팻말이 서 있어요.</p>}
         {board && info?.mine && (
           <>
             <div className="grid grid-cols-2 gap-2 text-center">
@@ -104,6 +104,15 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
                 )}
               </div>
             ) : <p className="text-center text-xs text-mute">3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요.</p>}
+            <div className="rounded-2xl bg-cream px-4 py-3">
+              <p className="font-bold">💬 인사말 <span className="font-normal text-mute">· 문패 아래에 보여요</span></p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {["없음", ...HOUSE_GREETS].map((text, i) => (
+                  <button key={i} type="button" disabled={busy} aria-pressed={info.greet === i} onClick={() => { setBusy(true); setError(""); houseCall({ do: "greet", house: house.id, grade: i }).then(onBoard).catch((e: Error) => setError(e.message)).finally(() => setBusy(false)); }}
+                    className={`rounded-full border px-3 py-1.5 text-xs disabled:opacity-50 ${info.greet === i ? "border-mocha bg-mocha text-paper" : "border-line-strong bg-paper"}`}>{text}</button>
+                ))}
+              </div>
+            </div>
             {leaving ? (
               <div className="rounded-2xl bg-[#fde3dc] px-4 py-3 text-center">
                 <p className="leading-relaxed text-[#a3301a]">정말 나갈까요? 등급과 남은 기간이 사라지고<br />낸 발자국은 돌려받지 못해요.</p>

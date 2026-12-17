@@ -14,7 +14,9 @@ create table public.house_leases (
   weeks integer not null default 1 check (weeks >= 1),
   since timestamptz not null default now(),
   -- 마당 두 칸(왼쪽 · 오른쪽)에 둔 드래곤 · 신수(user_pets.pet). null이면 고른 적 없음(데리고 다니는 것 → 많이 자란 것 순으로 채운다), 빈 칸은 ''
-  yard text[] check (yard is null or cardinality(yard) = 2)
+  yard text[] check (yard is null or cardinality(yard) = 2),
+  -- 한 줄 인사말: 미리 만든 문구의 번호(lib/space/houses.ts HOUSE_GREETS, 0은 없음). 자유 글은 받지 않는다
+  greet smallint not null default 0 check (greet between 0 and 8)
 );
 create index house_leases_owner on public.house_leases(owner);
 alter table public.house_leases enable row level security;
@@ -122,7 +124,7 @@ begin
     'houses', coalesce((
       select jsonb_agg(jsonb_build_object('id', l.house, 'owner', coalesce(p.display_name, '이름 없음'), 'mine', l.owner = uid,
         'grade', l.grade, 'paidUntil', l.paid_until, 'weeks', l.weeks,
-        'yard', case when l.grade >= 3 then public.house_yard(l.owner, l.yard) else '[null, null]'::jsonb end, 'picked', l.yard is not null) order by l.house)
+        'yard', case when l.grade >= 3 then public.house_yard(l.owner, l.yard) else '[null, null]'::jsonb end, 'picked', l.yard is not null, 'greet', l.greet) order by l.house)
         from public.house_leases l left join public.profiles p on p.id = l.owner), '[]'::jsonb),
     'lost', coalesce((
       select jsonb_agg(jsonb_build_object('id', e.id, 'house', e.house, 'grade', e.grade, 'why', e.why, 'at', e.at) order by e.id)
@@ -134,7 +136,7 @@ begin
 end;
 $$;
 
--- p_do: rent 입주(첫 주 월세) · prepay 한 주 미리 내기 · upgrade 등급 올리기 · leave 나가기 · seen 퇴거 알림 확인 · yard 마당 두 칸 고르기
+-- p_do: rent 입주(첫 주 월세) · prepay 한 주 미리 내기 · upgrade 등급 올리기 · leave 나가기 · seen 퇴거 알림 확인 · yard 마당 두 칸 고르기 · greet 인사말 고르기(번호는 p_grade)
 -- p_pick: yard 때 [왼쪽, 오른쪽]에 둘 드래곤 · 신수(빈 칸은 '')
 -- p_grade: upgrade 때 화면이 보고 있던 등급(두 번 눌러 두 단계 오르지 않게)
 create or replace function public.house_act(p_house text, p_do text, p_grade integer default null, p_pick text[] default null) returns jsonb
@@ -148,7 +150,7 @@ begin
     update public.house_evictions set seen = true where owner = uid and not seen;
     return public.house_state();
   end if;
-  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'f1', 'f2') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave', 'yard') then
+  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'f1', 'f2') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave', 'yard', 'greet') then
     raise exception '집을 다시 확인해 주세요.' using errcode = '22023';
   end if;
   if p_house like 'f%' and not public.fantasy_open_for_me() then
@@ -177,6 +179,10 @@ begin
   if p_do = 'leave' then
     insert into public.house_evictions(house, owner, grade, why, seen, weeks) values (l.house, uid, l.grade, 'left', true, l.weeks);
     delete from public.house_leases where house = p_house;
+  elsif p_do = 'greet' then
+    -- 인사말 번호는 p_grade로 받는다(0은 지우기)
+    if p_grade is null or p_grade not between 0 and 8 then raise exception '인사말을 다시 골라 주세요.' using errcode = 'P0001'; end if;
+    update public.house_leases set greet = p_grade where house = p_house;
   elsif p_do = 'yard' then
     if l.grade < 3 then raise exception '마당은 3등급부터 생겨요.' using errcode = 'P0001'; end if;
     if p_pick is null or cardinality(p_pick) <> 2 or p_pick[1] is null or p_pick[2] is null
