@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 1월 의상 인기투표 결과(GAME-205, 2026-12-17 사용자 「배너도 넣어」). 숫자는 DB 그대로(costume_releases sheep2027: 발자국 100 · 공개 2027-01-01, 선물은 open_sheep_vote_letter). 붉은 양 그림은 1월 1일 전 비공개라 그림 대신 이모지
+    id: "sheep-vote", posted: "2026-12-17", tag: "NEW · 의상 투표 결과", title: "1월 의상 인기투표 결과가 나왔어요", href: "/me/characters", tone: "bg-[#fbe6e1]",
+    text: "1~3위만이 아니라 표를 받은 7명(별이 · 이현 · 토리 · 현 · 대시 · 유안 · 루네)의 붉은 양 의상을 만들어요. 1월 1일부터 발자국 상점에서 그 캐릭터를 가진 사람이 살 수 있고, 투표해 준 분께는 투표한 캐릭터의 의상을 쪽지로 선물해요.",
+    chips: ["🗳️ 표 받은 7명 모두 제작", "🐾 1월 1일부터 발자국 100", "🎁 투표한 분께 의상 선물"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">🗳️</span><span aria-hidden="true" className="text-[80px] leading-none">🐑</span></div>,
+  },
+  {
     // 중세 왕국 드래곤 경마장(GAME-202, 2026-12-16 사용자 「공지·배너 올려」). 숫자는 DB 함수 dragon_race 그대로(5분마다 · 여섯 마리 · 10개부터 · 배당 1.5~9배). 그림은 경기장 건물 그대로
     id: "race", posted: "2026-12-16", tag: "NEW · 드래곤 경마장", title: "드래곤 경마장이 열렸어요", village: true, tone: "bg-[#f6ecd2]",
     text: "중세 왕국 시장 옆에 경마장이 생겼어요. 5분마다 드래곤 여섯 마리가 달려요. 1등 할 드래곤에게 발자국을 걸고, 맞히면 건 만큼 × 배당을 받아요. 틀리면 건 발자국을 잃어요.",
