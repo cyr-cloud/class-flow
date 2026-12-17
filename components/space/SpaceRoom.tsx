@@ -2645,7 +2645,7 @@ function BigMap({ onClose, pal, children }: { onClose: () => void; pal: string; 
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="bigmap-title"
-      className="m-auto w-[min(720px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-4 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] rounded-3xl border-0 bg-paper p-4 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="mb-3 flex items-center justify-between px-2">
         <h2 id="bigmap-title" className="text-lg font-bold">🗺️ 마을 지도 <small className="ml-1 text-sm font-normal text-mute">가고 싶은 곳을 누르면 걸어가요</small></h2>
         <button type="button" aria-label="지도 닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-gardenia">✕</button>

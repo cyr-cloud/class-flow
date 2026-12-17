@@ -14,7 +14,7 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
   const here = tab === where;
   return (
     <dialog ref={ref} onClose={(e) => { if (e.target === ref.current) onClose(); }} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="guide-title"
-      className="m-auto w-[min(760px,calc(100vw-24px))] max-h-[90dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
+      className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] max-h-[90dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 bg-cream px-6 pb-3 pt-6">
         <div className="flex items-start justify-between">
           <div>
