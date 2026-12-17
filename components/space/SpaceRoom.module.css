@@ -1054,3 +1054,8 @@
 .titleItem[data-got="false"] { cursor: default; background: #f7f5f2; }
 .titleItem[data-got="false"] .titleRibbon { opacity: .45; filter: grayscale(1); }
 .titleItem[aria-pressed="true"] { border: 2px solid var(--color-mocha-deep); padding: 7px 9px; }
+/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전 임시 방 바닥. 닫힌 방은 흐리게 + 「촬영 준비 중」 */
+.studioRoom { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; border: 10px solid #3b3531; border-radius: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px 28px; }
+.studioRoom b { padding: 4px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 2px solid rgba(164, 120, 100, 0.45); color: #855e4c; font-size: 28px; font-weight: 800; }
+.studioRoom small { padding: 3px 14px; border-radius: 999px; background: #3b3531; color: #f7f1e3; font-size: 22px; font-weight: 700; }
+.studioRoom:not([data-open]) { filter: saturate(0.4); opacity: 0.75; }

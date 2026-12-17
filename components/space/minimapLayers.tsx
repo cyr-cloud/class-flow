@@ -2,6 +2,7 @@
 // 틀(MiniMap)은 그대로 두고 존마다 여기 한 칸씩만 더한다 — 크기(world)와 바탕 그림(Layer) 둘이면 된다.
 // 새 존(예: 중세 왕국)은 MINIMAPS에 { world, label, Layer }를 넣으면 작은 지도·큰 지도 모두 그 존 지도로 바뀐다.
 
+import { CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES } from "@/lib/space/creator";
 import type { ReactNode } from "react";
 import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, WORLD } from "@/lib/space/world";
 import { NPCS } from "@/lib/space/npcs";
@@ -135,9 +136,23 @@ function FantasyLayer({ art, houses }: MapCtx) {
   );
 }
 
+/** 크리에이터 스튜디오(GAME-215, 테스트 중): 방 바닥 · 이름 · 마을로 나가는 문 */
+function CreatorLayer({ art }: MapCtx) {
+  return (
+    <>
+      <rect width={CREATOR_WORLD.width} height={CREATOR_WORLD.height} fill="#3b3531" />
+      {art.cground ? <image href={art.cground} width={CREATOR_WORLD.width} height={CREATOR_WORLD.height} preserveAspectRatio="none" opacity="0.6" />
+        : CREATOR_ZONES.map((z) => <rect key={z.id} x={z.left} y={z.top} width={z.right - z.left} height={z.bottom - z.top} rx="28" fill={z.tint} opacity={z.open ? 1 : 0.6} />)}
+      {CREATOR_ZONES.map((z) => <text key={z.id} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{z.name}</text>)}
+      <text x={CREATOR_EXIT.x + 420} y={CREATOR_EXIT.y + 30} className={styles.small}>마을로 ↓</text>
+    </>
+  );
+}
+
 export const MINIMAPS: Record<string, MiniMapSpec> = {
   village: { world: WORLD, label: "마을", Layer: VillageLayer },
   office: { world: OFFICE_WORLD, label: "오피스", Layer: OfficeLayer },
   medieval: { world: MEDIEVAL_WORLD, label: "중세 왕국", Layer: MedievalLayer },
   fantasy: { world: FANTASY_WORLD, label: "판타지 모험대", Layer: FantasyLayer },
+  creator: { world: CREATOR_WORLD, label: "크리에이터 스튜디오", Layer: CreatorLayer },
 };

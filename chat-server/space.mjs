@@ -108,12 +108,21 @@ export const FANTASY_DOOR = { x: 260, y: 1470 };
 export const FANTASY_START = { x: 5000, y: 1880 };
 export const FANTASY_EXIT = { x: 5200, y: 1880 };
 export const FANTASY_OUTSIDE = { x: 460, y: 1490 };
+/** 크리에이터 스튜디오(GAME-215, 2026-12-17). 마을 오른쪽 길 ↔ 스튜디오 남서쪽 문. 화면(lib/space/creator.ts)과 같은 값.
+ *  테스트 중이라 SPACE_COLLECTION에 넣지 않는다 → spaces에 들어오지 않아 관리자만 들어간다(mayEnter) */
+export const CREATOR_AREA = { left: 300, right: 5100, top: 420, bottom: 3500 };
+export const CREATOR_DOOR = { x: 3900, y: 1640 };
+export const CREATOR_START = { x: 1500, y: 3280 };
+export const CREATOR_EXIT = { x: 1500, y: 3470 };
+export const CREATOR_OUTSIDE = { x: 3800, y: 1640 };
 /** 넘어가는 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 문 앞 작은 원 대신 이 띠 안 어디서든 넘어간다.
  *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
 export const GATE_BANDS = {
   office: { doorBand: { left: 1830, right: 2370, top: 0, bottom: 650 }, exitBand: { left: 300, right: 1400, top: 3420, bottom: 3600 } },
   medieval: { doorBand: { left: 1880, right: 2280, top: 2690, bottom: 2800 }, // 아치 문 폭만(2026-12-12 「문 너비로 좁혀」)
      exitBand: { left: 2520, right: 2880, top: 0, bottom: 470 } }, // 성벽 문 폭만(2026-12-17 「문으로만」)
+  // 스튜디오는 마을 쪽 문 그림이 아직 없어 들어갈 때는 존 바로 가기만, 나갈 때는 남서쪽 문 폭
+  creator: { exitBand: { left: 1320, right: 1680, top: 3440, bottom: 3600 } },
 };
 /** 띠 안인지. 서버 자리는 화면보다 조금 늦으니 slack만큼 넉넉히 본다 */
 const inBand = (p, r, slack = 0) => p.x >= r.left - slack && p.x <= r.right + slack && p.y >= r.top - slack && p.y <= r.bottom + slack;
@@ -122,7 +131,10 @@ const ZONE = {
   office: { area: OFFICE_AREA, door: OFFICE_DOOR, start: OFFICE_START, exit: OFFICE_EXIT, outside: OFFICE_OUTSIDE },
   medieval: { area: MEDIEVAL_AREA, door: MEDIEVAL_DOOR, start: MEDIEVAL_START, exit: MEDIEVAL_EXIT, outside: MEDIEVAL_OUTSIDE },
   fantasy: { area: FANTASY_AREA, door: FANTASY_DOOR, start: FANTASY_START, exit: FANTASY_EXIT, outside: FANTASY_OUTSIDE, parent: 'medieval' },
+  creator: { area: CREATOR_AREA, door: CREATOR_DOOR, start: CREATOR_START, exit: CREATOR_EXIT, outside: CREATOR_OUTSIDE },
 };
+/** 안내 글에 쓰는 존 이름(테스트 중인 존 포함) */
+const ZONE_NAME = { ...SPACE_COLLECTION, creator: '크리에이터 스튜디오' };
 /** 그 존의 바깥 장소(나가면 가는 곳) */
 export const parentOf = (place) => (houseOf(place) ? HOUSE_DOORS[houseOf(place)].place : ZONE[place]?.parent ?? 'village');
 /** 그 장소의 넓이(집 안은 가장 넓은 방) */
@@ -426,7 +438,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 새로 고침해도 같은 장소로(2026-12-02 사용자 「새로 고침하면 마을로 가네, 똑같은 존 유지」). 들어갈 수 있는 장소일 때만, 그 장소 입구에서 시작
     const back = socket.handshake.auth?.place;
     if (rejoin) Object.assign(me, { pid: rejoin.pid, x: rejoin.x, y: rejoin.y });
-    else if (typeof back === 'string' && Object.hasOwn(SPACE_COLLECTION, back) && mayEnter(me, back)) {
+    else if (typeof back === 'string' && Object.hasOwn(ZONE, back) && mayEnter(me, back)) {
       const spot = ZONE[back].start;
       Object.assign(me, { place: back, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15 });
     }
@@ -767,7 +779,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('enter', (to, ack) => {
       if (typeof ack !== 'function') return;
       const hin = houseOf(to), hout = houseOf(me.place);
-      if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to) && !hin) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
+      if (!allowed() || (to !== 'village' && !Object.hasOwn(ZONE, to) && !hin) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
       // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196)
       if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
       // 집 안(GAME-212): 들어갈 때는 그 집이 있는 존의 문 앞에서, 나갈 때는 어디서든 그 집 문 앞으로(집이 비워지면 화면이 바로 내보낸다)
@@ -792,7 +804,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const band = out ? GATE_BANDS[me.place]?.exitBand : GATE_BANDS[to]?.doorBand;
       if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40 && !(band && inBand(me, band, 40))) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
       // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
-      if (!out && !mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
+      if (!out && !mayEnter(me, to)) return ack({ ok: false, error: `아직 ${ZONE_NAME[to]} 존에 갈 수 없어요. ${ZONE_NAME[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       endFocus(room, me);
       stand();
       const spot = out ? from.outside : ZONE[to].start;
@@ -805,9 +817,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 존 바로 가기(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」): 문까지 걷지 않고 그 존 시작점으로. 권한은 문과 같고 3초에 한 번
     socket.on('jump', (to, ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '가지 못했어요.' });
+      if (!allowed() || (to !== 'village' && !Object.hasOwn(ZONE, to)) || to === me.place) return ack({ ok: false, error: '가지 못했어요.' });
       // 그 컬렉션 캐릭터가 하나라도 있어야 갈 수 있다(2026-12-03 사용자 「없는 사람은 아직 해당 존에 갈 수 없어요」)
-      if (!mayEnter(me, to)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[to]} 존에 갈 수 없어요. ${SPACE_COLLECTION[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
+      if (!mayEnter(me, to)) return ack({ ok: false, error: `아직 ${ZONE_NAME[to]} 존에 갈 수 없어요. ${ZONE_NAME[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.jumpAt = t;
@@ -821,7 +833,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       const spot = typeof key === 'string' && Object.hasOwn(QUEST_SPOTS, key) ? QUEST_SPOTS[key] : null;
       if (!allowed() || !spot) return ack({ ok: false, error: '가지 못했어요.' });
-      if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[spot.place]} 존에 갈 수 없어요.` });
+      if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${ZONE_NAME[spot.place]} 존에 갈 수 없어요.` });
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.jumpAt = t;
@@ -849,7 +861,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!you || you === me) return ack({ ok: false, error: '그 사람이 지금 마을에 없어요.' });
       const t = now();
       if (t - (me.gotoAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
-      if (!mayEnter(me, you.place)) return ack({ ok: false, error: `${SPACE_COLLECTION[you.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      if (!mayEnter(me, you.place)) return ack({ ok: false, error: `${ZONE_NAME[you.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
       if (room.hide.playing(you.pid) || room.hide.playing(me.pid)) return ack({ ok: false, error: '숨바꼭질 중에는 갈 수 없어요.' });
       admit(room, teamZone(you), me);
       if (lockedOut(room.locks, teamZone(you), me.pid)) return ack({ ok: false, error: '그 사람은 잠긴 팀 방에 있어요.' });
@@ -867,7 +879,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!you || you === me) return ack({ ok: false, error: '그 사람이 지금 마을에 없어요.' });
       const t = now();
       if (t - (me.summonAt ?? -1e9) < SUMMON_GAP) return ack({ ok: false, error: '조금 뒤에 다시 불러 주세요.' });
-      if (!mayEnter(you, me.place)) return ack({ ok: false, error: `그 사람은 아직 ${SPACE_COLLECTION[me.place] ?? '이 장소'} 컬렉션이 없어서 올 수 없어요.` });
+      if (!mayEnter(you, me.place)) return ack({ ok: false, error: `그 사람은 아직 ${ZONE_NAME[me.place] ?? '이 장소'} 컬렉션이 없어서 올 수 없어요.` });
       admit(room, teamZone(me), you);
       if (lockedOut(room.locks, teamZone(me), you.pid)) return ack({ ok: false, error: '잠긴 팀 방에는 부를 수 없어요.' });
       me.summonAt = t;
@@ -904,7 +916,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const host = [...room.people.values()].find((p) => p.pid === m.from);
       if (!host) return ack({ ok: false, error: '부른 사람이 마을을 나갔어요.' });
       if (!m.yes) { host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: false }); return ack({ ok: true }); }
-      if (!mayEnter(me, host.place)) return ack({ ok: false, error: `${SPACE_COLLECTION[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      if (!mayEnter(me, host.place)) return ack({ ok: false, error: `${ZONE_NAME[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
       admit(room, teamZone(host), me);
       if (lockedOut(room.locks, teamZone(host), me.pid)) return ack({ ok: false, error: '부른 사람이 잠긴 팀 방에 있어요.' });
       const side = Math.random() < 0.5 ? -1 : 1;
