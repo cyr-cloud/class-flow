@@ -1029,8 +1029,11 @@
 .titleRibbon { display: inline-block; padding: 1px 9px; border-radius: 99px; white-space: nowrap; font-size: 11px; font-weight: 800; line-height: 16px; color: #3d3d3d; border: 1px solid #b9b9b9; background: #f3f3f3; }
 /* 희귀는 일반(회색)과 한눈에 갈리게 또렷한 파랑(2026-12-17 사용자 「일반이랑 희귀 별로 차이가 안남, 더 푸르게」) */
 .titleRibbon[data-grade="희귀"] { color: #0b3a82; border-color: #3b82f6; background: linear-gradient(90deg, #a9cdff, #e6f1ff, #a9cdff); }
+.titleRibbon[data-grade="고급"] { color: #14532d; border-color: #34a853; background: linear-gradient(90deg, #b7e7c2, #eafbee, #b7e7c2); }
+.titleRibbon[data-grade="영웅"] { color: #4a1d8f; border-color: #8b5cf6; background: linear-gradient(90deg, #d5c2ff, #f3ecff, #d5c2ff); }
+.titleRibbon[data-grade="신화"] { color: #7a0b1e; border-color: #e11d48; background: linear-gradient(90deg, #ffb3c1, #fff0d6, #ffb3c1); box-shadow: 0 0 6px #e11d4866; }
 .titleRibbon[data-grade="전설"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #f0c43a); }
-.titleRibbon[data-grade="유일"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #ffe27a, #f0c43a); background-size: 200% 100%; box-shadow: 0 0 8px #f0c43a99; animation: rainbowFlow 5s linear infinite; }
+.titleRibbon[data-grade="유일"] { color: #3b1f00; border-color: #b8860b; background: linear-gradient(90deg, #ffd6e0, #fff3b0, #c9f5d3, #c5e4ff, #e3d1ff, #ffd6e0); background-size: 200% 100%; box-shadow: 0 0 8px #f0c43a99; animation: rainbowFlow 5s linear infinite; }
 .titleRibbon[data-on-tag="true"] { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; }
 @media (prefers-reduced-motion: reduce) { .titleRibbon { animation: none; } }
 /* 「내 모습」 칭호 칸: 얻은 칭호는 또렷하게, 못 얻은 칭호는 흐리게 조건 · 진행도 */

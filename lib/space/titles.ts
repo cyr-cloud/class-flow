@@ -3,7 +3,15 @@
 // · 입장권에는 글이 아니라 열쇠(id)만 넣는다. 마을 서버는 열쇠 모양만 보고, 얻었는지는 입장권을 만드는 앱 서버가 센 기록으로 확인한다.
 // · 얻은 칭호를 따로 저장하지 않는다: 기록(TitleStats)이 수치(need)에 닿았으면 얻은 것. 수치를 올리면 그 칭호를 잃는 사람이 생기니 내리기만 한다.
 // · 목록은 docs/titles/마을-칭호-목록.xlsx 와 같다. DB title_stats_of()가 돌려주는 열쇠(metric)와 맞춘다(yuco-store 202612170040).
-export type TitleGrade = '일반' | '희귀' | '전설' | '유일';
+// 등급 일곱(2026-12-17 사용자 「일반,희귀,전설로 나누지말고 더 다양한 등급과 색으로 해주는게 재밌을거같아」): 회색 → 초록 → 파랑 → 보라 → 금 → 붉은 빛 → 무지개
+export type TitleGrade = '일반' | '고급' | '희귀' | '영웅' | '전설' | '신화' | '유일';
+export const GRADES: readonly TitleGrade[] = ['일반', '고급', '희귀', '영웅', '전설', '신화', '유일'];
+/** 줄 안의 자리(0~1)로 등급을 매긴다. 맨 윗단계는 전설, 단계가 여섯 이상인 줄의 맨 윗단계는 신화 */
+export function gradeAt(i: number, n: number): TitleGrade {
+  if (i >= n - 1) return n >= 6 ? '신화' : '전설';
+  const r = i / (n - 1);
+  return r < 0.2 ? '일반' : r < 0.4 ? '고급' : r < 0.6 ? '희귀' : r < 0.8 ? '영웅' : '전설';
+}
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
 export type TitleMetric = 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
   | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
@@ -15,10 +23,9 @@ export const NOT_READY: ReadonlySet<TitleMetric> = new Set<TitleMetric>(['class'
 
 type Step = [need: number, label: string, icon: string];
 // 윗단계는 지금 기록보다 훨씬 높게 잡는다(2026-12-17 사용자 「서비스 돌린지 2달 정도밖에 안돼서 지금 있는 수치들을 최대로 잡으면 안돼」): 2달 동안 1위가 퀴즈 823 · 의뢰 48 · 잡기 35
-/** 같은 조건의 단계들. 앞 25%는 일반, 85%까지 희귀, 나머지와 줄의 맨 윗단계만 전설
- *  (2026-12-17 사용자 「희귀 레인지도 좀 늘려야할듯, 지금 희귀보다 전설이 많네」) */
+/** 같은 조건의 단계들. 등급은 줄 안의 자리로 매긴다(gradeAt) */
 const line = (group: string, metric: TitleMetric, cond: string, unit: string, steps: Step[]): Title[] =>
-  steps.map(([need, label, icon], i) => ({ id: `${metric}${need}`, label, icon, group, metric, need, cond, unit, grade: i < steps.length * 0.25 ? '일반' : i < steps.length * 0.85 && i < steps.length - 1 ? '희귀' : '전설' }));
+  steps.map(([need, label, icon], i) => ({ id: `${metric}${need}`, label, icon, group, metric, need, cond, unit, grade: gradeAt(i, steps.length) }));
 const one = (id: string, label: string, icon: string, grade: TitleGrade, group: string, metric: TitleMetric, need: number, cond: string, unit = '', note?: string): Title => ({ id, label, icon, grade, group, metric, need, cond, unit, ...(note ? { note } : {}) });
 
 export const TITLE_LIST: readonly Title[] = [
@@ -40,11 +47,11 @@ export const TITLE_LIST: readonly Title[] = [
   ...line('수업', 'class', '실시간 수업 퀴즈 정답', '개', [[10, '손드는 학생', '🙋'], [30, '수업의 활력소', '📣'], [50, '수업의 에이스', '🅰️'], [100, '교실의 별', '⭐'], [200, '교실의 주인공', '🎬'], [300, '수업의 전설', '🏅'], [500, '모두의 모범', '🎓']]),
   ...line('수집', 'chars', '모은 캐릭터', '명', [[10, '친구 사귀는 중', '🧸'], [30, '수집가', '🎁'], [50, '캐릭터 애호가', '💞'], [80, '도감 사냥꾼', '🔖'], [100, '도감 완성자', '📖']]),
   one('egg1', '알을 깨운 자', '🥚', '일반', '수집', 'egg', 1, '깨운 드래곤 알', '마리'),
-  one('adult1', '용 조련사', '🐉', '희귀', '수집', 'adult', 1, '성체로 키운 드래곤', '마리'),
-  one('adult3', '용들의 벗', '🐲', '희귀', '수집', 'adult', 3, '성체로 키운 드래곤', '마리'),
+  one('adult1', '용 조련사', '🐉', '고급', '수집', 'adult', 1, '성체로 키운 드래곤', '마리'),
+  one('adult3', '용들의 벗', '🐲', '영웅', '수집', 'adult', 3, '성체로 키운 드래곤', '마리'),
   one('guardian1', '신수를 만난 자', '🐢', '일반', '수집', 'guardian', 1, '모신 오방신수', '수'),
-  one('guardian3', '신수의 벗', '🐅', '희귀', '수집', 'guardian', 3, '모신 오방신수', '수'),
-  one('guardian5', '오방의 주인', '☯️', '전설', '수집', 'guardian', 5, '모신 오방신수', '수'),
+  one('guardian3', '신수의 벗', '🐅', '영웅', '수집', 'guardian', 3, '모신 오방신수', '수'),
+  one('guardian5', '오방의 주인', '☯️', '신화', '수집', 'guardian', 5, '모신 오방신수', '수'),
   ...line('마을 놀이', 'catch', '꼬마 AI 잡기', '번', [[1, '첫 포획', '🫳'], [5, '재빠른 손', '💨'], [10, '번개 손', '✨'], [30, 'AI 추적자', '📡'], [50, 'AI 사냥꾼', '🤖'], [100, '잡기의 귀재', '🕸️'], [200, 'AI 조련사', '🦾'], [300, '그물의 달인', '🥅'], [500, 'AI들의 천적', '☄️'], [1000, '천 번의 포획', '🛸']]),
   ...line('마을 놀이', 'race', '드래곤 경주 맞히기', '번', [[1, '첫 우승', '🏁'], [5, '날쌘 기수', '🐎'], [10, '바람의 기수', '🏇'], [30, '하늘의 질주자', '🌪️'], [50, '경주의 달인', '🏆'], [100, '백 번의 우승', '💨'], [200, '하늘길의 주인', '🌤️'], [300, '전설의 기수', '🐉']]),
   ...line('마을 놀이', 'cave', '판타지 동굴 보스 처치', '번', [[1, '동굴 정복자', '🦇'], [5, '보스 사냥꾼', '🗿'], [20, '동굴의 지배자', '💎'], [50, '심연의 정복자', '🕳️'], [100, '보스들의 악몽', '👹'], [200, '동굴의 전설', '🔱']]),
@@ -88,7 +95,7 @@ export const TITLE_LIST: readonly Title[] = [
   one('house1', '집주인', '🏠', '일반', '집', 'house', 1, '집에 처음 입주'),
   one('lord', '영주', '🏰', '전설', '집', 'lord', 1, '중세 왕국 집 5등급', '', '집을 잃으면 사라져요'),
   one('keeper', '숲지기', '🌿', '전설', '집', 'keeper', 1, '판타지 집 5등급', '', '집을 잃으면 사라져요'),
-  one('mvp', '이달의 MVP', '🏆', '전설', '기간제', 'mvp', 1, '이달의 MVP로 뽑힘', '', '이번 달에만 달 수 있어요'),
+  one('mvp', '이달의 MVP', '🏆', '신화', '기간제', 'mvp', 1, '이달의 MVP로 뽑힘', '', '이번 달에만 달 수 있어요'),
   one('xmas2026', '산타의 조수', '🎅', '희귀', '한정', 'xmas', 10, '2026 크리스마스 선물상자 열기', '개', '2026년 12월에만 얻을 수 있어요'),
   // 2027년 1월 붉은 양 상자를 연 사람(2026-12-17 사용자 「담달에 붉은양 상자 연 사람들을 위한 칭호도」). 상자가 생기면 그 기록을 DB sheep으로 세고 NOT_READY에서 뺀다
   one('sheep2027', '붉은 양의 벗', '🐑', '희귀', '한정', 'sheep', 1, '2027 붉은 양 상자 열기', '개', '2027년 1월에만 얻을 수 있어요'),

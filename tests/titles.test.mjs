@@ -11,7 +11,7 @@ test('목록: 327개(지금 보이는 것은 321개), 열쇠는 겹치지 않고
   for (const t of TITLE_LIST) {
     assert.match(t.id, /^[a-z0-9]{1,16}$/, t.id);
     assert.ok(t.label && t.icon && t.cond && t.need >= 1, t.id);
-    assert.ok(['일반', '희귀', '전설', '유일'].includes(t.grade), t.id);
+    assert.ok(['일반', '고급', '희귀', '영웅', '전설', '신화', '유일'].includes(t.grade), t.id);
   }
   assert.equal(new Set(TITLE_LIST.map((t) => t.label)).size, 327, '이름도 겹치지 않는다');
   // 같은 줄은 뒤로 갈수록 수치가 커진다
