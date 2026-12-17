@@ -52,7 +52,7 @@ test('운영 DB는 --prod 없이 쓰지 않는다', () => {
 test('--skip-subject로 숨긴 과목 키를 빼면 줄 수가 준다', () => {
   const all = Number(/정답 키 (\d+)줄/.exec(execFileSync(process.execPath, ['scripts/sync-practice-keys.mjs', '--dry'], { encoding: 'utf8' }))[1]);
   const pub = Number(/정답 키 (\d+)줄/.exec(execFileSync(process.execPath, ['scripts/sync-practice-keys.mjs', '--dry', '--skip-subject=prompt-design'], { encoding: 'utf8' }))[1]);
-  const course = JSON.parse(readFileSync('content/practice/course.json', 'utf8')).items;
+  const course = JSON.parse(readFileSync('content/practice/course.json', 'utf8')).items.filter((i) => i.subject === 'prompt-design');
   const n = course.reduce((s, i) => s + (i.step ? 3 : i.kind === 'pick' || i.kind === 'fill' ? 1 : 0), 0);
   assert.equal(all - pub, n);
 });

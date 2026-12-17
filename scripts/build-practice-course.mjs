@@ -14,7 +14,7 @@ const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '
 const SRC = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '../bigbun-practice');
 const OUT = join(ROOT, 'content/practice/course.json');
 const CHECK = process.argv.includes('--check');
-const COURSES = ['prompt-design'];
+const COURSES = ['prompt-design', 'verify-output'];
 // 과목·단원·문제 글에는 과정명·주차·일자·「수업」을 쓰지 않는다(2026-12-14 사용자 「과정 안 듣는 사람들도 문제 풀러 올텐데」). 과정 연결은 tags에만
 const COURSE_WORDS = /새싹|SeSAC|\d+\s*주차|\d+\s*일차|^\d+일 |수업|교안|강의/i;
 const normalize = (s) => s.replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');

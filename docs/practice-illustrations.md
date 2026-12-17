@@ -71,6 +71,18 @@ Show clear emotion on the faces. Medium shot, characters large enough to read ex
 | `aab8f6c500b04d31.webp` | 16번 | Yunha counts colored marble counters from a tray into two bowls, one bigger pile and one smaller, with a calm focused expression; Dogeon watches with a coffee cup. Feeling: careful counting. |
 | `402b4292ad1b3647.webp` | 17번 | Late in the round Yunha types quickly and confidently on the laptop while a scoreboard behind them lights up with neat colored bars; Dogeon stands with arms crossed, nodding proudly. Feeling: the code finally works. |
 
+## 인물 설정(마지막 방 — 「검증과 구조화 출력」, PRAC-34)
+
+| 인물 | 외형 |
+|---|---|
+| 서린 | 25살쯤, 짧게 묶은 진갈색 포니테일, 겨자색 후드티, 태블릿 담당 |
+| 마루 | 38살쯤, 키 큼, 동그란 안경, 흰 셔츠 위 남색 니트 조끼, 작은 수첩 |
+
+배경: 어두운 두뇌 서바이벌 게임 스튜디오(방 여러 개, 무거운 문, 둥근 탁자, 색 불빛 칸이 있는 점수판 기계). AI 조수는 빛나는 태블릿 화면(도형만), 규칙 위원은 멀리 보이는 회색 정장 차림.
+
+- 프롬프트: 위 공통 프롬프트와 같은 틀에 인물·배경만 바꾸고, 장면은 문제의 `alt`(한글) 그대로 넣었다. 대표 그림은 첫 문제(`a1`) 장면으로 먼저 만들고 나머지 46장에 참고 그림으로 붙였다.
+- 장면 목록은 `scripts/practice-course/verify-output.[abc].mjs`의 `img('키', '장면')`, 키 → 파일 이름은 `verify-output.img.json`.
+
 ## 넣는 법
 
 1. `scripts/practice-course/<과목>.mjs`의 문제에 `image: { file: '<이름>.webp', alt: '<장면 설명 한두 문장>' }`.
