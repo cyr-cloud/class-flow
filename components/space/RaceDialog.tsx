@@ -25,6 +25,8 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
   const [now, setNow] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // 건 사람 이름을 보여 줄 드래곤(카드에 마우스를 올리거나 눌렀을 때)
+  const [whoAt, setWhoAt] = useState<number | null>(null);
   const [pick, setPick] = useState(0);
   const [kind, setKind] = useState<RaceKind>("win");
   const [amount, setAmount] = useState("");
@@ -153,8 +155,9 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
             {RACERS.map((r) => {
               const mineHere = state.mine?.dragon === r.no;
               const src = petImage(images, "stand", r.id, ADULT_STAGE);
+              const list = state.who?.[String(r.no)] ?? [];
               return (
-                <li key={r.no}>
+                <li key={r.no} className="relative" onPointerEnter={() => setWhoAt(r.no)} onPointerLeave={() => setWhoAt((n) => (n === r.no ? null : n))} onClick={() => setWhoAt(r.no)}>
                   <button type="button" disabled={phase !== "bet" || !!state.mine || busy} aria-pressed={pick === r.no} onClick={() => setPick(r.no)}
                     className={`flex w-full flex-col items-center rounded-2xl border p-2 text-center ${mineHere || (pick === r.no && !state.mine) ? "border-mocha bg-mocha-tint" : "border-line"} disabled:opacity-80`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -162,23 +165,21 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
                     <b className="text-sm">{r.no}. {r.name}</b>
                     <span className={`text-sm tabular-nums ${useKind === "win" || state.mine ? "font-black text-mocha-deep" : "text-mute"}`}>1등 {state.odds[r.no - 1].toFixed(1)}배</span>
                     {state.place && <span className={`text-xs tabular-nums ${useKind === "place" && !state.mine ? "font-black text-mocha-deep" : "text-mute"}`}>3등 안 {state.place[r.no - 1].toFixed(2)}배</span>}
-                    <span className="text-[11px] text-mute">{state.bets[String(r.no)] ?? 0}명 걸었어요</span>
+                    <span className={`text-[11px] text-mute ${list.length ? "underline decoration-dotted underline-offset-2" : ""}`}>{state.bets[String(r.no)] ?? 0}명 걸었어요</span>
                     {state.wins && <span className="text-[11px] text-ink-soft">🏆 {state.wins[r.no - 1].toLocaleString()}승</span>}
                   </button>
+                  {/* 누가 걸었는지는 카드에 마우스를 올리거나 누르면 보인다(2026-12-17 사용자 「걸때마다 줄이 늘어나니까 … 마우스를 올리면 누가 걸었는지」) */}
+                  {whoAt === r.no && list.length > 0 && (
+                    <div role="tooltip" className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 w-max max-w-[220px] -translate-x-1/2 rounded-xl border border-line-strong bg-paper px-3 py-2 text-left text-xs text-ink-soft shadow-lg">
+                      <b className="block text-ink">{r.name}에 건 사람</b>
+                      {list.slice(0, 12).map((w, i) => <span key={i} className="block">{w.name}{w.kind === "place" ? " (3등 안)" : " (1등)"}</span>)}
+                      {list.length > 12 && <span className="block">외 {list.length - 12}명</span>}
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
-
-          {/* 누가 어디에 걸었나(2026-12-16 사용자 「누가 어디에 걸었는지도 보여주고」) */}
-          {state.who && Object.keys(state.who).length > 0 && (
-            <ul className="mt-3 space-y-1 rounded-2xl border border-line px-4 py-3 text-xs text-ink-soft" aria-label="이번 판에 건 사람">
-              {RACERS.filter((r) => state.who?.[String(r.no)]?.length).map((r) => {
-                const list = state.who![String(r.no)];
-                return <li key={r.no}><b className="text-ink">{r.no}. {r.name}</b> — {list.slice(0, 8).map((w) => `${w.name}${w.kind === "place" ? "(3등 안)" : ""}`).join(", ")}{list.length > 8 ? ` 외 ${list.length - 8}명` : ""}</li>;
-              })}
-            </ul>
-          )}
 
           {state.mine ? (
             <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">이번 판: <b>{RACERS[state.mine.dragon - 1].name}</b>에게 발자국 <b className="tabular-nums">{state.mine.amount.toLocaleString()}</b>개를 걸었어요({state.mine.kind === "place" ? "3등 안에 들기" : "1등 맞히기"}). {kindLabel(state.mine.kind)} <b className="tabular-nums">{Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}</b>개!
