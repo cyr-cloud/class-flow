@@ -400,10 +400,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 팀 퀴즈 대결(GAME-206, 2026-12-17): 참가자 각자 발자국을 걸고 단답형 5문제를 먼저 맞히기(DB 202612170001)
   if (action === 'teamduel') {
     const what = body.do;
-    if (typeof what !== 'string' || !['state', 'ask', 'accept', 'decline', 'cancel', 'join', 'leave', 'answer', 'strike'].includes(what)
+    if (typeof what !== 'string' || !['state', 'ask', 'accept', 'decline', 'cancel', 'join', 'leave', 'answer', 'strike', 'rival'].includes(what)
+      || (what === 'rival' && (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 80))
       || (what === 'ask' && (typeof body.team !== 'string' || !/^[a-f0-9]{16}$/.test(body.team) || (body.mode !== 'strike' && !isQuizTopic(body.category)) || ![1, 2, 5, 10].includes(body.stake as number)))
       || (what === 'answer' && (typeof body.text !== 'string' || body.text.length > 200))) {
       return Response.json({ message: '잘못된 요청이에요.' }, { status: 400, headers });
+    }
+    // 프로필에서 팀 대결 걸기: 그 이름의 사람이 나와 다른 팀이면 그 팀을 알려 준다(아니면 null)
+    if (what === 'rival') {
+      const { data, error } = await (await createUserClient()).rpc('team_duel_rival', { p_name: body.name });
+      return Response.json({ rival: error ? null : data ?? null }, { headers });
     }
     // 팀 타격 대결: 마을 서버가 서명한 결과를 확인해 넣은 뒤 지금 모습을 돌려준다. 이미 들어온 방의 결과면 그대로 지나간다
     const secret = process.env.CHAT_TOKEN_SECRET;

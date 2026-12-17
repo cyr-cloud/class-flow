@@ -19,7 +19,7 @@ const WHY: Record<string, string> = {
 };
 
 /** strike: 마을 서버가 세는 점수와 끝난 뒤 결과. onTicket: 받은 시작표를 마을 서버에 가져간다 */
-export default function TeamDuelDialog({ strike, onTicket, onClose }: { strike: TeamStrikeLive | null; onTicket: (ticket: string) => void; onClose: () => void }) {
+export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /** 프로필에서 고른 상대 팀 표시(처음부터 골라 둔다) */ rival?: string; strike: TeamStrikeLive | null; onTicket: (ticket: string) => void; onClose: () => void }) {
   const touch = useTouch(), ref = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<TeamDuelState | null>(null);
   const [until, setUntil] = useState(0);
@@ -28,7 +28,7 @@ export default function TeamDuelDialog({ strike, onTicket, onClose }: { strike: 
   const [message, setMessage] = useState("");
   const [text, setText] = useState("");
   const [miss, setMiss] = useState(0);
-  const [target, setTarget] = useState("");
+  const [target, setTarget] = useState(rival ?? "");
   const [category, setCategory] = useState<QuizTopic>("ai-basic");
   const [stake, setStake] = useState<number>(1);
   const [mode, setMode] = useState<"quiz" | "strike">("quiz");
@@ -154,7 +154,7 @@ export default function TeamDuelDialog({ strike, onTicket, onClose }: { strike: 
           ? `단답형 5문제를 문제마다 먼저 맞힌 팀이 1점, ${TEAM_DUEL_WIN}점을 먼저 따면 이겨요.`
           : `${TEAM_STRIKE_SECONDS}초 동안 6번(🥊)으로 상대 팀 참가자를 더 많이 때린 팀이 이겨요. 같은 곳에 모여 있어야 칠 수 있어요.`} 참가한 사람이 각자 발자국을 걸고, 진 팀이 건 발자국을 이긴 팀 참가자가 똑같이 나눠 가져요.</p>
         <p className={styles.label}>상대 팀</p>
-        {teams.length === 0 ? <p className={styles.hint}>아직 다른 팀이 없어요. 다른 팀이 생기면 대결을 걸 수 있어요.</p> : (
+        {teams.length === 0 ? <p className={styles.hint}>아직 다른 팀이 없어요. 다른 팀이 생기면 그 팀 사람의 캐릭터를 눌러 대결을 걸 수 있어요.</p> : (
           <div className={styles.picks} role="group" aria-label="상대 팀">
             {teams.map((t) => <button key={t.tag} type="button" disabled={t.busy} aria-pressed={picked?.tag === t.tag} onClick={() => setTarget(t.tag)}>{t.name} <b>{t.members}명</b>{t.busy && " · 대결 중"}</button>)}
           </div>

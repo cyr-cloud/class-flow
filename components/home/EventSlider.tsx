@@ -31,7 +31,7 @@ const SLIDES: Slide[] = [
   {
     // 팀 대결(GAME-206, 2026-12-17 사용자 「만들어」). 숫자는 DB 함수 team_duel 그대로(걸기 1·2·5·10 · 퀴즈 5문제 3점 먼저 · 타격 15초)
     id: "team-duel", posted: "2026-12-17", tag: "NEW · 팀 대결", title: "다른 팀과 발자국을 걸고 겨뤄요", village: true, tone: "bg-[#f3e4dc]",
-    text: "마을 팀 창의 「⚔️ 다른 팀과 대결」에서 퀴즈나 타격을 골라 신청해요. 상대 팀이 받으면 40초 동안 참가할 사람이 모이고, 참가한 사람이 각자 같은 발자국을 걸어요. 진 팀이 건 발자국은 이긴 팀 참가자가 똑같이 나눠요.",
+    text: "마을에서 다른 팀 사람의 캐릭터를 누르고 「⚔️ 팀 대결」에서 퀴즈나 타격을 골라 신청해요. 상대 팀이 받으면 40초 동안 참가할 사람이 모이고, 참가한 사람이 각자 같은 발자국을 걸어요. 진 팀이 건 발자국은 이긴 팀 참가자가 똑같이 나눠요.",
     chips: ["🧠 퀴즈: 5문제, 3점 먼저", "🥊 타격: 15초 동안 6번으로", "🐾 한 사람 1 · 2 · 5 · 10개"],
     art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[80px] leading-none">🧠</span><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">⚔️</span><span aria-hidden="true" className="text-[80px] leading-none">🥊</span></div>,
   },

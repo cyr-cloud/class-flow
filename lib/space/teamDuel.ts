@@ -55,6 +55,14 @@ export type TeamDuelDo =
   | { do: "strike"; token: string }
   | { do: "answer"; text: string };
 
+/** 프로필에서 팀 대결 걸기: 그 사람이 나와 다른 팀이면 그 팀, 아니면 null(DB 함수 team_duel_rival) */
+export interface TeamDuelRival { tag: string; name: string; members: number; busy: boolean }
+export async function teamDuelRival(name: string): Promise<TeamDuelRival | null> {
+  const response = await fetch("/api/space/teamduel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "rival", name }) }).catch(() => null);
+  const data = await response?.json().catch(() => null);
+  return response?.ok && data?.rival && typeof data.rival.tag === "string" ? data.rival as TeamDuelRival : null;
+}
+
 export async function teamDuelRequest(body: TeamDuelDo): Promise<TeamDuelState> {
   const response = await fetch("/api/space/teamduel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const data = await response?.json().catch(() => null);

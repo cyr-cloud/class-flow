@@ -54,7 +54,7 @@ import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import { SpiritTraceFeedback, SpiritTraceMarker, type LiveTraceReaction, type TraceReaction } from "./SpiritTraceFeedback";
 import dynamic from "next/dynamic";
 import { useVillageTeam } from "@/lib/space/villageTeam";
-import { teamDuelRequest, type TeamStrikeLive } from "@/lib/space/teamDuel";
+import { teamDuelRequest, teamDuelRival, type TeamDuelRival, type TeamStrikeLive } from "@/lib/space/teamDuel";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
 import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
 import SpiritShareDialog from "./SpiritShareDialog";
@@ -625,6 +625,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [teamStrike, setTeamStrike] = useState<TeamStrikeLive | null>(null);
   // 내가 닫은 판(겨루는 동안 저절로 다시 뜨지 않게)
   const [teamDuelHidden, setTeamDuelHidden] = useState("");
+  /** 프로필에서 팀 대결을 걸 때 골라 둔 상대 팀 표시, 그리고 프로필에 띄울 그 사람의 팀 */
+  const [teamDuelTarget, setTeamDuelTarget] = useState("");
+  const [rival, setRival] = useState<{ name: string; team: TeamDuelRival } | null>(null);
   // 내 레벨·경험치·발자국(GAME-182). 상단 바가 읽은 값을 같이 쓴다
   const wallet = useSyncExternalStore(footprintsShared.subscribe, footprintsShared.get, footprintsShared.server);
   const walletLevel = wallet ? levelOf(wallet.earned) : null;
@@ -1841,6 +1844,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     incoming: villageTeam.state.incoming.filter((invitation) => !muted.has(invitation.name)),
   };
   const teamInvites = teamView?.incoming.length ?? 0;
+  // 프로필을 연 사람이 우리 팀이 아니면 어느 팀인지 물어본다 → 다른 팀이면 「팀 대결」 버튼을 띄운다
+  const rivalName = chosen && teamView?.team && !teamView.team.members.some((m) => m.name === chosen.name) ? chosen.name : "";
+  useEffect(() => {
+    if (!rivalName) return;
+    let live = true;
+    void teamDuelRival(rivalName).then((team) => { if (live) setRival(team ? { name: rivalName, team } : null); });
+    return () => { live = false; };
+  }, [rivalName]);
   // 작전본부 의자에 앉은 팀원(GAME-167): 팀원 모두 부르기 · 팀 텔레파시
   // 버튼은 본부 의자(탁자 12자리 · 본부장 의자)에 앉았을 때만. 본부 구역 바닥에 앉은 것은 아니다
   const atHq = !!mine?.sit && !mine.focus && where === "fantasy" && atHqSeat(mine) && !!teamView?.team;
@@ -2433,6 +2444,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {!muted.has(chosen.name) && teamView?.team?.mineLeader !== false && (
             <button type="button" disabled={villageTeam.busy} onClick={() => void inviteVillageTeam(chosen.name)}>👥 팀 초대</button>
           )}
+          {/* GAME-206 · 다른 팀 사람이면 그 팀에 팀 대결을 건다(팀 창 대신 프로필에서) */}
+          {rival && rival.name === chosen.name && !muted.has(chosen.name) && (
+            <button type="button" disabled={rival.team.busy && !villageTeam.duel} title={rival.team.busy ? "그 팀은 지금 다른 대결 중이에요" : undefined}
+              onClick={() => { keys.current.clear(); target.current = null; setTeamDuelTarget(rival.team.tag); setTeamDuelHidden(""); setTeamDuelOpen(true); setMenu(null); }}>⚔️ 팀 대결 · {rival.team.name}{rival.team.busy && " (대결 중)"}</button>
+          )}
           {blessing?.element && <button type="button" onClick={() => { keys.current.clear(); target.current = null; setSharing({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>✨ {SPIRIT_NAMES[blessing.element]}의 가호 나눠주기{blessing.shareLeft !== undefined && ` · 오늘 ${Math.max(0, blessing.shareLeft)}/3`}</button>}
           <button type="button" onClick={() => {
             const n = new Set(muted), off = n.delete(chosen.name);
@@ -2540,9 +2556,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       </div>
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
         onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()}
-        onDuel={() => { setTeamOpen(false); setTeamDuelOpen(true); }} />}
-      {(teamDuelOpen || teamDuelAuto) && <TeamDuelDialog strike={teamStrike} onTicket={(ticket) => { socket.current?.timeout(4000).emit("teamstrike:go", ticket, () => {}); }}
-        onClose={() => { setTeamDuelOpen(false); setTeamDuelHidden(villageTeam.duel?.id ?? ""); void villageTeam.refresh(); }} />}
+        />}
+      {(teamDuelOpen || teamDuelAuto) && <TeamDuelDialog rival={teamDuelTarget} strike={teamStrike} onTicket={(ticket) => { socket.current?.timeout(4000).emit("teamstrike:go", ticket, () => {}); }}
+        onClose={() => { setTeamDuelOpen(false); setTeamDuelTarget(""); setTeamDuelHidden(villageTeam.duel?.id ?? ""); void villageTeam.refresh(); }} />}
       {/* 우리 팀에 걸린 대결은 어느 존에 있든 알린다 */}
       {!teamDuelOpen && !teamDuelAuto && villageTeam.duel && <TeamDuelWatch duel={villageTeam.duel} onOpen={() => { keys.current.clear(); target.current = null; setTeamDuelHidden(""); setTeamDuelOpen(true); }} />}
       {atHq && !telepathy && !talk && !focusOpen && (
