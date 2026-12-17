@@ -122,6 +122,9 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
           {match.choice ? <p className={styles.hint}>제출한 답 · {match.choice} · 팀의 결과를 기다리고 있어요.</p>
             : <CaveAnswerForm key={`${match.id}-${match.round}`} disabled={busy || seconds === 0} onSubmit={submit} />}
           {!match.choice && seconds === 0 && <p className={styles.hint}>팀의 결과를 기다리고 있어요.</p>}
+          {match.answers && match.answers.length > 0 && <ul className={styles.party} aria-label="팀원이 답을 냈는지">
+            {match.answers.map((a, i) => <li key={i} data-done={a.done || undefined} data-away={(!a.done && a.here === false) || undefined}>{a.done ? "✅" : a.here === false ? "💤" : "⏳"} {a.name}{a.me ? " (나)" : ""}{!a.done && a.here === false ? " · 나감" : ""}</li>)}
+          </ul>}
         </> : <p>이미 시작한 판을 보고 있어요. 다음 도전부터 함께할 수 있어요.</p>}
       </> : match?.phase === "review" ? <>
         <p className={styles.prompt} role="status">{match.hitBoss ? "바위 괴물의 하트가 한 칸 줄었어요." : "우리 팀의 하트가 한 칸 줄었어요."}</p>
@@ -141,7 +144,7 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
           : state.present.length < 2 && <p className={styles.hint}>같은 팀원이 한 명 더 입장하면 시작할 수 있어요.</p>}
       </>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
-      {active && <p className={styles.hint}>답을 낸 팀원 중 절반을 넘게 맞히면 보스에게 피해를 줘요.</p>}
+      {active && <p className={styles.hint}>답을 낸 팀원 중 절반을 넘게 맞히면 보스에게 피해를 줘요. 지금 동굴에 있는 팀원이 모두 내면 바로 결과가 나와요.</p>}
     </section>
   </dialog>;
 }
@@ -172,5 +175,8 @@ function Review({ match }: { match: NonNullable<CaveState["match"]> }) {
     <p>{match.prompt}</p>
     <b>정답 · {match.answer}</b>
     {match.explanation && <p>{match.explanation}</p>}
+    {match.answers && match.answers.length > 0 && <ul className={styles.party} aria-label="팀원별 결과">
+      {match.answers.map((a, i) => <li key={i} data-ok={a.ok || undefined} data-miss={!a.ok || undefined}>{a.ok ? "⭕" : "❌"} {a.name}{a.me ? " (나)" : ""}{a.choice ? ` · ${a.choice}` : " · 내지 않음"}</li>)}
+    </ul>}
   </div>;
 }

@@ -15,6 +15,8 @@ export interface CaveMatch {
   weeklyClear: boolean;
   /** 이 판을 이겨서 내가 받은 발자국(GAME-184). 하루 상한에 걸리면 0 */
   reward?: number;
+  /** 이 라운드 팀원별 상황(GAME-218). 푸는 중에는 냈는지만, 결과 화면에서는 낸 답과 맞힘까지. 예전 DB면 없다 */
+  answers?: { name: string; me: boolean; done: boolean; /** 지금 동굴에 있는지. 나간 사람은 기다리지 않는다 */ here?: boolean; choice?: string | null; ok?: boolean }[] | null;
 }
 
 export interface CaveState {
