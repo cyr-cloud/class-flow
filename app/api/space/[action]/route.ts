@@ -44,7 +44,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -387,7 +387,32 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const status = error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503;
       return Response.json({ message: status === 503 ? '팀 기능을 준비하고 있어요.' : error.message }, { status, headers });
     }
-    return Response.json({ state: data }, { headers });
+    // 우리 팀에 걸린 팀 퀴즈 대결이 있으면 같이 알려 준다(GAME-206). 따로 묻지 않게 팀 읽기에 얹는다. 실패해도 팀 읽기는 그대로 간다
+    let duel = null;
+    if (operation === 'state' && data?.team) {
+      const peek = await client.rpc('team_duel', { p_do: 'peek' });
+      duel = peek.error ? null : peek.data?.duel ?? null;
+    }
+    return Response.json({ state: data, duel }, { headers });
+  }
+
+  // 팀 퀴즈 대결(GAME-206, 2026-12-17): 참가자 각자 발자국을 걸고 단답형 5문제를 먼저 맞히기(DB 202612170001)
+  if (action === 'teamduel') {
+    const what = body.do;
+    if (typeof what !== 'string' || !['state', 'ask', 'accept', 'decline', 'cancel', 'join', 'leave', 'answer'].includes(what)
+      || (what === 'ask' && (typeof body.team !== 'string' || !/^[a-f0-9]{16}$/.test(body.team) || !isQuizTopic(body.category) || ![1, 2, 5, 10].includes(body.stake as number)))
+      || (what === 'answer' && (typeof body.text !== 'string' || body.text.length > 200))) {
+      return Response.json({ message: '잘못된 요청이에요.' }, { status: 400, headers });
+    }
+    const { data, error } = await (await createUserClient()).rpc('team_duel', {
+      p_do: what, p_team: what === 'ask' ? body.team : null, p_category: what === 'ask' ? body.category : null,
+      p_stake: what === 'ask' ? body.stake : null, p_text: what === 'answer' ? body.text : null,
+    });
+    if (error) {
+      const status = error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503;
+      return Response.json({ message: status === 503 ? '팀 퀴즈 대결을 준비하고 있어요.' : error.message }, { status, headers });
+    }
+    return Response.json({ teamDuel: data }, { headers });
   }
 
   // 팀 텔레파시(2026-12-14): 주제에 맞는 단어 5개, 같은 단어를 적은 사람 수가 점수(DB 202612140230)

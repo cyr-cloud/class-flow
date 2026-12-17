@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { TeamChange, TeamState } from "@/lib/space/villageTeam";
 
-export default function VillageTeamDialog({ state, busy, loadError, onClose, onAction, onRefresh }: {
+export default function VillageTeamDialog({ state, busy, loadError, onClose, onAction, onRefresh, onDuel }: {
   state: TeamState | null;
   busy: boolean;
   loadError: string;
   onClose: () => void;
   onAction: (payload: TeamChange) => Promise<void>;
   onRefresh: () => void;
+  /** 팀 퀴즈 대결 창 열기(GAME-206) */
+  onDuel?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState(false);
@@ -41,6 +43,7 @@ export default function VillageTeamDialog({ state, busy, loadError, onClose, onA
           {member.leader && <small className="shrink-0 rounded-full bg-gardenia px-2 py-0.5 font-bold">팀장</small>}
         </li>)}
       </ul>
+      {onDuel && <button type="button" className={`${primary} justify-self-start`} onClick={onDuel}>⚔️ 다른 팀과 퀴즈 대결</button>}
       {state.team.mineLeader && <p className="text-sm text-ink-soft">캐릭터를 눌러 새 팀원을 초대할 수 있어요.</p>}
       {leaving ? <div className="flex flex-wrap items-center gap-2">
         <p className="w-full text-sm">팀에서 나갈까요?</p>

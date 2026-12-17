@@ -105,6 +105,8 @@ import VillageTeamCard from "./VillageTeamCard";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
+const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
+const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
 
 type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings" | "guardian" | "race";
 // 루루의 날개 상점 앞(문 아래)에 서면 E로 연다(2026-12-14 사용자 「루루의 날개 상점은 E키가 안 먹는 거 같은데」)
@@ -616,6 +618,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  // 팀 퀴즈 대결 창(GAME-206)
+  const [teamDuelOpen, setTeamDuelOpen] = useState(false);
   // 내 레벨·경험치·발자국(GAME-182). 상단 바가 읽은 값을 같이 쓴다
   const wallet = useSyncExternalStore(footprintsShared.subscribe, footprintsShared.get, footprintsShared.server);
   const walletLevel = wallet ? levelOf(wallet.earned) : null;
@@ -2518,7 +2522,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       </div>
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
-        onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()} />}
+        onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()}
+        onDuel={() => { setTeamOpen(false); setTeamDuelOpen(true); }} />}
+      {teamDuelOpen && <TeamDuelDialog onClose={() => { setTeamDuelOpen(false); void villageTeam.refresh(); }} />}
+      {/* 우리 팀에 걸린 대결은 어느 존에 있든 알린다 */}
+      {!teamDuelOpen && villageTeam.duel && <TeamDuelWatch duel={villageTeam.duel} onOpen={() => { keys.current.clear(); target.current = null; setTeamDuelOpen(true); }} />}
       {atHq && !telepathy && !talk && !focusOpen && (
         <div className={styles.hqBar} onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" onClick={callTeam}>📣 팀원 모두 부르기</button>
