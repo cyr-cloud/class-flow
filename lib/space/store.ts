@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
-import { FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
+import { CREATOR_FILES, FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
 import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { GUARDIAN_FILES, awakeOf, isGuardian } from '@/lib/space/guardians';
@@ -47,6 +47,9 @@ export async function readVillage(admin = false): Promise<Record<string, string>
   const fantasy = FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
     ? `/media/fantasy-npcs/${n}.webp` : n === 'ghouse' ? '/media/guardians/house.webp' : url?.get(`space/${n}.webp`)] as const);
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
+  // 크리에이터 스튜디오(GAME-215): 테스트 중이라 관리자에게만, 모두 있을 때만. 바닥은 cground 이름으로 쓴다
+  const creator = admin ? CREATOR_FILES.map((n) => [n === 'cr-ground' ? 'cground' : n, url?.get(`space/${n}.webp`)] as const) : [];
+  if (creator.length && creator.every(([, u]) => u)) for (const [n, u] of creator) out[n] = u!;
   if (out.alchemy) out.alchemy = '/media/spirit-workshop/building.webp';
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
 }

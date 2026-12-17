@@ -83,6 +83,8 @@ const KINDS = {
   // 판타지 좌석(seatmock.py · 사용자가 후보 seat-pick에서 고른 높이): 책상은 의자(뒤)와 사람 앞, 버섯 의자는 그루터기 탁자 양옆, 벤치·길드장 의자는 사람이 앞
   gtable: [300, 83, 280, 100], sdesk: [300, 97, 280, 100], fchair: [84, 141, 0, 0], mushstool: [76, 68, 48, 24], stump: [110, 76, 90, 40],
   logbench: [230, 143, 210, 30], stbench: [230, 97, 210, 30], owlchair: [150, 183, 130, 40],
+  // 크리에이터 스튜디오(GAME-215): 안마당 시안의 부품. 크기는 generated/characters/creator/layout.json과 같다
+  'cr-flower': [120, 132, 60, 30], 'cr-easel': [162, 306, 44, 26], 'cr-gallery': [3164, 547, 3101, 70], 'cr-bench': [218, 95, 187, 40], 'cr-plant': [134, 161, 67, 30], 'cr-editdesk': [267, 235, 230, 66], 'cr-lamp': [77, 234, 44, 26], 'cr-cork': [309, 304, 266, 85], 'cr-screen': [605, 457, 520, 128], 'cr-backdrop': [668, 342, 574, 96], 'cr-shelf': [253, 358, 218, 100], 'cr-camera': [112, 217, 44, 26], 'cr-dchair': [155, 175, 133, 49], 'cr-drawer': [204, 208, 175, 58], 'cr-pddesk': [485, 327, 417, 92], 'cr-white': [288, 213, 248, 60], 'cr-foam': [415, 264, 357, 74], 'cr-softbox': [127, 234, 44, 26], 'cr-cabinet': [176, 219, 151, 61], 'cr-armchair': [197, 200, 169, 56], 'cr-rack': [211, 249, 181, 70], 'cr-vanity': [260, 290, 224, 81], 'cr-mic': [105, 219, 44, 26], 'cr-mixer': [246, 209, 212, 59], 'cr-table': [218, 178, 98, 40], 'cr-mdesk': [366, 252, 315, 71], 'cr-arch': [598, 465, 0, 0], 'cr-stage': [844, 628, 760, 251],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }

@@ -18,6 +18,8 @@ export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochai
   // 오늘의 의뢰판(2026-12-06, 자습관 왼쪽 가판대 자리): 업로드 뒤에 배포
   'questboard'];
 /** 판타지 모험대 존(2026-12-06). 테스트가 끝날 때까지 관리자에게만 보낸다. 없어도 마을은 열린다 */
+/** 크리에이터 스튜디오 존 그림(GAME-215). 바닥(cr-ground)과 부품. 모두 있을 때만 관리자 화면에 보낸다 */
+export const CREATOR_FILES = ['cr-ground', 'cr-flower', 'cr-easel', 'cr-gallery', 'cr-bench', 'cr-plant', 'cr-editdesk', 'cr-lamp', 'cr-cork', 'cr-screen', 'cr-backdrop', 'cr-shelf', 'cr-camera', 'cr-dchair', 'cr-drawer', 'cr-pddesk', 'cr-white', 'cr-foam', 'cr-softbox', 'cr-cabinet', 'cr-armchair', 'cr-rack', 'cr-vanity', 'cr-mic', 'cr-mixer', 'cr-table', 'cr-mdesk', 'cr-arch', 'cr-stage'];
 export const FANTASY_FILES = ['fground', 'guild', 'startower', 'alchemy', 'fshop', 'cliff', 'cave', 'treearch', 'fcottage', 'ghouse', 'qboard', 'campfire', 'campfire2', 'campfire3', 'campfire4', 'ftree', 'bigmush', 'flantern', 'ferns', 'logbridge', 'stringpole',
   'gtable', 'sdesk', 'fchair', 'mushstool', 'stump', 'logbench', 'owlchair', 'stbench',
   'npc-owlmaster', 'npc-owlclerk', 'npc-foxmerchant', 'npc-foxmage', 'npc-rabbitscout', 'npc-rabbithealer'];
@@ -62,7 +64,7 @@ async function load(): Promise<Files | null> {
       ...SEASONS.flatMap((s) => s.ids.flatMap((id) => MOTIONS.map((m) => seasonPath(s.costume, id, m)))),
       ...SIT_IDS.map(sitPath), ...SIT_IDS.map(floorPath),
       ...JOB_IDS.flatMap((id) => MOTIONS.map((m) => jobPath(id, m))), ...DANCE_IDS.map(dancePath), ...VIDEO_IDS.map(videoPath), ...COLLECTIONS.map((c) => bgPath(c.bg)), EGG_FILES.egg, EGG_FILES.hatch,
-      ...VILLAGE_FILES.map((n) => `space/${n}.webp`), ...FANTASY_FILES.map((n) => `space/${n}.webp`),
+      ...VILLAGE_FILES.map((n) => `space/${n}.webp`), ...FANTASY_FILES.map((n) => `space/${n}.webp`), ...CREATOR_FILES.map((n) => `space/${n}.webp`),
       // 아기 드래곤 펫(GAME-82): 없어도 마을은 열린다
       ...[...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES, ...PET_FLY_FILES].map((n) => `space/${n}.webp`), ...PET_HATCH_FILES.map((n) => `space/${n}.mp4`),
     ];
