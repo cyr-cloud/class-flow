@@ -1333,6 +1333,28 @@ test('내 집으로 가기: 집 문 앞으로만, 연 존만, 3초에 한 번', 
   } finally { await t.stop(); }
 });
 
+test('집 안(GAME-212): 그 집 문 앞에서만 들어가고, 안에서는 같은 집 사람끼리 있고, 나오면 문 앞이다', async () => {
+  const t = await start();
+  try {
+    const p = await t.enter(actor('roomer', { spaces: ['medieval'] }));
+    const next = () => new Promise((ok) => p.s.once('where', ok));
+    assert.match((await p.s.emitWithAck('enter', 'house:m2')).error, /들어가지|문 앞/); // 마을에서는 못 들어간다
+    let w = next();
+    assert.equal((await p.s.emitWithAck('housego', 'm2')).ok, true); await w;
+    assert.equal((await p.s.emitWithAck('enter', 'house:m1')).ok, false); // 다른 집 문은 멀다
+    assert.equal((await p.s.emitWithAck('enter', 'house:x9')).ok, false);
+    w = next();
+    assert.equal((await p.s.emitWithAck('enter', 'house:m2')).ok, true);
+    let v = await w;
+    assert.equal(v.place, 'house:m2'); assert.ok(Math.abs(v.x - 1200) <= 20 && Math.abs(v.y - 1540) <= 10);
+    assert.equal((await p.s.emitWithAck('enter', 'village')).ok, false); // 집에서는 그 집이 있는 존으로만 나간다
+    w = next();
+    assert.equal((await p.s.emitWithAck('enter', 'medieval')).ok, true);
+    v = await w;
+    assert.equal(v.place, 'medieval'); assert.ok(Math.abs(v.x - 5060) <= 20 && Math.abs(v.y - 2790) <= 10);
+  } finally { await t.stop(); }
+});
+
 test('의뢰판 이동하기: 정해 둔 자리로만, 연 존만, 3초에 한 번', async () => {
   const t = await start();
   try {

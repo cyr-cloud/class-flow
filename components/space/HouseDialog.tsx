@@ -36,12 +36,16 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
       .catch((e: Error) => setError(e.message))
       .finally(() => setBusy(false));
   };
-  // 마당 두 칸(3등급부터): 칸을 누를 때마다 가진 드래곤 · 신수가 차례로 바뀐다(다른 칸에 둔 것은 건너뛴다). 마지막 다음은 빈 칸
+  // 마당 두 칸(3등급부터): 칸을 누르면 아래에 내 드래곤 · 신수 목록이 펼쳐지고 거기서 고른다
+  // (2026-12-17 사용자 「누를때마다 다음거로 바뀌게 만들지말고 밑에 내가 데리고 있는 펫 목록 띄우고 그중 선택하게」). 다른 칸에 둔 친구는 고를 수 없다
+  const [slotOpen, setSlotOpen] = useState<0 | 1 | null>(null);
   const idOf = (tag: string | null) => board?.pets.find((p) => p.tag === tag)?.id ?? "";
-  const turn = (slot: 0 | 1) => {
+  const put = (slot: 0 | 1, id: string) => {
     if (!info || !board) return;
-    const now: [string, string] = [idOf(info.yard[0]), idOf(info.yard[1])], choices = ["", ...board.pets.map((p) => p.id).filter((id) => id !== now[1 - slot])];
-    now[slot] = choices[(choices.indexOf(now[slot]) + 1) % choices.length];
+    const now: [string, string] = [idOf(info.yard[0]), idOf(info.yard[1])];
+    setSlotOpen(null);
+    if (now[slot] === id) return;
+    now[slot] = id;
     setBusy(true); setError("");
     houseCall({ do: "yard", house: house.id, pick: now }).then(onBoard).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
   };
@@ -106,11 +110,12 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
             ) : <p className="rounded-2xl bg-[#fff3c4] px-4 py-3 text-center font-bold text-[#5c3d00]">👑 가장 높은 5등급이에요</p>}
             {info.grade >= YARD.from ? (
               <div className="rounded-2xl bg-cream px-4 py-3">
-                <p className="font-bold">🌿 마당 <span className="font-normal text-mute">· 칸을 누르면 다음 친구로 바뀌어요</span></p>
+                <p className="font-bold">🌿 마당 <span className="font-normal text-mute">· 칸을 누르고 아래에서 친구를 골라요</span></p>
                 {board.pets.length === 0 ? <p className="mt-1 text-mute">아직 드래곤이나 신수가 없어요. 생기면 마당에 둘 수 있어요.</p> : (
+                  <>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {([0, 1] as const).map((slot) => { const f = face(info.yard[slot]); return (
-                      <button key={slot} type="button" disabled={busy} onClick={() => turn(slot)} className="flex min-h-24 flex-col items-center justify-center rounded-2xl border border-line-strong bg-paper px-2 py-2 disabled:opacity-50">
+                      <button key={slot} type="button" disabled={busy} aria-expanded={slotOpen === slot} onClick={() => setSlotOpen(slotOpen === slot ? null : slot)} className={`flex min-h-24 flex-col items-center justify-center rounded-2xl border bg-paper px-2 py-2 disabled:opacity-50 ${slotOpen === slot ? "border-mocha ring-2 ring-mocha" : "border-line-strong"}`}>
                         <span className="text-[11px] text-mute">문 {slot ? "오른쪽" : "왼쪽"}</span>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {f?.src && <img src={f.src} alt="" className="h-14 w-auto" draggable={false} />}
@@ -118,6 +123,25 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
                       </button>
                     ); })}
                   </div>
+                  {slotOpen !== null && (() => { const here = idOf(info.yard[slotOpen]), other = idOf(info.yard[1 - slotOpen]); return (
+                    <div className="mt-2 rounded-2xl border border-line bg-paper p-2">
+                      <p className="px-1 pb-1 text-[11px] text-mute">문 {slotOpen ? "오른쪽" : "왼쪽"}에 둘 친구</p>
+                      <div className="grid max-h-56 grid-cols-4 gap-1.5 overflow-y-auto sm:grid-cols-5">
+                        <button type="button" disabled={busy} aria-pressed={here === ""} onClick={() => put(slotOpen, "")} className={`flex min-h-20 flex-col items-center justify-center rounded-xl border px-1 py-1 text-xs disabled:opacity-50 ${here === "" ? "border-mocha bg-mocha-tint font-bold" : "border-line"}`}>
+                          <span className="text-xl" aria-hidden="true">🚫</span>빈 칸
+                        </button>
+                        {board.pets.map((p) => { const f = face(p.tag), taken = p.id === other; return (
+                          <button key={p.id} type="button" disabled={busy || taken} aria-pressed={here === p.id} title={taken ? "다른 칸에 있어요" : undefined} onClick={() => put(slotOpen, p.id)} className={`flex min-h-20 flex-col items-center justify-center rounded-xl border px-1 py-1 text-xs disabled:opacity-40 ${here === p.id ? "border-mocha bg-mocha-tint font-bold" : "border-line"}`}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {f?.src && <img src={f.src} alt="" className="h-10 w-auto" draggable={false} />}
+                            <span className="max-w-full truncate">{f?.name ?? p.id}</span>
+                            {taken && <span className="text-[10px] text-mute">다른 칸</span>}
+                          </button>
+                        ); })}
+                      </div>
+                    </div>
+                  ); })()}
+                  </>
                 )}
               </div>
             ) : <p className="text-center text-xs text-mute">{info.grade < HOUSE_GO_FROM ? "2등급부터 어디서든 「내 집으로 가기」를 쓸 수 있어요(위쪽 존 이름을 누르면 나와요)." : "위쪽 존 이름을 누르면 「내 집으로 가기」가 있어요. 3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요."}</p>}

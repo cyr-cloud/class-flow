@@ -92,7 +92,7 @@ export const FANTASY_NPCS: Npc[] = [
 ];
 export const FANTASY_NPC_IDS = FANTASY_NPCS.map((n) => n.id);
 /** 장소의 NPC들(마을 강아지 · 오피스 직원 강아지 · 중세 고양이) */
-export const npcsOf = (where: string | undefined): Npc[] => (where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : where === 'fantasy' ? FANTASY_NPCS : NPCS);
+export const npcsOf = (where: string | undefined): Npc[] => (where?.startsWith('house:') ? [] : where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : where === 'fantasy' ? FANTASY_NPCS : NPCS);
 export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS, ...MEDIEVAL_NPCS, ...FANTASY_NPCS];
 
 export const GUIDE = 'wood';

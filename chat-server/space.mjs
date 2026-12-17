@@ -42,6 +42,11 @@ export const HOUSE_DOORS = {
   m4: { place: 'medieval', x: 1605, y: 2215 },
   f3: { place: 'fantasy', x: 3745, y: 2935 },
 };
+/** 집 안(GAME-212, 2026-12-17 사용자 「안으로 들어갈수있게 해줘야지, 등급 올라갈수록 안에 방이 넓어지도록」). 집마다 장소 하나(`house:집 번호`).
+ *  방은 등급마다 넓이가 다르지만 서버는 등급을 모르니 가장 넓은 방(5등급) 넓이로만 막고, 벽은 화면이 막는다. 화면(lib/space/houses.ts ROOM_*)과 같은 값 */
+export const HOUSE_ROOM = { area: { left: 0, right: 2400, top: 0, bottom: 1800 }, start: { x: 1200, y: 1540 } };
+/** 집 안 장소면 그 집 번호, 아니면 null */
+export const houseOf = (place) => (typeof place === 'string' && place.startsWith('house:') && Object.hasOwn(HOUSE_DOORS, place.slice(6)) ? place.slice(6) : null);
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
@@ -119,8 +124,10 @@ const ZONE = {
   fantasy: { area: FANTASY_AREA, door: FANTASY_DOOR, start: FANTASY_START, exit: FANTASY_EXIT, outside: FANTASY_OUTSIDE, parent: 'medieval' },
 };
 /** 그 존의 바깥 장소(나가면 가는 곳) */
-export const parentOf = (place) => ZONE[place]?.parent ?? 'village';
-const areaOf = (p) => ZONE[p.place]?.area ?? AREA;
+export const parentOf = (place) => (houseOf(place) ? HOUSE_DOORS[houseOf(place)].place : ZONE[place]?.parent ?? 'village');
+/** 그 장소의 넓이(집 안은 가장 넓은 방) */
+const areaAt = (place) => ZONE[place]?.area ?? (houseOf(place) ? HOUSE_ROOM.area : AREA);
+const areaOf = (p) => areaAt(p.place);
 
 // 날개 다섯 종(lib/space/wingList.ts와 같다). 날개를 단 사람은 비행 드래곤처럼 날 수 있다
 const WINGS = new Set(['sun-feather', 'firefly', 'petal', 'crescent', 'maple']);
@@ -362,7 +369,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     endFocus(room, p);
     if (p.sit) { p.sit = false; space.to(room.key).emit('sit', { pid: p.pid, sit: false }); }
     if (p.dance) { p.dance = false; space.to(room.key).emit('dance', { pid: p.pid, dance: false }); }
-    const area = ZONE[place]?.area ?? AREA;
+    const area = areaAt(place);
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
     p.tracePositions = [];
     observeTracePosition(p, now());
@@ -371,7 +378,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     tidyTeam(room);
   }
   /** 그 장소에 들어갈 수 있는 사람인가(마을은 누구나, 오피스는 컬렉션을 연 사람·관리자) */
-  const mayEnter = (p, place) => place === 'village' || p.admin === true || (p.spaces ?? []).includes(place);
+  const mayEnter = (p, place) => { const at = houseOf(place) ? parentOf(place) : place; return at === 'village' || p.admin === true || (p.spaces ?? []).includes(at); }; // 집 안은 그 집이 있는 존에 갈 수 있으면 된다
   function leave(room, p) {
     endFocus(room, p);
     if (room.hide.has(p.pid) && p.place === 'village') hideAway.set(p.id, { room, pid: p.pid, x: p.x, y: p.y, until: now() + HIDE_AWAY_MS });
@@ -759,9 +766,24 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 장소 옮기기(GAME-73): 오피스 건물 문 앞에서 들어가고, 오피스 입구에서 마을로 나간다. 문에서 멀면 안 된다
     socket.on('enter', (to, ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to)) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
+      const hin = houseOf(to), hout = houseOf(me.place);
+      if (!allowed() || (to !== 'village' && !Object.hasOwn(SPACE_COLLECTION, to) && !hin) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
       // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196)
       if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
+      // 집 안(GAME-212): 들어갈 때는 그 집이 있는 존의 문 앞에서, 나갈 때는 어디서든 그 집 문 앞으로(집이 비워지면 화면이 바로 내보낸다)
+      if (hin || hout) {
+        const d = HOUSE_DOORS[hin ?? hout];
+        if (hin ? hout || me.place !== d.place || Math.hypot(me.x - d.x, me.y - d.y) > 260 : to !== d.place) return ack({ ok: false, error: hin ? '집 문 앞에서 들어가 주세요.' : '나가지 못했어요.' });
+        endFocus(room, me);
+        stand();
+        const at = hin ? HOUSE_ROOM.start : { x: d.x, y: d.y + 30 };
+        Object.assign(me, { place: to, x: at.x + Math.random() * 40 - 20, y: at.y + Math.random() * 20 - 10, go: false, reach: 0, at: now() });
+        me.tracePositions = [];
+        room.dirty.delete(me);
+        space.to(room.key).emit('where', view(me));
+        tidyTeam(room);
+        return ack({ ok: true });
+      }
       // 들어갈 때는 바깥 장소(마을, 판타지는 중세 왕국)의 그 존 문, 나갈 때는 지금 존의 나가는 문
       const from = ZONE[me.place];
       const out = me.place !== 'village' && to === parentOf(me.place);

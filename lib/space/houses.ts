@@ -39,8 +39,9 @@ const src = (name: string) => `/space/houses/${name}.webp`;
 
 /** 마당(3등급부터): 집 바닥선 조금 위에서 시작해 아래로 깔린다 */
 export const YARD = { from: 3, w: 640, h: 215, top: -18 } as const;
-/** 마당의 드래곤 · 신수: 문 왼쪽 · 오른쪽, 같은 바닥선, 원래 크기의 56% */
-export const YARD_PET = { scale: 0.56, dx: [-185, 190], dy: 165 } as const;
+/** 마당의 드래곤 · 신수: 문 왼쪽 · 오른쪽, 같은 바닥선, 원래 크기의 56%. 아기처럼 작은 친구도 잘 보이게 폭이 min보다 작아지지 않는다
+ *  (2026-12-17 사용자 「너무 작아서 보이지도 않아, 애기 드래곤은 크기좀 키워야할듯」「실제 크기 상관없이 그냥 여기선 잘 보이게」) */
+export const YARD_PET = { scale: 0.56, min: 110, dx: [-185, 190], dy: 165 } as const;
 /** 빈 집 팻말: 문 오른쪽 앞 */
 export const HOUSE_SIGN = { dx: 170, dy: 40, w: 100, h: 130 } as const;
 
@@ -58,7 +59,7 @@ export function houseLook(h: House, state: HouseState | null): HouseLook {
     sign: state ? null : { src: src(`${zoneKey}sign`), left: h.x + HOUSE_SIGN.dx - HOUSE_SIGN.w / 2, top: h.y + HOUSE_SIGN.dy - HOUSE_SIGN.h, w: HOUSE_SIGN.w, h: HOUSE_SIGN.h, z: h.y + HOUSE_SIGN.dy },
     pets: yardOn ? (state.yard ?? []).flatMap((p, i) => {
       if (!p) return [];
-      const pw = Math.round(p.w * YARD_PET.scale);
+      const pw = Math.max(YARD_PET.min, Math.round(p.w * YARD_PET.scale));
       // 세로는 그림 비율대로(화면에서 height: auto), 바닥선에 맞춰 세운다
       return [{ src: p.src, left: h.x + YARD_PET.dx[i] - pw / 2, top: h.y + YARD_PET.dy, w: pw, z: h.y + YARD_PET.dy }];
     }) : [],
@@ -101,10 +102,10 @@ export const isHouseDo = (v: unknown): v is HouseDo => HOUSE_DOS.includes(v as H
 export const HOUSE_NEAR = 150;
 export const nearHouseOf = (zone: string, p: { x: number; y: number }): House | null =>
   HOUSES.find((h) => h.zone === zone && Math.hypot(p.x - h.x, p.y - (h.y + 60)) < HOUSE_NEAR) ?? null;
-/** E 안내 글: 빈 집 · 내 집 · 남의 집 */
+/** E 안내 글: 빈 집은 입주 창, 사는 집은 안으로 들어간다(GAME-212). 집 창(월세 · 등급 · 인사말)은 집을 누르면 열린다 */
 export const houseHint = (h: House, board: { houses: { id: string; owner: string; mine: boolean }[] } | null): string => {
   const s = board?.houses.find((x) => x.id === h.id);
-  return !s ? '🏠 빈 집 보기 · 입주하기' : s.mine ? '🏠 내 집 열기' : `🏠 ${s.owner}의 집 보기`;
+  return !s ? '🏠 빈 집 보기 · 입주하기' : s.mine ? '🏠 내 집 들어가기' : `🏠 ${s.owner}의 집 들어가기`;
 };
 export const HOUSE_GREET_MAX = 30;
 export const greetText = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, HOUSE_GREET_MAX) : '');

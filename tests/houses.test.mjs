@@ -162,4 +162,32 @@ test('E 키로 집 창 열기: 문 앞에서만 잡히고, 안내 글이 빈 집
   assert.match(houseHint(m1, { houses: [] }), /입주하기/);
   assert.match(houseHint(m1, { houses: [{ id: 'm1', owner: '유코', mine: true }] }), /내 집/);
   assert.match(houseHint(m1, { houses: [{ id: 'm1', owner: '고구마', mine: false }] }), /고구마의 집/);
+  assert.match(houseHint(m1, { houses: [{ id: 'm1', owner: '유코', mine: true }] }), /들어가기/);
+});
+
+test('집 안(GAME-212): 등급이 오르면 방이 넓어지고, 현관 자리는 그대로이고, 서버 넓이 안에 든다', async () => {
+  const { ROOM_SIZES, ROOM_WORLD, ROOM_WALL, ROOM_DOOR, ROOM_START, roomFloor, roomArea, roomMap, roomHouse, roomPlace, nearRoomDoor, roomArt } = await import('../lib/space/houseRoom.ts');
+  const { HOUSE_ROOM, houseOf, parentOf } = await import('../chat-server/space.mjs');
+  const { existsSync } = await import('node:fs');
+  let before = 0;
+  for (const g of [1, 2, 3, 4, 5]) {
+    const s = ROOM_SIZES[g], f = roomFloor(g), a = roomArea(g);
+    assert.ok(s.w * s.h > before, `${g}등급 방이 더 넓다`); before = s.w * s.h;
+    assert.equal((f.left + f.right) / 2, ROOM_DOOR.x); assert.equal(f.bottom, roomFloor(1).bottom); // 현관 기준으로 넓어진다
+    assert.ok(f.left >= 0 && f.right <= ROOM_WORLD.width && f.top - ROOM_WALL >= 0 && f.bottom <= ROOM_WORLD.height, `${g}등급 방이 판 안에 든다`);
+    assert.ok(a.left >= HOUSE_ROOM.area.left && a.right <= HOUSE_ROOM.area.right && a.top >= HOUSE_ROOM.area.top && a.bottom <= HOUSE_ROOM.area.bottom);
+    const m = roomMap(g);
+    assert.ok(m.walkable(ROOM_START) && m.walkable(ROOM_DOOR)); assert.ok(!m.walkable({ x: f.left - 5, y: ROOM_START.y }) && !m.walkable({ x: ROOM_DOOR.x, y: f.top - 30 }));
+  }
+  assert.deepEqual(HOUSE_ROOM.start, ROOM_START);
+  assert.ok(nearRoomDoor(ROOM_DOOR) && !nearRoomDoor(ROOM_START)); // 들어오자마자 도로 나가지 않는다
+  for (const h of HOUSES) {
+    assert.equal(roomHouse(roomPlace(h)), h); assert.equal(houseOf(roomPlace(h)), h.id); assert.equal(parentOf(roomPlace(h)), h.zone);
+    for (const src of Object.values(roomArt(h.style))) assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+  }
+  // 마당의 작은 친구(아기)는 실제 크기와 상관없이 잘 보이는 폭으로 그린다
+  const { houseLook, YARD_PET } = await import('../lib/space/houses.ts');
+  const tiny = houseLook(HOUSES[0], { grade: 3, owner: '유코', yard: [{ src: '/a.webp', w: 70 }, { src: '/b.webp', w: 340 }] });
+  assert.equal(tiny.pets[0].w, YARD_PET.min); assert.equal(tiny.pets[1].w, Math.round(340 * YARD_PET.scale));
+  assert.equal(roomHouse('house:x9'), null); assert.equal(roomHouse('medieval'), null); assert.equal(houseOf('house:x9'), null);
 });
