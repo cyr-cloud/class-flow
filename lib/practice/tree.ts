@@ -32,6 +32,8 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할 · 출력 형식 · CoT · Few-shot · Temperature', kind: 'bank' },
   // PRAC-34(2026-12-18): 검토가 끝날 때까지 운영에서 숨긴다(draft). 개발 서버에서는 보인다
   { id: 'verify-output', group: 'prompt', name: '검증과 구조화 출력', blurb: '다수결 · 검산 · 정확도 · JSON · 스키마', kind: 'bank', draft: true },
+  // PRAC-35(2026-12-18): 검토가 끝날 때까지 운영에서 숨긴다(draft)
+  { id: 'rag-basics', group: 'prompt', name: 'RAG 기초', blurb: '임베딩 · 청킹 · 검색 · 근거 · 거절', kind: 'bank', draft: true },
   { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
   { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
   { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
