@@ -85,6 +85,7 @@ export default function PresentView({
   const hasActivity = !readOnly && Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
   const panelOpen = hasActivity && sideOpen;
   const hasSide = hasActivity || (isTeacher && !!studentUrl) || rankingOn;
+  const chatOpen = !!(chat?.enabled && chat.open);
 
   const close = useCallback(() => {
     if (typeof document !== "undefined" && document.fullscreenElement) {
@@ -216,7 +217,7 @@ export default function PresentView({
             </button>
           )}
 
-          {hasSide && (
+          {hasSide && !chatOpen && (
             <button type="button" aria-expanded={sideOpen} onClick={() => setSideOpen((v) => !v)}
               className="rounded-full border border-white/25 px-4 py-2 text-sm text-white transition-colors hover:border-white"
             >
@@ -234,9 +235,15 @@ export default function PresentView({
         </div>
       </div>
 
-      {chat?.enabled && chat.open && <div className="h-[45dvh] shrink-0 lg:h-full lg:w-96"><ChatPanel /></div>}
+      {/* CLS-90 · 2026-12-17 사용자 「전체화면 했을 때는 안 들어가잖아」: 채팅은 오른쪽 열 안의 카드로 연다(보통 화면 ChatRailCard와 같은 모양).
+          여는 동안 참여 패널·QR·랭킹은 잠시 접히고, 슬라이드 칸은 남은 폭에 비율을 지킨 채 맞춰진다 */}
+      {chatOpen && (
+        <aside aria-label="오른쪽 열 — 수업 채팅" className="flex h-[45dvh] shrink-0 flex-col p-3 lg:h-full lg:w-96 lg:pl-0">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong shadow-md"><ChatPanel card /></div>
+        </aside>
+      )}
       {/* 참여 패널 */}
-      {panelOpen && (
+      {panelOpen && !chatOpen && (
         <aside className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-line bg-cream p-4 lg:max-h-none lg:w-[26rem] lg:border-l lg:border-t-0">
           <SlideActivities
             sessionId={sessionId}
@@ -250,7 +257,7 @@ export default function PresentView({
         </aside>
       )}
       {/* 오른쪽 끝 칸 — 강사 QR, 그 아래 참여 랭킹(랭킹을 끄면 빠진다) */}
-      {sideOpen && <aside aria-label="학생 입장 안내와 참여 랭킹" className="order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10">
+      {sideOpen && !chatOpen && <aside aria-label="학생 입장 안내와 참여 랭킹" className="order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10">
         {isTeacher && studentUrl && <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-full">
           <p className="pt-1 text-xs font-bold">스캔하고 수업 참여</p>
           <button type="button" aria-label="학생 입장 QR코드 크게 보기" aria-haspopup="dialog" onClick={() => qrDialogRef.current?.showModal()} className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-mocha">
