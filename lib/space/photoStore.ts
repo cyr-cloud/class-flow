@@ -1,6 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { PHOTO_BUCKET, isPhotoPlace, type VillagePhoto } from './photos';
+import { photoSocial } from './guestbookStore';
 
 // 마을 사진 갤러리 (GAME-93). 권한은 DB 함수와 보관함 규칙이 확인한다. 그림 주소는 1시간짜리 서명 주소
 const TTL = 60 * 60;
@@ -12,11 +13,11 @@ export async function listPhotos(): Promise<VillagePhoto[] | null> {
   if (error || !Array.isArray(data)) return null;
   const rows = data as Row[];
   if (!rows.length) return [];
-  const { data: signed } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(rows.map((r) => r.path), TTL);
+  const [{ data: signed }, social] = await Promise.all([db.storage.from(PHOTO_BUCKET).createSignedUrls(rows.map((r) => r.path), TTL), photoSocial(rows.map((r) => r.id))]);
   const url = new Map((signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])));
   return rows.flatMap((r) => {
     const u = url.get(r.path);
-    return u ? [{ id: r.id, url: u, caption: r.caption, place: isPhotoPlace(r.place) ? r.place : 'village', nickname: r.nickname, mine: r.mine, status: r.status, reportCount: r.report_count, reported: r.reported, createdAt: r.created_at }] : [];
+    return u ? [{ id: r.id, url: u, caption: r.caption, place: isPhotoPlace(r.place) ? r.place : 'village', nickname: r.nickname, mine: r.mine, status: r.status, reportCount: r.report_count, reported: r.reported, createdAt: r.created_at, ...(social.get(r.id) ?? { likes: 0, liked: false, comments: 0 }) }] : [];
   });
 }
 

@@ -1,10 +1,11 @@
 "use client";
 
 // 광장 게시판 (GAME-71). 공지사항과 이번 달 명예의 전당(참여 MVP · 꼬마 AI 사냥꾼 · 대결왕 · 집중왕, 상위 3명).
-// 관리자는 여기서 공지를 쓰고 지운다(DB 함수가 다시 확인한다).
+// 관리자는 여기서 공지를 쓰고 지운다(DB 함수가 다시 확인한다). 「방명록」 탭(GAME-210)은 GuestbookPanel.
 
 import { useEffect, useRef, useState } from "react";
 import { noticePage, noticePages } from "@/lib/space/noticePage";
+import GuestbookPanel from "./GuestbookPanel";
 
 export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", MvpRow[]> & { focus?: MvpRow[] } }
 /** rank: 같은 수치면 같은 등수(1·1·3, GAME-127). 예전 DB면 없어서 줄 순서로 센다 */
@@ -34,7 +35,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"notice" | "fame">("notice");
+  const [tab, setTab] = useState<"notice" | "guest" | "fame">("notice");
   const [kind, setKind] = useState<"study" | "catch" | "duel" | "focus">("study");
   const [pageWant, setPage] = useState(1);
   const pages = noticePages(data?.notices.length ?? 0);
@@ -60,7 +61,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
         <>
           {/* 안쪽을 탭으로 나눈다(2026-12-02 사용자 요청: 닉네임이 잘리지 않게) */}
           <div role="tablist" aria-label="게시판" className="flex gap-1 border-b border-line px-4 pt-3">
-            {([["notice", "📢 공지사항"], ["fame", `🏆 ${data.month}월 명예의 전당`]] as const).map(([k, label]) => (
+            {([["notice", "📢 공지사항"], ["guest", "✍️ 방명록"], ["fame", `🏆 ${data.month}월 명예의 전당`]] as const).map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                 className={`rounded-t-xl px-4 py-2 text-sm font-bold ${tab === k ? "bg-mocha-tint text-ink" : "text-mute hover:text-ink"}`}>{label}</button>
             ))}
@@ -115,7 +116,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
               )}
               {error && <p role="alert" className="mt-2 text-sm text-mocha-deep">{error}</p>}
             </section>
-          ) : (
+          ) : tab === "guest" ? <GuestbookPanel /> : (
             <section role="tabpanel" aria-label="명예의 전당" className="px-6 py-5">
               <div role="tablist" aria-label="상 종류" className="flex flex-wrap gap-1.5">
                 {MVP.map((m) => (

@@ -1,10 +1,12 @@
 "use client";
 
 // 광장 「📷 마을 사진관」 (GAME-93, 2026-12-05 처음엔 광장 게시판 옆 → 같은 날 도서관 앞으로 옮김).
+// 사진마다 좋아요 · 댓글을 단다(GAME-210, SocialBar).
 // 마을 회원이 찍어 올린 사진을 최신순으로 본다. 크게 보기 · 신고(한 번, 3번이면 숨김) · 내 사진 지우기 · 관리자 숨김/다시 보이기.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PHOTO_DAILY, PHOTO_REASONS, PLACE_NAME, type PhotoReason, type VillagePhoto } from "@/lib/space/photos";
+import SocialBar from "./SocialBar";
 
 const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -87,6 +89,9 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
               </div>
             </div>
             {open.caption && <p className="rounded-2xl bg-cream px-4 py-3">{open.caption}</p>}
+            {/* 좋아요 · 댓글(GAME-210). 수가 바뀌면 목록 카드에도 반영한다 */}
+            <SocialBar key={open.id} kind="photo" id={open.id} likes={open.likes} liked={open.liked} comments={open.comments} locked={open.status === "hidden"} startOpen
+              onChange={(v) => setPhotos((ps) => ps && ps.map((p) => (p.id === open.id ? { ...p, ...v } : p)))} />
             {reporting && (
               <div className="rounded-2xl border border-line p-3">
                 <p className="mb-2 text-xs font-bold text-mute">어떤 문제인가요? 내 얼굴·닉네임이 원치 않게 찍혔다면 「개인정보·초상」을 골라 주세요.</p>
@@ -107,6 +112,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
                   <img src={p.url} alt="" loading="lazy" className={`aspect-video w-full rounded-lg object-cover ${p.status === "hidden" ? "opacity-40" : ""}`} />
                   <p className="mt-2 truncate text-xs"><b>{p.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">· {when(p.createdAt)}</span></p>
                   {p.caption && <p className="truncate text-xs text-ink-soft">{p.caption}</p>}
+                  <p className="mt-1 text-[11px] tabular-nums text-mute"><span aria-hidden="true">{p.liked ? "❤️" : "🤍"}</span> <span className="sr-only">좋아요</span>{p.likes} · <span aria-hidden="true">💬</span> <span className="sr-only">댓글</span>{p.comments}</p>
                   {p.status === "hidden" && <p className="text-[11px] text-mocha-deep">숨김{admin ? ` · 신고 ${p.reportCount}` : ""}</p>}
                 </button>
               </li>

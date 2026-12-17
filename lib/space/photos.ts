@@ -14,4 +14,4 @@ export const PLACE_NAME: Record<PhotoPlace, string> = { village: '마을 광장'
 export const PHOTO_REASONS = { spam: '도배·광고', abuse: '욕설·괴롭힘', privacy: '개인정보·초상', copyright: '저작권', other: '기타' } as const;
 export type PhotoReason = keyof typeof PHOTO_REASONS;
 export const isPhotoReason = (v: unknown): v is PhotoReason => typeof v === 'string' && v in PHOTO_REASONS;
-export interface VillagePhoto { id: number; url: string; caption: string; place: PhotoPlace; nickname: string | null; mine: boolean; status: 'visible' | 'hidden'; reportCount: number; reported: boolean; createdAt: string }
+export interface VillagePhoto { id: number; url: string; caption: string; place: PhotoPlace; nickname: string | null; mine: boolean; status: 'visible' | 'hidden'; reportCount: number; reported: boolean; createdAt: string; likes: number; liked: boolean; comments: number }
