@@ -106,7 +106,7 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
   const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   function card(q: Quest, reward: number) {
     const done = q.now >= q.goal;
-    const title = q.id === "forest6" ? `판타지 모험대에서 퀴즈 ${q.goal}개 모두 맞히기` : q.title;
+    const title = q.id === "forest6" ? `판타지 모험대에서 퀴즈 ${q.goal}개 모두 풀기` : q.title;
     return (
       <section key={q.id} className="rounded-2xl border border-line bg-cream px-4 py-3" data-done={done || undefined}>
         <div className="flex items-center justify-between gap-2">
