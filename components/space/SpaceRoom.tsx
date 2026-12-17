@@ -54,6 +54,7 @@ import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import { SpiritTraceFeedback, SpiritTraceMarker, type LiveTraceReaction, type TraceReaction } from "./SpiritTraceFeedback";
 import dynamic from "next/dynamic";
 import { useVillageTeam } from "@/lib/space/villageTeam";
+import { teamDuelRequest, type TeamStrikeLive } from "@/lib/space/teamDuel";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
 import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
 import SpiritShareDialog from "./SpiritShareDialog";
@@ -620,11 +621,21 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [teamOpen, setTeamOpen] = useState(false);
   // 팀 퀴즈 대결 창(GAME-206)
   const [teamDuelOpen, setTeamDuelOpen] = useState(false);
+  // 팀 타격 대결: 마을 서버가 세는 점수와 끝난 뒤 서명한 결과
+  const [teamStrike, setTeamStrike] = useState<TeamStrikeLive | null>(null);
+  // 내가 닫은 판(겨루는 동안 저절로 다시 뜨지 않게)
+  const [teamDuelHidden, setTeamDuelHidden] = useState("");
   // 내 레벨·경험치·발자국(GAME-182). 상단 바가 읽은 값을 같이 쓴다
   const wallet = useSyncExternalStore(footprintsShared.subscribe, footprintsShared.get, footprintsShared.server);
   const walletLevel = wallet ? levelOf(wallet.earned) : null;
   const [telepathy, setTelepathy] = useState<TelepathyState | null>(null);
   const villageTeam = useVillageTeam(!!meId);
+  // 참가한 팀 대결이 시작되면 창(타격은 작은 점수판)을 저절로 띄운다. 내가 닫은 판은 다시 띄우지 않는다
+  const teamDuelAuto = !!villageTeam.duel?.joined && villageTeam.duel.id !== teamDuelHidden
+    && ["ready", "quiz", "reveal", "strike", "counting"].includes(villageTeam.duel.phase);
+  // 한번 뜬 창은 판이 끝나도 남아 결과를 보여 준다
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 참가한 대결이 시작될 때 한 번 연다
+  useEffect(() => { if (teamDuelAuto) setTeamDuelOpen(true); }, [teamDuelAuto]);
   // 목록·카드·사람 메뉴를 연 동안 사람마다 있는 곳을 2초마다 다시 센다
   useEffect(() => {
     if (!listOpen && !card && !menu) return;
@@ -1115,6 +1126,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       }
     });
     s.on("strike", ({ id, hits }: { id: string; hits: Record<string, number> }) => setStrike({ id, hits }));
+    s.on("teamstrike", ({ id, hits }: { id: string; hits: [number, number] }) => setTeamStrike({ id, hits }));
+    // 끝나면 서명한 결과를 사이트에 넘겨 정산하게 한다(창을 닫아 둔 참가자도 넘긴다. 같은 방 결과는 한 번만 받는다)
+    s.on("teamstrike:end", ({ id, hits, token }: { id: string; hits: [number, number]; token: string }) => {
+      setTeamStrike({ id, hits, token });
+      void teamDuelRequest({ do: "strike", token }).catch(() => {});
+    });
     s.on("strike:end", ({ id, hits, token }: { id: string; hits: Record<string, number>; token: string }) => setStrike({ id, hits, token }));
     // 내 옆으로 부르기(GAME-158): 받은 부르기는 카드로, 내가 부른 사람의 답은 안내로
     s.on("summon", ({ from, name }: { from: string; name: string }) => {
@@ -2524,9 +2541,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
         onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()}
         onDuel={() => { setTeamOpen(false); setTeamDuelOpen(true); }} />}
-      {teamDuelOpen && <TeamDuelDialog onClose={() => { setTeamDuelOpen(false); void villageTeam.refresh(); }} />}
+      {(teamDuelOpen || teamDuelAuto) && <TeamDuelDialog strike={teamStrike} onTicket={(ticket) => { socket.current?.timeout(4000).emit("teamstrike:go", ticket, () => {}); }}
+        onClose={() => { setTeamDuelOpen(false); setTeamDuelHidden(villageTeam.duel?.id ?? ""); void villageTeam.refresh(); }} />}
       {/* 우리 팀에 걸린 대결은 어느 존에 있든 알린다 */}
-      {!teamDuelOpen && villageTeam.duel && <TeamDuelWatch duel={villageTeam.duel} onOpen={() => { keys.current.clear(); target.current = null; setTeamDuelOpen(true); }} />}
+      {!teamDuelOpen && !teamDuelAuto && villageTeam.duel && <TeamDuelWatch duel={villageTeam.duel} onOpen={() => { keys.current.clear(); target.current = null; setTeamDuelHidden(""); setTeamDuelOpen(true); }} />}
       {atHq && !telepathy && !talk && !focusOpen && (
         <div className={styles.hqBar} onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" onClick={callTeam}>📣 팀원 모두 부르기</button>

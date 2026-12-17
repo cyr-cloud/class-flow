@@ -29,6 +29,7 @@ import { deletePhoto, listPhotos, reportPhoto, setPhoto } from '@/lib/space/phot
 import { isPhotoReason } from '@/lib/space/photos';
 import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { settleStrike } from '@/lib/duel/strikeStore';
+import { reportTeamStrike, teamStrikeTicket } from '@/lib/space/teamStrikeStore';
 import { videoId } from '@/lib/space/screen';
 import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
@@ -399,18 +400,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 팀 퀴즈 대결(GAME-206, 2026-12-17): 참가자 각자 발자국을 걸고 단답형 5문제를 먼저 맞히기(DB 202612170001)
   if (action === 'teamduel') {
     const what = body.do;
-    if (typeof what !== 'string' || !['state', 'ask', 'accept', 'decline', 'cancel', 'join', 'leave', 'answer'].includes(what)
-      || (what === 'ask' && (typeof body.team !== 'string' || !/^[a-f0-9]{16}$/.test(body.team) || !isQuizTopic(body.category) || ![1, 2, 5, 10].includes(body.stake as number)))
+    if (typeof what !== 'string' || !['state', 'ask', 'accept', 'decline', 'cancel', 'join', 'leave', 'answer', 'strike'].includes(what)
+      || (what === 'ask' && (typeof body.team !== 'string' || !/^[a-f0-9]{16}$/.test(body.team) || (body.mode !== 'strike' && !isQuizTopic(body.category)) || ![1, 2, 5, 10].includes(body.stake as number)))
       || (what === 'answer' && (typeof body.text !== 'string' || body.text.length > 200))) {
       return Response.json({ message: '잘못된 요청이에요.' }, { status: 400, headers });
     }
+    // 팀 타격 대결: 마을 서버가 서명한 결과를 확인해 넣은 뒤 지금 모습을 돌려준다. 이미 들어온 방의 결과면 그대로 지나간다
+    const secret = process.env.CHAT_TOKEN_SECRET;
+    const strike = what === 'ask' && body.mode === 'strike';
+    if (what === 'strike' && secret) await reportTeamStrike(secret, body.token);
     const { data, error } = await (await createUserClient()).rpc('team_duel', {
-      p_do: what, p_team: what === 'ask' ? body.team : null, p_category: what === 'ask' ? body.category : null,
-      p_stake: what === 'ask' ? body.stake : null, p_text: what === 'answer' ? body.text : null,
+      p_do: what === 'strike' ? 'state' : what, p_team: what === 'ask' ? body.team : null, p_category: what === 'ask' && !strike ? body.category : null,
+      p_stake: what === 'ask' ? body.stake : null, p_text: what === 'answer' ? body.text : null, ...(strike ? { p_mode: 'strike' } : {}),
     });
     if (error) {
       const status = error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503;
       return Response.json({ message: status === 503 ? '팀 퀴즈 대결을 준비하고 있어요.' : error.message }, { status, headers });
+    }
+    // 참가한 사람에게는 마을 서버에 가져갈 시작표를 같이 준다(겨루기 전·겨루는 동안)
+    const d = data?.duel;
+    if (secret && d?.mode === 'strike' && d.joined && (d.phase === 'ready' || d.phase === 'strike') && typeof d.startsAt === 'number' && typeof d.endsAt === 'number') {
+      const ticket = await teamStrikeTicket(secret, d.id, d.startsAt, d.endsAt);
+      if (ticket) return Response.json({ teamDuel: { ...data, ticket } }, { headers });
     }
     return Response.json({ teamDuel: data }, { headers });
   }

@@ -8,14 +8,18 @@ export const TEAM_DUEL_STAKES = [1, 2, 5, 10] as const;
 export const TEAM_DUEL_SECONDS = 25;
 /** 이기는 점수 */
 export const TEAM_DUEL_WIN = 3;
+/** 팀 타격 대결(2026-12-17): 겨루는 시간(초). 6번 치기로 상대 팀 참가자를 때린 수의 팀 합계가 점수 */
+export const TEAM_STRIKE_SECONDS = 15;
 
 export interface TeamDuelSide { name: string | null; score: number; players: string[] }
 export interface TeamDuelRound { no: number; question: string | null; answer: string | null; why: string | null; /** 0 아무도 못 맞힘 · 1 신청한 팀 · 2 받은 팀 */ side: 0 | 1 | 2; by?: string | null }
 export interface TeamDuel {
   id: string;
-  /** invite 수락 기다림 · gather 참가 모으기 · ready 곧 시작 · quiz 푸는 중 · reveal 정답 보기 · done 끝 · closed 열리지 못함 */
-  phase: "invite" | "gather" | "ready" | "quiz" | "reveal" | "done" | "closed";
-  category: QuizTopic;
+  mode: "quiz" | "strike";
+  /** invite 수락 기다림 · gather 참가 모으기 · ready 곧 시작 · quiz 푸는 중 · reveal 정답 보기 · strike 타격 중 · counting 결과 모으는 중 · done 끝 · closed 열리지 못함 */
+  phase: "invite" | "gather" | "ready" | "quiz" | "reveal" | "strike" | "counting" | "done" | "closed";
+  /** 타격 대결이면 'strike' */
+  category: QuizTopic | "strike";
   stake: number;
   /** 우리 팀: 1 신청한 팀(a) · 2 받은 팀(b) */
   side: 1 | 2;
@@ -39,13 +43,16 @@ export interface TeamDuelState {
   duel?: TeamDuel;
   /** 대결을 걸 수 있는 다른 팀(자세히 읽을 때만) */
   teams?: { tag: string; name: string; members: number; busy: boolean }[];
+  /** 타격 대결: 마을 서버에 가져갈 시작표(참가한 사람만) */
+  ticket?: string;
   wrong?: boolean;
   slow?: boolean;
 }
 
 export type TeamDuelDo =
   | { do: "state" | "accept" | "decline" | "cancel" | "join" | "leave" }
-  | { do: "ask"; team: string; category: QuizTopic; stake: number }
+  | { do: "ask"; team: string; category: QuizTopic; stake: number; mode?: "quiz" | "strike" }
+  | { do: "strike"; token: string }
   | { do: "answer"; text: string };
 
 export async function teamDuelRequest(body: TeamDuelDo): Promise<TeamDuelState> {
@@ -59,3 +66,6 @@ export async function teamDuelRequest(body: TeamDuelDo): Promise<TeamDuelState> 
 export function teamDuelSides(d: TeamDuel): { ours: TeamDuelSide; theirs: TeamDuelSide } {
   return d.side === 1 ? { ours: d.a, theirs: d.b } : { ours: d.b, theirs: d.a };
 }
+
+/** 마을 서버가 세는 팀 타격 점수(신청한 팀, 받은 팀)와 끝난 뒤 서명한 결과 */
+export interface TeamStrikeLive { id: string; hits: [number, number]; token?: string }

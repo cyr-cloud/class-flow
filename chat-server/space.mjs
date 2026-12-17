@@ -7,6 +7,7 @@ import { createHide } from './hide.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
 import { createSpiritTraces, insideSpring, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
 import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
+import { newTeamStrike, openTeamStrikeGo, teamStrikeHit, teamStrikeOn, teamStrikeResult, teamStrikeSide } from './teamStrike.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 /** 내 옆으로 부르기(GAME-158): 다시 부를 수 있는 간격·답을 기다리는 시간(ms) */
 const SUMMON_GAP = 10000, SUMMON_TTL = 60000;
@@ -161,7 +162,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     player.traceQuota = quota;
     player.socket.emit('spirit:quota', quota);
   }
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map() }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), teamFights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map() }));
   // 숨바꼭질(GAME-189): 마을 방마다 한 판. 시작하면 참가자의 집중·앉기·춤을 푼다
   for (const room of rooms) room.hide = createHide({
     now,
@@ -235,6 +236,16 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const token = oxSign('strike', body);
     for (const p of room.people.values()) if (p.pid === f.a || p.pid === f.b) p.socket.emit('strike:end', { id, hits: f.hits, token });
     endFight(room, id, win);
+  }
+
+  // 팀 타격 대결(GAME-206, teamStrike.mjs): 끝나면 이 방에서 센 결과에 서명해 방에 있는 참가자에게 준다
+  function finishTeamStrike(room, id) {
+    const f = room.teamFights.get(id);
+    if (!f || f.sent) return;
+    f.sent = true;
+    const token = oxSign('teamstrike', teamStrikeResult(f, room.no, now()));
+    for (const p of room.people.values()) if (teamStrikeSide(f, p.id) >= 0) p.socket.emit('teamstrike:end', { id, hits: f.hits, token });
+    setTimeout(() => room.teamFights.delete(id), 30000);
   }
 
   const december = () => new Date(now() + 9 * 3600 * 1000).getUTCMonth() === 11;
@@ -980,7 +991,21 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // 타격 대결 중이면 닿는 거리 안의 상대를 먼저 친다
       const fight = [...room.fights.entries()].find(([, f]) => strikeFoe(f, me.pid, t));
       const foe = fight && [...room.people.values()].find((p) => p.pid === strikeFoe(fight[1], me.pid, t));
+      // 팀 타격 대결 중이면 닿는 거리 안의 상대 팀 참가자 가운데 가장 가까운 사람을 먼저 친다
+      const teamFight = [...room.teamFights.values()].find((f) => teamStrikeOn(f, me.id, t));
+      let teamFoe = null;
+      if (teamFight) {
+        const mine = teamStrikeSide(teamFight, me.id);
+        let near = PUNCH_NEAR;
+        for (const p of room.people.values()) {
+          const side = teamStrikeSide(teamFight, p.id);
+          if (side < 0 || side === mine || p.place !== me.place || p.focus) continue;
+          const d = reach(me, p);
+          if (d <= near) { near = d; teamFoe = p; }
+        }
+      }
       if (foe && foe.place === me.place && !foe.focus && reach(me, foe) <= PUNCH_NEAR) to = foe;
+      else if (teamFoe) to = teamFoe;
       else for (const p of room.people.values()) {
         if (p === me || p.pid === me.pid || p.place !== me.place || p.focus) continue;
         const d = reach(me, p);
@@ -1002,6 +1027,24 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         const [id, f] = fight;
         for (const p of room.people.values()) if (p.pid === f.a || p.pid === f.b) p.socket.emit('strike', { id, hits: f.hits });
       }
+      if (teamFight && to && teamStrikeHit(teamFight, me.id, to.id, t)) {
+        for (const p of room.people.values()) if (teamStrikeSide(teamFight, p.id) >= 0) p.socket.emit('teamstrike', { id: teamFight.id, hits: teamFight.hits });
+      }
+    });
+    // 팀 타격 대결 시작(GAME-206): 참가자가 사이트가 서명한 시작표를 가져온다. 같은 판은 한 번만 연다
+    socket.on('teamstrike:go', (token, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed()) return ack({ ok: false });
+      const t = now(), go = openTeamStrikeGo(secret, token, t);
+      if (!go || (!go.a.includes(me.id) && !go.b.includes(me.id))) return ack({ ok: false, error: '대결 정보를 확인하지 못했어요.' });
+      if (!room.teamFights.has(go.duel)) {
+        if (room.teamFights.size >= 30) return ack({ ok: false, error: '지금은 대결을 열 수 없어요.' });
+        const f = newTeamStrike(go);
+        room.teamFights.set(go.duel, f);
+        setTimeout(() => finishTeamStrike(room, go.duel), Math.max(0, f.end - t) + 50);
+      }
+      const f = room.teamFights.get(go.duel);
+      ack({ ok: true, hits: f.hits });
     });
     // 드래곤 누르면 펄쩍(2026-12-09 사용자 「용 클릭할 때 점프하는 거 … 남들 눈에도 보이게 해줘」). 누구의 드래곤이든 같은 방 모두에게
     socket.on('pethop', (pid) => {
