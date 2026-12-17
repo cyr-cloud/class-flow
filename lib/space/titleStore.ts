@@ -1,0 +1,37 @@
+import 'server-only';
+import { createUserClient } from '@/lib/supabase/server';
+import { topNeeds, type TitleMetric, type TitleStats } from './titles';
+
+// 마을 칭호(GAME-213): 기록 세기 · 단 칭호 저장은 DB 함수가 한다(yuco-store 202612170040).
+// DB에 함수가 아직 없으면(적용 전) null → 관리자 칭호만 예전처럼 보인다.
+
+export interface MyTitles { stats: TitleStats; /** 고른 칭호. null이면 고른 적 없음, ''이면 안 단다 */ chosen: string | null }
+
+/** 내 기록과 고른 칭호. lv · admin은 앱이 아는 값으로 채운다 */
+export async function readTitles(more: { level?: number; admin: boolean }): Promise<MyTitles | null> {
+  try {
+    const { data, error } = await (await createUserClient({ readOnly: true })).rpc('my_titles');
+    if (error || !data || typeof data.stats !== 'object') return null;
+    const stats: TitleStats = {};
+    for (const [k, v] of Object.entries(data.stats as Record<string, unknown>)) if (Number.isFinite(Number(v))) stats[k as TitleMetric] = Number(v);
+    return { stats: { ...stats, lv: more.level ?? 0, admin: more.admin ? 1 : 0 }, chosen: typeof data.chosen === 'string' ? data.chosen : null };
+  } catch {
+    return null;
+  }
+}
+
+/** 단 칭호 바꾸기(''은 떼기). 얻었는지는 부르는 쪽에서 먼저 확인한다. 막히면 오류 글 */
+export async function chooseTitle(id: string): Promise<string | null> {
+  const { error } = await (await createUserClient()).rpc('set_my_title', { p_title: id });
+  return error ? (error.code === 'P0001' || error.code === '22023' ? error.message : '칭호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
+}
+
+/** 관리자 알림: 줄마다 맨 윗단계에 닿은 학생 수(없으면 빈 값). 윗단계 칭호를 만들 때를 알려 준다 */
+export async function readTitleTops(): Promise<Partial<Record<TitleMetric, number>>> {
+  try {
+    const { data, error } = await (await createUserClient({ readOnly: true })).rpc('title_tops', { p_needs: topNeeds() });
+    return error || !data || typeof data !== 'object' ? {} : (data as Partial<Record<TitleMetric, number>>);
+  } catch {
+    return {};
+  }
+}

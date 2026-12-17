@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { NOT_READY, TITLE_LIST, hasTitle, shownTitles, titleOf, titleValue, topNeeds, topTitle, wornTitle } from '../lib/space/titles.ts';
+
+// 마을 칭호(GAME-213)
+
+test('목록: 327개(지금 보이는 것은 321개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
+  assert.equal(TITLE_LIST.length, 327);
+  assert.equal(new Set(TITLE_LIST.map((t) => t.id)).size, 327);
+  for (const t of TITLE_LIST) {
+    assert.match(t.id, /^[a-z0-9]{1,16}$/, t.id);
+    assert.ok(t.label && t.icon && t.cond && t.need >= 1, t.id);
+    assert.ok(['일반', '희귀', '전설', '유일'].includes(t.grade), t.id);
+  }
+  assert.equal(new Set(TITLE_LIST.map((t) => t.label)).size, 327, '이름도 겹치지 않는다');
+  // 같은 줄은 뒤로 갈수록 수치가 커진다
+  const last = {};
+  for (const t of TITLE_LIST) { assert.ok(t.need > (last[t.metric] ?? 0), t.id); last[t.metric] = t.need; }
+});
+
+test('마을 서버도 같은 모양의 열쇠만 받는다', () => {
+  const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
+  assert.ok(server.includes("!/^[a-z0-9]{1,16}$/.test(a.title)"));
+});
+
+test('DB가 세는 열쇠와 목록의 조건이 맞는다', () => {
+  const app = new Set(['admin', 'lv']);
+  for (const t of TITLE_LIST) if (!NOT_READY.has(t.metric) && !app.has(t.metric)) assert.ok(DB_KEYS.has(t.metric), `${t.id}: DB가 ${t.metric}을 세지 않는다`);
+});
+const DB_KEYS = new Set(['quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
+
+test('얻기: 수치에 닿아야 하고, 준비 안 된 조건은 누구도 못 얻는다', () => {
+  const quiz100 = titleOf('quiz100'), lord = titleOf('lord'), hand = titleOf('class10');
+  assert.equal(hasTitle(quiz100, { quiz: 99 }), false);
+  assert.equal(hasTitle(quiz100, { quiz: 100 }), true);
+  assert.equal(hasTitle(quiz100, {}), false);
+  assert.equal(titleValue(quiz100, { quiz: 823.9 }), 823);
+  assert.equal(titleValue(quiz100, { quiz: -3 }), 0);
+  assert.equal(hasTitle(lord, { lord: 1 }), false);
+  assert.equal(hasTitle(hand, { class: 999 }), false);
+  assert.equal(hasTitle(titleOf('lv140'), { lv: 146 }), true);
+  assert.equal(titleOf('lv146'), undefined, '최고 레벨에 묶인 칭호는 두지 않는다');
+  assert.equal(titleOf('nope'), undefined);
+  assert.equal(titleOf(3), undefined);
+});
+
+test('단 칭호: 얻은 것만, 고른 적 없으면 관리자만 「태초의 설계자」', () => {
+  assert.equal(wornTitle(null, { admin: 1 }), 'founder');
+  assert.equal(wornTitle(null, { quiz: 5000 }), undefined);
+  assert.equal(wornTitle('', { admin: 1 }), undefined, '관리자도 뗄 수 있다');
+  assert.equal(wornTitle('quiz100', { quiz: 100 }), 'quiz100');
+  assert.equal(wornTitle('quiz100', { quiz: 99 }), undefined, 'DB 값을 직접 바꿔도 얻지 않은 칭호는 보이지 않는다');
+  assert.equal(wornTitle('founder', { quiz: 100 }), undefined, '관리자가 아니면 못 단다');
+  assert.equal(wornTitle('없는칭호', { admin: 1 }), undefined);
+});
+
+test('레벨 칭호: 최고 레벨을 올리면 윗단계가 저절로 열린다', () => {
+  const lv = (max) => shownTitles(max).filter((t) => t.metric === 'lv').map((t) => t.need);
+  assert.equal(shownTitles(146).length, 321);
+  assert.equal(lv(146).at(-1), 140);
+  assert.equal(lv(150).at(-1), 150);
+  assert.equal(lv(200).at(-1), 200);
+  assert.ok(!TITLE_LIST.some((t) => /끝|마지막|최종/.test(t.label)), '끝을 뜻하는 이름은 쓰지 않는다');
+});
+
+test('맨 윗단계 알림: 단계가 여럿인 줄만, 앱이 세는 것 · 준비 안 된 것은 뺀다', () => {
+  const tops = topNeeds();
+  assert.equal(tops.quiz, 10000);
+  assert.equal(tops.duel, 1000);
+  assert.equal(tops.guardian, 5);
+  assert.equal(tops.lv, undefined);
+  assert.equal(tops.admin, undefined);
+  assert.equal(tops.class, undefined);
+  assert.equal(tops.xmas, undefined);
+  assert.equal(topTitle('quiz').label, '만 문제의 현자');
+});

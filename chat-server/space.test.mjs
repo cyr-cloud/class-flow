@@ -697,6 +697,24 @@ test('one place per account, only an admin can remove someone', async () => {
   } finally { await t.stop(); }
 });
 
+test('title: a ticket title key reaches everyone, a bad key is refused (GAME-213)', async () => {
+  assert.equal(verifySpaceTicket(sign(actor(1, { title: 'founder' })), secret).title, 'founder');
+  for (const bad of ['Founder', '태초', 'a'.repeat(17), 3, '']) assert.throws(() => verifySpaceTicket(sign(actor(1, { title: bad })), secret));
+  const t = await start();
+  try {
+    const a = await t.enter(actor('founder', { admin: true, title: 'founder' })), b = await t.enter(actor('plain'));
+    assert.equal(b.people.find((p) => p.pid === a.me).title, 'founder');
+    assert.equal('title' in b.people.find((p) => p.pid === b.me), false);
+    // 갈아 끼우기: 새 입장권의 칭호가 모두에게 바로 보이고, 떼면 사라진다(GAME-213)
+    let seen = once(b.s, 'profile');
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('founder', { admin: true, title: 'quiz100', exp: Date.now() + 90000 }))), { ok: true });
+    assert.equal((await seen).title, 'quiz100');
+    seen = once(b.s, 'profile');
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('founder', { admin: true, exp: Date.now() + 120000 }))), { ok: true });
+    assert.equal('title' in (await seen), false);
+  } finally { await t.stop(); }
+});
+
 test('other sites and bad tickets cannot enter', async () => {
   const t = await start();
   try { for (const s of [t.open(sign(actor('a')), 'https://evil.example'), t.open('nope')]) await refuse(s); } finally { await t.stop(); }

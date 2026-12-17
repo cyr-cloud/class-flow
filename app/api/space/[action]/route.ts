@@ -10,6 +10,8 @@ import { levelOf } from '@/lib/footprints/level';
 import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
+import { hasTitle, titleOf, wornTitle } from '@/lib/space/titles';
+import { chooseTitle, readTitleTops, readTitles } from '@/lib/space/titleStore';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
 import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
@@ -47,7 +49,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -584,6 +586,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return items ? Response.json({ items }, { headers }) : Response.json({ message: '내 캐릭터를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
   }
 
+  // 마을 칭호(GAME-213). titles: 내 기록 · 단 칭호(관리자는 맨 윗단계에 닿은 학생 수도) · title: 단 칭호 바꾸기 { title } → 새 입장권
+  if (action === 'titles' || action === 'title') {
+    const admin = me.access === 'admin';
+    const fp = await readFootprints();
+    const mine = await readTitles({ level: fp ? levelOf(fp.earned).level : undefined, admin });
+    if (!mine) return Response.json({ message: '칭호를 준비 중이에요.' }, { status: 503, headers });
+    if (action === 'titles') return Response.json({ titles: { ...mine, worn: wornTitle(mine.chosen, mine.stats) ?? '' }, ...(admin ? { tops: await readTitleTops() } : {}) }, { headers });
+    const picked = body.title === '' ? null : titleOf(body.title);
+    if (body.title !== '' && (!picked || !hasTitle(picked, mine.stats))) return Response.json({ message: '아직 얻지 못한 칭호예요.' }, { status: 400, headers });
+    const failed = await chooseTitle(picked?.id ?? '');
+    if (failed) return Response.json({ message: failed }, { status: 400, headers });
+    // 아래에서 새 입장권을 만들어 돌려준다(화면이 마을 서버에 보여 주면 바로 바뀐다)
+  }
+
   if (action === 'step') {
     if (!isStep(body.step)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const ok = await finishStep(body.step);
@@ -593,11 +609,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
   const [look, fp, wing, team] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing(), myTeamTag().catch(() => null)]);
+  // 단 칭호(GAME-213): 얻은 것인지 여기서 다시 센다. DB 함수가 아직 없으면 관리자만 「태초의 설계자」
+  const titles = await readTitles({ level: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
+  const title = titles ? wornTitle(titles.chosen, titles.stats) : me.access === 'admin' ? 'founder' : undefined;
   if (!look) return Response.json({ message: '먼저 알을 열어 캐릭터를 만나 주세요.' }, { status: 409 });
   if (!me.nickname) return Response.json({ message: '닉네임을 먼저 정해 주세요.' }, { status: 409 });
   // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
   const testWithoutPet = action === 'join' && me.access === 'admin' && body.testWithoutPet === true;
   const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title });
   return Response.json({ ticket, url }, { headers });
 }

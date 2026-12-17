@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
+import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
@@ -83,7 +84,7 @@ import { clearFocusNow, writeFocusNow } from "@/lib/space/focusNow";
 import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
-interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[] }
+interface Person { pid: string; name: string; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[]; /** 칭호 열쇠(GAME-213) */ title?: string }
 interface Person { spirit?: Spirit | null }
 interface Buff { e: Spirit; from: string; until: number }
 const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
@@ -950,10 +951,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("stats", setStats);
-    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing">) => {
+    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing, title }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing" | "title">) => {
       const p = all.get(pid);
       if (!p) return;
-      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined });
+      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined, title });
       need([p]);
       sync();
     });
@@ -2168,7 +2169,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
-            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
+            <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{titleOf(p.title) && <span className={styles.titleRibbon} data-grade={titleOf(p.title)?.grade} data-on-tag="true">{titleOf(p.title)?.icon} {titleOf(p.title)?.label}</span>}{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
               title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}
@@ -2292,6 +2293,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {looks[lookOf(cardOf)] && <img src={looks[lookOf(cardOf)].stand} alt={`${cardOf.name} 전신`} draggable={false} />}
             </div>
+            {titleOf(cardOf.title) && <span className={styles.titleRibbon} data-grade={titleOf(cardOf.title)?.grade}>{titleOf(cardOf.title)?.icon} {titleOf(cardOf.title)?.label}</span>}
             <b>{cardOf.name}{cardOf.pid === meId && <em>나</em>}</b>
             {looks[lookOf(cardOf)]?.grade && <span className={styles.gradeBadge} data-grade={looks[lookOf(cardOf)]?.grade}>{looks[lookOf(cardOf)]?.grade} 캐릭터</span>}
             <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"} · 캐릭터 {cardOf.n ?? 0}명</p>
@@ -2418,6 +2420,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               {looks[lookOf(chosen)] && <img src={looks[lookOf(chosen)].stand} alt={`${chosen.name} 전신`} draggable={false} />}
             </div>
             <div className={styles.menuInfo}>
+              {titleOf(chosen.title) && <span className={styles.titleRibbon} data-grade={titleOf(chosen.title)?.grade}>{titleOf(chosen.title)?.icon} {titleOf(chosen.title)?.label}</span>}
               <b>{chosen.name}</b>
               <div className={styles.cardBlessings} aria-label="현재 가호">
                 {([...new Set([...(chosen.spirit ? [chosen.spirit] : []), ...liveBuffs(chosen).map((b) => b.e)])]).map((element) => (

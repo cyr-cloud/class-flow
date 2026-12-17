@@ -1025,3 +1025,23 @@
 .person[data-hider] :is(.trail, .sparkle) { display: none; }
 @media (prefers-reduced-motion: reduce) { .seekerMark, .hideCall { animation: none; } .hideFx { animation: hideFxFade 3.2s forwards; } }
 @keyframes hideFxFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+/* 칭호 리본(GAME-213, 2026-12-17 사용자 「태초의 설계자」): 이름표 바로 위 리본. 등급마다 색이 다르고, 카드 · 「내 모습」 안에서는 제자리에 놓인다 */
+.titleRibbon { display: inline-block; padding: 1px 9px; border-radius: 99px; white-space: nowrap; font-size: 11px; font-weight: 800; line-height: 16px; color: #3d3d3d; border: 1px solid #b9b9b9; background: #f3f3f3; }
+.titleRibbon[data-grade="희귀"] { color: #24415c; border-color: #8fa9c4; background: linear-gradient(90deg, #dbe7f3, #ffffff, #dbe7f3); }
+.titleRibbon[data-grade="전설"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #f0c43a); }
+.titleRibbon[data-grade="유일"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #ffe27a, #f0c43a); background-size: 200% 100%; box-shadow: 0 0 8px #f0c43a99; animation: rainbowFlow 5s linear infinite; }
+.titleRibbon[data-on-tag="true"] { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; }
+@media (prefers-reduced-motion: reduce) { .titleRibbon { animation: none; } }
+/* 「내 모습」 칭호 칸: 얻은 칭호는 또렷하게, 못 얻은 칭호는 흐리게 조건 · 진행도 */
+.titleShelf { display: grid; gap: 10px; align-content: start; height: 300px; overflow-y: auto; padding: 3px; }
+.titleShelf h3 { margin: 4px 0 6px; font-size: 13px; color: var(--color-mute); }
+.titleHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.titleHead button { padding: 5px 12px; border-radius: 99px; border: 1px solid var(--color-line-strong); font-size: 13px; cursor: pointer; }
+.titleHead button[aria-pressed="true"] { background: var(--color-mocha-deep); border-color: var(--color-mocha-deep); color: #fff; }
+.titleAlert { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4d6; color: #5c3b00; font-size: 13px; }
+.titleList { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.titleItem { display: grid; gap: 4px; justify-items: start; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--color-line); background: #fff; text-align: left; cursor: pointer; }
+.titleItem small { font-size: 11.5px; color: var(--color-mute); }
+.titleItem[data-got="false"] { cursor: default; background: #f7f5f2; }
+.titleItem[data-got="false"] .titleRibbon { opacity: .45; filter: grayscale(1); }
+.titleItem[aria-pressed="true"] { border: 2px solid var(--color-mocha-deep); padding: 7px 9px; }

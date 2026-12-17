@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 마을 칭호(GAME-213, 2026-12-17 사용자 「올려」). 숫자는 lib/space/titles.ts 그대로(지금 보이는 칭호 321개 · 등급 일반 · 희귀 · 전설)
+    id: "titles", posted: "2026-12-17", tag: "NEW · 칭호", title: "이름표 위에 칭호를 달아요", village: true, tone: "bg-[#f8edc9]",
+    text: "퀴즈 · 대결 · 출석 · 집중 · 배움 오솔길 · 경주처럼 마을에서 한 일이 쌓이면 칭호를 얻어요. 마을 「내 모습」의 칭호 칸에서 모은 칭호와 남은 조건을 보고, 누르면 바로 이름표 위 리본으로 달려요.",
+    chips: ["🎀 칭호 321개", "👀 「내 모습」에서 모아 보기", "⚡ 누르면 바로 갈아 끼우기"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[80px] leading-none">🎓</span><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">🎀</span><span aria-hidden="true" className="text-[80px] leading-none">🏆</span></div>,
+  },
+  {
     // 팀 대결(GAME-206, 2026-12-17 사용자 「만들어」). 숫자는 DB 함수 team_duel 그대로(걸기 1·2·5·10 · 퀴즈 5문제 3점 먼저 · 타격 15초)
     id: "team-duel", posted: "2026-12-17", tag: "NEW · 팀 대결", title: "다른 팀과 발자국을 걸고 겨뤄요", village: true, tone: "bg-[#f3e4dc]",
     text: "마을에서 다른 팀 사람의 캐릭터를 누르고 「⚔️ 팀 대결」에서 퀴즈나 타격을 골라 신청해요. 상대 팀이 받으면 40초 동안 참가할 사람이 모이고, 참가한 사람이 각자 같은 발자국을 걸어요. 진 팀이 건 발자국은 이긴 팀 참가자가 똑같이 나눠요.",
