@@ -112,3 +112,21 @@ test('인사말은 집주인이 직접 쓴다: 길이가 DB 제약과 같고, �
   assert.equal(b.admin, true);
   for (const d of ['greet', 'report', 'ungreet']) assert.ok(isHouseDo(d), d);
 });
+
+test('「내 집으로 가기」 자리는 마을 서버와 같고, 집이 5등급으로 커져도 걸을 수 있는 문 앞이다', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {HOUSES, HOUSE_GO_FROM, houseBlock, houseDoor} = await import('../lib/space/houses.ts');
+  const {MEDIEVAL} = await import('../lib/space/medieval.ts');
+  const {FANTASY} = await import('../lib/space/fantasy.ts');
+  const maps = {medieval: MEDIEVAL, fantasy: FANTASY};
+  const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
+  assert.equal(HOUSE_GO_FROM, 2);
+  for (const zone of ['medieval', 'fantasy']) maps[zone].setExtraBlocks(HOUSES.filter((h) => h.zone === zone).map((h) => houseBlock(h, 5)));
+  try {
+    for (const h of HOUSES) {
+      const s = houseDoor(h);
+      assert.ok(server.includes(`${h.id}: { place: '${s.place}', x: ${s.x}, y: ${s.y} }`), `서버 자리 ${h.id}`);
+      for (const [dx, dy] of [[0, 0], [-20, -10], [20, 10], [-20, 10], [20, -10]]) assert.ok(maps[s.place].walkable({x: s.x + dx, y: s.y + dy}), `${h.id} ${dx},${dy}`);
+    }
+  } finally { for (const zone of ['medieval', 'fantasy']) maps[zone].setExtraBlocks([]); }
+});

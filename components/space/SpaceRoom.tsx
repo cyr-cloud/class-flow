@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HouseView } from "./HouseView";
-import { HOUSES, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseBlock, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GO_FROM, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseBlock, houseTitle, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
 import HouseDialog, { HouseDueChip, HouseNotice, houseCall } from "./HouseDialog";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
@@ -968,7 +968,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("ox:done", ({ ghosts: list }: { ghosts: { pid: string; left: number }[] }) => { setOx(null); ghostsOf(list ?? []); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
-    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest" | "summon"; by?: string }) => {
+    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest" | "summon" | "house"; by?: string }) => {
       const p = all.get(v.pid);
       if (!p) return;
       Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
@@ -983,7 +983,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         }
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(to);
         setTalk(null); setMenu(null);
-        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : v.why === "summon" ? `📣 ${v.by ?? "부른 사람"}님 옆으로 왔어요` : v.why === "quest" ? "📜 의뢰 장소로 왔어요" : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
+        tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : v.why === "summon" ? `📣 ${v.by ?? "부른 사람"}님 옆으로 왔어요` : v.why === "quest" ? "📜 의뢰 장소로 왔어요" : v.why === "house" ? "🏠 집에 왔어요" : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
       }
       sync();
     });
@@ -1701,6 +1701,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     keys.current.clear(); target.current = null;
     socket.current?.emit("jump", to, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "가지 못했어요."); });
   }
+  // 「내 집으로 가기」(GAME-211, 2등급부터): 마을 서버가 집 문 앞으로 옮겨 준다(where 이벤트로 돌아온다). 서버가 아직 옛 판이면 답이 없어 안내만 띄운다
+  function goHouse(id: string) {
+    setZonesOpen(false);
+    keys.current.clear(); target.current = null;
+    socket.current?.timeout(5000).emit("housego", id, (err: Error | null, r?: { ok: boolean; error?: string }) => { if (err || !r?.ok) tell(r?.error ?? "지금은 집으로 갈 수 없어요. 잠시 뒤 다시 해 주세요."); });
+  }
   // 의뢰판 「이동하기」(GAME-109): 마을 서버가 정해 둔 자리로 옮겨 준다(where 이벤트로 돌아온다). 실습 게시판은 새 창
   function goQuest(key: string) {
     if (!QUEST_SPOTS[key]) { window.open(QUEST_BOARD_LINK, "_blank", "noopener"); return; }
@@ -2269,6 +2275,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               {ZONES.filter((z) => z.id !== "fantasy" || fantasyOn).map((z) => (
                 <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
                   <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
+                </button>
+              ))}
+              {HOUSES.filter((h) => houseBoard?.houses.some((i) => i.id === h.id && i.mine && i.grade >= HOUSE_GO_FROM)).map((h) => (
+                <button key={h.id} type="button" role="menuitem" onClick={() => goHouse(h.id)}>
+                  <b>🏠 내 집으로 가기</b><small>{houseTitle(h)}</small>
                 </button>
               ))}
             </div>

@@ -1305,6 +1305,22 @@ test('strike duel (GAME-103): after yes with strike, hits on the foe are counted
   } finally { await t.stop(); }
 });
 
+test('내 집으로 가기: 집 문 앞으로만, 연 존만, 3초에 한 번', async () => {
+  const t = await start();
+  try {
+    const p = await t.enter(actor('homer', { spaces: ['medieval'] }));
+    const where = new Promise((ok) => p.s.once('where', ok));
+    assert.equal((await p.s.emitWithAck('housego', 'm2')).ok, true);
+    const w = await where;
+    assert.equal(w.place, 'medieval'); assert.equal(w.why, 'house');
+    assert.ok(Math.abs(w.x - 5060) <= 20 && Math.abs(w.y - 2760) <= 10);
+    assert.match((await p.s.emitWithAck('housego', 'm1')).error, /조금 뒤/);
+    assert.equal((await p.s.emitWithAck('housego', 'x9')).ok, false);
+    await wait(3100);
+    assert.match((await p.s.emitWithAck('housego', 'f1')).error, /판타지/);
+  } finally { await t.stop(); }
+});
+
 test('의뢰판 이동하기: 정해 둔 자리로만, 연 존만, 3초에 한 번', async () => {
   const t = await start();
   try {

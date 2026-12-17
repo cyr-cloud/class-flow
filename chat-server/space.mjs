@@ -32,6 +32,14 @@ export const QUEST_SPOTS = {
   mquiz: { place: 'medieval', x: 2380, y: 1530 },
   forest: { place: 'fantasy', x: 3330, y: 1840 },
 };
+/** 「내 집으로 가기」 자리(GAME-211): 집 문 앞. lib/space/houses.ts houseDoor()와 같은 값 */
+export const HOUSE_DOORS = {
+  m1: { place: 'medieval', x: 360, y: 2360 },
+  m2: { place: 'medieval', x: 5060, y: 2760 },
+  m3: { place: 'medieval', x: 600, y: 3320 },
+  f1: { place: 'fantasy', x: 420, y: 2360 },
+  f2: { place: 'fantasy', x: 4800, y: 880 },
+};
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */
 export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
 export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
@@ -792,6 +800,19 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.jumpAt = t;
       warp(room, me, spot.place, spot.x + Math.random() * 40 - 20, spot.y + Math.random() * 20 - 10, 'quest');
+      ack({ ok: true });
+    });
+    // 「내 집으로 가기」(GAME-211): 집 문 앞으로만. 그 존에 들어갈 수 있어야 하고 3초에 한 번(jump와 같은 시계).
+    // 집주인인지 · 2등급인지는 여기서 보지 않는다(마을 서버는 집 DB를 읽지 않는다). 버튼은 화면이 주인에게만 보여 주고, 문 앞은 누구나 걸어갈 수 있는 자리다
+    socket.on('housego', (id, ack) => {
+      if (typeof ack !== 'function') return;
+      const spot = typeof id === 'string' && Object.hasOwn(HOUSE_DOORS, id) ? HOUSE_DOORS[id] : null;
+      if (!allowed() || !spot) return ack({ ok: false, error: '가지 못했어요.' });
+      if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${SPACE_COLLECTION[spot.place]} 존에 갈 수 없어요.` });
+      const t = now();
+      if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
+      me.jumpAt = t;
+      warp(room, me, spot.place, spot.x + Math.random() * 40 - 20, spot.y + Math.random() * 20 - 10, 'house');
       ack({ ok: true });
     });
     // 이 사람에게 가기: 같은 방 사람 옆으로 순간 이동. 다른 장소면 그 장소에 들어갈 수 있어야 한다. 3초에 한 번

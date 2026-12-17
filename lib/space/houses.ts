@@ -68,6 +68,9 @@ export function houseBlock(h: House, grade: number): { left: number; right: numb
   const half = Math.round(SIZES[h.style][Math.max(1, Math.min(5, grade)) - 1][0] * 0.87 / 2);
   return { left: h.x - half, right: h.x + half, top: h.y - HOUSE_BASE_DEPTH[h.style], bottom: h.y };
 }
+/** 「내 집으로 가기」(2등급부터): 어디서든 내 집 문 앞으로. 자리는 마을 서버(chat-server/space.mjs HOUSE_DOORS)와 같은 값이어야 한다(tests/houses.test.mjs가 맞춰 본다) */
+export const HOUSE_GO_FROM = 2;
+export const houseDoor = (h: House): { place: HouseZone; x: number; y: number } => ({ place: h.zone, x: h.x, y: h.y + 60 });
 /** 마감 24시간 전부터는 화면 위에 남은 시간이 계속 보인다 */
 export const RENT_LAST_MS = 24 * 3600 * 1000;
 

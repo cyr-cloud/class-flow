@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { HOUSES, HOUSE_GREET_MAX, HOUSE_RENT, RENT_WARN_MS, YARD, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GO_FROM, HOUSE_GREET_MAX, HOUSE_RENT, RENT_WARN_MS, YARD, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
 import { ADULT_STAGE, parsePetTag, petImage, petName } from "@/lib/space/pets";
 
 const n = (v: number) => v.toLocaleString("ko-KR");
@@ -120,7 +120,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
                   </div>
                 )}
               </div>
-            ) : <p className="text-center text-xs text-mute">3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요.</p>}
+            ) : <p className="text-center text-xs text-mute">{info.grade < HOUSE_GO_FROM ? "2등급부터 어디서든 「내 집으로 가기」를 쓸 수 있어요(위쪽 존 이름을 누르면 나와요)." : "위쪽 존 이름을 누르면 「내 집으로 가기」가 있어요. 3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요."}</p>}
             <GreetBox key={info.greet} now={info.greet} hidden={info.greetHidden} busy={busy} onSave={(text) => simple("greet", text)} />
             {leaving ? (
               <div className="rounded-2xl bg-[#fde3dc] px-4 py-3 text-center">
