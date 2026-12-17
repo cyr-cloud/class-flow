@@ -79,27 +79,27 @@ export const WEEK_MS = 7 * 24 * 3600 * 1000;
 export const RENT_WARN_MS = 3 * 24 * 3600 * 1000;
 
 /** 서버가 내려 주는 집 상태(house_state). 목록에 없는 집은 빈 집 */
-export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number; /** 마당 두 칸의 표시 값(pets.ts petTag: mars3 · cheongryong2). 빈 칸은 null */ yard: [string | null, string | null]; /** 집주인이 마당을 직접 골랐는지 */ picked: boolean; /** 인사말 번호(HOUSE_GREETS, 0은 없음) */ greet: number }
+export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number; /** 마당 두 칸의 표시 값(pets.ts petTag: mars3 · cheongryong2). 빈 칸은 null */ yard: [string | null, string | null]; /** 집주인이 마당을 직접 골랐는지 */ picked: boolean; /** 한 줄 인사말(없으면 '') */ greet: string; /** 신고가 쌓여 가려짐(집주인 · 관리자에게만 온다) */ greetHidden: boolean; /** 내가 신고했는지 */ reported: boolean; /** 신고 수(관리자만) */ reports: number }
 /** 내가 가진 드래곤 · 신수(마당 고르기용) */
 export interface HousePet { id: string; tag: string }
 export interface HouseLost { id: number; house: string; grade: number; why: 'unpaid' | 'left'; at: string }
-export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[]; pets: HousePet[] }
+export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[]; pets: HousePet[]; /** 관리자(인사말 지우기) */ admin: boolean }
 export const isHouseId = (v: unknown): v is string => typeof v === 'string' && HOUSES.some((h) => h.id === v);
-export const HOUSE_DOS = ['rent', 'prepay', 'upgrade', 'leave', 'seen', 'yard', 'greet'] as const;
+export const HOUSE_DOS = ['rent', 'prepay', 'upgrade', 'leave', 'seen', 'yard', 'greet', 'report', 'ungreet'] as const;
 export type HouseDo = (typeof HOUSE_DOS)[number];
 export const isHouseDo = (v: unknown): v is HouseDo => HOUSE_DOS.includes(v as HouseDo);
-/** 한 줄 인사말(2026-12-17 사용자 「문구에서 고르기」): 자유 글 대신 미리 만든 문구에서 고른다. 번호는 1부터, DB에는 번호만 저장한다.
- *  문구를 바꿀 때는 뒤에 덧붙인다(번호가 밀리면 이미 고른 집의 인사말이 바뀐다). 개수는 DB 제약(greet between 0 and 8)과 같아야 한다 */
-export const HOUSE_GREETS = ['어서 오세요, 반가워요!', '오늘도 같이 공부해요', '차 한잔하고 가세요', '열공 중이에요, 응원해 주세요', '놀러 와 줘서 고마워요', '우리 집 드래곤 구경하고 가세요', '오늘 할 일, 오늘 끝내기!', '천천히 꾸준히 가는 중이에요'] as const;
-export const greetText = (n: unknown): string => (Number.isInteger(n) ? HOUSE_GREETS[(n as number) - 1] ?? '' : '');
+/** 한 줄 인사말(2026-12-17 사용자 「직접 쓰는게 나을거같아, 그게 더 재미있을거같아」): 집주인이 직접 쓴다. 길이는 DB 제약과 같다.
+ *  남이 쓴 글이 보이므로 신고 3건이면 가려지고 관리자가 지울 수 있다(DB house_act report · ungreet) */
+export const HOUSE_GREET_MAX = 30;
+export const greetText = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, HOUSE_GREET_MAX) : '');
 const tagOf = (v: unknown): string | null => (typeof v === 'string' && /^[a-z]{3,12}[0-4]?$/.test(v) ? v : null);
 export function parseBoard(d: unknown): HouseBoard | null {
   const b = d as Partial<HouseBoard> | null;
   if (!b || typeof b.now !== 'string' || !Array.isArray(b.houses)) return null;
   return {
-    now: b.now, balance: Number(b.balance) || 0,
+    now: b.now, balance: Number(b.balance) || 0, admin: !!b.admin,
     houses: b.houses.filter((h) => isHouseId(h?.id) && h.grade >= 1 && h.grade <= 5 && typeof h.paidUntil === 'string')
-      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1, yard: [tagOf(h.yard?.[0]), tagOf(h.yard?.[1])], picked: !!h.picked, greet: greetText(h.greet) ? Number(h.greet) : 0 })),
+      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1, yard: [tagOf(h.yard?.[0]), tagOf(h.yard?.[1])], picked: !!h.picked, greet: greetText(h.greet), greetHidden: !!h.greetHidden, reported: !!h.reported, reports: Number(h.reports) || 0 })),
     lost: Array.isArray(b.lost) ? b.lost.filter((l) => isHouseId(l?.house)) : [],
     pets: Array.isArray(b.pets) ? b.pets.filter((p) => !!tagOf(p?.id) && !!tagOf(p?.tag)) : [],
   };

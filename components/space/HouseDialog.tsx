@@ -5,14 +5,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { HOUSES, HOUSE_GREETS, HOUSE_RENT, RENT_WARN_MS, YARD, greetText, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GREET_MAX, HOUSE_RENT, RENT_WARN_MS, YARD, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
 import { ADULT_STAGE, parsePetTag, petImage, petName } from "@/lib/space/pets";
 
 const n = (v: number) => v.toLocaleString("ko-KR");
 const frame = "m-auto max-h-[88dvh] w-[min(var(--space-dialog-w),calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50";
 
 /** 집 상태를 읽거나 바꾼다. 실패하면 사용자에게 보여 줄 글을 던진다 */
-export async function houseCall(body: { do?: HouseDo; house?: string; grade?: number; pick?: [string, string] } = {}): Promise<HouseBoard> {
+export async function houseCall(body: { do?: HouseDo; house?: string; grade?: number; pick?: [string, string]; text?: string } = {}): Promise<HouseBoard> {
   const r = await fetch("/api/space/house", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => null);
   const board = r.ok ? parseBoard(d?.board) : null;
@@ -46,6 +46,11 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
     houseCall({ do: "yard", house: house.id, pick: now }).then(onBoard).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
   };
   const face = (tag: string | null) => { const t = parsePetTag(tag ?? undefined); return t ? { name: petName(t.id), src: petImage(art, "stand", t.id, Math.min(t.stage, ADULT_STAGE)) } : null; };
+  /** 등급 · 발자국과 상관없는 요청(인사말 쓰기 · 신고 · 관리자 지우기) */
+  const simple = (what: HouseDo, text?: string) => {
+    setBusy(true); setError("");
+    houseCall({ do: what, house: house.id, text }).then(onBoard).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
+  };
   const button = "rounded-2xl px-4 py-3 text-base font-bold disabled:opacity-50";
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="house-title" className={frame}>
@@ -71,7 +76,19 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
             <button type="button" disabled={busy || balance < rent} onClick={() => act("rent")} className={`${button} w-full bg-mocha text-paper`}>입주하기 · 👣 {n(rent)}</button>
           </>
         )}
-        {board && info && !info.mine && <p className="rounded-2xl bg-cream px-4 py-3 text-center leading-relaxed">{greetText(info.greet) && <b className="mb-1 block text-base">“{greetText(info.greet)}”</b>}{info.owner} 님이 사는 집이에요.<br />빈 집에는 「입주자 구함」 팻말이 서 있어요.</p>}
+        {board && info && !info.mine && (
+          <div className="rounded-2xl bg-cream px-4 py-3 text-center leading-relaxed">
+            {info.greet && <b className="mb-1 block break-words text-base">“{info.greet}”</b>}
+            {info.greetHidden && <p className="text-xs text-[#a3301a]">신고가 쌓여 다른 사람에게는 가려진 인사말이에요.</p>}
+            <p>{info.owner} 님이 사는 집이에요.</p>
+            {info.greet && (
+              <p className="mt-2 flex justify-center gap-2 text-xs">
+                <button type="button" disabled={busy || info.reported} onClick={() => simple("report")} className="rounded-full border border-line-strong bg-paper px-3 py-1 disabled:opacity-50">{info.reported ? "신고했어요" : "🚨 인사말 신고"}</button>
+                {board.admin && <button type="button" disabled={busy} onClick={() => simple("ungreet")} className="rounded-full bg-[#a3301a] px-3 py-1 font-bold text-paper disabled:opacity-50">관리자: 인사말 지우기{info.reports ? ` (신고 ${info.reports})` : ""}</button>}
+              </p>
+            )}
+          </div>
+        )}
         {board && info?.mine && (
           <>
             <div className="grid grid-cols-2 gap-2 text-center">
@@ -104,15 +121,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
                 )}
               </div>
             ) : <p className="text-center text-xs text-mute">3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요.</p>}
-            <div className="rounded-2xl bg-cream px-4 py-3">
-              <p className="font-bold">💬 인사말 <span className="font-normal text-mute">· 문패 아래에 보여요</span></p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {["없음", ...HOUSE_GREETS].map((text, i) => (
-                  <button key={i} type="button" disabled={busy} aria-pressed={info.greet === i} onClick={() => { setBusy(true); setError(""); houseCall({ do: "greet", house: house.id, grade: i }).then(onBoard).catch((e: Error) => setError(e.message)).finally(() => setBusy(false)); }}
-                    className={`rounded-full border px-3 py-1.5 text-xs disabled:opacity-50 ${info.greet === i ? "border-mocha bg-mocha text-paper" : "border-line-strong bg-paper"}`}>{text}</button>
-                ))}
-              </div>
-            </div>
+            <GreetBox key={info.greet} now={info.greet} hidden={info.greetHidden} busy={busy} onSave={(text) => simple("greet", text)} />
             {leaving ? (
               <div className="rounded-2xl bg-[#fde3dc] px-4 py-3 text-center">
                 <p className="leading-relaxed text-[#a3301a]">정말 나갈까요? 등급과 남은 기간이 사라지고<br />낸 발자국은 돌려받지 못해요.</p>
@@ -127,6 +136,23 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
         {error && <p role="alert" className="text-center text-mocha-deep">{error}</p>}
       </div>
     </dialog>
+  );
+}
+
+/** 내 집 인사말 쓰기: 문패 아래와 집 창에 보인다. 빈 글로 저장하면 지워진다 */
+function GreetBox({ now, hidden, busy, onSave }: { now: string; hidden: boolean; busy: boolean; onSave: (text: string) => void }) {
+  const [text, setText] = useState(now);
+  return (
+    <form className="rounded-2xl bg-cream px-4 py-3" onSubmit={(e) => { e.preventDefault(); onSave(text); }}>
+      <label htmlFor="house-greet" className="font-bold">💬 한 줄 인사말 <span className="font-normal text-mute">· 문패 아래에 보여요</span></label>
+      <div className="mt-2 flex gap-2">
+        <input id="house-greet" value={text} maxLength={HOUSE_GREET_MAX} onChange={(e) => setText(e.target.value)} placeholder="예: 어서 오세요, 반가워요!" autoComplete="off"
+          className="min-w-0 flex-1 rounded-xl border border-line-strong bg-paper px-3 py-2 text-sm" />
+        <button type="submit" disabled={busy || text.trim() === now} className="shrink-0 rounded-xl bg-mocha px-3 py-2 text-sm font-bold text-paper disabled:opacity-50">저장</button>
+      </div>
+      <p className="mt-1 text-[11px] text-mute">{text.length} / {HOUSE_GREET_MAX}자 · 다른 사람이 보는 글이에요. 신고가 쌓이면 가려져요.</p>
+      {hidden && <p className="mt-1 text-xs font-bold text-[#a3301a]">신고가 쌓여 지금은 가려져 있어요. 고쳐 쓰면 다시 보여요.</p>}
+    </form>
   );
 }
 

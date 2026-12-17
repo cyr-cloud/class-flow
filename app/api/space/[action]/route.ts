@@ -152,6 +152,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (body.do !== undefined && (!isHouseDo(body.do) || (body.do !== 'seen' && !isHouseId(body.house)))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
     const { data, error } = body.do === undefined ? await client.rpc('house_state')
       : await client.rpc('house_act', { p_house: body.do === 'seen' ? null : body.house, p_do: body.do, p_grade: typeof body.grade === 'number' && Number.isInteger(body.grade) ? body.grade : null,
+          ...(body.do === 'greet' ? { p_text: typeof body.text === 'string' ? body.text.slice(0, 200) : '' } : {}),
           ...(body.do === 'yard' ? { p_pick: Array.isArray(body.pick) && body.pick.length === 2 && body.pick.every((v: unknown) => typeof v === 'string' && /^[a-z]{0,12}$/.test(v)) ? body.pick : [] } : {}) });
     if (error) {
       if (error.code === '42501') return Response.json({ message: '아직 들어갈 수 없는 곳이에요.' }, { status: 403, headers });

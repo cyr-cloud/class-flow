@@ -1,4 +1,4 @@
-import { HOUSE_NAMES, houseLook, type House, type HouseState, type Piece } from "@/lib/space/houses";
+import { houseLook, type House, type HouseState, type Piece } from "@/lib/space/houses";
 import styles from "./HouseView.module.css";
 
 const box = (p: Piece) => ({ left: p.left, top: p.top, width: p.w, height: p.h, zIndex: p.z ? Math.round(p.z) : 1 });
@@ -20,7 +20,7 @@ export function HouseView({ house, state, onOpen }: { house: House; state: House
           <span>입주자<br />구함</span>
         </div>
       )}
-      {state && <div className={styles.plate} data-gold={look.grade >= 4 || undefined} style={{ left: look.plate.x, top: look.plate.y }}>{state.owner}의 {HOUSE_NAMES[house.style]}{state.greet && <small>“{state.greet}”</small>}</div>}
+      {state && <div className={styles.plate} data-gold={look.grade >= 4 || undefined} style={{ left: look.plate.x, top: look.plate.y }}>{state.owner}의 집<em>{look.grade}등급</em>{state.greet && <small>“{state.greet}”</small>}</div>}
     </>
   );
 }

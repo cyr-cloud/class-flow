@@ -99,16 +99,16 @@ test('집 상태 읽기: 마당 표시 값 · 내가 가진 드래곤 · 신수,
   for (const g of GUARDIAN_IDS) assert.ok(sql.includes(`'${g}'`), g);
 });
 
-test('인사말은 미리 만든 문구에서만 고른다: 개수가 DB 제약과 같고, 모르는 번호는 없음으로 읽는다', async () => {
+test('인사말은 집주인이 직접 쓴다: 길이가 DB 제약과 같고, 줄바꿈 · 긴 글 · 글이 아닌 값은 다듬어 읽는다', async () => {
   const {readFileSync} = await import('node:fs');
-  const {HOUSE_GREETS, greetText, parseBoard, houseLook} = await import('../lib/space/houses.ts');
+  const {HOUSE_GREET_MAX, greetText, parseBoard, isHouseDo} = await import('../lib/space/houses.ts');
   const sql = readFileSync(new URL('../docs/sql/20261217_house_rent.sql', import.meta.url), 'utf8');
-  assert.equal(Number(sql.match(/check \(greet between 0 and (\d+)\)/)[1]), HOUSE_GREETS.length);
-  assert.ok(sql.includes(`p_grade not between 0 and ${HOUSE_GREETS.length}`));
-  assert.equal(new Set(HOUSE_GREETS).size, HOUSE_GREETS.length);
-  for (const g of HOUSE_GREETS) assert.ok(g.length <= 20, g);
-  assert.equal(greetText(1), HOUSE_GREETS[0]); assert.equal(greetText(0), ''); assert.equal(greetText(99), ''); assert.equal(greetText('<b>'), '');
-  const b = parseBoard({now: 'x', balance: 0, houses: [{id: 'm1', grade: 1, paidUntil: 'x', greet: 3}, {id: 'm2', grade: 1, paidUntil: 'x', greet: 42}, {id: 'f1', grade: 1, paidUntil: 'x', greet: '<script>'}], lost: []});
-  assert.deepEqual(b.houses.map((h) => h.greet), [3, 0, 0]);
-  assert.equal(houseLook(HOUSES[0], {grade: 1, owner: '유코', greet: HOUSE_GREETS[0]}).grade, 1);
+  assert.equal(Number(sql.match(/check \(length\(greet\) <= (\d+)\)/)[1]), HOUSE_GREET_MAX);
+  assert.ok(sql.includes(`if length(t) > ${HOUSE_GREET_MAX} then`));
+  assert.ok(sql.includes('greet_reports + 1 >= 3'), '신고 3건이면 가린다');
+  assert.equal(greetText('  어서\n오세요  '), '어서 오세요'); assert.equal(greetText(3), ''); assert.equal(greetText('가'.repeat(99)).length, HOUSE_GREET_MAX);
+  const b = parseBoard({now: 'x', balance: 0, admin: 1, houses: [{id: 'm1', grade: 1, paidUntil: 'x', greet: '안녕하세요', reported: true}, {id: 'm2', grade: 1, paidUntil: 'x', greet: 42, greetHidden: true, reports: 3}], lost: []});
+  assert.deepEqual(b.houses.map((h) => [h.greet, h.greetHidden, h.reported, h.reports]), [['안녕하세요', false, true, 0], ['', true, false, 3]]);
+  assert.equal(b.admin, true);
+  for (const d of ['greet', 'report', 'ungreet']) assert.ok(isHouseDo(d), d);
 });
