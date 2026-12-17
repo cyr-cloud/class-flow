@@ -122,6 +122,9 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
           {match.choice ? <p className={styles.hint}>제출한 답 · {match.choice} · 팀의 결과를 기다리고 있어요.</p>
             : <CaveAnswerForm key={`${match.id}-${match.round}`} disabled={busy || seconds === 0} onSubmit={submit} />}
           {!match.choice && seconds === 0 && <p className={styles.hint}>팀의 결과를 기다리고 있어요.</p>}
+          {match.answers && match.answers.length > 0 && <ul className={styles.party} aria-label="팀원이 답을 냈는지">
+            {match.answers.map((a, i) => <li key={i} data-done={a.done || undefined}>{a.done ? "✅" : "⏳"} {a.name}{a.me ? " (나)" : ""}</li>)}
+          </ul>}
         </> : <p>이미 시작한 판을 보고 있어요. 다음 도전부터 함께할 수 있어요.</p>}
       </> : match?.phase === "review" ? <>
         <p className={styles.prompt} role="status">{match.hitBoss ? "바위 괴물의 하트가 한 칸 줄었어요." : "우리 팀의 하트가 한 칸 줄었어요."}</p>
@@ -172,5 +175,8 @@ function Review({ match }: { match: NonNullable<CaveState["match"]> }) {
     <p>{match.prompt}</p>
     <b>정답 · {match.answer}</b>
     {match.explanation && <p>{match.explanation}</p>}
+    {match.answers && match.answers.length > 0 && <ul className={styles.party} aria-label="팀원별 결과">
+      {match.answers.map((a, i) => <li key={i} data-ok={a.ok || undefined} data-miss={!a.ok || undefined}>{a.ok ? "⭕" : "❌"} {a.name}{a.me ? " (나)" : ""}{a.choice ? ` · ${a.choice}` : " · 내지 않음"}</li>)}
+    </ul>}
   </div>;
 }
