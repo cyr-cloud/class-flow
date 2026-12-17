@@ -3,7 +3,7 @@
 -- 주 월세: 중세 1,500 · 판타지 2,000(등급과 상관없음). 올리는 값: 중세 1,500 / 3,000 / 5,000 / 8,000, 판타지 2,000 / 4,000 / 7,000 / 12,000.
 -- 한 주 = 입주한 시각부터 7일. 끝나는 시각이 지나면 다음에 누구든 집 상태를 읽을 때 잔액에서 다음 주 월세가 빠지고, 모자라면 집이 빈다(유예 없음).
 -- 여러 채 허용. 낸 발자국은 사라지고 돌려주지 않는다. 입주자가 바뀌면 1등급부터.
--- 2026-12-17 개발 DB(yuco-store-dev)에 적용 · 시험함. 운영 DB에는 아직 없다. 발자국 종류 shop · fantasy_open_for_me() · user_pets(stage · awake_mins) · has_role() · is_upload_banned()가 먼저 있어야 한다. 되돌리기: 20261217_house_rent.rollback.sql
+-- 2026-12-17 개발 DB(yuco-store-dev)에 적용 · 시험함. 운영 DB에는 아직 없다(2026-12-17 읽기로 확인: 아래 선행 조건은 운영에 모두 있고, 집 표 · 함수와 이름이 겹치는 것은 없다). 발자국 종류 shop · fantasy_open_for_me() · user_pets(stage · awake_mins) · has_role() · is_upload_banned()가 먼저 있어야 한다. 되돌리기: 20261217_house_rent.rollback.sql
 begin;
 
 create table public.house_leases (
