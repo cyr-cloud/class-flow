@@ -36,10 +36,10 @@ const SLIDES: Slide[] = [
     art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[80px] leading-none">✍️</span><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">❤️</span><span aria-hidden="true" className="text-[80px] leading-none">💬</span></div>,
   },
   {
-    // 마을 칭호(GAME-213, 2026-12-17 사용자 「올려」). 숫자는 lib/space/titles.ts 그대로(지금 보이는 칭호 321개 · 등급 일반 · 희귀 · 전설)
+    // 마을 칭호(GAME-213, 2026-12-17 사용자 「올려」). 숫자는 lib/space/titles.ts 그대로(지금 보이는 칭호 322개 · 등급 일반 · 희귀 · 전설)
     id: "titles", posted: "2026-12-17", tag: "NEW · 칭호", title: "이름표 위에 칭호를 달아요", village: true, tone: "bg-[#f8edc9]",
     text: "퀴즈 · 대결 · 출석 · 집중 · 배움 오솔길 · 경주처럼 마을에서 한 일이 쌓이면 칭호를 얻어요. 마을 「내 모습」의 칭호 칸에서 모은 칭호와 남은 조건을 보고, 누르면 바로 이름표 위 리본으로 달려요.",
-    chips: ["🎀 칭호 321개", "👀 「내 모습」에서 모아 보기", "⚡ 누르면 바로 갈아 끼우기"],
+    chips: ["🎀 칭호 322개", "👀 「내 모습」에서 모아 보기", "⚡ 누르면 바로 갈아 끼우기"],
     art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[80px] leading-none">🎓</span><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">🎀</span><span aria-hidden="true" className="text-[80px] leading-none">🏆</span></div>,
   },
   {
