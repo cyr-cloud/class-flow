@@ -19,7 +19,8 @@ export function StoryBox({ s }: { s: ProblemSectionsData }) {
       )}
       <div className="px-5 py-4">
         <Label>이야기</Label>
-        <div className="text-[15px] [&_.guide-markdown]:text-ink"><GuideMarkdown source={s.story} /></div>
+        {/* 서술·대사가 줄마다 문단이라(PRAC-32) 문단 사이는 본문보다 조금 좁게 */}
+        <div className="text-[15px] [&_.guide-markdown]:text-ink [&_.guide-markdown>*+*]:mt-2.5"><GuideMarkdown source={s.story} /></div>
       </div>
     </section>
   );
