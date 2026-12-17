@@ -61,3 +61,36 @@ export function houseLook(h: House, state: HouseState | null): HouseLook {
     plate: { x: h.x, y: h.y - ht - 10 },
   };
 }
+
+/** 등급 올리는 값(발자국): [1→2, 2→3, 3→4, 4→5]. DB(docs/sql/20261217_house_rent.sql)와 같아야 한다 */
+export const HOUSE_UPGRADE: Record<HouseZone, [number, number, number, number]> = { medieval: [1500, 3000, 5000, 8000], fantasy: [2000, 4000, 7000, 12000] };
+export const upgradeCost = (h: House, grade: number): number | null => HOUSE_UPGRADE[h.zone][grade - 1] ?? null;
+export const WEEK_MS = 7 * 24 * 3600 * 1000;
+/** 마감 3일 전부터 마을에 들어올 때마다 경고한다 */
+export const RENT_WARN_MS = 3 * 24 * 3600 * 1000;
+
+/** 서버가 내려 주는 집 상태(house_state). 목록에 없는 집은 빈 집 */
+export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number }
+export interface HouseLost { id: number; house: string; grade: number; why: 'unpaid' | 'left'; at: string }
+export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[] }
+export const isHouseId = (v: unknown): v is string => typeof v === 'string' && HOUSES.some((h) => h.id === v);
+export const HOUSE_DOS = ['rent', 'prepay', 'upgrade', 'leave', 'seen'] as const;
+export type HouseDo = (typeof HOUSE_DOS)[number];
+export const isHouseDo = (v: unknown): v is HouseDo => HOUSE_DOS.includes(v as HouseDo);
+export function parseBoard(d: unknown): HouseBoard | null {
+  const b = d as Partial<HouseBoard> | null;
+  if (!b || typeof b.now !== 'string' || !Array.isArray(b.houses)) return null;
+  return {
+    now: b.now, balance: Number(b.balance) || 0,
+    houses: b.houses.filter((h) => isHouseId(h?.id) && h.grade >= 1 && h.grade <= 5 && typeof h.paidUntil === 'string')
+      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1 })),
+    lost: Array.isArray(b.lost) ? b.lost.filter((l) => isHouseId(l?.house)) : [],
+  };
+}
+/** 남은 시간을 「3일 4시간」처럼 */
+export function leftText(ms: number): string {
+  if (ms <= 0) return '곧 마감';
+  const h = Math.floor(ms / 3600000), d = Math.floor(h / 24);
+  return d ? `${d}일 ${h % 24}시간` : h ? `${h}시간 ${Math.floor((ms % 3600000) / 60000)}분` : `${Math.max(1, Math.floor(ms / 60000))}분`;
+}
+export const houseTitle = (h: House) => `${h.zone === 'fantasy' ? '판타지 모험대' : '중세 왕국'} · ${HOUSE_NAMES[h.style]}`;

@@ -6,7 +6,8 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HouseView } from "./HouseView";
-import { HOUSE_KINDS, houseAt, type HouseGrade, type HouseState } from "@/lib/space/houses";
+import { HOUSE_KINDS, RENT_WARN_MS, houseAt, type House, type HouseBoard, type HouseGrade, type HouseState } from "@/lib/space/houses";
+import HouseDialog, { HouseNotice, houseCall } from "./HouseDialog";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
 import { titleOf } from "@/lib/space/titles";
@@ -185,6 +186,12 @@ const ZONES: { id: Where; label: string; note: string }[] = [
 /** 개발 서버에서만: 주소에 ?house=1~5를 붙이면 모든 집을 그 등급으로 미리 본다(GAME-211, 입주 기능이 붙기 전 확인용) */
 const noSub = () => () => {};
 const readPreview = () => (process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("house")) || 0);
+const houseStateOf = (board: HouseBoard | null, id: string): HouseState | null => {
+  const h = board?.houses.find((x) => x.id === id);
+  return h ? { grade: h.grade, owner: h.owner } : null;
+};
+/** 들어올 때 알릴 것이 있는가: 못 내서 비워진 집, 또는 마감 3일 안쪽인 내 집 */
+const houseAlarm = (b: HouseBoard) => b.lost.length > 0 || b.houses.some((h) => h.mine && new Date(h.paidUntil).getTime() - new Date(b.now).getTime() < RENT_WARN_MS);
 const housePreview = (g: number): HouseState | null => (g >= 1 && g <= 5 ? { grade: g as HouseGrade, owner: "유코" } : null);
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : WORLD);
@@ -563,6 +570,17 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [mailOpen, setMailOpen] = useState(false);
   // 소원 분수 · 오늘의 운세(GAME-98)
   const [fortuneOpen, setFortuneOpen] = useState(false);
+  // 집 분양(GAME-211): 집 상태는 들어올 때와 60초마다 읽는다. 들어올 때 한 번, 마감이 가깝거나 집이 비워졌으면 알림창
+  const [houseBoard, setHouseBoard] = useState<HouseBoard | null>(null);
+  const [houseOpen, setHouseOpen] = useState<House | null>(null);
+  const [houseNotice, setHouseNotice] = useState<HouseBoard | null>(null);
+  useEffect(() => {
+    let first = true, stop = false;
+    const read = () => houseCall().then((b) => { if (stop) return; setHouseBoard(b); if (first && houseAlarm(b)) setHouseNotice(b); first = false; }).catch(() => { /* 집 정보가 없어도 마을은 열린다(빈 집으로 보인다) */ });
+    read();
+    const timer = setInterval(read, 60000);
+    return () => { stop = true; clearInterval(timer); };
+  }, []);
   // 마을 사진관 · 사진 찍기(GAME-93): 찍은 사진은 미리보기 창에서 올리거나 저장
   const [photosOpen, setPhotosOpen] = useState(false);
   const [shot, setShot] = useState<Blob | null>(null);
@@ -1953,8 +1971,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         ))}
         {traceReactions.filter((reaction) => reaction.place === where && reaction.until > nowMs).map((reaction) => <SpiritTraceFeedback key={reaction.key} reaction={reaction} />)}
         {mapOf(where).props.map((p, i) => HOUSE_KINDS.has(p.kind) && houseAt(where, p.kind, p.x, p.y) ? (
-          // 분양 집(GAME-211): 오두막 · 풍차 자리에 등급 그림을 그린다. 입주 정보가 아직 없어 모두 빈 집이다
-          <HouseView key={i} house={houseAt(where, p.kind, p.x, p.y)!} state={housePreview(previewGrade)} />
+          // 분양 집(GAME-211): 오두막 · 풍차 자리에 등급 그림을 그린다. 입주 정보는 house_state(60초마다 다시 읽음)에서 온다
+          <HouseView key={i} house={houseAt(where, p.kind, p.x, p.y)!} state={housePreview(previewGrade) ?? houseStateOf(houseBoard, houseAt(where, p.kind, p.x, p.y)!.id)}
+            onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(houseAt(where, p.kind, p.x, p.y)); }} />
         ) : p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
@@ -2417,6 +2436,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {lunchOpen && <LunchDialog onClose={() => setLunchOpen(false)} spin={() => new Promise((ok) => { const s = socket.current; if (!s) { ok({ ok: false, error: "연결이 끊겼어요." }); return; } s.timeout(5000).emit("lunch", (err: Error | null, r: { ok: boolean; n?: number; error?: string }) => ok(err ? { ok: false, error: "응답이 없어요. 잠시 뒤 다시 돌려 주세요." } : r)); })} />}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
       {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
+      {houseOpen && <HouseDialog house={houseOpen} board={houseBoard} onBoard={setHouseBoard} onClose={() => setHouseOpen(null)} />}
+      {houseNotice && !houseOpen && <HouseNotice board={houseNotice} onSeen={() => { houseCall({ do: "seen" }).then(setHouseBoard).catch(() => {}); }} onClose={() => setHouseNotice(null)} />}
       {photosOpen && <PhotoDialog image={village.gallery} onClose={() => setPhotosOpen(false)} onShoot={() => void shoot()} />}
       {shot && <CameraDialog photo={shot} place={where} onClose={() => setShot(null)} />}
 

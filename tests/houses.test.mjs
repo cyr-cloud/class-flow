@@ -44,3 +44,24 @@ test('빈 집은 1등급 그림과 팻말, 입주한 집은 등급 그림 · 3�
 test('집 문 앞과 마당은 걸어 다닐 수 있다', () => {
   for (const h of HOUSES) for (const dx of [-200, 0, 200]) assert.ok(maps[h.zone].walkable({x: h.x + dx, y: h.y + 60}), `${h.id} ${dx}`);
 });
+
+test('월세 · 올리는 값 · 집 번호가 DB 함수(docs/sql/20261217_house_rent.sql)와 같다', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {HOUSE_UPGRADE, upgradeCost, parseBoard, leftText} = await import('../lib/space/houses.ts');
+  const sql = readFileSync(new URL('../docs/sql/20261217_house_rent.sql', import.meta.url), 'utf8');
+  const ids = sql.match(/check \(house in \(([^)]+)\)\)/)[1].replace(/'/g, '').split(', ');
+  assert.deepEqual(ids, HOUSES.map((h) => h.id));
+  const rent = sql.match(/when p_house like 'f%' then (\d+) else (\d+) end;/);
+  assert.deepEqual([Number(rent[2]), Number(rent[1])], [HOUSE_RENT.medieval, HOUSE_RENT.fantasy]);
+  const up = sql.match(/then \(array\[([\d, ]+)\]\)\[p_grade\] else \(array\[([\d, ]+)\]\)\[p_grade\]/);
+  assert.deepEqual(up[2].split(', ').map(Number), HOUSE_UPGRADE.medieval);
+  assert.deepEqual(up[1].split(', ').map(Number), HOUSE_UPGRADE.fantasy);
+  // 판타지 집은 f로 시작해야 DB가 판타지 값으로 받는다
+  for (const h of HOUSES) assert.equal(h.id.startsWith('f'), h.zone === 'fantasy', h.id);
+  assert.equal(upgradeCost(HOUSES[0], 1), 1500); assert.equal(upgradeCost(HOUSES[3], 4), 12000); assert.equal(upgradeCost(HOUSES[0], 5), null);
+  // 서버 응답 읽기: 모르는 집 · 잘못된 등급은 버린다
+  const b = parseBoard({now: '2026-12-17T00:00:00Z', balance: '900', houses: [{id: 'm1', owner: '유코', mine: true, grade: 3, paidUntil: '2026-12-20T00:00:00Z', weeks: 2}, {id: 'zz', grade: 1, paidUntil: 'x'}, {id: 'f1', grade: 9, paidUntil: 'x'}], lost: [{id: 1, house: 'f2', grade: 2, why: 'unpaid', at: 'x'}]});
+  assert.equal(b.balance, 900); assert.deepEqual(b.houses.map((h) => h.id), ['m1']); assert.equal(b.lost.length, 1);
+  assert.equal(parseBoard({houses: []}), null);
+  assert.equal(leftText(3 * 86400000 + 4 * 3600000), '3일 4시간'); assert.equal(leftText(5400000), '1시간 30분'); assert.equal(leftText(0), '곧 마감');
+});

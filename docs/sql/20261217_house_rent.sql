@@ -1,0 +1,171 @@
+-- GAME-211 빈 집 분양 · 월세 · 등급 올리기 (2026-12-17)
+-- 집 다섯 채(중세 m1 · m2 · m3(풍차), 판타지 f1 · f2). 값은 lib/space/houses.ts와 같아야 한다(tests/houses.test.mjs가 맞춰 본다).
+-- 주 월세: 중세 1,500 · 판타지 2,000(등급과 상관없음). 올리는 값: 중세 1,500 / 3,000 / 5,000 / 8,000, 판타지 2,000 / 4,000 / 7,000 / 12,000.
+-- 한 주 = 입주한 시각부터 7일. 끝나는 시각이 지나면 다음에 누구든 집 상태를 읽을 때 잔액에서 다음 주 월세가 빠지고, 모자라면 집이 빈다(유예 없음).
+-- 여러 채 허용. 낸 발자국은 사라지고 돌려주지 않는다. 입주자가 바뀌면 1등급부터.
+-- 아직 어느 DB에도 적용하지 않았다. 개발 DB(yuco-store-dev)에 먼저 적용해 시험한 뒤 운영에 올린다. 되돌리기: 20261217_house_rent.rollback.sql
+begin;
+
+create table public.house_leases (
+  house text primary key check (house in ('m1', 'm2', 'm3', 'f1', 'f2')),
+  owner uuid not null references auth.users(id) on delete cascade,
+  grade smallint not null default 1 check (grade between 1 and 5),
+  paid_until timestamptz not null,
+  weeks integer not null default 1 check (weeks >= 1),
+  since timestamptz not null default now()
+);
+create index house_leases_owner on public.house_leases(owner);
+alter table public.house_leases enable row level security;
+
+-- 집을 잃은 기록(다음 접속 때 알림창). why: unpaid 미납 · left 스스로 나감
+create table public.house_evictions (
+  id bigint generated always as identity primary key,
+  house text not null, owner uuid not null references auth.users(id) on delete cascade,
+  grade smallint not null, why text not null check (why in ('unpaid', 'left')),
+  at timestamptz not null default now(), seen boolean not null default false
+);
+create index house_evictions_owner on public.house_evictions(owner) where not seen;
+alter table public.house_evictions enable row level security;
+-- 두 표 모두 정책을 두지 않는다. 아래 함수(security definer)로만 읽고 쓴다
+
+create or replace function public.house_rent_of(p_house text) returns integer
+language sql immutable set search_path = '' as $$
+  select case when p_house like 'f%' then 2000 else 1500 end;
+$$;
+
+-- p_grade: 지금 등급. 다음 등급으로 올리는 값(5등급이면 null)
+create or replace function public.house_upgrade_cost(p_house text, p_grade integer) returns integer
+language sql immutable set search_path = '' as $$
+  select case when p_house like 'f%' then (array[2000, 4000, 7000, 12000])[p_grade] else (array[1500, 3000, 5000, 8000])[p_grade] end;
+$$;
+
+-- 발자국을 뺀다. 한 줄은 -10,000까지라(footprints_amount_check) 넘으면 나눠 적는다
+create or replace function public.house_charge(p_user uuid, p_amount integer, p_ref text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare rest integer := p_amount; part integer; n integer := 0;
+begin
+  while rest > 0 loop
+    part := least(rest, 10000); n := n + 1;
+    insert into public.footprints(user_id, kind, ref, amount, day)
+      values (p_user, 'shop', p_ref || ':' || n || ':' || gen_random_uuid(), -part, (now() at time zone 'Asia/Seoul')::date);
+    rest := rest - part;
+  end loop;
+end;
+$$;
+revoke all on function public.house_charge(uuid, integer, text) from public, anon, authenticated;
+
+-- 끝난 주를 정산한다: 잔액이 되면 다음 주 월세를 빼고, 안 되면 집을 비운다
+create or replace function public.house_settle() returns void
+language plpgsql security definer set search_path = '' as $$
+declare l public.house_leases; bal integer; rent integer;
+begin
+  for l in select * from public.house_leases where paid_until <= now() order by paid_until for update skip locked loop
+    perform pg_advisory_xact_lock(hashtextextended(l.owner::text, 211));
+    rent := public.house_rent_of(l.house);
+    while l.paid_until <= now() loop
+      select coalesce(sum(amount), 0) into bal from public.footprints where user_id = l.owner;
+      if bal < rent then
+        insert into public.house_evictions(house, owner, grade, why) values (l.house, l.owner, l.grade, 'unpaid');
+        delete from public.house_leases where house = l.house;
+        l.house := null;
+        exit;
+      end if;
+      perform public.house_charge(l.owner, rent, 'house:' || l.house || ':rent');
+      l.paid_until := l.paid_until + interval '7 days'; l.weeks := l.weeks + 1;
+    end loop;
+    if l.house is not null then update public.house_leases set paid_until = l.paid_until, weeks = l.weeks where house = l.house; end if;
+  end loop;
+end;
+$$;
+revoke all on function public.house_settle() from public, anon, authenticated;
+
+-- 집 다섯 채의 지금 상태 + 내 잔액 + 내가 아직 못 본 퇴거 알림
+create or replace function public.house_state() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null or not public.game_open_for_me() then
+    raise exception '아직 들어갈 수 없는 마을이에요.' using errcode = '42501';
+  end if;
+  perform public.house_settle();
+  return jsonb_build_object(
+    'now', now(),
+    'balance', (select coalesce(sum(amount), 0) from public.footprints where user_id = uid),
+    'houses', coalesce((
+      select jsonb_agg(jsonb_build_object('id', l.house, 'owner', coalesce(p.display_name, '이름 없음'), 'mine', l.owner = uid,
+        'grade', l.grade, 'paidUntil', l.paid_until, 'weeks', l.weeks) order by l.house)
+        from public.house_leases l left join public.profiles p on p.id = l.owner), '[]'::jsonb),
+    'lost', coalesce((
+      select jsonb_agg(jsonb_build_object('id', e.id, 'house', e.house, 'grade', e.grade, 'why', e.why, 'at', e.at) order by e.id)
+        from public.house_evictions e where e.owner = uid and not e.seen and e.why = 'unpaid'), '[]'::jsonb)
+  );
+end;
+$$;
+
+-- p_do: rent 입주(첫 주 월세) · prepay 한 주 미리 내기 · upgrade 등급 올리기 · leave 나가기 · seen 퇴거 알림 확인
+-- p_grade: upgrade 때 화면이 보고 있던 등급(두 번 눌러 두 단계 오르지 않게)
+create or replace function public.house_act(p_house text, p_do text, p_grade integer default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid()); l public.house_leases; bal integer; cost integer;
+begin
+  if uid is null or not public.game_open_for_me() then
+    raise exception '아직 들어갈 수 없는 마을이에요.' using errcode = '42501';
+  end if;
+  if p_do = 'seen' then
+    update public.house_evictions set seen = true where owner = uid and not seen;
+    return public.house_state();
+  end if;
+  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'f1', 'f2') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave') then
+    raise exception '집을 다시 확인해 주세요.' using errcode = '22023';
+  end if;
+  if p_house like 'f%' and not public.fantasy_open_for_me() then
+    raise exception '아직 들어갈 수 없는 곳이에요.' using errcode = '42501';
+  end if;
+  perform public.house_settle();
+  -- 같은 집 · 같은 사람의 요청을 한 줄로 세운다
+  perform pg_advisory_xact_lock(hashtextextended('house:' || p_house, 211));
+  perform pg_advisory_xact_lock(hashtextextended(uid::text, 211));
+  select * into l from public.house_leases where house = p_house for update;
+  select coalesce(sum(amount), 0) into bal from public.footprints where user_id = uid;
+
+  if p_do = 'rent' then
+    if l.house is not null then
+      if l.owner = uid then return public.house_state(); end if;
+      raise exception '방금 다른 분이 입주했어요.' using errcode = 'P0001';
+    end if;
+    cost := public.house_rent_of(p_house);
+    if bal < cost then raise exception '발자국이 %개 모자라요.', cost - bal using errcode = 'P0001'; end if;
+    perform public.house_charge(uid, cost, 'house:' || p_house || ':rent');
+    insert into public.house_leases(house, owner, paid_until) values (p_house, uid, now() + interval '7 days');
+    return public.house_state();
+  end if;
+
+  if l.house is null or l.owner <> uid then raise exception '내 집이 아니에요.' using errcode = 'P0001'; end if;
+  if p_do = 'leave' then
+    insert into public.house_evictions(house, owner, grade, why, seen) values (l.house, uid, l.grade, 'left', true);
+    delete from public.house_leases where house = p_house;
+  elsif p_do = 'prepay' then
+    -- 미리 내기는 한 주까지만(남은 기간이 7일을 넘으면 더 낼 수 없다)
+    if l.paid_until > now() + interval '7 days' then raise exception '이미 다음 주까지 냈어요.' using errcode = 'P0001'; end if;
+    cost := public.house_rent_of(p_house);
+    if bal < cost then raise exception '발자국이 %개 모자라요.', cost - bal using errcode = 'P0001'; end if;
+    perform public.house_charge(uid, cost, 'house:' || p_house || ':rent');
+    update public.house_leases set paid_until = paid_until + interval '7 days', weeks = weeks + 1 where house = p_house;
+  else
+    if l.grade >= 5 then raise exception '이미 가장 높은 등급이에요.' using errcode = 'P0001'; end if;
+    if p_grade is distinct from l.grade then raise exception '등급이 이미 바뀌었어요. 다시 확인해 주세요.' using errcode = '40001'; end if;
+    cost := public.house_upgrade_cost(p_house, l.grade);
+    if bal < cost then raise exception '발자국이 %개 모자라요.', cost - bal using errcode = 'P0001'; end if;
+    perform public.house_charge(uid, cost, 'house:' || p_house || ':up' || (l.grade + 1));
+    update public.house_leases set grade = grade + 1 where house = p_house;
+  end if;
+  return public.house_state();
+end;
+$$;
+
+revoke all on function public.house_state() from public, anon;
+revoke all on function public.house_act(text, text, integer) from public, anon;
+grant execute on function public.house_state() to authenticated;
+grant execute on function public.house_act(text, text, integer) to authenticated;
+
+commit;
