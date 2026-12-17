@@ -1,10 +1,11 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { createUserClient } from '@/lib/supabase/server';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
+import { SIGN_KEEP, SIGN_TTL, stableSigned, type Pair, type Shared } from './signed';
 import { DANCE_IDS, dancePath, COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, SEASONS, liveSeasons, backPath, backStandPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
 
 const BUCKET = 'characters';
-const TTL = 60 * 60 * 6;
 const KEEP = 60 * 60 * 2 * 1000;
 export const VILLAGE_FILES = ['library', 'office', 'officeroom', 'odesk', 'ochair', 'bossdesk', 'pantry', 'meettable', 'tv', 'gate', 'printer', 'lockers', 'sofa', 'odesk2', 'partition', 'ctable', 'wboard', 'roulette', 'cabinet', 'orug', 'cafe', 'liveroom', 'hall', 'stage', 'tree', 'poplar', 'hedge', 'flowers', 'lamp', 'bench', 'table2', 'cafechair', 'kiosk', 'fountain', 'pond', 'board', 'arch', 'desk2', 'chair', 'planter', 'sign', 'mat', 'xmastree', 'snowman', 'gifts', 'xmaslamp', 'npc-wood', 'npc-pudding', 'npc-chageun', 'npc-latte', 'npc-bibi', 'npc-sikppang', 'npc-ceo', 'npc-head', 'npc-manager', 'npc-assistant', 'npc-senior', 'npc-intern', 'bot', 'bot-caught', 'mailbox', 'ground-stone', 'ground-grass', 'ground-deck',
   // 중세 왕국(GAME-81): 업로드 뒤에 넣는다
@@ -65,16 +66,20 @@ async function load(): Promise<Files | null> {
       // 아기 드래곤 펫(GAME-82): 없어도 마을은 열린다
       ...[...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES, ...PET_FLY_FILES].map((n) => `space/${n}.webp`), ...PET_HATCH_FILES.map((n) => `space/${n}.mp4`),
     ];
-    // 한 번에 1000개를 넘게 서명하면 저장소가 거절한다(직업 의상 1~100 연결로 1200개를 넘김). 500개씩 나눠 받는다
-    const chunks = Array.from({ length: Math.ceil(paths.length / 500) }, (_, i) => paths.slice(i * 500, i * 500 + 500));
-    const [file, ...signed] = await Promise.all([bucket.download('roster.json'), ...chunks.map((c) => bucket.createSignedUrls(c, TTL))]);
-    const failed = signed.find((s) => s.error);
-    if (failed) throw failed.error;
-    const data = signed.flatMap((s) => s.data ?? []);
+    // 주소는 묶음으로 나눠 모든 서버가 같이 쓰는 저장소(Next 데이터 캐시)에 6일 두고, 주소 자체는 8일 산다(PERF-01).
+    // 예전에는 서버마다 2시간마다 새 주소를 만들어 브라우저가 같은 그림을 매번 다시 받았다(Supabase 전송량 초과).
+    // 한 묶음은 100개 안팎이라 「한 번에 1000개 넘게 서명하면 거절」에 걸리지 않는다
+    const sign = async (group: string[]): Promise<Pair[]> => {
+      const { data, error } = await bucket.createSignedUrls(group, SIGN_TTL);
+      if (error) throw error;
+      // 저장소에 아직 없는 그림은 빠진 채로 돌려준다(없어도 마을은 열린다). 나중에 올라오면 stableSigned가 빠진 것만 다시 서명한다
+      return (data ?? []).flatMap((d): Pair[] => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : []));
+    };
+    const shared: Shared = (key, make) => unstable_cache(make, ['character-files', ...key], { revalidate: SIGN_KEEP })();
+    const [file, pairs] = await Promise.all([bucket.download('roster.json'), stableSigned(paths, sign, shared)]);
     const roster = file.data && parseRoster(await file.data.text());
     if (!roster) return null;
-    const url = new Map<string, string>();
-    for (const d of data ?? []) if (d.path && d.signedUrl) url.set(d.path, d.signedUrl);
+    const url = new Map<string, string>(pairs);
     return url.size ? { roster, url } : null;
   } catch (e) {
     console.error('[characters]', e);

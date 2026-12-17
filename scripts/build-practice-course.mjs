@@ -48,7 +48,24 @@ function imageOf(it) {
   return { src: `/api/practice/bank/img/${file}`, alt };
 }
 
-function splitSections(md, it) {
+// 이야기 칸 줄바꿈(PRAC-32, 2026-12-17 사용자 「엔터좀」): 마크다운은 줄 하나만 바꾸면 한 문단으로 붙여 그린다.
+// 서술·대사 줄마다 문단을 나누고(빈 줄), 말하는 사람 이름은 굵게. 코드 칸·표 안은 그대로. 문장은 바꾸지 않는다.
+const SPEAKER = /^([가-힣A-Za-z][가-힣A-Za-z ]{0,7}): (["“])/;
+function storyParagraphs(story) {
+  const out = [], warns = [];
+  let fence = false;
+  for (const line of story.split('\n')) {
+    if (/^```/.test(line)) { fence = !fence; out.push(line); continue; }
+    if (fence || !line.trim()) { out.push(line); continue; }
+    const table = /^\s*\|/.test(line), prev = out[out.length - 1];
+    if (!table && !SPEAKER.test(line) && /[.!?요다]\s+["“]/.test(line)) warns.push(`대사가 서술과 같은 줄에 붙어 있어요: ${line.slice(0, 40)}`);
+    if (prev !== undefined && prev.trim() && !(table && /^\s*\|/.test(prev))) out.push('');
+    out.push(table ? line : line.replace(SPEAKER, '**$1**: $2'));
+  }
+  return { text: out.join('\n').replace(/\n{3,}/g, '\n\n'), warns };
+}
+
+function splitSections(md, it, warns = []) {
   const blocks = [];
   let cur = { key: 'story', lines: [] }, fence = false;
   for (const line of md.split('\n')) {
@@ -61,7 +78,9 @@ function splitSections(md, it) {
   }
   blocks.push(cur);
   const join = (bs) => bs.map((b) => b.lines.join('\n')).join('\n').trim();
-  const story = join(blocks.filter((b) => b.key === 'story')).split('\n').map((l) => l.replace(/^>\s?/, '')).join('\n').trim();
+  const rawStory = join(blocks.filter((b) => b.key === 'story')).split('\n').map((l) => l.replace(/^>\s?/, '')).join('\n').trim();
+  const { text: story, warns: sw } = storyParagraphs(rawStory);
+  for (const w of sw) warns.push(`${it.key}: ${w}`);
   const concept = join(blocks.filter((b) => CONCEPT.test(b.key)));
   const task = join(blocks.filter((b) => TASK.test(b.key)));
   const q = blocks.find((b) => b.key === '문제');
@@ -130,7 +149,7 @@ for (const name of COURSES) {
   for (const it of ITEMS) {
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
-    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), sections: { ...Object.fromEntries(Object.entries(splitSections(it.problem, it)).map(([k, v]) => [k, mdTilde(v)])), image: imageOf(it) }, ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
+    const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), sections: { ...Object.fromEntries(Object.entries(splitSections(it.problem, it, warns)).map(([k, v]) => [k, mdTilde(v)])), image: imageOf(it) }, ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
     for (const t of [it.unit, it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (COURSE_WORDS.test(t)) throw new Error(`${it.key}: 화면 글에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(t)[0]}`);
     for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
     if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);

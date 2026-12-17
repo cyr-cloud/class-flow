@@ -155,6 +155,18 @@ function flyOffset(p: { pet?: string; left?: boolean }): { x: number; y: number 
   const fx = Math.round((fs.x - 0.5) * fw);
   return { x: p.left ? -fx : fx, y: Math.round(6 - fh * (0.875 - fs.y)) - 57 };
 }
+/** 말풍선·장갑이 실제로 떠 있는 자리(땅 발밑 기준 px). CSS .tag의 data-wingfly · data-fly · data-ride translate와 같은 계산.
+ * 예전에는 나는 사람만 셈해서, 탈것을 탄 사람이 치거나 맞으면 장갑이 안장 높이만큼 어긋났다(2026-12-17 사용자 「주먹이 엄청 위로가네」) */
+function headOffset(p: { pet?: string; left?: boolean; walk?: boolean; fly?: boolean; sit?: boolean; focus?: unknown; wing?: string }): { x: number; y: number } {
+  if (wingFlying(p)) return { x: 0, y: -64 };
+  const tag = parsePetTag(p.pet);
+  if (!tag || tag.stage < ADULT_STAGE || p.walk || p.sit || p.focus) return { x: 0, y: 0 };
+  if (isFlying(p) && FLY_SEAT[tag.id]) return flyOffset(p);
+  const seat = RIDE_SEAT[tag.id];
+  if (!seat) return { x: 0, y: Math.round(RIDE_WIDTH * -0.34) + 20 };
+  const rx = Math.round((seat.x - 0.5) * seat.w);
+  return { x: p.left ? -rx : rx, y: Math.round(6 - seat.w * (0.875 - seat.y)) + 20 };
+}
 /** 카메라가 비출 자리를 땅 기준 사람 가운데(발밑 -60)에서 얼마나 옮길지. 타거나 날면 캐릭터가 안장 높이만큼 위에 있어서,
  * 땅을 비추면 확대했을 때 캐릭터·드래곤이 화면 위로 잘려 나갔다(2026-12-10 「날고있을때 확대하면 … 캐릭터가 안보임」).
  * 캐릭터(앉은 그림 가운데, 안장 자리 -55)를 비춘다. 날 때는 CSS flyBob 가운데(-77)만큼 더 올라가 있다 */
@@ -1089,7 +1101,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       const id = ++counter.current;
       // 나는 사람에게는 위로 날아간다(2026-12-09 「권투 날렸을때 위로 날라오게, 흔들리게」). 던진 사람이 날고 있으면 장갑도 거기서 출발한다
       // 장갑은 던진 사람 말풍선 자리에서 나가 맞는 사람 말풍선 자리로 간다(나는 사람은 둘 다 공중. 2026-12-09 「권투는 위에서 나가는데 밑에서 맞음」)
-      const oa = isFlying(a) ? flyOffset(a) : { x: 0, y: 0 }, ob = b && isFlying(b) ? flyOffset(b) : { x: 0, y: 0 };
+      const oa = headOffset(a), ob = b ? headOffset(b) : { x: 0, y: 0 };
       const dx = b ? b.x + ob.x - a.x - oa.x : a.left ? -110 : 110, dy = b ? b.y + ob.y - a.y - oa.y : 0;
       setGloves((v) => [...v.slice(-20), { id, from, dx, dy }]);
       setTimeout(() => setGloves((v) => v.filter((g) => g.id !== id)), 700);

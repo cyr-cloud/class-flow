@@ -5,15 +5,15 @@ import { NOT_READY, TITLE_LIST, hasTitle, shownTitles, titleOf, titleValue, topN
 
 // 마을 칭호(GAME-213)
 
-test('목록: 327개(지금 보이는 것은 321개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
-  assert.equal(TITLE_LIST.length, 327);
-  assert.equal(new Set(TITLE_LIST.map((t) => t.id)).size, 327);
+test('목록: 328개(지금 보이는 것은 322개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
+  assert.equal(TITLE_LIST.length, 328);
+  assert.equal(new Set(TITLE_LIST.map((t) => t.id)).size, 328);
   for (const t of TITLE_LIST) {
     assert.match(t.id, /^[a-z0-9]{1,16}$/, t.id);
     assert.ok(t.label && t.icon && t.cond && t.need >= 1, t.id);
     assert.ok(['일반', '고급', '희귀', '영웅', '전설', '신화', '유일'].includes(t.grade), t.id);
   }
-  assert.equal(new Set(TITLE_LIST.map((t) => t.label)).size, 327, '이름도 겹치지 않는다');
+  assert.equal(new Set(TITLE_LIST.map((t) => t.label)).size, 328, '이름도 겹치지 않는다');
   // 같은 줄은 뒤로 갈수록 수치가 커진다
   const last = {};
   for (const t of TITLE_LIST) { assert.ok(t.need > (last[t.metric] ?? 0), t.id); last[t.metric] = t.need; }
@@ -60,7 +60,7 @@ test('단 칭호: 얻은 것만, 고른 적 없으면 관리자만 「태초의 
 
 test('레벨 칭호: 최고 레벨을 올리면 윗단계가 저절로 열린다', () => {
   const lv = (max) => shownTitles(max).filter((t) => t.metric === 'lv').map((t) => t.need);
-  assert.equal(shownTitles(146).length, 321);
+  assert.equal(shownTitles(146).length, 322);
   assert.equal(lv(146).at(-1), 140);
   assert.equal(lv(150).at(-1), 150);
   assert.equal(lv(200).at(-1), 200);
