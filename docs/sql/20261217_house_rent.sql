@@ -3,7 +3,7 @@
 -- 주 월세: 중세 1,500 · 판타지 2,000(등급과 상관없음). 올리는 값: 중세 1,500 / 3,000 / 5,000 / 8,000, 판타지 2,000 / 4,000 / 7,000 / 12,000.
 -- 한 주 = 입주한 시각부터 7일. 끝나는 시각이 지나면 다음에 누구든 집 상태를 읽을 때 잔액에서 다음 주 월세가 빠지고, 모자라면 집이 빈다(유예 없음).
 -- 여러 채 허용. 낸 발자국은 사라지고 돌려주지 않는다. 입주자가 바뀌면 1등급부터.
--- 2026-12-17 개발 DB(yuco-store-dev)에 적용 · 시험함. 운영 DB에는 아직 없다. 발자국 종류 shop과 fantasy_open_for_me()가 먼저 있어야 한다. 되돌리기: 20261217_house_rent.rollback.sql
+-- 2026-12-17 개발 DB(yuco-store-dev)에 적용 · 시험함. 운영 DB에는 아직 없다. 발자국 종류 shop · fantasy_open_for_me() · user_pets(stage · awake_mins)가 먼저 있어야 한다. 되돌리기: 20261217_house_rent.rollback.sql
 begin;
 
 create table public.house_leases (
@@ -12,7 +12,9 @@ create table public.house_leases (
   grade smallint not null default 1 check (grade between 1 and 5),
   paid_until timestamptz not null,
   weeks integer not null default 1 check (weeks >= 1),
-  since timestamptz not null default now()
+  since timestamptz not null default now(),
+  -- 마당 두 칸(왼쪽 · 오른쪽)에 둔 드래곤 · 신수(user_pets.pet). null이면 고른 적 없음(데리고 다니는 것 → 많이 자란 것 순으로 채운다), 빈 칸은 ''
+  yard text[] check (yard is null or cardinality(yard) = 2)
 );
 create index house_leases_owner on public.house_leases(owner);
 alter table public.house_leases enable row level security;
@@ -22,7 +24,9 @@ create table public.house_evictions (
   id bigint generated always as identity primary key,
   house text not null, owner uuid not null references auth.users(id) on delete cascade,
   grade smallint not null, why text not null check (why in ('unpaid', 'left')),
-  at timestamptz not null default now(), seen boolean not null default false
+  at timestamptz not null default now(), seen boolean not null default false,
+  -- 그 집에서 낸 주 수(칭호 「밀리지 않고 낸 월세」가 집을 비운 뒤에도 남게)
+  weeks integer not null default 0
 );
 create index house_evictions_owner on public.house_evictions(owner) where not seen;
 alter table public.house_evictions enable row level security;
@@ -65,7 +69,7 @@ begin
     while l.paid_until <= now() loop
       select coalesce(sum(amount), 0) into bal from public.footprints where user_id = l.owner;
       if bal < rent then
-        insert into public.house_evictions(house, owner, grade, why) values (l.house, l.owner, l.grade, 'unpaid');
+        insert into public.house_evictions(house, owner, grade, why, weeks) values (l.house, l.owner, l.grade, 'unpaid', l.weeks);
         delete from public.house_leases where house = l.house;
         l.house := null;
         exit;
@@ -79,7 +83,31 @@ end;
 $$;
 revoke all on function public.house_settle() from public, anon, authenticated;
 
--- 집 다섯 채의 지금 상태 + 내 잔액 + 내가 아직 못 본 퇴거 알림
+-- 드래곤 · 신수의 마을 표시 값(lib/space/pets.ts petTag): 드래곤은 이름+단계(mars3), 신수는 이름+각성 ★(cheongryong2).
+-- 신수 이름은 lib/space/guardians.ts, 각성 기준(600 · 1800분)은 guardian_awake와 같다
+create or replace function public.house_pet_tag(p_pet text, p_stage integer, p_mins integer) returns text
+language sql immutable set search_path = '' as $$
+  select case when p_pet in ('cheongryong', 'jujak', 'hwangryong', 'baekho', 'hyeonmu')
+    then p_pet || (case when p_mins >= 1800 then 3 when p_mins >= 600 then 2 else 1 end)
+    else p_pet || (case when p_stage > 0 then p_stage::text else '' end) end;
+$$;
+
+-- 마당 두 칸에 보일 것(표시 값 둘, 빈 칸은 null). 고른 적이 없으면 데리고 다니는 것 → 많이 자란 것 순으로 채운다.
+-- 골라 둔 것을 더는 갖고 있지 않으면 그 칸은 빈다
+create or replace function public.house_yard(p_owner uuid, p_yard text[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when p_yard is null then (
+    select jsonb_build_array(max(t.tag) filter (where t.n = 1), max(t.tag) filter (where t.n = 2)) from (
+      select public.house_pet_tag(u.pet, u.stage, u.awake_mins) tag,
+        row_number() over (order by u.following desc, (case when u.pet in ('cheongryong', 'jujak', 'hwangryong', 'baekho', 'hyeonmu') then 3 else least(u.stage, 3) end) desc, u.obtained_at) n
+      from public.user_pets u where u.user_id = p_owner) t where t.n <= 2)
+  else jsonb_build_array(
+    (select public.house_pet_tag(u.pet, u.stage, u.awake_mins) from public.user_pets u where u.user_id = p_owner and u.pet = p_yard[1]),
+    (select public.house_pet_tag(u.pet, u.stage, u.awake_mins) from public.user_pets u where u.user_id = p_owner and u.pet = p_yard[2])) end;
+$$;
+revoke all on function public.house_yard(uuid, text[]) from public, anon, authenticated;
+
+-- 집 다섯 채의 지금 상태 + 내 잔액 + 내가 아직 못 본 퇴거 알림 + 내가 가진 드래곤 · 신수(마당 고르기용)
 create or replace function public.house_state() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid());
@@ -93,18 +121,23 @@ begin
     'balance', (select coalesce(sum(amount), 0) from public.footprints where user_id = uid),
     'houses', coalesce((
       select jsonb_agg(jsonb_build_object('id', l.house, 'owner', coalesce(p.display_name, '이름 없음'), 'mine', l.owner = uid,
-        'grade', l.grade, 'paidUntil', l.paid_until, 'weeks', l.weeks) order by l.house)
+        'grade', l.grade, 'paidUntil', l.paid_until, 'weeks', l.weeks,
+        'yard', case when l.grade >= 3 then public.house_yard(l.owner, l.yard) else '[null, null]'::jsonb end, 'picked', l.yard is not null) order by l.house)
         from public.house_leases l left join public.profiles p on p.id = l.owner), '[]'::jsonb),
     'lost', coalesce((
       select jsonb_agg(jsonb_build_object('id', e.id, 'house', e.house, 'grade', e.grade, 'why', e.why, 'at', e.at) order by e.id)
-        from public.house_evictions e where e.owner = uid and not e.seen and e.why = 'unpaid'), '[]'::jsonb)
+        from public.house_evictions e where e.owner = uid and not e.seen and e.why = 'unpaid'), '[]'::jsonb),
+    'pets', coalesce((
+      select jsonb_agg(jsonb_build_object('id', u.pet, 'tag', public.house_pet_tag(u.pet, u.stage, u.awake_mins)) order by u.obtained_at)
+        from public.user_pets u where u.user_id = uid), '[]'::jsonb)
   );
 end;
 $$;
 
--- p_do: rent 입주(첫 주 월세) · prepay 한 주 미리 내기 · upgrade 등급 올리기 · leave 나가기 · seen 퇴거 알림 확인
+-- p_do: rent 입주(첫 주 월세) · prepay 한 주 미리 내기 · upgrade 등급 올리기 · leave 나가기 · seen 퇴거 알림 확인 · yard 마당 두 칸 고르기
+-- p_pick: yard 때 [왼쪽, 오른쪽]에 둘 드래곤 · 신수(빈 칸은 '')
 -- p_grade: upgrade 때 화면이 보고 있던 등급(두 번 눌러 두 단계 오르지 않게)
-create or replace function public.house_act(p_house text, p_do text, p_grade integer default null) returns jsonb
+create or replace function public.house_act(p_house text, p_do text, p_grade integer default null, p_pick text[] default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); l public.house_leases; bal integer; cost integer;
 begin
@@ -115,7 +148,7 @@ begin
     update public.house_evictions set seen = true where owner = uid and not seen;
     return public.house_state();
   end if;
-  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'f1', 'f2') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave') then
+  if p_house is null or p_house not in ('m1', 'm2', 'm3', 'f1', 'f2') or p_do is null or p_do not in ('rent', 'prepay', 'upgrade', 'leave', 'yard') then
     raise exception '집을 다시 확인해 주세요.' using errcode = '22023';
   end if;
   if p_house like 'f%' and not public.fantasy_open_for_me() then
@@ -142,8 +175,16 @@ begin
 
   if l.house is null or l.owner <> uid then raise exception '내 집이 아니에요.' using errcode = 'P0001'; end if;
   if p_do = 'leave' then
-    insert into public.house_evictions(house, owner, grade, why, seen) values (l.house, uid, l.grade, 'left', true);
+    insert into public.house_evictions(house, owner, grade, why, seen, weeks) values (l.house, uid, l.grade, 'left', true, l.weeks);
     delete from public.house_leases where house = p_house;
+  elsif p_do = 'yard' then
+    if l.grade < 3 then raise exception '마당은 3등급부터 생겨요.' using errcode = 'P0001'; end if;
+    if p_pick is null or cardinality(p_pick) <> 2 or p_pick[1] is null or p_pick[2] is null
+      or (p_pick[1] <> '' and p_pick[1] = p_pick[2])
+      or exists (select 1 from unnest(p_pick) x where x <> '' and not exists (select 1 from public.user_pets u where u.user_id = uid and u.pet = x)) then
+      raise exception '마당에 둘 친구를 다시 골라 주세요.' using errcode = 'P0001';
+    end if;
+    update public.house_leases set yard = p_pick where house = p_house;
   elsif p_do = 'prepay' then
     -- 미리 내기는 한 주까지만(남은 기간이 7일을 넘으면 더 낼 수 없다)
     if l.paid_until > now() + interval '7 days' then raise exception '이미 다음 주까지 냈어요.' using errcode = 'P0001'; end if;
@@ -164,8 +205,22 @@ end;
 $$;
 
 revoke all on function public.house_state() from public, anon;
-revoke all on function public.house_act(text, text, integer) from public, anon;
+revoke all on function public.house_act(text, text, integer, text[]) from public, anon;
 grant execute on function public.house_state() to authenticated;
-grant execute on function public.house_act(text, text, integer) to authenticated;
+grant execute on function public.house_act(text, text, integer, text[]) to authenticated;
+
+-- 칭호(GAME-213 lib/space/titles.ts)에 쓰는 집 기록: house 입주한 적 · houses 지금 가진 집 수 · rent 한 집에서 가장 오래 낸 주 수 ·
+-- lord 중세 5등급 집 · keeper 판타지 5등급 집(집을 잃으면 사라진다)
+create or replace function public.my_house_titles() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'house', (select (exists (select 1 from public.house_leases where owner = auth.uid()) or exists (select 1 from public.house_evictions where owner = auth.uid()))::int),
+    'houses', (select count(*) from public.house_leases where owner = auth.uid() and paid_until > now()),
+    'rent', greatest((select coalesce(max(weeks), 0) from public.house_leases where owner = auth.uid()), (select coalesce(max(weeks), 0) from public.house_evictions where owner = auth.uid())),
+    'lord', (select count(*) from public.house_leases where owner = auth.uid() and paid_until > now() and grade = 5 and house like 'm%'),
+    'keeper', (select count(*) from public.house_leases where owner = auth.uid() and paid_until > now() and grade = 5 and house like 'f%'));
+$$;
+revoke all on function public.my_house_titles() from public, anon;
+grant execute on function public.my_house_titles() to authenticated;
 
 commit;

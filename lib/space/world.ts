@@ -213,6 +213,7 @@ export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
 export interface GameMap {
   area: Rect; props: Prop[]; seats: Spot[];
+  /** 그때그때 바뀌는 막힌 칸(분양 집 밑동은 등급에 따라 넓어진다, GAME-211). 이 지도를 보는 화면이 넣는다 */ setExtraBlocks(rects: Rect[]): void;
   walkable(p: Spot): boolean; /** 물체(바위·건물…) 몸에 겹쳤는가(신수가 통과할 때 반투명, GAME-188) */ solidAt(p: Spot, half?: number): boolean; stepTo(from: Spot, dx: number, dy: number, half?: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
 }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
@@ -229,7 +230,8 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   });
   const seatKinds = props.flatMap((p) => (SEATS[p.kind] ?? []).map((s) => ({ kind: p.kind, x: p.x + s.x, y: p.y + s.y })));
   const seats: Spot[] = seatKinds.map(({ x, y }) => ({ x, y }));
-  const blocks = [...props.flatMap((p) => (p.block ? [p.block] : [])), ...(extra.blocks ?? [])];
+  const fixed = [...props.flatMap((p) => (p.block ? [p.block] : [])), ...(extra.blocks ?? [])];
+  let blocks = fixed;
   /** 발이 닿을 수 있는 자리인가(발 폭을 조금 둔다) */
   const walkable = (p: Spot) => {
     if (p.x < area.left || p.x > area.right || p.y < area.top || p.y > area.bottom) return false;
@@ -238,6 +240,7 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   };
   return {
     area, props, seats, walkable,
+    setExtraBlocks(rects) { blocks = rects.length ? [...fixed, ...rects] : fixed; },
     solidAt: (p, half = 0) => blocks.some((b) => p.y > b.top && p.y < b.bottom + 8 && p.x + half > b.left && p.x - half < b.right),
     /** 한 걸음. 막히면 옆으로 미끄러지고, 이미 막힌 자리에 있으면(앉은 자리) 빠져나갈 수 있게 둔다.
      *  half: 몸이 넓을 때(용을 탔을 때) 발 줄 양 끝까지 본다(2026-12-09 사용자 「드래곤을 탔을때 에셋에 닿는 기준이 좀 애매」) */

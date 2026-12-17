@@ -28,7 +28,8 @@ test('DB가 세는 열쇠와 목록의 조건이 맞는다', () => {
   const app = new Set(['admin', 'lv']);
   for (const t of TITLE_LIST) if (!NOT_READY.has(t.metric) && !app.has(t.metric)) assert.ok(DB_KEYS.has(t.metric), `${t.id}: DB가 ${t.metric}을 세지 않는다`);
 });
-const DB_KEYS = new Set(['quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
+// 집(GAME-211) 다섯은 docs/sql/20261217_house_rent.sql my_house_titles가 센다
+const DB_KEYS = new Set(['house', 'houses', 'rent', 'lord', 'keeper', 'quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
 
 test('얻기: 수치에 닿아야 하고, 준비 안 된 조건은 누구도 못 얻는다', () => {
   const quiz100 = titleOf('quiz100'), lord = titleOf('lord'), hand = titleOf('class10');
@@ -37,7 +38,9 @@ test('얻기: 수치에 닿아야 하고, 준비 안 된 조건은 누구도 못
   assert.equal(hasTitle(quiz100, {}), false);
   assert.equal(titleValue(quiz100, { quiz: 823.9 }), 823);
   assert.equal(titleValue(quiz100, { quiz: -3 }), 0);
-  assert.equal(hasTitle(lord, { lord: 1 }), false);
+  // 집(GAME-211)이 생겨 영주 · 대지주도 얻을 수 있다. 대지주는 다섯 채 전부
+  assert.equal(hasTitle(lord, { lord: 1 }), true); assert.equal(hasTitle(lord, {}), false);
+  assert.equal(hasTitle(titleOf('houses5'), { houses: 4 }), false); assert.equal(hasTitle(titleOf('houses5'), { houses: 5 }), true);
   assert.equal(hasTitle(hand, { class: 999 }), false);
   assert.equal(hasTitle(titleOf('lv140'), { lv: 146 }), true);
   assert.equal(titleOf('lv146'), undefined, '최고 레벨에 묶인 칭호는 두지 않는다');

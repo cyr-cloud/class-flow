@@ -62,6 +62,15 @@ export function houseLook(h: House, state: HouseState | null): HouseLook {
   };
 }
 
+/** 막히는 밑동(걷지 못하는 칸). 집이 커지면 같이 넓어진다: 그림 폭의 87%, 깊이는 지도 값(world.ts KINDS)과 같다 */
+export const HOUSE_BASE_DEPTH: Record<HouseStyle, number> = { m: 100, w: 90, f: 100 };
+export function houseBlock(h: House, grade: number): { left: number; right: number; top: number; bottom: number } {
+  const half = Math.round(SIZES[h.style][Math.max(1, Math.min(5, grade)) - 1][0] * 0.87 / 2);
+  return { left: h.x - half, right: h.x + half, top: h.y - HOUSE_BASE_DEPTH[h.style], bottom: h.y };
+}
+/** 마감 24시간 전부터는 화면 위에 남은 시간이 계속 보인다 */
+export const RENT_LAST_MS = 24 * 3600 * 1000;
+
 /** 등급 올리는 값(발자국): [1→2, 2→3, 3→4, 4→5]. DB(docs/sql/20261217_house_rent.sql)와 같아야 한다 */
 export const HOUSE_UPGRADE: Record<HouseZone, [number, number, number, number]> = { medieval: [1500, 3000, 5000, 8000], fantasy: [2000, 4000, 7000, 12000] };
 export const upgradeCost = (h: House, grade: number): number | null => HOUSE_UPGRADE[h.zone][grade - 1] ?? null;
@@ -70,21 +79,25 @@ export const WEEK_MS = 7 * 24 * 3600 * 1000;
 export const RENT_WARN_MS = 3 * 24 * 3600 * 1000;
 
 /** 서버가 내려 주는 집 상태(house_state). 목록에 없는 집은 빈 집 */
-export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number }
+export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number; /** 마당 두 칸의 표시 값(pets.ts petTag: mars3 · cheongryong2). 빈 칸은 null */ yard: [string | null, string | null]; /** 집주인이 마당을 직접 골랐는지 */ picked: boolean }
+/** 내가 가진 드래곤 · 신수(마당 고르기용) */
+export interface HousePet { id: string; tag: string }
 export interface HouseLost { id: number; house: string; grade: number; why: 'unpaid' | 'left'; at: string }
-export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[] }
+export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[]; pets: HousePet[] }
 export const isHouseId = (v: unknown): v is string => typeof v === 'string' && HOUSES.some((h) => h.id === v);
-export const HOUSE_DOS = ['rent', 'prepay', 'upgrade', 'leave', 'seen'] as const;
+export const HOUSE_DOS = ['rent', 'prepay', 'upgrade', 'leave', 'seen', 'yard'] as const;
 export type HouseDo = (typeof HOUSE_DOS)[number];
 export const isHouseDo = (v: unknown): v is HouseDo => HOUSE_DOS.includes(v as HouseDo);
+const tagOf = (v: unknown): string | null => (typeof v === 'string' && /^[a-z]{3,12}[0-4]?$/.test(v) ? v : null);
 export function parseBoard(d: unknown): HouseBoard | null {
   const b = d as Partial<HouseBoard> | null;
   if (!b || typeof b.now !== 'string' || !Array.isArray(b.houses)) return null;
   return {
     now: b.now, balance: Number(b.balance) || 0,
     houses: b.houses.filter((h) => isHouseId(h?.id) && h.grade >= 1 && h.grade <= 5 && typeof h.paidUntil === 'string')
-      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1 })),
+      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1, yard: [tagOf(h.yard?.[0]), tagOf(h.yard?.[1])], picked: !!h.picked })),
     lost: Array.isArray(b.lost) ? b.lost.filter((l) => isHouseId(l?.house)) : [],
+    pets: Array.isArray(b.pets) ? b.pets.filter((p) => !!tagOf(p?.id) && !!tagOf(p?.tag)) : [],
   };
 }
 /** 남은 시간을 「3일 4시간」처럼 */

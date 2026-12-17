@@ -5,13 +5,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { HOUSES, HOUSE_RENT, RENT_WARN_MS, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
+import { HOUSES, HOUSE_RENT, RENT_WARN_MS, YARD, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
+import { ADULT_STAGE, parsePetTag, petImage, petName } from "@/lib/space/pets";
 
 const n = (v: number) => v.toLocaleString("ko-KR");
 const frame = "m-auto max-h-[88dvh] w-[min(var(--space-dialog-w),calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50";
 
 /** 집 상태를 읽거나 바꾼다. 실패하면 사용자에게 보여 줄 글을 던진다 */
-export async function houseCall(body: { do?: HouseDo; house?: string; grade?: number } = {}): Promise<HouseBoard> {
+export async function houseCall(body: { do?: HouseDo; house?: string; grade?: number; pick?: [string, string] } = {}): Promise<HouseBoard> {
   const r = await fetch("/api/space/house", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => null);
   const board = r.ok ? parseBoard(d?.board) : null;
@@ -19,7 +20,7 @@ export async function houseCall(body: { do?: HouseDo; house?: string; grade?: nu
   return board;
 }
 
-export default function HouseDialog({ house, board, onBoard, onClose }: { house: House; board: HouseBoard | null; onBoard: (b: HouseBoard) => void; onClose: () => void }) {
+export default function HouseDialog({ house, board, art, onBoard, onClose }: { house: House; board: HouseBoard | null; /** 마을 그림 주소(드래곤 · 신수 얼굴) */ art: Record<string, string>; onBoard: (b: HouseBoard) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,6 +36,16 @@ export default function HouseDialog({ house, board, onBoard, onClose }: { house:
       .catch((e: Error) => setError(e.message))
       .finally(() => setBusy(false));
   };
+  // 마당 두 칸(3등급부터): 칸을 누를 때마다 가진 드래곤 · 신수가 차례로 바뀐다(다른 칸에 둔 것은 건너뛴다). 마지막 다음은 빈 칸
+  const idOf = (tag: string | null) => board?.pets.find((p) => p.tag === tag)?.id ?? "";
+  const turn = (slot: 0 | 1) => {
+    if (!info || !board) return;
+    const now: [string, string] = [idOf(info.yard[0]), idOf(info.yard[1])], choices = ["", ...board.pets.map((p) => p.id).filter((id) => id !== now[1 - slot])];
+    now[slot] = choices[(choices.indexOf(now[slot]) + 1) % choices.length];
+    setBusy(true); setError("");
+    houseCall({ do: "yard", house: house.id, pick: now }).then(onBoard).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
+  };
+  const face = (tag: string | null) => { const t = parsePetTag(tag ?? undefined); return t ? { name: petName(t.id), src: petImage(art, "stand", t.id, Math.min(t.stage, ADULT_STAGE)) } : null; };
   const button = "rounded-2xl px-4 py-3 text-base font-bold disabled:opacity-50";
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="house-title" className={frame}>
@@ -76,6 +87,23 @@ export default function HouseDialog({ house, board, onBoard, onClose }: { house:
                 {info.grade + 1}등급으로 올리기 · 👣 {n(up)}{balance < up ? ` (${n(up - balance)} 모자라요)` : ""}
               </button>
             ) : <p className="rounded-2xl bg-[#fff3c4] px-4 py-3 text-center font-bold text-[#5c3d00]">👑 가장 높은 5등급이에요</p>}
+            {info.grade >= YARD.from ? (
+              <div className="rounded-2xl bg-cream px-4 py-3">
+                <p className="font-bold">🌿 마당 <span className="font-normal text-mute">· 칸을 누르면 다음 친구로 바뀌어요</span></p>
+                {board.pets.length === 0 ? <p className="mt-1 text-mute">아직 드래곤이나 신수가 없어요. 생기면 마당에 둘 수 있어요.</p> : (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {([0, 1] as const).map((slot) => { const f = face(info.yard[slot]); return (
+                      <button key={slot} type="button" disabled={busy} onClick={() => turn(slot)} className="flex min-h-24 flex-col items-center justify-center rounded-2xl border border-line-strong bg-paper px-2 py-2 disabled:opacity-50">
+                        <span className="text-[11px] text-mute">문 {slot ? "오른쪽" : "왼쪽"}</span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {f?.src && <img src={f.src} alt="" className="h-14 w-auto" draggable={false} />}
+                        <b>{f ? f.name : "빈 칸"}</b>
+                      </button>
+                    ); })}
+                  </div>
+                )}
+              </div>
+            ) : <p className="text-center text-xs text-mute">3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요.</p>}
             {leaving ? (
               <div className="rounded-2xl bg-[#fde3dc] px-4 py-3 text-center">
                 <p className="leading-relaxed text-[#a3301a]">정말 나갈까요? 등급과 남은 기간이 사라지고<br />낸 발자국은 돌려받지 못해요.</p>
@@ -90,6 +118,16 @@ export default function HouseDialog({ house, board, onBoard, onClose }: { house:
         {error && <p role="alert" className="text-center text-mocha-deep">{error}</p>}
       </div>
     </dialog>
+  );
+}
+
+/** 마감 24시간 전부터 화면 위에 계속 보이는 남은 시간. 누르면 그 집 창이 열린다 */
+export function HouseDueChip({ left, onOpen }: { left: number; onOpen: () => void }) {
+  return (
+    <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onOpen}
+      className="fixed left-1/2 top-[72px] z-[60] -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-[#a3301a] bg-[#fde3dc] px-4 py-1.5 text-sm font-bold text-[#a3301a] shadow-md">
+      🏠 월세 마감까지 {leftText(left)} · 눌러서 확인
+    </button>
   );
 }
 

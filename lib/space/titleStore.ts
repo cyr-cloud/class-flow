@@ -14,6 +14,9 @@ export async function readTitles(more: { level?: number; admin: boolean }): Prom
     if (error || !data || typeof data.stats !== 'object') return null;
     const stats: TitleStats = {};
     for (const [k, v] of Object.entries(data.stats as Record<string, unknown>)) if (Number.isFinite(Number(v))) stats[k as TitleMetric] = Number(v);
+    // 집 기록(GAME-211)은 따로 센다(docs/sql/20261217_house_rent.sql my_house_titles). 함수가 아직 없으면 0으로 둔다
+    const house = await (await createUserClient({ readOnly: true })).rpc('my_house_titles');
+    if (!house.error && house.data && typeof house.data === 'object') for (const [k, v] of Object.entries(house.data as Record<string, unknown>)) if (Number.isFinite(Number(v))) stats[k as TitleMetric] = Number(v);
     return { stats: { ...stats, lv: more.level ?? 0, admin: more.admin ? 1 : 0 }, chosen: typeof data.chosen === 'string' ? data.chosen : null };
   } catch {
     return null;

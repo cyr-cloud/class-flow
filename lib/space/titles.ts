@@ -18,8 +18,8 @@ export type TitleMetric = 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post'
 export type TitleStats = Partial<Record<TitleMetric, number>>;
 export interface Title { id: string; label: string; icon: string; grade: TitleGrade; group: string; metric: TitleMetric; need: number; /** 조건 글(「강아지 퀴즈 정답」) */ cond: string; unit: string; /** 한 달만 · 한정 같은 덧말 */ note?: string }
 
-/** 아직 기록이 없어 얻을 수 없는 조건(기능이 생기면 뺀다): 실시간 수업 퀴즈(CLS-50) · 집(GAME-211) · 2027년 1월 붉은 양 상자 */
-export const NOT_READY: ReadonlySet<TitleMetric> = new Set<TitleMetric>(['class', 'house', 'lord', 'keeper', 'sheep', 'seek', 'hid', 'houses', 'rent']);
+/** 아직 기록이 없어 얻을 수 없는 조건(기능이 생기면 뺀다): 실시간 수업 퀴즈(CLS-50) · 2027년 1월 붉은 양 상자. 집(GAME-211)은 DB my_house_titles가 센다(함수가 없으면 0) */
+export const NOT_READY: ReadonlySet<TitleMetric> = new Set<TitleMetric>(['class', 'sheep', 'seek', 'hid']);
 
 type Step = [need: number, label: string, icon: string];
 // 윗단계는 지금 기록보다 훨씬 높게 잡는다(2026-12-17 사용자 「서비스 돌린지 2달 정도밖에 안돼서 지금 있는 수치들을 최대로 잡으면 안돼」): 2달 동안 1위가 퀴즈 823 · 의뢰 48 · 잡기 35
@@ -88,7 +88,7 @@ export const TITLE_LIST: readonly Title[] = [
   ...line('이웃', 'classjoin', '참여한 실시간 수업', '회', [[1, '첫 수업', '🏫'], [5, '수업 단골', '✏️'], [10, '열혈 수강생', '📓'], [30, '교실의 터줏대감', '🪑']]),
   ...line('실습 갤러리', 'comment', '갤러리에 단 댓글', '개', [[1, '첫 댓글', '💬'], [10, '응원하는 사람', '📣'], [30, '따뜻한 감상가', '☕'], [100, '갤러리의 벗', '🫶']]),
   ...line('실습 갤러리', 'liked', '내 결과물이 받은 좋아요', '개', [[10, '눈길을 끄는 작품', '👍'], [50, '사랑받는 작가', '❤️'], [100, '인기 작가', '🔥'], [300, '갤러리의 별', '⭐']]),
-  ...line('집', 'houses', '한꺼번에 가진 집', '채', [[2, '두 집 살림', '🏘️'], [3, '부동산 큰손', '🗝️'], [4, '마을의 대지주', '🏯']]),
+  ...line('집', 'houses', '한꺼번에 가진 집', '채', [[2, '두 집 살림', '🏘️'], [3, '부동산 큰손', '🗝️'], [5, '마을의 대지주', '🏯']]),
   ...line('집', 'rent', '밀리지 않고 낸 월세', '주', [[4, '성실한 세입자', '🧾'], [12, '믿음직한 집주인', '📬'], [26, '반년의 보금자리', '🪴'], [52, '일 년의 보금자리', '🏡']]),
   one('team1', '팀의 일원', '🤝', '일반', '이웃', 'team', 1, '팀에 들어가기'),
   one('guide5', '마을 입문자', '🔰', '일반', '이웃', 'guide', 5, '마을 길잡이 단계 마치기', '개'),

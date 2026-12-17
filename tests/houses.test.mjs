@@ -65,3 +65,36 @@ test('월세 · 올리는 값 · 집 번호가 DB 함수(docs/sql/20261217_house
   assert.equal(parseBoard({houses: []}), null);
   assert.equal(leftText(3 * 86400000 + 4 * 3600000), '3일 4시간'); assert.equal(leftText(5400000), '1시간 30분'); assert.equal(leftText(0), '곧 마감');
 });
+
+test('밑동은 등급이 오를수록 넓어지고, 5등급이어도 문 앞 · 마당 두 칸에 설 수 있다', async () => {
+  const {houseBlock, YARD_PET} = await import('../lib/space/houses.ts');
+  for (const h of HOUSES) {
+    const map = maps[h.zone];
+    let last = 0;
+    for (const g of [1, 2, 3, 4, 5]) { const b = houseBlock(h, g); assert.ok(b.right - b.left > last, `${h.id} ${g}`); last = b.right - b.left; assert.equal((b.left + b.right) / 2, h.x); assert.equal(b.bottom, h.y); }
+    map.setExtraBlocks([houseBlock(h, 5)]);
+    assert.equal(map.walkable({x: h.x + 200, y: h.y - 20}), false, `${h.id} 5등급 날개 뒤`);
+    assert.ok(map.walkable({x: h.x, y: h.y + 30}), `${h.id} 문 앞`);
+    for (const dx of YARD_PET.dx) assert.ok(map.walkable({x: h.x + dx, y: h.y + YARD_PET.dy}), `${h.id} 마당 ${dx}`);
+    map.setExtraBlocks([]);
+    assert.ok(map.walkable({x: h.x + 200, y: h.y - 20}), `${h.id} 1등급 옆`);
+  }
+});
+
+test('집 상태 읽기: 마당 표시 값 · 내가 가진 드래곤 · 신수, SQL에 마당 · 칭호 함수', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {parseBoard, isHouseDo} = await import('../lib/space/houses.ts');
+  const {parsePetTag} = await import('../lib/space/pets.ts');
+  const b = parseBoard({now: '2026-12-17T00:00:00Z', balance: 0, houses: [{id: 'm1', owner: '유코', mine: true, grade: 3, paidUntil: '2026-12-20T00:00:00Z', weeks: 2, yard: ['mars3', '<b>'], picked: true}, {id: 'f1', owner: '가', mine: false, grade: 1, paidUntil: '2026-12-20T00:00:00Z', weeks: 1}], lost: [], pets: [{id: 'mars', tag: 'mars3'}, {id: 'hyeonmu', tag: 'hyeonmu2'}, {id: 'x!', tag: 'x'}]});
+  assert.deepEqual(b.houses[0].yard, ['mars3', null]); assert.equal(b.houses[0].picked, true);
+  assert.deepEqual(b.houses[1].yard, [null, null]);
+  assert.deepEqual(b.pets.map((p) => p.id), ['mars', 'hyeonmu']);
+  assert.deepEqual(parsePetTag('mars3'), {id: 'mars', stage: 3}); assert.equal(parsePetTag('hyeonmu2').awake, 2);
+  assert.ok(isHouseDo('yard'));
+  const sql = readFileSync(new URL('../docs/sql/20261217_house_rent.sql', import.meta.url), 'utf8');
+  for (const k of ['house', 'houses', 'rent', 'lord', 'keeper']) assert.ok(sql.includes(`'${k}', `), k);
+  assert.ok(sql.includes("if l.grade < 3 then raise exception '마당은 3등급부터 생겨요.'"));
+  // 신수 이름은 guardians.ts와 같다
+  const {GUARDIAN_IDS} = await import('../lib/space/guardians.ts');
+  for (const g of GUARDIAN_IDS) assert.ok(sql.includes(`'${g}'`), g);
+});

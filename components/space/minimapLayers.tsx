@@ -9,6 +9,7 @@ import { BOARD } from "@/lib/space/screen";
 import { OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_EXIT, OFFICE_GATE, OFFICE_WORLD, OFFICE_ZONES } from "@/lib/space/office";
 import { MEDIEVAL_EXIT, MEDIEVAL_THRONE, MEDIEVAL_WORLD, MEDIEVAL_ZONES } from "@/lib/space/medieval";
 import { FANTASY_EXIT, FANTASY_WORLD, FANTASY_ZONES, QUEST_BOARD } from "@/lib/space/fantasy";
+import { HOUSES, type HouseInfo } from "@/lib/space/houses";
 import styles from "./MiniMap.module.css";
 
 export interface MapCtx {
@@ -18,6 +19,8 @@ export interface MapCtx {
   art: Record<string, string>;
   /** 오피스 팀 이름(팀 id → 이름) */
   teams: Record<string, string>;
+  /** 입주한 분양 집(GAME-211). 내 집은 강조, 5등급은 왕관 */
+  houses?: HouseInfo[];
 }
 export interface MiniMapSpec {
   world: { width: number; height: number };
@@ -88,7 +91,22 @@ function OfficeLayer({ art, teams }: MapCtx) {
 }
 
 /** 중세 왕국(GAME-81): 바닥 그림을 흐리게 깔고 구역 이름 · 왕좌 · 마을로 나가는 성문 */
-function MedievalLayer({ art }: MapCtx) {
+/** 분양 집(GAME-211): 빈 집은 흐린 집, 남의 집은 집, 내 집은 「내 집」 글자와 함께. 5등급은 왕관 */
+function HouseMarks({ zone, houses = [] }: { zone: string; houses?: HouseInfo[] }) {
+  return (
+    <>
+      {HOUSES.filter((h) => h.zone === zone).map((h) => {
+        const info = houses.find((x) => x.id === h.id);
+        return (
+          <g key={h.id} opacity={info ? 1 : 0.5}>
+            <Gate x={h.x} y={h.y - 110} icon={info?.grade === 5 ? "👑" : "🏠"} name={info?.mine ? "내 집" : ""} size={info?.mine ? 95 : 70} />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+function MedievalLayer({ art, houses }: MapCtx) {
   return (
     <>
       <rect width={MEDIEVAL_WORLD.width} height={MEDIEVAL_WORLD.height} fill="#a9b956" />
@@ -97,19 +115,21 @@ function MedievalLayer({ art }: MapCtx) {
         <text key={z.id} x={(z.left + z.right) / 2} y={z.id === "throne" ? 3250 : (z.top + z.bottom) / 2 + 50}>{z.name}</text>
       ))}
       <Gate x={MEDIEVAL_THRONE.x} y={MEDIEVAL_THRONE.y - 60} icon="👑" name="왕좌" size={90} />
+      <HouseMarks zone="medieval" houses={houses} />
       <text x={MEDIEVAL_EXIT.x + 460} y={MEDIEVAL_EXIT.y + 30} className={styles.small}>마을로 ↑</text>
     </>
   );
 }
 
 /** 판타지 모험대(2026-12-06, 테스트 중): 바닥 그림 · 구역 이름 · 의뢰판 · 중세 왕국으로 나가는 아치 */
-function FantasyLayer({ art }: MapCtx) {
+function FantasyLayer({ art, houses }: MapCtx) {
   return (
     <>
       <rect width={FANTASY_WORLD.width} height={FANTASY_WORLD.height} fill="#8fb36a" />
       {art.fground && <image href={art.fground} width={FANTASY_WORLD.width} height={FANTASY_WORLD.height} preserveAspectRatio="none" opacity="0.6" />}
       {FANTASY_ZONES.map((z) => <text key={z.id} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{z.name}</text>)}
       <Gate x={QUEST_BOARD.x} y={QUEST_BOARD.y - 80} icon="📜" name="의뢰판" size={90} />
+      <HouseMarks zone="fantasy" houses={houses} />
       <text x={FANTASY_EXIT.x - 380} y={FANTASY_EXIT.y - 120} className={styles.small}>중세 왕국 →</text>
     </>
   );
