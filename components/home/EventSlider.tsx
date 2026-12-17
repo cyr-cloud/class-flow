@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 팀 대결(GAME-206, 2026-12-17 사용자 「만들어」). 숫자는 DB 함수 team_duel 그대로(걸기 1·2·5·10 · 퀴즈 5문제 3점 먼저 · 타격 15초)
+    id: "team-duel", posted: "2026-12-17", tag: "NEW · 팀 대결", title: "다른 팀과 발자국을 걸고 겨뤄요", village: true, tone: "bg-[#f3e4dc]",
+    text: "마을 팀 창의 「⚔️ 다른 팀과 대결」에서 퀴즈나 타격을 골라 신청해요. 상대 팀이 받으면 40초 동안 참가할 사람이 모이고, 참가한 사람이 각자 같은 발자국을 걸어요. 진 팀이 건 발자국은 이긴 팀 참가자가 똑같이 나눠요.",
+    chips: ["🧠 퀴즈: 5문제, 3점 먼저", "🥊 타격: 15초 동안 6번으로", "🐾 한 사람 1 · 2 · 5 · 10개"],
+    art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[80px] leading-none">🧠</span><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">⚔️</span><span aria-hidden="true" className="text-[80px] leading-none">🥊</span></div>,
+  },
+  {
     // 1월 의상 인기투표 결과(GAME-205, 2026-12-17 사용자 「배너도 넣어」). 숫자는 DB 그대로(costume_releases sheep2027: 발자국 100 · 공개 2027-01-01, 선물은 open_sheep_vote_letter). 붉은 양 그림은 1월 1일 전 비공개라 그림 대신 이모지
     id: "sheep-vote", posted: "2026-12-17", tag: "NEW · 의상 투표 결과", title: "1월 의상 인기투표 결과가 나왔어요", href: "/me/characters", tone: "bg-[#fbe6e1]",
     text: "1~3위만이 아니라 표를 받은 7명(별이 · 이현 · 토리 · 현 · 대시 · 유안 · 루네)의 붉은 양 의상을 만들어요. 1월 1일부터 발자국 상점에서 그 캐릭터를 가진 사람이 살 수 있고, 투표해 준 분께는 투표한 캐릭터의 의상을 쪽지로 선물해요.",
