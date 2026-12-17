@@ -1,0 +1,15 @@
+/* 분양 집(GAME-211). 자리 · 크기는 lib/space/houses.ts가 정한다 */
+.piece, .pet { position: absolute; max-width: none; pointer-events: none; }
+/* 마당의 드래곤 · 신수는 바닥선(top)에 발을 맞춘다 */
+.pet { height: auto; transform: translateY(-100%); }
+/* 5등급: 집 둘레가 금빛으로 숨 쉰다(그림의 반짝임은 뺐다) */
+.piece[data-grade="5"]:not([data-vacant]) { animation: lordGlow 2.8s ease-in-out infinite alternate; }
+@keyframes lordGlow { from { filter: drop-shadow(0 0 4px #ffe9a866); } to { filter: drop-shadow(0 0 10px #ffe9a8) drop-shadow(0 0 26px #ffc400aa); } }
+@media (prefers-reduced-motion: reduce) { .piece[data-grade="5"]:not([data-vacant]) { animation: none; filter: drop-shadow(0 0 8px #ffe9a8cc); } }
+/* 빈 집 팻말: 빈 판 그림 위에 글자를 얹는다 */
+.sign { position: absolute; background-size: 100% 100%; pointer-events: none; }
+.sign span { position: absolute; left: 12%; right: 12%; top: 17%; height: 36%; display: grid; place-items: center; text-align: center; font-size: 12px; line-height: 1.15; font-weight: 800; color: #6b3f1f; }
+.sign[data-zone="fantasy"] span { top: 22%; }
+/* 문패: 다른 이름표(.mailLabel)와 같은 모양, 4등급부터 금색 */
+.plate { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; pointer-events: none; }
+.plate[data-gold] { background: linear-gradient(#fff3c4, #ffd766); border-color: #b8860b; color: #5c3d00; }

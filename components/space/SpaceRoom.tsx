@@ -5,6 +5,8 @@ import { track } from "@/lib/analytics";
 
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { HouseView } from "./HouseView";
+import { HOUSE_KINDS, houseAt, type HouseGrade, type HouseState } from "@/lib/space/houses";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
 import { titleOf } from "@/lib/space/titles";
@@ -180,6 +182,10 @@ const ZONES: { id: Where; label: string; note: string }[] = [
   // 판타지 모험대(2026-12-14 학생 공개): 중세 왕국 기본 캐릭터를 다 모았거나 판타지 캐릭터가 있는 사람
   { id: "fantasy", label: "🗺️ 판타지 모험대", note: "중세 왕국 기본 캐릭터를 다 모은 사람" },
 ];
+/** 개발 서버에서만: 주소에 ?house=1~5를 붙이면 모든 집을 그 등급으로 미리 본다(GAME-211, 입주 기능이 붙기 전 확인용) */
+const noSub = () => () => {};
+const readPreview = () => (process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("house")) || 0);
+const housePreview = (g: number): HouseState | null => (g >= 1 && g <= 5 ? { grade: g as HouseGrade, owner: "유코" } : null);
 const mapOf = (w: Where | undefined): GameMap => (w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : VILLAGE);
 const sizeOf = (w: Where) => (w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : WORLD);
 /** 판타지 장소 이름(위치 표시·카드) */
@@ -1898,6 +1904,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     bot: whereRef.current === "village" ? bot.current : null,
   });
   const mapCtx = { playing: !!screen?.state.now, art: village, teams };
+  const previewGrade = useSyncExternalStore(noSub, readPreview, () => 0);
   const cardOf = card ? people.find((p) => p.pid === card) ?? null : null;
   /** 지금 서 있는 팀 구역(팀 이름을 바꿀 수 있는 곳) */
   // 숨바꼭질(GAME-189): 숨기·찾기 동안 아직 안 들킨 사람의 이름표를 가린다(본인 화면에서는 보인다)
@@ -1945,7 +1952,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             onClose={() => setSelectedTrace(null)} />
         ))}
         {traceReactions.filter((reaction) => reaction.place === where && reaction.until > nowMs).map((reaction) => <SpiritTraceFeedback key={reaction.key} reaction={reaction} />)}
-        {mapOf(where).props.map((p, i) => p.kind === "gate" ? (
+        {mapOf(where).props.map((p, i) => HOUSE_KINDS.has(p.kind) && houseAt(where, p.kind, p.x, p.y) ? (
+          // 분양 집(GAME-211): 오두막 · 풍차 자리에 등급 그림을 그린다. 입주 정보가 아직 없어 모두 빈 집이다
+          <HouseView key={i} house={houseAt(where, p.kind, p.x, p.y)!} state={housePreview(previewGrade)} />
+        ) : p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
             {(["glassL", "glassR", "postL", "postR"] as const).map((part) => (
