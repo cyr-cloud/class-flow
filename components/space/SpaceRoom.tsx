@@ -87,6 +87,7 @@ import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
+import { setRaceOpener } from "@/lib/space/raceNotice";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { OX_ZONES } from "@/lib/space/ox";
@@ -544,6 +545,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [feedOpen, setFeedOpen] = useState(false);
   const [raceOpen, setRaceOpen] = useState(false);
   const [raceKick, setRaceKick] = useState(0);
+  // 가운데 경마 결과 창(사이트 맨 바깥)의 「경마장 보기」가 마을에서는 경마장 창을 연다
+  useEffect(() => { setRaceOpener(() => setRaceOpen(true)); return () => setRaceOpener(null); }, []);
   const [guideOpen, setGuideOpen] = useState(false);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
@@ -2120,7 +2123,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "creator" && <StudioStaff art={village} />}
-        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}</div>)}
+        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }} />)}
+        {/* 방 이름표는 소품 위 칸에(2026-12-18 사용자 「옮겨줘」: 새 입구 아치 · 장비 선반이 「스튜디오 입구」 · 「촬영 세트장」 표지판을 가렸다) */}
+        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}</div>)}
         {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}</button>)}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치 */}
@@ -2428,14 +2433,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기 · 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서 · 포트폴리오" : "퀴즈 · "}{where === "creator" ? "" : where === "fantasy" ? "AI 에이전트·프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
-              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || admin)).map((z) => (
-                <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
-                  <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
-                </button>
-              ))}
+              {/* 내 집으로 가기는 맨 위에 고정(2026-12-18 사용자 「내집으로 가기가 젤 위에 고정되어야하지 않을까?」) */}
               {HOUSES.filter((h) => houseBoard?.houses.some((i) => i.id === h.id && i.mine && i.grade >= HOUSE_GO_FROM)).map((h) => (
                 <button key={h.id} type="button" role="menuitem" onClick={() => goHouse(h.id)}>
                   <b>🏠 내 집으로 가기</b><small>{houseTitle(h)}</small>
+                </button>
+              ))}
+              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || admin)).map((z) => (
+                <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
+                  <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
                 </button>
               ))}
             </div>
@@ -2457,7 +2463,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} title="존마다 할 수 있는 것 보기" onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span></button>
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
-        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
+        {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
+        <div className={styles.placeRow}>
+        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
           {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
           {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : teamView?.team?.mineLeader ? "지금 안에 있는 사람과 우리 팀원만 드나들 수 있게 잠가요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
@@ -2476,6 +2484,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
         </button>
+        </div>
         {listOpen && (
           <section className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
             <header><b>지금 함께 {people.length}명</b>{admin && <button type="button" className={styles.gather} onClick={gatherAll} title="이 방 사람 모두를 내 옆으로">📣 모두 모으기</button>}<button type="button" aria-label="목록 닫기" onClick={() => setListOpen(false)}>✕</button></header>

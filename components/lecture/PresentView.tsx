@@ -35,6 +35,8 @@ export default function PresentView({
   reveal,
   onPrev,
   onNext,
+  onFirst,
+  onLast,
   onToggleReveal,
   onClose,
   webDeck,
@@ -54,6 +56,9 @@ export default function PresentView({
   reveal: boolean;
   onPrev?: () => void;
   onNext?: () => void;
+  /** 강사 화면만: 처음·끝 한 번에(CLS-94) */
+  onFirst?: () => void;
+  onLast?: () => void;
   onToggleReveal?: () => void;
   webDeck?: import("@/lib/lecture/webDeck").WebDeck | null;
   webStep?: number;
@@ -176,6 +181,10 @@ export default function PresentView({
           {!isTeacher && <StrollToggle dark />}
           {isTeacher ? (
             <>
+              {onFirst && (
+                <button onClick={onFirst} disabled={page <= 1} title="첫 장으로 — 학생 화면도 같이 넘어가요"
+                  className="rounded-full border border-white/25 px-3 py-2 text-sm transition-colors hover:border-white hover:text-white disabled:opacity-25">처음</button>
+              )}
               <button
                 onClick={onPrev}
                 disabled={page <= 1}
@@ -197,6 +206,10 @@ export default function PresentView({
               >
                 다음 →
               </button>
+              {onLast && (
+                <button onClick={onLast} disabled={!!total && page >= total} title="마지막 장으로 — 학생 화면도 같이 넘어가요"
+                  className="rounded-full border border-white/25 px-3 py-2 text-sm transition-colors hover:border-white hover:text-white disabled:opacity-25">끝</button>
+              )}
             </>
           ) : (
             <span className="tabular-nums text-sm text-white/60">

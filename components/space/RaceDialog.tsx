@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { ADULT_STAGE, petImage } from "@/lib/space/pets";
 import { MIN_BET, RACERS, phaseOf, raceHit, raceProgress, type RaceKind, type RaceState } from "@/lib/space/race";
+import { forgetRaceBet, markRaceSeen, rememberRaceBet, setRaceDialogOpen } from "@/lib/space/raceNotice";
 
 async function post(body: object): Promise<RaceState> {
   const r = await fetch("/api/space/race", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -35,12 +36,13 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
   const apply = (s: RaceState) => { setState(s); setGot(Date.now()); setNow(Date.now()); };
   useEffect(() => {
     ref.current?.showModal();
+    setRaceDialogOpen(true);
     let alive = true;
     const read = () => post({}).then((s) => { if (alive) { apply(s); setError(""); } }).catch((e: Error) => { if (alive) setError(e.message); });
     void read();
     const poll = setInterval(read, 4000);
     const tick = setInterval(() => setNow(Date.now()), 100);
-    return () => { alive = false; clearInterval(poll); clearInterval(tick); };
+    return () => { alive = false; clearInterval(poll); clearInterval(tick); setRaceDialogOpen(false); };
   }, []);
 
   // 화면 시계: 받은 뒤 흐른 시간을 더한다. 판이 넘어가면 다음 읽기가 새 판을 가져온다
@@ -55,6 +57,12 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
     seen.current = state.last.race;
   }, [state?.last]);
 
+  // 이 창에서 내 결과를 보았으면 가운데 결과 창은 다시 띄우지 않는다(GAME-221)
+  const shownRace = phase === "result" && state?.mine && state.finish ? state.race : 0;
+  useEffect(() => {
+    if (shownRace && state?.mine) markRaceSeen({ race: shownRace, dragon: state.mine.dragon, amount: state.mine.amount, kind: state.mine.kind });
+  }, [shownRace]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 고른 방법의 배당(3등 안 배당이 없는 옛 판은 1등 맞히기만)
   const useKind: RaceKind = kind === "place" && state?.place ? "place" : "win";
   const oddsOf = (k: RaceKind | undefined, no: number) => (k === "place" ? state?.place?.[no - 1] : state?.odds[no - 1]) ?? 0;
@@ -67,7 +75,8 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
     const r = RACERS[pick - 1];
     if (!confirm(`${r.name}에게 발자국 ${stake.toLocaleString()}개를 걸까요?\n${kindLabel(useKind)} ${Math.floor(stake * oddsOf(useKind, pick)).toLocaleString()}개를 받고, 아니면 건 발자국을 잃어요.`)) return;
     setBusy(true); setError("");
-    try { apply(await post({ do: "bet", dragon: pick, amount: stake, kind: useKind })); footprintsChanged(); setAmount(""); onBet?.(); }
+    // 걸면 그 판이 끝나는 시각을 적어 둔다: 창을 닫고 어디에 있든 끝나면 가운데 결과 창이 뜬다(GAME-221)
+    try { const s = await post({ do: "bet", dragon: pick, amount: stake, kind: useKind }); apply(s); rememberRaceBet(s.race, s.at, s.end); footprintsChanged(); setAmount(""); onBet?.(); }
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
@@ -75,7 +84,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
   const cancel = async () => {
     if (!state?.mine || !confirm("이번 판에 건 것을 취소할까요? 건 발자국은 그대로 돌려받아요.")) return;
     setBusy(true); setError("");
-    try { apply(await post({ do: "cancel" })); footprintsChanged(); onBet?.(); }
+    try { const s = await post({ do: "cancel" }); apply(s); forgetRaceBet(s.race); footprintsChanged(); onBet?.(); }
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   };

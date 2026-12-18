@@ -6,11 +6,11 @@ import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { readFootprints } from '@/lib/footprints/store';
-import { levelOf } from '@/lib/footprints/level';
+import { LEVEL_STEPS, levelOf } from '@/lib/footprints/level';
 import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
-import { hasTitle, titleOf, wornTitle } from '@/lib/space/titles';
+import { hasTitle, shelfOf, titleOf, topTitle, wornTitle, type TitleMetric } from '@/lib/space/titles';
 import { hasBadWord } from '@/chat-server/badwords.mjs';
 import { chooseTitle, readTitleTops, readTitles } from '@/lib/space/titleStore';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
@@ -54,7 +54,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -285,11 +285,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '발자국 상점을 불러오지 못했어요.' }, { status: 503 });
   }
   // 중세 훈련장 파이썬 훈련(GAME-88): 읽기 | submit { problem, stage, answer } | reveal { problem, stage }. 채점·발자국·하루 상한은 DB 함수가 정한다
-  // 드래곤 경마장(GAME-202): 판·배당·결과·잔액·정산은 DB 함수(dragon_race)가 정한다. bet { dragon, amount, kind: win(1등 맞히기)|place(3등 안에 들기) } · 그 밖에는 지금 판 보기
+  // 드래곤 경마장(GAME-202): 판·배당·결과·잔액·정산은 DB 함수(dragon_race)가 정한다. bet { dragon, amount, kind: win(1등 맞히기)|place(3등 안에 들기) } · cancel · seen { race } · 그 밖에는 지금 판 보기
   if (action === 'race') {
     const bet = body.do === 'bet';
     if (bet && (!Number.isInteger(body.dragon) || !Number.isInteger(body.amount))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : { p_do: body.do === 'cancel' ? 'cancel' : 'state' });
+    // seen { race }: 그 판의 결과 창을 봤다(GAME-221, 같은 결과 창이 다시 뜨지 않게)
+    const seen = body.do === 'seen';
+    if (seen && !(Number.isInteger(body.race) && (body.race as number) > 0)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : seen ? { p_do: 'seen', p_race: body.race } : { p_do: body.do === 'cancel' ? 'cancel' : 'state' });
     if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '경마장을 불러오지 못했어요.' }, { status: error.code === 'P0001' ? 409 : 503 });
     return Response.json({ race: data }, { headers });
   }
@@ -619,6 +622,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return error ? Response.json({ message: '의뢰판을 불러오지 못했어요.' }, { status: 503 }) : Response.json({ board: data }, { headers });
   }
 
+  // 크리에이터 스튜디오 PD 「오늘 촬영」(GAME-215, 2026-12-18): 하루 세 문제. 문제 고르기 · 채점 · 발자국(맞힌 문제마다 2, 한 문제에 한 번)은 DB 함수가 한다.
+  // 스튜디오가 테스트 중이라 DB creator_open_for_me()가 관리자만 통과시킨다. { do: 'today' } 또는 { do: 'answer', slot, choice }
+  if (action === 'studio') {
+    const client = await createUserClient();
+    if (body.do === 'answer') {
+      if (!Number.isInteger(body.slot) || (body.slot as number) < 1 || (body.slot as number) > 3 || !Number.isInteger(body.choice) || (body.choice as number) < 1 || (body.choice as number) > 4) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const { data, error } = await client.rpc('answer_studio_mission', { p_slot: body.slot, p_choice: body.choice });
+      if (error) return Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '채점하지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : error.code === '42501' ? 403 : 503 });
+      return Response.json({ result: data, footprints: await readFootprints() }, { headers });
+    }
+    if (body.do !== 'today') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await client.rpc('my_studio_mission');
+    if (error) return Response.json({ message: error.code === '42501' ? '아직 열리지 않은 존이에요.' : '오늘 촬영을 불러오지 못했어요.' }, { status: error.code === '42501' ? 403 : 503 });
+    return Response.json({ mission: data }, { headers });
+  }
+
   if (action === 'quizleft') {
     // 마을 강아지 + 오피스 직원 강아지 + 중세 고양이(오피스·중세 쪽을 못 읽으면 마을만)
     const client = await createUserClient();
@@ -666,7 +685,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const fp = await readFootprints();
     const mine = await readTitles({ level: fp ? levelOf(fp.earned).level : undefined, admin });
     if (!mine) return Response.json({ message: '칭호를 준비 중이에요.' }, { status: 503, headers });
-    if (action === 'titles') return Response.json({ titles: { ...mine, worn: wornTitle(mine.chosen, mine.stats) ?? '' }, ...(admin ? { tops: await readTitleTops() } : {}) }, { headers });
+    // 못 모은 칭호는 이름 · 조건 · 기록 수치를 내려주지 않는다(GAME-219). 화면은 받은 목록만 그린다
+    if (action === 'titles') {
+      const list = shelfOf(mine.stats, LEVEL_STEPS.length + 1);
+      const tops = admin ? (Object.entries(await readTitleTops()) as [TitleMetric, number][]).filter(([, n]) => n > 0).map(([m, n]) => ({ label: topTitle(m)?.label ?? m, n })) : [];
+      return Response.json({ titles: { list, worn: wornTitle(mine.chosen, mine.stats) ?? '' }, ...(admin ? { tops } : {}) }, { headers });
+    }
     const picked = body.title === '' ? null : titleOf(body.title);
     if (body.title !== '' && (!picked || !hasTitle(picked, mine.stats))) return Response.json({ message: '아직 얻지 못한 칭호예요.' }, { status: 400, headers });
     const failed = await chooseTitle(picked?.id ?? '');

@@ -126,3 +126,32 @@ export function topNeeds(): Partial<Record<TitleMetric, number>> {
 export const shownTitles = (maxLevel: number) => TITLE_LIST.filter((t) => t.metric !== 'lv' || t.need <= maxLevel);
 /** 그 줄의 맨 윗단계 칭호 */
 export const topTitle = (metric: TitleMetric) => TITLE_LIST.filter((t) => t.metric === metric).sort((a, b) => b.need - a.need)[0];
+
+// 칭호 탭에 보낼 모양(GAME-219, 2026-12-18 사용자 「안 모은 칭호는 ????로 가리고 모은 칭호는 어떻게 모았는지 보여줘야할거같음」).
+// 못 모은 칭호는 이름 · 그림 · 등급 · 열쇠를 싣지 않고 조건과 진행도만 싣는다(2026-12-18 사용자 「못 모은 칭호도 조건은 보여주는게 좋지않아?」 → 「이름만 ????, 조건·진행도 보이기」). 화면이 아니라 API에서 뺀다
+export type ShelfTitle =
+  | { got: true; id: string; label: string; icon: string; grade: TitleGrade; group: string; /** 어떻게 모았는지 한 줄 */ how: string; note?: string }
+  | { got: false; group: string; /** 조건과 진행도 한 줄 */ how: string };
+/** 얻은 방법 한 줄: 「강아지 퀴즈 정답 100개 달성」 · 「Lv.30 달성」 · 「집에 처음 입주」 */
+export function howGot(t: Title): string {
+  if (t.metric === 'admin') return t.cond;
+  if (t.metric === 'lv') return `Lv.${t.need} 달성`;
+  if (t.need <= 1 && !t.unit) return t.cond;
+  return `${t.cond} ${t.need.toLocaleString('ko-KR')}${t.unit} 달성`;
+}
+/** 못 모은 칭호의 조건과 진행도: 「강아지 퀴즈 정답 120 / 200개」 · 「Lv.30 / Lv.40」 · 「팀에 들어가기」 */
+export function progressOf(t: Title, stats: TitleStats): string {
+  if (NOT_READY.has(t.metric)) return `${t.cond} · 준비 중`;
+  const now = Math.min(titleValue(t, stats), t.need);
+  if (t.metric === 'lv') return `Lv.${now} / Lv.${t.need}`;
+  if (t.need <= 1 && !t.unit) return t.cond;
+  return `${t.cond} ${now.toLocaleString('ko-KR')} / ${t.need.toLocaleString('ko-KR')}${t.unit}`;
+}
+/** 내 칭호 탭 목록. 관리자 칭호는 가진 사람에게만 보인다 */
+export function shelfOf(stats: TitleStats, maxLevel: number): ShelfTitle[] {
+  return shownTitles(maxLevel)
+    .filter((t) => t.metric !== 'admin' || hasTitle(t, stats))
+    .map((t) => hasTitle(t, stats)
+      ? { got: true as const, id: t.id, label: t.label, icon: t.icon, grade: t.grade, group: t.group, how: howGot(t), ...(t.note ? { note: t.note } : {}) }
+      : { got: false as const, group: t.group, how: progressOf(t, stats) });
+}

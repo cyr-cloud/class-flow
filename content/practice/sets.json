@@ -1,0 +1,8 @@
+{
+  "sets": [
+    {"id": "w3d1-prompt", "title": "프롬프트 설계 복습", "label": "3주차 1일 강의 범위", "lecture": "sesac2-w3d1", "include": [{"subject": "prompt-design"}]},
+    {"id": "w3d2-verify", "title": "검증과 구조화 출력 복습", "label": "3주차 2일 강의 범위", "lecture": "sesac2-w3d2", "include": [{"subject": "verify-output"}]},
+    {"id": "w3d3-rag", "title": "RAG 기초 복습", "label": "3주차 3일 강의 범위", "lecture": "sesac2-w3d3", "include": [{"subject": "rag-basics"}]},
+    {"id": "w3d4-secure", "title": "보안과 명세 복습", "label": "3주차 4일 강의 범위", "lecture": "sesac2-w3d4", "include": [{"subject": "secure-spec"}]}
+  ]
+}

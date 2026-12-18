@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { NOT_READY, TITLE_LIST, hasTitle, shownTitles, titleOf, titleValue, topNeeds, topTitle, wornTitle } from '../lib/space/titles.ts';
+import { NOT_READY, TITLE_LIST, hasTitle, howGot, shelfOf, shownTitles, titleOf, titleValue, topNeeds, topTitle, wornTitle } from '../lib/space/titles.ts';
 
 // 마을 칭호(GAME-213)
 
@@ -83,4 +83,30 @@ test('화면: 그릴 사람 목록에 칭호가 빠지지 않는다(운영에서
   const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
   const sync = room.split('\n').find((l) => l.includes('const sync = () => setPeople('));
   assert.ok(sync && /spirit, title \}\) => \(\{[^}]*spirit, title \}\)/.test(sync));
+});
+
+test('칭호 탭(GAME-219): 못 모은 칭호는 이름을 내려주지 않고 조건 · 진행도만, 모은 칭호는 얻은 방법 한 줄', () => {
+  const list = shelfOf({ quiz: 120, lv: 30, lord: 1 }, 147);
+  assert.equal(list.length, 321, '관리자 칭호는 가진 사람에게만');
+  const locked = list.filter((t) => !t.got);
+  for (const t of locked) assert.deepEqual(Object.keys(t).sort(), ['got', 'group', 'how'], '이름 · 그림 · 등급 · 열쇠는 싣지 않는다');
+  assert.ok(!JSON.stringify(locked).includes('퀴즈 고수'));
+  assert.ok(locked.some((t) => t.how === '강아지 퀴즈 정답 120 / 200개'));
+  assert.ok(locked.some((t) => t.how === 'Lv.30 / Lv.40'));
+  assert.ok(locked.some((t) => t.how === '숨바꼭질에서 찾아낸 사람 · 준비 중'));
+  assert.ok(locked.some((t) => t.how === '팀에 들어가기'));
+  const got = list.filter((t) => t.got);
+  assert.deepEqual(got.map((t) => t.id).sort(), ['lord', 'lv10', 'lv20', 'lv30', 'lv5', 'quiz10', 'quiz100', 'quiz30', 'quiz50'].sort());
+  assert.equal(got.find((t) => t.id === 'quiz100').how, '강아지 퀴즈 정답 100개 달성');
+  assert.equal(got.find((t) => t.id === 'lv30').how, 'Lv.30 달성');
+  assert.equal(got.find((t) => t.id === 'lord').how, '중세 왕국 집 5등급');
+  assert.equal(got.find((t) => t.id === 'lord').note, '집을 잃으면 사라져요');
+  assert.equal(howGot(titleOf('founder')), '마을을 만든 사람');
+  assert.equal(howGot(titleOf('earned10000')), '활동으로 모은 발자국 10,000개 달성');
+  assert.equal(shelfOf({ admin: 1 }, 147).find((t) => t.got)?.id, 'founder');
+});
+
+test('칭호 탭 화면은 전체 목록을 직접 불러오지 않는다(조건이 화면 코드로 새지 않게)', () => {
+  const shelf = readFileSync(new URL('../components/space/TitleShelf.tsx', import.meta.url), 'utf8');
+  assert.ok(!/import \{[^}]*\b(TITLE_LIST|shownTitles|titleOf|hasTitle)\b/.test(shelf));
 });

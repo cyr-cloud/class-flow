@@ -95,7 +95,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'cr-cork', x: 4880, y: 1364 },
   { kind: 'cr-screen', x: 2700, y: 1399 },
   { kind: 'cr-backdrop', x: 1118, y: 1406 },
-  { kind: 'cr-shelf', x: 492, y: 1413 },
+  { kind: 'cr-shelf2', x: 492, y: 1413 },
   { kind: 'cr-camera', x: 1072, y: 1547 },
   { kind: 'cr-dchair', x: 1329, y: 1547 },
   { kind: 'cr-plant', x: 3832, y: 1547 },
@@ -122,7 +122,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'cr-table', x: 2995, y: 2257 },
   { kind: 'cr-mdesk', x: 4008, y: 2278 },
   { kind: 'cr-table', x: 4852, y: 2303 },
-  { kind: 'cr-arch', x: 1248, y: 3252 },
-  { kind: 'cr-stage', x: 4201, y: 3270 },
+  { kind: 'cr-arch2', x: 1248, y: 3252 },
+  { kind: 'cr-stage2', x: 4201, y: 3270 },
 ];
 export const CREATOR: GameMap = buildMap(PLACED, CREATOR_AREA);
