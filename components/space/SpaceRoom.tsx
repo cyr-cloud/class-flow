@@ -68,6 +68,11 @@ import { QUEST_BOARD_LINK, QUEST_SPOTS } from "@/lib/space/questSpots";
 import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
+import DecorPanel from "./DecorPanel";
+import RoomFurniture from "./RoomFurniture";
+import decorStyles from "./Decor.module.css";
+import { skinSrc } from "@/lib/space/furniture";
+import { furnitureBlock, readRoomDecor, type RoomDecor } from "@/lib/space/roomDecor";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
@@ -606,6 +611,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [fortuneOpen, setFortuneOpen] = useState(false);
   // 집 분양(GAME-211): 집 상태는 들어올 때와 60초마다 읽는다. 들어올 때 한 번, 마감이 가깝거나 집이 비워졌으면 알림창
   const [houseBoard, setHouseBoard] = useState<HouseBoard | null>(null);
+  // 집 안 꾸미기(GAME-212 2단계): 지금 있는 방의 가구 · 바닥 · 벽지. 다른 방 것이 남아 있으면 쓰지 않는다
+  const [roomDecor, setRoomDecor] = useState<RoomDecor | null>(null);
+  const [decorOpen, setDecorOpen] = useState(false);
+  const [decorPick, setDecorPick] = useState<number | null>(null);
   const [houseOpen, setHouseOpen] = useState<House | null>(null);
   const [houseNotice, setHouseNotice] = useState<HouseBoard | null>(null);
   useEffect(() => {
@@ -1680,6 +1689,36 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     return () => window.removeEventListener(PROFILE_CHANGED, changed);
   }, []);
   // 내 집 등급이 바뀌면(입주 · 올리기 · 나가기 · 퇴거) 이름표의 집 표시가 다른 사람에게도 바로 바뀌게 입장권을 새로 낸다(GAME-211)
+  const roomId = roomHouse(where)?.id ?? null;
+  const decor = roomDecor && roomDecor.house === roomId ? roomDecor : null, decorOn = decorOpen && !!decor?.mine;
+  // 방에 들어오면 가구를 받는다. 남의 집에서는 30초마다 다시 받아 집주인이 바꾼 것을 따라간다(내 집은 내가 바꿀 때마다 받는다)
+  useEffect(() => {
+    if (!roomId) return;
+    let alive = true;
+    const load = () => fetch("/api/space/furniture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: roomId }) })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { const v = readRoomDecor(d?.room); if (alive && v) setRoomDecor((cur) => (cur?.house === roomId && cur.mine ? cur : v)); }).catch(() => {});
+    void load();
+    const t = window.setInterval(() => { if (!document.hidden) void load(); }, 30_000);
+    return () => { alive = false; window.clearInterval(t); };
+  }, [roomId]);
+  // 바닥 가구는 걸을 때 막힌다(깔개 · 벽 장식은 아니다). 방 지도는 등급마다 하나라 나갈 때 비운다
+  useEffect(() => {
+    if (!roomId || !decor) return;
+    const m = mapOf(where);
+    m.setExtraBlocks(decor.items.flatMap((i) => furnitureBlock(i) ?? []));
+    return () => m.setExtraBlocks([]);
+  }, [roomId, decor, where, houseBoard]);
+  /** 끌어 옮긴 가구: 화면에 먼저 옮기고 저장한다. 저장이 안 되면 서버가 준 자리로 돌아간다 */
+  const moveFurniture = (id: number, x: number, y: number) => {
+    if (!decor) return;
+    const house = decor.house;
+    setRoomDecor({ ...decor, items: decor.items.map((i) => (i.id === id ? { ...i, x, y } : i)) });
+    fetch("/api/space/furniture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "move", house, id, x, y }) })
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+        const v = readRoomDecor(d?.room);
+        if (v) setRoomDecor(v); else if (!ok) { tell(typeof d?.message === "string" ? d.message : "옮기지 못했어요."); setRoomDecor(decor); }
+      }).catch(() => { tell("옮기지 못했어요. 잠시 뒤 다시 해 주세요."); setRoomDecor(decor); });
+  };
   const myHome = houseBoard ? Math.max(0, ...houseBoard.houses.filter((h) => h.mine).map((h) => h.grade)) : null;
   const homeSeen = useRef<number | null>(null);
   useEffect(() => {
@@ -2017,13 +2056,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <div ref={world} className={styles.world} data-time={phase} data-where={where} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
-          const h = roomHouse(where)!, f = roomFloor(houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1), art = roomArt(h.style), w = f.right - f.left;
+          const h = roomHouse(where)!, f = roomFloor(houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1), old = roomArt(h.style), w = f.right - f.left;
+          // 바닥 · 벽지(2026-12-18 사용자 「바닥이 너무 정신사나워서 가구가 티가 안남」): 기본은 잔잔한 마루와 크림 벽, 0번은 그 집의 옛 무늬
+          const art = { mat: old.mat, floor: decor?.floor === 0 ? old.floor : skinSrc("floor", decor?.floor ?? 1), wall: decor?.wall === 0 ? old.wall : skinSrc("wall", decor?.wall ?? 1) };
           return <>
             <div aria-hidden="true" style={{ position: "absolute", left: f.left - ROOM_EDGE, top: f.top - ROOM_WALL - ROOM_EDGE, width: w + ROOM_EDGE * 2, height: f.bottom - f.top + ROOM_WALL + ROOM_EDGE * 2, background: ROOM_TRIM[h.style], borderRadius: 14, boxShadow: "0 0 0 4px rgba(0,0,0,.35), 0 30px 80px rgba(0,0,0,.55)" }} />
             <div aria-hidden="true" style={{ position: "absolute", left: f.left, top: f.top - ROOM_WALL, width: w, height: ROOM_WALL, backgroundImage: `url("${art.wall}")`, backgroundSize: `auto ${ROOM_WALL}px`, backgroundRepeat: "repeat-x", backgroundPosition: "center top" }} />
             <div aria-hidden="true" style={{ position: "absolute", left: f.left, top: f.top, width: w, height: f.bottom - f.top, backgroundImage: `linear-gradient(180deg, rgba(40,22,10,.38), rgba(40,22,10,0) 46px), url("${art.floor}")`, backgroundSize: "100% 100%, 640px 640px", backgroundRepeat: "no-repeat, repeat", backgroundPosition: "center top, center bottom" }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={art.mat} alt="" draggable={false} style={{ position: "absolute", left: ROOM_DOOR.x - 115, top: ROOM_DOOR.y - 55, width: 230, maxWidth: "none", pointerEvents: "none" }} />
+            {decor && <RoomFurniture decor={decor} art={village} edit={decorOn} picked={decorPick} onPick={setDecorPick} onMove={moveFurniture} />}
           </>;
         })()}
         {where === "village" && <>
@@ -2531,6 +2573,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
       {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
       {houseOpen && <HouseDialog house={houseOpen} board={houseBoard} art={village} onBoard={setHouseBoard} onClose={() => setHouseOpen(null)} />}
+      {decor?.mine && !decorOn && !movingTo && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setDecorOpen(true); }}>🛋️ 집 꾸미기</button>}
+      {decorOn && decor && <DecorPanel house={{ id: decor.house, grade: decor.grade }} decor={decor} art={village} picked={decorPick} at={() => live.current.get(me.current) ?? null}
+        onDecor={setRoomDecor} onPick={setDecorPick} onClose={() => { setDecorOpen(false); setDecorPick(null); }} />}
       {houseDue && houseBoard && !houseOpen && <HouseDueChip left={new Date(houseDue.paidUntil).getTime() - new Date(houseBoard.now).getTime()} onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(HOUSES.find((h) => h.id === houseDue.id) ?? null); }} />}
       {houseNotice && !houseOpen && <HouseNotice board={houseNotice} onSeen={() => { houseCall({ do: "seen" }).then(setHouseBoard).catch(() => {}); }} onClose={() => setHouseNotice(null)} />}
       {photosOpen && <PhotoDialog image={village.gallery} onClose={() => setPhotosOpen(false)} onShoot={() => void shoot()} />}

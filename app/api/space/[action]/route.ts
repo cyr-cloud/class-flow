@@ -37,6 +37,7 @@ import { settleStrike } from '@/lib/duel/strikeStore';
 import { reportTeamStrike, teamStrikeTicket } from '@/lib/space/teamStrikeStore';
 import { videoId } from '@/lib/space/screen';
 import { isHouseDo, isHouseId } from '@/lib/space/houses';
+import { isFurnitureDo } from '@/lib/space/roomDecor';
 import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
@@ -51,7 +52,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -163,6 +164,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return Response.json({ message: '집 정보를 불러오지 못했어요.' }, { status: 503, headers });
     }
     return Response.json({ board: data }, { headers });
+  }
+
+  // 집 안 꾸미기(GAME-212): { room: 집 } 그 방의 가구 · 바닥 · 벽지 · {} 내 가구 · { do: buy | place | move | remove | skin | pet, … }. 값 · 잔액 · 넓이는 DB 함수가 지킨다
+  if (action === 'furniture') {
+    const client = await createUserClient();
+    const whole = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && Math.abs(v) < 1e9 ? v : null);
+    const word = (v: unknown, re: RegExp) => (typeof v === 'string' && re.test(v) ? v : null);
+    if (body.room !== undefined ? !isHouseId(body.room) : body.do !== undefined && (!isFurnitureDo(body.do) || (body.do !== 'buy' && !isHouseId(body.house)))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+    const { data, error } = body.room !== undefined ? await client.rpc('furniture_room', { p_house: body.room })
+      : body.do === undefined ? await client.rpc('furniture_state')
+      : await client.rpc('furniture_act', { p_do: body.do, p_item: word(body.item, /^[a-z0-9-]{2,24}$/), p_house: body.do === 'buy' ? null : body.house,
+          p_x: whole(body.x), p_y: whole(body.y), p_id: whole(body.id), p_pet: word(body.pet, /^[a-z]{0,12}$/) });
+    if (error) {
+      if (error.code === '42501') return Response.json({ message: '아직 들어갈 수 없는 곳이에요.' }, { status: 403, headers });
+      if (error.code === 'P0001' || error.code === '40001') return Response.json({ message: error.message }, { status: 409, headers });
+      return Response.json({ message: '가구 정보를 불러오지 못했어요.' }, { status: 503, headers });
+    }
+    return Response.json(body.room !== undefined ? { room: data } : body.do === undefined ? { state: data } : { state: data?.state ?? null, room: data?.room ?? null }, { headers });
   }
 
   if (action === 'me') {

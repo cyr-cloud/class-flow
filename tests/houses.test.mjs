@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {HOUSES, HOUSE_RENT, YARD, houseAt, houseLook} from '../lib/space/houses.ts';
 import {MEDIEVAL} from '../lib/space/medieval.ts';
 import {FANTASY} from '../lib/space/fantasy.ts';
@@ -144,7 +144,7 @@ test('LEGAL-33: 인사말은 욕설을 거르고, 탈퇴하면 집 기록이 지
   const sql = read('../docs/sql/20261217_house_rent.sql');
   assert.equal((sql.match(/references auth\.users\(id\) on delete cascade/g) ?? []).length, 3, '집 표 세 개 모두 계정과 함께 지워진다');
   const account = read('../docs/sql/20261217_house_rent_account.sql');
-  for (const t of ['house_leases where owner = uid', 'house_evictions where owner = uid', 'house_greet_reports where reporter_id = uid']) assert.ok(account.includes(`delete from public.${t};`), t);
+  for (const t of ['user_furniture where user_id = uid', 'house_leases where owner = uid', 'house_evictions where owner = uid', 'house_greet_reports where reporter_id = uid']) assert.ok(account.includes(`delete from public.${t};`), t);
   const dialog = read('../components/space/HouseDialog.tsx');
   assert.ok(dialog.includes('돌려받지 못해요') && dialog.includes('개인정보'));
   assert.ok(read('../app/(legal)/terms/page.tsx').includes('돌려주지 않아요') && read('../app/(legal)/privacy/page.tsx').includes('마을 집'));
@@ -205,4 +205,56 @@ test("가구 목록(GAME-212): 110개, 번호 · 이름이 겹치지 않고 가�
     else assert.ok(f.w <= ROOM_SIZES[1].w / 2 && f.h <= ROOM_SIZES[1].h / 2, `${f.id} 바닥 크기`);
     assert.equal(furnitureOf(f.id), f);
   }
+});
+
+test('집 꾸미기(GAME-212 2단계): DB 값표 · 방 넓이 · 놓는 수가 화면 목록과 같고, 그림이 모두 있다', async () => {
+  const { FURNITURE, FURNITURE_MAX, FURNITURE_QTY_MAX, ROOM_FLOORS, ROOM_WALLS, PET_SPOTS, skinItem, furnitureSrc, skinSrc, furnitureOf } = await import('../lib/space/furniture.ts');
+  const { ROOM_SIZES, ROOM_WALL } = await import('../lib/space/houseRoom.ts');
+  const sql = readFileSync(new URL('../docs/sql/20261218_house_furniture.sql', import.meta.url), 'utf8');
+  const seed = new Map([...sql.matchAll(/\('([a-z0-9-]+)', (\d+), '(floor|rug|wall|roomfloor|roomwall)'\)/g)].map((m) => [m[1], [Number(m[2]), m[3]]]));
+  const want = new Map([...FURNITURE.map((f) => [f.id, [f.price, f.place]]),
+    ...ROOM_FLOORS.filter((s) => s.price > 0).map((s) => [skinItem('floor', s.id), [s.price, 'roomfloor']]), ...ROOM_WALLS.filter((s) => s.price > 0).map((s) => [skinItem('wall', s.id), [s.price, 'roomwall']])]);
+  assert.deepEqual(Object.fromEntries(seed), Object.fromEntries(want));
+  // 방 넓이 · 등급별 놓는 수 · 같은 가구 수는 DB 함수에 숫자로 들어 있다
+  assert.ok(sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => ROOM_SIZES[g].w).join(', ')}]`) && sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => ROOM_SIZES[g].h).join(', ')}]`));
+  assert.ok(sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => FURNITURE_MAX[g]).join(', ')}]`) && sql.includes(`>= ${FURNITURE_QTY_MAX} then`) && sql.includes(`- ${ROOM_WALL} or`));
+  // 바닥 · 벽지는 0(옛 무늬) · 1(기본)이 값 없이 있고 2~6을 판다
+  for (const list of [ROOM_FLOORS, ROOM_WALLS]) assert.deepEqual(list.map((s) => s.id).sort(), [0, 1, 2, 3, 4, 5, 6]);
+  assert.ok([...ROOM_FLOORS, ...ROOM_WALLS].every((s) => (s.id <= 1) === (s.price === 0)));
+  const has = (src) => existsSync(new URL(`../public${src}`, import.meta.url));
+  assert.deepEqual(FURNITURE.filter((f) => !has(furnitureSrc(f.id))).map((f) => f.id), []);
+  for (const k of ['floor', 'wall']) for (let i = 1; i <= 6; i++) assert.ok(has(skinSrc(k, i)), `${k}-${i}`);
+  // 친구 자리는 목록에 있는 바닥 · 깔개 가구이고 DB가 아는 이름과 같다
+  for (const id of Object.keys(PET_SPOTS)) assert.ok(furnitureOf(id) && sql.includes(`'${id}'`), id);
+});
+
+test('집 꾸미기: 가구는 어느 등급에서도 방 안에만 놓이고 현관 앞을 막지 않는다', async () => {
+  const { FURNITURE, furnitureOf } = await import('../lib/space/furniture.ts');
+  const { ROOM_DOOR, ROOM_START, ROOM_WALL, roomFloor, roomMap } = await import('../lib/space/houseRoom.ts');
+  const { clampPlace, furnitureBlock, furnitureZ, readRoomDecor, readFurnitureState } = await import('../lib/space/roomDecor.ts');
+  for (const g of [1, 2, 3, 4, 5]) {
+    const r = roomFloor(g);
+    for (const f of FURNITURE) for (const [x, y] of [[-999, -999], [9999, 9999], [ROOM_DOOR.x, ROOM_DOOR.y], [ROOM_START.x, ROOM_START.y], [r.left, r.top], [r.right, r.bottom]]) {
+      const p = clampPlace(f, g, x, y);
+      assert.ok(p.x - f.w / 2 >= r.left - 0.5 && p.x + f.w / 2 <= r.right + 0.5, `${f.id} ${g} 좌우`);
+      // DB가 받는 범위와 같다: 벽 장식은 뒷벽 안, 나머지는 바닥 안
+      if (f.place === 'wall') assert.ok(p.y - f.h >= r.top - ROOM_WALL && p.y <= r.top + 10, `${f.id} ${g} 벽`);
+      else assert.ok(p.y >= r.top && p.y <= r.bottom, `${f.id} ${g} 바닥`);
+      // 어디에 놓아도 들어와 서는 자리와 현관 깔개는 걸을 수 있다
+      const b = furnitureBlock({ item: f.id, ...p });
+      assert.equal(!!b, f.place === 'floor');
+      if (b) {
+        const m = roomMap(g);
+        m.setExtraBlocks([b]);
+        assert.ok(m.walkable(ROOM_START) && m.walkable(ROOM_DOOR), `${f.id} ${g} 현관`);
+        m.setExtraBlocks([]);
+      }
+    }
+  }
+  assert.ok(furnitureZ(furnitureOf('rug-round'), 1500) < furnitureZ(furnitureOf('frame-large'), 1000) && furnitureZ(furnitureOf('bed-single'), 1500) === 1500);
+  // 서버 응답: 모르는 가구는 버리고, 이상한 값은 기본으로
+  const d = readRoomDecor({ house: 'm1', mine: true, grade: 3, floor: 9, wall: 0, items: [{ id: 1, item: 'bed-single', x: 1200, y: 1400, pet: null }, { id: 2, item: '없는것', x: 1, y: 1 }, { id: 3, item: 'pet-bed', x: 1, y: 2, pet: 'mars3', petId: 'mars' }] });
+  assert.deepEqual([d.floor, d.wall, d.items.map((i) => i.id), d.items[1].pet], [1, 0, [1, 3], 'mars3']);
+  assert.equal(readRoomDecor({ house: '없는집', grade: 1 }), null);
+  assert.deepEqual(readFurnitureState({ balance: 10, owned: { 'bed-single': 2, x: 0 }, used: null, pets: [{ id: 'mars', tag: 'mars3' }, {}] }), { balance: 10, owned: { 'bed-single': 2 }, used: {}, pets: [{ id: 'mars', tag: 'mars3' }] });
 });

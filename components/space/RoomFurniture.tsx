@@ -1,0 +1,69 @@
+"use client";
+// 집 안에 놓인 가구(GAME-212 2단계). 누구에게나 보이고, 집주인이 꾸미기를 켜면 끌어서 옮긴다.
+// 자리는 가구 바닥 가운데. 바닥 가구는 발 줄(y)대로 사람과 앞뒤가 섞이고, 깔개 · 벽 장식은 늘 사람 뒤다.
+// 친구 자리(방석 · 친구 집 · 둥지 · 제단)에는 집주인이 고른 드래곤 · 신수가 와 있다(사용자 「놓으면 내 펫이 와 있게」).
+import { Fragment, useRef, useState } from "react";
+import { PET_SPOTS, furnitureOf, furnitureSrc } from "@/lib/space/furniture";
+import { ADULT_STAGE, parsePetTag, petImage } from "@/lib/space/pets";
+import { clampPlace, furnitureZ, type RoomDecor } from "@/lib/space/roomDecor";
+import styles from "./Decor.module.css";
+
+/** 표시 값(mars3)의 서 있는 그림 */
+export const petStand = (art: Record<string, string>, tag: string | null): string | null => {
+  const t = parsePetTag(tag ?? undefined);
+  return (t && petImage(art, "stand", t.id, Math.min(t.stage, ADULT_STAGE))) || null;
+};
+
+export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove }: {
+  decor: RoomDecor; art: Record<string, string>; edit: boolean; picked: number | null;
+  onPick: (id: number | null) => void; onMove: (id: number, x: number, y: number) => void;
+}) {
+  const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
+  const from = useRef<{ id: number; px: number; py: number; x: number; y: number; scale: number; moved: boolean } | null>(null);
+
+  return <>
+    {decor.items.map((p) => {
+      const f = furnitureOf(p.item);
+      if (!f) return null;
+      const at = drag?.id === p.id ? drag : p, z = furnitureZ(f, at.y);
+      const spot = PET_SPOTS[p.item], pet = spot ? petStand(art, p.pet) : null;
+      return (
+        <Fragment key={p.id}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.piece} data-edit={edit || undefined} data-picked={(edit && picked === p.id) || undefined} src={furnitureSrc(f.id)} alt={edit ? f.name : ""} draggable={false}
+            style={{ left: at.x - f.w / 2, top: at.y - f.h, width: f.w, height: f.h, zIndex: z }}
+            onPointerDown={edit ? (e) => {
+              if (e.button !== 0) return;
+              e.stopPropagation();
+              const world = e.currentTarget.parentElement;
+              // 마을 판은 화면에 맞춰 줄여 그리므로(0.5배 등) 손가락이 간 만큼을 판의 길이로 바꾼다
+              const scale = world && world.offsetWidth ? world.getBoundingClientRect().width / world.offsetWidth : 1;
+              from.current = { id: p.id, px: e.clientX, py: e.clientY, x: p.x, y: p.y, scale: scale || 1, moved: false };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } : undefined}
+            onPointerMove={edit ? (e) => {
+              const s = from.current;
+              if (!s || s.id !== p.id) return;
+              const dx = (e.clientX - s.px) / s.scale, dy = (e.clientY - s.py) / s.scale;
+              if (!s.moved && Math.hypot(dx, dy) < 6) return;
+              s.moved = true;
+              setDrag({ id: p.id, ...clampPlace(f, decor.grade, s.x + dx, s.y + dy) });
+            } : undefined}
+            onPointerUp={edit ? () => {
+              const s = from.current;
+              from.current = null;
+              if (!s || s.id !== p.id) return;
+              if (s.moved && drag?.id === p.id) onMove(p.id, drag.x, drag.y);
+              else onPick(picked === p.id ? null : p.id);
+              setDrag(null);
+            } : undefined}
+            onPointerCancel={edit ? () => { from.current = null; setDrag(null); } : undefined} />
+          {pet && spot && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={styles.guest} src={pet} alt="" draggable={false} style={{ left: at.x - spot.w / 2, top: at.y + spot.dy, width: spot.w, zIndex: z + 1 }} />
+          )}
+        </Fragment>
+      );
+    })}
+  </>;
+}

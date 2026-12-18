@@ -1,0 +1,61 @@
+// 집 안 꾸미기(GAME-212 2단계, 2026-12-18): 방에 놓인 가구 · 바닥 · 벽지와 내가 가진 가구.
+// 가구는 계정 것이라 집이 비워져도 남고(사용자 「집이 없어지더라도 내 모습에서 보유 가구 확인할수있게」), 놓은 자리만 집과 함께 사라진다.
+// 자리(x · y)는 방 판(houseRoom ROOM_WORLD)에서 가구 바닥 가운데. 값 · 넓이는 DB(docs/sql/20261218_house_furniture.sql)가 다시 지킨다.
+import { furnitureOf, type Furniture } from './furniture.ts';
+import { ROOM_DOOR, ROOM_WALL, roomFloor } from './houseRoom.ts';
+import { isHouseId, type HouseGrade } from './houses.ts';
+
+interface Rect { left: number; right: number; top: number; bottom: number }
+
+export interface PlacedItem { id: number; item: string; x: number; y: number; /** 친구 자리에 와 있는 친구의 표시 값(mars3) */ pet: string | null; /** 그 친구 번호(고르기용) */ petId: string | null }
+export interface RoomDecor { house: string; mine: boolean; grade: HouseGrade; floor: number; wall: number; items: PlacedItem[] }
+export interface FurnitureState { balance: number; owned: Record<string, number>; /** 내 집들에 놓은 수 */ used: Record<string, number>; pets: { id: string; tag: string }[] }
+
+export const FURNITURE_DOS = ['buy', 'place', 'move', 'remove', 'skin', 'pet'] as const;
+export type FurnitureDo = (typeof FURNITURE_DOS)[number];
+export const isFurnitureDo = (v: unknown): v is FurnitureDo => FURNITURE_DOS.includes(v as FurnitureDo);
+
+const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+const skin = (v: unknown) => { const n = int(v); return n !== null && n >= 0 && n <= 6 ? n : 1; };
+const counts = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v as Record<string, unknown> : {}).flatMap(([k, n]) => (typeof n === 'number' && n > 0 ? [[k, n]] : [])));
+
+/** 서버 응답을 믿을 수 있는 모양으로. 모르는 가구는 버린다(목록이 줄어도 화면이 깨지지 않게) */
+export function readRoomDecor(v: unknown): RoomDecor | null {
+  const r = v as { house?: unknown; mine?: unknown; grade?: unknown; floor?: unknown; wall?: unknown; items?: unknown } | null;
+  const g = int(r?.grade);
+  if (!r || !isHouseId(r.house) || g === null || g < 1 || g > 5) return null;
+  const items = (Array.isArray(r.items) ? r.items : []).flatMap((i: { id?: unknown; item?: unknown; x?: unknown; y?: unknown; pet?: unknown; petId?: unknown }) => {
+    const id = int(i?.id), x = int(i?.x), y = int(i?.y);
+    return id !== null && x !== null && y !== null && typeof i.item === 'string' && furnitureOf(i.item)
+      ? [{ id, item: i.item, x, y, pet: typeof i.pet === 'string' ? i.pet : null, petId: typeof i.petId === 'string' ? i.petId : null }] : [];
+  });
+  return { house: r.house, mine: !!r.mine, grade: g as HouseGrade, floor: skin(r.floor), wall: skin(r.wall), items };
+}
+export function readFurnitureState(v: unknown): FurnitureState | null {
+  const s = v as { balance?: unknown; owned?: unknown; used?: unknown; pets?: unknown } | null;
+  if (!s || typeof s.balance !== 'number') return null;
+  const pets = (Array.isArray(s.pets) ? s.pets : []).flatMap((p: { id?: unknown; tag?: unknown }) => (typeof p?.id === 'string' && typeof p.tag === 'string' ? [{ id: p.id, tag: p.tag }] : []));
+  return { balance: s.balance, owned: counts(s.owned), used: counts(s.used), pets };
+}
+
+/** 그 등급 방에서 놓을 수 있는 자리로 맞춘다. 바닥 가구 · 깔개는 바닥 안, 벽 장식은 뒷벽 안. 현관 앞은 비워 둔다(드나드는 자리) */
+export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number): { x: number; y: number } {
+  const r = roomFloor(grade), half = Math.min(f.w / 2, (r.right - r.left) / 2);
+  const cx = Math.round(Math.max(r.left + half, Math.min(r.right - half, x)));
+  if (f.place === 'wall') return { x: cx, y: Math.round(Math.max(r.top - ROOM_WALL + f.h + 8, Math.min(r.top + 4, y))) };
+  let cy = Math.max(r.top + (f.place === 'rug' ? f.h : Math.min(f.h, 30)), Math.min(r.bottom - 6, y));
+  if (f.place === 'floor' && Math.abs(cx - ROOM_DOOR.x) < f.w / 2 + 110 && cy > ROOM_DOOR.y - 90) cy = ROOM_DOOR.y - 90;
+  return { x: cx, y: Math.round(cy) };
+}
+
+/** 누워 있는 가구(침대)는 그림 대부분이 바닥을 차지한다. 나머지는 밑동만 막는다 */
+const DEEP: Record<string, number> = { 'bed-single': 130, 'bed-double': 125, 'bed-canopy': 125, 'bed-bunk': 60, kotatsu: 55, 'table-long': 46, 'chess-table': 50 };
+/** 걸을 때 막히는 칸. 깔개 · 벽 장식은 막지 않는다 */
+export function furnitureBlock(p: { item: string; x: number; y: number }): Rect | null {
+  const f = furnitureOf(p.item);
+  if (!f || f.place !== 'floor') return null;
+  const deep = DEEP[f.id] ?? Math.max(14, Math.min(40, Math.round(f.h * 0.28)));
+  return { left: p.x - f.w * 0.4, right: p.x + f.w * 0.4, top: p.y - deep, bottom: p.y - 2 };
+}
+/** 겹치는 순서: 깔개는 바닥 바로 위, 벽 장식은 그 위, 바닥 가구는 발 줄(y)대로 사람과 섞인다 */
+export const furnitureZ = (f: Furniture, y: number) => (f.place === 'rug' ? 1 : f.place === 'wall' ? 2 : Math.round(y));

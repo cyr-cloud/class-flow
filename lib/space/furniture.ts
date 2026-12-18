@@ -22,66 +22,66 @@ export const FURNITURE_CATS: Record<FurnitureCat, string> = {
 type Row = [id: string, name: string, place: FurniturePlace, w: number, h: number, price: number];
 const rows: Record<FurnitureCat, Row[]> = {
   rest: [
-    ["bed-single", "나무 침대", "floor", 150, 230, 900], ["bed-double", "넓은 침대", "floor", 240, 240, 1800], ["bed-canopy", "커튼 침대", "floor", 250, 260, 3000],
-    ["bed-bunk", "이층 침대", "floor", 160, 240, 2200], ["hammock", "해먹", "floor", 230, 110, 1200], ["sofa-2", "2인 소파", "floor", 220, 110, 1000],
-    ["sofa-3", "긴 소파", "floor", 320, 120, 1600], ["armchair", "안락의자", "floor", 120, 120, 700], ["beanbag", "빈백", "floor", 120, 110, 500],
-    ["rocking-chair", "흔들의자", "floor", 110, 130, 800], ["floor-cushion", "방석", "rug", 90, 70, 150], ["kotatsu", "이불 탁자", "floor", 200, 160, 1400],
+    ["bed-single", "나무 침대", "floor", 150, 187, 900], ["bed-double", "넓은 침대", "floor", 220, 179, 1800], ["bed-canopy", "커튼 침대", "floor", 170, 201, 3000],
+    ["bed-bunk", "이층 침대", "floor", 190, 146, 2200], ["hammock", "해먹", "floor", 200, 106, 1200], ["sofa-2", "2인 소파", "floor", 170, 97, 1000],
+    ["sofa-3", "긴 소파", "floor", 240, 106, 1600], ["armchair", "안락의자", "floor", 120, 105, 700], ["beanbag", "빈백", "floor", 110, 88, 500],
+    ["rocking-chair", "흔들의자", "floor", 100, 114, 800], ["floor-cushion", "방석", "rug", 80, 54, 150], ["kotatsu", "이불 탁자", "floor", 150, 89, 1400],
   ],
   study: [
-    ["desk-wood", "나무 책상", "floor", 200, 110, 800], ["desk-corner", "ㄱ자 책상", "floor", 260, 200, 1500], ["desk-standing", "서서 쓰는 책상", "floor", 180, 100, 1100],
-    ["chair-study", "공부 의자", "floor", 80, 90, 300], ["chair-gaming", "게이밍 의자", "floor", 90, 100, 900], ["laptop", "노트북", "floor", 70, 50, 600],
-    ["monitor-dual", "모니터 두 대", "floor", 160, 70, 1300], ["desk-lamp", "책상 스탠드", "floor", 50, 60, 250], ["whiteboard", "화이트보드", "wall", 220, 150, 700],
-    ["corkboard", "메모판", "wall", 160, 120, 350], ["globe", "지구본", "floor", 70, 90, 400], ["book-stack", "쌓아 둔 책", "floor", 70, 60, 120],
+    ["desk-wood", "나무 책상", "floor", 150, 97, 800], ["desk-corner", "ㄱ자 책상", "floor", 200, 112, 1500], ["desk-standing", "서서 쓰는 책상", "floor", 130, 114, 1100],
+    ["chair-study", "공부 의자", "floor", 80, 121, 300], ["chair-gaming", "게이밍 의자", "floor", 90, 116, 900], ["laptop", "노트북", "floor", 60, 49, 600],
+    ["monitor-dual", "모니터 두 대", "floor", 110, 69, 1300], ["desk-lamp", "책상 스탠드", "floor", 45, 59, 250], ["whiteboard", "화이트보드", "wall", 150, 99, 700],
+    ["corkboard", "메모판", "wall", 120, 95, 350], ["globe", "지구본", "floor", 55, 77, 400], ["book-stack", "쌓아 둔 책", "floor", 55, 49, 120],
   ],
   storage: [
-    ["bookshelf-s", "작은 책장", "floor", 120, 90, 500], ["bookshelf-l", "큰 책장", "floor", 220, 100, 1200], ["bookshelf-ladder", "사다리 책장", "floor", 260, 110, 2000],
-    ["wardrobe", "옷장", "floor", 180, 100, 1000], ["drawer", "서랍장", "floor", 140, 90, 600], ["chest", "보물 상자", "floor", 110, 90, 800],
-    ["display-case", "진열장", "floor", 180, 90, 1500], ["shoe-rack", "신발장", "floor", 130, 70, 300], ["coat-rack", "옷걸이", "floor", 60, 70, 200],
-    ["basket", "바구니", "floor", 70, 60, 100],
+    ["bookshelf-s", "작은 책장", "floor", 130, 128, 500], ["bookshelf-l", "큰 책장", "floor", 130, 176, 1200], ["bookshelf-ladder", "사다리 책장", "floor", 200, 145, 2000],
+    ["wardrobe", "옷장", "floor", 130, 130, 1000], ["drawer", "서랍장", "floor", 120, 110, 600], ["chest", "보물 상자", "floor", 95, 72, 800],
+    ["display-case", "진열장", "floor", 120, 154, 1500], ["shoe-rack", "신발장", "floor", 110, 108, 300], ["coat-rack", "옷걸이", "floor", 60, 102, 200],
+    ["basket", "바구니", "floor", 70, 52, 100],
   ],
   kitchen: [
-    ["table-round", "둥근 식탁", "floor", 160, 150, 700], ["table-long", "긴 식탁", "floor", 300, 150, 1400], ["dining-chair", "식탁 의자", "floor", 70, 80, 200],
-    ["stool", "스툴", "floor", 60, 60, 120], ["kitchen-counter", "조리대", "floor", 240, 100, 1100], ["fridge", "냉장고", "floor", 110, 100, 1200],
-    ["oven", "화덕 오븐", "floor", 130, 110, 1000], ["tea-set", "찻잔 세트", "floor", 70, 50, 250], ["coffee-machine", "커피 머신", "floor", 70, 60, 600],
-    ["snack-bowl", "간식 그릇", "floor", 60, 45, 100],
+    ["table-round", "둥근 식탁", "floor", 110, 89, 700], ["table-long", "긴 식탁", "floor", 220, 101, 1400], ["dining-chair", "식탁 의자", "floor", 76, 112, 200],
+    ["stool", "스툴", "floor", 60, 57, 120], ["kitchen-counter", "조리대", "floor", 160, 146, 1100], ["fridge", "냉장고", "floor", 95, 136, 1200],
+    ["oven", "화덕 오븐", "floor", 120, 119, 1000], ["tea-set", "찻잔 세트", "floor", 60, 50, 250], ["coffee-machine", "커피 머신", "floor", 60, 75, 600],
+    ["snack-bowl", "간식 그릇", "floor", 50, 41, 100],
   ],
   light: [
-    ["floor-lamp", "키 큰 스탠드", "floor", 60, 70, 350], ["candle", "촛대", "floor", 45, 50, 120], ["lantern", "랜턴", "floor", 55, 60, 200],
-    ["chandelier", "샹들리에", "wall", 200, 140, 2000], ["string-lights", "줄 전구", "wall", 300, 70, 400], ["neon-sign", "네온 사인", "wall", 180, 90, 900],
-    ["mood-lamp", "달 무드등", "floor", 60, 60, 450], ["fireplace", "벽난로", "wall", 240, 200, 2500],
+    ["floor-lamp", "키 큰 스탠드", "floor", 50, 102, 350], ["candle", "촛대", "floor", 34, 69, 120], ["lantern", "랜턴", "floor", 44, 68, 200],
+    ["chandelier", "샹들리에", "wall", 130, 121, 2000], ["string-lights", "줄 전구", "wall", 240, 97, 400], ["neon-sign", "네온 사인", "wall", 110, 97, 900],
+    ["mood-lamp", "달 무드등", "floor", 50, 57, 450], ["fireplace", "벽난로", "wall", 170, 126, 2500],
   ],
   plant: [
-    ["pot-small", "작은 화분", "floor", 50, 55, 100], ["pot-monstera", "몬스테라", "floor", 90, 100, 350], ["pot-cactus", "선인장", "floor", 55, 70, 150],
-    ["pot-tree", "실내 나무", "floor", 110, 120, 700], ["flower-vase", "꽃병", "floor", 50, 60, 150], ["hanging-plant", "걸이 화분", "wall", 80, 120, 250],
-    ["bonsai", "분재", "floor", 80, 70, 500], ["herb-box", "허브 상자", "floor", 130, 60, 300], ["mushroom-pot", "버섯 화분", "floor", 70, 70, 300],
-    ["flower-bed", "실내 꽃밭", "floor", 200, 90, 800],
+    ["pot-small", "작은 화분", "floor", 45, 52, 100], ["pot-monstera", "몬스테라", "floor", 80, 91, 350], ["pot-cactus", "선인장", "floor", 50, 68, 150],
+    ["pot-tree", "실내 나무", "floor", 90, 124, 700], ["flower-vase", "꽃병", "floor", 45, 65, 150], ["hanging-plant", "걸이 화분", "wall", 80, 93, 250],
+    ["bonsai", "분재", "floor", 80, 76, 500], ["herb-box", "허브 상자", "floor", 110, 77, 300], ["mushroom-pot", "버섯 화분", "floor", 60, 75, 300],
+    ["flower-bed", "실내 꽃밭", "floor", 150, 83, 800],
   ],
   wall: [
-    ["frame-small", "작은 액자", "wall", 80, 90, 150], ["frame-large", "큰 액자", "wall", 180, 140, 500], ["frame-set", "액자 세 개", "wall", 240, 120, 600],
-    ["clock", "벽시계", "wall", 80, 80, 300], ["cuckoo-clock", "뻐꾸기시계", "wall", 90, 130, 700], ["mirror", "거울", "wall", 100, 160, 400],
-    ["window", "창문", "wall", 160, 160, 600], ["window-curtain", "커튼 창문", "wall", 220, 180, 900], ["map-poster", "세계 지도", "wall", 220, 140, 400],
-    ["calendar", "달력", "wall", 80, 100, 100], ["shelf-wall", "벽 선반", "wall", 180, 60, 300], ["trophy-shelf", "트로피 선반", "wall", 200, 90, 1200],
+    ["frame-small", "작은 액자", "wall", 70, 87, 150], ["frame-large", "큰 액자", "wall", 100, 98, 500], ["frame-set", "액자 세 개", "wall", 170, 71, 600],
+    ["clock", "벽시계", "wall", 70, 71, 300], ["cuckoo-clock", "뻐꾸기시계", "wall", 75, 98, 700], ["mirror", "거울", "wall", 75, 101, 400],
+    ["window", "창문", "wall", 120, 111, 600], ["window-curtain", "커튼 창문", "wall", 170, 120, 900], ["map-poster", "세계 지도", "wall", 160, 137, 400],
+    ["calendar", "달력", "wall", 70, 85, 100], ["shelf-wall", "벽 선반", "wall", 140, 89, 300], ["trophy-shelf", "트로피 선반", "wall", 150, 89, 1200],
   ],
   rug: [
-    ["rug-round", "둥근 러그", "rug", 220, 160, 400], ["rug-long", "긴 러그", "rug", 360, 140, 600], ["rug-check", "체크 러그", "rug", 260, 190, 500],
-    ["rug-fur", "털 러그", "rug", 240, 170, 900], ["rug-star", "별 러그", "rug", 200, 200, 700], ["rug-leaf", "잎사귀 러그", "rug", 230, 170, 700],
-    ["carpet-red", "붉은 융단", "rug", 420, 220, 1500], ["tatami", "돗자리", "rug", 260, 180, 350],
+    ["rug-round", "둥근 러그", "rug", 200, 113, 400], ["rug-long", "긴 러그", "rug", 280, 96, 600], ["rug-check", "체크 러그", "rug", 220, 122, 500],
+    ["rug-fur", "털 러그", "rug", 200, 102, 900], ["rug-star", "별 러그", "rug", 180, 159, 700], ["rug-leaf", "잎사귀 러그", "rug", 200, 133, 700],
+    ["carpet-red", "붉은 융단", "rug", 340, 162, 1500], ["tatami", "돗자리", "rug", 220, 119, 350],
   ],
   hobby: [
-    ["piano", "피아노", "floor", 220, 130, 2800], ["guitar", "기타", "floor", 60, 70, 600], ["drum", "드럼", "floor", 180, 150, 1800],
-    ["record-player", "턴테이블", "floor", 100, 70, 900], ["game-console", "게임기와 TV", "floor", 200, 90, 1600], ["arcade", "오락기", "floor", 100, 100, 2000],
-    ["easel", "이젤", "floor", 90, 90, 500], ["telescope", "망원경", "floor", 90, 100, 1200], ["chess-table", "체스 탁자", "floor", 130, 130, 800],
-    ["aquarium", "어항", "floor", 180, 90, 1500], ["train-set", "기차 장난감", "rug", 240, 180, 1000], ["plush-bear", "곰 인형", "floor", 80, 80, 400],
+    ["piano", "피아노", "floor", 150, 146, 2800], ["guitar", "기타", "floor", 55, 109, 600], ["drum", "드럼", "floor", 150, 135, 1800],
+    ["record-player", "턴테이블", "floor", 90, 111, 900], ["game-console", "게임기와 TV", "floor", 170, 144, 1600], ["arcade", "오락기", "floor", 90, 116, 2000],
+    ["easel", "이젤", "floor", 90, 115, 500], ["telescope", "망원경", "floor", 90, 105, 1200], ["chess-table", "체스 탁자", "floor", 110, 89, 800],
+    ["aquarium", "어항", "floor", 150, 138, 1500], ["train-set", "기차 장난감", "rug", 200, 122, 1000], ["plush-bear", "곰 인형", "floor", 70, 88, 400],
   ],
   pet: [
-    ["pet-bed", "친구 방석", "rug", 130, 100, 400], ["pet-house", "친구 집", "floor", 150, 130, 900], ["pet-bowl", "밥그릇", "floor", 60, 40, 100],
-    ["pet-tower", "놀이 타워", "floor", 120, 110, 800], ["dragon-nest", "드래곤 둥지", "rug", 220, 180, 2000], ["spirit-altar", "신수 제단", "floor", 200, 150, 3000],
+    ["pet-bed", "친구 방석", "rug", 110, 77, 400], ["pet-house", "친구 집", "floor", 110, 110, 900], ["pet-bowl", "밥그릇", "floor", 80, 28, 100],
+    ["pet-tower", "놀이 타워", "floor", 110, 126, 800], ["dragon-nest", "드래곤 둥지", "rug", 180, 119, 2000], ["spirit-altar", "신수 제단", "floor", 150, 163, 3000],
   ],
   theme: [
-    ["m-armor", "기사 갑옷", "floor", 90, 90, 1500], ["m-throne", "왕좌", "floor", 150, 140, 3000], ["m-banner", "왕국 깃발", "wall", 90, 180, 500],
-    ["m-barrel", "나무 통", "floor", 80, 80, 200], ["f-crystal", "빛나는 수정", "floor", 80, 90, 1200], ["f-cauldron", "마법 솥", "floor", 120, 110, 1400],
-    ["f-spellbook", "마법 책 받침", "floor", 90, 90, 1000], ["f-mushroom-seat", "버섯 의자", "floor", 90, 80, 400], ["o-watercooler", "정수기", "floor", 70, 70, 500],
-    ["o-server", "서버 랙", "floor", 100, 90, 1800],
+    ["m-armor", "기사 갑옷", "floor", 80, 139, 1500], ["m-throne", "왕좌", "floor", 120, 147, 3000], ["m-banner", "왕국 깃발", "wall", 80, 94, 500],
+    ["m-barrel", "나무 통", "floor", 75, 83, 200], ["f-crystal", "빛나는 수정", "floor", 80, 88, 1200], ["f-cauldron", "마법 솥", "floor", 100, 115, 1400],
+    ["f-spellbook", "마법 책 받침", "floor", 80, 99, 1000], ["f-mushroom-seat", "버섯 의자", "floor", 90, 80, 400], ["o-watercooler", "정수기", "floor", 60, 100, 500],
+    ["o-server", "서버 랙", "floor", 85, 111, 1800],
   ],
 };
 
@@ -92,3 +92,29 @@ export const furnitureOf = (id: string): Furniture | undefined => BY_ID.get(id);
 
 /** 집 등급마다 놓을 수 있는 가구 수 (2026-12-18 질문지 답 「등급별 제한」). 보유 수에는 제한이 없다. */
 export const FURNITURE_MAX: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 10, 2: 18, 3: 28, 4: 40, 5: 60 };
+
+/** 가구 그림(2026-12-18 코덱스, 마을 가구 그림체 · 실제 캐릭터 키 118 기준 크기). 그림은 게임 크기의 2배로 저장한다 */
+export const furnitureSrc = (id: string) => `/space/furniture/${id}.webp`;
+/** 같은 가구를 가질 수 있는 수 */
+export const FURNITURE_QTY_MAX = 20;
+
+/** 방 바닥 · 벽지(2026-12-18 사용자 「바닥이나 벽지도 변경 가능하면 좋겠어, 지금 바닥이 너무 정신사나워서 가구가 티가 안남」).
+ *  0은 그 집 종류의 원래 무늬, 1은 기본(잔잔한 마루 · 크림 벽)이고 둘 다 값이 없다. 2부터는 사서 계정에 남는다(가구와 같다) */
+export interface RoomSkin { id: number; name: string; price: number }
+export const ROOM_FLOORS: RoomSkin[] = [
+  { id: 1, name: '밝은 나무 마루', price: 0 }, { id: 2, name: '크림 타일', price: 300 }, { id: 3, name: '헤링본 마루', price: 400 },
+  { id: 4, name: '세이지 카펫', price: 400 }, { id: 5, name: '돌 바닥', price: 500 }, { id: 6, name: '분홍 카펫', price: 400 }, { id: 0, name: '이 집의 옛 무늬', price: 0 },
+];
+export const ROOM_WALLS: RoomSkin[] = [
+  { id: 1, name: '크림 벽', price: 0 }, { id: 2, name: '민트 줄무늬', price: 300 }, { id: 3, name: '하늘 물방울', price: 300 },
+  { id: 4, name: '나무 징두리', price: 400 }, { id: 5, name: '살구 꽃무늬', price: 400 }, { id: 6, name: '연보라 벽', price: 300 }, { id: 0, name: '이 집의 옛 벽', price: 0 },
+];
+/** 바닥 · 벽지의 보유 번호(가구와 같은 표에 적는다): rf2 · rw5 */
+export const skinItem = (kind: 'floor' | 'wall', id: number) => `${kind === 'floor' ? 'rf' : 'rw'}${id}`;
+export const skinSrc = (kind: 'floor' | 'wall', id: number) => `/space/furniture/${kind}-${id}.webp`;
+
+/** 친구 자리(2026-12-18 사용자 「펫이 없는데 사료통은왜있어?」 → 「놓으면 내 펫이 와 있게」): 놓고 내 드래곤 · 신수를 고르면 그 자리에 와 있다.
+ *  dy: 가구 바닥선에서 친구 발까지(위로 −), w: 친구 폭(마당처럼 실제 크기와 상관없이 잘 보이게) */
+export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
+  'pet-bed': { dy: -14, w: 70 }, 'pet-house': { dy: 6, w: 64 }, 'dragon-nest': { dy: -22, w: 110 }, 'spirit-altar': { dy: 8, w: 96 },
+};

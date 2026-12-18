@@ -6,7 +6,7 @@
 --
 -- 주의: 이 파일은 함수 전체를 다시 만든다. 본문은 yuco-store 202612170050_village_guestbook.sql의 것에 집 세 줄만 더한 것이다.
 --       적용하기 전에 그 뒤로 delete_my_account를 다시 만든 마이그레이션이 있는지 꼭 확인하고, 있으면 그 최신 본문에 집 세 줄을 옮겨 적는다.
---       20261217_house_rent.sql을 먼저 적용한 뒤에 적용한다. 2026-12-17 현재 개발 · 운영 DB 어디에도 적용하지 않았다.
+--       20261217_house_rent.sql · 20261218_house_furniture.sql을 먼저 적용한 뒤에 적용한다. 2026-12-17 현재 개발 · 운영 DB 어디에도 적용하지 않았다.
 
 begin;
 
@@ -44,6 +44,8 @@ begin
     delete from public.village_text_reports where reporter_id = uid;
     -- 집 분양(GAME-211, LEGAL-33): 계정이 남는 탈퇴에서도 집 · 인사말 · 퇴거 기록 · 신고를 지운다
     delete from public.house_greet_reports where reporter_id = uid;
+    -- 가구(GAME-212): 놓은 가구는 집과 함께 지워지고(house_furniture → house_leases on delete cascade), 가진 가구는 여기서 지운다
+    delete from public.user_furniture where user_id = uid;
     delete from public.house_leases where owner = uid;
     delete from public.house_evictions where owner = uid;
     update public.ox_rounds set king = null where king = uid;
