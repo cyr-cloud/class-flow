@@ -1044,6 +1044,8 @@
 .titleRibbon[data-grade="전설"] { color: #4a2c00; border-color: #b8860b; background: linear-gradient(90deg, #f0c43a, #fff6c8, #f0c43a); }
 .titleRibbon[data-grade="유일"] { color: #3b1f00; border-color: #b8860b; background: linear-gradient(90deg, #ffd6e0, #fff3b0, #c9f5d3, #c5e4ff, #e3d1ff, #ffd6e0); background-size: 200% 100%; box-shadow: 0 0 8px #f0c43a99; animation: rainbowFlow 5s linear infinite; }
 .titleRibbon[data-on-tag="true"] { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; }
+/* 칭호가 있으면 이름표를 칭호 높이만큼 내려 칭호가 발을 가리지 않게 한다(2026-12-18 사용자 「칭호가 캐릭터 발을 좀 가리내」) */
+.name:has(> .titleRibbon[data-on-tag="true"]) { top: 30px; }
 @media (prefers-reduced-motion: reduce) { .titleRibbon { animation: none; } }
 /* 「내 모습」 칭호 칸: 얻은 칭호는 또렷하게, 못 얻은 칭호는 흐리게 조건 · 진행도 */
 .titleShelf { display: grid; gap: 10px; align-content: start; height: 300px; overflow-y: auto; padding: 3px; }
