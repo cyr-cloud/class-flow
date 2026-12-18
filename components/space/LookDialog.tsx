@@ -20,6 +20,7 @@ import { GUARDIANS, isGuardian } from "@/lib/space/guardians";
 import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
 import TitleShelf from "./TitleShelf";
+import { announceNewTitles } from "@/components/TitleGotDialog";
 import DecorPanel from "./DecorPanel";
 import { WINGS, wingImage, type WingId } from "@/lib/space/wingList";
 import type { SpiritOffer } from "@/lib/space/spiritBlessing";
@@ -129,7 +130,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
       }
       // 날개를 단 채 드래곤을 고르면 날개를 벗는다(2026-12-14 학생 공개: 날개와 드래곤은 하나만)
       if (travelChanged) await post("/api/space/wings", { do: "wear", wing: null });
-      const { ticket } = await post("/api/space/join", joinPayload());
+      const { ticket, newTitles } = await post("/api/space/join", joinPayload());
+      announceNewTitles(newTitles);
       tellProfileChanged();
       await onSaved(ticket as string);
       if (consent) {

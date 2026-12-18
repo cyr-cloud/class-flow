@@ -119,6 +119,7 @@ const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 import VillageTeamCard from "./VillageTeamCard";
+import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
@@ -316,7 +317,8 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
       const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) });
       const data = await r.json();
       if (!r.ok) { setMessage(data.message); return; }
-      setSession(data);
+      setSession({ ticket: data.ticket, url: data.url });
+      announceNewTitles(data.newTitles);
     } catch {
       setMessage("연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
@@ -333,9 +335,11 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
   }, [enter]);
 
   if (session) {
-    return <Village {...session} firstLooks={firstLooks} village={village} done={done} onDone={(s) => setDone((d) => (d && !d.includes(s) ? [...d, s] : d))} onLeave={(why) => { setSession(null); setMessage(why); }} />;
+    // 새 칭호 창(GAME-224)은 로비 · 마을 두 갈래의 같은 자리에 두어 입장 직후 알림도 잃지 않는다
+    return <><TitleGotHost /><Village {...session} firstLooks={firstLooks} village={village} done={done} onDone={(s) => setDone((d) => (d && !d.includes(s) ? [...d, s] : d))} onLeave={(why) => { setSession(null); setMessage(why); }} /></>;
   }
   return (
+    <><TitleGotHost />
     <main className={styles.lobby}>
       <h1>같이 공부하기</h1>
       <p role={message ? "alert" : "status"}>{message || (busy ? "마을로 들어가는 중이에요…" : "마을에서 나왔어요. 말을 걸지 않아도 괜찮아요. 함께 앉아 있는 것만으로 충분해요.")}</p>
@@ -346,6 +350,7 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
         </div>
       )}
     </main>
+    </>
   );
 }
 
@@ -1728,6 +1733,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   async function rejoin(done: string) {
     const r = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) }).catch(() => null);
     const d = await r?.json().catch(() => null);
+    announceNewTitles(d?.newTitles);
     if (typeof d?.ticket === "string") await applyLook(d.ticket, done).catch((e: Error) => { if (done) tell(e.message); });
   }
   // 레벨이 오르면(헤더가 PROFILE_CHANGED를 알린다) 다른 사람 화면에도 새 레벨이 보이게 입장권을 새로 낸다
@@ -1937,8 +1943,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   async function equipWing(id: WingId | null) {
     await wingApi({ do: "wear", wing: id });
     const response = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) });
-    const { ticket, message } = await response.json();
+    const { ticket, message, newTitles } = await response.json();
     if (!response.ok || typeof ticket !== "string") throw Error(message ?? "날개를 바꾸지 못했어요.");
+    announceNewTitles(newTitles);
     await applyLook(ticket, id ? "날개를 달았어요! Z로 날아올라요 🪽" : "날개를 벗었어요.");
   }
   const guardianWithMe = isGuardian(parsePetTag(mine?.pet)?.id);
