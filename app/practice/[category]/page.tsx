@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import PracticeResume from '@/components/practice/PracticeResume';
 import { isPracticeCategory, practiceCategory } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
+import { listPyTheory } from '@/lib/practice/pyTheory';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,6 @@ export default async function PracticeCategoryPage({ params }: Props) {
   const { category } = await params;
   if (!isPracticeCategory(category)) notFound();
   const data = await loadPractice(`/practice/${category}`);
-  const items = data.items.filter((x) => x.category === category).map(({ id, source, locked }) => ({ id, source, locked }));
-  return <PracticeResume category={category} items={items} userId={data.userId} trainDone={data.trainDone} />;
+  const items = data.items.filter((x) => x.category === category).map(({ id, source, locked, chapter }) => ({ id, source, locked, chapter: chapter ?? null }));
+  return <PracticeResume category={category} items={items} userId={data.userId} trainDone={data.trainDone} theory={listPyTheory(category)} />;
 }
