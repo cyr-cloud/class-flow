@@ -84,6 +84,7 @@ import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
+import { setRaceOpener } from "@/lib/space/raceNotice";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { OX_ZONES } from "@/lib/space/ox";
@@ -541,6 +542,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [feedOpen, setFeedOpen] = useState(false);
   const [raceOpen, setRaceOpen] = useState(false);
   const [raceKick, setRaceKick] = useState(0);
+  // 가운데 경마 결과 창(사이트 맨 바깥)의 「경마장 보기」가 마을에서는 경마장 창을 연다
+  useEffect(() => { setRaceOpener(() => setRaceOpen(true)); return () => setRaceOpener(null); }, []);
   const [guideOpen, setGuideOpen] = useState(false);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);

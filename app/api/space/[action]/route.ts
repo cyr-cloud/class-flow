@@ -250,11 +250,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return shop ? Response.json({ shop }, { headers }) : Response.json({ message: '발자국 상점을 불러오지 못했어요.' }, { status: 503 });
   }
   // 중세 훈련장 파이썬 훈련(GAME-88): 읽기 | submit { problem, stage, answer } | reveal { problem, stage }. 채점·발자국·하루 상한은 DB 함수가 정한다
-  // 드래곤 경마장(GAME-202): 판·배당·결과·잔액·정산은 DB 함수(dragon_race)가 정한다. bet { dragon, amount, kind: win(1등 맞히기)|place(3등 안에 들기) } · 그 밖에는 지금 판 보기
+  // 드래곤 경마장(GAME-202): 판·배당·결과·잔액·정산은 DB 함수(dragon_race)가 정한다. bet { dragon, amount, kind: win(1등 맞히기)|place(3등 안에 들기) } · cancel · seen { race } · 그 밖에는 지금 판 보기
   if (action === 'race') {
     const bet = body.do === 'bet';
     if (bet && (!Number.isInteger(body.dragon) || !Number.isInteger(body.amount))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : { p_do: body.do === 'cancel' ? 'cancel' : 'state' });
+    // seen { race }: 그 판의 결과 창을 봤다(GAME-221, 같은 결과 창이 다시 뜨지 않게)
+    const seen = body.do === 'seen';
+    if (seen && !(Number.isInteger(body.race) && (body.race as number) > 0)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : seen ? { p_do: 'seen', p_race: body.race } : { p_do: body.do === 'cancel' ? 'cancel' : 'state' });
     if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '경마장을 불러오지 못했어요.' }, { status: error.code === 'P0001' ? 409 : 503 });
     return Response.json({ race: data }, { headers });
   }

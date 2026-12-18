@@ -20,6 +20,8 @@ export interface RaceState {
   odds: number[]; /** 3등 안에 들기 배당(이 규칙 전에 만들어진 판은 null) */ place?: number[] | null; finish: number[] | null; bets: Record<string, number>;
   mine: { dragon: number; amount: number; kind?: RaceKind; paid: boolean; won: number | null } | null;
   last: { race: number; dragon: number; amount: number; kind?: RaceKind; won: number | null; winner: number; rank?: number } | null;
+  /** 정산됐지만 결과 창을 아직 못 본 내 판(최근 것부터, GAME-221 DB부터) */
+  unseen?: { race: number; dragon: number; amount: number; kind?: RaceKind; won: number | null; winner: number; rank?: number }[];
   balance: number;
   /** 누가 어디에 걸었나(드래곤 번호 → 건 사람들) */
   who?: Record<string, { name: string; kind?: RaceKind }[]>;

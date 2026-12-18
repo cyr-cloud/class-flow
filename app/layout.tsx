@@ -3,6 +3,7 @@ import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
 import SiteBanner from "@/components/notices/SiteBanner";
 import GoogleTagManager from "@/components/analytics/GoogleTagManager";
+import RaceResultNotice from "@/components/space/RaceResultNotice";
 import { siteBase } from "@/lib/share/meta";
 import "./globals.css";
 
@@ -54,6 +55,8 @@ export default function RootLayout({
         <SiteBanner />
         {/* 본문이 짧은 화면에서도 저작권 줄이 바닥에 붙도록 flex-1 */}
         <div className="flex-1">{children}</div>
+        {/* 드래곤 경마장에 걸어 둔 판의 결과 창: 마을 어느 존이든, 사이트 다른 화면이든 끝나면 가운데에 뜬다(GAME-221) */}
+        <RaceResultNotice />
         <footer className="mt-12 border-t border-line px-6 py-6 text-center text-xs text-mute">
           © {new Date().getFullYear()} YuniqCoding
           <span className="mx-2">·</span><a href="/terms" className="hover:text-mocha">이용약관</a>
