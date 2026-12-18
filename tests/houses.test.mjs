@@ -191,3 +191,18 @@ test('집 안(GAME-212): 등급이 오르면 방이 넓어지고, 현관 자리�
   assert.equal(tiny.pets[0].w, YARD_PET.min); assert.equal(tiny.pets[1].w, Math.round(340 * YARD_PET.scale));
   assert.equal(roomHouse('house:x9'), null); assert.equal(roomHouse('medieval'), null); assert.equal(houseOf('house:x9'), null);
 });
+
+test("가구 목록(GAME-212): 110개, 번호 · 이름이 겹치지 않고 가장 작은 방에도 들어간다", async () => {
+  const { FURNITURE, FURNITURE_CATS, furnitureOf } = await import("../lib/space/furniture.ts");
+  const { ROOM_SIZES, ROOM_WALL } = await import("../lib/space/houseRoom.ts");
+  assert.equal(FURNITURE.length, 110);
+  assert.equal(new Set(FURNITURE.map((f) => f.id)).size, FURNITURE.length);
+  assert.equal(new Set(FURNITURE.map((f) => f.name)).size, FURNITURE.length);
+  for (const f of FURNITURE) {
+    assert.ok(FURNITURE_CATS[f.cat], f.id);
+    assert.ok(f.price >= 100 && f.price <= 3000 && f.price % 10 === 0, `${f.id} 값`);
+    if (f.place === "wall") assert.ok(f.w <= ROOM_SIZES[1].w / 2 && f.h <= ROOM_WALL - 40, `${f.id} 벽 크기`);
+    else assert.ok(f.w <= ROOM_SIZES[1].w / 2 && f.h <= ROOM_SIZES[1].h / 2, `${f.id} 바닥 크기`);
+    assert.equal(furnitureOf(f.id), f);
+  }
+});
