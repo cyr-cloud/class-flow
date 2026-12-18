@@ -85,13 +85,16 @@ test('화면: 그릴 사람 목록에 칭호가 빠지지 않는다(운영에서
   assert.ok(sync && /spirit, title \}\) => \(\{[^}]*spirit, title \}\)/.test(sync));
 });
 
-test('칭호 탭(GAME-219): 못 모은 칭호는 이름 · 조건을 내려주지 않고, 모은 칭호는 얻은 방법 한 줄', () => {
+test('칭호 탭(GAME-219): 못 모은 칭호는 이름을 내려주지 않고 조건 · 진행도만, 모은 칭호는 얻은 방법 한 줄', () => {
   const list = shelfOf({ quiz: 120, lv: 30, lord: 1 }, 147);
   assert.equal(list.length, 321, '관리자 칭호는 가진 사람에게만');
   const locked = list.filter((t) => !t.got);
-  for (const t of locked) assert.deepEqual(Object.keys(t).sort(), ['got', 'group'], '줄 이름 말고는 싣지 않는다');
+  for (const t of locked) assert.deepEqual(Object.keys(t).sort(), ['got', 'group', 'how'], '이름 · 그림 · 등급 · 열쇠는 싣지 않는다');
   assert.ok(!JSON.stringify(locked).includes('퀴즈 고수'));
-  assert.ok(!JSON.stringify(locked).includes('강아지 퀴즈 정답'));
+  assert.ok(locked.some((t) => t.how === '강아지 퀴즈 정답 120 / 200개'));
+  assert.ok(locked.some((t) => t.how === 'Lv.30 / Lv.40'));
+  assert.ok(locked.some((t) => t.how === '숨바꼭질에서 찾아낸 사람 · 준비 중'));
+  assert.ok(locked.some((t) => t.how === '팀에 들어가기'));
   const got = list.filter((t) => t.got);
   assert.deepEqual(got.map((t) => t.id).sort(), ['lord', 'lv10', 'lv20', 'lv30', 'lv5', 'quiz10', 'quiz100', 'quiz30', 'quiz50'].sort());
   assert.equal(got.find((t) => t.id === 'quiz100').how, '강아지 퀴즈 정답 100개 달성');
