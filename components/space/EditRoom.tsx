@@ -54,6 +54,8 @@ export default function EditRoom() {
   function saved(r: EditItem) {
     if (r.slot === 0) setPractice((p) => ({ ...p, [r.desk]: r }));
     else setState((s) => s && { ...s, items: s.items.map((i) => (i.desk === r.desk && i.slot === r.slot ? r : i)) });
+    // 푼 문제에 머물러 결과 · 해설을 보여 준다(운영에서 보니 바로 다음 문제로 넘어가 해설이 안 보였다)
+    setAt(r.slot === 0 ? 3 : r.slot - 1);
     if (r.gained) footprintsChanged();
   }
   async function more() {
