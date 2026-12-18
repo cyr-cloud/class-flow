@@ -118,6 +118,7 @@ const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
 const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
+const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
@@ -688,7 +689,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [duel, setDuel] = useState<{ with: string; name: string; id: string | null } | null>(null);
   const [invite, setInvite] = useState<{ from: string; name: string; id: string } | null>(null);
   // 받은 부르기(GAME-158): 한 번에 하나, 새로 오면 바꾼다
-  const [summon, setSummon] = useState<{ from: string; name: string; at: number } | null>(null);
+  const [summon, setSummon] = useState<{ from: string; name: string; at: number; cave?: boolean } | null>(null);
+  // 동굴 부르기를 수락해 동굴 입구로 왔다(GAME-228) → 늘어날 때마다 동굴에 들어간다
+  const [caveArrive, setCaveArrive] = useState(0);
   // 머리 위 표시: 겨루는 중 VS, 끝나면 잠깐 WIN·LOSE
   const [fights, setFights] = useState<Record<string, "vs" | "win" | "lose">>({});
   const [gift, setGift] = useState<{ pid: string; name: string } | null>(null);
@@ -715,6 +718,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  // 「나중에」를 누른 팀 초대 — 다시 가운데 창으로 띄우지 않는다(TeamInvitePopup)
+  const [laterInvites, setLaterInvites] = useState<ReadonlySet<string>>(() => new Set());
   // 팀 퀴즈 대결 창(GAME-206)
   const [teamDuelOpen, setTeamDuelOpen] = useState(false);
   // 팀 타격 대결: 마을 서버가 세는 점수와 끝난 뒤 서명한 결과
@@ -1026,7 +1031,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     s.on("ox:done", ({ ghosts: list }: { ghosts: { pid: string; left: number }[] }) => { setOx(null); ghostsOf(list ?? []); });
     s.on("leave", (pid: string) => { all.delete(pid); sync(); });
     // 장소를 옮긴 사람(GAME-73). 나라면 화면을 그 장소로 바꾼다
-    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest" | "summon" | "house"; by?: string }) => {
+    s.on("where", (v: Person & { why?: "goto" | "gather" | "jump" | "bumped" | "quest" | "summon" | "house"; by?: string; cave?: boolean }) => {
       const p = all.get(v.pid);
       if (!p) return;
       Object.assign(p, { place: v.place, x: v.x, y: v.y, tx: v.x, ty: v.y, px: v.x, py: v.y, go: false, sit: false, focus: null, face: "front" as Face });
@@ -1042,6 +1047,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         whereRef.current = to; doorRef.current = null; setDoor(null); setWhere(to); saveWhere(parentOfRoom(to));
         setTalk(null); setMenu(null);
         tell(v.why === "bumped" ? `💺 ${v.by ?? "누군가"}님이 자리를 가져갔어요` : v.why === "gather" ? "📣 관리자가 불렀어요! 관리자 옆으로 왔어요" : v.why === "goto" ? `👣 ${gotoName.current || "그 사람"}님 옆으로 왔어요` : v.why === "summon" ? `📣 ${v.by ?? "부른 사람"}님 옆으로 왔어요` : v.why === "quest" ? "📜 의뢰 장소로 왔어요" : v.why === "house" ? "🏠 집에 왔어요" : to === "office" ? "🏢 오피스에 출근했어요! 빈 책상에 앉아 집중해 보세요" : to === "medieval" ? (from === "fantasy" ? "🏰 중세 왕국으로 돌아왔어요" : "🏰 중세 왕국에 왔어요! 고양이들이 Python 퀴즈를 내요") : to === "fantasy" ? "🗺️ 판타지 모험대 숲에 왔어요! 의뢰판에서 오늘의 의뢰를 확인해 보세요" : "🌳 마을로 나왔어요");
+        if (v.why === "summon" && v.cave) setCaveArrive((n) => n + 1);
       }
       sync();
     });
@@ -1235,10 +1241,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     // 내 옆으로 부르기(GAME-158): 받은 부르기는 카드로, 내가 부른 사람의 답은 안내로
     // 집주인이 출입을 좁혀 집 문 앞으로 나왔다(GAME-222)
     s.on("house:out", (text: string) => { if (typeof text === "string") tell(`🚪 ${text}`); });
-    s.on("summon", ({ from, name }: { from: string; name: string }) => {
+    s.on("summon", ({ from, name, cave }: { from: string; name: string; cave?: boolean }) => {
       const who = all.get(from);
-      if (!who || mutedRef.current.has(who.name)) return;
-      setSummon({ from, name: who.name || name, at: Date.now() });
+      if (mutedRef.current.has(who?.name ?? name)) return;
+      // 동굴 부르기(GAME-228)는 다른 존에서 오므로 부른 사람이 내 화면 목록에 없을 수 있다
+      if (!who && !cave) return;
+      setSummon({ from, name: who?.name || name, at: Date.now(), cave: !!cave });
     });
     s.on("summon:reply", ({ name, yes }: { name: string; yes: boolean }) => tell(yes ? `📣 ${name}님이 왔어요` : `${name}님이 지금은 못 온대요`));
     s.on("duel", (n: DuelNotice) => {
@@ -1555,6 +1563,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       caveEntering.current = false;
     }
   }, [tell]);
+  useEffect(() => {
+    if (!caveArrive) return;
+    const t = window.setTimeout(() => void enterCave(), 700);
+    return () => window.clearTimeout(t);
+  }, [caveArrive, enterCave]);
   useEffect(() => {
     if (where === "fantasy" || !cave) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버가 다른 존으로 보냈으면 열린 동굴을 닫는다
@@ -2050,6 +2063,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     incoming: villageTeam.state.incoming.filter((invitation) => !muted.has(invitation.name)),
   };
   const teamInvites = teamView?.incoming.length ?? 0;
+  const popInvites = teamView?.incoming.filter((invitation) => !laterInvites.has(invitation.id)) ?? [];
   // 프로필을 연 사람이 우리 팀이 아니면 어느 팀인지 물어본다 → 다른 팀이면 「팀 대결」 버튼을 띄운다
   const rivalName = chosen && teamView?.team && !teamView.team.members.some((m) => m.name === chosen.name) ? chosen.name : "";
   useEffect(() => {
@@ -2065,6 +2079,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // — 작전본부 구역 안에 있을 때만 확인해서, 본부 밖에 있던 팀원에게는 창이 안 떴다
   const inFantasyTeam = where === "fantasy" && !!teamView?.team;
   const mates = teamView?.team ? people.filter((p) => p.pid !== meId && teamView.team!.members.some((m) => !m.me && m.name === p.name)) : [];
+  // 동굴 보스 팀원 부르기(GAME-228): 어느 존에 있든 접속 중인 팀원에게 가운데 카드가 뜨고, 수락하면 동굴 입구로 와서 동굴에 들어간다
+  async function callCaveTeam(): Promise<string> {
+    const names = (teamView?.team?.members ?? []).filter((m) => !m.me).map((m) => m.name).slice(0, 9);
+    if (!names.length) return "팀원이 없어요.";
+    try {
+      const r: { ok: boolean; error?: string; sent?: number } = await socket.current!.timeout(6000).emitWithAck("summon:cave", names);
+      return r.ok ? `📣 팀원 ${r.sent}명을 불렀어요. 수락하면 동굴로 와요` : r.error ?? "부르지 못했어요.";
+    } catch { return "연결하지 못했어요. 잠시 뒤 다시 해 주세요."; }
+  }
   function callTeam() {
     if (!mates.length) return tell("지금 마을에 있는 팀원이 없어요.");
     socket.current?.emit("summon:team", mates.map((p) => p.pid).slice(0, 9), (r: { ok: boolean; error?: string; sent?: number }) =>
@@ -2807,6 +2830,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
         </div>
       </div>
+      {!teamOpen && !teamDuelOpen && !teamDuelAuto && popInvites[0] && <TeamInvitePopup key={popInvites[0].id} invite={popInvites[0]}
+        more={popInvites.length - 1} busy={villageTeam.busy} onAction={villageTeam.change}
+        onLater={() => { const id = popInvites[0]?.id; if (id) setLaterInvites((prev) => new Set(prev).add(id)); }} />}
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
         onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()}
         />}
@@ -2821,7 +2847,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       )}
       {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
-      {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} />}
+      {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
       {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => setStudioOpen(null)} />}
       {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => rejoin(m)} />}
@@ -2842,7 +2868,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         wings={wingShop?.owned.length || myWing ? { selected: myWing, owned: wingShop?.owned ?? (myWing ? [myWing] : []), equip: equipWing } : undefined}
         onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
-      {summon && <SummonInvite key={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}
+      {summon && <SummonInvite key={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} cave={summon.cave} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}
       {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
         onAccept={() => { keys.current.clear(); target.current = null; myAsk.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
       {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} strike={strike} send={sendDuel} onAsked={(id) => { if (myAsk.current && myAsk.current.to === duel.with) myAsk.current = { to: duel.with, id }; }} onClose={() => { myAsk.current = null; setDuel(null); }} />}

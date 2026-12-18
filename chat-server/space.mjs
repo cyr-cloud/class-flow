@@ -14,6 +14,9 @@ import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 const SUMMON_GAP = 10000, SUMMON_TTL = 60000;
 /** 판타지 작전본부 구역(lib/space/fantasy.ts FANTASY_ZONES의 guild와 같은 값) */
 const HQ = { left: 3100, right: 5280, top: 1300, bottom: 2400 };
+// 판타지 동굴 입구(lib/space/fantasy.ts CAVE_ENTRANCE · nearCaveEntrance와 같은 값). 동굴 부르기(GAME-228)
+const CAVE = { x: 760, y: 2960 };
+const nearCave = (p) => p.place === 'fantasy' && Math.abs(p.x - CAVE.x) <= 120 && p.y >= CAVE.y + 8 && p.y <= CAVE.y + 140;
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
 export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
@@ -930,15 +933,44 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.teamCallAt = t;
       ack({ ok: true, sent });
     });
+    // 동굴 보스 팀원 부르기(GAME-228 · 2026-12-18 사용자 「다른 존에 있는 접속중 팀원들한테 모두 초대 보내서 할수있음 좋겠어, 모두다 앞에 오지않더라도 초대 창 뜨게」).
+    // 동굴 입구 앞(동굴 창을 연 사람)만, 화면이 DB 팀원 이름을 보낸다. 어느 존에 있든 같은 마을 방의 팀원에게 카드가 뜨고,
+    // 수락하면 동굴 입구 앞으로 옮긴다(where why=summon, cave=true → 화면이 동굴에 들어간다). 30초에 한 번, 9명까지
+    socket.on('summon:cave', (names, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || !Array.isArray(names) || names.length < 1 || names.length > 9 || !names.every((n) => typeof n === 'string' && n.length <= 40)) return ack({ ok: false, error: '부르지 못했어요.' });
+      if (!nearCave(me)) return ack({ ok: false, error: '동굴 입구 앞에서 불러 주세요.' });
+      const t = now();
+      if (t - (me.caveCallAt ?? -1e9) < 30000) return ack({ ok: false, error: '30초 뒤에 다시 부를 수 있어요.' });
+      let sent = 0;
+      for (const you of room.people.values()) {
+        if (you === me || !names.includes(you.name) || nearCave(you) || !mayEnter(you, 'fantasy')) continue;
+        you.summons = { ...(you.summons ?? {}), [me.pid]: t };
+        you.caveCalls = { ...(you.caveCalls ?? {}), [me.pid]: t };
+        you.socket.emit('summon', { from: me.pid, name: me.name, cave: true });
+        sent++;
+      }
+      if (!sent) return ack({ ok: false, error: '지금 부를 수 있는 팀원이 마을에 없어요.' });
+      me.caveCallAt = t;
+      ack({ ok: true, sent });
+    });
     socket.on('summon:answer', (m, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || !m || typeof m.from !== 'string' || typeof m.yes !== 'boolean') return ack({ ok: false, error: '답하지 못했어요.' });
       const at = me.summons?.[m.from];
+      const cave = me.caveCalls?.[m.from] === at && at !== undefined;
       if (me.summons) delete me.summons[m.from];
+      if (me.caveCalls) delete me.caveCalls[m.from];
       if (at === undefined || now() - at > SUMMON_TTL) return ack({ ok: false, error: '부른 지 오래되어 사라졌어요.' });
       const host = [...room.people.values()].find((p) => p.pid === m.from);
       if (!host) return ack({ ok: false, error: '부른 사람이 마을을 나갔어요.' });
       if (!m.yes) { host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: false }); return ack({ ok: true }); }
+      if (cave) { // 동굴 부르기(GAME-228): 부른 사람 옆이 아니라 동굴 입구 앞으로
+        if (!mayEnter(me, 'fantasy')) return ack({ ok: false, error: '판타지 모험대 컬렉션을 열면 갈 수 있어요.' });
+        warp(room, me, 'fantasy', CAVE.x + (Math.random() - 0.5) * 120, CAVE.y + 50 + Math.random() * 40, 'summon', { by: host.name, cave: true });
+        host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: true });
+        return ack({ ok: true });
+      }
       if (houseOf(host.place)) return ack({ ok: false, error: '부른 사람이 집 안에 있어요. 집 문 앞에서 들어가 주세요.' }); // 부른 뒤 집에 들어갔을 때(GAME-222)
       if (!mayEnter(me, host.place)) return ack({ ok: false, error: `${ZONE_NAME[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
       admit(room, teamZone(host), me);

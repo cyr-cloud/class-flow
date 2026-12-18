@@ -102,7 +102,7 @@ const SLIDES: Slide[] = [
     // 마을 팀 · 팀 의뢰 · 팀 텔레파시(GAME-167, 2026-12-14). 숫자는 DB 그대로(팀 10명 202612140210 · 의뢰 30 · 모두 +50 202612140220 · 텔레파시 하루 3판 202612140230)
     id: "team", posted: "2026-12-14", tag: "NEW · 팀", title: "친구와 팀을 맺고 팀 의뢰를 해요", village: true, tone: "bg-[#e6eefb]",
     text: "마을에서 친구를 눌러 「👥 팀 초대」를 보내요. 팀이 생기면 의뢰판에 「👥 팀 의뢰」가 열리고, 매주 3개를 팀원 기록을 합쳐서 끝내요. 판타지 모험대 작전본부 의자에 앉으면 팀원을 부르고 「🔮 팀 텔레파시」도 할 수 있어요.",
-    chips: ["👥 팀은 10명까지", "📜 매주 팀 의뢰 3개 · 의뢰마다 🐾 30", "🔮 텔레파시 하루 3판"],
+    chips: ["👥 팀은 10명까지", "📜 매주 팀 의뢰 3개 · 의뢰마다 🐾 30", "🔮 텔레파시 발자국 하루 5판"],
     art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">👥</span><span aria-hidden="true" className="text-[80px] leading-none">🔮</span></div>,
   },
   {

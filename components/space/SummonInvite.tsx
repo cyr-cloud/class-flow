@@ -7,7 +7,7 @@ import styles from "./Duel.module.css";
 
 export const SUMMON_WAIT = 60_000;
 
-export default function SummonInvite({ name, face, answer, onClose }: { name: string; face?: string; answer: (yes: boolean) => Promise<{ ok: boolean; error?: string }>; onClose: () => void }) {
+export default function SummonInvite({ name, face, cave, answer, onClose }: { name: string; face?: string; /** 동굴 보스 부르기(GAME-228): 화면 가운데에 크게 */ cave?: boolean; answer: (yes: boolean) => Promise<{ ok: boolean; error?: string }>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const close = useRef(onClose);
@@ -21,14 +21,14 @@ export default function SummonInvite({ name, face, answer, onClose }: { name: st
     setBusy(false);
   };
   return (
-    <section className={styles.invite} role="alertdialog" aria-label="부르기 요청" onPointerDown={(e) => e.stopPropagation()}>
+    <section className={styles.invite} data-big={cave || undefined} role="alertdialog" aria-label={cave ? "동굴 보스 부르기" : "부르기 요청"} onPointerDown={(e) => e.stopPropagation()}>
       <span className={styles.fighter}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <i>{face && <img src={face} alt="" draggable={false} />}</i>
       </span>
       <div>
-        <b>📣 {name}님이 불러요</b>
-        <p>수락하면 {name}님 옆으로 바로 이동해요.</p>
+        <b>{cave ? <>🕳️ {name}님이 동굴 보스에 같이 가재요</> : <>📣 {name}님이 불러요</>}</b>
+        <p>{cave ? "수락하면 판타지 모험대 동굴 입구로 바로 가서 동굴에 들어가요." : `수락하면 ${name}님 옆으로 바로 이동해요.`}</p>
         {message && <p role="alert">{message}</p>}
         <div className={styles.answer}>
           <button type="button" disabled={busy} onClick={() => void reply(true)}>수락</button>

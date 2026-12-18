@@ -1,6 +1,6 @@
 "use client";
 
-// 팀 텔레파시 창(GAME-167 · 2026-12-14 사용자 「주제를 주고 해당 주제에 관련된 단어 5개 적기, 팀원끼리 동시에 같은 단어 말한거 세기 … 3판까지 가능하고 점수만큼 발자국 받기」).
+// 팀 텔레파시 창(GAME-167 · 2026-12-14 사용자 「주제를 주고 해당 주제에 관련된 단어 5개 적기, 팀원끼리 동시에 같은 단어 말한거 세기 … (2026-12-18부터 판 수 제한 없음 · 발자국은 하루 5판까지) 3판까지 가능하고 점수만큼 발자국 받기」).
 // 작전본부 의자에 앉은 팀원에게 열린다. 서버 시계 기준으로 15초 모이기 → 60초 쓰기 → 채점.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -65,7 +65,7 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
       <header className={styles.header}>
         <div>
           <h2 id="telepathy-title">🔮 팀 텔레파시</h2>
-          <p>오늘 남은 판 {left} / 3 · 같은 단어를 적은 사람 수가 점수예요</p>
+          <p>{left > 0 ? <>오늘 발자국 받는 판 {left} / 5</> : <>오늘 발자국 5판을 다 받았어요 · 연습 게임은 계속 할 수 있어요</>} · 같은 단어를 적은 사람 수가 점수예요</p>
         </div>
         <button type="button" className={styles.close} aria-label="닫기" onClick={() => dialog.current?.close()}>✕</button>
       </header>
@@ -75,11 +75,11 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
           <p className={styles.lead}>주제가 나오면 떠오르는 단어 5개를 적어요. 서로 상의하지 않기!</p>
           <ul className={styles.rules}>
             <li>내 단어마다, 그 단어를 적은 팀원 수(나 포함)만큼 점수를 받아요.</li>
-            <li>내 점수만큼 발자국을 받아요. 2명 이상 내야 한 판으로 쳐요.</li>
+            <li>내 점수만큼 발자국을 받아요(하루 5판까지, 그 뒤로는 점수만). 2명 이상 내야 한 판으로 쳐요.</li>
             <li>띄어쓰기와 영어 대소문자만 다르면 같은 단어예요.</li>
           </ul>
-          <button type="button" className={styles.main} disabled={busy || left < 1} onClick={() => run("start")}>
-            {left < 1 ? "오늘 3판을 모두 했어요" : "텔레파시 시작"}
+          <button type="button" className={styles.main} disabled={busy} onClick={() => run("start")}>
+            {left < 1 ? "텔레파시 시작 (연습)" : "텔레파시 시작"}
           </button>
         </section>
       )}
@@ -121,7 +121,7 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
           {game.counted ? (
             <>
               <p className={styles.lead} aria-live="polite">
-                {me ? <>내 점수 <b>{me.score}점</b> → 발자국 {me.score}</> : "이번 판에는 단어를 내지 않았어요."} · 팀 합계 {game.result?.total ?? 0}점
+                {me ? <>내 점수 <b>{me.score}점</b> → {game.paid !== false ? <>발자국 {me.score}</> : "연습 판이라 발자국은 없어요"}</> : "이번 판에는 단어를 내지 않았어요."} · 팀 합계 {game.result?.total ?? 0}점
               </p>
               <ul className={styles.scores}>
                 {scores.map((s, i) => (
@@ -135,8 +135,8 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
           ) : (
             <p className={styles.lead}>2명 이상 단어를 내야 한 판으로 쳐요. 이번 판은 세지 않았어요.</p>
           )}
-          <button type="button" className={styles.main} disabled={busy || left < 1} onClick={() => run("start")}>
-            {left < 1 ? "오늘 3판을 모두 했어요" : "한 판 더"}
+          <button type="button" className={styles.main} disabled={busy} onClick={() => run("start")}>
+            {left < 1 ? "한 판 더 (연습)" : "한 판 더"}
           </button>
         </section>
       )}
