@@ -1065,5 +1065,10 @@
 .studioRoom { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; border: 10px solid transparent; border-radius: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px 28px; }
 .studioRoom b { padding: 4px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 2px solid rgba(164, 120, 100, 0.45); color: #855e4c; font-size: 28px; font-weight: 800; }
 .studioRoom small { padding: 3px 14px; border-radius: 999px; background: #3b3531; color: #f7f1e3; font-size: 22px; font-weight: 700; }
+/* 스튜디오 스태프 · PD(GAME-215): 발밑 한 점에 세운다. 그림 칸은 300x330, 발은 318 높이 -> 학생 키(약 118)에 맞춰 0.47배 */
+.staff { position: absolute; width: 0; height: 0; pointer-events: none; }
+.staff img { position: absolute; left: -71px; bottom: -6px; width: 142px; max-width: none; }
+.staff[data-flip="true"] img { transform: scaleX(-1); }
+.staff .shadow { left: -34px; right: auto; width: 68px; bottom: -6px; }
 .studioRoom[data-plain] { border-color: #3b3531; }
 .studioRoom:not([data-open]) { filter: saturate(0.4); opacity: 0.75; }

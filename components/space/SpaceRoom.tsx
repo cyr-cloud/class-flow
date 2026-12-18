@@ -114,6 +114,7 @@ const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
+const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
 
 type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings" | "guardian" | "race" | CreatorStand;
@@ -2033,6 +2034,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
+        {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}</div>)}
         {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}</button>)}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}

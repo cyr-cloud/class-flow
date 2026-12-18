@@ -48,6 +48,32 @@ export const CREATOR_STAND_NEAR = 170;
 export const creatorStandAt = (p: Spot): CreatorStand | null =>
   (Object.keys(CREATOR_STANDS) as CreatorStand[]).find((k) => Math.hypot(p.x - CREATOR_STANDS[k].x, p.y - CREATOR_STANDS[k].y) < CREATOR_STAND_NEAR) ?? null;
 
+/** 뛰어다니는 스태프와 PD(2026-12-18 사용자 「바쁘게 뛰어다니는 스텝들이 있으면 더 좋을거같긴해」 「PD도 만들어야하지않나?」).
+ *  학생 캐릭터와 헷갈리지 않게 얼굴을 점 눈으로 그린 배경 인물이다(「이목구비를 다르게 하면 될거같은데」). 말을 걸 수 없고 길을 막지 않는다.
+ *  자리는 시계로만 정해서(서버 없이) 모두가 같은 모습을 본다. 길은 구역 사이 빈 바닥만 지난다 */
+export interface StaffLeg extends Spot { /** 이 점까지 가는 걸음 */ act: 'run' | 'walk' }
+export interface Staff { id: 'ad' | 'fm' | 'snd'; name: string; /** 출발을 서로 어긋나게(초) */ offset: number; route: StaffLeg[] }
+export const STAFF_SPEED = { run: 300, walk: 130 };
+export const CREATOR_STAFF: Staff[] = [
+  { id: 'ad', name: '조연출', offset: 0, route: [{ x: 1850, y: 900, act: 'walk' }, { x: 3520, y: 900, act: 'run' }, { x: 3520, y: 2550, act: 'run' }, { x: 1850, y: 2550, act: 'run' }] },
+  { id: 'fm', name: '플로어 매니저', offset: 7, route: [{ x: 975, y: 1720, act: 'walk' }, { x: 1790, y: 1720, act: 'run' }, { x: 1790, y: 2560, act: 'run' }, { x: 975, y: 2560, act: 'run' }] },
+  { id: 'snd', name: '음향', offset: 13, route: [{ x: 3600, y: 1720, act: 'run' }, { x: 4435, y: 1720, act: 'run' }, { x: 4435, y: 2600, act: 'run' }, { x: 3600, y: 2600, act: 'walk' }] },
+];
+/** PD는 데스크 왼쪽 앞에 서 있다 */
+export const CREATOR_PD: Spot & { name: string } = { x: 2500, y: 1790, name: 'PD' };
+/** 스태프 그림 파일 이름(space/ 아래). 옆모습은 오른쪽을 본다 */
+export const STAFF_FILES = [...(['ad', 'fm', 'snd'] as const).flatMap((id) => (['run', 'walk'] as const).flatMap((a) => (['side', 'front', 'back'] as const).map((d) => `cr-staff-${id}-${a}-${d}`))), 'cr-pd'];
+/** 그 시각(초)에 스태프가 있는 자리와 보일 그림 */
+export function staffAt(s: Staff, sec: number): Spot & { img: string; flip: boolean } {
+  const n = s.route.length, legs = s.route.map((to, i) => { const from = s.route[(i + n - 1) % n]; return { from, to, time: Math.hypot(to.x - from.x, to.y - from.y) / STAFF_SPEED[to.act] }; });
+  const total = legs.reduce((a, l) => a + l.time, 0);
+  let t = (((sec + s.offset) % total) + total) % total, leg = legs[0];
+  for (const l of legs) { leg = l; if (t < l.time) break; t -= l.time; }
+  const k = Math.min(1, t / leg.time), dx = leg.to.x - leg.from.x, dy = leg.to.y - leg.from.y;
+  const dir = Math.abs(dx) >= Math.abs(dy) ? 'side' : dy > 0 ? 'front' : 'back';
+  return { x: leg.from.x + dx * k, y: leg.from.y + dy * k, img: `cr-staff-${s.id}-${leg.to.act}-${dir}`, flip: dir === 'side' && dx < 0 };
+}
+
 /** 시안과 같은 자리(발밑 가운데). layoutmock.py가 만든 layout.json 그대로 */
 const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'cr-flower', x: 1916, y: 661 },
