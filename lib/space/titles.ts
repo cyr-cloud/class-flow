@@ -155,3 +155,12 @@ export function shelfOf(stats: TitleStats, maxLevel: number): ShelfTitle[] {
       ? { got: true as const, id: t.id, label: t.label, icon: t.icon, grade: t.grade, group: t.group, how: howGot(t), ...(t.note ? { note: t.note } : {}) }
       : { got: false as const, group: t.group, how: progressOf(t, stats) });
 }
+
+/** 새 칭호(GAME-224): 가진 칭호 가운데 아직 알리지 않은 것(fresh)과 알린 것으로 적을 열쇠(mark).
+ *  seen이 null(알린 적 없음)이면 지금 가진 것을 모두 적기만 하고 알리지 않는다 — 예전에 얻은 칭호를 한꺼번에 띄우지 않게 */
+export function newTitlesOf(stats: TitleStats, seen: string[] | null, maxLevel: number): { fresh: Extract<ShelfTitle, { got: true }>[]; mark: string[] } {
+  const got = shelfOf(stats, maxLevel).filter((t): t is Extract<ShelfTitle, { got: true }> => t.got);
+  if (!seen) return { fresh: [], mark: got.map((t) => t.id) };
+  const fresh = got.filter((t) => !seen.includes(t.id));
+  return { fresh, mark: fresh.map((t) => t.id) };
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { NOT_READY, TITLE_LIST, hasTitle, howGot, shelfOf, shownTitles, titleOf, titleValue, topNeeds, topTitle, wornTitle } from '../lib/space/titles.ts';
+import { NOT_READY, TITLE_LIST, hasTitle, howGot, newTitlesOf, shelfOf, shownTitles, titleOf, titleValue, topNeeds, topTitle, wornTitle } from '../lib/space/titles.ts';
 
 // 마을 칭호(GAME-213)
 
@@ -109,4 +109,25 @@ test('칭호 탭(GAME-219): 못 모은 칭호는 이름을 내려주지 않고 �
 test('칭호 탭 화면은 전체 목록을 직접 불러오지 않는다(조건이 화면 코드로 새지 않게)', () => {
   const shelf = readFileSync(new URL('../components/space/TitleShelf.tsx', import.meta.url), 'utf8');
   assert.ok(!/import \{[^}]*\b(TITLE_LIST|shownTitles|titleOf|hasTitle)\b/.test(shelf));
+});
+
+test('새 칭호(GAME-224): 처음에는 적기만 하고, 그 뒤 새로 얻은 것만 알린다', () => {
+  const first = newTitlesOf({ quiz: 30 }, null, 147);
+  assert.deepEqual(first.fresh, []);
+  assert.deepEqual(first.mark.sort(), ['quiz10', 'quiz30']);
+  const next = newTitlesOf({ quiz: 50 }, ['quiz10', 'quiz30'], 147);
+  assert.deepEqual(next.fresh.map((t) => t.id), ['quiz50']);
+  assert.equal(next.fresh[0].how, '강아지 퀴즈 정답 50개 달성');
+  assert.deepEqual(next.mark, ['quiz50']);
+  assert.deepEqual(newTitlesOf({ quiz: 50 }, ['quiz10', 'quiz30', 'quiz50'], 147).mark, []);
+});
+
+test('새 칭호는 마을 입장 응답으로만 알린다(모든 화면에서 주기적으로 세지 않는다, 2026-12-18 운영 DB 과부하)', () => {
+  const head = readFileSync(new URL('../components/HeaderFootprints.tsx', import.meta.url), 'utf8');
+  assert.ok(!head.includes('/api/space/titles'), '상단 바가 칭호를 부르지 않는다');
+  const route = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
+  assert.ok(route.includes("action === 'join' && titles && titles.seen !== undefined"));
+  const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
+  assert.ok((room.match(/announceNewTitles\(/g) ?? []).length >= 3);
+  assert.ok((room.match(/<TitleGotHost \/>/g) ?? []).length === 2, '로비 · 마을 같은 자리');
 });

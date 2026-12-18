@@ -10,9 +10,9 @@ import { LEVEL_STEPS, levelOf } from '@/lib/footprints/level';
 import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
-import { hasTitle, shelfOf, titleOf, topTitle, wornTitle, type TitleMetric } from '@/lib/space/titles';
+import { hasTitle, newTitlesOf, shelfOf, titleOf, topTitle, wornTitle, type TitleMetric } from '@/lib/space/titles';
 import { hasBadWord } from '@/chat-server/badwords.mjs';
-import { chooseTitle, readTitleTops, readTitles } from '@/lib/space/titleStore';
+import { chooseTitle, markTitlesSeen, readTitleTops, readTitles } from '@/lib/space/titleStore';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
 import { changeNotice, readBoard } from '@/lib/space/board';
 import { buyMarketItem, readShop, SHOP_COSTUMES } from '@/lib/space/shop';
@@ -289,7 +289,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   if (action === 'race') {
     const bet = body.do === 'bet';
     if (bet && (!Number.isInteger(body.dragon) || !Number.isInteger(body.amount))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    // seen { race }: 그 판의 결과 창을 봤다(GAME-221, 같은 결과 창이 다시 뜨지 않게)
+    // seen { race }: 그 판의 결과 창을 봤다(GAME-224, 같은 결과 창이 다시 뜨지 않게)
     const seen = body.do === 'seen';
     if (seen && !(Number.isInteger(body.race) && (body.race as number) > 0)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const { data, error } = await (await createUserClient()).rpc('dragon_race', bet ? { p_do: 'bet', p_dragon: body.dragon, p_amount: body.amount, p_kind: body.kind === 'place' ? 'place' : 'win' } : seen ? { p_do: 'seen', p_race: body.race } : { p_do: body.do === 'cancel' ? 'cancel' : 'state' });
@@ -715,6 +715,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 관리자 드래곤 테스트(2026-12-04): 관리자는 갖지 않은 드래곤·단계도 입장권에 실어 데리고 다녀 본다. DB는 바꾸지 않는다
   const testWithoutPet = action === 'join' && me.access === 'admin' && body.testWithoutPet === true;
   const testPet = action === 'join' && me.access === 'admin' && typeof body.testPet === 'string' && parsePetTag(body.testPet) ? body.testPet : '';
+  // 새 칭호(GAME-224): 입장권을 만들 때 이미 센 기록으로 고른다. 처음(seen 없음)에는 지금 가진 칭호를 알린 것으로만 적는다
+  let newTitles: ReturnType<typeof newTitlesOf>['fresh'] = [];
+  if (action === 'join' && titles && titles.seen !== undefined) {
+    const { fresh, mark } = newTitlesOf(titles.stats, titles.seen, LEVEL_STEPS.length + 1);
+    if ((mark.length || titles.seen === null) && await markTitlesSeen(mark, titles.seen === null)) newTitles = fresh;
+  }
   const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title, home: titles?.home });
-  return Response.json({ ticket, url }, { headers });
+  return Response.json({ ticket, url, ...(newTitles.length ? { newTitles } : {}) }, { headers });
 }
