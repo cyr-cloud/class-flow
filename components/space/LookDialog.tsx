@@ -166,7 +166,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
         </div>
         <div className={styles.lookBody}>
           <div className={styles.lookMe}>
-            <div className={styles.lookStage} data-adult={(pet && petStage >= ADULT_STAGE) || undefined}>
+            <div className={styles.lookStage} data-wing={shownWing ? "" : undefined} data-adult={(pet && petStage >= ADULT_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
