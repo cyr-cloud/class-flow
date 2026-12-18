@@ -1,13 +1,19 @@
 "use client";
 
 // 크리에이터 스튜디오 방 창(GAME-215). 로비 PD 데스크 · 촬영 세트장 · 편집실 · AI 갤러리를 E로 열면 뜬다.
-// 지금은 뼈대: 방마다 무엇을 하는 곳인지만 보여 준다. 방 기능(오늘 촬영 · 편집실 문제 · 주제전)은 DB가 생기면 이 창 안에 채운다.
+// PD 데스크는 「오늘 촬영」(2026-12-18): 하루 세 문제를 이 창에서 바로 푼다. 맞힌 문제마다 발자국 2(동물 퀴즈와 같은 양).
+// 문제는 가상 신인 캐릭터의 면접 답 · 자소서 · 포트폴리오를 봐 주는 것(직무 공통). 정답은 DB에만 있다.
+// 다른 방(촬영 세트장 · 편집실 · AI 갤러리)은 아직 무엇을 하는 곳인지만 보여 준다.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CreatorStand } from "@/lib/space/creator";
+import { footprintsChanged } from "@/lib/footprints/changed";
+
+interface MissionItem { slot: number; id: string; kind: string; question: string; options: string[]; choice?: number; correct?: boolean; answer?: number; why?: string; tip?: string; gained?: number }
+interface Mission { day: string; reward: number; right: number; items: MissionItem[] }
 
 const ROOMS: Record<CreatorStand, { title: string; lead: string; lines: string[] }> = {
-  pd: { title: "🎬 PD 데스크 · 오늘 촬영", lead: "하루에 미션 하나. 하면 내 채널 구독자가 올라요.", lines: ["월 · 수 · 금: 편집실 취업 연습", "화 · 목: 촬영 세트장 놀이", "주말: AI 그림 주제전 출품 · 투표"] },
+  pd: { title: "🎬 PD 데스크 · 오늘 촬영", lead: "신인들의 면접 답 · 자소서를 PD 눈으로 봐 주세요. 하루 세 컷이에요.", lines: [] },
   set: { title: "📸 촬영 세트장", lead: "세트 · 자세 · 소품을 골라 캐릭터 화보를 찍어요.", lines: ["찍은 화보는 프로필 사진과 마을 사진관에 걸 수 있어요."] },
   edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서 · 포트폴리오를 고쳐 주는 곳이에요. 내 이력은 쓰지 않아요.", lines: ["둘 중 고르기 · 문장 자르기 · 순서 놓기 · 고칠 곳 찾기", "문제를 풀면 한 줄 요령이 PD 수첩에 쌓여요."] },
   aigallery: { title: "🖼️ AI 갤러리 · 이번 주 주제전", lead: "주제에 맞춰 AI로 그린 그림을 프롬프트와 함께 걸어요.", lines: ["월~금 출품 · 주말 투표 · 월요일 발표", "투표는 누가 올렸는지 가리고 해요."] },
@@ -28,10 +34,102 @@ export default function StudioDialog({ kind, onClose }: { kind: CreatorStand; on
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
-      <div className="space-y-2 px-6 py-5 text-sm">
-        {room.lines.map((l) => <p key={l} className="text-ink-soft">· {l}</p>)}
-        <p className="pt-2 text-xs text-mute">아직 준비 중이에요. 곧 여기서 바로 할 수 있어요.</p>
-      </div>
+      {kind === "pd" ? <TodayShoot /> : (
+        <div className="space-y-2 px-6 py-5 text-sm">
+          {room.lines.map((l) => <p key={l} className="text-ink-soft">· {l}</p>)}
+          <p className="pt-2 text-xs text-mute">아직 준비 중이에요. 곧 여기서 바로 할 수 있어요.</p>
+        </div>
+      )}
     </dialog>
+  );
+}
+
+async function studio(body: Record<string, unknown>) {
+  const r = await fetch("/api/space/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(j?.message ?? "잠시 뒤 다시 해 주세요.");
+  return j;
+}
+
+/** 오늘 촬영: 세 컷을 차례로. 푼 컷은 고른 것 · 정답 · 해설 · 한 줄 요령을 보여 준다 */
+function TodayShoot() {
+  const [mission, setMission] = useState<Mission | null>(null);
+  const [error, setError] = useState("");
+  const [pick, setPick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [at, setAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    studio({ do: "today" }).then((j) => { if (live) setMission(j.mission); }).catch((e: Error) => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, []);
+
+  if (error) return <p className="px-6 py-6 text-sm text-ink-soft">{error}</p>;
+  if (!mission) return <p className="px-6 py-6 text-sm text-mute">오늘 촬영 대본을 가져오는 중…</p>;
+  const items = mission.items;
+  if (!items.length) return <p className="px-6 py-6 text-sm text-ink-soft">오늘은 준비된 대본이 없어요. 내일 다시 와 주세요.</p>;
+  const firstOpen = items.findIndex((i) => i.choice === undefined);
+  const idx = at ?? (firstOpen === -1 ? items.length - 1 : firstOpen);
+  const item = items[idx];
+  const done = item.choice !== undefined;
+  const allDone = firstOpen === -1;
+
+  async function submit() {
+    if (!pick || busy) return;
+    setBusy(true); setError("");
+    try {
+      const j = await studio({ do: "answer", slot: item.slot, choice: pick });
+      setMission((m) => m && { ...m, right: j.result.right, items: m.items.map((i) => (i.slot === item.slot ? { ...i, ...j.result } : i)) });
+      setAt(idx); setPick(0);
+      if (j.result.gained) footprintsChanged();
+    } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  }
+
+  return (
+    <div className="px-6 py-5">
+      <div className="flex items-center gap-2" role="tablist" aria-label="오늘 촬영 컷">
+        {items.map((i, n) => (
+          <button key={i.slot} type="button" role="tab" aria-selected={n === idx} onClick={() => { setAt(n); setPick(0); }}
+            className={`rounded-full border px-3 py-1 text-xs font-bold ${n === idx ? "border-mocha-deep bg-mocha text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>
+            {n + 1}컷 {i.choice === undefined ? "" : i.correct ? "⭕" : "❌"}
+          </button>
+        ))}
+        <span className="ml-auto text-xs text-mute">맞힌 컷마다 🐾 {mission.reward} · 오늘 {mission.right} / {items.length}</span>
+      </div>
+
+      <p className="mt-4 text-xs font-bold text-mocha-deep">{item.kind}</p>
+      <p className="mt-1 whitespace-pre-line text-[15px] font-bold leading-relaxed">{item.question}</p>
+      <ol className="mt-3 space-y-2">
+        {item.options.map((o, n) => {
+          const no = n + 1;
+          const isAnswer = done && item.answer === no;
+          const isWrongPick = done && item.choice === no && !item.correct;
+          return (
+            <li key={no}>
+              <button type="button" disabled={done || busy} onClick={() => setPick(no)} aria-pressed={pick === no}
+                className={`w-full rounded-2xl border px-4 py-3 text-left text-sm leading-relaxed ${isAnswer ? "border-tendril bg-tendril/15" : isWrongPick ? "border-rosetan bg-rosetan/15" : pick === no ? "border-mocha-deep bg-mocha-tint" : "border-line bg-paper hover:bg-cream"}`}>
+                <b className="mr-2 text-mocha-deep">{"①②③④"[n]}</b>{o}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {done ? (
+        <div className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
+          <p className="font-bold">{item.correct ? `⭕ 좋은 캐스팅이에요!${item.gained ? ` 🐾 +${item.gained}` : " (이 대본 발자국은 이미 받았어요)"}` : "❌ 아쉬워요. 초록색이 PD의 선택이에요."}</p>
+          {item.why && <p className="mt-1 text-ink-soft">{item.why}</p>}
+          {item.tip && <p className="mt-2 font-bold text-mocha-deep">📒 PD 수첩: {item.tip}</p>}
+        </div>
+      ) : (
+        <button type="button" disabled={!pick || busy} onClick={submit}
+          className="mt-4 w-full rounded-full bg-ink py-3 text-sm font-bold text-paper disabled:opacity-40">{busy ? "채점하는 중…" : "이걸로 컷!"}</button>
+      )}
+      {error && <p className="mt-2 text-xs text-rosetan">{error}</p>}
+      {done && !allDone && <button type="button" onClick={() => { setAt(null); setPick(0); }} className="mt-3 w-full rounded-full border border-line-strong py-2.5 text-sm font-bold">다음 컷 →</button>}
+      {allDone && <p className="mt-3 text-center text-xs text-mute">오늘 촬영 끝! 내일 새 대본이 와요.</p>}
+    </div>
   );
 }

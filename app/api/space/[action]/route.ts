@@ -52,7 +52,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -585,6 +585,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const { data, error } = await client.rpc('my_guild_quests', { p_zones: zones });
     return error ? Response.json({ message: '의뢰판을 불러오지 못했어요.' }, { status: 503 }) : Response.json({ board: data }, { headers });
+  }
+
+  // 크리에이터 스튜디오 PD 「오늘 촬영」(GAME-215, 2026-12-18): 하루 세 문제. 문제 고르기 · 채점 · 발자국(맞힌 문제마다 2, 한 문제에 한 번)은 DB 함수가 한다.
+  // 스튜디오가 테스트 중이라 DB creator_open_for_me()가 관리자만 통과시킨다. { do: 'today' } 또는 { do: 'answer', slot, choice }
+  if (action === 'studio') {
+    const client = await createUserClient();
+    if (body.do === 'answer') {
+      if (!Number.isInteger(body.slot) || (body.slot as number) < 1 || (body.slot as number) > 3 || !Number.isInteger(body.choice) || (body.choice as number) < 1 || (body.choice as number) > 4) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const { data, error } = await client.rpc('answer_studio_mission', { p_slot: body.slot, p_choice: body.choice });
+      if (error) return Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '채점하지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : error.code === '42501' ? 403 : 503 });
+      return Response.json({ result: data, footprints: await readFootprints() }, { headers });
+    }
+    if (body.do !== 'today') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await client.rpc('my_studio_mission');
+    if (error) return Response.json({ message: error.code === '42501' ? '아직 열리지 않은 존이에요.' : '오늘 촬영을 불러오지 못했어요.' }, { status: error.code === '42501' ? 403 : 503 });
+    return Response.json({ mission: data }, { headers });
   }
 
   if (action === 'quizleft') {
