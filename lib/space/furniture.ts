@@ -117,5 +117,6 @@ export const skinSrc = (kind: 'floor' | 'wall', id: number) => `/space/furniture
  *  dy: 가구 바닥선에서 친구 발까지(위로 −), w: 친구 폭(마당처럼 실제 크기와 상관없이 잘 보이게) */
 export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   // 2026-12-18 운영에서 보니 방석 위 친구(폭 70)가 너무 작아 키움(마당처럼 「실제 크기 상관없이 잘 보이게」)
-  'pet-bed': { dy: -12, w: 100 }, 'pet-house': { dy: 6, w: 84 }, 'dragon-nest': { dy: -20, w: 140 }, 'spirit-altar': { dy: 8, w: 116 },
+  // 다시 키움(사용자 「엥 드래곤이 뭐가 저리 조그매?」): 운영 화면에서 방석은 폭 170 · dy -35일 때 캐릭터만 하고 방석 위에 앉음. 나머지는 같은 비율로 맞춤
+  'pet-bed': { dy: -35, w: 170 }, 'pet-house': { dy: -12, w: 150 }, 'dragon-nest': { dy: -47, w: 230 }, 'spirit-altar': { dy: -14, w: 200 },
 };
