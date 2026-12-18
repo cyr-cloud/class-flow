@@ -2415,7 +2415,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} title="존마다 할 수 있는 것 보기" onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span></button>
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
-        <div className={styles.chip}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
+        {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
+        <div className={styles.placeRow}>
+        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
           {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
           {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : teamView?.team?.mineLeader ? "지금 안에 있는 사람과 우리 팀원만 드나들 수 있게 잠가요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
@@ -2434,6 +2436,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
         </button>
+        </div>
         {listOpen && (
           <section className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
             <header><b>지금 함께 {people.length}명</b>{admin && <button type="button" className={styles.gather} onClick={gatherAll} title="이 방 사람 모두를 내 옆으로">📣 모두 모으기</button>}<button type="button" aria-label="목록 닫기" onClick={() => setListOpen(false)}>✕</button></header>
