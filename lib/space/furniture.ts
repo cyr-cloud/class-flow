@@ -23,7 +23,7 @@ type Row = [id: string, name: string, place: FurniturePlace, w: number, h: numbe
 const rows: Record<FurnitureCat, Row[]> = {
   rest: [
     ["bed-single", "나무 침대", "floor", 150, 187, 900], ["bed-double", "넓은 침대", "floor", 220, 179, 1800], ["bed-canopy", "커튼 침대", "floor", 170, 201, 3000],
-    ["bed-bunk", "이층 침대", "floor", 190, 146, 2200], ["hammock", "해먹", "floor", 200, 106, 1200], ["sofa-2", "2인 소파", "floor", 170, 97, 1000],
+    ["bed-bunk", "이층 침대", "floor", 150, 296, 2200], ["hammock", "해먹", "floor", 100, 261, 1200], ["sofa-2", "2인 소파", "floor", 170, 97, 1000],
     ["sofa-3", "긴 소파", "floor", 240, 106, 1600], ["armchair", "안락의자", "floor", 120, 105, 700], ["beanbag", "빈백", "floor", 110, 88, 500],
     ["rocking-chair", "흔들의자", "floor", 100, 114, 800], ["floor-cushion", "방석", "rug", 80, 54, 150], ["kotatsu", "이불 탁자", "floor", 150, 89, 1400],
   ],

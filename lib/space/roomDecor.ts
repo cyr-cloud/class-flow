@@ -79,7 +79,7 @@ export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number
 }
 
 /** 누워 있는 가구(침대)는 그림 대부분이 바닥을 차지한다. 나머지는 밑동만 막는다 */
-const DEEP: Record<string, number> = { 'bed-single': 130, 'bed-double': 125, 'bed-canopy': 125, 'bed-bunk': 60, kotatsu: 55, 'table-long': 46, 'chess-table': 50 };
+const DEEP: Record<string, number> = { 'bed-single': 130, 'bed-double': 125, 'bed-canopy': 125, 'bed-bunk': 145, hammock: 180, kotatsu: 55, 'table-long': 46, 'chess-table': 50 };
 /** 걸을 때 막히는 칸. 깔개 · 벽 장식은 막지 않는다 */
 export function furnitureBlock(p: { item: string; x: number; y: number }, items?: readonly PlacedItem[]): Rect | null {
   const f = furnitureOf(p.item);
