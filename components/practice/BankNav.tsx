@@ -8,8 +8,12 @@ import { bankPath, theoryPath, type BankListItem, type BankTheoryRef } from "@/l
 import { theoryKey, useTheoryRead } from "@/lib/practice/theoryRead";
 import { useBankProgress } from "@/lib/practice/bankProgress";
 import { RewardLeft } from "./BankFootprints";
+import { setPath, setQuery } from "@/lib/practice/setsModel";
 
-interface Props { subject: string; subjectName: string; groupName?: string; items: BankListItem[]; current: string; userId: string; rewards?: Record<string, { left: number; total: number } | null>; theory?: BankTheoryRef[] }
+/** 강의별 묶음(PRAC-40)으로 들어왔을 때: 묶음 이름, 과목 전체로 나가는 링크, 같은 묶음의 다른 과목 */
+export interface NavSet { id: string; title: string; others: { id: string; name: string }[] }
+
+interface Props { subject: string; subjectName: string; groupName?: string; items: BankListItem[]; current: string; userId: string; rewards?: Record<string, { left: number; total: number } | null>; theory?: BankTheoryRef[]; set?: NavSet }
 
 /** 목차 머리: 대분류(작게) 위에 과목(크게). 2026-12-14 사용자 「뭐가 대주제고 소주제인지 전혀 눈에 안 들어와」 */
 export function NavHead({ groupName, subjectName, solved, total }: { groupName?: string; subjectName: string; solved: number; total: number }) {
@@ -40,7 +44,8 @@ export function BankDot({ state }: { state?: { ok: boolean } }) {
     className={`block h-2 w-2 shrink-0 rounded-full ${state ? (state.ok ? "bg-tendril" : "bg-line-strong") : "bg-gardenia"}`} />;
 }
 
-export default function BankNav({ subject, subjectName, groupName, items, current, userId, rewards = {}, theory = [] }: Props) {
+export default function BankNav({ subject, subjectName, groupName, items, current, userId, rewards = {}, theory = [], set }: Props) {
+  const q = setQuery(set?.id);
   const done = useBankProgress(userId);
   const read = useTheoryRead(userId);
   const active = useRef<HTMLAnchorElement>(null);
@@ -62,6 +67,16 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
 
   const list = (onPick?: () => void) => (
     <>
+      {set && (
+        <div className="mb-1 rounded-xl bg-mocha-tint px-3 py-2 text-xs">
+          <p className="text-mute">강의 묶음</p>
+          <Link href={setPath(set.id)} className="block font-bold text-ink hover:text-mocha-deep">{set.title}</Link>
+          <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
+            <Link href={bankPath(subject)} className="text-mocha-deep underline underline-offset-2 hover:text-ink">과목 전체 보기</Link>
+            {set.others.map((o) => <Link key={o.id} href={bankPath(o.id) + "?set=" + set.id} className="text-ink-soft hover:text-ink">{o.name}</Link>)}
+          </p>
+        </div>
+      )}
       <NavHead groupName={groupName} subjectName={subjectName} solved={items.filter((x) => done[x.id]?.ok).length} total={items.length} />
       {groups.map((g) => (
         <details key={g.name} open={g.items.some((x) => x.id === current) || theory.some((t) => t.unit === g.name && `theory/${t.n}` === current) || undefined} className="group/unit mb-1">
@@ -72,7 +87,7 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
               const here = `theory/${t.n}` === current;
               return (
                 <li key={`theory-${t.n}`}>
-                  <Link ref={here && !onPick ? active : undefined} href={theoryPath(subject, t.n)} onClick={onPick} aria-current={here ? "page" : undefined}
+                  <Link ref={here && !onPick ? active : undefined} href={theoryPath(subject, t.n) + q} onClick={onPick} aria-current={here ? "page" : undefined}
                     className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${here ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="shrink-0 rounded border border-mocha/40 px-1 text-[10px] font-semibold text-mocha-deep">읽기</span>
@@ -85,7 +100,7 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
             })}
             {g.items.map((x, i) => (
               <li key={x.id}>
-                <Link ref={x.id === current && !onPick ? active : undefined} href={bankPath(subject, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
+                <Link ref={x.id === current && !onPick ? active : undefined} href={bankPath(subject, x.id) + q} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
                   <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title.replace(/`/g, "")}</span>
                   <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><BankDot state={done[x.id]} /></span>

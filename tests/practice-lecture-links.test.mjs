@@ -10,7 +10,11 @@ test('매핑된 과목은 course.json에 있고, 그 과목 문제의 꼬리표�
     const mine = items.filter((x) => x.subject === l.subject);
     assert.ok(mine.length > 0, `${l.subject} 문제가 있다`);
     assert.ok(mine.every((x) => (x.tags ?? []).includes(l.tag)), `${l.subject} 꼬리표 = ${l.tag}`);
-    assert.equal(reviewUrl(l), `https://class.yuniq-coding.shop/practice/bank/${l.subject}`);
+    // PRAC-40: 강의 링크는 묶음 주소. 묶음은 sets.json에 있고 그날 과목을 담는다
+    const sets = JSON.parse(readFileSync(new URL('../content/practice/sets.json', import.meta.url), 'utf8')).sets;
+    const set = sets.find((s) => s.id === l.set);
+    assert.ok(set && set.lecture === l.lecture && set.include.some((i) => i.subject === l.subject), `${l.lecture} 묶음`);
+    assert.equal(reviewUrl(l), `https://class.yuniq-coding.shop/practice/set/${l.set}`);
   }
   assert.equal(new Set(LECTURE_LINKS.map((x) => x.tag)).size, LECTURE_LINKS.length);
 });
