@@ -344,7 +344,7 @@ test('집 안 소파 · 의자에 앉고 침대에 눕는다 (GAME-212 「침대
     assert.equal(m.chairLift(bed), null);
     const face = m.lieAt(bed);
     assert.equal(face.x, 1400);
-    assert.equal(face.y, 1300 - 187 + 187 * 0.4 - LIE_CHIN);
+    assert.equal(face.y, 1300 - 187 + 187 * 0.36 - LIE_CHIN);
     assert.ok(face.y < bed.y - 100, '얼굴이 침대 위쪽 베개 자리');
   } finally { m.setExtraSeats([]); }
   assert.equal(m.nearSeat({ x: 1030, y: 1240 }), null, '방을 나가면 자리를 비운다');

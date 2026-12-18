@@ -149,11 +149,12 @@ export const SIT_SPOTS: Record<string, { x: number; lift: number }[]> = {
  * 이층 침대는 위 칸(사다리 쪽 오른 자리)과 아래 칸 둘이다.
  */
 export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number, number] }[]> = {
-  'bed-single': [{ x: 0, head: 0.5, cover: [0.4, 1] }],
-  'bed-double': [{ x: -37, head: 0.33, cover: [0.37, 1] }, { x: 37, head: 0.66, cover: [0.37, 1] }],
-  'bed-canopy': [{ x: 0, head: 0.5, cover: [0.57, 1] }],
-  'bed-bunk': [{ x: 20, head: 0.5, cover: [0.24, 0.53] }, { x: -20, head: 0.43, cover: [0.745, 1] }],
-  hammock: [{ x: 0, head: 0.5, cover: [0.41, 1] }],
+  'bed-single': [{ x: 0, head: 0.5, cover: [0.36, 1] }],
+  'bed-double': [{ x: -37, head: 0.33, cover: [0.36, 1] }, { x: 37, head: 0.66, cover: [0.36, 1] }],
+  'bed-canopy': [{ x: 0, head: 0.5, cover: [0.5, 1] }],
+  'bed-bunk': [{ x: 20, head: 0.5, cover: [0.22, 0.53] }, { x: -20, head: 0.43, cover: [0.69, 1] }],
+  hammock: [{ x: 0, head: 0.5, cover: [0.37, 1] }],
 };
-/** 턱이 이불 위 끝보다 이만큼 위(얼굴이 0.75배일 때) */
-export const LIE_CHIN = 19;
+/** 이불 띠(cover[0])는 이불 접힌 선 위 끝에서 시작하고, 잘린 얼굴 그림 밑변이 그보다 이만큼 위에 온다(얼굴이 0.75배일 때).
+ *  눈까지만 보이고 입 · 턱은 이불 선 아래로 덮인다(2026-12-18 사용자 「이불선이 잇는곳에서 얼굴이 덮여야할거같은데」) */
+export const LIE_CHIN = 14;
