@@ -349,3 +349,32 @@ test('집 안 소파 · 의자에 앉고 침대에 눕는다 (GAME-212 「침대
   } finally { m.setExtraSeats([]); }
   assert.equal(m.nearSeat({ x: 1030, y: 1240 }), null, '방을 나가면 자리를 비운다');
 });
+
+test('빈 집은 모델하우스: 집 종류마다 1등급 방에 가구 10개를 규칙대로 놓는다(GAME-225)', async () => {
+  const { modelDecor, MODEL_ROOMS } = await import('../lib/space/modelHouse.ts');
+  const { clampPlace, furnitureBlock, restingOn } = await import('../lib/space/roomDecor.ts');
+  const { furnitureOf, FURNITURE_MAX, TABLETOP } = await import('../lib/space/furniture.ts');
+  const { HOUSES } = await import('../lib/space/houses.ts');
+  for (const h of HOUSES) {
+    const d = modelDecor(h.id);
+    assert.ok(d && d.model && !d.mine && d.grade === 1, h.id);
+    assert.ok(d.items.length <= FURNITURE_MAX[1], h.id);
+    assert.ok(d.items.every((p) => p.id < 0), '가구 번호는 음수');
+  }
+  for (const [style, m] of Object.entries(MODEL_ROOMS)) {
+    const d = modelDecor(HOUSES.find((h) => h.style === style).id);
+    for (const p of d.items) {
+      const f = furnitureOf(p.item);
+      assert.ok(f, p.item);
+      assert.deepEqual(clampPlace(f, 1, p.x, p.y, d.items, p.id), { x: p.x, y: p.y }, `${style} ${p.item}는 놓을 수 있는 자리`);
+      if (TABLETOP.has(p.item) && ['candle', 'tea-set', 'f-spellbook'].includes(p.item)) assert.ok(restingOn(p, d.items), `${p.item}는 상판 위`);
+    }
+    const blocks = d.items.map((p) => furnitureBlock(p, d.items)).filter(Boolean);
+    for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
+      const a = blocks[i], b = blocks[j];
+      assert.ok(!(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom), `${style} 가구끼리 겹치지 않는다`);
+    }
+    assert.ok(m.floor >= 1 && m.wall >= 1);
+  }
+  assert.equal(modelDecor('nope'), null);
+});

@@ -9,7 +9,7 @@ import { isHouseId, type HouseGrade } from './houses.ts';
 interface Rect { left: number; right: number; top: number; bottom: number }
 
 export interface PlacedItem { id: number; item: string; x: number; y: number; /** 친구 자리에 와 있는 친구의 표시 값(mars3) */ pet: string | null; /** 그 친구 번호(고르기용) */ petId: string | null }
-export interface RoomDecor { house: string; mine: boolean; grade: HouseGrade; floor: number; wall: number; items: PlacedItem[] }
+export interface RoomDecor { house: string; mine: boolean; /** 빈 집의 모델하우스(GAME-225): 화면이 그린 전시 가구 */ model?: boolean; grade: HouseGrade; floor: number; wall: number; items: PlacedItem[] }
 export interface FurnitureState { balance: number; owned: Record<string, number>; /** 내 집들에 놓은 수 */ used: Record<string, number>; pets: { id: string; tag: string }[] }
 
 export const FURNITURE_DOS = ['buy', 'place', 'move', 'remove', 'skin', 'pet'] as const;

@@ -76,6 +76,7 @@ import RoomFurniture from "./RoomFurniture";
 import decorStyles from "./Decor.module.css";
 import { skinSrc } from "@/lib/space/furniture";
 import { furnitureBlock, furnitureSeats, readRoomDecor, type RoomDecor } from "@/lib/space/roomDecor";
+import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
@@ -233,7 +234,7 @@ const housePreview = (g: number): HouseState | null => (g >= 1 && g <= 5 ? { gra
 /** 집 안 방 넓이를 정하는 등급(집 번호 → 등급). 집 현황을 받을 때마다 채운다. 걷는 계산이 매 화면 읽어서 화면 상태가 아니라 여기 둔다 */
 const rooms = new Map<string, { grade: HouseGrade; owner: string }>();
 const roomGradeOf = (w: string | undefined): HouseGrade => rooms.get(roomHouse(w)?.id ?? "")?.grade ?? 1;
-const roomName = (w: string | undefined) => { const h = roomHouse(w), r = h && rooms.get(h.id); return r ? `${r.owner}의 집` : "집 안"; };
+const roomName = (w: string | undefined) => { const h = roomHouse(w), r = h && rooms.get(h.id); return r ? `${r.owner}의 집` : h ? "모델하우스" : "집 안"; };
 const mapOf = (w: Where | undefined): GameMap => (roomHouse(w) ? roomMap(roomGradeOf(w)) : w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : w === "creator" ? CREATOR : VILLAGE);
 const sizeOf = (w: Where) => (roomHouse(w) ? ROOM_WORLD : w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : w === "creator" ? CREATOR_WORLD : WORLD);
 /** 판타지 장소 이름(위치 표시·카드) */
@@ -1328,10 +1329,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setNearHouse(mine.focus ? null : nearHouseOf(whereRef.current, mine));
           {
             const zone = whereRef.current, board = houseBoardRef.current;
-            const h = mine.focus || mine.sit ? null : HOUSES.find((x) => x.zone === zone && rooms.has(x.id) && atDoor(x, board?.houses.find((y) => y.id === x.id)?.grade ?? 1, mine)) ?? null;
+            const h = mine.focus || mine.sit ? null : HOUSES.find((x) => x.zone === zone && atDoor(x, board?.houses.find((y) => y.id === x.id)?.grade ?? 1, mine)) ?? null;
             const was = doorWas.current;
             doorWas.current = h?.id ?? null;
-            if (h && was !== "?" && was !== h.id) { keys.current.clear(); target.current = null; openHouse.current(h); }
+            if (h && was !== "?" && was !== h.id) { keys.current.clear(); target.current = null; enterHouse.current(h); }
           }
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
@@ -1652,24 +1653,31 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office" || d === "medieval" || d === "fantasy" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
   // 집 문 앞 E(GAME-212): 사는 사람이 있는 집은 안으로 들어가고, 빈 집은 입주 창을 연다. 집 창(월세 · 등급 · 인사말)은 집 그림을 눌러 연다
   useEffect(() => { openHouse.current = (h) => { if (rooms.has(h.id)) void move(roomPlace(h)); else setHouseOpen(h); }; });
+  // 문 앞 칸 · 문 누르기(GAME-225): 빈 집도 모델하우스로 들어가 구경한다(사용자 「누구나 들어갈수있도록」). 입주 창은 E · 집 그림 · 안의 「입주하기」로 연다
+  useEffect(() => { enterHouse.current = (h) => { void move(roomPlace(h)); }; });
   // 집이 비워지면(월세를 못 냈거나 주인이 나감) 안에 있던 사람은 문 앞으로 나온다
   useEffect(() => {
     const h = roomHouse(where);
-    if (h && houseBoard && !houseBoard.houses.some((x) => x.id === h.id) && evicted.current !== where) { evicted.current = where; tell("🏚️ 집이 비워져서 밖으로 나왔어요."); void move(h.zone); }
+    if (!h || !houseBoard) { livedHere.current = null; return; }
+    // 모델하우스(빈 집) 구경은 그대로 둔다. 들어와 있던 동안 살던 집이 비워진 순간에만 내보낸다(GAME-225)
+    if (houseBoard.houses.some((x) => x.id === h.id)) { livedHere.current = where; return; }
+    if (livedHere.current === where && evicted.current !== where) { evicted.current = where; tell("🏚️ 집이 비워져서 밖으로 나왔어요."); void move(h.zone); }
   });
   /** 오피스 들어가기·나가기(GAME-73): 잠깐 어두워졌다가 서버가 옮겨 주면 그 장소가 보인다 */
   const moving = useRef(false);
   const openHouse = useRef<(h: House) => void>(() => {});
+  const enterHouse = useRef<(h: House) => void>(() => {});
   // 문 앞에 서면 저절로 들어간다(2026-12-18 사용자 「마우스로는 안들어가지고 e로만」「그냥 그 앞으로 가면 알아서 들어가지게, 대신 좁게 범위 잡아」).
   // 사는 사람이 있는 집만, 문 앞 칸에 「새로」 들어설 때 한 번. 그 칸에서 시작하거나(새로 고침) 못 들어갔으면 칸을 벗어났다 와야 다시 한다
   const doorWas = useRef<string | null>("?");
   // 문을 누르면 문 앞 칸까지 걸어간다 → 닿으면 위 규칙으로 들어간다
   function enterByDoor(h: House) {
     const s = doorSpot(h, houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1);
-    if (doorWas.current === h.id) { openHouse.current(h); return; }
+    if (doorWas.current === h.id) { enterHouse.current(h); return; }
     target.current = { x: s.x, y: s.y };
   }
   const evicted = useRef("");
+  const livedHere = useRef<string | null>(null);
   async function move(to: Where) {
     // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196, 2026-12-16 사용자 「숨바꼭질 시간 동안에는 다른 존으로 이동못하게」)
     if (hideRef.current?.players.includes(me.current)) { tell("🙈 숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요."); return; }
@@ -1739,7 +1747,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (!roomId) return;
     let alive = true;
     const load = () => fetch("/api/space/furniture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: roomId }) })
-      .then((r) => (r.ok ? r.json() : null)).then((d) => { const v = readRoomDecor(d?.room); if (alive && v) setRoomDecor((cur) => (cur?.house === roomId && cur.mine ? cur : v)); }).catch(() => {});
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { const v = readRoomDecor(d?.room) ?? (d && d.room === null ? modelDecor(roomId) : null); if (alive && v) setRoomDecor((cur) => (cur?.house === roomId && cur.mine ? cur : v)); }).catch(() => {});
     void load();
     const t = window.setInterval(() => { if (!document.hidden) void load(); }, 30_000);
     return () => { alive = false; window.clearInterval(t); };
@@ -2159,7 +2167,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {mapOf(where).props.map((p, i) => HOUSE_KINDS.has(p.kind) && houseAt(where, p.kind, p.x, p.y) ? (
           // 분양 집(GAME-211): 오두막 · 풍차 자리에 등급 그림을 그린다. 입주 정보는 house_state(60초마다 다시 읽음)에서 온다
           <HouseView key={i} house={houseAt(where, p.kind, p.x, p.y)!} state={housePreview(previewGrade) ?? houseStateOf(houseBoard, houseAt(where, p.kind, p.x, p.y)!.id, village)}
-            onOpen={(door) => { const h = houseAt(where, p.kind, p.x, p.y)!; keys.current.clear(); target.current = null; if (door && rooms.has(h.id)) enterByDoor(h); else setHouseOpen(h); }} />
+            onOpen={(door) => { const h = houseAt(where, p.kind, p.x, p.y)!; keys.current.clear(); target.current = null; if (door) enterByDoor(h); else setHouseOpen(h); }} />
         ) : p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
@@ -2633,6 +2641,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
       {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
       {houseOpen && <HouseDialog house={houseOpen} board={houseBoard} art={village} onBoard={setHouseBoard} onClose={() => setHouseOpen(null)} />}
+      {decor?.model && !movingTo && roomHouse(where) && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setHouseOpen(roomHouse(where)); }}>🏡 모델하우스 · 이 집 입주하기</button>}
       {decor?.mine && !decorOn && !movingTo && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(false); setDecorOpen(true); }}>🛋️ 집 꾸미기</button>}
       {decor?.mine && !decorOn && !entryOpen && !movingTo && <button type="button" className={entryStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(true); }}>🚪 집 출입</button>}
       {decor?.mine && entryOpen && !decorOn && <EntryPanel house={decor.house} onClose={() => setEntryOpen(false)}
