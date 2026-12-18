@@ -221,7 +221,8 @@ export interface GameMap {
   /** 누운 자리면 얼굴(턱 기준점)을 둘 곳, 아니면 null */ lieAt(p: Spot): { x: number; y: number } | null;
 }
 /** 가구가 만드는 자리: lift는 앉는 판 높이(누우면 null), lie는 누웠을 때 턱이 올 곳(GAME-212 침대) */
-export interface ExtraSeat { x: number; y: number; lift: number | null; lie?: { x: number; y: number } }
+export interface ExtraSeat { x: number; y: number; lift: number | null; lie?: { x: number; y: number };
+  /** 이 칸 안 어디서 앉기를 눌러도 이 자리로 간다(침대: 머리맡 쪽에 서 있어도 눕는다, 2026-12-18) */ area?: { left: number; top: number; right: number; bottom: number } }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
 const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28,
   // 중세(앉기 시험 값 + 자리가 부품보다 2px 앞이라 2 더함). 등받이 없는 벤치는 앉는 면이 높다(2026-12-03 사용자 「벤치에 너무 낮게 앉아 있다」)
@@ -267,6 +268,11 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
     },
     /** 가까운 앉을 자리 */
     nearSeat(p, taken = []) {
+      // 침대 칸 안(머리맡 · 옆)에 서 있으면 그 침대 자리. 자리에서 110보다 멀어도 바닥에 앉지 않고 눕는다
+      const free = (s: Spot) => !taken.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < 30);
+      const inArea = extraSeats.filter((s) => s.area && p.x >= s.area.left && p.x <= s.area.right && p.y >= s.area.top && p.y <= s.area.bottom && free(s))
+        .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (inArea) return inArea;
       let best: Spot | null = null, far = 110;
       for (const s of [...seats, ...extraSeats]) {
         const d = Math.hypot(s.x - p.x, s.y - p.y);

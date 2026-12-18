@@ -378,3 +378,24 @@ test('빈 집은 모델하우스: 집 종류마다 1등급 방에 가구 10개�
   }
   assert.equal(modelDecor('nope'), null);
 });
+
+test('침대 머리맡 · 옆에 서서 앉기를 눌러도 바닥이 아니라 침대에 눕는다(2026-12-18)', async () => {
+  const { furnitureSeats } = await import('../lib/space/roomDecor.ts');
+  const { roomMap } = await import('../lib/space/houseRoom.ts');
+  const m = roomMap(1);
+  try {
+    m.setExtraSeats(furnitureSeats([{ item: 'bed-single', x: 900, y: 1300 }, { item: 'bed-bunk', x: 1300, y: 1400 }, { item: 'bed-double', x: 1500, y: 1700 }]));
+    // 나무 침대 머리판 바로 위(자리에서 180 떨어짐)
+    const head = m.nearSeat({ x: 900, y: 1120 });
+    assert.deepEqual([head.x, head.y], [900, 1302]);
+    assert.ok(m.lieAt(head));
+    // 이층 침대: 위쪽에 서면 위 칸, 아래쪽이면 아래 칸
+    assert.equal(m.nearSeat({ x: 1300, y: 1130 }).x, 1320);
+    assert.equal(m.nearSeat({ x: 1300, y: 1380 }).x, 1280);
+    // 넓은 침대: 왼쪽 · 오른쪽
+    assert.equal(m.nearSeat({ x: 1440, y: 1560 }).x, 1463);
+    assert.equal(m.nearSeat({ x: 1560, y: 1560 }).x, 1537);
+    // 침대에서 멀면 칸 밖: 원래대로 110 안의 자리만
+    assert.equal(m.nearSeat({ x: 600, y: 1000 }), null);
+  } finally { m.setExtraSeats([]); }
+});

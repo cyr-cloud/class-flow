@@ -99,7 +99,15 @@ export function furnitureSeats(items: { item: string; x: number; y: number }[]):
     const f = furnitureOf(i.item);
     if (!f) return [];
     const sits = (SIT_SPOTS[f.id] ?? []).map((s) => ({ x: i.x + s.x, y: i.y + 2, lift: s.lift }));
-    const lies = (LIE_SPOTS[f.id] ?? []).map((s) => ({ x: i.x + s.x, y: i.y + 2, lift: null, lie: { x: i.x - f.w / 2 + f.w * s.head, y: i.y - f.h + f.h * s.cover[0] - LIE_CHIN } }));
+    const spots = LIE_SPOTS[f.id] ?? [];
+    // 침대 칸: 침대 그림 둘레 40까지. 넓은 침대는 좌우 가운데에서, 이층 침대는 위아래 가운데에서 나눈다(위 칸이 먼저)
+    const L = i.x - f.w / 2 - 40, R = i.x + f.w / 2 + 40, T = i.y - f.h - 40, B = i.y + 40, mid = i.y - f.h / 2;
+    const lies = spots.map((s, k) => {
+      const area = spots.length < 2 ? { left: L, right: R, top: T, bottom: B }
+        : f.id === 'bed-bunk' ? { left: L, right: R, top: k === 0 ? T : mid, bottom: k === 0 ? mid : B }
+        : { left: s.x < 0 ? L : i.x, right: s.x < 0 ? i.x : R, top: T, bottom: B };
+      return { x: i.x + s.x, y: i.y + 2, lift: null, lie: { x: i.x - f.w / 2 + f.w * s.head, y: i.y - f.h + f.h * s.cover[0] - LIE_CHIN }, area };
+    });
     return [...sits, ...lies];
   });
 }
