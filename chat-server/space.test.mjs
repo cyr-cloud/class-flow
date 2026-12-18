@@ -1578,3 +1578,32 @@ test('hide and seek (GAME-196·197): 참가 중에는 다른 존으로 못 가�
     assert.notEqual(late.me, h2.me);
   } finally { await t.stop(); }
 });
+
+test('summon:cave (GAME-228): calls teammates in any zone only from the cave entrance, and accepting lands at the cave entrance', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('ca', { spaces: ['fantasy'] }));
+    const b = await t.enter(actor('cb', { spaces: ['fantasy'] })), c = await t.enter(actor('cc'));
+    // 동굴 입구 앞이 아니면 부를 수 없다
+    assert.match((await a.s.emitWithAck('summon:cave', ['학생cb'])).error, /동굴 입구/);
+    const landed = once(a.s, 'where', (v) => v.pid === a.me);
+    assert.equal((await a.s.emitWithAck('jump', 'fantasy')).ok, true);
+    const at = await landed;
+    await walkTo(a.s, at, { x: 760, y: 3030 });
+    // 판타지 컬렉션이 없는 팀원은 부르지 않는다(마을에 있는 b만)
+    const asked = once(b.s, 'summon');
+    const r = await a.s.emitWithAck('summon:cave', ['학생cb', '학생cc']);
+    assert.equal(r.ok, true, r.error);
+    assert.equal(r.sent, 1);
+    assert.deepEqual(await asked, { from: a.me, name: '학생ca', cave: true });
+    assert.match((await a.s.emitWithAck('summon:cave', ['학생cb'])).error, /30초/);
+    // 수락하면 동굴 입구 앞으로(why=summon, cave=true)
+    const came = once(b.s, 'where', (v) => v.pid === b.me);
+    assert.equal((await b.s.emitWithAck('summon:answer', { from: a.me, yes: true })).ok, true);
+    const v = await came;
+    assert.equal(v.place, 'fantasy');
+    assert.equal(v.cave, true);
+    assert.ok(Math.abs(v.x - 760) <= 120 && v.y >= 2968 && v.y <= 3100, `at the cave entrance ${v.x},${v.y}`);
+    void c;
+  } finally { await t.stop(); }
+});

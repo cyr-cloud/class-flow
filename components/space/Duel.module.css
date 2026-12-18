@@ -35,6 +35,9 @@
 .end[data-result="win"] .big { font-size: 22px; color: #55703f; }
 .invite { position: absolute; left: 50%; top: 64px; z-index: 30; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; width: min(420px, calc(100vw - 24px)); padding: 14px 18px; border-radius: 20px; background: #fff; border: 2px solid var(--color-mocha); box-shadow: 0 10px 34px #0004; animation: in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .invite > div { flex: 1; min-width: 0; }
+.invite[data-big] { position: fixed; top: 50%; z-index: 60; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 24px)); padding: 22px 24px; border-width: 3px; animation: none; }
+.invite[data-big] b { font-size: 19px; }
+.invite[data-big] p { font-size: 15px; }
 .invite p { margin: 2px 0 0; font-size: 13.5px; color: var(--color-ink-soft); }
 .answer { display: flex; gap: 8px; margin-top: 9px; }
 .answer button { padding: 8px 18px; border-radius: 99px; font-weight: 700; font-size: 14.5px; cursor: pointer; }

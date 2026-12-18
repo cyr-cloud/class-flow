@@ -19,15 +19,18 @@ function Health({ label, value }: { label: string; value: number }) {
   </div>;
 }
 
-export default function CaveBossDialog({ initial, visit, onClose }: {
+export default function CaveBossDialog({ initial, visit, onClose, onCallTeam }: {
   initial: CaveState;
   visit: string;
   onClose: () => void;
+  /** 접속 중인 팀원 모두를 동굴 입구로 부르기(GAME-228). 결과 안내 문장을 돌려준다 */
+  onCallTeam?: () => Promise<string>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [called, setCalled] = useState("");
   const [clock, setClock] = useState(() => Date.now());
   const [clockOffset, setClockOffset] = useState(() => serverClockOffset(initial));
   const requestId = useRef(0);
@@ -140,6 +143,9 @@ export default function CaveBossDialog({ initial, visit, onClose }: {
         <p className={styles.hint}>함께 입장한 팀원 {state.present.length}명{state.present.length > 0 && ` · ${state.present.join(", ")}`}</p>
         <button className={styles.primary} type="button" disabled={busy || state.present.length < 2 || state.attemptsLeft === 0}
           onClick={() => void submit()}>{match ? "다시 도전" : "보스전 시작"}</button>
+        {onCallTeam && state.attemptsLeft > 0 && <button className={styles.secondary} type="button" disabled={busy}
+          onClick={() => void onCallTeam().then(setCalled)}>📣 접속 중인 팀원 모두 부르기</button>}
+        {called && <p className={styles.hint} role="status">{called}</p>}
         {state.attemptsLeft === 0 ? <p className={styles.hint}>다음 도전은 한국 시간 자정에 열려요.</p>
           : state.present.length < 2 && <p className={styles.hint}>같은 팀원이 한 명 더 입장하면 시작할 수 있어요.</p>}
       </>}
