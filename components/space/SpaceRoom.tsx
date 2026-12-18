@@ -2385,14 +2385,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기 · 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서 · 포트폴리오" : "퀴즈 · "}{where === "creator" ? "" : where === "fantasy" ? "AI 에이전트·프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
-              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || admin)).map((z) => (
-                <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
-                  <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
-                </button>
-              ))}
+              {/* 내 집으로 가기는 맨 위에 고정(2026-12-18 사용자 「내집으로 가기가 젤 위에 고정되어야하지 않을까?」) */}
               {HOUSES.filter((h) => houseBoard?.houses.some((i) => i.id === h.id && i.mine && i.grade >= HOUSE_GO_FROM)).map((h) => (
                 <button key={h.id} type="button" role="menuitem" onClick={() => goHouse(h.id)}>
                   <b>🏠 내 집으로 가기</b><small>{houseTitle(h)}</small>
+                </button>
+              ))}
+              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || admin)).map((z) => (
+                <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
+                  <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
                 </button>
               ))}
             </div>
