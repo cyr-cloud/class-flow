@@ -654,6 +654,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 마을 사진관 · 사진 찍기(GAME-93): 찍은 사진은 미리보기 창에서 올리거나 저장
   const [photosOpen, setPhotosOpen] = useState(false);
   const [shot, setShot] = useState<Blob | null>(null);
+  const [shotFromSet, setShotFromSet] = useState(false);
   const [shooting, setShooting] = useState(false);
   /** 오피스 점심 룰렛 앞인지, 룰렛 창이 열렸는지 */
   const [nearRoulette, setNearRoulette] = useState(false);
@@ -2682,7 +2683,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {houseDue && houseBoard && !houseOpen && <HouseDueChip left={new Date(houseDue.paidUntil).getTime() - new Date(houseBoard.now).getTime()} onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(HOUSES.find((h) => h.id === houseDue.id) ?? null); }} />}
       {houseNotice && !houseOpen && <HouseNotice board={houseNotice} onSeen={() => { houseCall({ do: "seen" }).then(setHouseBoard).catch(() => {}); }} onClose={() => setHouseNotice(null)} />}
       {photosOpen && <PhotoDialog image={village.gallery} onClose={() => setPhotosOpen(false)} onShoot={() => void shoot()} />}
-      {shot && <CameraDialog photo={shot} place={zoneOfWhere(where) === "creator" ? "village" : zoneOfWhere(where) as Exclude<Where, RoomPlace | "creator">} onClose={() => setShot(null)} />}
+      {shot && <CameraDialog studio={shotFromSet} photo={shot} place={zoneOfWhere(where) === "creator" ? "village" : zoneOfWhere(where) as Exclude<Where, RoomPlace | "creator">} onClose={() => { setShot(null); setShotFromSet(false); }} />}
 
       {chosen && (
         // 다른 사람 카드(2026-12-03 사용자 「전신 사진도 보이게, 창 넓혀서 정보 위·기능 아래」): 사람 목록 전신 카드와 같은 모양
@@ -2850,7 +2851,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
-      {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => setStudioOpen(null)} onShot={setShot}
+      {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => setStudioOpen(null)} onShot={(b) => { setShotFromSet(true); setShot(b); }}
         look={mine ? looks[lookOf(mine)] ?? null : null}
         extras={{ pet: mine?.pet ? (() => { const t = parsePetTag(mine.pet); return t ? petImage(village, "stand", t.id, t.stage) : undefined; })() : undefined, title: titleOf(mine?.title) ? `${titleOf(mine?.title)?.icon} ${titleOf(mine?.title)?.label}` : undefined }} />}
       {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => rejoin(m)} />}
