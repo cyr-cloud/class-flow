@@ -196,7 +196,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               <input value={name} maxLength={NICKNAME_MAX} autoComplete="nickname" disabled={busy} onChange={(e) => setName(e.target.value)} />
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
-            {(
+            {(
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
                 {(petTiles.length > 0 || wings) && <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>}
@@ -260,7 +260,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             )}
             {kind === "title" && <TitleShelf onSaved={onSaved} />}
             {kind === "furniture" && <DecorPanel house={null} decor={null} art={petImages} picked={null} />}
-            {kind === "char" && (
+            {kind === "char" && (
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">
               {!items && !message && <p>내 캐릭터를 불러오는 중이에요…</p>}
               {items?.filter((c) => c.col === col).map((c) => (

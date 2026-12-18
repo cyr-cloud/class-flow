@@ -58,3 +58,9 @@ export interface StageDone { stage: PracticeStage; revealed: boolean }
 export const practicePath = (category: PracticeCategoryId, id?: string) => `/practice/${category}${id ? `/${encodeURIComponent(id)}` : ''}`;
 export const isLibraryId = (v: unknown): v is string => typeof v === 'string' && /^PB-\d{3}$/.test(v);
 export const isTrainId = (v: unknown): v is string => typeof v === 'string' && /^TR-\d{3}$/.test(v);
+
+/** 파이썬 기초 장(chapter) 이론 쪽(PRAC-38, 2026-12-18 사용자 「파이썬 기초 쪽에도 이론장 빠진거 다 채워야할듯」). 본문은 서버(lib/practice/pyTheory.ts)에서만 읽는다 */
+export interface PyTheoryRef { n: number; chapter: string; title: string }
+export const pyTheoryPath = (category: PracticeCategoryId, n: number) => `/practice/${category}/theory/${n}`;
+/** 「읽음」 표시 키(lib/practice/theoryRead.ts의 theoryKey와 같은 꼴) */
+export const PY_THEORY_SUBJECT = 'python';

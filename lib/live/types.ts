@@ -40,7 +40,7 @@ export type LiveCommand =
   | { action: "deck"; deck: Deck | null }
   | { action: "board"; slideNo: number; boardId: string | null }
   | { action: "class"; classId: string | null }
-  | { action: "respond"; itemId: string; responderId: string; choiceIndex: number; choiceIndices?: number[] }
+  | { action: "respond"; itemId: string; responderId: string; choiceIndex: number; choiceIndices?: number[]; review?: boolean }
   | { action: "reset"; itemId: string }
   // 판서 (강사만). slideNo는 PDF 쪽 번호
   | { action: "ink"; slideNo: number; stroke: Stroke }
@@ -56,7 +56,7 @@ export type LiveCommand =
   | { action: "markLab"; slideNo: number; labNo: number | null }
   | { action: "guide"; slideNo: number; markdown: string }
   // 실습 결과물 (학생도 올릴 수 있다)
-  | { action: "addPost"; slideNo: number; authorName: string; description: string; imageUrl: string | null; ownerId: string }
+  | { action: "addPost"; slideNo: number; authorName: string; description: string; imageUrl: string | null; ownerId: string; review?: boolean }
   | { action: "removePost"; postId: string; ownerId: string }
   /** 다시 보내면 좋아요가 취소된다 */
   | { action: "likePost"; postId: string; ownerId: string }

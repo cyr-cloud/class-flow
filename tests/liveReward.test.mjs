@@ -54,3 +54,9 @@ test("서명은 DB(pgcrypto hmac(글, 비밀값, 'sha256'))와 같은 계산", (
   const want = createHmac("sha256", secret).update("uid:abcd1234:q:web-p024-q1").digest("hex");
   assert.equal(signReward(secret, "uid", "abcd1234", "q:web-p024-q1"), want);
 });
+
+test("CLS-91: 복습 화면에서 낸 답은 발자국을 주지 않는다", () => {
+  const s = base();
+  s.responses = [{ itemId: "web-p024-q1", responderId: "r_me", choiceIndex: 2, review: true }];
+  assert.equal(rewardRef(s, "r_me", { kind: "quiz", itemId: "web-p024-q1" }), null);
+});

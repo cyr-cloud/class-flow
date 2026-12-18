@@ -55,6 +55,12 @@ function Author({ post, big = false }: { post: LabPost; big?: boolean }) {
               예시
             </span>
           )}
+          {/* CLS-91: 수업이 끝난 뒤 복습 화면에서 올린 것 — 실시간 참여와 구분한다 */}
+          {post.review && (
+            <span className="shrink-0 rounded-full bg-gardenia px-2 py-0.5 text-[10px] font-medium text-ink-soft ring-1 ring-line">
+              복습 제출
+            </span>
+          )}
         </span>
         <span className="block text-xs text-mute">
           {post.createdAt === 0 ? "강사가 미리 올려둔 것" : formatDate(post.createdAt)}

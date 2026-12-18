@@ -22,8 +22,9 @@ export default function QuizItemCard({
   item,
   responses,
   role,
-  reveal,
+  reveal: liveReveal,
   hideTallyBeforeReveal = false,
+  reviewing = false,
 }: {
   sessionId: string;
   item: QuizItem;
@@ -31,6 +32,8 @@ export default function QuizItemCard({
   role: "teacher" | "student";
   reveal: boolean;
   hideTallyBeforeReveal?: boolean;
+  /** CLS-91: 복습 화면 — 강사님이 공개하지 않아도 내가 «정답 확인»을 누르면 이 문항만 정답을 본다 */
+  reviewing?: boolean;
 }) {
   const responderId = useResponderId();
   const { counts, total, mine, mineChoices } = tallyOf(item, responses, responderId);
@@ -49,6 +52,13 @@ export default function QuizItemCard({
   };
   const isStudent = role === "student";
   const hasAnswer = item.hasAnswer ?? item.answers.length > 0;
+  // CLS-91: 복습 풀이. 수업 중에 낸 답이 있으면 바로 정답을 보여 주고(복습에서 바꿀 수 없다),
+  // 복습에서 처음 푸는 문항은 고른 뒤 «정답 확인»을 눌러야 보인다
+  const [checked, setChecked] = useState(false);
+  const myResponse = responses.find((r) => r.itemId === item.id && r.responderId === responderId);
+  const reviewReveal = reviewing && isStudent && hasAnswer && (checked || (!!myResponse && !myResponse.review));
+  const reveal = liveReveal || reviewReveal;
+  const reviewCount = role === "teacher" ? responses.filter((r) => r.itemId === item.id && r.review).length : 0;
   const closed = reveal && hasAnswer;
   const tallyHidden = hideTallyBeforeReveal && hasAnswer && !reveal;
   const multiple = item.multiple ?? item.answers.length > 1;
@@ -77,7 +87,7 @@ export default function QuizItemCard({
       <div className="flex items-start justify-between gap-3">
         <p className="whitespace-pre-line font-medium text-ink">{item.question}</p>
         <span className="shrink-0 rounded-full bg-gardenia px-2.5 py-1 text-xs tabular-nums text-ink-soft">
-          {total}명 응답
+          {total}명 응답{reviewCount > 0 && ` · 복습 ${reviewCount}`}
         </span>
       </div>
 
@@ -171,12 +181,17 @@ export default function QuizItemCard({
           퀴즈 답변은 학생 화면에서만 선택할 수 있어요. 학생 화면으로 전환해 참여해 주세요.
         </p>
       )}
-      {isStudent && <p role="status" className="mt-3 text-xs text-mocha">{error || (pending ? "응답 전송 중…" : closed ? "정답이 공개되어 응답이 마감됐어요." : mine !== null ? hasAnswer ? "응답이 저장됐어요. 공개 전까지 바꿀 수 있어요." : "응답이 저장됐어요. 다른 선택지를 눌러 바꿀 수 있어요." : "선택지를 눌러 참여해 주세요.")}</p>}
+      {isStudent && reviewing && hasAnswer && !reveal && mine !== null && !pending && (
+        <button type="button" onClick={() => setChecked(true)} className="mt-3 rounded-full border border-mocha px-4 py-1.5 text-sm font-medium text-mocha-deep hover:bg-mocha hover:text-white">
+          정답 확인
+        </button>
+      )}
+      {isStudent && <p role="status" className="mt-3 text-xs text-mocha">{error || (pending ? "응답 전송 중…" : reviewReveal && item.answers.length === 0 ? "이 문제의 정답은 강사님이 수업에서 이 장을 지나간 뒤에 볼 수 있어요." : reviewReveal ? (myResponse?.review ? "복습 풀이로 저장됐어요. 참여 랭킹에는 들어가지 않아요." : "수업 중에 낸 답이에요. 정답과 맞춰 보세요.") : closed ? "정답이 공개되어 응답이 마감됐어요." : reviewing && mine !== null ? "복습 풀이로 저장됐어요. «정답 확인»을 누르면 정답이 보이고, 그 뒤로는 답을 바꿀 수 없어요." : mine !== null ? hasAnswer ? "응답이 저장됐어요. 공개 전까지 바꿀 수 있어요." : "응답이 저장됐어요. 다른 선택지를 눌러 바꿀 수 있어요." : "선택지를 눌러 참여해 주세요.")}</p>}
       <div className="mt-3 flex items-center justify-between">
         <p className="text-xs text-mute">
           {hasAnswer
             ? isStudent
-              ? multiple ? "복수 선택 문항이에요. 해당하는 답을 모두 눌러 주세요." : "번호를 눌러 답해 주세요. 다시 누르면 바꿀 수 있어요."
+              ? closed ? "" : multiple ? "복수 선택 문항이에요. 해당하는 답을 모두 눌러 주세요." : "번호를 눌러 답해 주세요. 다시 누르면 바꿀 수 있어요."
               : tallyHidden ? "번호별 응답 수는 정답을 공개하면 함께 보여요." : "학생이 누르면 실시간으로 채워집니다."
             : item.progress
               ? "학생마다 지금 상태 하나만 세요 — 마지막으로 끝낸 Step(✅) 또는 하다가 막힌 Step(🙋). 가이드 안 버튼과 같은 응답이에요."

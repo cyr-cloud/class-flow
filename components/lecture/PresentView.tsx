@@ -41,6 +41,7 @@ export default function PresentView({
   webStep = 0,
   reviewControls,
   readOnly = false,
+  reviewing = false,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -59,6 +60,8 @@ export default function PresentView({
   /** CLS-60 · 2026-12-07 사용자 「혼자 넘겨볼수있게」: 전체화면도 같은 내 위치를 쓴다 */
   reviewControls?: React.ReactNode;
   readOnly?: boolean;
+  /** CLS-91: 복습 화면 — 퀴즈·실습은 열고 랭킹은 닫는다 */
+  reviewing?: boolean;
   onClose: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -82,9 +85,9 @@ export default function PresentView({
   const isTeacher = role === "teacher";
   // 웹교안 퀴즈(web-)는 교안 안에서 답하고 응답 수·정답도 거기 보인다 — 패널에 또 띄우지 않는다
   // (2026-12-07 사용자 「이제 참여패널이 의미없는거 아냐?」)
-  const hasActivity = !readOnly && Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
+  const hasActivity = (!readOnly || reviewing) && Boolean(slide && (slide.items.some((i) => !i.id.startsWith("web-")) || slide.kind === "lab"));
   const panelOpen = hasActivity && sideOpen;
-  const hasSide = hasActivity || (isTeacher && !!studentUrl) || rankingOn;
+  const hasSide = hasActivity || (isTeacher && !!studentUrl) || (rankingOn && !reviewing);
   const chatOpen = !!(chat?.enabled && chat.open);
 
   const close = useCallback(() => {
@@ -160,6 +163,7 @@ export default function PresentView({
             webStep={webStep}
             reveal={reveal}
             readOnly={readOnly}
+            reviewing={reviewing}
             onWebKey={isTeacher || onNext || onPrev ? (dir) => (dir > 0 ? onNext : onPrev)?.() : undefined}
           />
           {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}
@@ -253,6 +257,7 @@ export default function PresentView({
             role={role}
             reveal={reveal}
             publicScreen
+            reviewing={reviewing}
           />
         </aside>
       )}
@@ -266,7 +271,7 @@ export default function PresentView({
           </button>
           <p className="break-all px-1 pb-1 text-xs text-ink-soft">{sessionId}</p>
         </div>}
-        <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />
+        {!reviewing && <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />}
       </aside>}
       {isTeacher && studentUrl && <dialog ref={qrDialogRef} aria-label="학생 입장 QR코드 크게 보기" className="m-auto max-h-[94dvh] w-[min(92vw,600px)] overflow-auto rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/70">
         <h2 className="text-xl font-bold">QR코드를 찍고 수업에 참여하세요</h2>

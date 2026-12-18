@@ -48,6 +48,7 @@ export default function SlideStage({
   onWebKey,
   reveal = false,
   readOnly = false,
+  reviewing = false,
 }: {
   sessionId: string;
   pdfKey: string | null;
@@ -71,6 +72,8 @@ export default function SlideStage({
   reveal?: boolean;
   /** CLS-60 · 2026-12-07 사용자 「복습할땐」: 다른 장의 실시간 응답은 보내지 않는다 */
   readOnly?: boolean;
+  /** CLS-91: 복습 화면. readOnly여도 교안 퀴즈는 고를 수 있고, 고르면 내 화면에만 정답이 보인다. 이모지 반응은 닫는다 */
+  reviewing?: boolean;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ownPen, setOwnPen] = useState(false);
@@ -93,13 +96,14 @@ export default function SlideStage({
   const webQuiz = webItem ? (() => {
     const { counts, total, mineChoices } = tallyOf(webItem, responses, me);
     const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
-    const open = canDraw || !hasAnswer || reveal;
-    return { picked: mineChoices, counts: open ? counts : null, total, reveal: reveal && hasAnswer, canPick: !readOnly && !canDraw && !(reveal && hasAnswer) };
+    const shown = reveal || (reviewing && mineChoices.length > 0);
+    const open = canDraw || !hasAnswer || shown;
+    return { picked: mineChoices, counts: open ? counts : null, total, reveal: shown && hasAnswer, canPick: (!readOnly || reviewing) && !canDraw && !(shown && hasAnswer) };
   })() : null;
   const onPick = useCallback((choice: number) => {
-    if (readOnly || !webItem || choice < 0 || choice >= webItem.options.length) return;
+    if ((readOnly && !reviewing) || !webItem || choice < 0 || choice >= webItem.options.length) return;
     void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice)).catch(() => {});
-  }, [sessionId, webItem, readOnly]);
+  }, [sessionId, webItem, readOnly, reviewing]);
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
@@ -170,10 +174,10 @@ export default function SlideStage({
         lineWidth={width}
       />}
 
-      {pdfKey && !content && size.w > 0 && !guidePage && <SlideReactions key={`${sessionId}:${page}`} sessionId={sessionId} page={page} />}
+      {pdfKey && !content && size.w > 0 && !guidePage && !reviewing && <SlideReactions key={`${sessionId}:${page}`} sessionId={sessionId} page={page} />}
       </div>
 
-      {pdfKey && !content && size.w > 0 && !canDraw && !guidePage && <SlideReactionButtons sessionId={sessionId} page={page} />}
+      {pdfKey && !content && size.w > 0 && !canDraw && !guidePage && !reviewing && <SlideReactionButtons sessionId={sessionId} page={page} />}
 
       {canDraw && !content && size.w > 0 && (!controlled || penOn) && (
         // 도구 모음은 슬라이드 밖에 둬서 본문과 판서 좌표를 가리지 않는다

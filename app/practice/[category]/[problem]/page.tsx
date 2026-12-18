@@ -7,6 +7,7 @@ import PracticeLayout from '@/components/practice/PracticeLayout';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
 import { isPracticeCategory, practiceCategory } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
+import { listPyTheory } from '@/lib/practice/pyTheory';
 import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
 import { leftOf } from '@/lib/practice/reward';
@@ -43,7 +44,7 @@ export default async function PracticeProblemPage({ params }: Props) {
       trail={<PyTrail category={category} items={nav} userId={data.userId} trainDone={data.trainDone} />}
       nav={<>
         {status && item.source !== 'train' && <AccountProgressSync userId={data.userId} done={status.done} />}
-        <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} rewards={rewards} />
+        <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} rewards={rewards} theory={listPyTheory(category)} />
       </>}
       crumbs={<PracticeCrumbs group="코딩" subject={{ name: '파이썬 기초', href: '/practice' }} unit={practiceCategory(category).name} />}>
       <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []} earn={earn[item.id]}

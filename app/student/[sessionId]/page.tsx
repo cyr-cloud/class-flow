@@ -18,7 +18,8 @@ export default async function StudentPage({
   const reviewPage = reviewStart && /^\d{1,4}$/.test(sp.p ?? "") ? Number(sp.p) : undefined;
   // &lab=1 — 차시 페이지 실습갤러리에서 오면 그 장의 실습 결과물 창까지 연다(CLS-65)
   const reviewLab = reviewPage !== undefined && sp.lab === "1";
-  return <ChatRoom sessionId={sessionId} role="student" enabled={!!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} /></ChatRoom>;
+  // CLS-91: 복습 화면에서는 채팅을 닫는다 — 강사님이 보고 있지 않은 화면에 글이 쌓인다
+  return <ChatRoom sessionId={sessionId} role="student" enabled={!reviewStart && !!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} /></ChatRoom>;
 }
 
 export async function generateMetadata({params}:{params:Promise<{sessionId:string}>}) {

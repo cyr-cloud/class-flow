@@ -1,6 +1,6 @@
 // 실시간 수업 참여 랭킹.
 //
-// 점수: 퀴즈 답 1 · 정답 +2 · 설문/워드클라우드 1 · 실습 결과물 3.
+// 점수: 퀴즈 답 1 · 정답 +2 · 설문/워드클라우드 1 · 실습 결과물 3. 복습 화면에서 낸 것(review)은 세지 않는다.
 // 이름을 적은 학생만 올린다 (이름 없는 탭은 누가 누군지 몰라 순위가 의미 없다).
 // 지금 슬라이드의 퀴즈는 정답 공개 전엔 맞았는지 세지 않는다 — 점수가 오르는 걸 보고 정답을 알아챌 수 있어서.
 
@@ -28,8 +28,9 @@ export function liveRanking(state: RankInput, viewerId = "", limit = 5): RankRow
     slide.slideNo === currentSlide && !revealAnswer
       ? { ...slide, items: slide.items.map(item => ({ ...item, answers: [] })) }
       : slide) };
+  // CLS-91: 복습 화면에서 낸 답·결과물은 실시간 참여가 아니라 랭킹에서 뺀다
   const { students } = computeStudentStats({
-    deck, responses: state.responses, posts: state.posts,
+    deck, responses: state.responses.filter(r => !r.review), posts: state.posts.filter(p => !p.review),
     surveyResponses: state.surveyResponses, wordResponses: state.wordResponses, roster: state.roster,
   });
   // 같은 이름의 탭 중 캐릭터가 붙은 마지막 것

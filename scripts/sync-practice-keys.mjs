@@ -18,6 +18,8 @@ const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.le
 const REF = arg('ref');
 const DRY = process.argv.includes('--dry');
 const PROD = 'xytojvrpsksavwjfhwwh';
+// supabase CLI 버전 고르기: --cli=3.6.0 → npx supabase@3.6.0 (새 버전 실행 파일이 PC 앱 제어 정책에 막힐 때, 2026-12-18)
+const CLI = arg('cli') ? `supabase@${arg('cli').replace(/[^0-9.]/g, '')}` : 'supabase';
 // 운영에서 숨긴 과목(lib/practice/tree.ts draft)은 키도 넣지 않는다: --skip-subject=prompt-design (쉼표로 여러 개)
 const SKIP = new Set((arg('skip-subject') ?? '').split(',').filter(Boolean));
 if (!DRY && !REF) throw new Error('--ref=<프로젝트 ref>가 필요해요');
@@ -53,7 +55,7 @@ const file = join(dir, 'keys.sql');
 try {
   writeFileSync(file, sql);
   const cwd = join(ROOT, '..', 'yuco-store', 'server');
-  const out = execFileSync('npx', ['supabase', 'db', 'query', `--remote=${REF}`, '--yes', '-f', file], { cwd, encoding: 'utf8', shell: true, maxBuffer: 1 << 24 });
+  const out = execFileSync('npx', [CLI, 'db', 'query', `--remote=${REF}`, '--yes', '-f', file], { cwd, encoding: 'utf8', shell: true, maxBuffer: 1 << 24 });
   console.log(out.replace(/[\s\S]*?("rows"|\[)/, '$1').slice(0, 600));
 } finally {
   rmSync(dir, { recursive: true, force: true });

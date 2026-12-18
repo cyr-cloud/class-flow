@@ -22,7 +22,7 @@ import { useCurrentSlide, useDeckState, useLabSlides } from "@/lib/lecture/useDe
 import LiveStatus from "./lecture/LiveStatus";
 import StrollCharacter, { StrollToggle } from "./lecture/StrollCharacter";
 import OnboardingModal from "./lecture/OnboardingModal";
-import { liveClient, responderId } from "@/lib/live/client";
+import { liveClient, responderId, setReviewing } from "@/lib/live/client";
 import { rememberJoinedClass } from "@/lib/live/joined";
 import { jumpReview, moveReview, reviewEdges } from "@/lib/lecture/review";
 import { useDragMove } from "@/lib/ui/useDragMove";
@@ -100,13 +100,22 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   const alone = !!deckId && view?.url === deckId;
   const page = alone ? view.page : state.currentSlide;
   const step = alone ? view.step : state.webStep ?? 0;
-  const reveal = page === state.currentSlide && state.revealAnswer;
+  // 복습에서는 강사님이 마지막에 공개한 정답도 쓰지 않는다 — 문항마다 «정답 확인»으로 본다(CLS-91)
+  const reveal = !reviewStart && page === state.currentSlide && state.revealAnswer;
   // CLS-86 · 2026-12-16 사용자 「복습 때는 입력 안 되는 게 좋을 것 같아, 대신 안내를 제대로 넣어놔」:
-  // 복습(내 강의실)에서는 강사님이 마지막에 띄운 장이라도 답을 받지 않는다. 실시간 중 혼자 볼 때는 강사님과 같은 장에서만
+  // 실시간 중 혼자 볼 때는 강사님과 같은 장에서만 답한다.
+  // CLS-91 · 2026-12-18 사용자 「미션이나 갤러리 제출이 수업 끝나고도 가능해야할거같은데 그냥 복습페이지에서도 상호작용 풀어주는게 나으려나?」
+  // → 복습에서는 실습 결과물·퀴즈를 열고(«복습» 표시, 랭킹 제외), 설문·워드클라우드·채팅·반응·랭킹은 닫는다
   const canAnswer = !reviewStart && page === state.currentSlide;
+  useEffect(() => {
+    setReviewing(sessionId, reviewStart);
+    return () => setReviewing(sessionId, false);
+  }, [sessionId, reviewStart]);
   const slide = useCurrentSlide(sessionId, page);
   // 이 장에 퀴즈·설문·워드클라우드가 있는가(교안 안 퀴즈 포함) — 답할 수 없을 때 안내를 띄운다
-  const hasQuestion = !!slide && (slide.items.length > 0 || slide.content?.type === "survey" || slide.content?.type === "wordcloud");
+  const hasPoll = slide?.content?.type === "survey" || slide?.content?.type === "wordcloud";
+  const hasQuestion = !!slide && (slide.items.length > 0 || hasPoll);
+  const hasQuiz = !!slide && slide.items.some((i) => !i.progress);
   const move = useCallback((dir: number) => {
     setReview((prev) => {
       if (!prev || prev.url !== deckId) return prev;
@@ -186,7 +195,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         <div className={`flex min-h-0 w-full flex-col items-end gap-3 ${chatInRail ? "flex-1" : ""}`}>
           {/* CLS-82: 채팅은 이 열 안의 카드로 연다(본문 폭은 그대로). 여는 동안 랭킹·목차는 잠시 빠진다 */}
           <ChatRailCard />
-          {!chatInRail && <><LiveRanking sessionId={sessionId} docked />
+          {!chatInRail && <>{!reviewStart && <LiveRanking sessionId={sessionId} docked />}
           <GuideTocCard /></>}
           {/* CLS-89: 걷는 캐릭터 켬/끔은 오른쪽 카드 열 맨 아래 한 줄 */}
           <StrollToggle />
@@ -284,11 +293,14 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-line bg-paper p-3">
-            {!canAnswer && hasQuestion && <p role="note" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">
-              {reviewStart
-                ? <span>복습 중에는 답을 낼 수 없어요. 퀴즈·설문은 실시간 수업에서 강사님이 이 장을 띄웠을 때만 참여할 수 있어요.</span>
-                : <><span>지금은 혼자 보는 중이라 이 장에는 답할 수 없어요. 강사님이 이 장을 띄우면 참여할 수 있어요{state.currentSlide ? ` (지금 강사님은 ${state.currentSlide}장)` : ""}.</span>
-                  <button type="button" onClick={toggleReview} className="rounded-full border border-line-strong bg-paper px-3 py-1.5 text-ink hover:border-mocha">강사님 화면으로 돌아가기</button></>}
+            {reviewStart && (hasPoll || hasQuiz) && <p role="note" className="mb-3 rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">
+              {hasPoll
+                ? "설문·워드클라우드는 실시간 수업에서만 참여할 수 있어요. 복습에서는 결과만 볼 수 있어요."
+                : "복습 풀이예요. 답을 고른 뒤 «정답 확인»으로 맞춰 보세요. 복습에서 낸 답은 참여 랭킹·발자국에 들어가지 않아요."}
+            </p>}
+            {!reviewStart && !canAnswer && hasQuestion && <p role="note" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">
+              <span>지금은 혼자 보는 중이라 이 장에는 답할 수 없어요. 강사님이 이 장을 띄우면 참여할 수 있어요{state.currentSlide ? ` (지금 강사님은 ${state.currentSlide}장)` : ""}.</span>
+              <button type="button" onClick={toggleReview} className="rounded-full border border-line-strong bg-paper px-3 py-1.5 text-ink hover:border-mocha">강사님 화면으로 돌아가기</button>
             </p>}
             <SlideStage
               sessionId={sessionId}
@@ -298,6 +310,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
               webStep={step}
               onWebKey={alone ? move : undefined}
               readOnly={!canAnswer}
+              reviewing={reviewStart}
               reveal={reveal}
             />
           </div>
@@ -306,17 +319,18 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         <StrollCharacter slide={slide} started={!!state.pdfKey && !presenting} />
         <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={reveal} />
 
-        {canAnswer && <SlideActivities
+        {(canAnswer || reviewStart) && <SlideActivities
           sessionId={sessionId}
           slide={slide}
           posts={posts}
           responses={responses}
           role="student"
           reveal={reveal}
+          reviewing={reviewStart}
         />}
 
         <p className="mt-6 text-center text-xs text-mute">
-          {deckId ? (alone ? (reviewStart ? "복습 중이에요. 위 이전·다음 버튼, ← → 키, 장 번호를 눌러 여는 장 목록으로 넘겨 보세요. 퀴즈·참여는 실시간 수업에서만 할 수 있어요. 보던 장은 다음에 열 때 이어져요." : "위 이전·다음 버튼, ← → 키, 장 목록으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
+          {deckId ? (alone ? (reviewStart ? "복습 중이에요. 위 이전·다음 버튼, ← → 키, 장 번호를 눌러 여는 장 목록으로 넘겨 보세요. 퀴즈는 혼자 풀어 볼 수 있고, 실습 결과물도 올릴 수 있어요(«복습 제출»로 표시돼요). 보던 장은 다음에 열 때 이어져요." : "위 이전·다음 버튼, ← → 키, 장 목록으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
         </p>
       </main>
 
@@ -335,6 +349,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           reveal={reveal}
           reviewControls={reviewControls}
           readOnly={!canAnswer}
+          reviewing={reviewStart}
           onPrev={alone ? () => move(-1) : undefined}
           onNext={alone ? () => move(1) : undefined}
           onClose={stopPresenting}

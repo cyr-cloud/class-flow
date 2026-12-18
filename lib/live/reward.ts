@@ -10,7 +10,7 @@ interface SlideLike { slideNo: number; kind: string; items: { id: string; answer
 interface StateLike {
   session: { currentSlide: number; revealAnswer: boolean };
   deck?: { slides: SlideLike[] } | null;
-  responses: { itemId: string; responderId: string; choiceIndex: number; choiceIndices?: number[] }[];
+  responses: { itemId: string; responderId: string; choiceIndex: number; choiceIndices?: number[]; review?: boolean }[];
   posts: { slideNo: number; ownerId: string }[];
 }
 
@@ -25,7 +25,8 @@ export function rewardRef(state: StateLike, responderId: string, ask: RewardAsk)
     if (!slide || !item || item.answers.length === 0) return null;
     if (!state.session.revealAnswer || slide.slideNo !== state.session.currentSlide) return null;
     const mine = state.responses.find((r) => r.itemId === item.id && r.responderId === responderId);
-    if (!mine) return null;
+    // 복습 화면에서 낸 답은 발자국을 주지 않는다(CLS-91) — 정답을 본 뒤 고를 수 있다
+    if (!mine || mine.review) return null;
     const picked = [...(mine.choiceIndices ?? [mine.choiceIndex])].sort((a, b) => a - b);
     const answers = [...item.answers].sort((a, b) => a - b);
     return picked.length === answers.length && picked.every((v, i) => v === answers[i]) ? `q:${item.id}` : null;

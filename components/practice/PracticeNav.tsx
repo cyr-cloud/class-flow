@@ -5,7 +5,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { practiceCategory, practicePath, type PracticeCategoryId, type PracticeSource, type StageDone } from "@/lib/practice/categories";
+import { practiceCategory, practicePath, pyTheoryPath, PY_THEORY_SUBJECT, type PracticeCategoryId, type PracticeSource, type PyTheoryRef, type StageDone } from "@/lib/practice/categories";
+import { theoryKey, useTheoryRead } from "@/lib/practice/theoryRead";
 import { StageDots, useDone } from "@/components/practice/PracticeBrowse";
 import { NavHead, UnitSummary } from "@/components/practice/BankNav";
 import { RewardLeft } from "@/components/practice/BankFootprints";
@@ -20,10 +21,14 @@ interface Props {
   trainDone: Record<string, StageDone[]>;
   /** 문제마다 남은 발자국 / 전체(PRAC-18) */
   rewards?: Record<string, { left: number; total: number } | null>;
+  /** 장 이론 쪽(PRAC-38). 훈련장 장 묶음 맨 위에 「읽기」로 붙는다 */
+  theory?: PyTheoryRef[];
 }
 
-export default function PracticeNav({ category, items, current, userId, trainDone, rewards = {} }: Props) {
+export default function PracticeNav({ category, items, current, userId, trainDone, rewards = {}, theory = [] }: Props) {
   const doneOf = useDone(userId, trainDone);
+  const read = useTheoryRead(userId);
+  const theoryOf = (g: { items: PracticeNavItem[] }) => (g.items[0]?.source === "train" ? theory.find((t) => t.chapter === g.items[0].chapter) : undefined);
   const active = useRef<HTMLAnchorElement>(null);
   const groups = useMemo(() => {
     const out: { name: string; items: PracticeNavItem[] }[] = [];
@@ -42,9 +47,28 @@ export default function PracticeNav({ category, items, current, userId, trainDon
     <>
       <NavHead groupName="코딩 / 파이썬 기초" subjectName={practiceCategory(category).name} solved={items.filter((x) => doneOf(x).length === 3).length} total={items.length} />
       {groups.map((g) => (
-        <details key={g.name} open={g.items.some((x) => x.id === current) || undefined} className="group/unit mb-1">
+        <details key={g.name} open={g.items.some((x) => x.id === current) || (theoryOf(g) && `theory/${theoryOf(g)!.n}` === current) || undefined} className="group/unit mb-1">
           <UnitSummary name={g.name} solved={g.items.filter((x) => doneOf(x).length === 3).length} total={g.items.length} />
           <ol className="mb-2 ml-4 space-y-0.5 border-l-2 border-line pl-2">
+            {/* 장 이론 쪽(PRAC-38): 문제은행 목차(BankNav)처럼 번호 없이 장 맨 위에. 진도 숫자에는 넣지 않는다 */}
+            {(() => {
+              const t = theoryOf(g);
+              if (!t) return null;
+              const here = `theory/${t.n}` === current;
+              const done = read.has(theoryKey(PY_THEORY_SUBJECT, t.n));
+              return (
+                <li key={`theory-${t.n}`}>
+                  <Link ref={here && !onPick ? active : undefined} href={pyTheoryPath(category, t.n)} onClick={onPick} aria-current={here ? "page" : undefined}
+                    className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${here ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="shrink-0 rounded border border-mocha/40 px-1 text-[10px] font-semibold text-mocha-deep">읽기</span>
+                      <span className="truncate">이론 정리</span>
+                    </span>
+                    <span className={`shrink-0 text-[11px] ${done ? "text-tendril" : "text-mute"}`}>{done ? "읽음" : ""}</span>
+                  </Link>
+                </li>
+              );
+            })()}
             {g.items.map((x, i) => (
               <li key={x.id}>
                 {x.locked ? (

@@ -136,6 +136,8 @@ export interface LabPost {
   likes?: string[];
   /** 강사가 «AI 피드백 달기»를 눌렀을 때만 붙는 한두 문장 */
   aiFeedback?: string;
+  /** CLS-91: 수업이 끝난 뒤 복습 화면에서 올린 결과물. 강사 화면에 «복습 제출»로 따로 보이고 참여 랭킹에는 넣지 않는다 */
+  review?: boolean;
   createdAt: number;
 }
 
@@ -154,6 +156,8 @@ export interface QuizResponse {
   responderId: string; // 탭 단위 식별자
   choiceIndex: number;
   choiceIndices?: number[];
+  /** CLS-91: 복습 화면에서 낸 답. 참여 랭킹·발자국에는 넣지 않는다 */
+  review?: boolean;
   createdAt: number;
 }
 
