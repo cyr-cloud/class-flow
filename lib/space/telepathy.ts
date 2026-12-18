@@ -11,6 +11,8 @@ export interface TelepathyGame {
   sent: number;
   mine: string[] | null;
   counted: boolean | null;
+  /** 이 판으로 내가 발자국을 받았는지(하루 5판까지만, 2026-12-18) */
+  paid?: boolean;
   result: { players: number; total?: number; scores?: TelepathyScore[] } | null;
 }
 

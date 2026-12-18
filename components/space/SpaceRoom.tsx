@@ -118,6 +118,7 @@ const SpiritWorkshopDialog = dynamic(() => import("./SpiritWorkshopDialog"));
 const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
+const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
@@ -715,6 +716,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
   const [menu, setMenu] = useState<string | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  // 「나중에」를 누른 팀 초대 — 다시 가운데 창으로 띄우지 않는다(TeamInvitePopup)
+  const [laterInvites, setLaterInvites] = useState<ReadonlySet<string>>(() => new Set());
   // 팀 퀴즈 대결 창(GAME-206)
   const [teamDuelOpen, setTeamDuelOpen] = useState(false);
   // 팀 타격 대결: 마을 서버가 세는 점수와 끝난 뒤 서명한 결과
@@ -2050,6 +2053,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     incoming: villageTeam.state.incoming.filter((invitation) => !muted.has(invitation.name)),
   };
   const teamInvites = teamView?.incoming.length ?? 0;
+  const popInvites = teamView?.incoming.filter((invitation) => !laterInvites.has(invitation.id)) ?? [];
   // 프로필을 연 사람이 우리 팀이 아니면 어느 팀인지 물어본다 → 다른 팀이면 「팀 대결」 버튼을 띄운다
   const rivalName = chosen && teamView?.team && !teamView.team.members.some((m) => m.name === chosen.name) ? chosen.name : "";
   useEffect(() => {
@@ -2807,6 +2811,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
         </div>
       </div>
+      {!teamOpen && !teamDuelOpen && !teamDuelAuto && popInvites[0] && <TeamInvitePopup key={popInvites[0].id} invite={popInvites[0]}
+        more={popInvites.length - 1} busy={villageTeam.busy} onAction={villageTeam.change}
+        onLater={() => { const id = popInvites[0]?.id; if (id) setLaterInvites((prev) => new Set(prev).add(id)); }} />}
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
         onClose={() => setTeamOpen(false)} onAction={villageTeam.change} onRefresh={() => void villageTeam.refresh()}
         />}
