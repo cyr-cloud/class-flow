@@ -48,7 +48,9 @@ export async function composePhoto(set: string, src: string, extras: PhotoExtras
   c.width = W; c.height = H;
   const g = c.getContext("2d");
   if (!g) throw Error("이 브라우저에서는 화보를 만들 수 없어요.");
-  const [bg, body, pet] = await Promise.all([bitmap(set), bitmap(src), extras.pet ? bitmap(extras.pet).catch(() => null) : Promise.resolve(null)]);
+  // 앞 소품(2026-12-18 사용자 「앞에 뭐가있어야지」「주변 소품도 다 채워야지」): 배경과 같은 구도의 투명 그림을 캐릭터 위에 겹친다
+  const front = set.replace(/\.webp$/, "-front.webp");
+  const [bg, body, pet, fg] = await Promise.all([bitmap(set), bitmap(src), extras.pet ? bitmap(extras.pet).catch(() => null) : Promise.resolve(null), bitmap(front).catch(() => null)]);
   g.drawImage(bg, 0, 0, W, H);
   const { sx, sw } = firstCell(body);
   const h = H * BODY_H, w = (sw / body.height) * h, x = W / 2 - w / 2, y = H * FOOT_Y - h;
@@ -59,6 +61,7 @@ export async function composePhoto(set: string, src: string, extras: PhotoExtras
     const p = firstCell(pet), ph = h * 0.45, pw = (p.sw / pet.height) * ph;
     g.drawImage(pet, p.sx, 0, p.sw, pet.height, x + w * 0.86, H * FOOT_Y - ph, pw, ph);
   }
+  if (fg) g.drawImage(fg, 0, 0, W, H);
   if (extras.title) {
     g.font = "bold 30px 'Noto Sans KR', sans-serif";
     const tw = g.measureText(extras.title).width + 36, tx = W / 2 - tw / 2, ty = y - 54;
