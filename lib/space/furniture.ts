@@ -89,3 +89,6 @@ export const FURNITURE: Furniture[] = (Object.keys(rows) as FurnitureCat[]).flat
   rows[cat].map(([id, name, place, w, h, price]) => ({ id, name, cat, place, w, h, price })));
 const BY_ID = new Map(FURNITURE.map((f) => [f.id, f]));
 export const furnitureOf = (id: string): Furniture | undefined => BY_ID.get(id);
+
+/** 집 등급마다 놓을 수 있는 가구 수 (2026-12-18 질문지 답 「등급별 제한」). 보유 수에는 제한이 없다. */
+export const FURNITURE_MAX: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 10, 2: 18, 3: 28, 4: 40, 5: 60 };
