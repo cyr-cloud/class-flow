@@ -1,3 +1,4 @@
+import { AI_GALLERY_BUCKET } from '@/lib/space/aiGallery';
 import { FEEDBACK_BUCKET } from '@/lib/feedback';
 import { authConfig } from '@/lib/auth/config';
 import { GALLERY_BUCKET } from '@/lib/gallery/model';
@@ -47,6 +48,13 @@ export async function POST(request: Request) {
       const { data: files } = await client.storage.from(PHOTO_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
+      if (files.length < 100) break;
+    }
+    // AI 갤러리(GAME-233) 출품 그림
+    for (let round = 0; round < 5; round++) {
+      const { data: files } = await client.storage.from(AI_GALLERY_BUCKET).list(folder, { limit: 100 });
+      if (!files?.length) break;
+      await client.storage.from(AI_GALLERY_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     const result = await deleteMyAccount(client);
