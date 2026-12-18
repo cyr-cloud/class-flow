@@ -116,7 +116,8 @@ begin
     if coalesce(q, 0) >= 20 then raise exception '같은 가구는 20개까지 가질 수 있어요.' using errcode = 'P0001'; end if;
     select coalesce(sum(amount), 0) into bal from public.footprints where user_id = uid;
     if bal < it.price then raise exception '발자국이 %개 모자라요.', it.price - bal using errcode = 'P0001'; end if;
-    perform public.house_charge(uid, it.price, 'furniture:' || p_item);
+    -- 발자국 기록 이름은 60자까지(footprints_ref_check)이고 house_charge가 39자를 붙이므로 짧게 쓴다(2026-12-18 운영에서 긴 이름 가구가 막혀 고침)
+    perform public.house_charge(uid, it.price, 'fur:' || p_item);
     insert into public.user_furniture(user_id, item, qty) values (uid, p_item, 1) on conflict (user_id, item) do update set qty = public.user_furniture.qty + 1;
     return jsonb_build_object('state', public.furniture_state(), 'room', null);
   end if;

@@ -224,6 +224,8 @@ test('집 꾸미기(GAME-212 2단계): DB 값표 · 방 넓이 · 놓는 수가 
   const has = (src) => existsSync(new URL(`../public${src}`, import.meta.url));
   assert.deepEqual(FURNITURE.filter((f) => !has(furnitureSrc(f.id))).map((f) => f.id), []);
   for (const k of ['floor', 'wall']) for (let i = 1; i <= 6; i++) assert.ok(has(skinSrc(k, i)), `${k}-${i}`);
+  // 발자국 기록 이름(60자까지)에 house_charge가 39자(:n:uuid)를 붙인다: 가장 긴 가구 · 바닥 이름도 들어가야 산다
+  assert.ok(sql.includes("'fur:' || p_item") && Math.max(...[...want.keys()].map((k) => ('fur:' + k).length)) + 39 <= 60);
   // 친구 자리는 목록에 있는 바닥 · 깔개 가구이고 DB가 아는 이름과 같다
   for (const id of Object.keys(PET_SPOTS)) assert.ok(furnitureOf(id) && sql.includes(`'${id}'`), id);
 });
