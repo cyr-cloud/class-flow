@@ -4,8 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SlideNote } from "@/lib/lecture/pptxNotes";
 
-const SIZE_KEY = "classflow:notes-size";
-const SIZES = [16, 18, 21, 24, 28, 33];
+// 2026-12-19 사용자 「핸드폰으로 대본 볼 때 가독성이 너무 안 좋다, 멀리서도 보이게 기본값을 크게」:
+// 단계를 56px까지 늘리고, 좁은 화면(휴대폰)은 처음부터 40px로 연다. 예전 저장값(최대 33)에 묶이지 않게 열쇠 이름을 바꾼다
+const SIZE_KEY = "classflow:notes-size-v2";
+const SIZES = [16, 18, 21, 24, 28, 33, 40, 48, 56];
+const PHONE_SIZE = 6;
+const DESK_SIZE = 3;
 
 // 강의 대본. 화면을 공유해도 보이지 않게 별도 창으로 떼어낼 수 있다.
 // 움직이는 교안이 붙어 있으면 교안 장마다 넣어 둔 대본(<template class="notes">, PPT 대본에서 뽑은 것)을 쓴다.
@@ -86,6 +90,10 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
     const win = window.open("", "", "popup=yes,width=560,height=720");
     if (!win) { setBlocked(true); return; }
     setBlocked(false);
+    // 휴대폰에서 연 창에 화면 폭 설정이 없으면 PC 너비로 그린 뒤 줄여 보여 줘서 글씨가 아주 작아진다
+    const vp = win.document.createElement("meta"); vp.name = "viewport"; vp.content = "width=device-width, initial-scale=1"; win.document.head.appendChild(vp);
+    const phone = Math.min(win.screen?.width || 9999, window.innerWidth) < 700;
+    setSize(phone ? PHONE_SIZE : DESK_SIZE);
     try { const saved = localStorage.getItem(SIZE_KEY); if (saved !== null && SIZES[Number(saved)]) setSize(Number(saved)); } catch { /* 기본 크기로 둔다 */ }
     win.document.title = "강의 대본 — 공유하지 않는 창";
     win.document.documentElement.lang = "ko";
@@ -126,14 +134,14 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
     </div>}
     {popup && createPortal(
       <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", background: "#3a322d", fontSize: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", background: "#3a322d", fontSize: 16, flexWrap: "wrap" }}>
           <b style={{ marginRight: "auto" }}>{slideNo} / {total}</b>
           <PopButton label="이전 슬라이드" onClick={() => onStep(-1)}>◀ 이전</PopButton>
           <PopButton label="다음 슬라이드" onClick={() => onStep(1)}>다음 ▶</PopButton>
           <PopButton label="글자 작게" onClick={() => resize(-1)}>가−</PopButton>
           <PopButton label="글자 크게" onClick={() => resize(1)}>가＋</PopButton>
         </div>
-        <div key={slideNo} style={{ flex: 1, overflowY: "auto", padding: "22px 24px 60px", fontSize: SIZES[size], lineHeight: 1.85, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+        <div key={slideNo} style={{ flex: 1, overflowY: "auto", padding: "22px 20px 60px", fontSize: SIZES[size], lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
           {state ? <span role={error ? "alert" : "status"} style={{ opacity: 0.75 }}>{state} {error && !added && <PopButton label="다시 불러오기" onClick={retry}>다시 불러오기</PopButton>}</span> : text}
         </div>
       </div>,
@@ -144,5 +152,5 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
 
 // 새 창에는 사이트 스타일이 없어서 여기서 직접 꾸민다
 function PopButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" aria-label={label} onClick={onClick} style={{ cursor: "pointer", border: "1px solid #7a6a5e", borderRadius: 99, padding: "6px 13px", background: "transparent", color: "inherit", font: "inherit", fontSize: 14 }}>{children}</button>;
+  return <button type="button" aria-label={label} onClick={onClick} style={{ cursor: "pointer", border: "1px solid #7a6a5e", borderRadius: 99, padding: "6px 13px", background: "transparent", color: "inherit", font: "inherit", fontSize: 16 }}>{children}</button>;
 }
