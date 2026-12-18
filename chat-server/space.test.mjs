@@ -14,7 +14,7 @@ const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).di
 const sign = (a, key = secret) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', key).update(`space:${d}`).digest('base64url')}`; };
 const once = (s, e, ok = () => true) => new Promise((res, rej) => { const t = setTimeout(() => rej(Error(`${e} timeout`)), 6000); const h = (d) => { if (!ok(d)) return; clearTimeout(t); s.off(e, h); res(d); }; s.on(e, h); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// 집 출입(GAME-214): 사이트(lib/space/houseEntry.ts)와 같은 방식으로 서명한 들어가기 표 · 출입 표
+// 집 출입(GAME-222): 사이트(lib/space/houseEntry.ts)와 같은 방식으로 서명한 들어가기 표 · 출입 표
 const signAs = (kind, d) => { const data = Buffer.from(JSON.stringify(d)).toString('base64url'); return `${data}.${createHmac('sha256', secret).update(`${kind}:${data}`).digest('base64url')}`; };
 const hpass = (a, house) => signAs('hpass', { id: a.id, house, exp: Date.now() + 120000 });
 
@@ -1347,7 +1347,7 @@ test('집 안(GAME-212): 그 집 문 앞에서만 들어가고, 안에서는 같
     assert.equal((await p.s.emitWithAck('housego', 'm2')).ok, true); await w;
     assert.equal((await p.s.emitWithAck('enter', 'house:m1', hpass(me, 'm1'))).ok, false); // 다른 집 문은 멀다
     assert.equal((await p.s.emitWithAck('enter', 'house:x9')).ok, false);
-    assert.match((await p.s.emitWithAck('enter', 'house:m2')).error, /들어갈 수 없어요/); // 들어가기 표가 없으면 못 들어간다(GAME-214)
+    assert.match((await p.s.emitWithAck('enter', 'house:m2')).error, /들어갈 수 없어요/); // 들어가기 표가 없으면 못 들어간다(GAME-222)
     assert.match((await p.s.emitWithAck('enter', 'house:m2', hpass(me, 'm1'))).error, /들어갈 수 없어요/); // 다른 집 표
     assert.match((await p.s.emitWithAck('enter', 'house:m2', hpass(actor('someone'), 'm2'))).error, /들어갈 수 없어요/); // 남의 표
     w = next();
@@ -1362,7 +1362,7 @@ test('집 안(GAME-212): 그 집 문 앞에서만 들어가고, 안에서는 같
   } finally { await t.stop(); }
 });
 
-test('집 출입(GAME-214): 집주인이 출입을 좁히면 못 있을 사람만 문 앞으로, 집 안으로는 가기 · 부르기 안 된다', async () => {
+test('집 출입(GAME-222): 집주인이 출입을 좁히면 못 있을 사람만 문 앞으로, 집 안으로는 가기 · 부르기 안 된다', async () => {
   const t = await start();
   try {
     const team = 'ab'.repeat(8);

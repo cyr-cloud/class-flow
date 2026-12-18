@@ -186,7 +186,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json(body.room !== undefined ? { room: data } : body.do === undefined ? { state: data } : { state: data?.state ?? null, room: data?.room ?? null }, { headers });
   }
 
-  // 집 출입(GAME-214): { house } 들어가도 되는지(되면 마을 서버에 낼 들어가기 표) · { find } 초대할 사람 찾기 · { do: mode|invite|uninvite, house, mode?, user? } 집주인이 바꾸기.
+  // 집 출입(GAME-222): { house } 들어가도 되는지(되면 마을 서버에 낼 들어가기 표) · { find } 초대할 사람 찾기 · { do: mode|invite|uninvite, house, mode?, user? } 집주인이 바꾸기.
   // 집주인에게는 출입 표(policy)도 준다 — 화면이 마을 서버에 보내 안에 있는 사람 가운데 못 있을 사람을 내보낸다
   if (action === 'houseentry') {
     const secret = process.env.CHAT_TOKEN_SECRET;

@@ -1,4 +1,4 @@
-/* 집 출입 설정(GAME-214) — 집 꾸미기(Decor.module.css)와 같은 모양 */
+/* 집 출입 설정(GAME-222) — 집 꾸미기(Decor.module.css)와 같은 모양 */
 .open { position: absolute; right: 12px; top: 162px; z-index: 5; padding: 9px 16px; border-radius: 99px; background: #eef4ff; border: 1.5px solid #b9cbe8; font-weight: 700; font-size: 14px; color: var(--color-ink); cursor: pointer; }
 .panel { position: absolute; right: 12px; top: 64px; z-index: 6; width: min(340px, calc(100vw - 24px)); max-height: calc(100% - 160px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: #fffffff7; border: 1px solid var(--color-line-strong); color: var(--color-ink); font-size: 13.5px; }
 @media (max-width: 720px) { .panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 56vh; } .open { top: 154px; } }

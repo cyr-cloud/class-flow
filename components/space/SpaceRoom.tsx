@@ -618,7 +618,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 집 안 꾸미기(GAME-212 2단계): 지금 있는 방의 가구 · 바닥 · 벽지. 다른 방 것이 남아 있으면 쓰지 않는다
   const [roomDecor, setRoomDecor] = useState<RoomDecor | null>(null);
   const [decorOpen, setDecorOpen] = useState(false);
-  const [entryOpen, setEntryOpen] = useState(false); // 집 출입 설정(GAME-214)
+  const [entryOpen, setEntryOpen] = useState(false); // 집 출입 설정(GAME-222)
   const [decorPick, setDecorPick] = useState<number | null>(null);
   const [houseOpen, setHouseOpen] = useState<House | null>(null);
   const [houseNotice, setHouseNotice] = useState<HouseBoard | null>(null);
@@ -1222,7 +1222,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     });
     s.on("strike:end", ({ id, hits, token }: { id: string; hits: Record<string, number>; token: string }) => setStrike({ id, hits, token }));
     // 내 옆으로 부르기(GAME-158): 받은 부르기는 카드로, 내가 부른 사람의 답은 안내로
-    // 집주인이 출입을 좁혀 집 문 앞으로 나왔다(GAME-214)
+    // 집주인이 출입을 좁혀 집 문 앞으로 나왔다(GAME-222)
     s.on("house:out", (text: string) => { if (typeof text === "string") tell(`🚪 ${text}`); });
     s.on("summon", ({ from, name }: { from: string; name: string }) => {
       const who = all.get(from);
@@ -1662,7 +1662,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     setMovingTo(to);
     window.clearTimeout(arriveTimer.current);
     try {
-      // 집 안(GAME-214): 사이트가 집 출입을 확인하고 준 들어가기 표를 함께 낸다. 못 들어가면 여기서 멈춘다
+      // 집 안(GAME-222): 사이트가 집 출입을 확인하고 준 들어가기 표를 함께 낸다. 못 들어가면 여기서 멈춘다
       const into = roomHouse(to);
       let pass: string | null = null;
       if (into) {

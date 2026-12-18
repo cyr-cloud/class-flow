@@ -6,7 +6,7 @@ import { housePass, housePolicy } from '../lib/space/houseEntryTicket.ts';
 import { mayStay, verifyHousePass, verifyHousePolicy } from '../chat-server/house.mjs';
 import { readHouseEntry, entryRefusal } from '../lib/space/houseEntry.ts';
 
-// 집 출입(GAME-214): 사이트가 서명한 표를 마을 서버가 그대로 받아야 한다
+// 집 출입(GAME-222): 사이트가 서명한 표를 마을 서버가 그대로 받아야 한다
 const secret = 'local-test-only-secret-'.repeat(3);
 const idOf = (u) => createHash('sha256').update(`${secret}:space:${u}`).digest('hex');
 const teamOf = (t) => createHash('sha256').update(`${secret}:team:${t}`).digest('hex').slice(0, 16);

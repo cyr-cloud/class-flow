@@ -1,7 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import type { EntryMode } from './houseEntry';
 
-// 집 출입(GAME-214) 서명: 마을 서버(chat-server/house.mjs)가 이 표만 믿는다. 서버 전용(화면에서 가져오지 않는다)
+// 집 출입(GAME-222) 서명: 마을 서버(chat-server/house.mjs)가 이 표만 믿는다. 서버 전용(화면에서 가져오지 않는다)
 const spaceId = (secret: string, userId: string) => createHash('sha256').update(`${secret}:space:${userId}`).digest('hex');
 const teamTag = (secret: string, teamId: string) => createHash('sha256').update(`${secret}:team:${teamId}`).digest('hex').slice(0, 16);
 const sign = (secret: string, kind: string, d: unknown) => {

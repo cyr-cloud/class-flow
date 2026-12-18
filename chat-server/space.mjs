@@ -777,7 +777,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true, code: it.kind === 'slot' ? chainCode(secret, it.n) : callCode(secret, it.n) });
     });
     // 장소 옮기기(GAME-73): 오피스 건물 문 앞에서 들어가고, 오피스 입구에서 마을로 나간다. 문에서 멀면 안 된다
-    // 집 안에 들어갈 때는 사이트가 집 출입(GAME-214)을 확인하고 서명한 들어가기 표를 함께 보낸다: emit('enter', to, pass, ack). 다른 곳은 emit('enter', to, ack)
+    // 집 안에 들어갈 때는 사이트가 집 출입(GAME-222)을 확인하고 서명한 들어가기 표를 함께 보낸다: emit('enter', to, pass, ack). 다른 곳은 emit('enter', to, ack)
     socket.on('enter', (to, passOrAck, maybeAck) => {
       const ack = typeof passOrAck === 'function' ? passOrAck : maybeAck, pass = typeof passOrAck === 'function' ? null : passOrAck;
       if (typeof ack !== 'function') return;
@@ -846,7 +846,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     });
     // 「내 집으로 가기」(GAME-211): 집 문 앞으로만. 그 존에 들어갈 수 있어야 하고 3초에 한 번(jump와 같은 시계).
     // 집주인인지 · 2등급인지는 여기서 보지 않는다(마을 서버는 집 DB를 읽지 않는다). 버튼은 화면이 주인에게만 보여 주고, 문 앞은 누구나 걸어갈 수 있는 자리다
-    // 집 출입을 바꿨다(GAME-214): 집주인이 사이트에서 받은 출입 표를 보내면, 더는 못 들어올 사람을 그 집 문 앞으로 내보낸다
+    // 집 출입을 바꿨다(GAME-222): 집주인이 사이트에서 받은 출입 표를 보내면, 더는 못 들어올 사람을 그 집 문 앞으로 내보낸다
     socket.on('house:policy', (ticket, ack) => {
       if (typeof ack !== 'function') return;
       let pol;
@@ -879,7 +879,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed() || typeof pid !== 'string') return ack({ ok: false, error: '가지 못했어요.' });
       const you = [...room.people.values()].find((p) => p.pid === pid);
       if (!you || you === me) return ack({ ok: false, error: '그 사람이 지금 마을에 없어요.' });
-      // 집 안(GAME-214): 집주인이 출입을 정하므로 순간 이동으로는 못 들어간다. 집 문 앞에서 들어가야 한다
+      // 집 안(GAME-222): 집주인이 출입을 정하므로 순간 이동으로는 못 들어간다. 집 문 앞에서 들어가야 한다
       if (houseOf(you.place)) return ack({ ok: false, error: '그 사람은 집 안에 있어요. 집 문 앞에서 들어가 주세요.' });
       const t = now();
       if (t - (me.gotoAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
@@ -899,7 +899,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed() || typeof pid !== 'string') return ack({ ok: false, error: '부르지 못했어요.' });
       const you = [...room.people.values()].find((p) => p.pid === pid);
       if (!you || you === me) return ack({ ok: false, error: '그 사람이 지금 마을에 없어요.' });
-      if (houseOf(me.place)) return ack({ ok: false, error: '집 안으로는 부를 수 없어요. 집 문 앞에서 들어오게 해 주세요.' }); // 집 출입(GAME-214)
+      if (houseOf(me.place)) return ack({ ok: false, error: '집 안으로는 부를 수 없어요. 집 문 앞에서 들어오게 해 주세요.' }); // 집 출입(GAME-222)
       const t = now();
       if (t - (me.summonAt ?? -1e9) < SUMMON_GAP) return ack({ ok: false, error: '조금 뒤에 다시 불러 주세요.' });
       if (!mayEnter(you, me.place)) return ack({ ok: false, error: `그 사람은 아직 ${ZONE_NAME[me.place] ?? '이 장소'} 컬렉션이 없어서 올 수 없어요.` });
@@ -939,7 +939,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const host = [...room.people.values()].find((p) => p.pid === m.from);
       if (!host) return ack({ ok: false, error: '부른 사람이 마을을 나갔어요.' });
       if (!m.yes) { host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: false }); return ack({ ok: true }); }
-      if (houseOf(host.place)) return ack({ ok: false, error: '부른 사람이 집 안에 있어요. 집 문 앞에서 들어가 주세요.' }); // 부른 뒤 집에 들어갔을 때(GAME-214)
+      if (houseOf(host.place)) return ack({ ok: false, error: '부른 사람이 집 안에 있어요. 집 문 앞에서 들어가 주세요.' }); // 부른 뒤 집에 들어갔을 때(GAME-222)
       if (!mayEnter(me, host.place)) return ack({ ok: false, error: `${ZONE_NAME[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
       admit(room, teamZone(host), me);
       if (lockedOut(room.locks, teamZone(host), me.pid)) return ack({ ok: false, error: '부른 사람이 잠긴 팀 방에 있어요.' });

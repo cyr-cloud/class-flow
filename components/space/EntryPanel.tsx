@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ENTRY_HINT, ENTRY_LABEL, ENTRY_MODES, INVITE_MAX, readHouseEntry, type EntryMode, type Guest, type HouseEntry } from "@/lib/space/houseEntry";
 import styles from "./Entry.module.css";
 
-// 집 출입 설정(GAME-214): 내 집 안에서만 연다. 누구나(기본) · 나만 · 초대받은 사람만(닉네임으로 초대 + 내 팀원).
+// 집 출입 설정(GAME-222): 내 집 안에서만 연다. 누구나(기본) · 나만 · 초대받은 사람만(닉네임으로 초대 + 내 팀원).
 // 바꾸면 사이트가 준 출입 표를 마을 서버에 보내(onPolicy) 안에 있는 사람 가운데 못 있을 사람을 문 앞으로 내보낸다
 async function post(body: unknown): Promise<Record<string, unknown>> {
   const r = await fetch("/api/space/houseentry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
