@@ -110,3 +110,12 @@ test('칭호 탭 화면은 전체 목록을 직접 불러오지 않는다(조건
   const shelf = readFileSync(new URL('../components/space/TitleShelf.tsx', import.meta.url), 'utf8');
   assert.ok(!/import \{[^}]*\b(TITLE_LIST|shownTitles|titleOf|hasTitle)\b/.test(shelf));
 });
+
+test('새 칭호 창(GAME-220): 상단 바가 사람마다 알린 칭호를 기억하고, 처음에는 띄우지 않는다', () => {
+  const head = readFileSync(new URL('../components/HeaderFootprints.tsx', import.meta.url), 'utf8');
+  assert.ok(head.includes('TitleGotDialog'));
+  assert.ok(head.includes('TITLES_SEEN + who'), '교실 공용 PC에서 사람마다 따로');
+  assert.ok(head.includes('const fresh = seen ? got.filter((t) => !seen.includes(t.id)) : [];'), '기록이 없으면 예전 칭호를 한꺼번에 띄우지 않는다');
+  const route = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
+  assert.ok(route.includes("owner: me.userId.slice(0, 8)"));
+});
