@@ -654,8 +654,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === 'titles') {
       const list = shelfOf(mine.stats, LEVEL_STEPS.length + 1);
       const tops = admin ? (Object.entries(await readTitleTops()) as [TitleMetric, number][]).filter(([, n]) => n > 0).map(([m, n]) => ({ label: topTitle(m)?.label ?? m, n })) : [];
-      // owner: 이 브라우저에서 이미 알린 칭호를 사람마다 따로 기억하는 열쇠(상단 바 새 칭호 창, 교실 공용 PC)
-      return Response.json({ titles: { list, worn: wornTitle(mine.chosen, mine.stats) ?? '', owner: me.userId.slice(0, 8) }, ...(admin ? { tops } : {}) }, { headers });
+      return Response.json({ titles: { list, worn: wornTitle(mine.chosen, mine.stats) ?? '' }, ...(admin ? { tops } : {}) }, { headers });
     }
     const picked = body.title === '' ? null : titleOf(body.title);
     if (body.title !== '' && (!picked || !hasTitle(picked, mine.stats))) return Response.json({ message: '아직 얻지 못한 칭호예요.' }, { status: 400, headers });
