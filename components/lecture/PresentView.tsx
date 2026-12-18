@@ -252,13 +252,6 @@ export default function PresentView({
         </div>
       </div>
 
-      {/* CLS-90 · 2026-12-17 사용자 「전체화면 했을 때는 안 들어가잖아」: 채팅은 오른쪽 열 안의 카드로 연다(보통 화면 ChatRailCard와 같은 모양).
-          여는 동안 참여 패널·QR·랭킹은 잠시 접히고, 슬라이드 칸은 남은 폭에 비율을 지킨 채 맞춰진다 */}
-      {chatOpen && (
-        <aside aria-label="오른쪽 열 — 수업 채팅" className="flex h-[45dvh] shrink-0 flex-col p-3 lg:h-full lg:w-96 lg:pl-0">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong shadow-md"><ChatPanel card /></div>
-        </aside>
-      )}
       {/* 참여 패널 */}
       {panelOpen && !chatOpen && (
         <aside className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-line bg-cream p-4 lg:max-h-none lg:w-[26rem] lg:border-l lg:border-t-0">
@@ -274,17 +267,36 @@ export default function PresentView({
           />
         </aside>
       )}
-      {/* 오른쪽 끝 칸 — 강사 QR, 그 아래 참여 랭킹(랭킹을 끄면 빠진다) */}
-      {sideOpen && !chatOpen && <aside aria-label="학생 입장 안내와 참여 랭킹" className="order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10">
-        {isTeacher && studentUrl && <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-full">
+      {/* 오른쪽 끝 칸 — 강사 QR, 그 아래 참여 랭킹(랭킹을 끄면 빠진다).
+          CLS-95 · 2026-12-18 사용자 「사이드패널 밑에 빈자리에 채팅창을 넣어버림 되잖아」: 채팅을 열면 따로 열을 만들지 않고
+          이 칸 아래 빈자리에 채팅 카드를 넣는다. 칸은 채팅이 읽히게 넓어지고, QR은 가로로 작게 줄어 채팅 자리를 남긴다.
+          참여 패널(문항·실습)은 채팅을 여는 동안 잠시 접힌다(CLS-90과 같음) */}
+      {(sideOpen || chatOpen) && <aside aria-label={chatOpen ? "학생 입장 안내, 참여 랭킹, 수업 채팅" : "학생 입장 안내와 참여 랭킹"} className={chatOpen
+        ? "flex h-[45dvh] shrink-0 flex-col gap-3 p-3 lg:order-last lg:h-full lg:w-80 lg:border-l lg:border-white/10"
+        : "order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10"}>
+        {isTeacher && studentUrl && (chatOpen ? (
+          <div id="presentation-join-qr" className="hidden shrink-0 items-center gap-3 rounded-xl border border-line bg-white p-2 text-ink shadow-lg lg:flex">
+            <button type="button" aria-label="학생 입장 QR코드 크게 보기" aria-haspopup="dialog" onClick={() => qrDialogRef.current?.showModal()} className="block w-24 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-mocha">
+              <QRCodeSVG value={studentUrl} size={192} level="M" marginSize={4} className="h-auto w-full" role="img" aria-label="학생 입장 QR코드" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-xs font-bold">스캔하고 수업 참여</p>
+              <button type="button" onClick={() => qrDialogRef.current?.showModal()} className="mt-1 text-xs text-mocha underline">크게 보기</button>
+              <p className="mt-1 break-all text-xs text-ink-soft">{sessionId}</p>
+            </div>
+          </div>
+        ) : <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-full">
           <p className="pt-1 text-xs font-bold">스캔하고 수업 참여</p>
           <button type="button" aria-label="학생 입장 QR코드 크게 보기" aria-haspopup="dialog" onClick={() => qrDialogRef.current?.showModal()} className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-mocha">
             <QRCodeSVG value={studentUrl} size={192} level="M" marginSize={4} className="h-auto w-full" role="img" aria-label="학생 입장 QR코드" />
             <span className="block pb-2 text-xs text-mocha underline">크게 보기</span>
           </button>
           <p className="break-all px-1 pb-1 text-xs text-ink-soft">{sessionId}</p>
-        </div>}
-        {!reviewing && <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />}
+        </div>)}
+        {!reviewing && (chatOpen
+          ? <div className="min-h-0 shrink-0 overflow-y-auto empty:hidden lg:max-h-[35%]"><LiveRanking sessionId={sessionId} teacher={isTeacher} inline /></div>
+          : <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />)}
+        {chatOpen && <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong shadow-md"><ChatPanel card /></div>}
       </aside>}
       {isTeacher && studentUrl && <dialog ref={qrDialogRef} aria-label="학생 입장 QR코드 크게 보기" className="m-auto max-h-[94dvh] w-[min(92vw,600px)] overflow-auto rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/70">
         <h2 className="text-xl font-bold">QR코드를 찍고 수업에 참여하세요</h2>
