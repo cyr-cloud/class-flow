@@ -131,3 +131,29 @@ export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   // 다시 키움(사용자 「엥 드래곤이 뭐가 저리 조그매?」): 운영 화면에서 방석은 폭 170 · dy -35일 때 캐릭터만 하고 방석 위에 앉음. 나머지는 같은 비율로 맞춤
   'pet-bed': { dy: -35, w: 170 }, 'pet-house': { dy: -12, w: 150 }, 'dragon-nest': { dy: -47, w: 230 }, 'spirit-altar': { dy: -14, w: 200 },
 };
+
+/**
+ * 앉을 · 누울 자리(2026-12-18 사용자 「침대랑 소파에 앉기·눕기 연결해줘」).
+ * 자리는 가구 바닥 가운데에서 x만큼 옆, 발 줄 2px 앞이다(마을 의자처럼). 같은 가구 자리끼리는 30 넘게 떨어진다(마을 서버가 30 안이면 같은 자리로 본다).
+ * lift: 앉는 판 높이(마을 의자와 같은 뜻). 그림마다 캐릭터를 겹쳐 그린 시험판으로 맞춘 값.
+ */
+export const SIT_SPOTS: Record<string, { x: number; lift: number }[]> = {
+  'sofa-2': [{ x: -40, lift: 35 }, { x: 40, lift: 35 }], 'sofa-3': [{ x: -70, lift: 40 }, { x: 0, lift: 40 }, { x: 70, lift: 40 }],
+  armchair: [{ x: 0, lift: 35 }], beanbag: [{ x: 0, lift: 40 }], 'rocking-chair': [{ x: 0, lift: 42 }], 'chair-study': [{ x: 0, lift: 48 }],
+  'chair-gaming': [{ x: 0, lift: 45 }], 'dining-chair': [{ x: 0, lift: 45 }], stool: [{ x: 0, lift: 48 }], 'm-throne': [{ x: 0, lift: 38 }],
+  'f-mushroom-seat': [{ x: 0, lift: 70 }],
+};
+/**
+ * 누울 자리(질문지 답 「이불 덮고 얼굴만」): 얼굴만 베개 위에 보이고 몸은 이불에 덮인다.
+ * head: 얼굴 가운데의 가로 비율, cover: 사람 앞에 한 번 더 그리는 이불 띠(그림 높이 비율 위 · 아래). 턱이 이불 위 끝에 걸린다.
+ * 이층 침대는 위 칸(사다리 쪽 오른 자리)과 아래 칸 둘이다.
+ */
+export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number, number] }[]> = {
+  'bed-single': [{ x: 0, head: 0.5, cover: [0.4, 1] }],
+  'bed-double': [{ x: -37, head: 0.33, cover: [0.37, 1] }, { x: 37, head: 0.66, cover: [0.37, 1] }],
+  'bed-canopy': [{ x: 0, head: 0.5, cover: [0.57, 1] }],
+  'bed-bunk': [{ x: 20, head: 0.5, cover: [0.24, 0.53] }, { x: -20, head: 0.43, cover: [0.745, 1] }],
+  hammock: [{ x: 0, head: 0.5, cover: [0.41, 1] }],
+};
+/** 턱이 이불 위 끝보다 이만큼 위(얼굴이 0.75배일 때) */
+export const LIE_CHIN = 19;

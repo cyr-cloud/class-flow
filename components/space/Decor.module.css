@@ -47,3 +47,5 @@
 .buy[data-sure] { background: #b0472f; color: #fff; }
 .put { background: var(--color-mocha); color: #fff; }
 .put[aria-pressed="true"] { background: var(--color-tendril-deep); }
+/* 침대 이불 띠(누운 사람 몸을 덮는다, GAME-212) */
+.cover { position: absolute; max-width: none; pointer-events: none; user-select: none; }

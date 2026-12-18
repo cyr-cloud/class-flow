@@ -3,7 +3,7 @@
 // 자리는 가구 바닥 가운데. 바닥 가구는 발 줄(y)대로 사람과 앞뒤가 섞이고, 깔개 · 벽 장식은 늘 사람 뒤다.
 // 친구 자리(방석 · 친구 집 · 둥지 · 제단)에는 집주인이 고른 드래곤 · 신수가 와 있다(사용자 「놓으면 내 펫이 와 있게」).
 import { Fragment, useRef, useState } from "react";
-import { PET_SPOTS, furnitureOf, furnitureSrc } from "@/lib/space/furniture";
+import { LIE_SPOTS, PET_SPOTS, furnitureOf, furnitureSrc } from "@/lib/space/furniture";
 import { ADULT_STAGE, parsePetTag, petImage } from "@/lib/space/pets";
 import { clampPlace, furnitureZ, restingOn, type RoomDecor } from "@/lib/space/roomDecor";
 import styles from "./Decor.module.css";
@@ -65,6 +65,13 @@ export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove
               setDrag(null);
             } : undefined}
             onPointerCancel={edit ? () => { from.current = null; setDrag(null); } : undefined} />
+          {/* 누운 사람(자리 발 줄 +2) 앞에 이불 띠를 한 번 더 그린다. 아무도 없으면 같은 그림이 겹쳐 티가 안 난다 */}
+          {/* 고르거나 끄는 중인 침대는 빛나는 테두리가 가리지 않게 띠를 빼 둔다 */}
+          {!(edit && picked === p.id) && drag?.id !== p.id && (LIE_SPOTS[p.item] ?? []).map((s, k) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={k} className={styles.cover} src={furnitureSrc(f.id)} alt="" draggable={false}
+              style={{ left: at.x - f.w / 2, top: at.y - f.h, width: f.w, height: f.h, zIndex: z + 3, clipPath: `inset(${s.cover[0] * 100}% 0 ${(1 - s.cover[1]) * 100}% 0)` }} />
+          ))}
           {pet && spot && (
             // eslint-disable-next-line @next/next/no-img-element
             <img className={styles.guest} src={pet} alt="" draggable={false} style={{ left: at.x - spot.w / 2, top: at.y + spot.dy, width: spot.w, zIndex: z + 1 }} />

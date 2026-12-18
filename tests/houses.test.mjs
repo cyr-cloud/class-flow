@@ -314,3 +314,38 @@ test('상판 위 물건(2026-12-18 「책상위에 컴터가 올라가게」) ·
     }
   }
 });
+
+test('집 안 소파 · 의자에 앉고 침대에 눕는다 (GAME-212 「침대랑 소파에 앉기·눕기」)', async () => {
+  const { FURNITURE, SIT_SPOTS, LIE_SPOTS, LIE_CHIN } = await import('../lib/space/furniture.ts');
+  const { roomMap } = await import('../lib/space/houseRoom.ts');
+  const { furnitureSeats } = await import('../lib/space/roomDecor.ts');
+  const ids = new Set(FURNITURE.map((f) => f.id));
+  // 자리가 있는 가구는 모두 목록에 있는 바닥 가구이고, 한 가구 안 자리끼리는 마을 서버가 같은 자리로 보는 30보다 멀다
+  for (const [id, spots] of [...Object.entries(SIT_SPOTS), ...Object.entries(LIE_SPOTS)]) {
+    assert.ok(ids.has(id), id);
+    for (let a = 0; a < spots.length; a++) for (let b = a + 1; b < spots.length; b++) assert.ok(Math.abs(spots[a].x - spots[b].x) > 30, id);
+  }
+  for (const id of ['sofa-2', 'sofa-3', 'armchair', 'bed-single', 'bed-double', 'bed-canopy', 'bed-bunk', 'hammock']) assert.ok(SIT_SPOTS[id] || LIE_SPOTS[id], id);
+  assert.equal(LIE_SPOTS['bed-bunk'].length, 2);
+  for (const s of Object.values(LIE_SPOTS).flat()) assert.ok(s.cover[0] > 0 && s.cover[0] < s.cover[1] && s.cover[1] <= 1);
+
+  const m = roomMap(3);
+  const items = [{ item: 'sofa-2', x: 1000, y: 1200 }, { item: 'bed-single', x: 1400, y: 1300 }];
+  m.setExtraSeats(furnitureSeats(items));
+  try {
+    // 소파 앞에 서면 가까운 쪽 자리에 앉고, 앉는 판 높이가 마을 의자처럼 잡힌다
+    const seat = m.nearSeat({ x: 1030, y: 1240 });
+    assert.deepEqual([seat.x, seat.y], [1040, 1202]);
+    assert.equal(m.chairLift(seat), 35);
+    assert.equal(m.lieAt(seat), null);
+    // 침대 앞에 서면 눕는 자리: 의자 그림이 아니고(높이 없음) 얼굴은 베개 쪽, 턱이 이불 위 끝에 걸린다
+    const bed = m.nearSeat({ x: 1400, y: 1350 });
+    assert.deepEqual([bed.x, bed.y], [1400, 1302]);
+    assert.equal(m.chairLift(bed), null);
+    const face = m.lieAt(bed);
+    assert.equal(face.x, 1400);
+    assert.equal(face.y, 1300 - 187 + 187 * 0.4 - LIE_CHIN);
+    assert.ok(face.y < bed.y - 100, '얼굴이 침대 위쪽 베개 자리');
+  } finally { m.setExtraSeats([]); }
+  assert.equal(m.nearSeat({ x: 1030, y: 1240 }), null, '방을 나가면 자리를 비운다');
+});

@@ -49,6 +49,11 @@
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .onFloor { display: block; }
 .person[data-chair="true"] .sitting { transform: translateY(var(--lift, 0)); }
 .person[data-chair="true"][data-sit="true"] .shadow { opacity: 0.5; }
+/* 침대에 누움(GAME-212, 질문지 답 「이불 덮고 얼굴만」): 서 있는 그림의 위쪽(얼굴)만 남겨 0.75배로 베개 위에 둔다. 몸은 침대가 이불 띠를 사람 앞에 한 번 더 그려 덮는다 */
+.person[data-lie="true"]:not([data-go="true"]) .body { clip-path: inset(0 0 42% 0); transform: translate(var(--lx, 0px), var(--ly, 0px)) scale(0.75); transform-origin: 50% 30%; }
+.person[data-lie="true"]:not([data-go="true"]) .body img { display: none !important; }
+.person[data-lie="true"]:not([data-go="true"]) .body img.stand { display: block !important; transform: none; }
+.person[data-lie="true"]:not([data-go="true"]) :is(.shadow, .pet, .dust, .trail, .sparkle, .flyShadow, .testWing, .headCrown) { display: none !important; }
 /* 크리스마스: 트리 불빛, 흔들리는 나무, 눈 */
 .prop[data-kind="tree"], .prop[data-kind="poplar"] { transform-origin: 50% 96%; animation: sway 5.5s ease-in-out infinite alternate; }
 .prop[data-kind="poplar"] { animation-duration: 4.3s; }

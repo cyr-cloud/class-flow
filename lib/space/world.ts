@@ -217,7 +217,11 @@ export interface GameMap {
   area: Rect; props: Prop[]; seats: Spot[];
   /** 그때그때 바뀌는 막힌 칸(분양 집 밑동은 등급에 따라 넓어진다, GAME-211). 이 지도를 보는 화면이 넣는다 */ setExtraBlocks(rects: Rect[]): void;
   walkable(p: Spot): boolean; /** 물체(바위·건물…) 몸에 겹쳤는가(신수가 통과할 때 반투명, GAME-188) */ solidAt(p: Spot, half?: number): boolean; stepTo(from: Spot, dx: number, dy: number, half?: number): Spot; nearSeat(p: Spot, taken?: Spot[]): Spot | null; chairLift(p: Spot): number | null;
+  /** 그때그때 바뀌는 앉을 · 누울 자리(집 안 가구, GAME-212). 이 지도를 보는 화면이 넣는다 */ setExtraSeats(seats: ExtraSeat[]): void;
+  /** 누운 자리면 얼굴(턱 기준점)을 둘 곳, 아니면 null */ lieAt(p: Spot): { x: number; y: number } | null;
 }
+/** 가구가 만드는 자리: lift는 앉는 판 높이(누우면 null), lie는 누웠을 때 턱이 올 곳(GAME-212 침대) */
+export interface ExtraSeat { x: number; y: number; lift: number | null; lie?: { x: number; y: number } }
 /** 앉는 판 높이(px). 없으면 바닥에 앉는다(돗자리) */
 const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, odesk: 25, odesk2: 25, bossdesk: 25, meettable: 25, sofa: 28,
   // 중세(앉기 시험 값 + 자리가 부품보다 2px 앞이라 2 더함). 등받이 없는 벤치는 앉는 면이 높다(2026-12-03 사용자 「벤치에 너무 낮게 앉아 있다」)
@@ -234,6 +238,8 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   const seats: Spot[] = seatKinds.map(({ x, y }) => ({ x, y }));
   const fixed = [...props.flatMap((p) => (p.block ? [p.block] : [])), ...(extra.blocks ?? [])];
   let blocks = fixed;
+  let extraSeats: ExtraSeat[] = [];
+  const extraAt = (p: Spot) => extraSeats.find((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6);
   /** 발이 닿을 수 있는 자리인가(발 폭을 조금 둔다) */
   const walkable = (p: Spot) => {
     if (p.x < area.left || p.x > area.right || p.y < area.top || p.y > area.bottom) return false;
@@ -243,6 +249,8 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   return {
     area, props, seats, walkable,
     setExtraBlocks(rects) { blocks = rects.length ? [...fixed, ...rects] : fixed; },
+    setExtraSeats(list) { extraSeats = list; },
+    lieAt(p) { return extraAt(p)?.lie ?? null; },
     solidAt: (p, half = 0) => blocks.some((b) => p.y > b.top && p.y < b.bottom + 8 && p.x + half > b.left && p.x - half < b.right),
     /** 한 걸음. 막히면 옆으로 미끄러지고, 이미 막힌 자리에 있으면(앉은 자리) 빠져나갈 수 있게 둔다.
      *  half: 몸이 넓을 때(용을 탔을 때) 발 줄 양 끝까지 본다(2026-12-09 사용자 「드래곤을 탔을때 에셋에 닿는 기준이 좀 애매」) */
@@ -260,7 +268,7 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
     /** 가까운 앉을 자리 */
     nearSeat(p, taken = []) {
       let best: Spot | null = null, far = 110;
-      for (const s of seats) {
+      for (const s of [...seats, ...extraSeats]) {
         const d = Math.hypot(s.x - p.x, s.y - p.y);
         if (d < far && !taken.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < 30)) { best = s; far = d; }
       }
@@ -269,7 +277,8 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
     /** 앉은 자리의 높이(px): 의자가 있으면 앉는 판 높이, 돗자리나 자리가 없는 바닥은 null(의자에 앉은 그림을 쓰지 않는다) */
     chairLift(p) {
       const kind = seatKinds.find((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6)?.kind;
-      return (kind && LIFT[kind]) ?? null;
+      if (kind) return LIFT[kind] ?? null;
+      return extraAt(p)?.lift ?? null;
     },
   };
 }

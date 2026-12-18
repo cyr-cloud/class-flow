@@ -1,7 +1,8 @@
 // 집 안 꾸미기(GAME-212 2단계, 2026-12-18): 방에 놓인 가구 · 바닥 · 벽지와 내가 가진 가구.
 // 가구는 계정 것이라 집이 비워져도 남고(사용자 「집이 없어지더라도 내 모습에서 보유 가구 확인할수있게」), 놓은 자리만 집과 함께 사라진다.
 // 자리(x · y)는 방 판(houseRoom ROOM_WORLD)에서 가구 바닥 가운데. 값 · 넓이는 DB(docs/sql/20261218_house_furniture.sql)가 다시 지킨다.
-import { TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
+import { LIE_CHIN, LIE_SPOTS, SIT_SPOTS, TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
+import type { ExtraSeat } from './world.ts';
 import { ROOM_DOOR, ROOM_WALL, roomFloor } from './houseRoom.ts';
 import { isHouseId, type HouseGrade } from './houses.ts';
 
@@ -91,3 +92,14 @@ export function furnitureBlock(p: { item: string; x: number; y: number }, items?
 }
 /** 겹치는 순서: 깔개는 바닥 바로 위, 벽 장식은 그 위, 바닥 가구는 발 줄(y)대로 사람과 섞인다 */
 export const furnitureZ = (f: Furniture, y: number, on?: { y: number } | null) => (f.place === 'rug' ? 1 : f.place === 'wall' ? 2 : on ? Math.round(on.y) + 1 : Math.round(y));
+
+/** 놓인 가구가 만드는 앉을 · 누울 자리(GAME-212 「침대랑 소파에 앉기·눕기」). 방 지도에 넣으면 앉기(Space)가 그 자리를 찾는다 */
+export function furnitureSeats(items: { item: string; x: number; y: number }[]): ExtraSeat[] {
+  return items.flatMap((i) => {
+    const f = furnitureOf(i.item);
+    if (!f) return [];
+    const sits = (SIT_SPOTS[f.id] ?? []).map((s) => ({ x: i.x + s.x, y: i.y + 2, lift: s.lift }));
+    const lies = (LIE_SPOTS[f.id] ?? []).map((s) => ({ x: i.x + s.x, y: i.y + 2, lift: null, lie: { x: i.x - f.w / 2 + f.w * s.head, y: i.y - f.h + f.h * s.cover[0] - LIE_CHIN } }));
+    return [...sits, ...lies];
+  });
+}

@@ -75,7 +75,7 @@ import { entryRefusal, readHouseEntry } from "@/lib/space/houseEntry";
 import RoomFurniture from "./RoomFurniture";
 import decorStyles from "./Decor.module.css";
 import { skinSrc } from "@/lib/space/furniture";
-import { furnitureBlock, readRoomDecor, type RoomDecor } from "@/lib/space/roomDecor";
+import { furnitureBlock, furnitureSeats, readRoomDecor, type RoomDecor } from "@/lib/space/roomDecor";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
@@ -1408,8 +1408,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           ?? (earthSeats(tracesRef.current, p.place ?? "village", Date.now()).some((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6) ? EARTH_SEAT_LIFT : null) : null;
         p.el.dataset.chair = String(lift !== null);
         p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
+        // 침대에 누우면 얼굴만 베개 위로 옮기고(0.75배, 기준점은 얼굴 가운데 50%·30%), 몸은 침대가 이불 띠로 덮는다
+        const lie = p.focus || p.sit ? mapOf(p.place).lieAt(p) : null;
+        p.el.dataset.lie = String(!!lie);
+        if (lie) { p.el.style.setProperty("--lx", `${lie.x - p.x}px`); p.el.style.setProperty("--ly", `${lie.y - p.y + 81}px`); }
         // 높은 의자(통나무 벤치 72px)에 앉으면 말풍선이 얼굴을 가렸다(2026-12-17 사용자 「말풍선이 왜 여기서 나와」). 이름표 쪽 말풍선도 같이 올린다
-        p.tag?.style.setProperty("--lift", `${-(lift ?? 0)}px`);
+        p.tag?.style.setProperty("--lift", lie ? `${lie.y - p.y + 90}px` : `${-(lift ?? 0)}px`);
         p.el.dataset.left = String(p.left);
         p.el.dataset.face = p.face;
         p.el.dataset.rest = String(!!(p.focus || p.sit));
@@ -1745,7 +1749,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     if (!roomId || !decor) return;
     const m = mapOf(where);
     m.setExtraBlocks(decor.items.flatMap((i) => furnitureBlock(i, decor.items) ?? []));
-    return () => m.setExtraBlocks([]);
+    // 소파 · 의자에 앉고 침대에 눕는다(2026-12-18 사용자 「침대랑 소파에 앉기·눕기 연결해줘」)
+    m.setExtraSeats(furnitureSeats(decor.items));
+    return () => { m.setExtraBlocks([]); m.setExtraSeats([]); };
   }, [roomId, decor, where, houseBoard]);
   /** 끌어 옮긴 가구: 화면에 먼저 옮기고 저장한다. 저장이 안 되면 서버가 준 자리로 돌아간다 */
   // 여러 개를 한 번에(상판 가구 + 그 위 물건). 차례로 보내고 마지막 응답의 방으로 맞춘다
