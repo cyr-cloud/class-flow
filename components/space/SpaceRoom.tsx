@@ -69,6 +69,9 @@ import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import DecorPanel from "./DecorPanel";
+import EntryPanel from "./EntryPanel";
+import entryStyles from "./Entry.module.css";
+import { entryRefusal, readHouseEntry } from "@/lib/space/houseEntry";
 import RoomFurniture from "./RoomFurniture";
 import decorStyles from "./Decor.module.css";
 import { skinSrc } from "@/lib/space/furniture";
@@ -615,6 +618,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 집 안 꾸미기(GAME-212 2단계): 지금 있는 방의 가구 · 바닥 · 벽지. 다른 방 것이 남아 있으면 쓰지 않는다
   const [roomDecor, setRoomDecor] = useState<RoomDecor | null>(null);
   const [decorOpen, setDecorOpen] = useState(false);
+  const [entryOpen, setEntryOpen] = useState(false); // 집 출입 설정(GAME-214)
   const [decorPick, setDecorPick] = useState<number | null>(null);
   const [houseOpen, setHouseOpen] = useState<House | null>(null);
   const [houseNotice, setHouseNotice] = useState<HouseBoard | null>(null);
@@ -1218,6 +1222,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     });
     s.on("strike:end", ({ id, hits, token }: { id: string; hits: Record<string, number>; token: string }) => setStrike({ id, hits, token }));
     // 내 옆으로 부르기(GAME-158): 받은 부르기는 카드로, 내가 부른 사람의 답은 안내로
+    // 집주인이 출입을 좁혀 집 문 앞으로 나왔다(GAME-214)
+    s.on("house:out", (text: string) => { if (typeof text === "string") tell(`🚪 ${text}`); });
     s.on("summon", ({ from, name }: { from: string; name: string }) => {
       const who = all.get(from);
       if (!who || mutedRef.current.has(who.name)) return;
@@ -1656,8 +1662,19 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     setMovingTo(to);
     window.clearTimeout(arriveTimer.current);
     try {
+      // 집 안(GAME-214): 사이트가 집 출입을 확인하고 준 들어가기 표를 함께 낸다. 못 들어가면 여기서 멈춘다
+      const into = roomHouse(to);
+      let pass: string | null = null;
+      if (into) {
+        const res = await fetch("/api/space/houseentry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ house: into.id }) }).catch(() => null);
+        const d = await res?.json().catch(() => null);
+        const e = readHouseEntry(d?.entry);
+        if (!res?.ok || !e?.ok || typeof d?.pass !== "string") { setMovingTo(null); tell(res?.ok ? entryRefusal(e) : typeof d?.message === "string" ? d.message : "집 출입을 확인하지 못했어요."); return; }
+        pass = d.pass;
+      }
       await new Promise((r) => setTimeout(r, 350));
-      const r: { ok: boolean; error?: string } = await s.timeout(6000).emitWithAck("enter", to).catch(() => ({ ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }));
+      const fail = () => ({ ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." });
+      const r: { ok: boolean; error?: string } = await (pass ? s.timeout(6000).emitWithAck("enter", to, pass) : s.timeout(6000).emitWithAck("enter", to)).catch(fail);
       if (!r.ok) { setMovingTo(null); tell(r.error ?? "들어가지 못했어요."); }
     } finally { moving.current = false; }
   }
@@ -2575,7 +2592,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
       {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
       {houseOpen && <HouseDialog house={houseOpen} board={houseBoard} art={village} onBoard={setHouseBoard} onClose={() => setHouseOpen(null)} />}
-      {decor?.mine && !decorOn && !movingTo && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setDecorOpen(true); }}>🛋️ 집 꾸미기</button>}
+      {decor?.mine && !decorOn && !movingTo && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(false); setDecorOpen(true); }}>🛋️ 집 꾸미기</button>}
+      {decor?.mine && !decorOn && !entryOpen && !movingTo && <button type="button" className={entryStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(true); }}>🚪 집 출입</button>}
+      {decor?.mine && entryOpen && !decorOn && <EntryPanel house={decor.house} onClose={() => setEntryOpen(false)}
+        onPolicy={(policy) => new Promise<number>((ok) => { const s = socket.current; if (!s) { ok(0); return; } s.timeout(5000).emit("house:policy", policy, (err: Error | null, r?: { ok: boolean; out?: number }) => ok(!err && r?.ok ? r.out ?? 0 : 0)); })} />}
       {decorOn && decor && <DecorPanel house={{ id: decor.house, grade: decor.grade }} decor={decor} art={village} picked={decorPick} at={() => live.current.get(me.current) ?? null}
         onDecor={setRoomDecor} onPick={setDecorPick} onClose={() => { setDecorOpen(false); setDecorPick(null); }} />}
       {houseDue && houseBoard && !houseOpen && <HouseDueChip left={new Date(houseDue.paidUntil).getTime() - new Date(houseBoard.now).getTime()} onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(HOUSES.find((h) => h.id === houseDue.id) ?? null); }} />}

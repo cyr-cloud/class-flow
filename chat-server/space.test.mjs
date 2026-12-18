@@ -14,6 +14,9 @@ const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).di
 const sign = (a, key = secret) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', key).update(`space:${d}`).digest('base64url')}`; };
 const once = (s, e, ok = () => true) => new Promise((res, rej) => { const t = setTimeout(() => rej(Error(`${e} timeout`)), 6000); const h = (d) => { if (!ok(d)) return; clearTimeout(t); s.off(e, h); res(d); }; s.on(e, h); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// 집 출입(GAME-214): 사이트(lib/space/houseEntry.ts)와 같은 방식으로 서명한 들어가기 표 · 출입 표
+const signAs = (kind, d) => { const data = Buffer.from(JSON.stringify(d)).toString('base64url'); return `${data}.${createHmac('sha256', secret).update(`${kind}:${data}`).digest('base64url')}`; };
+const hpass = (a, house) => signAs('hpass', { id: a.id, house, exp: Date.now() + 120000 });
 
 async function start(space) {
   const server = createChatServer({ join: async () => {}, snapshot: async () => ({}), command: async () => {} }, { secret, origins: [origin], space });
@@ -1336,15 +1339,19 @@ test('내 집으로 가기: 집 문 앞으로만, 연 존만, 3초에 한 번', 
 test('집 안(GAME-212): 그 집 문 앞에서만 들어가고, 안에서는 같은 집 사람끼리 있고, 나오면 문 앞이다', async () => {
   const t = await start();
   try {
-    const p = await t.enter(actor('roomer', { spaces: ['medieval'] }));
+    const me = actor('roomer', { spaces: ['medieval'] });
+    const p = await t.enter(me);
     const next = () => new Promise((ok) => p.s.once('where', ok));
     assert.match((await p.s.emitWithAck('enter', 'house:m2')).error, /들어가지|문 앞/); // 마을에서는 못 들어간다
     let w = next();
     assert.equal((await p.s.emitWithAck('housego', 'm2')).ok, true); await w;
-    assert.equal((await p.s.emitWithAck('enter', 'house:m1')).ok, false); // 다른 집 문은 멀다
+    assert.equal((await p.s.emitWithAck('enter', 'house:m1', hpass(me, 'm1'))).ok, false); // 다른 집 문은 멀다
     assert.equal((await p.s.emitWithAck('enter', 'house:x9')).ok, false);
+    assert.match((await p.s.emitWithAck('enter', 'house:m2')).error, /들어갈 수 없어요/); // 들어가기 표가 없으면 못 들어간다(GAME-214)
+    assert.match((await p.s.emitWithAck('enter', 'house:m2', hpass(me, 'm1'))).error, /들어갈 수 없어요/); // 다른 집 표
+    assert.match((await p.s.emitWithAck('enter', 'house:m2', hpass(actor('someone'), 'm2'))).error, /들어갈 수 없어요/); // 남의 표
     w = next();
-    assert.equal((await p.s.emitWithAck('enter', 'house:m2')).ok, true);
+    assert.equal((await p.s.emitWithAck('enter', 'house:m2', hpass(me, 'm2'))).ok, true);
     let v = await w;
     assert.equal(v.place, 'house:m2'); assert.ok(Math.abs(v.x - 1200) <= 20 && Math.abs(v.y - 1540) <= 10);
     assert.equal((await p.s.emitWithAck('enter', 'village')).ok, false); // 집에서는 그 집이 있는 존으로만 나간다
@@ -1352,6 +1359,30 @@ test('집 안(GAME-212): 그 집 문 앞에서만 들어가고, 안에서는 같
     assert.equal((await p.s.emitWithAck('enter', 'medieval')).ok, true);
     v = await w;
     assert.equal(v.place, 'medieval'); assert.ok(Math.abs(v.x - 5060) <= 20 && Math.abs(v.y - 2790) <= 10);
+  } finally { await t.stop(); }
+});
+
+test('집 출입(GAME-214): 집주인이 출입을 좁히면 못 있을 사람만 문 앞으로, 집 안으로는 가기 · 부르기 안 된다', async () => {
+  const t = await start();
+  try {
+    const team = 'ab'.repeat(8);
+    const [oa, ga, fa, ta] = [actor('owner1', { spaces: ['medieval'] }), actor('guest1', { spaces: ['medieval'] }), actor('friend1', { spaces: ['medieval'] }), actor('mate1', { spaces: ['medieval'], team })];
+    const [o, g, f, m] = [await t.enter(oa), await t.enter(ga), await t.enter(fa), await t.enter(ta)];
+    for (const [p, a] of [[o, oa], [g, ga], [f, fa], [m, ta]]) {
+      let w = once(p.s, 'where', (v) => v.why === 'house'); assert.equal((await p.s.emitWithAck('housego', 'm2')).ok, true); await w;
+      w = once(p.s, 'where', (v) => v.place === 'house:m2'); assert.equal((await p.s.emitWithAck('enter', 'house:m2', hpass(a, 'm2'))).ok, true); await w;
+    }
+    const pol = (mode, more = {}) => signAs('hpol', { owner: oa.id, house: 'm2', mode, allow: [fa.id], team, exp: Date.now() + 120000, ...more });
+    assert.equal((await g.s.emitWithAck('house:policy', pol('me'))).ok, false); // 집주인 표를 손님이 보냈다
+    assert.equal((await o.s.emitWithAck('house:policy', pol('me', { exp: Date.now() - 1 }))).ok, false);
+    const told = once(g.s, 'house:out');
+    const r = await o.s.emitWithAck('house:policy', pol('invited'));
+    assert.deepEqual(r, { ok: true, out: 1 }); // 초대받은 친구 · 같은 팀은 남고, 손님만 나간다
+    assert.match(await told, /초대받은 사람만/);
+    assert.equal((await o.s.emitWithAck('house:policy', pol('me'))).out, 2); // 이제 친구 · 팀원도 나간다
+    // 집 안에 있는 사람에게 가기 · 집 안으로 부르기는 안 된다(들어가기 표 없이 들어오는 길)
+    assert.match((await g.s.emitWithAck('goto', o.me)).error, /집 안에 있어요/);
+    assert.match((await o.s.emitWithAck('summon', g.me)).error, /집 안으로는/);
   } finally { await t.stop(); }
 });
 

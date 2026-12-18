@@ -37,6 +37,8 @@ import { settleStrike } from '@/lib/duel/strikeStore';
 import { reportTeamStrike, teamStrikeTicket } from '@/lib/space/teamStrikeStore';
 import { videoId } from '@/lib/space/screen';
 import { isHouseDo, isHouseId } from '@/lib/space/houses';
+import { isEntryMode, readHouseEntry } from '@/lib/space/houseEntry';
+import { housePass, housePolicy } from '@/lib/space/houseEntryTicket';
 import { isFurnitureDo } from '@/lib/space/roomDecor';
 import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
@@ -52,7 +54,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -182,6 +184,39 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       return Response.json({ message: '가구 정보를 불러오지 못했어요.' }, { status: 503, headers });
     }
     return Response.json(body.room !== undefined ? { room: data } : body.do === undefined ? { state: data } : { state: data?.state ?? null, room: data?.room ?? null }, { headers });
+  }
+
+  // 집 출입(GAME-214): { house } 들어가도 되는지(되면 마을 서버에 낼 들어가기 표) · { find } 초대할 사람 찾기 · { do: mode|invite|uninvite, house, mode?, user? } 집주인이 바꾸기.
+  // 집주인에게는 출입 표(policy)도 준다 — 화면이 마을 서버에 보내 안에 있는 사람 가운데 못 있을 사람을 내보낸다
+  if (action === 'houseentry') {
+    const secret = process.env.CHAT_TOKEN_SECRET;
+    if (!secret) return Response.json({ message: '준비 중입니다.' }, { status: 503, headers });
+    const client = await createUserClient();
+    const uuid = (v: unknown) => (typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : null);
+    if (body.find !== undefined) {
+      if (typeof body.find !== 'string' || body.find.length > 20) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+      const { data, error } = await client.rpc('house_entry_find', { p_q: body.find });
+      return error ? Response.json({ message: '사람을 찾지 못했어요.' }, { status: 503, headers }) : Response.json({ people: Array.isArray(data) ? data : [] }, { headers });
+    }
+    const act = body.do;
+    if (!isHouseId(body.house) || (act !== undefined && !(act === 'mode' ? isEntryMode(body.mode) : (act === 'invite' || act === 'uninvite') && uuid(body.user)))) {
+      return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+    }
+    const { data, error } = act === undefined ? await client.rpc('house_entry', { p_house: body.house })
+      : await client.rpc('house_entry_act', { p_do: act, p_house: body.house, p_mode: act === 'mode' ? body.mode : null, p_user: act === 'mode' ? null : uuid(body.user) });
+    if (error) {
+      if (error.code === '42501') return Response.json({ message: '아직 들어갈 수 없는 곳이에요.' }, { status: 403, headers });
+      if (error.code === 'P0001') return Response.json({ message: error.message }, { status: 409, headers });
+      return Response.json({ message: '집 출입을 확인하지 못했어요.' }, { status: 503, headers });
+    }
+    const entry = readHouseEntry(data);
+    if (!entry) return Response.json({ message: '집 출입을 확인하지 못했어요.' }, { status: 503, headers });
+    const team = typeof (data as { team?: unknown })?.team === 'string' ? (data as { team: string }).team : null;
+    return Response.json({
+      entry,
+      ...(entry.ok ? { pass: housePass(secret, me.userId, body.house) } : {}),
+      ...(entry.mine ? { policy: housePolicy(secret, { ownerId: me.userId, house: body.house, mode: entry.mode, invites: entry.invites.map((g) => g.id), team }) } : {}),
+    }, { headers });
   }
 
   if (action === 'me') {
