@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HouseView } from "./HouseView";
 import { ROOM_DOOR, ROOM_EDGE, ROOM_TRIM, ROOM_WALL, ROOM_WORLD, nearRoomDoor, roomArt, roomFloor, roomHouse, roomMap, roomPlace, type RoomPlace } from "@/lib/space/houseRoom";
-import { HOUSES, HOUSE_GO_FROM, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseHint, nearHouseOf, houseBlock, houseTitle, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GO_FROM, atDoor, doorSpot, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseHint, nearHouseOf, houseBlock, houseTitle, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
 import HouseDialog, { HouseDueChip, HouseNotice, houseCall } from "./HouseDialog";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
@@ -615,6 +615,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [fortuneOpen, setFortuneOpen] = useState(false);
   // 집 분양(GAME-211): 집 상태는 들어올 때와 60초마다 읽는다. 들어올 때 한 번, 마감이 가깝거나 집이 비워졌으면 알림창
   const [houseBoard, setHouseBoard] = useState<HouseBoard | null>(null);
+  const houseBoardRef = useRef<HouseBoard | null>(null);
+  useEffect(() => { houseBoardRef.current = houseBoard; }, [houseBoard]);
   // 집 안 꾸미기(GAME-212 2단계): 지금 있는 방의 가구 · 바닥 · 벽지. 다른 방 것이 남아 있으면 쓰지 않는다
   const [roomDecor, setRoomDecor] = useState<RoomDecor | null>(null);
   const [decorOpen, setDecorOpen] = useState(false);
@@ -1321,6 +1323,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
           setNearHouse(mine.focus ? null : nearHouseOf(whereRef.current, mine));
+          {
+            const zone = whereRef.current, board = houseBoardRef.current;
+            const h = mine.focus || mine.sit ? null : HOUSES.find((x) => x.zone === zone && rooms.has(x.id) && atDoor(x, board?.houses.find((y) => y.id === x.id)?.grade ?? 1, mine)) ?? null;
+            const was = doorWas.current;
+            doorWas.current = h?.id ?? null;
+            if (h && was !== "?" && was !== h.id) { keys.current.clear(); target.current = null; openHouse.current(h); }
+          }
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
           setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
@@ -1644,6 +1653,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 오피스 들어가기·나가기(GAME-73): 잠깐 어두워졌다가 서버가 옮겨 주면 그 장소가 보인다 */
   const moving = useRef(false);
   const openHouse = useRef<(h: House) => void>(() => {});
+  // 문 앞에 서면 저절로 들어간다(2026-12-18 사용자 「마우스로는 안들어가지고 e로만」「그냥 그 앞으로 가면 알아서 들어가지게, 대신 좁게 범위 잡아」).
+  // 사는 사람이 있는 집만, 문 앞 칸에 「새로」 들어설 때 한 번. 그 칸에서 시작하거나(새로 고침) 못 들어갔으면 칸을 벗어났다 와야 다시 한다
+  const doorWas = useRef<string | null>("?");
+  // 문을 누르면 문 앞 칸까지 걸어간다 → 닿으면 위 규칙으로 들어간다
+  function enterByDoor(h: House) {
+    const s = doorSpot(h, houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1);
+    if (doorWas.current === h.id) { openHouse.current(h); return; }
+    target.current = { x: s.x, y: s.y };
+  }
   const evicted = useRef("");
   async function move(to: Where) {
     // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196, 2026-12-16 사용자 「숨바꼭질 시간 동안에는 다른 존으로 이동못하게」)
@@ -1723,19 +1741,27 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   useEffect(() => {
     if (!roomId || !decor) return;
     const m = mapOf(where);
-    m.setExtraBlocks(decor.items.flatMap((i) => furnitureBlock(i) ?? []));
+    m.setExtraBlocks(decor.items.flatMap((i) => furnitureBlock(i, decor.items) ?? []));
     return () => m.setExtraBlocks([]);
   }, [roomId, decor, where, houseBoard]);
   /** 끌어 옮긴 가구: 화면에 먼저 옮기고 저장한다. 저장이 안 되면 서버가 준 자리로 돌아간다 */
-  const moveFurniture = (id: number, x: number, y: number) => {
-    if (!decor) return;
-    const house = decor.house;
-    setRoomDecor({ ...decor, items: decor.items.map((i) => (i.id === id ? { ...i, x, y } : i)) });
-    fetch("/api/space/furniture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "move", house, id, x, y }) })
-      .then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
-        const v = readRoomDecor(d?.room);
-        if (v) setRoomDecor(v); else if (!ok) { tell(typeof d?.message === "string" ? d.message : "옮기지 못했어요."); setRoomDecor(decor); }
-      }).catch(() => { tell("옮기지 못했어요. 잠시 뒤 다시 해 주세요."); setRoomDecor(decor); });
+  // 여러 개를 한 번에(상판 가구 + 그 위 물건). 차례로 보내고 마지막 응답의 방으로 맞춘다
+  const moveFurniture = (moves: { id: number; x: number; y: number }[]) => {
+    if (!decor || !moves.length) return;
+    const house = decor.house, by = new Map(moves.map((m) => [m.id, m]));
+    setRoomDecor({ ...decor, items: decor.items.map((i) => (by.has(i.id) ? { ...i, x: by.get(i.id)!.x, y: by.get(i.id)!.y } : i)) });
+    void (async () => {
+      let last: RoomDecor | null = null;
+      try {
+        for (const { id, x, y } of moves) {
+          const r = await fetch("/api/space/furniture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "move", house, id, x, y }) });
+          const d = await r.json().catch(() => null);
+          const v = readRoomDecor(d?.room);
+          if (v) last = v; else if (!r.ok) { tell(typeof d?.message === "string" ? d.message : "옮기지 못했어요."); break; }
+        }
+      } catch { tell("옮기지 못했어요. 잠시 뒤 다시 해 주세요."); }
+      setRoomDecor(last ?? decor);
+    })();
   };
   const myHome = houseBoard ? Math.max(0, ...houseBoard.houses.filter((h) => h.mine).map((h) => h.grade)) : null;
   const homeSeen = useRef<number | null>(null);
@@ -2122,7 +2148,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {mapOf(where).props.map((p, i) => HOUSE_KINDS.has(p.kind) && houseAt(where, p.kind, p.x, p.y) ? (
           // 분양 집(GAME-211): 오두막 · 풍차 자리에 등급 그림을 그린다. 입주 정보는 house_state(60초마다 다시 읽음)에서 온다
           <HouseView key={i} house={houseAt(where, p.kind, p.x, p.y)!} state={housePreview(previewGrade) ?? houseStateOf(houseBoard, houseAt(where, p.kind, p.x, p.y)!.id, village)}
-            onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(houseAt(where, p.kind, p.x, p.y)); }} />
+            onOpen={(door) => { const h = houseAt(where, p.kind, p.x, p.y)!; keys.current.clear(); target.current = null; if (door && rooms.has(h.id)) enterByDoor(h); else setHouseOpen(h); }} />
         ) : p.kind === "gate" ? (
           // 출입 게이트: 같은 그림을 기둥 둘·유리문 둘로 잘라 그리고, 가까이 오면 유리문이 기둥 뒤로 밀려 열린다
           <div key={i} className={styles.gate} data-open={gateOpen || undefined} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>

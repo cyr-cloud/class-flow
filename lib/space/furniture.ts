@@ -115,6 +115,17 @@ export const skinSrc = (kind: 'floor' | 'wall', id: number) => `/space/furniture
 
 /** 친구 자리(2026-12-18 사용자 「펫이 없는데 사료통은왜있어?」 → 「놓으면 내 펫이 와 있게」): 놓고 내 드래곤 · 신수를 고르면 그 자리에 와 있다.
  *  dy: 가구 바닥선에서 친구 발까지(위로 −), w: 친구 폭(마당처럼 실제 크기와 상관없이 잘 보이게) */
+/** 상판이 있는 가구: 그림 위쪽에서 상판이 차지하는 높이 비율 [위, 아래]. 작은 물건을 끌어다 놓으면 이 띠 위에 올라간다
+ *  (2026-12-18 사용자 「이런건 책상위에 컴터가 올라가게 해야지」, 확인판으로 맞춤) */
+export const TABLE_TOPS: Record<string, [number, number]> = {
+  'desk-wood': [0.08, 0.3], 'desk-corner': [0.08, 0.42], 'desk-standing': [0.04, 0.15], 'table-round': [0.1, 0.42], 'table-long': [0.06, 0.3],
+  'kitchen-counter': [0.3, 0.44], kotatsu: [0.06, 0.3], drawer: [0.02, 0.12], 'bookshelf-s': [0.2, 0.32], 'shoe-rack': [0.02, 0.12],
+};
+/** 상판에 올릴 수 있는 작은 물건(질문지 답 「작은 물건 전부」). 바닥에도 그대로 놓을 수 있다 */
+export const TABLETOP = new Set([
+  'laptop', 'monitor-dual', 'desk-lamp', 'globe', 'book-stack', 'tea-set', 'coffee-machine', 'snack-bowl', 'candle', 'lantern', 'mood-lamp',
+  'pot-small', 'pot-cactus', 'flower-vase', 'bonsai', 'mushroom-pot', 'record-player', 'plush-bear', 'f-crystal', 'f-spellbook', 'basket', 'chest',
+]);
 export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   // 2026-12-18 운영에서 보니 방석 위 친구(폭 70)가 너무 작아 키움(마당처럼 「실제 크기 상관없이 잘 보이게」)
   // 다시 키움(사용자 「엥 드래곤이 뭐가 저리 조그매?」): 운영 화면에서 방석은 폭 170 · dy -35일 때 캐릭터만 하고 방석 위에 앉음. 나머지는 같은 비율로 맞춤

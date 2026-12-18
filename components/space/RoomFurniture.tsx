@@ -5,7 +5,7 @@
 import { Fragment, useRef, useState } from "react";
 import { PET_SPOTS, furnitureOf, furnitureSrc } from "@/lib/space/furniture";
 import { ADULT_STAGE, parsePetTag, petImage } from "@/lib/space/pets";
-import { clampPlace, furnitureZ, type RoomDecor } from "@/lib/space/roomDecor";
+import { clampPlace, furnitureZ, restingOn, type RoomDecor } from "@/lib/space/roomDecor";
 import styles from "./Decor.module.css";
 
 /** 표시 값(mars3)의 서 있는 그림 */
@@ -16,16 +16,23 @@ export const petStand = (art: Record<string, string>, tag: string | null): strin
 
 export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove }: {
   decor: RoomDecor; art: Record<string, string>; edit: boolean; picked: number | null;
-  onPick: (id: number | null) => void; onMove: (id: number, x: number, y: number) => void;
+  onPick: (id: number | null) => void; onMove: (moves: { id: number; x: number; y: number }[]) => void;
 }) {
   const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
   const from = useRef<{ id: number; px: number; py: number; x: number; y: number; scale: number; moved: boolean } | null>(null);
 
+  // 상판 가구를 끌면 그 위에 올려 둔 물건도 같이 움직인다
+  const dragged = drag ? decor.items.find((i) => i.id === drag.id) : null;
+  const carried = (p: { id: number }) => { const on = dragged ? restingOn(p as never, decor.items) : null; return on && dragged && on.id === dragged.id; };
+  const placeOf = (p: (typeof decor.items)[number]) => drag?.id === p.id ? { x: drag.x, y: drag.y } : dragged && drag && carried(p) ? { x: p.x + drag.x - dragged.x, y: p.y + drag.y - dragged.y } : p;
   return <>
     {decor.items.map((p) => {
       const f = furnitureOf(p.item);
       if (!f) return null;
-      const at = drag?.id === p.id ? drag : p, z = furnitureZ(f, at.y);
+      const at = placeOf(p);
+      // 상판 위 물건은 그 가구 바로 앞에 그린다(아니면 발 줄이 위라 상판 뒤로 숨는다)
+      const on = restingOn({ ...p, ...at }, decor.items.map((i) => (i.id === p.id ? i : { ...i, ...placeOf(i) })));
+      const z = furnitureZ(f, at.y, on);
       const spot = PET_SPOTS[p.item], pet = spot ? petStand(art, p.pet) : null;
       return (
         <Fragment key={p.id}>
@@ -47,13 +54,13 @@ export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove
               const dx = (e.clientX - s.px) / s.scale, dy = (e.clientY - s.py) / s.scale;
               if (!s.moved && Math.hypot(dx, dy) < 6) return;
               s.moved = true;
-              setDrag({ id: p.id, ...clampPlace(f, decor.grade, s.x + dx, s.y + dy) });
+              setDrag({ id: p.id, ...clampPlace(f, decor.grade, s.x + dx, s.y + dy, decor.items, p.id) });
             } : undefined}
             onPointerUp={edit ? () => {
               const s = from.current;
               from.current = null;
               if (!s || s.id !== p.id) return;
-              if (s.moved && drag?.id === p.id) onMove(p.id, drag.x, drag.y);
+              if (s.moved && drag?.id === p.id) onMove([{ id: p.id, x: drag.x, y: drag.y }, ...decor.items.filter((i) => i.id !== p.id && restingOn(i, decor.items)?.id === p.id).map((i) => ({ id: i.id, x: i.x + drag.x - p.x, y: i.y + drag.y - p.y }))]);
               else onPick(picked === p.id ? null : p.id);
               setDrag(null);
             } : undefined}

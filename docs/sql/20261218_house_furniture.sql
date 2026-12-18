@@ -155,7 +155,8 @@ begin
     end if;
     if p_x is null or p_y is null or p_x < 1200 - hw / 2 or p_x > 1200 + hw / 2
       or (it.kind = 'wall' and (p_y < 1640 - hh - 260 or p_y > 1640 - hh + 10))
-      or (it.kind <> 'wall' and (p_y < 1640 - hh or p_y > 1640)) then
+      -- 상판 위 작은 물건(lib/space/furniture.ts TABLETOP)은 바닥 위쪽 끝보다 240까지 위(책상 · 책장 상판)에 놓일 수 있다(2026-12-18 사용자 「책상위에 컴터가 올라가게」)
+      or (it.kind <> 'wall' and (p_y < 1640 - hh - case when it.item = any (array['laptop', 'monitor-dual', 'desk-lamp', 'globe', 'book-stack', 'tea-set', 'coffee-machine', 'snack-bowl', 'candle', 'lantern', 'mood-lamp', 'pot-small', 'pot-cactus', 'flower-vase', 'bonsai', 'mushroom-pot', 'record-player', 'plush-bear', 'f-crystal', 'f-spellbook', 'basket', 'chest']) then 240 else 0 end or p_y > 1640)) then
       raise exception '방 안에 놓아 주세요.' using errcode = 'P0001';
     end if;
     if p_do = 'move' then

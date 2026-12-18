@@ -260,3 +260,57 @@ test('집 꾸미기: 가구는 어느 등급에서도 방 안에만 놓이고 �
   assert.equal(readRoomDecor({ house: '없는집', grade: 1 }), null);
   assert.deepEqual(readFurnitureState({ balance: 10, owned: { 'bed-single': 2, x: 0 }, used: null, pets: [{ id: 'mars', tag: 'mars3' }, {}] }), { balance: 10, owned: { 'bed-single': 2 }, used: {}, pets: [{ id: 'mars', tag: 'mars3' }] });
 });
+
+test('문 앞 칸(2026-12-18 「그 앞으로 가면 알아서 들어가지게, 대신 좁게」): 문 자리는 칸 안, 집에서 나와 서는 자리는 칸 밖', async () => {
+  const { HOUSES, atDoor, doorSpot, houseDoor, houseBlock } = await import('../lib/space/houses.ts');
+  for (const h of HOUSES) for (let g = 1; g <= 5; g++) {
+    const s = doorSpot(h, g);
+    assert.ok(atDoor(h, g, s), `${h.id} ${g}등급 문 자리`);
+    const b = houseBlock(h, g);
+    assert.ok(s.x > b.left && s.x < b.right && s.y > b.bottom, `${h.id} ${g}등급 문 자리가 집 밑동 아래`);
+    // 마을 서버는 문 앞(houseDoor) +30, 가로 ±20 · 세로 ±10에 내려 준다
+    const d = houseDoor(h);
+    for (const dx of [-20, 0, 20]) for (const dy of [20, 30, 40]) assert.ok(!atDoor(h, g, { x: d.x + dx, y: d.y + dy }), `${h.id} ${g}등급 나온 자리 ${dx},${dy}`);
+    // 서버는 문 앞 260 안에서만 들여보낸다
+    assert.ok(Math.hypot(s.x - d.x, s.y - d.y) < 200);
+    // 그 등급 집 밑동이 있어도 문 자리까지 걸어갈 수 있다
+    maps[h.zone].setExtraBlocks([houseBlock(h, g)]);
+    try { assert.ok(maps[h.zone].walkable(s), `${h.id} ${g}등급 문 자리 걸을 수 있음`); } finally { maps[h.zone].setExtraBlocks([]); }
+  }
+});
+
+test('상판 위 물건(2026-12-18 「책상위에 컴터가 올라가게」) · 벽에 붙이기(「벽쪽에도 올라갈수있게」)', async () => {
+  const { FURNITURE, TABLETOP, TABLE_TOPS, furnitureOf } = await import('../lib/space/furniture.ts');
+  const { roomFloor } = await import('../lib/space/houseRoom.ts');
+  const { TABLETOP_RISE, clampPlace, furnitureBlock, furnitureZ, restingOn, tableTop } = await import('../lib/space/roomDecor.ts');
+  const ids = new Set(FURNITURE.map((f) => f.id));
+  for (const id of [...TABLETOP, ...Object.keys(TABLE_TOPS)]) assert.ok(ids.has(id), id);
+  for (const id of TABLETOP) assert.equal(furnitureOf(id).place, 'floor', id);
+  // DB가 같은 목록으로 상판 높이를 허락한다
+  const sql = readFileSync(new URL('../docs/sql/20261218_house_furniture_tabletop.sql', import.meta.url), 'utf8');
+  const list = sql.match(/array\[('[^\]]+)\]\) then 240/)[1].split(',').map((s) => s.trim().replace(/'/g, ''));
+  assert.deepEqual(new Set(list), TABLETOP);
+  assert.equal(TABLETOP_RISE, 240);
+  for (const g of [1, 3, 5]) {
+    const r = roomFloor(g);
+    for (const tid of Object.keys(TABLE_TOPS)) {
+      const tf = furnitureOf(tid);
+      // 상판 가구를 벽에 바짝 붙인다: 바닥 위쪽 끝 6 아래까지
+      const desk = { id: 1, item: tid, ...clampPlace(tf, g, 1200, -9999), pet: null, petId: null };
+      assert.equal(desk.y, r.top + 6, `${tid} 벽에 붙음`);
+      const top = tableTop(desk);
+      assert.ok(top.top >= r.top - TABLETOP_RISE, `${tid} 상판 높이`);
+      const items = [desk];
+      const mf = furnitureOf('monitor-dual');
+      const p = clampPlace(mf, g, desk.x, Math.round((top.top + top.bottom) / 2) + 10, items);
+      assert.ok(p.y >= top.top && p.y <= top.bottom, `${tid} 상판 띠 안`);
+      const mon = { id: 2, item: 'monitor-dual', ...p, pet: null, petId: null };
+      assert.equal(restingOn(mon, items)?.id, 1);
+      assert.ok(furnitureZ(mf, mon.y, restingOn(mon, items)) > furnitureZ(tf, desk.y), `${tid} 모니터가 앞에`);
+      assert.equal(furnitureBlock(mon, [...items, mon]), null);
+      // 바닥 가구(침대)는 상판에 올라가지 않는다
+      const bed = clampPlace(furnitureOf('bed-single'), g, desk.x, mon.y, items);
+      assert.ok(bed.y >= r.top + 6);
+    }
+  }
+});

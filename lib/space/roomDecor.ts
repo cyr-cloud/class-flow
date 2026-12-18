@@ -1,7 +1,7 @@
 // 집 안 꾸미기(GAME-212 2단계, 2026-12-18): 방에 놓인 가구 · 바닥 · 벽지와 내가 가진 가구.
 // 가구는 계정 것이라 집이 비워져도 남고(사용자 「집이 없어지더라도 내 모습에서 보유 가구 확인할수있게」), 놓은 자리만 집과 함께 사라진다.
 // 자리(x · y)는 방 판(houseRoom ROOM_WORLD)에서 가구 바닥 가운데. 값 · 넓이는 DB(docs/sql/20261218_house_furniture.sql)가 다시 지킨다.
-import { furnitureOf, type Furniture } from './furniture.ts';
+import { TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
 import { ROOM_DOOR, ROOM_WALL, roomFloor } from './houseRoom.ts';
 import { isHouseId, type HouseGrade } from './houses.ts';
 
@@ -38,12 +38,42 @@ export function readFurnitureState(v: unknown): FurnitureState | null {
   return { balance: s.balance, owned: counts(s.owned), used: counts(s.used), pets };
 }
 
-/** 그 등급 방에서 놓을 수 있는 자리로 맞춘다. 바닥 가구 · 깔개는 바닥 안, 벽 장식은 뒷벽 안. 현관 앞은 비워 둔다(드나드는 자리) */
-export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number): { x: number; y: number } {
+/** 상판 띠(방 좌표): 그 가구가 놓인 자리에서 상판이 그려진 위아래와 좌우 */
+export function tableTop(t: { item: string; x: number; y: number }): Rect | null {
+  const f = furnitureOf(t.item), band = TABLE_TOPS[t.item];
+  if (!f || !band) return null;
+  const top = t.y - f.h;
+  return { left: t.x - f.w * 0.42, right: t.x + f.w * 0.42, top: Math.round(top + f.h * band[0]), bottom: Math.round(top + f.h * band[1]) };
+}
+/** 작은 물건(x, y)이 올라가 있는 상판 가구. 여럿이면 앞(아래)에 있는 것 */
+export function restingOn(p: { item: string; x: number; y: number; id?: number }, items: readonly PlacedItem[]): PlacedItem | null {
+  if (!TABLETOP.has(p.item)) return null;
+  let best: PlacedItem | null = null;
+  for (const t of items) {
+    const r = t.id === p.id ? null : tableTop(t);
+    if (r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom && (!best || t.y > best.y)) best = t;
+  }
+  return best;
+}
+/** DB가 상판 위 물건에 허락하는 높이(바닥 위쪽 끝에서 위로). 가장 높은 상판(서서 쓰는 책상 · 작은 책장)보다 넉넉히 */
+export const TABLETOP_RISE = 240;
+
+/** 그 등급 방에서 놓을 수 있는 자리로 맞춘다. 바닥 가구 · 깔개는 바닥 안, 벽 장식은 뒷벽 안. 현관 앞은 비워 둔다(드나드는 자리).
+ *  작은 물건은 상판 띠 안에 떨어뜨리면 상판 위에 올라간다(items를 줄 때). 바닥 가구는 벽 밑선까지 붙일 수 있다(2026-12-18 사용자 「벽쪽에도 올라갈수있게」) */
+export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number, items?: readonly PlacedItem[], self?: number): { x: number; y: number } {
   const r = roomFloor(grade), half = Math.min(f.w / 2, (r.right - r.left) / 2);
   const cx = Math.round(Math.max(r.left + half, Math.min(r.right - half, x)));
   if (f.place === 'wall') return { x: cx, y: Math.round(Math.max(r.top - ROOM_WALL + f.h + 8, Math.min(r.top + 4, y))) };
-  let cy = Math.max(r.top + (f.place === 'rug' ? f.h : Math.min(f.h, 30)), Math.min(r.bottom - 6, y));
+  if (items && TABLETOP.has(f.id)) {
+    // 상판 띠보다 조금 넉넉하게(손이 살짝 빗나가도) 잡고, 띠 안으로 당겨 놓는다
+    for (const t of [...items].sort((a, b) => b.y - a.y)) {
+      const b = t.id === self ? null : tableTop(t);
+      if (b && x >= b.left && x <= b.right && y >= b.top - 24 && y <= b.bottom + 24 && b.top >= r.top - TABLETOP_RISE) {
+        return { x: Math.round(Math.max(b.left, Math.min(b.right, x))), y: Math.round(Math.max(b.top, Math.min(b.bottom, y))) };
+      }
+    }
+  }
+  let cy = Math.max(r.top + (f.place === 'rug' ? f.h : 6), Math.min(r.bottom - 6, y));
   if (f.place === 'floor' && Math.abs(cx - ROOM_DOOR.x) < f.w / 2 + 110 && cy > ROOM_DOOR.y - 90) cy = ROOM_DOOR.y - 90;
   return { x: cx, y: Math.round(cy) };
 }
@@ -51,11 +81,13 @@ export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number
 /** 누워 있는 가구(침대)는 그림 대부분이 바닥을 차지한다. 나머지는 밑동만 막는다 */
 const DEEP: Record<string, number> = { 'bed-single': 130, 'bed-double': 125, 'bed-canopy': 125, 'bed-bunk': 60, kotatsu: 55, 'table-long': 46, 'chess-table': 50 };
 /** 걸을 때 막히는 칸. 깔개 · 벽 장식은 막지 않는다 */
-export function furnitureBlock(p: { item: string; x: number; y: number }): Rect | null {
+export function furnitureBlock(p: { item: string; x: number; y: number }, items?: readonly PlacedItem[]): Rect | null {
   const f = furnitureOf(p.item);
   if (!f || f.place !== 'floor') return null;
+  // 상판 위 물건은 상판 가구가 이미 막는다
+  if (items && restingOn(p, items)) return null;
   const deep = DEEP[f.id] ?? Math.max(14, Math.min(40, Math.round(f.h * 0.28)));
   return { left: p.x - f.w * 0.4, right: p.x + f.w * 0.4, top: p.y - deep, bottom: p.y - 2 };
 }
 /** 겹치는 순서: 깔개는 바닥 바로 위, 벽 장식은 그 위, 바닥 가구는 발 줄(y)대로 사람과 섞인다 */
-export const furnitureZ = (f: Furniture, y: number) => (f.place === 'rug' ? 1 : f.place === 'wall' ? 2 : Math.round(y));
+export const furnitureZ = (f: Furniture, y: number, on?: { y: number } | null) => (f.place === 'rug' ? 1 : f.place === 'wall' ? 2 : on ? Math.round(on.y) + 1 : Math.round(y));

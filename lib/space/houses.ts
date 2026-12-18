@@ -76,6 +76,18 @@ export function houseBlock(h: House, grade: number): { left: number; right: numb
 /** 「내 집으로 가기」(2등급부터): 어디서든 내 집 문 앞으로. 자리는 마을 서버(chat-server/space.mjs HOUSE_DOORS)와 같은 값이어야 한다(tests/houses.test.mjs가 맞춰 본다) */
 export const HOUSE_GO_FROM = 2;
 export const houseDoor = (h: House): { place: HouseZone; x: number; y: number } => ({ place: h.zone, x: h.x, y: h.y + 60 });
+/** 그림마다 문 가운데의 가로 위치(그림 폭 비율). 풍차 3~5등급 · 중세 4 · 5등급은 문이 오른쪽에 있다(확인판으로 맞춤) */
+export const DOOR_X: Record<HouseStyle, number[]> = { f: [0.56, 0.5, 0.5, 0.5, 0.5], m: [0.56, 0.5, 0.5, 0.58, 0.6], w: [0.5, 0.5, 0.62, 0.62, 0.66] };
+/** 문 바로 앞 들어가는 자리(2026-12-18 사용자 「그냥 그 앞으로 가면 알아서 들어가지게, 대신 좁게 범위 잡아」): 문 가운데 ±40, 집 밑동에서 아래로 45까지.
+ *  집에서 나오면 문 앞 80~100 아래에 서므로 이 칸 밖이다 — 나오자마자 다시 들어가지 않는다 */
+export const doorSpot = (h: House, grade: number) => {
+  const g = Math.max(1, Math.min(5, grade));
+  return { x: Math.round(h.x + (DOOR_X[h.style][g - 1] - 0.5) * SIZES[h.style][g - 1][0]), y: h.y + 25 };
+};
+export const atDoor = (h: House, grade: number, p: { x: number; y: number }) => {
+  const d = doorSpot(h, grade);
+  return Math.abs(p.x - d.x) <= 40 && p.y >= h.y - 5 && p.y <= h.y + 45;
+};
 /** 마감 24시간 전부터는 화면 위에 남은 시간이 계속 보인다 */
 export const RENT_LAST_MS = 24 * 3600 * 1000;
 
