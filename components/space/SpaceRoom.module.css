@@ -1007,6 +1007,8 @@
 
 /* 숨바꼭질(GAME-189) */
 .hideBar { position: absolute; left: 50%; top: max(58px, calc(var(--bar-h, 0px) + 22px)); transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: #fff3d4; border: 1.5px solid #e4cf93; font-size: 13px; font-weight: 700; color: #554d47; white-space: nowrap; }
+/* 숨바꼭질 막대가 떠 있으면 검은 안내 줄을 그 아래로(2026-12-18 사용자 「이거 뭐라고 써잇는데 자꾸 가려짐」: 둘이 같은 높이에 겹쳤다) */
+.village:has(.hideBar) .note, .village[data-bot="true"]:has(.hideBar) .note { top: calc(max(58px, calc(var(--bar-h, 0px) + 22px)) + 44px); }
 .hideBar button { padding: 3px 10px; border-radius: 99px; background: #a47864; color: #fff; font-weight: 700; font-size: 13px; }
 .hideBlind { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #262626; color: #fff; font-size: 16px; }
 .hideBlind b { font-size: 28px; }
