@@ -6,11 +6,11 @@ import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { readLiveLessons } from '@/lib/live/village';
 import { readFootprints } from '@/lib/footprints/store';
-import { levelOf } from '@/lib/footprints/level';
+import { LEVEL_STEPS, levelOf } from '@/lib/footprints/level';
 import { claimLevel } from '@/lib/footprints/claim';
 import { readLibrary } from '@/lib/space/library';
 import { boxToday, openBox } from '@/lib/space/xmasBox';
-import { hasTitle, titleOf, wornTitle } from '@/lib/space/titles';
+import { hasTitle, shelfOf, titleOf, topTitle, wornTitle, type TitleMetric } from '@/lib/space/titles';
 import { hasBadWord } from '@/chat-server/badwords.mjs';
 import { chooseTitle, readTitleTops, readTitles } from '@/lib/space/titleStore';
 import { fortuneOf, kstDate } from '@/lib/space/fortune';
@@ -631,7 +631,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const fp = await readFootprints();
     const mine = await readTitles({ level: fp ? levelOf(fp.earned).level : undefined, admin });
     if (!mine) return Response.json({ message: '칭호를 준비 중이에요.' }, { status: 503, headers });
-    if (action === 'titles') return Response.json({ titles: { ...mine, worn: wornTitle(mine.chosen, mine.stats) ?? '' }, ...(admin ? { tops: await readTitleTops() } : {}) }, { headers });
+    // 못 모은 칭호는 이름 · 조건 · 기록 수치를 내려주지 않는다(GAME-219). 화면은 받은 목록만 그린다
+    if (action === 'titles') {
+      const list = shelfOf(mine.stats, LEVEL_STEPS.length + 1);
+      const tops = admin ? (Object.entries(await readTitleTops()) as [TitleMetric, number][]).filter(([, n]) => n > 0).map(([m, n]) => ({ label: topTitle(m)?.label ?? m, n })) : [];
+      return Response.json({ titles: { list, worn: wornTitle(mine.chosen, mine.stats) ?? '' }, ...(admin ? { tops } : {}) }, { headers });
+    }
     const picked = body.title === '' ? null : titleOf(body.title);
     if (body.title !== '' && (!picked || !hasTitle(picked, mine.stats))) return Response.json({ message: '아직 얻지 못한 칭호예요.' }, { status: 400, headers });
     const failed = await chooseTitle(picked?.id ?? '');
