@@ -44,6 +44,17 @@ export default function StudioDialog({ kind, onClose }: { kind: CreatorStand; on
   );
 }
 
+/** 맞혔을 때 한 마디: 문제 종류(캐스팅 · 문장 · 자르기 · 순서 · 꼬리 · 첨삭 · 제목)에 맞게(2026-12-18 사용자 「바꿔줘」: 첨삭을 맞혀도 「좋은 캐스팅」이라 어색했다) */
+const RIGHT_WORD: Record<string, string> = {
+  캐스팅: "좋은 캐스팅이에요!",
+  문장: "좋은 문장이에요!",
+  자르기: "깔끔하게 잘랐어요!",
+  순서: "흐름이 딱 맞아요!",
+  꼬리: "좋은 질문이에요!",
+  첨삭: "좋은 첨삭이에요!",
+  제목: "눈에 쏙 들어오는 제목이에요!",
+};
+
 async function studio(body: Record<string, unknown>) {
   const r = await fetch("/api/space/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => null);
@@ -119,7 +130,7 @@ function TodayShoot() {
 
       {done ? (
         <div className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
-          <p className="font-bold">{item.correct ? `⭕ 좋은 캐스팅이에요!${item.gained ? ` 🐾 +${item.gained}` : " (이 대본 발자국은 이미 받았어요)"}` : "❌ 아쉬워요. 초록색이 PD의 선택이에요."}</p>
+          <p className="font-bold">{item.correct ? `⭕ ${RIGHT_WORD[item.kind] ?? "좋은 판단이에요!"}${item.gained ? ` 🐾 +${item.gained}` : " (이 대본 발자국은 이미 받았어요)"}` : "❌ 아쉬워요. 초록색이 PD의 선택이에요."}</p>
           {item.why && <p className="mt-1 text-ink-soft">{item.why}</p>}
           {item.tip && <p className="mt-2 font-bold text-mocha-deep">📒 PD 수첩: {item.tip}</p>}
         </div>
