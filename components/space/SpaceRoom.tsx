@@ -1296,7 +1296,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
           const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current || wingFlyRef.current ? RIDE_BOOST : 1)
-            * (!flying.current && activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
+            // 불의 가호는 날 때도 빠르게(2026-12-18 사용자 「날때도 빠르게 해야지」). 마을 서버 이동 한도 ×1.4가 용 ×1.2 × 불 ×1.1을 이미 덮는다
+            * (activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
           // 신수를 타면(GAME-188 「요소랑 부딪힐 때마다 반투명해지면서 다 통과」) 날 때처럼 물체를 지나간다. 물·구역 끝은 땅처럼 막는다

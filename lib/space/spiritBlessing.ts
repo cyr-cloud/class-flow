@@ -7,7 +7,7 @@ export const isSpirit = (value: unknown): value is Spirit => typeof value === "s
 // 그래서 효과 문구는 하나만 두고, 나눔 문구는 거기서 만든다. 횟수 제한은 없다(퀴즈·집중 수가 한도).
 export const SPIRIT_EFFECTS: Record<Spirit, string> = {
   wood: "모든 존의 일일 NPC 퀴즈 정답마다 발자국을 1개 더 받아요.",
-  fire: "땅 위에서 걷고 달리는 속도가 10% 빨라져요.",
+  fire: "걷고 달리고 날 때 속도가 10% 빨라져요.",
   earth: "집중을 끝까지 하면 발자국을 더 받아요. 25분은 1개, 50분은 2개예요.",
   metal: "객관식 퀴즈마다 오답 보기 하나를 지워 줘요.",
   water: "퀴즈를 틀리면 그 문제를 한 번 다시 풀 수 있어요. 다시 맞히면 보상은 그대로예요.",
@@ -16,7 +16,7 @@ export const SHARE_HOURS = 1;
 export const SHARE_PER_DAY = 3;
 export const shareEffect = (spirit: Spirit) => `${SHARE_HOURS}시간 동안 · ${SPIRIT_EFFECTS[spirit]}`;
 
-/** 불의 가호: 땅 위 걸음·달리기 배율. 마을 서버의 이동 한도도 이만큼 여유를 둔다 */
+/** 불의 가호: 걸음·달리기·날기 배율. 마을 서버의 이동 한도도 이만큼 여유를 둔다 */
 export const FIRE_SPEED = 1.1;
 
 export interface ReceivedSpirit { element: Spirit; expiresAt: string; from: string }
