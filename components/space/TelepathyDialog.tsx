@@ -121,7 +121,7 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
           {game.counted ? (
             <>
               <p className={styles.lead} aria-live="polite">
-                {me ? <>내 점수 <b>{me.score}점</b> → {game.paid ? <>발자국 {me.score}</> : "연습 판이라 발자국은 없어요"}</> : "이번 판에는 단어를 내지 않았어요."} · 팀 합계 {game.result?.total ?? 0}점
+                {me ? <>내 점수 <b>{me.score}점</b> → {game.paid !== false ? <>발자국 {me.score}</> : "연습 판이라 발자국은 없어요"}</> : "이번 판에는 단어를 내지 않았어요."} · 팀 합계 {game.result?.total ?? 0}점
               </p>
               <ul className={styles.scores}>
                 {scores.map((s, i) => (
