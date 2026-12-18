@@ -383,6 +383,15 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
     [sessionId, state.totalSlides, state.currentSlide, state.webDeck, state.webStep, slide, deck, patch],
   );
 
+  // 처음·끝 한 번에(CLS-94, 2026-12-18 사용자 카드 「강사 화면 이동 줄에도 처음·끝 버튼을 넣을까요?」 → 「넣어줘」). 학생 화면도 같이 넘어간다
+  const jumpEdge = useCallback(
+    (to: "first" | "last") => {
+      const n = to === "first" ? 1 : state.totalSlides || 1;
+      if (n !== state.currentSlide) patch({ currentSlide: n, revealAnswer: false });
+    },
+    [state.totalSlides, state.currentSlide, patch],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (presenting || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -605,6 +614,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
             return info && <WebStepDots max={info.max} now={info.now} />;
           })()}
+          <button type="button" onClick={() => jumpEdge("first")} disabled={state.currentSlide <= 1} title="첫 장으로 — 학생 화면도 같이 넘어가요"
+              className="shrink-0 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-30">처음</button>
           <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-3xl leading-none text-ink-soft transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30"><span aria-hidden className="-mt-1">‹</span></button>
           {deck ? (
@@ -634,6 +645,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           )}
           <button type="button" onClick={() => go(1)} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} aria-label="다음 슬라이드" title="다음 슬라이드 (→)"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-3xl leading-none text-ink-soft transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30"><span aria-hidden className="-mt-1">›</span></button>
+          <button type="button" onClick={() => jumpEdge("last")} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} title="마지막 장으로 — 학생 화면도 같이 넘어가요"
+              className="shrink-0 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-30">끝</button>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
@@ -779,6 +792,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           reveal={state.revealAnswer}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
+          onFirst={() => jumpEdge("first")}
+          onLast={() => jumpEdge("last")}
           webDeck={state.webDeck}
           webStep={state.webStep ?? 0}
           onToggleReveal={toggleReveal}
