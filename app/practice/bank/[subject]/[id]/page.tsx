@@ -57,7 +57,7 @@ export default async function BankProblemPage({ params, searchParams }: Props) {
       trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} theory={theory} />}
       nav={<>
         {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => x.kind === 'pick' || x.kind === 'fill').map((x) => x.id)} />}
-        <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} set={inSet ? { id: set!.id, title: set!.title, others: set!.subjects.filter((x) => x.id !== subject) } : undefined} />
+        <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} set={inSet ? { id: set!.id, title: set!.title, others: set!.subjects.filter((x) => x.id !== subject), units: new Set(set!.items.map((x) => `${x.subject}|${x.unit}`)).size, count: set!.items.length } : undefined} />
       </>}
       crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />}>
       {item.steps

@@ -35,3 +35,13 @@ test('3주차 1~4일 묶음이 있고 그날 과목 전체를 담는다', () => 
     assert.deepEqual(s.include, [{ subject }]);
   }
 });
+
+// PRAC-41: 묶음 입구는 바로 보내지 않고 범위 첫 화면을 보여 준다
+test('묶음 입구는 범위 첫 화면(단원·문제 수·내 진도·이어서 풀기)을 그린다', () => {
+  const page = readFileSync(new URL('../app/practice/set/[set]/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /SetOverview/);
+  assert.doesNotMatch(page, /router\.replace|redirect\(/);
+  const ui = readFileSync(new URL('../components/practice/SetOverview.tsx', import.meta.url), 'utf8');
+  for (const s of ['이어서 풀기', '과목 전체 보기', '이론 읽기', '문제 풀기', '내 진도']) assert.ok(ui.includes(s), s);
+  assert.ok(sets.every((s) => s.label && !/새싹/.test(s.label + s.title)), '라벨이 있고 과정명이 없다');
+});

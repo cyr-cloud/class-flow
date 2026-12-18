@@ -38,7 +38,7 @@ export default async function BankTheoryPage({ params, searchParams }: Props) {
   return (
     <PracticeLayout
       trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} theory={theory} />}
-      nav={<BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={`theory/${n}`} userId={userId} theory={theory} set={inSet ? { id: set!.id, title: set!.title, others: set!.subjects.filter((x) => x.id !== subject) } : undefined} />}
+      nav={<BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={`theory/${n}`} userId={userId} theory={theory} set={inSet ? { id: set!.id, title: set!.title, others: set!.subjects.filter((x) => x.id !== subject), units: new Set(set!.items.map((x) => `${x.subject}|${x.unit}`)).size, count: set!.items.length } : undefined} />}
       crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={t.unit} />}>
       <TheoryReader userId={userId} readKey={`${subject}:${n}`} title={t.title} unit={t.unit} body={t.body}
         first={first ? { href: bankPath(subject, first.id) + q, title: first.title.replace(/`/g, '') } : null}

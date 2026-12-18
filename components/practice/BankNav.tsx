@@ -11,7 +11,7 @@ import { RewardLeft } from "./BankFootprints";
 import { setPath, setQuery } from "@/lib/practice/setsModel";
 
 /** 강의별 묶음(PRAC-40)으로 들어왔을 때: 묶음 이름, 과목 전체로 나가는 링크, 같은 묶음의 다른 과목 */
-export interface NavSet { id: string; title: string; others: { id: string; name: string }[] }
+export interface NavSet { id: string; title: string; others: { id: string; name: string }[]; units?: number; count?: number }
 
 interface Props { subject: string; subjectName: string; groupName?: string; items: BankListItem[]; current: string; userId: string; rewards?: Record<string, { left: number; total: number } | null>; theory?: BankTheoryRef[]; set?: NavSet }
 
@@ -71,6 +71,7 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
         <div className="mb-1 rounded-xl bg-mocha-tint px-3 py-2 text-xs">
           <p className="text-mute">강의 묶음</p>
           <Link href={setPath(set.id)} className="block font-bold text-ink hover:text-mocha-deep">{set.title}</Link>
+          {set.count ? <p className="text-mute">이 강의 범위 {set.units}단원 · {set.count}문제 · <Link href={setPath(set.id)} className="underline underline-offset-2 hover:text-ink">범위 보기</Link></p> : null}
           <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
             <Link href={bankPath(subject)} className="text-mocha-deep underline underline-offset-2 hover:text-ink">과목 전체 보기</Link>
             {set.others.map((o) => <Link key={o.id} href={bankPath(o.id) + "?set=" + set.id} className="text-ink-soft hover:text-ink">{o.name}</Link>)}

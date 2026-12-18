@@ -4,7 +4,8 @@
 
 /** 묶음에 넣을 한 덩어리: 과목 하나에서 전부, 또는 단원(units)·문제(ids)만. 둘 다 있으면 합친다 */
 export interface SetInclude { subject: string; units?: string[]; ids?: string[]; theory?: boolean }
-export interface PracticeSet { id: string; title: string; lecture?: string; include: SetInclude[] }
+/** label: 첫 화면 제목 위 한 줄(예: 「3주차 1일 강의 범위」). 과정명은 쓰지 않는다 */
+export interface PracticeSet { id: string; title: string; label?: string; lecture?: string; include: SetInclude[] }
 
 export const SET_ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
 export const isSetId = (v: unknown): v is string => typeof v === 'string' && SET_ID.test(v);
