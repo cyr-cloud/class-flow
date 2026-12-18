@@ -116,5 +116,6 @@ export const skinSrc = (kind: 'floor' | 'wall', id: number) => `/space/furniture
 /** 친구 자리(2026-12-18 사용자 「펫이 없는데 사료통은왜있어?」 → 「놓으면 내 펫이 와 있게」): 놓고 내 드래곤 · 신수를 고르면 그 자리에 와 있다.
  *  dy: 가구 바닥선에서 친구 발까지(위로 −), w: 친구 폭(마당처럼 실제 크기와 상관없이 잘 보이게) */
 export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
-  'pet-bed': { dy: -14, w: 70 }, 'pet-house': { dy: 6, w: 64 }, 'dragon-nest': { dy: -22, w: 110 }, 'spirit-altar': { dy: 8, w: 96 },
+  // 2026-12-18 운영에서 보니 방석 위 친구(폭 70)가 너무 작아 키움(마당처럼 「실제 크기 상관없이 잘 보이게」)
+  'pet-bed': { dy: -12, w: 100 }, 'pet-house': { dy: 6, w: 84 }, 'dragon-nest': { dy: -20, w: 140 }, 'spirit-altar': { dy: 8, w: 116 },
 };
