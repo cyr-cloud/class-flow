@@ -3,6 +3,7 @@ import data from '@/content/practice/bank.json';
 import cert from '@/content/practice/cert.json';
 import stepsData from '@/content/practice/steps.json';
 import course from '@/content/practice/course.json';
+import certTheory from '@/content/practice/cert-theory.json';
 import { outputMatches, wrongBlanks } from './grade';
 import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, isSoonSubject, type BankItem, type BankListItem, type BankTheoryRef } from './tree';
 
@@ -31,7 +32,8 @@ const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
 
 // 단원 이론 쪽(PRAC-19, scripts/practice-course/<과목>.theory.mjs → course.json theory). 정답이 없는 읽을거리다
 interface TheoryRow extends BankTheoryRef { subject: string; body: string }
-const THEORY = ((course as unknown as { theory?: TheoryRow[] }).theory ?? []).filter((t) => showDrafts || !isDraftSubject(t.subject));
+// 자격증 과목 이론 쪽(PRAC-39)은 cert.json이 기출 연습 사이트에서 다시 만들어지는 파일이라 따로 둔다
+const THEORY = [...((course as unknown as { theory?: TheoryRow[] }).theory ?? []), ...((certTheory as unknown as { theory?: TheoryRow[] }).theory ?? [])].filter((t) => showDrafts || !isDraftSubject(t.subject));
 export const listTheory = (subject: string): BankTheoryRef[] => THEORY.filter((t) => t.subject === subject).map(({ n, unit, title }) => ({ n, unit, title }));
 export const bankTheory = (subject: string, n: number): TheoryRow | null => THEORY.find((t) => t.subject === subject && t.n === n) ?? null;
 
