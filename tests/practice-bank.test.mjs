@@ -16,7 +16,8 @@ test('모든 문제가 있는 과목에 들어가고 id가 겹치지 않는다',
   for (const i of bank.items) {
     assert.ok(isBankId(i.id), i.id);
     assert.ok(!ids.has(i.id), i.id); ids.add(i.id);
-    assert.ok(bankSubject(i.subject), i.subject);
+    // 준비 중으로 닫은 과목(파이썬 활용 · 데이터분석)도 데이터는 남는다 — 과목 정의는 있어야 한다
+    assert.ok(PRACTICE_SUBJECTS.some((s) => s.id === i.subject && (s.kind === 'bank' || s.kind === 'soon')), i.subject);
     assert.ok(i.unit && i.title && i.answer !== undefined);
   }
   assert.ok(PRACTICE_SUBJECTS.some((s) => s.kind === 'python'));
@@ -148,4 +149,19 @@ test('단원마다 이론 쪽이 1개씩, 한 화면 분량에 다섯 구역이 
       assert.doesNotMatch(t.title + t.body, /새싹|주차|수업|강의|교안|IMPORTANT/);
     }
   }
+});
+
+// 2026-12-18 사용자 「이거 두개는 일단 준비중으로 막아줘」: 파이썬 활용 · 데이터분석은 준비 중. 문제 데이터는 남기고 서버에서만 뺀다
+test('준비 중 과목(파이썬 활용 · 데이터분석)은 열리지 않고, 3주차 세 과목은 공개된다', () => {
+  for (const id of ['python-more', 'data']) {
+    assert.equal(PRACTICE_SUBJECTS.find((s) => s.id === id)?.kind, 'soon', id);
+    assert.equal(bankSubject(id), undefined, id);
+    assert.ok(bank.items.some((r) => r.subject === id), `${id} 문제 데이터는 남는다`);
+  }
+  for (const id of ['prompt-design', 'verify-output', 'rag-basics', 'secure-spec']) {
+    const s = PRACTICE_SUBJECTS.find((x) => x.id === id);
+    assert.equal(s?.kind, 'bank', id); assert.ok(!s?.draft, id);
+  }
+  const src = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
+  assert.match(src, /!isSoonSubject\(r\.subject\)/);
 });

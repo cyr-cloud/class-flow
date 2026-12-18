@@ -18,10 +18,12 @@ export const PRACTICE_GROUPS: readonly { id: Exclude<PracticeGroupId, 'cert'>; n
 
 export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'python', group: 'coding', name: '파이썬 기초', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채우기', kind: 'python' },
-  { id: 'python-more', group: 'coding', name: '파이썬 활용', blurb: 'API · 자동화 · 응용 실습', kind: 'bank' },
+  // 2026-12-18 사용자 「이거 두개는 일단 준비중으로 막아줘, 내가 나중에 확인하고 올리게」: 파이썬 활용 · 데이터분석을 준비 중으로(kind 'soon').
+  // 문제 데이터 · 진도 · 정답 키는 그대로 두고 여기서만 닫는다. 다시 열 때는 두 줄의 kind를 'bank'로 되돌리면 된다
+  { id: 'python-more', group: 'coding', name: '파이썬 활용', blurb: 'API · 자동화 · 응용 실습', kind: 'soon' },
   { id: 'java', group: 'coding', name: '자바 기초', blurb: '변수 · 조건 · 반복 · 메서드 · 클래스 · Spring', kind: 'bank' },
   { id: 'sql', group: 'coding', name: 'SQL', blurb: '조회 · 집계 · 결합 · 서브쿼리 · 윈도 함수', kind: 'bank' },
-  { id: 'data', group: 'coding', name: '데이터분석', blurb: 'Numpy · Pandas · 시각화 · 모델 평가', kind: 'bank' },
+  { id: 'data', group: 'coding', name: '데이터분석', blurb: 'Numpy · Pandas · 시각화 · 모델 평가', kind: 'soon' },
   { id: 'web', group: 'coding', name: '웹 개발', blurb: 'HTML · CSS · JavaScript · 서버', kind: 'bank' },
   { id: 'llm', group: 'coding', name: 'LLM · Agent', blurb: 'LLM 활용 · 에이전트 · RAG', kind: 'bank' },
   { id: 'cloud', group: 'coding', name: '클라우드 · 배포', blurb: 'Firebase · AWS · 배포', kind: 'bank' },
@@ -30,12 +32,10 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   // 그 연결은 문제의 tags(내부 꼬리표)에만 둔다. 검토가 끝날 때까지 운영에서 숨긴다(draft, 카드 「새싹만 빼고 배포」). 개발 서버에서는 보인다
   // 2026-12-15 사용자 「오솔길 배포해」: 검토 끝, 운영에 공개(draft 해제)
   { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할 · 출력 형식 · CoT · Few-shot · Temperature', kind: 'bank' },
-  // PRAC-34(2026-12-18): 검토가 끝날 때까지 운영에서 숨긴다(draft). 개발 서버에서는 보인다
-  { id: 'verify-output', group: 'prompt', name: '검증과 구조화 출력', blurb: '다수결 · 검산 · 정확도 · JSON · 스키마', kind: 'bank', draft: true },
-  // PRAC-35(2026-12-18): 검토가 끝날 때까지 운영에서 숨긴다(draft)
-  { id: 'rag-basics', group: 'prompt', name: 'RAG 기초', blurb: '임베딩 · 청킹 · 검색 · 근거 · 거절', kind: 'bank', draft: true },
-  // PRAC-36(2026-12-18): 검토가 끝날 때까지 운영에서 숨긴다(draft)
-  { id: 'secure-spec', group: 'prompt', name: '보안과 명세', blurb: '인젝션 · 가드레일 · 메모리 · 명세서 · 합격선', kind: 'bank', draft: true },
+  // PRAC-34~36(2026-12-18): 3주차 2~4일 과목. 2026-12-18 사용자 「둘다」로 운영 공개(draft 해제)
+  { id: 'verify-output', group: 'prompt', name: '검증과 구조화 출력', blurb: '다수결 · 검산 · 정확도 · JSON · 스키마', kind: 'bank' },
+  { id: 'rag-basics', group: 'prompt', name: 'RAG 기초', blurb: '임베딩 · 청킹 · 검색 · 근거 · 거절', kind: 'bank' },
+  { id: 'secure-spec', group: 'prompt', name: '보안과 명세', blurb: '인젝션 · 가드레일 · 메모리 · 명세서 · 합격선', kind: 'bank' },
   { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
   { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
   { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
@@ -62,6 +62,8 @@ export const MOVED_SUBJECTS: Readonly<Record<string, string>> = { 'sesac-w3': 'p
 /** 대분류 이름(현재 위치 표시용). cert는 「자격증 기출 모음」 */
 export const groupName = (id: PracticeGroupId) => (id === 'cert' ? '자격증 기출 모음' : PRACTICE_GROUPS.find((g) => g.id === id)?.name ?? '');
 export const bankSubject = (id: string) => PRACTICE_SUBJECTS.find((s) => s.id === id && s.kind === 'bank');
+/** 준비 중 과목(kind 'soon'). 문제 데이터가 있어도 목록 · 주소 · 채점 · 그림 · 오답 노트에서 모두 빠진다(lib/practice/bank.ts) */
+export const isSoonSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.kind === 'soon');
 export const isDraftSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id === id && s.draft);
 export const isBankId = (v: unknown): v is string => typeof v === 'string' && /^LB-[0-9a-f]{10}$/.test(v);
 export const bankPath = (subject: string, id?: string) => `/practice/bank/${subject}${id ? `/${id}` : ''}`;
