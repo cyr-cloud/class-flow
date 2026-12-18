@@ -205,6 +205,9 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
   // 샘플 강의로 열린 수업이면 실습 안내문을 파일에서 붙여 준다.
   // 저장된 덱에 넣어두지 않기 때문에, 안내문을 고치면 이미 열려 있는 수업에도 바로 반영된다.
   const sample = state.session.pdfKey === SAMPLE.pdf;
+  // CLS-91: 복습 풀이 — 내가 답한 문항은 강사님이 이미 지나간 장이면 정답을 내려 준다(«정답 확인»).
+  // 아직 수업에서 오지 않은 장은 주지 않는다 — 수업 중에 복습 화면으로 미리 정답을 알아내지 못하게
+  const answered = new Set(viewerId && !teacher ? state.responses.filter(r => r.responderId === viewerId).map(r => r.itemId) : []);
 
   return {
     session: state.session, revision: state.revision, responses: safe.responses,
@@ -225,6 +228,7 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
         hasAnswer: item.answers.length > 0,
         multiple: item.answers.length > 1,
         answers: teacher || (state.session.revealAnswer && slide.slideNo === state.session.currentSlide)
+          || (answered.has(item.id) && slide.slideNo < state.session.currentSlide)
           ? item.answers : [],
       })),
     })) },
@@ -473,8 +477,16 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       break;
     }
     case "respond": {
-      const item = state.deck?.slides.find(s => s.slideNo === state.session.currentSlide)?.items.find(q => q.id === command.itemId);
-      if (!item || (state.session.revealAnswer && item.answers.length > 0)) throw new Error("지금 답할 수 있는 문항이 아닙니다.");
+      // CLS-91 · 2026-12-18 사용자 「미션이나 갤러리 제출이 수업 끝나고도 가능해야할거같은데」 — 복습 화면에서는
+      // 강사님이 띄운 장이 아니어도 답할 수 있다. 복습 답은 표시를 붙여 랭킹·발자국에서 뺀다
+      const review = command.review === true;
+      const item = review
+        ? state.deck?.slides.flatMap(s => s.items).find(q => q.id === command.itemId)
+        : state.deck?.slides.find(s => s.slideNo === state.session.currentSlide)?.items.find(q => q.id === command.itemId);
+      if (!item || (!review && state.session.revealAnswer && item.answers.length > 0)) throw new Error("지금 답할 수 있는 문항이 아닙니다.");
+      // 수업 중에 낸 답은 복습에서 덮어쓰지 않는다(실시간 기록이 복습 답으로 바뀌면 랭킹에서 빠진다)
+      if (review && state.responses.some(r => r.itemId === item.id && r.responderId === command.responderId && !r.review))
+        throw new Error("수업 중에 낸 답이 있어 복습에서는 바꿀 수 없어요.");
       const choices = command.choiceIndices ?? [command.choiceIndex];
       if (!Array.isArray(choices) || choices.some(i => !Number.isInteger(i) || i < 0 || i >= item.options.length) ||
         new Set(choices).size !== choices.length || (item.answers.length <= 1 && choices.length > 1) ||
@@ -482,7 +494,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       state.responses = state.responses.filter(r => !(r.itemId === item.id && r.responderId === command.responderId));
       if (choices.length && state.responses.filter(r => r.itemId === item.id).length >= MAX_PER_ITEM)
         throw new Error(`이 문항에는 ${MAX_PER_ITEM}명까지 답할 수 있어요.`);
-      if (choices.length) state.responses.push({ itemId: item.id, responderId: command.responderId, choiceIndex: choices[0], choiceIndices: choices, createdAt: Date.now() });
+      if (choices.length) state.responses.push({ itemId: item.id, responderId: command.responderId, choiceIndex: choices[0], choiceIndices: choices, ...(review ? { review: true } : {}), createdAt: Date.now() });
       break;
     }
     case "reset": state.responses = state.responses.filter(r => r.itemId !== command.itemId); break;
@@ -599,7 +611,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         id: `p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
         slideNo: command.slideNo,
         authorName: command.authorName.trim().slice(0, 40),
-        description, imageUrl, ownerId: command.ownerId, likes: [], createdAt: Date.now(),
+        description, imageUrl, ownerId: command.ownerId, likes: [], ...(command.review === true ? { review: true } : {}), createdAt: Date.now(),
       });
       break;
     }

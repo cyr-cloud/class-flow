@@ -16,6 +16,7 @@ export default function SlideActivities({
   role,
   reveal,
   publicScreen = false,
+  reviewing = false,
 }: {
   sessionId: string;
   slide: DeckSlide | null;
@@ -25,6 +26,8 @@ export default function SlideActivities({
   reveal: boolean;
   /** 프로젝터로 띄우는 발표 화면 — 학생도 보므로 정답 공개 전 집계를 가린다 */
   publicScreen?: boolean;
+  /** CLS-91: 복습 화면 — 퀴즈는 혼자 풀고 «정답 확인»으로 맞춰 본다(랭킹에는 안 들어간다) */
+  reviewing?: boolean;
 }) {
   const [openTab, setOpenTab] = useState<"guide" | "gallery" | null>(null);
 
@@ -96,6 +99,7 @@ export default function SlideActivities({
           role={role}
           reveal={reveal}
           hideTallyBeforeReveal={role === "student" || publicScreen}
+          reviewing={reviewing}
         />
       ))}
     </div>

@@ -40,3 +40,9 @@ test('carries the village character look by name',()=>{
  assert.equal(rows.find(x=>x.name==='민지').look,'12x');
  assert.equal(rows.find(x=>x.name==='서준').look,undefined);
 });
+
+test('CLS-91: review answers and posts do not count',()=>{
+ const st={...base,responses:[...base.responses,{...r('q1','c',0),review:true}],
+  posts:[{id:'p',slideNo:3,authorName:'하린',description:'',imageUrl:null,ownerId:'c',likes:[],review:true,createdAt:1}]};
+ assert.ok(!liveRanking(st).some(x=>x.name==='하린'));
+});

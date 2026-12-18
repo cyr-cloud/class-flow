@@ -8,6 +8,10 @@ import type { LiveCommand, LiveState } from "./types";
 export interface ClientState extends LiveState { status: string; error: string }
 export const emptyLive: ClientState = { session: initialSessionState, deck: null, responses: [], posts: [], revision: -1, status: "연결 중…", error: "" };
 const clients = new Map<string, ReturnType<typeof createClient>>();
+// CLS-91: 복습 화면으로 연 수업. 이 탭에서 보내는 답·결과물에 «복습» 표시를 붙인다(랭킹·발자국에서 빠진다)
+const reviewing = new Set<string>();
+export function setReviewing(id: string, on: boolean) { if (on) reviewing.add(id); else reviewing.delete(id); }
+export const isReviewing = (id: string) => reviewing.has(id);
 export function responderId() {
   if (typeof window === "undefined") return "";
   let id = sessionStorage.getItem("classflow:responderId");
@@ -156,6 +160,7 @@ function createClient(id: string) {
       };
     },
     send(command: LiveCommand): Promise<void> {
+      if (reviewing.has(id) && (command.action === "respond" || command.action === "addPost")) command = { ...command, review: true };
       const slide = command.action === "patch" ? command.partial.currentSlide : undefined;
       const settle = slide === undefined ? undefined : pendingSlide.start(slide);
       const task = queue.then(async () => {
