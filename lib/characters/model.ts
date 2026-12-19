@@ -51,9 +51,8 @@ export const FANTASY_IDS = [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 
 /** 카드 영상이 있는 캐릭터 (GAME-30). 17~32 중세 왕국은 2026-12-02, 33~48 판타지 모험대(말하는 버전)는 2026-12-05 추가 */
 /** 크리에이터 스튜디오 16명(아직 공개 전). 앞·뒤·앉기·바닥·춤 그림은 2026-12-15 GAME-186에서 연결 */
 export const CREATOR_IDS = [49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64];
-/** 크리에이터 13명 말하는 영상(2026-12-20 CHAR-VID-03). 55 하람 · 60 마루 · 64 주아는 다시 그린 뒤(GAME-186) 넣는다 */
-export const CREATOR_VIDEO_IDS = CREATOR_IDS.filter((id) => ![55, 60, 64].includes(id));
-export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, ...CREATOR_VIDEO_IDS];
+/** 크리에이터 16명 말하는 영상(2026-12-20 CHAR-VID-03, 55 하람 · 60 마루 · 64 주아는 남자 디자인으로 다시 그린 뒤 같은 날 추가) */
+export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, ...CREATOR_IDS];
 export const videoPath = (id: number) => `v2/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
