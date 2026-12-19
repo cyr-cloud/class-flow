@@ -51,7 +51,8 @@ export const FANTASY_IDS = [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 
 /** 카드 영상이 있는 캐릭터 (GAME-30). 17~32 중세 왕국은 2026-12-02, 33~48 판타지 모험대(말하는 버전)는 2026-12-05 추가 */
 /** 크리에이터 스튜디오 16명(아직 공개 전). 앞·뒤·앉기·바닥·춤 그림은 2026-12-15 GAME-186에서 연결 */
 export const CREATOR_IDS = [49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64];
-export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS];
+/** 크리에이터 16명 말하는 영상(2026-12-20 CHAR-VID-03, 55 하람 · 60 마루 · 64 주아는 남자 디자인으로 다시 그린 뒤 같은 날 추가) */
+export const VIDEO_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, ...CREATOR_IDS];
 export const videoPath = (id: number) => `v2/${number3(id)}.mp4`;
 export const bgPath = (bg: string) => `bg/${bg}.webp`;
 
@@ -210,7 +211,7 @@ const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'pri
 /** 성별(2026-12-08 사용자 「캐릭터카드에 전부 성별좀 추가해줘」). 1~48은 음성·설정 문서, 49~101은 그림을 보고 사용자가 확인(80 로아 여, 98 아르카 남).
  *  명단(roster.json)을 다시 올리지 않도록 번호로 둔다. 여기 없는 번호는 남자다 */
 export const FEMALE_IDS = [1, 2, 5, 6, 7, 9, 12, 15, 16, 17, 21, 23, 26, 28, 29, 31, 32, 34, 37, 40, 42, 45, 46, 48,
-  50, 53, 54, 59, 61, 62, 63, 64, 65, 67, 69, 70, 71, 73, 74, 76, 79, 80, 81, 87, 88, 91, 93, 95, 96, 97, 99];
+  50, 53, 54, 58, 59, 61, 62, 63, 65, 67, 69, 70, 71, 73, 74, 76, 79, 80, 81, 87, 88, 91, 93, 95, 96, 97, 99];
 const FEMALE = new Set(FEMALE_IDS);
 export const sexMark = (id: number) => (FEMALE.has(id) ? '♀' : '♂');
 /** 카드 한 줄 설명: 나이 · 성별 · 직업 · MBTI */

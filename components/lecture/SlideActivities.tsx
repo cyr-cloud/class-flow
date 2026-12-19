@@ -34,7 +34,9 @@ export default function SlideActivities({
   if (!slide) return null;
 
   // 웹교안 퀴즈(CLS-45)는 학생이 위 교안 슬라이드에서 바로 고른다 — 아래 카드는 강사 화면에만
-  const items = role === "student" ? slide.items.filter((i) => !i.id.startsWith("web-")) : slide.items;
+  // 실습 진행 체크(progress, CLS-58)는 가이드 안 ⭕/❌ 버튼과 목차 배지로 이미 보이므로 아래 카드로 또 그리지 않는다
+  // (2026-12-19 사용자 「어차피 가이드 중간에서 체크할 텐데 밑에 선택지는 왜 있어, 다 빼」)
+  const items = slide.items.filter((i) => !i.progress && (role !== "student" || !i.id.startsWith("web-")));
   const showLab = slide.kind === "lab";
   const postCount = posts.filter((p) => p.slideNo === slide.slideNo).length;
 

@@ -1,0 +1,17 @@
+// 크리에이터 스튜디오 AI 갤러리 · 이번 주 주제전(GAME-233, 2026-12-19). 브라우저 · 서버가 같이 쓰는 값.
+// 저장 · 권한 · 정산은 DB(yuco-store 202612190010_ai_gallery.sql)가 정한다.
+export const AI_GALLERY_BUCKET = 'ai-gallery';
+export const AI_CAPTION_MAX = 60;
+/** 한 장 크기(서버가 받는 한도). 브라우저에서 긴 변 1600 webp로 줄여 보낸다 */
+export const AI_IMAGE_MAX = 4 * 1024 * 1024;
+export const AI_VOTES = 3;
+export const AI_PRIZES = [100, 50, 30] as const;
+export const AI_ENTRY_PAWS = 5;
+
+export interface AiTheme { title: string; prompt: string; tip: string; face: boolean }
+export interface AiEntry { id: number; url: string; caption: string; mine: boolean; status: 'visible' | 'hidden'; voted: boolean; reported: boolean; votes: number | null; reports: number | null }
+export interface AiRank { rank: number; votes: number; nickname: string | null; url: string | null; caption: string; mine: boolean }
+export interface AiGalleryState {
+  week: string; phase: 'entry' | 'vote'; admin: boolean; theme: AiTheme | null; votesLeft: number;
+  entries: AiEntry[]; last: { week: string; title: string | null; ranks: AiRank[] } | null;
+}

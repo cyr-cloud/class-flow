@@ -29,9 +29,16 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 세트 가구 · 모델하우스(GAME-212 · 225, 2026-12-20 사용자 「올려」). 숫자는 lib/space/furniture.ts 그대로(세트 8개 × 40개 · 바닥 · 벽지 14종 · 세트 칭호)
+    id: "furniture-sets", posted: "2026-12-20", tag: "NEW · 세트 가구", title: "세트 가구로 집을 한 벌로 꾸며요", village: true, tone: "bg-[#eef3e2]",
+    text: "화이트 우드 · 핑크 드림 · 중세 성 · 요정 숲 · 바닷가 마린 · 우주 별빛 · 카페 레트로 · 다다미, 세트마다 침대부터 벽난로 · 식탁 · 커튼 창문까지 40가지가 같은 무늬로 맞춰져 있어요. 세트와 짝인 바닥 · 벽지도 생겼고, 한 세트를 다 모으면 세트 칭호를 받아요. 빈 집에 들어가면 세트로 꾸민 모델하우스를 구경할 수 있어요.",
+    chips: ["🛋️ 세트 8개 × 40가지", "🎨 짝 바닥 · 벽지", "🏅 다 모으면 세트 칭호", "🏡 빈 집은 모델하우스"],
+    art: <div className="flex h-full items-end justify-center gap-2 px-4 pb-3">{["sf-sofa", "sp-bed", "sc-fireplace", "sm-armchair"].map((id) => <Image key={id} src={`/space/furniture/${id}.webp`} alt="세트 가구" width={300} height={300} unoptimized className="h-auto min-w-0 object-contain" style={{ width: "22%" }} />)}</div>,
+  },
+  {
     // 빈 집 분양(GAME-211, 2026-12-17 사용자 「올려」). 숫자는 lib/space/houses.ts 그대로(월세 중세 1,500 · 판타지 1,800 / 등급 5단계 / 마당 3등급부터 / 인사말 30자)
     id: "house", posted: "2026-12-17", tag: "NEW · 내 집", title: "마을에 내 집이 생겨요", village: true, tone: "bg-[#f3ead9]",
-    text: "중세 왕국과 판타지 모험대의 빈 집에 「입주자 구함」 팻말이 섰어요. 발자국으로 한 주씩 빌리면 문패에 내 이름이 걸리고, 등급을 올리면 집이 커져요. 문 앞에 가면 집 안으로 들어가고, 등급이 오를수록 방이 넓어져요. 집 안은 가구 110가지와 바닥 · 벽지로 꾸밀 수 있고, 책상 위에 모니터 · 화분 같은 작은 물건도 올릴 수 있고, 산 가구는 집을 비워도 내 것으로 남아요. 집 출입은 누구나 · 나만 · 초대받은 사람만 중에 고를 수 있어요. 3등급부터는 마당에 내 드래곤과 신수를 둘 수 있어요. 월세는 한 주마다 자동으로 빠지고, 모자라면 집이 바로 비워지니 발자국을 챙겨 두세요.",
+    text: "중세 왕국과 판타지 모험대의 빈 집에 「입주자 구함」 팻말이 섰어요. 발자국으로 한 주씩 빌리면 문패에 내 이름이 걸리고, 등급을 올리면 집이 커져요. 문 앞에 가면 집 안으로 들어가고, 등급이 오를수록 방이 넓어져요. 집 안은 가구 430가지와 바닥 · 벽지로 꾸밀 수 있고, 책상 위에 모니터 · 화분 같은 작은 물건도 올릴 수 있고, 산 가구는 집을 비워도 내 것으로 남아요. 집 출입은 누구나 · 나만 · 초대받은 사람만 중에 고를 수 있어요. 3등급부터는 마당에 내 드래곤과 신수를 둘 수 있어요. 월세는 한 주마다 자동으로 빠지고, 모자라면 집이 바로 비워지니 발자국을 챙겨 두세요.",
     chips: ["🏠 월세: 중세 1,500 · 판타지 1,800(한 주)", "⬆️ 등급 5단계, 3등급부터 마당", "💬 문패 아래 한 줄 인사말", "🚪 출입: 누구나 · 나만 · 초대"],
     art: <div className="flex h-full items-end justify-center gap-2 px-4 pb-3">{[1, 3, 5].map((g) => <Image key={g} src={`/space/houses/mhouse-${g}.webp`} alt={`중세 왕국 ${g}등급 집`} width={300} height={300} unoptimized className="h-auto min-w-0 object-contain" style={{ width: `${22 + g * 4}%` }} />)}</div>,
   },

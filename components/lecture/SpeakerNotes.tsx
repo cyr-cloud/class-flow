@@ -4,8 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SlideNote } from "@/lib/lecture/pptxNotes";
 
-const SIZE_KEY = "classflow:notes-size";
-const SIZES = [16, 18, 21, 24, 28, 33];
+// 2026-12-19 사용자 「핸드폰으로 대본 볼 때 가독성이 너무 안 좋다, 멀리서도 보이게 기본값을 크게」:
+// 2026-12-19 2차 「전체가 다 커졌다, 대본 안의 글씨만 크게」: 화면 폭 설정(viewport)은 빼서 버튼 줄은 예전 크기로 두고,
+// 대본 글씨만 키운다. 휴대폰은 창을 PC 너비(약 980)로 그려 0.4배쯤 줄여 보여 주므로 80px ≈ 눈에 32px
+const SIZE_KEY = "classflow:notes-size-v3";
+const SIZES = [16, 18, 21, 24, 28, 33, 40, 48, 56, 64, 80, 96, 112];
+const PHONE_SIZE = 10;
+const DESK_SIZE = 2;
 
 // 강의 대본. 화면을 공유해도 보이지 않게 별도 창으로 떼어낼 수 있다.
 // 움직이는 교안이 붙어 있으면 교안 장마다 넣어 둔 대본(<template class="notes">, PPT 대본에서 뽑은 것)을 쓴다.
@@ -86,6 +91,8 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
     const win = window.open("", "", "popup=yes,width=560,height=720");
     if (!win) { setBlocked(true); return; }
     setBlocked(false);
+    const phone = Math.min(win.screen?.width || 9999, window.innerWidth) < 700;
+    setSize(phone ? PHONE_SIZE : DESK_SIZE);
     try { const saved = localStorage.getItem(SIZE_KEY); if (saved !== null && SIZES[Number(saved)]) setSize(Number(saved)); } catch { /* 기본 크기로 둔다 */ }
     win.document.title = "강의 대본 — 공유하지 않는 창";
     win.document.documentElement.lang = "ko";
@@ -133,7 +140,7 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
           <PopButton label="글자 작게" onClick={() => resize(-1)}>가−</PopButton>
           <PopButton label="글자 크게" onClick={() => resize(1)}>가＋</PopButton>
         </div>
-        <div key={slideNo} style={{ flex: 1, overflowY: "auto", padding: "22px 24px 60px", fontSize: SIZES[size], lineHeight: 1.85, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+        <div key={slideNo} style={{ flex: 1, overflowY: "auto", padding: "22px 20px 60px", fontSize: SIZES[size], lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
           {state ? <span role={error ? "alert" : "status"} style={{ opacity: 0.75 }}>{state} {error && !added && <PopButton label="다시 불러오기" onClick={retry}>다시 불러오기</PopButton>}</span> : text}
         </div>
       </div>,

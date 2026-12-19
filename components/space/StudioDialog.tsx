@@ -3,23 +3,28 @@
 // 크리에이터 스튜디오 방 창(GAME-215). 로비 PD 데스크 · 촬영 세트장 · 편집실 · AI 갤러리를 E로 열면 뜬다.
 // PD 데스크는 「오늘 촬영」(2026-12-18): 하루 세 문제를 이 창에서 바로 푼다. 맞힌 문제마다 발자국 2(동물 퀴즈와 같은 양).
 // 문제는 가상 신인 캐릭터의 면접 답 · 자소서 · 포트폴리오를 봐 주는 것(직무 공통). 정답은 DB에만 있다.
-// 다른 방(촬영 세트장 · 편집실 · AI 갤러리)은 아직 무엇을 하는 곳인지만 보여 준다.
+// 편집실은 EditRoom(GAME-231), 촬영 세트장은 PhotoSet(GAME-232). AI 갤러리는 AiGallery(GAME-233).
 
 import { useEffect, useRef, useState } from "react";
 import type { CreatorStand } from "@/lib/space/creator";
 import { footprintsChanged } from "@/lib/footprints/changed";
+import EditRoom from "./EditRoom";
+import AiGallery from "./AiGallery";
+import MyChannel from "./MyChannel";
+import PhotoSet, { type PhotoExtras, type PhotoLook } from "./PhotoSet";
 
 interface MissionItem { slot: number; id: string; kind: string; question: string; options: string[]; choice?: number; correct?: boolean; answer?: number; why?: string; tip?: string; gained?: number }
 interface Mission { day: string; reward: number; right: number; items: MissionItem[] }
 
 const ROOMS: Record<CreatorStand, { title: string; lead: string; lines: string[] }> = {
   pd: { title: "🎬 PD 데스크 · 오늘 촬영", lead: "신인들의 면접 답 · 자소서를 PD 눈으로 봐 주세요. 하루 세 컷이에요.", lines: [] },
-  set: { title: "📸 촬영 세트장", lead: "세트 · 자세 · 소품을 골라 캐릭터 화보를 찍어요.", lines: ["찍은 화보는 프로필 사진과 마을 사진관에 걸 수 있어요."] },
-  edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서 · 포트폴리오를 고쳐 주는 곳이에요. 내 이력은 쓰지 않아요.", lines: ["둘 중 고르기 · 문장 자르기 · 순서 놓기 · 고칠 곳 찾기", "문제를 풀면 한 줄 요령이 PD 수첩에 쌓여요."] },
-  aigallery: { title: "🖼️ AI 갤러리 · 이번 주 주제전", lead: "주제에 맞춰 AI로 그린 그림을 프롬프트와 함께 걸어요.", lines: ["월~금 출품 · 주말 투표 · 월요일 발표", "투표는 누가 올렸는지 가리고 해요."] },
+  set: { title: "📸 촬영 세트장", lead: "세트와 자세를 골라 내 캐릭터 화보를 찍어요.", lines: [] },
+  edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서 · 포트폴리오를 직접 손으로 고쳐요. 책상마다 하루 세 원고예요.", lines: [] },
+  aigallery: { title: "🖼️ AI 갤러리 · 이번 주 주제전", lead: "매주 새 프롬프트로 AI 그림을 만들어 걸고, 주말에 투표해요.", lines: [] },
+  channel: { title: "📺 내 채널", lead: "스튜디오에서 무엇을 하든 구독자가 늘어요. 1천 · 1만 · 10만에 버튼 칭호를 받아요.", lines: [] },
 };
 
-export default function StudioDialog({ kind, onClose }: { kind: CreatorStand; onClose: () => void }) {
+export default function StudioDialog({ kind, onClose, look = null, extras = {}, onShot }: { kind: CreatorStand; onClose: () => void; look?: PhotoLook | null; extras?: PhotoExtras; onShot?: (photo: Blob) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   const room = ROOMS[kind];
@@ -34,7 +39,7 @@ export default function StudioDialog({ kind, onClose }: { kind: CreatorStand; on
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
-      {kind === "pd" ? <TodayShoot /> : (
+      {kind === "pd" ? <TodayShoot /> : kind === "edit" ? <EditRoom /> : kind === "aigallery" ? <AiGallery /> : kind === "channel" ? <MyChannel /> : kind === "set" && onShot ? <PhotoSet look={look} extras={extras} onShot={(b) => { ref.current?.close(); onShot(b); }} /> : (
         <div className="space-y-2 px-6 py-5 text-sm">
           {room.lines.map((l) => <p key={l} className="text-ink-soft">· {l}</p>)}
           <p className="pt-2 text-xs text-mute">아직 준비 중이에요. 곧 여기서 바로 할 수 있어요.</p>
