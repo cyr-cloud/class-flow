@@ -4,6 +4,12 @@
 // 매 화면마다 SpaceRoom을 다시 그리지 않도록 이 안에서만 자리를 옮긴다.
 import { useEffect, useRef } from "react";
 import { CREATOR_PD, CREATOR_STAFF, staffAt } from "@/lib/space/creator";
+import type { Spot } from "@/lib/space/world";
+
+/** 6번(툭 치기)이 스튜디오에서 나가면 SpaceRoom이 이 이름으로 친 사람 자리를 알린다 */
+export const STAFF_PUNCH = "studio:punch";
+/** 맞은 스태프는 잠깐 멈춰 머리 위로 별이 돈다(2026-12-19 사용자 「6으로 치면 머리에 스핀 돌면서 멈추게」 「잠시동안만」) */
+const STUN_SEC = 2.5, REACH = 220;
 import styles from "./SpaceRoom.module.css";
 
 export default function StudioStaff({ art }: { art: Record<string, string> }) {
@@ -12,12 +18,28 @@ export default function StudioStaff({ art }: { art: Record<string, string> }) {
   useEffect(() => {
     let raf = 0;
     const shown: string[] = [];
+    // 멈춘 동안의 시간만큼 늦게 출발해서, 풀리면 멈췄던 자리부터 다시 뛴다
+    const lag = CREATOR_STAFF.map(() => 0);
+    const stun: ({ until: number; at: ReturnType<typeof staffAt> } | null)[] = CREATOR_STAFF.map(() => null);
+    const onPunch = (e: Event) => {
+      const p = (e as CustomEvent<Spot>).detail, sec = Date.now() / 1000;
+      CREATOR_STAFF.forEach((s, i) => {
+        if (stun[i]) return;
+        const at = staffAt(s, sec - lag[i]);
+        if (Math.hypot(at.x - p.x, at.y - p.y) < REACH) { stun[i] = { until: sec + STUN_SEC, at }; lag[i] += STUN_SEC; }
+      });
+    };
+    window.addEventListener(STAFF_PUNCH, onPunch);
     const tick = () => {
       const sec = Date.now() / 1000;
       CREATOR_STAFF.forEach((s, i) => {
         const box = boxes.current[i], img = imgs.current[i];
         if (!box || !img) return;
-        const at = staffAt(s, sec);
+        if (stun[i] && sec >= stun[i]!.until) stun[i] = null;
+        const st = stun[i];
+        box.dataset.stun = String(!!st);
+        // 멈춘 동안은 걷는 그림으로(뛰는 다리가 멈춘 채 허우적대지 않게)
+        const at = st ? { ...st.at, img: st.at.img.replace('-run-', '-walk-') } : staffAt(s, sec - lag[i]);
         box.style.left = `${at.x}px`;
         box.style.top = `${at.y}px`;
         box.style.zIndex = String(Math.round(at.y));
@@ -28,7 +50,7 @@ export default function StudioStaff({ art }: { art: Record<string, string> }) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener(STAFF_PUNCH, onPunch); };
   }, [art]);
   return (
     <>
@@ -37,6 +59,7 @@ export default function StudioStaff({ art }: { art: Record<string, string> }) {
           <span className={styles.shadow} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={(el) => { imgs.current[i] = el; }} alt="" draggable={false} />
+          <span className={styles.dizzy}><span>⭐</span><span>💫</span><span>⭐</span></span>
           <span className={styles.name} data-npc="true">{s.name}</span>
         </div>
       ))}

@@ -127,6 +127,7 @@ const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
+const STAFF_PUNCH = "studio:punch";
 const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
 
 type Stand = "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings" | "guardian" | "race" | CreatorStand;
@@ -1151,6 +1152,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       if (blocked(from)) return;
       const a = live.current.get(from), b = to ? live.current.get(to) : null;
       if (!a) return;
+      // 스튜디오에서는 친 자리 가까이 뛰던 스태프가 잠깐 멈춘다. 모두가 같은 신호를 받아 같은 스태프가 멈춘다(GAME-235)
+      if (whereRef.current === "creator") window.dispatchEvent(new CustomEvent(STAFF_PUNCH, { detail: { x: a.x + (a.left ? -70 : 70), y: a.y } }));
       const id = ++counter.current;
       // 나는 사람에게는 위로 날아간다(2026-12-09 「권투 날렸을때 위로 날라오게, 흔들리게」). 던진 사람이 날고 있으면 장갑도 거기서 출발한다
       // 장갑은 던진 사람 말풍선 자리에서 나가 맞는 사람 말풍선 자리로 간다(나는 사람은 둘 다 공중. 2026-12-09 「권투는 위에서 나가는데 밑에서 맞음」)
