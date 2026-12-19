@@ -1,7 +1,7 @@
 // 집 안 꾸미기(GAME-212 2단계, 2026-12-18): 방에 놓인 가구 · 바닥 · 벽지와 내가 가진 가구.
 // 가구는 계정 것이라 집이 비워져도 남고(사용자 「집이 없어지더라도 내 모습에서 보유 가구 확인할수있게」), 놓은 자리만 집과 함께 사라진다.
 // 자리(x · y)는 방 판(houseRoom ROOM_WORLD)에서 가구 바닥 가운데. 값 · 넓이는 DB(docs/sql/20261218_house_furniture.sql)가 다시 지킨다.
-import { LIE_CHIN, LIE_SPOTS, SIT_SPOTS, TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
+import { FURNITURE, LIE_CHIN, LIE_SPOTS, SIT_SPOTS, TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
 import type { ExtraSeat } from './world.ts';
 import { ROOM_DOOR, ROOM_WALL, roomFloor } from './houseRoom.ts';
 import { isHouseId, type HouseGrade } from './houses.ts';
@@ -17,7 +17,7 @@ export type FurnitureDo = (typeof FURNITURE_DOS)[number];
 export const isFurnitureDo = (v: unknown): v is FurnitureDo => FURNITURE_DOS.includes(v as FurnitureDo);
 
 const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
-const skin = (v: unknown) => { const n = int(v); return n !== null && n >= 0 && n <= 6 ? n : 1; };
+const skin = (v: unknown) => { const n = int(v); return n !== null && n >= 0 && n <= 14 ? n : 1; };
 const counts = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v as Record<string, unknown> : {}).flatMap(([k, n]) => (typeof n === 'number' && n > 0 ? [[k, n]] : [])));
 
 /** 서버 응답을 믿을 수 있는 모양으로. 모르는 가구는 버린다(목록이 줄어도 화면이 깨지지 않게) */
@@ -80,7 +80,9 @@ export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number
 }
 
 /** 누워 있는 가구(침대)는 그림 대부분이 바닥을 차지한다. 나머지는 밑동만 막는다 */
-const DEEP: Record<string, number> = { 'bed-single': 130, 'bed-double': 125, 'bed-canopy': 125, 'bed-bunk': 145, hammock: 180, kotatsu: 55, 'table-long': 46, 'chess-table': 50 };
+const DEEP: Record<string, number> = { 'bed-single': 130, 'bed-double': 125, 'bed-canopy': 125, 'bed-bunk': 145, hammock: 180, kotatsu: 55, 'table-long': 46, 'chess-table': 50,
+  // 세트 침대도 나무 침대처럼 그림 키의 70%를 막는다
+  ...Object.fromEntries(FURNITURE.filter((f) => f.cat === 'set' && f.id.endsWith('-bed')).map((f) => [f.id, Math.round(f.h * 0.7)])) };
 /** 걸을 때 막히는 칸. 깔개 · 벽 장식은 막지 않는다 */
 export function furnitureBlock(p: { item: string; x: number; y: number }, items?: readonly PlacedItem[]): Rect | null {
   const f = furnitureOf(p.item);
@@ -108,7 +110,7 @@ export function furnitureSeats(items: { item: string; x: number; y: number }[]):
       const area = spots.length < 2 ? { left: L, right: R, top: T, bottom: B }
         : f.id === 'bed-bunk' ? { left: L, right: R, top: k === 0 ? T : mid, bottom: k === 0 ? mid : B }
         : { left: s.x < 0 ? L : i.x, right: s.x < 0 ? i.x : R, top: T, bottom: B };
-      return { x: i.x + s.x, y: i.y + 2, lift: null, lie: { x: i.x - f.w / 2 + f.w * s.head, y: i.y - f.h + f.h * s.cover[0] - LIE_CHIN }, area };
+      return { x: i.x + s.x, y: i.y + 2, lift: null, lie: { x: i.x - f.w / 2 + f.w * s.head, y: i.y - f.h + f.h * s.cover[0] - (s.chin ?? LIE_CHIN) }, area };
     });
     return [...sits, ...lies];
   });

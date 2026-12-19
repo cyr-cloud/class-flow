@@ -195,7 +195,7 @@ test('집 안(GAME-212): 등급이 오르면 방이 넓어지고, 현관 자리�
 test("가구 목록(GAME-212): 110개, 번호 · 이름이 겹치지 않고 가장 작은 방에도 들어간다", async () => {
   const { FURNITURE, FURNITURE_CATS, furnitureOf } = await import("../lib/space/furniture.ts");
   const { ROOM_SIZES, ROOM_WALL } = await import("../lib/space/houseRoom.ts");
-  assert.equal(FURNITURE.length, 110);
+  assert.equal(FURNITURE.length, 238); // 110 + 세트 8 × 16(2026-12-19)
   assert.equal(new Set(FURNITURE.map((f) => f.id)).size, FURNITURE.length);
   assert.equal(new Set(FURNITURE.map((f) => f.name)).size, FURNITURE.length);
   for (const f of FURNITURE) {
@@ -213,19 +213,22 @@ test('집 꾸미기(GAME-212 2단계): DB 값표 · 방 넓이 · 놓는 수가 
   const { FURNITURE, FURNITURE_MAX, FURNITURE_QTY_MAX, ROOM_FLOORS, ROOM_WALLS, PET_SPOTS, skinItem, furnitureSrc, skinSrc, furnitureOf } = await import('../lib/space/furniture.ts');
   const { ROOM_SIZES, ROOM_WALL } = await import('../lib/space/houseRoom.ts');
   const sql = readFileSync(new URL('../docs/sql/20261218_house_furniture.sql', import.meta.url), 'utf8');
-  const seed = new Map([...sql.matchAll(/\('([a-z0-9-]+)', (\d+), '(floor|rug|wall|roomfloor|roomwall)'\)/g)].map((m) => [m[1], [Number(m[2]), m[3]]]));
+  // 세트 가구 · 바닥 · 벽지는 20261220_house_sets.sql이 더한다
+  const sets = readFileSync(new URL('../docs/sql/20261220_house_sets.sql', import.meta.url), 'utf8');
+  const seed = new Map([...(sql + sets).matchAll(/\('([a-z0-9-]+)', (\d+), '(floor|rug|wall|roomfloor|roomwall)'\)/g)].map((m) => [m[1], [Number(m[2]), m[3]]]));
   const want = new Map([...FURNITURE.map((f) => [f.id, [f.price, f.place]]),
     ...ROOM_FLOORS.filter((s) => s.price > 0).map((s) => [skinItem('floor', s.id), [s.price, 'roomfloor']]), ...ROOM_WALLS.filter((s) => s.price > 0).map((s) => [skinItem('wall', s.id), [s.price, 'roomwall']])]);
   assert.deepEqual(Object.fromEntries(seed), Object.fromEntries(want));
   // 방 넓이 · 등급별 놓는 수 · 같은 가구 수는 DB 함수에 숫자로 들어 있다
   assert.ok(sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => ROOM_SIZES[g].w).join(', ')}]`) && sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => ROOM_SIZES[g].h).join(', ')}]`));
   assert.ok(sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => FURNITURE_MAX[g]).join(', ')}]`) && sql.includes(`>= ${FURNITURE_QTY_MAX} then`) && sql.includes(`- ${ROOM_WALL} or`));
-  // 바닥 · 벽지는 0(옛 무늬) · 1(기본)이 값 없이 있고 2~6을 판다
-  for (const list of [ROOM_FLOORS, ROOM_WALLS]) assert.deepEqual(list.map((s) => s.id).sort(), [0, 1, 2, 3, 4, 5, 6]);
+  // 바닥 · 벽지는 0(옛 무늬) · 1(기본)이 값 없이 있고 2~14를 판다(7~14는 세트와 짝, 2026-12-19). DB도 14까지 받는다
+  for (const list of [ROOM_FLOORS, ROOM_WALLS]) assert.deepEqual(list.map((s) => s.id).sort((a, b) => a - b), Array.from({ length: 15 }, (_, i) => i));
+  assert.ok(sets.includes('between 0 and 14') && sets.includes("'^r[fw]([0-9]|1[0-4])$'"));
   assert.ok([...ROOM_FLOORS, ...ROOM_WALLS].every((s) => (s.id <= 1) === (s.price === 0)));
   const has = (src) => existsSync(new URL(`../public${src}`, import.meta.url));
   assert.deepEqual(FURNITURE.filter((f) => !has(furnitureSrc(f.id))).map((f) => f.id), []);
-  for (const k of ['floor', 'wall']) for (let i = 1; i <= 6; i++) assert.ok(has(skinSrc(k, i)), `${k}-${i}`);
+  for (const k of ['floor', 'wall']) for (let i = 1; i <= 14; i++) assert.ok(has(skinSrc(k, i)), `${k}-${i}`);
   // 발자국 기록 이름(60자까지)에 house_charge가 39자(:n:uuid)를 붙인다: 가장 긴 가구 · 바닥 이름도 들어가야 산다
   assert.ok(sql.includes("'fur:' || p_item") && Math.max(...[...want.keys()].map((k) => ('fur:' + k).length)) + 39 <= 60);
   // 친구 자리는 목록에 있는 바닥 · 깔개 가구이고 DB가 아는 이름과 같다
@@ -257,7 +260,7 @@ test('집 꾸미기: 가구는 어느 등급에서도 방 안에만 놓이고 �
   }
   assert.ok(furnitureZ(furnitureOf('rug-round'), 1500) < furnitureZ(furnitureOf('frame-large'), 1000) && furnitureZ(furnitureOf('bed-single'), 1500) === 1500);
   // 서버 응답: 모르는 가구는 버리고, 이상한 값은 기본으로
-  const d = readRoomDecor({ house: 'm1', mine: true, grade: 3, floor: 9, wall: 0, items: [{ id: 1, item: 'bed-single', x: 1200, y: 1400, pet: null }, { id: 2, item: '없는것', x: 1, y: 1 }, { id: 3, item: 'pet-bed', x: 1, y: 2, pet: 'mars3', petId: 'mars' }] });
+  const d = readRoomDecor({ house: 'm1', mine: true, grade: 3, floor: 15, wall: 0, items: [{ id: 1, item: 'bed-single', x: 1200, y: 1400, pet: null }, { id: 2, item: '없는것', x: 1, y: 1 }, { id: 3, item: 'pet-bed', x: 1, y: 2, pet: 'mars3', petId: 'mars' }] });
   assert.deepEqual([d.floor, d.wall, d.items.map((i) => i.id), d.items[1].pet], [1, 0, [1, 3], 'mars3']);
   assert.equal(readRoomDecor({ house: '없는집', grade: 1 }), null);
   assert.deepEqual(readFurnitureState({ balance: 10, owned: { 'bed-single': 2, x: 0 }, used: null, pets: [{ id: 'mars', tag: 'mars3' }, {}] }), { balance: 10, owned: { 'bed-single': 2 }, used: {}, pets: [{ id: 'mars', tag: 'mars3' }] });
@@ -289,7 +292,8 @@ test('상판 위 물건(2026-12-18 「책상위에 컴터가 올라가게」) ·
   for (const id of [...TABLETOP, ...Object.keys(TABLE_TOPS)]) assert.ok(ids.has(id), id);
   for (const id of TABLETOP) assert.equal(furnitureOf(id).place, 'floor', id);
   // DB가 같은 목록으로 상판 높이를 허락한다
-  const sql = readFileSync(new URL('../docs/sql/20261218_house_furniture_tabletop.sql', import.meta.url), 'utf8');
+  // furniture_act의 마지막 판(세트 탁상 조명까지)
+  const sql = readFileSync(new URL('../docs/sql/20261220_house_sets.sql', import.meta.url), 'utf8');
   const list = sql.match(/array\[('[^\]]+)\]\) then 240/)[1].split(',').map((s) => s.trim().replace(/'/g, ''));
   assert.deepEqual(new Set(list), TABLETOP);
   assert.equal(TABLETOP_RISE, 240);
@@ -364,7 +368,7 @@ test('빈 집은 모델하우스: 집 종류마다 1등급 방에 가구 10개�
     assert.ok(d.items.every((p) => p.id < 0), '가구 번호는 음수');
   }
   for (const [style, m] of Object.entries(MODEL_ROOMS)) {
-    const d = modelDecor(HOUSES.find((h) => h.style === style).id);
+    const d = modelDecor(style);
     for (const p of d.items) {
       const f = furnitureOf(p.item);
       assert.ok(f, p.item);

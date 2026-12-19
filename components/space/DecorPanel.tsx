@@ -3,7 +3,8 @@
 // 내 집 안에서는 가구를 사서 놓고 · 바닥과 벽지를 바꾸고, 집이 없을 때는 「내 모습」에서 가진 가구를 보고 살 수 있다(house = null).
 // 가구는 계정 것이라 집이 비워져도 남는다. 값 · 잔액 · 놓는 수 · 방 넓이는 DB 함수(furniture_act)가 지킨다.
 import { useEffect, useState } from "react";
-import { FURNITURE, FURNITURE_CATS, FURNITURE_MAX, FURNITURE_QTY_MAX, PET_SPOTS, ROOM_FLOORS, ROOM_WALLS, furnitureOf, furnitureSrc, skinItem, skinSrc, type FurnitureCat, type RoomSkin } from "@/lib/space/furniture";
+import { FURNITURE, FURNITURE_CATS, FURNITURE_MAX, FURNITURE_QTY_MAX, FURNITURE_SETS, PET_SPOTS, ROOM_FLOORS, ROOM_WALLS, furnitureOf, furnitureSrc, setItems, skinItem, skinSrc, type FurnitureCat, type RoomSkin } from "@/lib/space/furniture";
+import { TITLE_LIST } from "@/lib/space/titles";
 import { ROOM_WALL, roomFloor } from "@/lib/space/houseRoom";
 import type { HouseGrade } from "@/lib/space/houses";
 import { clampPlace, readFurnitureState, readRoomDecor, type FurnitureState, type RoomDecor } from "@/lib/space/roomDecor";
@@ -18,7 +19,8 @@ async function post(body: unknown): Promise<Record<string, unknown>> {
 }
 const n = (v: number) => v.toLocaleString("ko-KR");
 const PLACE_NAME = { floor: "바닥", rug: "깔개", wall: "벽" } as const;
-const CATS = Object.keys(FURNITURE_CATS) as FurnitureCat[];
+// 세트는 「전체」 바로 다음에 둔다(2026-12-19 세트 가구)
+const CATS = (Object.keys(FURNITURE_CATS) as FurnitureCat[]).sort((a, b) => Number(b === "set") - Number(a === "set"));
 /** 벽 장식을 처음 거는 높이: 키 큰 것(벽난로 · 큰 창)은 바닥선에, 나머지는 벽 가운데 */
 const wallOf = (h: number, g: HouseGrade) => { const top = roomFloor(g).top; return h > 130 ? top : top - Math.round((ROOM_WALL - h) / 2); };
 
@@ -33,6 +35,7 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
   const [state, setState] = useState<FurnitureState | null>(null);
   const [tab, setTab] = useState<"item" | "floor" | "wall">("item");
   const [cat, setCat] = useState<FurnitureCat | "all" | "mine">(house ? "all" : "mine");
+  const [setPick, setSetPick] = useState(FURNITURE_SETS[0].id);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [sure, setSure] = useState<string | null>(null);
@@ -58,7 +61,11 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
   const owned = state?.owned ?? {}, used = state?.used ?? {};
   const placed = decor?.items.length ?? 0, max = house ? FURNITURE_MAX[house.grade] : 0;
   const pickedItem = (picked !== null && decor?.items.find((i) => i.id === picked)) || null, pickedF = pickedItem && furnitureOf(pickedItem.item);
-  const shown = FURNITURE.filter((f) => (cat === "all" ? true : cat === "mine" ? (owned[f.id] ?? 0) > 0 : f.cat === cat));
+  const shown = cat === "set" ? setItems(setPick).map((id) => furnitureOf(id)!).filter(Boolean)
+    : FURNITURE.filter((f) => (cat === "all" ? true : cat === "mine" ? (owned[f.id] ?? 0) > 0 : f.cat === cat));
+  /** 세트에서 모은 가구 수(하나라도 가지면 모은 것) */
+  const setGot = (id: string) => setItems(id).filter((i) => (owned[i] ?? 0) > 0).length;
+  const pickedSet = FURNITURE_SETS.find((s) => s.id === setPick)!, setTitle = TITLE_LIST.find((t) => t.metric === pickedSet.metric);
   const anyOwned = FURNITURE.some((f) => (owned[f.id] ?? 0) > 0);
 
   const skinTile = (kind: "floor" | "wall", s: RoomSkin) => {
@@ -121,6 +128,14 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
           {CATS.map((c) => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}>{FURNITURE_CATS[c]}</button>)}
         </div>
       )}
+      {tab === "item" && cat === "set" && (
+        <div className={styles.cats} role="group" aria-label="가구 세트">
+          {FURNITURE_SETS.map((s) => {
+            const got = setGot(s.id);
+            return <button key={s.id} type="button" aria-pressed={setPick === s.id} onClick={() => setSetPick(s.id)}>{`${s.icon} ${s.name} ${got}/16${got >= 16 ? " ✓" : ""}`}</button>;
+          })}
+        </div>
+      )}
 
       {message ? <p className={styles.note} data-warn role="alert">{message}</p>
         : house && tab === "item" && placed >= max ? <p className={styles.note} data-warn>
@@ -132,6 +147,7 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
       <ul className={styles.grid}>
         {tab === "floor" && ROOM_FLOORS.map((s) => skinTile("floor", s))}
         {tab === "wall" && ROOM_WALLS.map((s) => skinTile("wall", s))}
+        {tab === "item" && cat === "set" && <li style={{ gridColumn: "1 / -1" }}><small>{`${pickedSet.icon} ${pickedSet.name} 세트 ${setGot(pickedSet.id)}/16 · 다 모으면 칭호 「${setTitle?.label ?? ""}」`}</small></li>}
         {tab === "item" && shown.map((f) => {
           const own = owned[f.id] ?? 0, out = used[f.id] ?? 0;
           return (

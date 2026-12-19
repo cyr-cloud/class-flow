@@ -14,6 +14,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
 }
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
 export type TitleMetric = 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
+  | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setall'
   | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
 export interface Title { id: string; label: string; icon: string; grade: TitleGrade; group: string; metric: TitleMetric; need: number; /** 조건 글(「강아지 퀴즈 정답」) */ cond: string; unit: string; /** 한 달만 · 한정 같은 덧말 */ note?: string }
@@ -97,6 +98,16 @@ export const TITLE_LIST: readonly Title[] = [
   one('house1', '집주인', '🏠', '일반', '집', 'house', 1, '집에 처음 입주'),
   one('lord', '영주', '🏰', '전설', '집', 'lord', 1, '중세 왕국 집 5등급', '', '집을 잃으면 사라져요'),
   one('keeper', '숲지기', '🌿', '전설', '집', 'keeper', 1, '판타지 집 5등급', '', '집을 잃으면 사라져요'),
+  // 세트 가구(GAME-212, 2026-12-19 질문지 「세트 칭호」): 한 세트 16개를 모두 가지면. DB my_house_titles가 센다
+  one('setw', '하얀 집의 주인', '🤍', '영웅', '집', 'setw', 16, '화이트 우드 세트 16개 모으기', '개'),
+  one('setp', '핑크빛 공주님', '💗', '영웅', '집', 'setp', 16, '핑크 드림 세트 16개 모으기', '개'),
+  one('setc', '성의 안주인', '🏰', '영웅', '집', 'setc', 16, '중세 성 세트 16개 모으기', '개'),
+  one('setf', '숲속 요정의 집주인', '🍄', '영웅', '집', 'setf', 16, '요정 숲 세트 16개 모으기', '개'),
+  one('setm', '바닷가 오두막 주인', '⚓', '영웅', '집', 'setm', 16, '바닷가 마린 세트 16개 모으기', '개'),
+  one('sets', '별을 품은 방', '🪐', '영웅', '집', 'sets', 16, '우주 별빛 세트 16개 모으기', '개'),
+  one('setk', '단골 카페 사장님', '☕', '영웅', '집', 'setk', 16, '카페 레트로 세트 16개 모으기', '개'),
+  one('setj', '고요한 다다미방', '🎋', '영웅', '집', 'setj', 16, '다다미 세트 16개 모으기', '개'),
+  ...line('집', 'setall', '다 모은 가구 세트', '세트', [[1, '첫 세트 완성', '🛋️'], [4, '인테리어 장인', '🪄'], [8, '꾸미기의 전설', '🏛️']]),
   one('mvp', '이달의 MVP', '🏆', '신화', '기간제', 'mvp', 1, '이달의 MVP로 뽑힘', '', '이번 달에만 달 수 있어요'),
   one('xmas2026', '산타의 조수', '🎅', '희귀', '한정', 'xmas', 10, '2026 크리스마스 선물상자 열기', '개', '2026년 12월에만 얻을 수 있어요'),
   // 2027년 1월 붉은 양 상자를 연 사람(2026-12-17 사용자 「담달에 붉은양 상자 연 사람들을 위한 칭호도」). 상자가 생기면 그 기록을 DB sheep으로 세고 NOT_READY에서 뺀다
