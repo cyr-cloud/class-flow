@@ -45,8 +45,18 @@ export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이번 주 주제전' },
 };
 export const CREATOR_STAND_NEAR = 170;
-export const creatorStandAt = (p: Spot): CreatorStand | null =>
-  (Object.keys(CREATOR_STANDS) as CreatorStand[]).find((k) => Math.hypot(p.x - CREATOR_STANDS[k].x, p.y - CREATOR_STANDS[k].y) < CREATOR_STAND_NEAR) ?? null;
+/** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).
+ *  간판이 매트 바로 아래에 서 있어서 아래로 조금 더 넓힌다 */
+const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery' };
+const ROOM_PAD = 200;
+export const creatorStandAt = (p: Spot): CreatorStand | null => {
+  const near = (Object.keys(CREATOR_STANDS) as CreatorStand[]).find((k) => Math.hypot(p.x - CREATOR_STANDS[k].x, p.y - CREATOR_STANDS[k].y) < CREATOR_STAND_NEAR);
+  if (near) return near;
+  return (Object.keys(STAND_ROOMS) as CreatorStand[]).find((k) => {
+    const z = CREATOR_ZONES.find((r) => r.id === STAND_ROOMS[k]);
+    return !!z && p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom + (k === 'aigallery' ? 0 : ROOM_PAD);
+  }) ?? null;
+};
 
 /** 뛰어다니는 스태프와 PD(2026-12-18 사용자 「바쁘게 뛰어다니는 스텝들이 있으면 더 좋을거같긴해」 「PD도 만들어야하지않나?」).
  *  학생 캐릭터와 헷갈리지 않게 얼굴을 점 눈으로 그린 배경 인물이다(「이목구비를 다르게 하면 될거같은데」). 말을 걸 수 없고 길을 막지 않는다.
