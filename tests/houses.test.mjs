@@ -195,7 +195,7 @@ test('집 안(GAME-212): 등급이 오르면 방이 넓어지고, 현관 자리�
 test("가구 목록(GAME-212): 110개, 번호 · 이름이 겹치지 않고 가장 작은 방에도 들어간다", async () => {
   const { FURNITURE, FURNITURE_CATS, furnitureOf } = await import("../lib/space/furniture.ts");
   const { ROOM_SIZES, ROOM_WALL } = await import("../lib/space/houseRoom.ts");
-  assert.equal(FURNITURE.length, 238); // 110 + 세트 8 × 16(2026-12-19)
+  assert.equal(FURNITURE.length, 430); // 110 + 세트 8 × 40(2026-12-20)
   assert.equal(new Set(FURNITURE.map((f) => f.id)).size, FURNITURE.length);
   assert.equal(new Set(FURNITURE.map((f) => f.name)).size, FURNITURE.length);
   for (const f of FURNITURE) {

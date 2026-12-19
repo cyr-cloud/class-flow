@@ -94,6 +94,39 @@ const rows: Record<FurnitureCat, Row[]> = {
     ["ss-bed", "우주 별빛 침대", "floor", 150, 183, 1200], ["ss-sofa", "우주 별빛 소파", "floor", 170, 119, 1100], ["ss-table", "우주 별빛 탁자", "floor", 130, 62, 600], ["ss-desk", "우주 별빛 책상", "floor", 150, 101, 800], ["ss-chair", "우주 별빛 의자", "floor", 70, 112, 400], ["ss-shelf", "우주 별빛 책장", "floor", 110, 147, 900], ["ss-dresser", "우주 별빛 서랍장", "floor", 120, 109, 800], ["ss-lamp", "우주 별빛 스탠드", "floor", 61, 110, 500], ["ss-rug", "우주 별빛 러그", "rug", 320, 179, 700], ["ss-wall", "우주 별빛 벽 장식", "wall", 84, 96, 500], ["ss-armchair", "우주 별빛 1인 의자", "floor", 95, 92, 700], ["ss-nightstand", "우주 별빛 협탁", "floor", 72, 53, 400], ["ss-wardrobe", "우주 별빛 옷장", "floor", 120, 155, 1000], ["ss-plant", "우주 별빛 화분", "floor", 88, 100, 300], ["ss-clock", "우주 별빛 벽시계", "wall", 64, 65, 400], ["ss-tlamp", "우주 별빛 탁상 조명", "floor", 42, 52, 300],
     ["sk-bed", "카페 레트로 침대", "floor", 150, 176, 1200], ["sk-sofa", "카페 레트로 소파", "floor", 170, 102, 1100], ["sk-table", "카페 레트로 탁자", "floor", 130, 68, 600], ["sk-desk", "카페 레트로 책상", "floor", 150, 99, 800], ["sk-chair", "카페 레트로 의자", "floor", 70, 101, 400], ["sk-shelf", "카페 레트로 책장", "floor", 110, 135, 900], ["sk-dresser", "카페 레트로 서랍장", "floor", 120, 104, 800], ["sk-lamp", "카페 레트로 스탠드", "floor", 66, 110, 500], ["sk-rug", "카페 레트로 러그", "rug", 320, 159, 700], ["sk-wall", "카페 레트로 벽 장식", "wall", 84, 103, 500], ["sk-armchair", "카페 레트로 1인 의자", "floor", 95, 79, 700], ["sk-nightstand", "카페 레트로 협탁", "floor", 72, 58, 400], ["sk-wardrobe", "카페 레트로 옷장", "floor", 120, 157, 1000], ["sk-plant", "카페 레트로 화분", "floor", 87, 100, 300], ["sk-clock", "카페 레트로 벽시계", "wall", 64, 65, 400], ["sk-tlamp", "카페 레트로 탁상 조명", "floor", 40, 52, 300],
     ["sj-bed", "다다미 침대", "floor", 150, 124, 1200], ["sj-sofa", "다다미 소파", "floor", 170, 102, 1100], ["sj-table", "다다미 탁자", "floor", 130, 58, 600], ["sj-desk", "다다미 책상", "floor", 150, 94, 800], ["sj-chair", "다다미 의자", "floor", 70, 92, 400], ["sj-shelf", "다다미 책장", "floor", 110, 104, 900], ["sj-dresser", "다다미 서랍장", "floor", 120, 104, 800], ["sj-lamp", "다다미 스탠드", "floor", 50, 110, 500], ["sj-rug", "다다미 러그", "rug", 320, 154, 700], ["sj-wall", "다다미 벽 장식", "wall", 84, 67, 500], ["sj-armchair", "다다미 1인 의자", "floor", 95, 87, 700], ["sj-nightstand", "다다미 협탁", "floor", 72, 56, 400], ["sj-wardrobe", "다다미 옷장", "floor", 120, 142, 1000], ["sj-plant", "다다미 화분", "floor", 94, 100, 300], ["sj-clock", "다다미 벽시계", "wall", 64, 66, 400], ["sj-tlamp", "다다미 탁상 조명", "floor", 33, 52, 300],
+    // 세트마다 24개 더(2026-12-20 사용자 「세트 구성수가 부족한거같음」 → 질문지 「세트당 40개」)
+    ["sw-sofa3", "화이트 우드 3인 소파", "floor", 210, 103, 1400], ["sw-dtable", "화이트 우드 식탁", "floor", 150, 96, 900], ["sw-dchair", "화이트 우드 식탁 의자", "floor", 70, 105, 400], ["sw-stool", "화이트 우드 스툴", "floor", 60, 57, 250], ["sw-bench", "화이트 우드 벤치", "floor", 140, 55, 500], ["sw-ottoman", "화이트 우드 발받침", "floor", 75, 58, 300],
+    ["sw-sidetable", "화이트 우드 사이드 테이블", "floor", 80, 61, 400], ["sw-tvstand", "화이트 우드 TV장", "floor", 150, 119, 900], ["sw-fridge", "화이트 우드 냉장고", "floor", 94, 150, 1000], ["sw-counter", "화이트 우드 조리대", "floor", 140, 130, 900], ["sw-stove", "화이트 우드 레인지", "floor", 120, 143, 900], ["sw-cabinet", "화이트 우드 장식장", "floor", 114, 150, 1000],
+    ["sw-vanity", "화이트 우드 화장대", "floor", 120, 155, 900], ["sw-screen", "화이트 우드 칸막이", "floor", 160, 149, 700], ["sw-coatrack", "화이트 우드 옷걸이", "floor", 82, 140, 300], ["sw-fireplace", "화이트 우드 벽난로", "floor", 160, 162, 1500], ["sw-plant2", "화이트 우드 꽃 화분", "floor", 52, 60, 200], ["sw-vase", "화이트 우드 꽃병", "floor", 37, 56, 200],
+    ["sw-toybox", "화이트 우드 수납 상자", "floor", 110, 59, 500], ["sw-rug2", "화이트 우드 작은 러그", "rug", 200, 90, 400], ["sw-window", "화이트 우드 커튼 창문", "wall", 140, 105, 700], ["sw-wshelf", "화이트 우드 벽 선반", "wall", 110, 65, 400], ["sw-frame", "화이트 우드 액자", "wall", 100, 97, 400], ["sw-garland", "화이트 우드 가랜드", "wall", 170, 57, 300],
+    ["sp-sofa3", "핑크 드림 3인 소파", "floor", 210, 129, 1400], ["sp-dtable", "핑크 드림 식탁", "floor", 150, 99, 900], ["sp-dchair", "핑크 드림 식탁 의자", "floor", 70, 113, 400], ["sp-stool", "핑크 드림 스툴", "floor", 60, 56, 250], ["sp-bench", "핑크 드림 벤치", "floor", 140, 63, 500], ["sp-ottoman", "핑크 드림 발받침", "floor", 75, 65, 300],
+    ["sp-sidetable", "핑크 드림 사이드 테이블", "floor", 80, 69, 400], ["sp-tvstand", "핑크 드림 TV장", "floor", 150, 136, 900], ["sp-fridge", "핑크 드림 냉장고", "floor", 93, 150, 1000], ["sp-counter", "핑크 드림 조리대", "floor", 140, 133, 900], ["sp-stove", "핑크 드림 레인지", "floor", 120, 138, 900], ["sp-cabinet", "핑크 드림 장식장", "floor", 110, 150, 1000],
+    ["sp-vanity", "핑크 드림 화장대", "floor", 120, 164, 900], ["sp-screen", "핑크 드림 칸막이", "floor", 160, 140, 700], ["sp-coatrack", "핑크 드림 옷걸이", "floor", 79, 140, 300], ["sp-fireplace", "핑크 드림 벽난로", "floor", 160, 146, 1500], ["sp-plant2", "핑크 드림 꽃 화분", "floor", 46, 60, 200], ["sp-vase", "핑크 드림 꽃병", "floor", 37, 56, 200],
+    ["sp-toybox", "핑크 드림 수납 상자", "floor", 110, 81, 500], ["sp-rug2", "핑크 드림 작은 러그", "rug", 200, 125, 400], ["sp-window", "핑크 드림 커튼 창문", "wall", 140, 140, 700], ["sp-wshelf", "핑크 드림 벽 선반", "wall", 110, 79, 400], ["sp-frame", "핑크 드림 액자", "wall", 100, 88, 400], ["sp-garland", "핑크 드림 가랜드", "wall", 170, 80, 300],
+    ["sc-sofa3", "중세 성 3인 소파", "floor", 210, 128, 1400], ["sc-dtable", "중세 성 식탁", "floor", 150, 92, 900], ["sc-dchair", "중세 성 식탁 의자", "floor", 70, 122, 400], ["sc-stool", "중세 성 스툴", "floor", 60, 62, 250], ["sc-bench", "중세 성 벤치", "floor", 140, 55, 500], ["sc-ottoman", "중세 성 발받침", "floor", 75, 65, 300],
+    ["sc-sidetable", "중세 성 사이드 테이블", "floor", 80, 96, 400], ["sc-tvstand", "중세 성 TV장", "floor", 150, 129, 900], ["sc-fridge", "중세 성 냉장고", "floor", 90, 150, 1000], ["sc-counter", "중세 성 조리대", "floor", 140, 131, 900], ["sc-stove", "중세 성 레인지", "floor", 120, 139, 900], ["sc-cabinet", "중세 성 장식장", "floor", 114, 150, 1000],
+    ["sc-vanity", "중세 성 화장대", "floor", 120, 175, 900], ["sc-screen", "중세 성 칸막이", "floor", 160, 138, 700], ["sc-coatrack", "중세 성 옷걸이", "floor", 78, 140, 300], ["sc-fireplace", "중세 성 벽난로", "floor", 160, 133, 1500], ["sc-plant2", "중세 성 꽃 화분", "floor", 52, 60, 200], ["sc-vase", "중세 성 꽃병", "floor", 40, 56, 200],
+    ["sc-toybox", "중세 성 수납 상자", "floor", 110, 79, 500], ["sc-rug2", "중세 성 작은 러그", "rug", 200, 94, 400], ["sc-window", "중세 성 커튼 창문", "wall", 140, 116, 700], ["sc-wshelf", "중세 성 벽 선반", "wall", 110, 79, 400], ["sc-frame", "중세 성 액자", "wall", 100, 91, 400], ["sc-garland", "중세 성 가랜드", "wall", 170, 76, 300],
+    ["sf-sofa3", "요정 숲 3인 소파", "floor", 210, 117, 1400], ["sf-dtable", "요정 숲 식탁", "floor", 150, 92, 900], ["sf-dchair", "요정 숲 식탁 의자", "floor", 70, 83, 400], ["sf-stool", "요정 숲 스툴", "floor", 60, 57, 250], ["sf-bench", "요정 숲 벤치", "floor", 140, 66, 500], ["sf-ottoman", "요정 숲 발받침", "floor", 75, 59, 300],
+    ["sf-sidetable", "요정 숲 사이드 테이블", "floor", 80, 65, 400], ["sf-tvstand", "요정 숲 TV장", "floor", 150, 130, 900], ["sf-fridge", "요정 숲 냉장고", "floor", 120, 150, 1000], ["sf-counter", "요정 숲 조리대", "floor", 140, 116, 900], ["sf-stove", "요정 숲 레인지", "floor", 120, 119, 900], ["sf-cabinet", "요정 숲 장식장", "floor", 141, 150, 1000],
+    ["sf-vanity", "요정 숲 화장대", "floor", 120, 163, 900], ["sf-screen", "요정 숲 칸막이", "floor", 160, 137, 700], ["sf-coatrack", "요정 숲 옷걸이", "floor", 82, 140, 300], ["sf-fireplace", "요정 숲 벽난로", "floor", 160, 132, 1500], ["sf-plant2", "요정 숲 꽃 화분", "floor", 56, 60, 200], ["sf-vase", "요정 숲 꽃병", "floor", 34, 56, 200],
+    ["sf-toybox", "요정 숲 수납 상자", "floor", 110, 84, 500], ["sf-rug2", "요정 숲 작은 러그", "rug", 200, 108, 400], ["sf-window", "요정 숲 커튼 창문", "wall", 140, 127, 700], ["sf-wshelf", "요정 숲 벽 선반", "wall", 110, 68, 400], ["sf-frame", "요정 숲 액자", "wall", 100, 86, 400], ["sf-garland", "요정 숲 가랜드", "wall", 170, 82, 300],
+    ["sm-sofa3", "바닷가 마린 3인 소파", "floor", 210, 131, 1400], ["sm-dtable", "바닷가 마린 식탁", "floor", 150, 101, 900], ["sm-dchair", "바닷가 마린 식탁 의자", "floor", 70, 109, 400], ["sm-stool", "바닷가 마린 스툴", "floor", 60, 59, 250], ["sm-bench", "바닷가 마린 벤치", "floor", 140, 62, 500], ["sm-ottoman", "바닷가 마린 발받침", "floor", 75, 62, 300],
+    ["sm-sidetable", "바닷가 마린 사이드 테이블", "floor", 80, 90, 400], ["sm-tvstand", "바닷가 마린 TV장", "floor", 150, 125, 900], ["sm-fridge", "바닷가 마린 냉장고", "floor", 91, 150, 1000], ["sm-counter", "바닷가 마린 조리대", "floor", 140, 134, 900], ["sm-stove", "바닷가 마린 레인지", "floor", 120, 161, 900], ["sm-cabinet", "바닷가 마린 장식장", "floor", 122, 150, 1000],
+    ["sm-vanity", "바닷가 마린 화장대", "floor", 120, 157, 900], ["sm-screen", "바닷가 마린 칸막이", "floor", 160, 135, 700], ["sm-coatrack", "바닷가 마린 옷걸이", "floor", 78, 140, 300], ["sm-fireplace", "바닷가 마린 벽난로", "floor", 160, 168, 1500], ["sm-plant2", "바닷가 마린 꽃 화분", "floor", 49, 60, 200], ["sm-vase", "바닷가 마린 꽃병", "floor", 36, 56, 200],
+    ["sm-toybox", "바닷가 마린 수납 상자", "floor", 110, 79, 500], ["sm-rug2", "바닷가 마린 작은 러그", "rug", 200, 119, 400], ["sm-window", "바닷가 마린 커튼 창문", "wall", 140, 136, 700], ["sm-wshelf", "바닷가 마린 벽 선반", "wall", 110, 74, 400], ["sm-frame", "바닷가 마린 액자", "wall", 100, 97, 400], ["sm-garland", "바닷가 마린 가랜드", "wall", 170, 74, 300],
+    ["ss-sofa3", "우주 별빛 3인 소파", "floor", 210, 109, 1400], ["ss-dtable", "우주 별빛 식탁", "floor", 150, 95, 900], ["ss-dchair", "우주 별빛 식탁 의자", "floor", 70, 110, 400], ["ss-stool", "우주 별빛 스툴", "floor", 60, 55, 250], ["ss-bench", "우주 별빛 벤치", "floor", 140, 60, 500], ["ss-ottoman", "우주 별빛 발받침", "floor", 75, 61, 300],
+    ["ss-sidetable", "우주 별빛 사이드 테이블", "floor", 80, 89, 400], ["ss-tvstand", "우주 별빛 TV장", "floor", 150, 129, 900], ["ss-fridge", "우주 별빛 냉장고", "floor", 89, 150, 1000], ["ss-counter", "우주 별빛 조리대", "floor", 140, 139, 900], ["ss-stove", "우주 별빛 레인지", "floor", 120, 160, 900], ["ss-cabinet", "우주 별빛 장식장", "floor", 112, 150, 1000],
+    ["ss-vanity", "우주 별빛 화장대", "floor", 120, 176, 900], ["ss-screen", "우주 별빛 칸막이", "floor", 160, 137, 700], ["ss-coatrack", "우주 별빛 옷걸이", "floor", 80, 140, 300], ["ss-fireplace", "우주 별빛 벽난로", "floor", 160, 152, 1500], ["ss-plant2", "우주 별빛 꽃 화분", "floor", 51, 60, 200], ["ss-vase", "우주 별빛 꽃병", "floor", 37, 56, 200],
+    ["ss-toybox", "우주 별빛 수납 상자", "floor", 110, 89, 500], ["ss-rug2", "우주 별빛 작은 러그", "rug", 200, 93, 400], ["ss-window", "우주 별빛 커튼 창문", "wall", 140, 141, 700], ["ss-wshelf", "우주 별빛 벽 선반", "wall", 110, 76, 400], ["ss-frame", "우주 별빛 액자", "wall", 100, 105, 400], ["ss-garland", "우주 별빛 가랜드", "wall", 170, 70, 300],
+    ["sk-sofa3", "카페 레트로 3인 소파", "floor", 210, 98, 1400], ["sk-dtable", "카페 레트로 식탁", "floor", 150, 88, 900], ["sk-dchair", "카페 레트로 식탁 의자", "floor", 70, 105, 400], ["sk-stool", "카페 레트로 스툴", "floor", 60, 62, 250], ["sk-bench", "카페 레트로 벤치", "floor", 140, 57, 500], ["sk-ottoman", "카페 레트로 발받침", "floor", 75, 67, 300],
+    ["sk-sidetable", "카페 레트로 사이드 테이블", "floor", 80, 88, 400], ["sk-tvstand", "카페 레트로 TV장", "floor", 150, 123, 900], ["sk-fridge", "카페 레트로 냉장고", "floor", 88, 150, 1000], ["sk-counter", "카페 레트로 조리대", "floor", 140, 129, 900], ["sk-stove", "카페 레트로 레인지", "floor", 120, 143, 900], ["sk-cabinet", "카페 레트로 장식장", "floor", 104, 150, 1000],
+    ["sk-vanity", "카페 레트로 화장대", "floor", 120, 155, 900], ["sk-screen", "카페 레트로 칸막이", "floor", 160, 148, 700], ["sk-coatrack", "카페 레트로 옷걸이", "floor", 76, 140, 300], ["sk-fireplace", "카페 레트로 벽난로", "floor", 160, 149, 1500], ["sk-plant2", "카페 레트로 꽃 화분", "floor", 50, 60, 200], ["sk-vase", "카페 레트로 꽃병", "floor", 42, 56, 200],
+    ["sk-toybox", "카페 레트로 수납 상자", "floor", 110, 85, 500], ["sk-rug2", "카페 레트로 작은 러그", "rug", 200, 111, 400], ["sk-window", "카페 레트로 커튼 창문", "wall", 140, 142, 700], ["sk-wshelf", "카페 레트로 벽 선반", "wall", 110, 69, 400], ["sk-frame", "카페 레트로 액자", "wall", 100, 93, 400], ["sk-garland", "카페 레트로 가랜드", "wall", 170, 72, 300],
+    ["sj-sofa3", "다다미 3인 소파", "floor", 210, 101, 1400], ["sj-dtable", "다다미 식탁", "floor", 150, 82, 900], ["sj-dchair", "다다미 식탁 의자", "floor", 70, 93, 400], ["sj-stool", "다다미 스툴", "floor", 60, 58, 250], ["sj-bench", "다다미 벤치", "floor", 140, 47, 500], ["sj-ottoman", "다다미 발받침", "floor", 75, 54, 300],
+    ["sj-sidetable", "다다미 사이드 테이블", "floor", 80, 64, 400], ["sj-tvstand", "다다미 TV장", "floor", 150, 123, 900], ["sj-fridge", "다다미 냉장고", "floor", 86, 150, 1000], ["sj-counter", "다다미 조리대", "floor", 140, 116, 900], ["sj-stove", "다다미 레인지", "floor", 120, 145, 900], ["sj-cabinet", "다다미 장식장", "floor", 136, 150, 1000],
+    ["sj-vanity", "다다미 화장대", "floor", 120, 144, 900], ["sj-screen", "다다미 칸막이", "floor", 160, 134, 700], ["sj-coatrack", "다다미 옷걸이", "floor", 75, 140, 300], ["sj-fireplace", "다다미 벽난로", "floor", 160, 125, 1500], ["sj-plant2", "다다미 꽃 화분", "floor", 49, 60, 200], ["sj-vase", "다다미 꽃병", "floor", 37, 56, 200],
+    ["sj-toybox", "다다미 수납 상자", "floor", 110, 71, 500], ["sj-rug2", "다다미 작은 러그", "rug", 200, 78, 400], ["sj-window", "다다미 커튼 창문", "wall", 140, 100, 700], ["sj-wshelf", "다다미 벽 선반", "wall", 110, 62, 400], ["sj-frame", "다다미 액자", "wall", 100, 75, 400], ["sj-garland", "다다미 가랜드", "wall", 170, 78, 300],
   ],
 };
 
@@ -101,7 +134,7 @@ export const FURNITURE: Furniture[] = (Object.keys(rows) as FurnitureCat[]).flat
   rows[cat].map(([id, name, place, w, h, price]) => ({ id, name, cat, place, w, h, price })));
 const BY_ID = new Map(FURNITURE.map((f) => [f.id, f]));
 export const furnitureOf = (id: string): Furniture | undefined => BY_ID.get(id);
-/** 세트(2026-12-19). 세트 가구는 「{세트 이름} {부분}」이고 번호는 「{세트}-{부분}」이다. 16개를 모두 가지면 세트 칭호(titles.ts set*)를 얻는다 */
+/** 세트(2026-12-19). 세트 가구는 「{세트 이름} {부분}」이고 번호는 「{세트}-{부분}」이다. 40개를 모두 가지면 세트 칭호(titles.ts set*)를 얻는다 */
 export interface FurnitureSet { id: string; name: string; icon: string; /** 칭호 열쇠(DB my_house_titles가 센다) */ metric: string }
 export const FURNITURE_SETS: FurnitureSet[] = [
   { id: 'sw', name: '화이트 우드', icon: '🤍', metric: 'setw' },
@@ -113,7 +146,9 @@ export const FURNITURE_SETS: FurnitureSet[] = [
   { id: 'sk', name: '카페 레트로', icon: '☕', metric: 'setk' },
   { id: 'sj', name: '다다미', icon: '🎋', metric: 'setj' },
 ];
-export const SET_PARTS = ['bed', 'sofa', 'table', 'desk', 'chair', 'shelf', 'dresser', 'lamp', 'rug', 'wall', 'armchair', 'nightstand', 'wardrobe', 'plant', 'clock', 'tlamp'] as const;
+export const SET_PARTS = ['bed', 'sofa', 'table', 'desk', 'chair', 'shelf', 'dresser', 'lamp', 'rug', 'wall', 'armchair', 'nightstand', 'wardrobe', 'plant', 'clock', 'tlamp',
+  'sofa3', 'dtable', 'dchair', 'stool', 'bench', 'ottoman', 'sidetable', 'tvstand', 'fridge', 'counter', 'stove', 'cabinet',
+  'vanity', 'screen', 'coatrack', 'fireplace', 'plant2', 'vase', 'toybox', 'rug2', 'window', 'wshelf', 'frame', 'garland'] as const;
 export const setOf = (item: string) => FURNITURE_SETS.find((s) => item.startsWith(s.id + '-'));
 export const setItems = (set: string) => SET_PARTS.map((p) => `${set}-${p}`);
 
@@ -156,13 +191,14 @@ export const TABLE_TOPS: Record<string, [number, number]> = {
   'desk-wood': [0.08, 0.3], 'desk-corner': [0.08, 0.42], 'desk-standing': [0.04, 0.15], 'table-round': [0.1, 0.42], 'table-long': [0.06, 0.3],
   'kitchen-counter': [0.3, 0.44], kotatsu: [0.06, 0.3], drawer: [0.02, 0.12], 'bookshelf-s': [0.2, 0.32], 'shoe-rack': [0.02, 0.12],
   // 세트 책상 · 탁자 · 서랍장 · 협탁(확인판으로 맞춤)
-  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].flatMap((s) => [[`${s}-desk`, [0.04, 0.26]], [`${s}-table`, [0.06, 0.36]], [`${s}-dresser`, [0.03, 0.14]], [`${s}-nightstand`, [0.03, 0.2]]])) as Record<string, [number, number]>,
+  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].flatMap((s) => [[`${s}-desk`, [0.04, 0.26]], [`${s}-table`, [0.06, 0.36]], [`${s}-dresser`, [0.03, 0.14]], [`${s}-nightstand`, [0.03, 0.2]], [`${s}-dtable`, [0.06, 0.3]], [`${s}-sidetable`, [0.04, 0.3]]])) as Record<string, [number, number]>,
 };
 /** 상판에 올릴 수 있는 작은 물건(질문지 답 「작은 물건 전부」). 바닥에도 그대로 놓을 수 있다 */
 export const TABLETOP = new Set([
   'laptop', 'monitor-dual', 'desk-lamp', 'globe', 'book-stack', 'tea-set', 'coffee-machine', 'snack-bowl', 'candle', 'lantern', 'mood-lamp',
   'pot-small', 'pot-cactus', 'flower-vase', 'bonsai', 'mushroom-pot', 'record-player', 'plush-bear', 'f-crystal', 'f-spellbook', 'basket', 'chest',
   'sw-tlamp', 'sp-tlamp', 'sc-tlamp', 'sf-tlamp', 'sm-tlamp', 'ss-tlamp', 'sk-tlamp', 'sj-tlamp',
+  'sw-plant2', 'sp-plant2', 'sc-plant2', 'sf-plant2', 'sm-plant2', 'ss-plant2', 'sk-plant2', 'sj-plant2', 'sw-vase', 'sp-vase', 'sc-vase', 'sf-vase', 'sm-vase', 'ss-vase', 'sk-vase', 'sj-vase',
 ]);
 export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   // 2026-12-18 운영에서 보니 방석 위 친구(폭 70)가 너무 작아 키움(마당처럼 「실제 크기 상관없이 잘 보이게」)
@@ -181,7 +217,9 @@ export const SIT_SPOTS: Record<string, { x: number; lift: number }[]> = {
   'chair-gaming': [{ x: 0, lift: 45 }], 'dining-chair': [{ x: 0, lift: 45 }], stool: [{ x: 0, lift: 48 }], 'm-throne': [{ x: 0, lift: 38 }],
   'f-mushroom-seat': [{ x: 0, lift: 70 }],
   // 세트 소파 · 의자 · 1인 의자
-  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].flatMap((s) => [[`${s}-sofa`, [{ x: -40, lift: 35 }, { x: 40, lift: 35 }]], [`${s}-chair`, [{ x: 0, lift: 45 }]], [`${s}-armchair`, [{ x: 0, lift: 35 }]]])),
+  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].flatMap((s) => [[`${s}-sofa`, [{ x: -40, lift: 35 }, { x: 40, lift: 35 }]], [`${s}-chair`, [{ x: 0, lift: 45 }]], [`${s}-armchair`, [{ x: 0, lift: 35 }]],
+    [`${s}-sofa3`, [{ x: -60, lift: 38 }, { x: 0, lift: 38 }, { x: 60, lift: 38 }]], [`${s}-dchair`, [{ x: 0, lift: 45 }]], [`${s}-stool`, [{ x: 0, lift: 45 }]],
+    [`${s}-bench`, [{ x: -35, lift: 32 }, { x: 35, lift: 32 }]], [`${s}-ottoman`, [{ x: 0, lift: 35 }]]])),
 };
 /**
  * 누울 자리(질문지 답 「이불 덮고 얼굴만」): 얼굴만 베개 위에 보이고 몸은 이불에 덮인다.

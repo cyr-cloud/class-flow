@@ -3,7 +3,7 @@
 // 내 집 안에서는 가구를 사서 놓고 · 바닥과 벽지를 바꾸고, 집이 없을 때는 「내 모습」에서 가진 가구를 보고 살 수 있다(house = null).
 // 가구는 계정 것이라 집이 비워져도 남는다. 값 · 잔액 · 놓는 수 · 방 넓이는 DB 함수(furniture_act)가 지킨다.
 import { useEffect, useState } from "react";
-import { FURNITURE, FURNITURE_CATS, FURNITURE_MAX, FURNITURE_QTY_MAX, FURNITURE_SETS, PET_SPOTS, ROOM_FLOORS, ROOM_WALLS, furnitureOf, furnitureSrc, setItems, skinItem, skinSrc, type FurnitureCat, type RoomSkin } from "@/lib/space/furniture";
+import { FURNITURE, FURNITURE_CATS, FURNITURE_MAX, FURNITURE_QTY_MAX, FURNITURE_SETS, PET_SPOTS, SET_PARTS, ROOM_FLOORS, ROOM_WALLS, furnitureOf, furnitureSrc, setItems, skinItem, skinSrc, type FurnitureCat, type RoomSkin } from "@/lib/space/furniture";
 import { TITLE_LIST } from "@/lib/space/titles";
 import { ROOM_WALL, roomFloor } from "@/lib/space/houseRoom";
 import type { HouseGrade } from "@/lib/space/houses";
@@ -132,7 +132,7 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
         <div className={styles.cats} role="group" aria-label="가구 세트">
           {FURNITURE_SETS.map((s) => {
             const got = setGot(s.id);
-            return <button key={s.id} type="button" aria-pressed={setPick === s.id} onClick={() => setSetPick(s.id)}>{`${s.icon} ${s.name} ${got}/16${got >= 16 ? " ✓" : ""}`}</button>;
+            return <button key={s.id} type="button" aria-pressed={setPick === s.id} onClick={() => setSetPick(s.id)}>{`${s.icon} ${s.name} ${got}/${SET_PARTS.length}${got >= SET_PARTS.length ? " ✓" : ""}`}</button>;
           })}
         </div>
       )}
@@ -147,7 +147,7 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
       <ul className={styles.grid}>
         {tab === "floor" && ROOM_FLOORS.map((s) => skinTile("floor", s))}
         {tab === "wall" && ROOM_WALLS.map((s) => skinTile("wall", s))}
-        {tab === "item" && cat === "set" && <li style={{ gridColumn: "1 / -1" }}><small>{`${pickedSet.icon} ${pickedSet.name} 세트 ${setGot(pickedSet.id)}/16 · 다 모으면 칭호 「${setTitle?.label ?? ""}」`}</small></li>}
+        {tab === "item" && cat === "set" && <li style={{ gridColumn: "1 / -1" }}><small>{`${pickedSet.icon} ${pickedSet.name} 세트 ${setGot(pickedSet.id)}/${SET_PARTS.length} · 다 모으면 칭호 「${setTitle?.label ?? ""}」`}</small></li>}
         {tab === "item" && shown.map((f) => {
           const own = owned[f.id] ?? 0, out = used[f.id] ?? 0;
           return (
