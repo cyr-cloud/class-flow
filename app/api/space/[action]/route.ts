@@ -54,7 +54,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiochannel' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -641,6 +641,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 크리에이터 스튜디오 편집실(GAME-231, 2026-12-18): 책상 3개(cut 문장 자르기 · order 순서 놓기 · spot 고칠 곳 찾기), 책상마다 하루 세 문제.
   // 맞히면 발자국 2(한 문제에 한 번), 세 문제를 다 풀면 연습(발자국 없음). 채점 · 보상은 DB 함수. 정답은 DB에만 있다.
   // { do: 'today' } · { do: 'practice', desk } · { do: 'answer', desk, slot, pick: number[] }
+  // 크리에이터 스튜디오 「내 채널」(GAME-236, 2026-12-19): 스튜디오에서 한 것으로 센 구독자 · 순위 · 위 10명. 채널 창을 열 때만 부른다
+  if (action === 'studiochannel') {
+    const { data, error } = await (await createUserClient({ readOnly: true })).rpc('my_channel');
+    if (error) { const closed = /준비 중/.test(error.message); return Response.json({ message: closed ? '아직 열리지 않은 존이에요.' : '채널을 불러오지 못했어요.' }, { status: closed ? 403 : 503 }); }
+    return Response.json({ channel: data }, { headers });
+  }
+
   if (action === 'studioedit') {
     const client = await createUserClient();
     const desk = body.desk;

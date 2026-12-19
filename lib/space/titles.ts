@@ -14,7 +14,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
 }
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
 export type TitleMetric = 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
-  | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'aientry' | 'aiwin' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
+  | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
 export interface Title { id: string; label: string; icon: string; grade: TitleGrade; group: string; metric: TitleMetric; need: number; /** 조건 글(「강아지 퀴즈 정답」) */ cond: string; unit: string; /** 한 달만 · 한정 같은 덧말 */ note?: string }
 
@@ -79,6 +79,8 @@ export const TITLE_LIST: readonly Title[] = [
   // AI 갤러리 주제전(GAME-233, 2026-12-19 사용자 「1인 3표 · 1~3등 발자국 + 칭호」): 출품한 주 수 · 1등 한 주 수(DB my_gallery_titles)
   ...line('AI 갤러리', 'aientry', 'AI 갤러리 주제전 출품', '주', [[1, '첫 출품', '🖼️'], [4, '한 달 개근 작가', '🎨'], [12, '주제전 단골', '🪄'], [26, '반년의 큐레이터', '🏛️'], [52, '일 년의 전시가', '🌟']]),
   ...line('AI 갤러리', 'aiwin', 'AI 갤러리 주제전 1등', '번', [[1, '이번 주 주인공', '👑'], [3, '세 번의 박수', '👏'], [5, '주제전의 별', '🌠'], [10, '명예의 전당 작가', '🏆']]),
+  // 크리에이터 스튜디오 「내 채널」(GAME-236, 2026-12-19 사용자 「내 채널 창 + 칭호로」): 스튜디오에서 한 것으로 센 구독자(DB my_gallery_titles subs)
+  ...line('크리에이터 스튜디오', 'subs', '내 채널 구독자', '명', [[1000, '실버 버튼', '🥈'], [10000, '골드 버튼', '🥇'], [100000, '다이아 버튼', '💎']]),
   ...line('마을 놀이', 'spirit', '정령에게 받은 발자국', '번', [[1, '정령을 본 자', '✨'], [5, '정령의 친구', '🧚'], [10, '정령 길잡이', '🍄'], [30, '오행을 읽는 자', '🌀'], [50, '정령술사', '🔥'], [100, '정령왕의 벗', '👑']]),
   ...line('마을 놀이', 'share', '정령 기운 나누기', '번', [[1, '나누는 마음', '🤲'], [5, '정령 전령', '🕊️'], [10, '기운을 잇는 자', '🌉'], [30, '오행의 다리', '🌈']]),
   ...line('마을 놀이', 'feed', '드래곤 먹이 주기', '번', [[10, '밥 주는 사람', '🍖'], [50, '든든한 보호자', '🍗'], [100, '용의 요리사', '🍳'], [300, '둥지의 지킴이', '🪺'], [500, '용의 어버이', '🐣']]),

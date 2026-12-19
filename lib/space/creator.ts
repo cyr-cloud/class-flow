@@ -37,12 +37,14 @@ export const CREATOR_ZONES: CZone[] = [
 export const czoneOf = (p: Spot): CZone | null => CREATOR_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 
 /** E로 여는 자리. 그림이 없는 동안에는 화면이 이 자리에 간판을 세운다 */
-export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery';
+export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel';
 export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   pd: { x: 2700, y: 1800, label: '🎬 PD 데스크 · 오늘 촬영' },
   set: { x: 1075, y: 1610, label: '📸 촬영 세트장' },
   edit: { x: 4290, y: 1680, label: '✂️ 편집실' },
   aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이번 주 주제전' },
+  // 로비 전광판 앞(GAME-236 내 채널)
+  channel: { x: 2700, y: 1480, label: '📺 내 채널 · 구독자 전광판' },
 };
 export const CREATOR_STAND_NEAR = 170;
 /** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).
