@@ -1,7 +1,7 @@
 // 크리에이터 스튜디오 존(GAME-215, 2026-12-17 사용자 「일단 넣어서 다만들어봐」, 기획은 GAME-187).
 // 벽 없이 트인 안마당(사용자 「벽이 많은건 별로야」 「바닥색으로 나누면 되니까 벽은 굳이 필요없자나」): 구역은 바닥 매트 색으로만 나눈다.
 // 가운데 로비(PD 데스크) · 서쪽 놀이(촬영 세트장 · 분장실 · 녹음 부스) · 동쪽 작업(편집실 · 매니저 데스크 · 인터뷰 부스) · 북쪽 AI 갤러리 · 남동쪽 무대.
-// 자리는 아홉 개 모두 잡고, 기능은 로비 · 촬영 세트장 · 편집실 · AI 갤러리만 연다(나머지는 「촬영 준비 중」).
+// 자리는 아홉 개 모두 잡고, 기능은 로비 · 촬영 세트장 · 편집실 · AI 갤러리 · 녹음 부스만 연다(나머지는 「촬영 준비 중」).
 // 빈 바닥 그림(cr-ground) 위에 부품을 놓는다. 배치는 사용자가 고른 시안(generated/characters/creator/layout-mock.jpg, layoutmock.py)과 같은 좌표.
 // 테스트 중이라 관리자만 들어온다. 크기는 다른 존과 같은 5400×3600. 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
 import { buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
@@ -28,7 +28,7 @@ export const CREATOR_ZONES: CZone[] = [
   { id: 'lobby', name: '중앙 로비', icon: '🎬', open: true, tint: '#f7f1e3', left: 1950, right: 3450, top: 980, bottom: 2430 },
   { id: 'edit', name: '편집실', icon: '✂️', open: true, tint: '#e3eef5', left: 3690, right: 5140, top: 980, bottom: 1620 },
   { id: 'dress', name: '분장실', icon: '💄', open: false, tint: '#f3e4ea', left: 170, right: 925, top: 1820, bottom: 2340 },
-  { id: 'booth', name: '녹음 부스', icon: '🎙️', open: false, tint: '#e6e4f1', left: 1025, right: 1800, top: 1820, bottom: 2340 },
+  { id: 'booth', name: '녹음 부스', icon: '🎙️', open: true, tint: '#e6e4f1', left: 1025, right: 1800, top: 1820, bottom: 2340 },
   { id: 'manager', name: '매니저 데스크', icon: '📇', open: false, tint: '#e7efe2', left: 3580, right: 4390, top: 1820, bottom: 2340 },
   { id: 'interview', name: '인터뷰 부스', icon: '🎤', open: false, tint: '#f2ecd9', left: 4480, right: 5225, top: 1820, bottom: 2340 },
   { id: 'gate', name: '스튜디오 입구', icon: '🚪', open: true, tint: '#ece7df', left: 800, right: 1730, top: 2740, bottom: 3400 },
@@ -37,7 +37,7 @@ export const CREATOR_ZONES: CZone[] = [
 export const czoneOf = (p: Spot): CZone | null => CREATOR_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 
 /** E로 여는 자리. 그림이 없는 동안에는 화면이 이 자리에 간판을 세운다 */
-export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel';
+export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel' | 'booth';
 export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   pd: { x: 2700, y: 1800, label: '🎬 PD 데스크 · 오늘 촬영' },
   set: { x: 1075, y: 1610, label: '📸 촬영 세트장' },
@@ -45,11 +45,13 @@ export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이번 주 주제전' },
   // 로비 전광판 앞(GAME-236 내 채널)
   channel: { x: 2700, y: 1480, label: '📺 내 채널 · 구독자 전광판' },
+  // 녹음 부스(GAME-239, 2026-12-20): 1초 듣고 맞히기
+  booth: { x: 1412, y: 2080, label: '🎙️ 녹음 부스 · 1초 듣고 맞히기' },
 };
 export const CREATOR_STAND_NEAR = 170;
 /** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).
  *  간판이 매트 바로 아래에 서 있어서 아래로 조금 더 넓힌다 */
-const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery' };
+const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery', booth: 'booth' };
 const ROOM_PAD = 200;
 export const creatorStandAt = (p: Spot): CreatorStand | null => {
   const near = (Object.keys(CREATOR_STANDS) as CreatorStand[]).find((k) => Math.hypot(p.x - CREATOR_STANDS[k].x, p.y - CREATOR_STANDS[k].y) < CREATOR_STAND_NEAR);

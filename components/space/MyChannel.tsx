@@ -65,6 +65,7 @@ export default function MyChannel() {
     { label: "👥 구독한 사람", value: p.fans, note: `${p.followers}명 × 1,000` },
     { label: "🎬 오늘 촬영", value: p.mission, note: "맞히면 50 · 틀려도 10" },
     { label: "✂️ 편집실", value: p.edit, note: "맞히면 50 · 틀려도 10" },
+    { label: "🎙️ 녹음 부스", value: p.booth ?? 0, note: "맞히면 50 · 틀려도 10" },
     { label: "🖼️ AI 갤러리", value: p.gallery, note: `출품 ${p.entries}번 × 300 · 받은 표 ${p.votes}개 × 100` },
     { label: "🏆 주제전 순위", value: p.rank, note: `1등 3,000 · 2등 1,500 · 3등 800${p.wins ? ` · 1등 ${p.wins}번` : ""}` },
   ];
