@@ -126,6 +126,7 @@ const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
+const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const STAFF_PUNCH = "studio:punch";
 const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
@@ -2565,6 +2566,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {looks[lookOf(cardOf)]?.grade && <span className={styles.gradeBadge} data-grade={looks[lookOf(cardOf)]?.grade}>{looks[lookOf(cardOf)]?.grade} 캐릭터</span>}
             <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"} · 캐릭터 {cardOf.n ?? 0}명</p>
             <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (roomHouse(cardOf.place) ? `🏠 ${roomName(cardOf.place)}` : cardOf.place === "office" ? "🏢 오피스" : cardOf.place === "medieval" ? "🏰 중세 왕국" : cardOf.place === "fantasy" ? "🗺️ 판타지 모험대" : cardOf.place === "creator" ? "🎬 크리에이터 스튜디오" : "마을")}</p>
+            {/* 「내 채널」(GAME-238): 스튜디오가 열린 사람끼리 서로 구독 */}
+            <CardChannel key={cardOf.pid} nickname={cardOf.name} />
             <div className={styles.cardActions}>
               {cardOf.pid === meId
                 ? <button type="button" onClick={() => { setCard(null); openLook(); }}>내 모습 바꾸기</button>
