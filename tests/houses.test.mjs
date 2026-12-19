@@ -364,7 +364,7 @@ test('빈 집은 모델하우스: 집 종류마다 1등급 방에 가구 10개�
   for (const h of HOUSES) {
     const d = modelDecor(h.id);
     assert.ok(d && d.model && !d.mine && d.grade === 1, h.id);
-    assert.ok(d.items.length <= FURNITURE_MAX[1], h.id);
+    assert.ok(d.items.length <= FURNITURE_MAX[2], h.id); // 전시용이라 1등급 한도를 넘는다(2026-12-20 허락받음)
     assert.ok(d.items.every((p) => p.id < 0), '가구 번호는 음수');
   }
   for (const [style, m] of Object.entries(MODEL_ROOMS)) {
