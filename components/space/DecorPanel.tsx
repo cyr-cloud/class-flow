@@ -123,7 +123,9 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
       )}
 
       {message ? <p className={styles.note} data-warn role="alert">{message}</p>
-        : <p className={styles.note}>{house
+        : house && tab === "item" && placed >= max ? <p className={styles.note} data-warn>
+          {`가구 ${placed}/${max} · 이 집 등급에서 놓을 수 있는 만큼 다 놓았어요. ${house.grade < 5 ? `집 등급을 올리면 ${FURNITURE_MAX[(house.grade + 1) as 2 | 3 | 4 | 5]}개까지 놓을 수 있어요. ` : ""}놓인 가구를 눌러 치우면 다른 가구를 놓을 수 있어요.`}</p>
+        : <p className={styles.note}>{house && tab === "item" && <b>{`가구 ${placed}/${max} · `}</b>}{house
           ? (tab === "item" ? "「놓기」를 누르면 내가 선 자리에 놓여요. 놓인 가구는 끌어서 옮기고, 눌러서 치워요. 산 가구는 집이 비워져도 내 것으로 남아요." : "한 번 사면 계속 내 것이에요. 다음 집에서도 쓸 수 있어요.")
           : "집이 비워져도 가구는 여기 그대로 남아요. 집에 입주한 뒤 집 안에서 「집 꾸미기」를 누르면 놓을 수 있어요."}</p>}
 

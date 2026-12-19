@@ -202,6 +202,8 @@ test("가구 목록(GAME-212): 110개, 번호 · 이름이 겹치지 않고 가�
     assert.ok(FURNITURE_CATS[f.cat], f.id);
     assert.ok(f.price >= 100 && f.price <= 3000 && f.price % 10 === 0, `${f.id} 값`);
     if (f.place === "wall") assert.ok(f.w <= ROOM_SIZES[1].w / 2 && f.h <= ROOM_WALL - 40, `${f.id} 벽 크기`);
+    // 러그는 1.6배로 키워(2026-12-19) 방 폭의 65%까지
+    else if (f.place === "rug" && f.cat === "rug") assert.ok(f.w <= ROOM_SIZES[1].w * 0.65 && f.h <= ROOM_SIZES[1].h / 2, `${f.id} 러그 크기`);
     else assert.ok(f.w <= ROOM_SIZES[1].w / 2 && f.h <= ROOM_SIZES[1].h / 2, `${f.id} 바닥 크기`);
     assert.equal(furnitureOf(f.id), f);
   }

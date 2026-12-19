@@ -91,7 +91,9 @@ export function furnitureBlock(p: { item: string; x: number; y: number }, items?
   return { left: p.x - f.w * 0.4, right: p.x + f.w * 0.4, top: p.y - deep, bottom: p.y - 2 };
 }
 /** 겹치는 순서: 깔개는 바닥 바로 위, 벽 장식은 그 위, 바닥 가구는 발 줄(y)대로 사람과 섞인다 */
-export const furnitureZ = (f: Furniture, y: number, on?: { y: number } | null) => (f.place === 'rug' ? 1 : f.place === 'wall' ? 2 : on ? Math.round(on.y) + 1 : Math.round(y));
+/** 천장에 매다는 벽 장식은 창문 · 액자보다 앞(2026-12-19 사용자 「샹들리에는 창문보다 앞에 오게」) */
+const HANGING = new Set(['chandelier', 'string-lights', 'hanging-plant']);
+export const furnitureZ = (f: Furniture, y: number, on?: { y: number } | null) => (f.place === 'rug' ? 1 : f.place === 'wall' ? (HANGING.has(f.id) ? 3 : 2) : on ? Math.round(on.y) + 1 : Math.round(y));
 
 /** 놓인 가구가 만드는 앉을 · 누울 자리(GAME-212 「침대랑 소파에 앉기·눕기」). 방 지도에 넣으면 앉기(Space)가 그 자리를 찾는다 */
 export function furnitureSeats(items: { item: string; x: number; y: number }[]): ExtraSeat[] {
