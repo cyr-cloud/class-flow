@@ -194,8 +194,10 @@ export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number
   'bed-canopy': [{ x: 0, head: 0.5, cover: [0.5, 1] }],
   'bed-bunk': [{ x: 20, head: 0.5, cover: [0.22, 0.53] }, { x: -20, head: 0.43, cover: [0.69, 1] }],
   hammock: [{ x: 0, head: 0.5, cover: [0.37, 1] }],
-  // 세트 침대: 흰 이불 접힘 위 끝이 그림 높이의 45% 언저리. 얼굴 전체가 베개 위로 올라오게 24(2026-12-19 사용자 「제대로 이불위로 얼굴 올려」, 시험판 24 · 32 비교)
-  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].map((s) => [`${s}-bed`, [{ x: 0, head: 0.5, cover: [0.45, 1] as [number, number], chin: 24 }]])),
+  // 세트 침대: 이불 접힌 띠 위 끝(그림에서 찾은 윤곽선)부터 덮어 눈까지만 보인다(2026-12-19 사용자 「이불선으로 한번더 덮던가」「이불선이랑 안맞잖아」
+  // → 시험판 8개를 하나씩 보여 주고 허락받음, 중세 성은 크림색 띠 위 끝 0.355로 고침)
+  ...Object.fromEntries(Object.entries({ sw: 0.366, sp: 0.397, sc: 0.355, sf: 0.451, sm: 0.374, ss: 0.363, sk: 0.372, sj: 0.363 })
+    .map(([s, top]) => [`${s}-bed`, [{ x: 0, head: 0.5, cover: [top, 1] as [number, number] }]])),
 };
 /** 이불 띠(cover[0])는 이불 접힌 선 위 끝에서 시작하고, 잘린 얼굴 그림 밑변이 그보다 이만큼 위에 온다(얼굴이 0.75배일 때).
  *  눈까지만 보이고 입 · 턱은 이불 선 아래로 덮인다(2026-12-18 사용자 「이불선이 잇는곳에서 얼굴이 덮여야할거같은데」) */
