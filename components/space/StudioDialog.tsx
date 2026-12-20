@@ -12,6 +12,7 @@ import EditRoom from "./EditRoom";
 import AiGallery from "./AiGallery";
 import MyChannel from "./MyChannel";
 import RecordBooth from "./RecordBooth";
+import InterviewBooth from "./InterviewBooth";
 import PhotoSet, { type PhotoExtras, type PhotoLook } from "./PhotoSet";
 
 interface MissionItem { slot: number; id: string; kind: string; question: string; options: string[]; choice?: number; correct?: boolean; answer?: number; why?: string; tip?: string; gained?: number }
@@ -23,6 +24,7 @@ const ROOMS: Record<CreatorStand, { title: string; lead: string; lines: string[]
   edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서 · 포트폴리오를 직접 손으로 고쳐요. 책상마다 하루 세 원고예요.", lines: [] },
   aigallery: { title: "🖼️ AI 갤러리 · 이번 주 주제전", lead: "매주 새 프롬프트로 AI 그림을 만들어 걸고, 주말에 투표해요.", lines: [] },
   booth: { title: "🎙️ 녹음 부스 · 1초 듣고 맞히기", lead: "캐릭터 목소리를 1초만 듣고 누구인지 맞혀요. 하루 다섯 문제예요.", lines: [] },
+  interview: { title: "🎤 인터뷰 부스 · 내가 면접관", lead: "지원자의 답을 듣고 가장 좋은 꼬리 질문을 골라 면접을 이어 가요. 하루 두 명이에요.", lines: [] },
   channel: { title: "📺 내 채널", lead: "스튜디오에서 무엇을 하든 구독자가 늘어요. 1천 · 1만 · 10만에 버튼 칭호를 받아요.", lines: [] },
 };
 
@@ -41,7 +43,7 @@ export default function StudioDialog({ kind, onClose, look = null, extras = {}, 
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
-      {kind === "pd" ? <TodayShoot /> : kind === "edit" ? <EditRoom /> : kind === "aigallery" ? <AiGallery /> : kind === "channel" ? <MyChannel /> : kind === "booth" ? <RecordBooth /> : kind === "set" && onShot ? <PhotoSet look={look} extras={extras} onShot={(b) => { ref.current?.close(); onShot(b); }} /> : (
+      {kind === "pd" ? <TodayShoot /> : kind === "edit" ? <EditRoom /> : kind === "aigallery" ? <AiGallery /> : kind === "channel" ? <MyChannel /> : kind === "booth" ? <RecordBooth /> : kind === "interview" ? <InterviewBooth /> : kind === "set" && onShot ? <PhotoSet look={look} extras={extras} onShot={(b) => { ref.current?.close(); onShot(b); }} /> : (
         <div className="space-y-2 px-6 py-5 text-sm">
           {room.lines.map((l) => <p key={l} className="text-ink-soft">· {l}</p>)}
           <p className="pt-2 text-xs text-mute">아직 준비 중이에요. 곧 여기서 바로 할 수 있어요.</p>
