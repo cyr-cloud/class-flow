@@ -122,7 +122,7 @@ const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
-import { findPath } from "@/lib/space/path";
+import { clearLine, findPath } from "@/lib/space/path";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
@@ -623,7 +623,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const ghostRide = useRef(false);
   const flying = useRef(false);
   /** 누른 곳까지 돌아가는 꺾는 점들(path.ts). target이 바뀌면 다시 찾는다 */
-  const route = useRef<{ for: Spot | null; pts: Spot[] | null }>({ for: null, pts: null });
+  const route = useRef<{ for: Spot | null; pts: Spot[] | null; ok: (p: Spot) => boolean }>({ for: null, pts: null, ok: () => true });
   const openDoor = useRef<(d: Door) => void>(() => {});
   const [mailOpen, setMailOpen] = useState(false);
   // 소원 분수 · 오늘의 운세(GAME-98)
@@ -1297,14 +1297,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           if (route.current.for !== target.current) {
             const m = mapOf(whereRef.current), half = riding.current;
             const ok = (p: Spot) => m.walkable(p) && (!half || !m.solidAt(p, half));
-            route.current = { for: target.current, pts: flying.current || ghostRide.current ? null : findPath(mine, target.current, ok, m.area) };
+            route.current = { for: target.current, ok, pts: flying.current || ghostRide.current ? null : findPath(mine, target.current, ok, m.area) };
           }
           const pts = route.current.pts;
-          while (pts && pts.length > 1 && Math.hypot(pts[0].x - mine.x, pts[0].y - mine.y) < 8) pts.shift();
+          // 꺾는 점은 다음 점이 곧게 보일 때만 지나간 것으로 친다(모서리 4px 앞에서 꺾다 집 모서리에 걸리던 것, 2026-12-20 운영 확인)
+          while (pts && pts.length > 1 && Math.hypot(pts[0].x - mine.x, pts[0].y - mine.y) < 8 && (Math.hypot(pts[0].x - mine.x, pts[0].y - mine.y) < 1.5 || clearLine(mine, pts[1], route.current.ok))) pts.shift();
           const aim = pts?.[0] ?? target.current;
           dx = aim.x - mine.x;
           dy = aim.y - mine.y;
-          if (Math.hypot(dx, dy) < 8) { target.current = null; dx = dy = 0; }
+          if ((!pts || pts.length <= 1) && Math.hypot(dx, dy) < 8) { target.current = null; dx = dy = 0; }
         }
         const size = Math.hypot(dx, dy);
         mine.go = size > 0.15;

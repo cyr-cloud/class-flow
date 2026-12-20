@@ -13,6 +13,7 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 export const PATH_CELL = 16;
 /** 한 번에 보는 칸 수 한도(가장 큰 맵 5600×3600도 16px 칸이면 8만 칸이 안 된다) */
 const MAX_OPEN = 120000;
+const EDGE = 4;
 
 const key = (c: number, r: number, cols: number) => r * cols + c;
 
@@ -35,9 +36,9 @@ export function nearestFree(p: Pt, ok: (p: Pt) => boolean, area: Box, radius = 4
   return null;
 }
 
-/** a에서 b까지 곧게 걸어도 막히지 않는가(반 칸마다 본다) */
+/** a에서 b까지 곧게 걸어도 막히지 않는가(4px마다 본다: 모서리를 살짝 깎는 길도 잡는다) */
 export function clearLine(a: Pt, b: Pt, ok: (p: Pt) => boolean): boolean {
-  const len = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.ceil(len / (PATH_CELL / 2)));
+  const len = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.ceil(len / 4));
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     if (!ok({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })) return false;
@@ -60,11 +61,13 @@ export function findPath(from: Pt, to: Pt, ok: (p: Pt) => boolean, area: Box): P
   const rows = Math.ceil((area.bottom - area.top) / PATH_CELL) + 1;
   const cellOf = (p: Pt) => [Math.max(0, Math.min(cols - 1, Math.round((p.x - area.left) / PATH_CELL))), Math.max(0, Math.min(rows - 1, Math.round((p.y - area.top) / PATH_CELL)))] as const;
   const centre = (c: number, r: number): Pt => ({ x: area.left + c * PATH_CELL, y: area.top + r * PATH_CELL });
+  // 길은 막힌 곳 가장자리에서 조금(EDGE) 떨어져 지나간다: 가장자리에 딱 붙은 길은 걸음이 조금만 비껴도 걸려 멈춘다
+  const safe = (p: Pt) => ok(p) && ok({ x: p.x + EDGE, y: p.y }) && ok({ x: p.x - EDGE, y: p.y }) && ok({ x: p.x, y: p.y + EDGE }) && ok({ x: p.x, y: p.y - EDGE });
   const freeCache = new Map<number, boolean>();
   const free = (c: number, r: number) => {
     const k = key(c, r, cols);
     let v = freeCache.get(k);
-    if (v === undefined) { v = ok(centre(c, r)); freeCache.set(k, v); }
+    if (v === undefined) { v = safe(centre(c, r)); freeCache.set(k, v); }
     return v;
   };
 
@@ -109,7 +112,7 @@ export function findPath(from: Pt, to: Pt, ok: (p: Pt) => boolean, area: Box): P
   let i = 0;
   while (i < cells.length) {
     let j = cells.length - 1;
-    while (j > i && !clearLine(at, cells[j], ok)) j--;
+    while (j > i && !clearLine(at, cells[j], safe)) j--;
     out.push(cells[j]);
     at = cells[j];
     i = j + 1;

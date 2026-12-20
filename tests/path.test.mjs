@@ -58,3 +58,21 @@ test('곧게 갈 수 있으면 누른 곳 하나만', () => {
   }
   assert.deepEqual(findPath(from, to, ok(m), m.area), [to]);
 });
+
+// 2026-12-20 운영 확인: 걸음이 작으면 꺾는 점 4px 앞에서 다음 점으로 넘어가 집 모서리에 걸려 멈췄다
+test('걸음 크기와 상관없이 집 앞에서 집 뒤까지 닿는다(꺾는 점은 다음 점이 곧게 보일 때만 넘긴다)', () => {
+  const m = MEDIEVAL, okm = ok(m);
+  for (const step of [2, 4, 8, 13]) for (const tgt of [{x: 1547, y: 2075}, {x: 1600, y: 2030}, {x: 1650, y: 2060}]) {
+    let at = {x: 1638.12, y: 2278.3};
+    const pts = findPath(at, tgt, okm, m.area);
+    for (let i = 0; i < 3000 && pts.length; i++) {
+      while (pts.length > 1 && Math.hypot(pts[0].x - at.x, pts[0].y - at.y) < 8 && (Math.hypot(pts[0].x - at.x, pts[0].y - at.y) < 1.5 || clearLine(at, pts[1], okm))) pts.shift();
+      const t = pts[0], d = Math.hypot(t.x - at.x, t.y - at.y);
+      if (pts.length === 1 && d < 8) break;
+      const n = m.stepTo(at, (t.x - at.x) / d * Math.min(step, d), (t.y - at.y) / d * Math.min(step, d), 0);
+      assert.ok(Math.hypot(n.x - at.x, n.y - at.y) >= 0.2, `걸음 ${step}: ${JSON.stringify(at)}에서 멈춤`);
+      at = n;
+    }
+    assert.ok(Math.hypot(at.x - pts.at(-1).x, at.y - pts.at(-1).y) < 8, `걸음 ${step} 목표 ${JSON.stringify(tgt)}`);
+  }
+});
