@@ -55,7 +55,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -690,6 +690,36 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (error) return Response.json({ message: error.code === '42501' ? '아직 열리지 않은 존이에요.' : '녹음 부스를 불러오지 못했어요.' }, { status: error.code === '42501' ? 403 : 503 });
     const st = data as { items?: BoothItem[]; practice?: BoothItem | null };
     return Response.json({ booth: { ...st, items: (st.items ?? []).map(dress), practice: dress(st.practice) } }, { headers });
+  }
+
+  // 크리에이터 스튜디오 인터뷰 부스(GAME-240, 2026-12-20): 이어지는 면접 3턴. 캐릭터 답을 보고 가장 좋은 꼬리 질문을 고른다.
+  // 하루 면접 2번, 맞힌 선택마다 발자국 2. 면접 내용 · 정답은 DB에만. 지원자 캐릭터의 이름 · 얼굴은 여기서 붙인다.
+  // { do: 'today' } · { do: 'practice' } · { do: 'answer', slot, pick }
+  if (action === 'studiointerview') {
+    const client = await createUserClient();
+    const files = await characterFiles();
+    type IvItem = { char?: number };
+    const dress = (it: IvItem | null | undefined) => {
+      if (!it || !Number.isInteger(it.char)) return it;
+      const c = files?.roster.find((r) => r.id === it.char);
+      return { ...it, who: { name: c?.name ?? '지원자', age: c?.age ?? '', job: c?.job ?? '', image: files?.url.get(imagePath(it.char as number)) ?? '' } };
+    };
+    if (body.do === 'answer') {
+      if (!Number.isInteger(body.slot) || (body.slot as number) < 0 || (body.slot as number) > 2 || !Number.isInteger(body.pick) || (body.pick as number) < 1 || (body.pick as number) > 4) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const { data, error } = await client.rpc('answer_studio_interview', { p_slot: body.slot, p_pick: body.pick });
+      if (error) return Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '고르지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 400 : error.code === '42501' ? 403 : 503 });
+      return Response.json({ result: dress(data as IvItem), footprints: (data as { won?: number })?.won ? await readFootprints() : undefined }, { headers });
+    }
+    if (body.do === 'practice') {
+      const { data, error } = await client.rpc('practice_studio_interview');
+      if (error) return Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '면접을 가져오지 못했어요.' }, { status: error.code === '22023' ? 400 : error.code === '42501' ? 403 : 503 });
+      return Response.json({ item: dress(data as IvItem) }, { headers });
+    }
+    if (body.do !== 'today') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const { data, error } = await client.rpc('my_studio_interview');
+    if (error) return Response.json({ message: error.code === '42501' ? '아직 열리지 않은 존이에요.' : '인터뷰 부스를 불러오지 못했어요.' }, { status: error.code === '42501' ? 403 : 503 });
+    const st = data as { items?: IvItem[]; practice?: IvItem | null };
+    return Response.json({ interview: { ...st, items: (st.items ?? []).map(dress), practice: dress(st.practice) } }, { headers });
   }
 
   if (action === 'quizleft') {
