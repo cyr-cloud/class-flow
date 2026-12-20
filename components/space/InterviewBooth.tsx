@@ -110,7 +110,7 @@ export default function InterviewBooth() {
             </div>
           </div>
 
-          <div className="mt-3 max-h-[46vh] space-y-2 overflow-y-auto pr-1">
+          <div className="mt-3 max-h-[32vh] space-y-2 overflow-y-auto pr-1">
             <Me text={item.opening} />
             <Them who={item.who} text={item.first} />
             {item.turns.filter((t) => t.pick !== undefined).map((t) => {
