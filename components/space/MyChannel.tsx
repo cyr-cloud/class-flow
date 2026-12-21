@@ -179,9 +179,13 @@ function ChannelEditor({ ch, busy, onSave }: { ch: ChannelState; busy: boolean; 
         <input value={name} maxLength={CHANNEL_NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={`${ch.me.nickname}의 채널`}
           className="mt-1 block w-full rounded-xl border border-line-strong px-3 py-2 text-sm font-normal" />
       </label>
-      <label className="block text-sm font-bold">채널 사진
-        <input type="file" accept="image/webp,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm font-normal" />
-      </label>
+      <div className="text-sm font-bold">채널 사진
+        <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line-strong bg-cream px-3 py-2 font-normal hover:border-mocha">
+          <input type="file" accept="image/webp,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+          <span className="shrink-0 rounded-full bg-mocha px-3 py-1 text-xs font-bold text-paper">📷 사진 고르기</span>
+          <span className="min-w-0 truncate text-xs text-ink-soft">{file ? file.name : "아직 고른 사진이 없어요 (webp · jpg · png)"}</span>
+        </label>
+      </div>
       {file && (
         <label className="flex items-start gap-2 text-xs text-ink-soft">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
