@@ -459,6 +459,7 @@
 .boardMvp { margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .village .shopLabel { border-color: #e0392b; color: #b3261e; }
 .shopLabel em { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #e0392b; color: #fff; font-style: normal; font-size: 11px; font-weight: 900; }
+.doorLabel em { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #8a8178; color: #fff; font-style: normal; font-size: 11px; font-weight: 800; }
 
 /* 시간대 (GAME-75). 그림은 그대로, 색만 곱해서 덧칠한다. z-index: 사람·물건(y값)과 꼬마 AI(90000) 위, 건물 이름표(99990)·이름표(100000) 아래 */
 .dusk { position: absolute; inset: 0; z-index: 95000; pointer-events: none; mix-blend-mode: multiply; background: transparent; transition: background-color 4s ease; }

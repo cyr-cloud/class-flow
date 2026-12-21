@@ -45,6 +45,9 @@ export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
   { kind: 'stone', left: 3260, right: 3480, top: 980, bottom: 2060 },
   { kind: 'stone', left: 840, right: 1580, top: 1360, bottom: 1580 },
   { kind: 'stone', left: 2620, right: 3360, top: 1360, bottom: 1580 },
+  // 크리에이터 스튜디오 가는 길(GAME-241, 2026-12-21 사용자 「좀더 넓혀서」): 동쪽 길을 마을 오른쪽 끝 아치까지 잇는다
+  { kind: 'stone', left: 3360, right: 4200, top: 1360, bottom: 1580 },
+  { kind: 'stone', left: 3720, right: 4200, top: 1290, bottom: 1650 }, // 아치 앞 작은 마당(넓게)
   { kind: 'stone', left: 1240, right: 2960, top: 2200, bottom: 2400 },
 ];
 
@@ -177,15 +180,18 @@ const PLACED = [
   // 중세 왕국 문(GAME-81, 2026-12-03 사용자 「아래쪽으로 쭉 내려가면 중세 왕국」): 두 연못 사이 울타리 틈의 돌 아치
   ...at('marchgate', [2080, 2800]),
   // 산책길
-  ...at('tree', [1480, 420], [2640, 380], [1180, 1260], [420, 1420], [3000, 1240], [3760, 1420], [1200, 1780], [2960, 1800], [240, 1700], [3960, 1700]),
+  // 동쪽 끝 길을 막던 나무 둘(3760·1420, 3960·1700) · 벤치 · 꽃밭은 스튜디오 문 앞을 비우려고 뺐다(GAME-241 「문 가로막지 않게 치워주고」)
+  ...at('tree', [1480, 420], [2640, 380], [1180, 1260], [420, 1420], [3000, 1240], [1200, 1780], [2960, 1800], [240, 1700]),
   ...at('poplar', [1660, 560], [2540, 560], [560, 1240], [3640, 1240], [1100, 1660], [3100, 1680]),
-  ...at('bench', [620, 1480], [3580, 1480], [1700, 900], [2500, 900]),
-  ...at('flowers', [1060, 1240], [3140, 1240], [500, 1720], [3700, 1720]),
+  ...at('bench', [620, 1480], [1700, 900], [2500, 900]),
+  ...at('flowers', [1060, 1240], [3140, 1240], [500, 1720]),
   ...at('lamp', [690, 1300], [970, 1700], [3230, 1300], [3510, 1700], [1740, 660], [2460, 660]),
   ...at('sign', [1000, 1340], [3200, 1340]),
   // 울타리
   ...row('hedge', 140, 120, 4100, 226), ...row('hedge', 2790, 120, 1900, 226), ...row('hedge', 2790, 2340, 4120, 226),
-  ...col('tree', 40, 420, 2700, 330), ...col('tree', 4165, 420, 2700, 330),
+  ...col('tree', 40, 420, 2700, 330), ...col('tree', 4165, 420, 2700, 330).filter((t) => t.y < 1250 || t.y > 1900),
+  // 크리에이터 스튜디오 문(GAME-241): 광장과 같은 돌 아치. 나무 울타리를 비운 틈, 길 아래 끝에 선다(지나갈 수 있다)
+  ...at('arch', [4020, 1580]),
 ];
 
 export const MAILBOX: Spot = { x: 1905, y: 1800 };
@@ -196,7 +202,7 @@ export const QUEST_BOARD: Spot = { x: 2980, y: 500 };
 /** 소원 분수 · 오늘의 운세(GAME-98). 크리스마스에는 트리에 자리를 내주고 아래로 옮긴다(PLACED와 같은 자리) */
 export const FOUNTAIN: Spot = CHRISTMAS ? { x: 2100, y: 2330 } : { x: 2100, y: 1420 };
 /** 건물 문(공간이동, 2026-12-02 사용자 요청 「zep처럼」). 문 앞에 서면 그 건물 창이 열린다 */
-export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 }, medieval: { x: 2080, y: 2700 } } as const;
+export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 }, medieval: { x: 2080, y: 2700 }, creator: { x: 4040, y: 1470 } } as const;
 export type Door = keyof typeof DOORS;
 export const DOOR_NEAR = 80;
 /** 걸어 들어가 바로 열리는 거리. 문 바로 앞까지 와야 열린다(2026-12-04 「라이브강의실도 완전 앞이 아닌데도 열려버림」). 80 안에서는 E 안내만 뜬다 */
@@ -209,7 +215,9 @@ export const doorAt = (p: Spot, near: number = DOOR_NEAR): Door | null => (Objec
 export const inBand = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 /** 존으로 넘어가는 경계선(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」).
  *  작은 원(문 앞 80) 대신 이 선을 넘으면 어디서든 넘어간다: 오피스 건물 앞 폭 전체, 마을 맨 아래 중세 아치 문 폭(2026-12-12 학생 「포탈 영역이 너무 넓다」 → 사용자 「문 너비로 좁혀」, 그 전엔 맨 아래 줄 전체). 서버(chat-server/space.mjs GATE_BANDS)와 같은 값 */
-export const VILLAGE_GATES = { office: { left: 1830, right: 2370, top: 0, bottom: 650 }, medieval: { left: 1880, right: 2280, top: 2690, bottom: WORLD.height } } as const satisfies Partial<Record<Door, Rect>>;
+export const VILLAGE_GATES = { office: { left: 1830, right: 2370, top: 0, bottom: 650 }, medieval: { left: 1880, right: 2280, top: 2690, bottom: WORLD.height },
+  // 크리에이터 스튜디오(GAME-241): 마을 오른쪽 끝 아치 폭(길 폭보다 조금 넓게)
+  creator: { left: 3990, right: WORLD.width, top: 1290, bottom: 1650 } } as const satisfies Partial<Record<Door, Rect>>;
 export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (keyof typeof VILLAGE_GATES)[]).find((d) => inBand(p, VILLAGE_GATES[d])) ?? null;
 
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */

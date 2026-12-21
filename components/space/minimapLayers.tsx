@@ -36,6 +36,8 @@ const SHORT: Record<string, string> = { "강의 도서관": "도서관", "집중
 export const VILLAGE_GATES: { id: string; name: string; icon: string; x: number; y: number; side?: boolean }[] = [
   { id: "office", name: "오피스", icon: "🏢", x: DOORS.office.x, y: DOORS.office.y },
   { id: "medieval", name: "중세 왕국", icon: "🏰", x: DOORS.medieval.x, y: DOORS.medieval.y - 40, side: true },
+  // 크리에이터 스튜디오(GAME-241): 마을 오른쪽 끝 아치. 오른쪽 끝이라 이름은 위에
+  { id: "creator", name: "스튜디오", icon: "🎬", x: DOORS.creator.x - 60, y: DOORS.creator.y },
 ];
 
 /** 입구 표시: 둥근 판 + 그림 글자 + 이름 */

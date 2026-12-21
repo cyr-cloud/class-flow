@@ -12,9 +12,9 @@ export const CREATOR_AREA: Rect = { left: 170, right: 5230, top: 320, bottom: 34
 /** 들어오면 서는 곳(남서쪽 꽃 아치 안)과 나가는 곳(아치 아래 발판) */
 export const CREATOR_START: Spot = { x: 1250, y: 3040 };
 export const CREATOR_EXIT: Spot = { x: 1250, y: 3300 };
-/** 마을 쪽 문 자리와, 나가면 서는 자리(마을 오른쪽 길). 마을 문 그림은 존을 열 때 놓는다 */
-export const CREATOR_DOOR: Spot = { x: 3900, y: 1640 };
-export const CREATOR_OUTSIDE: Spot = { x: 3800, y: 1640 };
+/** 마을 쪽 문 자리(마을 오른쪽 끝 돌 아치, GAME-241)와 나가면 서는 자리(아치 앞 길). world.ts DOORS.creator와 같다 */
+export const CREATOR_DOOR: Spot = { x: 4040, y: 1470 };
+export const CREATOR_OUTSIDE: Spot = { x: 3860, y: 1470 };
 export const CREATOR_NEAR = 80;
 /** 나가는 선: 꽃 아치 폭만. 서버와 같은 값 */
 export const CREATOR_EXIT_BAND: Rect = { left: 1090, right: 1410, top: 3230, bottom: 3400 };
