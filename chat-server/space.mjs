@@ -393,6 +393,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     if (p.dance) { p.dance = false; space.to(room.key).emit('dance', { pid: p.pid, dance: false }); }
     const area = areaAt(place);
     Object.assign(p, { place, x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom), go: false, reach: 0, at: now() });
+    keepGuest(p);
     p.tracePositions = [];
     observeTracePosition(p, now());
     room.dirty.delete(p);
@@ -400,7 +401,17 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     tidyTeam(room);
   }
   /** 그 장소에 들어갈 수 있는 사람인가(마을은 누구나, 오피스는 컬렉션을 연 사람·관리자) */
-  const mayEnter = (p, place) => { const at = houseOf(place) ? parentOf(place) : place; return at === 'village' || p.admin === true || (p.spaces ?? []).includes(at); }; // 집 안은 그 집이 있는 존에 갈 수 있으면 된다
+  const mayEnter = (p, place) => { const at = houseOf(place) ? parentOf(place) : place; return opened(p, at) || (p.guest !== undefined && p.guest === at); }; // 집 안은 그 집이 있는 존에 갈 수 있으면 된다
+  /** 자기 컬렉션으로 연 존인가(불려서 온 손님 자리는 빼고) */
+  const opened = (p, zone) => zone === 'village' || p.admin === true || (p.spaces ?? []).includes(zone);
+  // 불려서 들어가기(GAME-247, 2026-12-22 사용자 「존에 입장 못했을때 같이 게임을 못하는 경우가 생겨서 소외감이 드는거 같더라고」
+  //  「이미 존이 열린 사람이 부르기 했을때는 올수있게 해줄까?」 → 질문지 「존 전체, 나가면 끝」).
+  // 그 존을 연 사람이 부르면 아직 안 열린 사람도 손님(guest)으로 그 존 전체를 다닌다. 그 존을 벗어나면 손님 자격이 끝난다.
+  // 크리에이터 스튜디오는 아직 시험 중이라 손님으로도 못 들어간다
+  const canHost = (host, zone) => zone !== 'village' && zone !== 'creator' && opened(host, zone);
+  const mayCome = (you, host, zone) => mayEnter(you, zone) || canHost(host, zone);
+  /** 손님 자격은 그 존(과 그 존의 집) 안에 있는 동안만 */
+  const keepGuest = (p) => { if (p.guest !== undefined && (houseOf(p.place) ? parentOf(p.place) : p.place) !== p.guest) delete p.guest; };
   function leave(room, p) {
     endFocus(room, p);
     if (room.hide.has(p.pid) && p.place === 'village') hideAway.set(p.id, { room, pid: p.pid, x: p.x, y: p.y, until: now() + HIDE_AWAY_MS });
@@ -804,6 +815,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         stand();
         const at = hin ? HOUSE_ROOM.start : { x: d.x, y: d.y + 30 };
         Object.assign(me, { place: to, x: at.x + Math.random() * 40 - 20, y: at.y + Math.random() * 20 - 10, go: false, reach: 0, at: now() });
+        keepGuest(me);
         me.tracePositions = [];
         room.dirty.delete(me);
         space.to(room.key).emit('where', view(me));
@@ -823,6 +835,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       stand();
       const spot = out ? from.outside : ZONE[to].start;
       Object.assign(me, { place: to, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15, go: false, reach: 0, at: now() });
+      keepGuest(me);
       room.dirty.delete(me);
       space.to(room.key).emit('where', view(me));
       tidyTeam(room);
@@ -912,7 +925,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (houseOf(me.place)) return ack({ ok: false, error: '집 안으로는 부를 수 없어요. 집 문 앞에서 들어오게 해 주세요.' }); // 집 출입(GAME-222)
       const t = now();
       if (t - (me.summonAt ?? -1e9) < SUMMON_GAP) return ack({ ok: false, error: '조금 뒤에 다시 불러 주세요.' });
-      if (!mayEnter(you, me.place)) return ack({ ok: false, error: `그 사람은 아직 ${ZONE_NAME[me.place] ?? '이 장소'} 컬렉션이 없어서 올 수 없어요.` });
+      if (!mayCome(you, me, me.place)) return ack({ ok: false, error: `그 사람은 아직 ${ZONE_NAME[me.place] ?? '이 장소'} 컬렉션이 없어서 올 수 없어요.` });
       admit(room, teamZone(me), you);
       if (lockedOut(room.locks, teamZone(me), you.pid)) return ack({ ok: false, error: '잠긴 팀 방에는 부를 수 없어요.' });
       me.summonAt = t;
@@ -931,7 +944,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (t - (me.teamCallAt ?? -1e9) < 30000) return ack({ ok: false, error: '30초 뒤에 다시 부를 수 있어요.' });
       let sent = 0;
       for (const you of room.people.values()) {
-        if (you === me || !pids.includes(you.pid) || !mayEnter(you, 'fantasy')) continue;
+        if (you === me || !pids.includes(you.pid) || !mayCome(you, me, 'fantasy')) continue;
         you.summons = { ...(you.summons ?? {}), [me.pid]: t };
         you.socket.emit('summon', { from: me.pid, name: me.name, team: true });
         sent++;
@@ -951,7 +964,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (t - (me.caveCallAt ?? -1e9) < 30000) return ack({ ok: false, error: '30초 뒤에 다시 부를 수 있어요.' });
       let sent = 0;
       for (const you of room.people.values()) {
-        if (you === me || !names.includes(you.name) || nearCave(you) || !mayEnter(you, 'fantasy')) continue;
+        if (you === me || !names.includes(you.name) || nearCave(you) || !mayCome(you, me, 'fantasy')) continue;
         you.summons = { ...(you.summons ?? {}), [me.pid]: t };
         you.caveCalls = { ...(you.caveCalls ?? {}), [me.pid]: t };
         you.socket.emit('summon', { from: me.pid, name: me.name, cave: true });
@@ -973,16 +986,18 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!host) return ack({ ok: false, error: '부른 사람이 마을을 나갔어요.' });
       if (!m.yes) { host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: false }); return ack({ ok: true }); }
       if (cave) { // 동굴 부르기(GAME-228): 부른 사람 옆이 아니라 동굴 입구 앞으로
-        if (!mayEnter(me, 'fantasy')) return ack({ ok: false, error: '판타지 모험대 컬렉션을 열면 갈 수 있어요.' });
+        if (!mayCome(me, host, 'fantasy')) return ack({ ok: false, error: '판타지 모험대 컬렉션을 열면 갈 수 있어요.' });
+        if (!mayEnter(me, 'fantasy')) me.guest = 'fantasy';
         warp(room, me, 'fantasy', CAVE.x + (Math.random() - 0.5) * 120, CAVE.y + 50 + Math.random() * 40, 'summon', { by: host.name, cave: true });
         host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: true });
         return ack({ ok: true });
       }
       if (houseOf(host.place)) return ack({ ok: false, error: '부른 사람이 집 안에 있어요. 집 문 앞에서 들어가 주세요.' }); // 부른 뒤 집에 들어갔을 때(GAME-222)
-      if (!mayEnter(me, host.place)) return ack({ ok: false, error: `${ZONE_NAME[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
+      if (!mayCome(me, host, host.place)) return ack({ ok: false, error: `${ZONE_NAME[host.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
       admit(room, teamZone(host), me);
       if (lockedOut(room.locks, teamZone(host), me.pid)) return ack({ ok: false, error: '부른 사람이 잠긴 팀 방에 있어요.' });
       const side = Math.random() < 0.5 ? -1 : 1;
+      if (!mayEnter(me, host.place)) me.guest = host.place; // 옮기기 바로 앞에서만 손님 자격을 준다(막혀서 못 가면 문으로 걸어 들어가지 못하게)
       warp(room, me, host.place, host.x + side * (50 + Math.random() * 20), host.y + 12, 'summon', { by: host.name });
       host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: true });
       ack({ ok: true });

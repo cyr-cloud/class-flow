@@ -44,6 +44,8 @@ export default function StudioDialog({ kind, onClose, look = null, extras = {}, 
           <p className="text-xs font-bold text-mocha-deep">크리에이터 스튜디오 · 테스트 중</p>
           <h2 id="studio-title" className="mt-1 text-2xl font-bold">{room.title}</h2>
           <p className="mt-1 text-sm text-ink-soft">{room.lead}</p>
+          {/* GAME-246: 크리에이터(49~64) 캐릭터를 들고 풀면 2배(DB studio_creator_bonus) */}
+          {(["pd", "edit", "booth", "interview", "manager"] as CreatorStand[]).includes(kind) && <p className="mt-1 text-xs font-bold text-mocha-deep">🎬 크리에이터 캐릭터를 대표로 두고 풀면 발자국 2배</p>}
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>

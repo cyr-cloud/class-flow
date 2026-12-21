@@ -7,7 +7,7 @@ import { createScreen } from './screen.mjs';
 import { createSpiritTraces, observeTracePosition, TRACE_LIFETIME, TRACE_WINDOW } from './spirit-trace.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket } from './space.mjs';
+import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_OUTSIDE, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -997,8 +997,7 @@ test('summon (GAME-158): the called person comes only after accepting, within a 
     await walkTo(a.s, a.people.find((q) => q.pid === a.me), OFFICE_DOOR);
     assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
     const b = await t.enter(actor('sb')), c = await t.enter(actor('sc', { spaces: ['office'] }));
-    // 오피스 컬렉션이 없는 사람은 부를 수 없다
-    assert.match((await a.s.emitWithAck('summon', b.me)).error, /컬렉션/);
+    // 오피스 컬렉션이 없는 사람도 부를 수 있다(GAME-247: 연 사람이 부르면 손님으로) — 아래 손님 시험에서 따로 본다
     assert.equal((await a.s.emitWithAck('summon', 'nobody')).ok, false);
     // 부르면 상대에게 카드가 가고, 부른 것만으로는 옮겨지지 않는다
     const asked = once(c.s, 'summon');
@@ -1026,6 +1025,29 @@ test('summon (GAME-158): the called person comes only after accepting, within a 
     const no = once(c.s, 'summon:reply');
     assert.equal((await a.s.emitWithAck('summon:answer', { from: c.me, yes: false })).ok, true);
     assert.deepEqual(await no, { pid: a.me, name: '학생sa', yes: false });
+  } finally { await t.stop(); }
+});
+
+// 불려서 들어가기(GAME-247, 질문지 「존 전체, 나가면 끝」): 연 사람이 부르면 안 열린 사람도 손님으로 그 존에 들어가고, 나가면 다시 못 들어간다
+test('guest summon: an opener can call someone without the zone in; once they leave, the door is closed again', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('ga', { spaces: ['office'] }));
+    await walkTo(a.s, a.people.find((q) => q.pid === a.me), OFFICE_DOOR);
+    assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
+    const b = await t.enter(actor('gb'));
+    const asked = once(b.s, 'summon');
+    assert.equal((await a.s.emitWithAck('summon', b.me)).ok, true);
+    await asked;
+    const came = once(b.s, 'where', (v) => v.pid === b.me);
+    assert.equal((await b.s.emitWithAck('summon:answer', { from: a.me, yes: true })).ok, true);
+    const v = await came;
+    assert.equal(v.place, 'office');
+    // 오피스를 나가면 손님 자격이 끝난다
+    await walkTo(b.s, v, OFFICE_EXIT);
+    assert.equal((await b.s.emitWithAck('enter', 'village')).ok, true);
+    await walkTo(b.s, { x: OFFICE_OUTSIDE.x, y: OFFICE_OUTSIDE.y }, OFFICE_DOOR);
+    assert.match((await b.s.emitWithAck('enter', 'office')).error ?? '', /갈 수 없어요/);
   } finally { await t.stop(); }
 });
 
@@ -1609,11 +1631,11 @@ test('summon:cave (GAME-228): calls teammates in any zone only from the cave ent
     assert.equal((await a.s.emitWithAck('jump', 'fantasy')).ok, true);
     const at = await landed;
     await walkTo(a.s, at, { x: 760, y: 3030 });
-    // 판타지 컬렉션이 없는 팀원은 부르지 않는다(마을에 있는 b만)
+    // 판타지 컬렉션이 없는 팀원도 판타지를 연 사람이 부르면 손님으로 온다(GAME-247)
     const asked = once(b.s, 'summon');
     const r = await a.s.emitWithAck('summon:cave', ['학생cb', '학생cc']);
     assert.equal(r.ok, true, r.error);
-    assert.equal(r.sent, 1);
+    assert.equal(r.sent, 2);
     assert.deepEqual(await asked, { from: a.me, name: '학생ca', cave: true });
     assert.match((await a.s.emitWithAck('summon:cave', ['학생cb'])).error, /30초/);
     // 수락하면 동굴 입구 앞으로(why=summon, cave=true)
