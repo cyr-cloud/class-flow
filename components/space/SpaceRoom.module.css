@@ -1089,6 +1089,8 @@
 /* 6번에 맞은 스태프: 머리 위로 별이 빙글빙글(GAME-235) */
 .staff .dizzy { display: none; position: absolute; left: -36px; bottom: 150px; width: 72px; height: 72px; transform: scaleY(0.38); }
 .staff[data-stun="true"] .dizzy { display: block; animation: spin 0.9s linear infinite; }
+/* 주저앉은 그림은 키가 작아 별을 머리 위로 내린다(GAME-248) */
+.staff[data-hit="true"] .dizzy { bottom: 100px; }
 .staff .dizzy span { position: absolute; left: 50%; top: 50%; font-size: 26px; line-height: 1; margin: -13px 0 0 -13px; }
 .staff .dizzy span:nth-child(1) { transform: translateY(-32px); }
 .staff .dizzy span:nth-child(2) { transform: rotate(120deg) translateY(-32px); }

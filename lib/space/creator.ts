@@ -82,8 +82,11 @@ export const CREATOR_STAFF: Staff[] = [
 ];
 /** PD는 데스크 왼쪽 앞에 서 있다 */
 export const CREATOR_PD: Spot & { name: string } = { x: 2500, y: 1790, name: 'PD' };
+/** 맞으면 주저앉는 표정(GAME-248, 2026-12-22 사용자 「스태프들 때렸을때 주저앉으면서 울거나 놀라거나 눈이 x자로 되게」 → 질문지 「주저앉기 + 표정 3가지 번갈아」). 칠 때마다 차례로 돈다 */
+export const STAFF_HIT_FACES = ['cry', 'wow', 'x'] as const;
+function STAFF_HIT_FILES() { return (['ad', 'fm', 'snd'] as const).flatMap((id) => STAFF_HIT_FACES.map((f) => `cr-staff-${id}-hit-${f}`)); }
 /** 스태프 그림 파일 이름(space/ 아래). 옆모습은 오른쪽을 본다 */
-export const STAFF_FILES = [...(['ad', 'fm', 'snd'] as const).flatMap((id) => (['run', 'walk'] as const).flatMap((a) => (['side', 'front', 'back'] as const).map((d) => `cr-staff-${id}-${a}-${d}`))), 'cr-pd'];
+export const STAFF_FILES = [...(['ad', 'fm', 'snd'] as const).flatMap((id) => (['run', 'walk'] as const).flatMap((a) => (['side', 'front', 'back'] as const).map((d) => `cr-staff-${id}-${a}-${d}`))), 'cr-pd', ...STAFF_HIT_FILES()];
 /** 그 시각(초)에 스태프가 있는 자리와 보일 그림 */
 export function staffAt(s: Staff, sec: number): Spot & { img: string; flip: boolean } {
   const n = s.route.length, legs = s.route.map((to, i) => { const from = s.route[(i + n - 1) % n]; return { from, to, time: Math.hypot(to.x - from.x, to.y - from.y) / STAFF_SPEED[to.act] }; });
