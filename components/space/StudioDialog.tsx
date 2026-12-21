@@ -32,7 +32,7 @@ const ROOMS: Record<CreatorStand, { title: string; lead: string; lines: string[]
   channel: { title: "📺 내 채널", lead: "스튜디오에서 무엇을 하든 구독자가 늘어요. 1천 · 1만 · 10만에 버튼 칭호를 받아요.", lines: [] },
 };
 
-export default function StudioDialog({ kind, onClose, look = null, extras = {}, onShot }: { kind: CreatorStand; onClose: () => void; look?: PhotoLook | null; extras?: PhotoExtras; onShot?: (photo: Blob) => void }) {
+export default function StudioDialog({ kind, onClose, look = null, extras = {}, onShot, onSaved }: { kind: CreatorStand; onClose: () => void; look?: PhotoLook | null; extras?: PhotoExtras; onShot?: (photo: Blob) => void; /** 분장실에서 꾸미기를 저장하면 새 입장권으로 마을에 바로 보이게 한다 */ onSaved?: (ticket: string) => Promise<void> }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   const room = ROOMS[kind];
@@ -41,7 +41,7 @@ export default function StudioDialog({ kind, onClose, look = null, extras = {}, 
       className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-mocha-tint px-6 pb-4 pt-6">
         <div>
-          <p className="text-xs font-bold text-mocha-deep">크리에이터 스튜디오 · 테스트 중</p>
+          <p className="text-xs font-bold text-mocha-deep">크리에이터 스튜디오</p>
           <h2 id="studio-title" className="mt-1 text-2xl font-bold">{room.title}</h2>
           <p className="mt-1 text-sm text-ink-soft">{room.lead}</p>
           {/* GAME-246: 크리에이터(49~64) 캐릭터를 들고 풀면 2배(DB studio_creator_bonus) */}
@@ -49,7 +49,7 @@ export default function StudioDialog({ kind, onClose, look = null, extras = {}, 
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
-      {kind === "pd" ? <TodayShoot /> : kind === "edit" ? <EditRoom /> : kind === "aigallery" ? <AiGallery /> : kind === "channel" ? <MyChannel /> : kind === "booth" ? <RecordBooth /> : kind === "interview" ? <InterviewBooth /> : kind === "manager" ? <ManagerDesk /> : kind === "dress" ? <DressShop stand={look?.stand} /> : kind === "set" && onShot ? <PhotoSet look={look} extras={extras} onShot={(b) => { ref.current?.close(); onShot(b); }} /> : (
+      {kind === "pd" ? <TodayShoot /> : kind === "edit" ? <EditRoom /> : kind === "aigallery" ? <AiGallery /> : kind === "channel" ? <MyChannel /> : kind === "booth" ? <RecordBooth /> : kind === "interview" ? <InterviewBooth /> : kind === "manager" ? <ManagerDesk /> : kind === "dress" ? <DressShop stand={look?.stand} onSaved={onSaved} /> : kind === "set" && onShot ? <PhotoSet look={look} extras={extras} onShot={(b) => { ref.current?.close(); onShot(b); }} /> : (
         <div className="space-y-2 px-6 py-5 text-sm">
           {room.lines.map((l) => <p key={l} className="text-ink-soft">· {l}</p>)}
           <p className="pt-2 text-xs text-mute">아직 준비 중이에요. 곧 여기서 바로 할 수 있어요.</p>

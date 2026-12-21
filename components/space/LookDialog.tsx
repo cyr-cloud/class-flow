@@ -20,7 +20,8 @@ import { GUARDIANS, isGuardian } from "@/lib/space/guardians";
 import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
 import TitleShelf from "./TitleShelf";
-import DecoEditor from "./DecoEditor";
+import DecoEditor from "./DecoEditor";
+import { DecoOnImage } from "./DecoLayer";
 import { announceNewTitles } from "@/components/TitleGotDialog";
 import DecorPanel from "./DecorPanel";
 import { WINGS, wingImage, type WingId } from "@/lib/space/wingList";
@@ -40,9 +41,10 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
 }
 
 
-export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings, stand }: { mine: Mine; pets?: Record<string, string>; /** 지금 입은 모습의 서 있는 그림(얼굴 꾸미기 칸) */ stand?: string; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; owned: readonly WingId[]; equip: (id: WingId | null) => Promise<void> } }) {
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings, stand, deco }: { mine: Mine; pets?: Record<string, string>; /** 지금 입은 모습의 서 있는 그림(얼굴 꾸미기 칸) */ stand?: string; /** 붙인 얼굴 꾸미기(큰 미리보기에도 보인다) */ deco?: string; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; owned: readonly WingId[]; equip: (id: WingId | null) => Promise<void> } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
+  const charImg = useRef<HTMLImageElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
   const [name, setName] = useState(mine.name);
   const [char, setChar] = useState(mine.char);
@@ -172,7 +174,9 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
           <div className={styles.lookMe}>
             <div className={styles.lookStage} data-wing={shownWing ? "" : undefined} data-adult={(pet && petStage >= ADULT_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {picked && <img ref={charImg} className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {/* 붙인 얼굴 꾸미기(2026-12-22 사용자 「이쪽에는 꾸미기한게 적용이 안되는듯」): 마을처럼 앞모습 그림 위에 같은 자리 · 크기 · 기울기로 */}
+              {picked && <DecoOnImage imgRef={charImg} src={pictureOf(picked)} deco={deco} />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {shownWing && <img className={styles.lookWornWing} src={wingImage(shownWing, true)} alt="" />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게

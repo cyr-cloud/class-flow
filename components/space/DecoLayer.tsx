@@ -57,3 +57,37 @@ export function PersonDeco({ deco, stand, hasFront, hasSit, hasFloor, layer, cla
     {hasFloor && <DecoLayer list={list} eyes={eyes} motion="floor" layer={layer} className={classes.floor} />}
   </>;
 }
+
+/**
+ * 크기를 CSS로 맞춘(object-fit: contain) 그림 위에 꾸미기를 얹는다. 「내 모습 바꾸기」 큰 미리보기처럼
+ * 그림 상자와 실제 그림 자리가 다를 때 쓴다(2026-12-22 사용자 「이쪽에는 꾸미기한게 적용이 안되는듯」).
+ * 그림을 감싼 부모(position: relative) 안에서 그림이 실제로 그려진 칸을 재어, 뒤(귀) · 앞 두 층을 그 칸에 놓는다.
+ */
+export function DecoOnImage({ imgRef, src, deco, z = 1 }: { imgRef: React.RefObject<HTMLImageElement | null>; src: string | undefined; deco: string | undefined; z?: number }) {
+  const list = decodeDeco(deco);
+  const eyes = useStandEyes(list.length ? src : undefined);
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const on = list.length > 0;
+  useEffect(() => {
+    const img = imgRef.current, parent = img?.parentElement;
+    if (!on || !img || !parent) return;
+    const measure = () => {
+      const r = img.getBoundingClientRect(), p = parent.getBoundingClientRect();
+      const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1, k = Math.min(r.width / nw, r.height / nh);
+      const width = nw * k, height = nh * k;
+      setBox({ left: r.left - p.left - parent.clientLeft + (r.width - width) / 2, top: r.top - p.top - parent.clientTop + (r.height - height) / 2, width, height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(img); ro.observe(parent);
+    img.addEventListener("load", measure);
+    return () => { ro.disconnect(); img.removeEventListener("load", measure); };
+  }, [imgRef, src, on]);
+  if (!on || !box) return null;
+  const place = (layer: "back" | "front", zIndex: number) => (
+    <span aria-hidden="true" style={{ position: "absolute", ...box, zIndex, pointerEvents: "none" }}>
+      <DecoLayer list={list} eyes={eyes} motion="stand" layer={layer} />
+    </span>
+  );
+  return <>{place("back", 0)}{place("front", z + 1)}</>;
+}
