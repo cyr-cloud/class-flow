@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { compressImage, MAX_UPLOAD_BYTES } from "@/lib/board/image";
 import { AI_CAPTION_MAX, AI_ENTRY_PAWS, AI_PRIZES, AI_VOTES, type AiEntry, type AiGalleryState } from "@/lib/space/aiGallery";
 import { PHOTO_REASONS, type PhotoReason } from "@/lib/space/photos";
+import { ImagePicker } from "./ImagePicker";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
 async function call(body: Record<string, unknown>): Promise<{ gallery?: AiGalleryState; note?: string; message?: string }> {
@@ -150,7 +151,7 @@ function EntryForm({ face, onDone }: { face: boolean; onDone: () => Promise<void
   return (
     <section className="space-y-2.5 rounded-2xl border border-line p-4">
       <h3 className="font-bold">✨ 내 작품 출품하기 <span className="text-xs font-normal text-mute">(한 주에 한 장)</span></h3>
-      <input type="file" accept="image/webp,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-xs" />
+      <ImagePicker file={file} onChange={setFile} label="🖼️ 그림 고르기" />
       <input value={caption} maxLength={AI_CAPTION_MAX} onChange={(e) => setCaption(e.target.value)} placeholder="한 줄 설명 (선택) 예) 저는 수달이 나왔어요!" className="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-mocha" />
       <label className="flex items-start gap-2 rounded-xl bg-gardenia px-3 py-2.5 text-xs leading-5 text-ink-soft">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
