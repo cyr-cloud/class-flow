@@ -9,6 +9,7 @@ import { daysForViewer } from "@/lib/course/dayStore";
 import { cleanPassTarget, deckNameOf, makePass, passCookieName, PASS_TTL_MS } from "@/lib/lecture/pass";
 import { canReadSessionLecture } from "@/lib/live/lectureAccess";
 import { createUserClient } from "@/lib/supabase/server";
+import { isTeacherDeck, withPathPass } from "@/lib/lecture/teacherDeck";
 import { loadCourse } from "@/app/courses/data";
 
 export const dynamic = "force-dynamic";
@@ -39,9 +40,14 @@ export async function GET(request: Request) {
     : course ? await allowedByDay(course, q.get("day") ?? "", q.get("key"), deck)
     : false;
   if (!ok) return deny();
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // 강사가 올린 교안(t-…)은 격리 문서라 쿠키를 못 쓴다 — 통과증을 주소 안에 넣어 보낸다 (lib/lecture/teacherDeck.ts)
+  if (isTeacherDeck(deck)) {
+    if (!secret) return deny();
+    return new Response(null, { status: 302, headers: { Location: withPathPass(to, makePass(secret, deck)), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+  }
   const headers = new Headers({ Location: to, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   // 서명 열쇠가 없으면(로컬 개발: 교안 파일이 디스크에 있음) 쿠키 없이 넘긴다
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (secret) {
     const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
     headers.append("Set-Cookie", `${passCookieName(deck)}=${makePass(secret, deck)}; Path=/lectures/${deck}/; Max-Age=${PASS_TTL_MS / 1000}; HttpOnly; SameSite=Lax${secure}`);

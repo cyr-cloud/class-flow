@@ -2,6 +2,7 @@
 // 차시 추가·편집, 차시 실습 붙이기, 강사 메모, 수업 홈 칸 폼 (CLS-03·05·08·10·12·18)
 import { useActionState } from 'react';
 import { BLOCK_BODY_MAX, BLOCK_KINDS, BLOCK_LINKS_MAX, DAY_KINDS, EDITABLE_BLOCK_KINDS, linksToText, NOTE_MAX, type ClassDay, type CourseBlock } from '@/lib/course/days';
+import { TeacherDeckUpload } from './TeacherDeckUpload';
 import { addBlock, addDay, addLessonToDay, saveBlock, saveDay, saveDayNote, type DayFormState } from './dayActions';
 
 const inputClass =
@@ -85,6 +86,7 @@ export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
       <Field label="웹교안 주소" name="html_url" error={e.html_url} hint="움직이는 교안은 /lectures/교안이름/ 으로 넣으면 실시간 수업 슬라이드 자리에 바로 떠요. 다른 사이트 교안은 https:// 주소.">
         <input id="html_url" name="html_url" type="text" maxLength={2000} placeholder="/lectures/교안이름/ 또는 https://" defaultValue={day.html_url ?? ''} className={inputClass} />
       </Field>
+      <TeacherDeckUpload slug={slug} day={day.day} />
       <Field label="추가 자료" name="extras" error={e.extras} hint="한 줄에 하나씩 「이름 | https://주소」. 20줄까지.">
         <textarea id="extras" name="extras" rows={4} defaultValue={linksToText(day.extras)} placeholder={'실습 데이터 | https://drive.google.com/...\n참고 영상 | https://youtu.be/...'} className={inputClass} />
       </Field>
