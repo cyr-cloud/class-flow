@@ -127,6 +127,15 @@ const rows: Record<FurnitureCat, Row[]> = {
     ["sj-sidetable", "다다미 사이드 테이블", "floor", 80, 64, 400], ["sj-tvstand", "다다미 TV장", "floor", 150, 123, 900], ["sj-fridge", "다다미 냉장고", "floor", 86, 150, 1000], ["sj-counter", "다다미 조리대", "floor", 140, 116, 900], ["sj-stove", "다다미 레인지", "floor", 120, 145, 900], ["sj-cabinet", "다다미 장식장", "floor", 136, 150, 1000],
     ["sj-vanity", "다다미 화장대", "floor", 120, 144, 900], ["sj-screen", "다다미 칸막이", "floor", 160, 134, 700], ["sj-coatrack", "다다미 옷걸이", "floor", 75, 140, 300], ["sj-fireplace", "다다미 벽난로", "floor", 160, 125, 1500], ["sj-plant2", "다다미 꽃 화분", "floor", 49, 60, 200], ["sj-vase", "다다미 꽃병", "floor", 37, 56, 200],
     ["sj-toybox", "다다미 수납 상자", "floor", 110, 71, 500], ["sj-rug2", "다다미 작은 러그", "rug", 200, 78, 400], ["sj-window", "다다미 커튼 창문", "wall", 140, 100, 700], ["sj-wshelf", "다다미 벽 선반", "wall", 110, 62, 400], ["sj-frame", "다다미 액자", "wall", 100, 75, 400], ["sj-garland", "다다미 가랜드", "wall", 170, 78, 300],
+    // 세트마다 화장실 · 주방 8개 + 친구 자리 2개(2026-12-21 방 나누기 뒤 「화장실 · 주방 가구 시안」 「왜 펫 쿠션이랑 드래곤 데리고올수있는 가구는 없어?」 → 「방석 + 둥지 둘」)
+    ["sw-bathtub", "화이트 우드 욕조", "floor", 180, 118, 1200], ["sw-toilet", "화이트 우드 변기", "floor", 80, 122, 500], ["sw-washstand", "화이트 우드 세면대", "floor", 110, 157, 700], ["sw-towelshelf", "화이트 우드 수건 선반", "floor", 95, 134, 500], ["sw-towelstand", "화이트 우드 수건 스탠드", "floor", 90, 97, 300], ["sw-bathmat", "화이트 우드 욕실 매트", "rug", 160, 90, 300], ["sw-island", "화이트 우드 아일랜드 조리대", "floor", 190, 124, 1000], ["sw-hutch", "화이트 우드 그릇장", "floor", 130, 156, 900], ["sw-petbed", "화이트 우드 친구 방석", "rug", 140, 103, 600], ["sw-nest", "화이트 우드 큰 둥지", "rug", 260, 131, 2200],
+    ["sp-bathtub", "핑크 드림 욕조", "floor", 180, 166, 1200], ["sp-toilet", "핑크 드림 변기", "floor", 80, 144, 500], ["sp-washstand", "핑크 드림 세면대", "floor", 110, 151, 700], ["sp-towelshelf", "핑크 드림 수건 선반", "floor", 95, 188, 500], ["sp-towelstand", "핑크 드림 수건 스탠드", "floor", 90, 105, 300], ["sp-bathmat", "핑크 드림 욕실 매트", "rug", 160, 105, 300], ["sp-island", "핑크 드림 아일랜드 조리대", "floor", 190, 120, 1000], ["sp-hutch", "핑크 드림 그릇장", "floor", 130, 199, 900], ["sp-petbed", "핑크 드림 친구 방석", "rug", 140, 110, 600], ["sp-nest", "핑크 드림 큰 둥지", "rug", 260, 162, 2200],
+    ["sc-bathtub", "중세 성 욕조", "floor", 180, 153, 1200], ["sc-toilet", "중세 성 변기", "floor", 80, 146, 500], ["sc-washstand", "중세 성 세면대", "floor", 110, 179, 700], ["sc-towelshelf", "중세 성 수건 선반", "floor", 95, 187, 500], ["sc-towelstand", "중세 성 수건 스탠드", "floor", 90, 96, 300], ["sc-bathmat", "중세 성 욕실 매트", "rug", 160, 102, 300], ["sc-island", "중세 성 아일랜드 조리대", "floor", 190, 134, 1000], ["sc-hutch", "중세 성 그릇장", "floor", 130, 191, 900], ["sc-petbed", "중세 성 친구 방석", "rug", 140, 112, 600], ["sc-nest", "중세 성 큰 둥지", "rug", 260, 155, 2200],
+    ["sf-bathtub", "요정 숲 욕조", "floor", 180, 158, 1200], ["sf-toilet", "요정 숲 변기", "floor", 80, 135, 500], ["sf-washstand", "요정 숲 세면대", "floor", 110, 170, 700], ["sf-towelshelf", "요정 숲 수건 선반", "floor", 95, 171, 500], ["sf-towelstand", "요정 숲 수건 스탠드", "floor", 90, 100, 300], ["sf-bathmat", "요정 숲 욕실 매트", "rug", 160, 104, 300], ["sf-island", "요정 숲 아일랜드 조리대", "floor", 190, 123, 1000], ["sf-hutch", "요정 숲 그릇장", "floor", 130, 190, 900], ["sf-petbed", "요정 숲 친구 방석", "rug", 140, 119, 600], ["sf-nest", "요정 숲 큰 둥지", "rug", 260, 183, 2200],
+    ["sm-bathtub", "바닷가 마린 욕조", "floor", 180, 147, 1200], ["sm-toilet", "바닷가 마린 변기", "floor", 80, 148, 500], ["sm-washstand", "바닷가 마린 세면대", "floor", 110, 168, 700], ["sm-towelshelf", "바닷가 마린 수건 선반", "floor", 95, 182, 500], ["sm-towelstand", "바닷가 마린 수건 스탠드", "floor", 90, 109, 300], ["sm-bathmat", "바닷가 마린 욕실 매트", "rug", 160, 99, 300], ["sm-island", "바닷가 마린 아일랜드 조리대", "floor", 190, 136, 1000], ["sm-hutch", "바닷가 마린 그릇장", "floor", 130, 180, 900], ["sm-petbed", "바닷가 마린 친구 방석", "rug", 140, 111, 600], ["sm-nest", "바닷가 마린 큰 둥지", "rug", 260, 163, 2200],
+    ["ss-bathtub", "우주 별빛 욕조", "floor", 180, 160, 1200], ["ss-toilet", "우주 별빛 변기", "floor", 80, 134, 500], ["ss-washstand", "우주 별빛 세면대", "floor", 110, 163, 700], ["ss-towelshelf", "우주 별빛 수건 선반", "floor", 95, 202, 500], ["ss-towelstand", "우주 별빛 수건 스탠드", "floor", 90, 93, 300], ["ss-bathmat", "우주 별빛 욕실 매트", "rug", 160, 100, 300], ["ss-island", "우주 별빛 아일랜드 조리대", "floor", 190, 128, 1000], ["ss-hutch", "우주 별빛 그릇장", "floor", 130, 176, 900], ["ss-petbed", "우주 별빛 친구 방석", "rug", 140, 104, 600], ["ss-nest", "우주 별빛 큰 둥지", "rug", 260, 134, 2200],
+    ["sk-bathtub", "카페 레트로 욕조", "floor", 180, 155, 1200], ["sk-toilet", "카페 레트로 변기", "floor", 80, 127, 500], ["sk-washstand", "카페 레트로 세면대", "floor", 110, 161, 700], ["sk-towelshelf", "카페 레트로 수건 선반", "floor", 95, 187, 500], ["sk-towelstand", "카페 레트로 수건 스탠드", "floor", 90, 99, 300], ["sk-bathmat", "카페 레트로 욕실 매트", "rug", 160, 100, 300], ["sk-island", "카페 레트로 아일랜드 조리대", "floor", 190, 132, 1000], ["sk-hutch", "카페 레트로 그릇장", "floor", 130, 177, 900], ["sk-petbed", "카페 레트로 친구 방석", "rug", 140, 112, 600], ["sk-nest", "카페 레트로 큰 둥지", "rug", 260, 149, 2200],
+    ["sj-bathtub", "다다미 욕조", "floor", 180, 119, 1200], ["sj-toilet", "다다미 변기", "floor", 80, 125, 500], ["sj-washstand", "다다미 세면대", "floor", 110, 141, 700], ["sj-towelshelf", "다다미 수건 선반", "floor", 95, 172, 500], ["sj-towelstand", "다다미 수건 스탠드", "floor", 90, 91, 300], ["sj-bathmat", "다다미 욕실 매트", "rug", 160, 98, 300], ["sj-island", "다다미 아일랜드 조리대", "floor", 190, 121, 1000], ["sj-hutch", "다다미 그릇장", "floor", 130, 157, 900], ["sj-petbed", "다다미 친구 방석", "rug", 140, 102, 600], ["sj-nest", "다다미 큰 둥지", "rug", 260, 147, 2200],
   ],
 };
 
@@ -134,7 +143,7 @@ export const FURNITURE: Furniture[] = (Object.keys(rows) as FurnitureCat[]).flat
   rows[cat].map(([id, name, place, w, h, price]) => ({ id, name, cat, place, w, h, price })));
 const BY_ID = new Map(FURNITURE.map((f) => [f.id, f]));
 export const furnitureOf = (id: string): Furniture | undefined => BY_ID.get(id);
-/** 세트(2026-12-19). 세트 가구는 「{세트 이름} {부분}」이고 번호는 「{세트}-{부분}」이다. 40개를 모두 가지면 세트 칭호(titles.ts set*)를 얻는다 */
+/** 세트(2026-12-19). 세트 가구는 「{세트 이름} {부분}」이고 번호는 「{세트}-{부분}」이다. 50개를 모두 가지면 세트 칭호(titles.ts set*)를 얻는다 */
 export interface FurnitureSet { id: string; name: string; icon: string; /** 칭호 열쇠(DB my_house_titles가 센다) */ metric: string }
 export const FURNITURE_SETS: FurnitureSet[] = [
   { id: 'sw', name: '화이트 우드', icon: '🤍', metric: 'setw' },
@@ -148,7 +157,8 @@ export const FURNITURE_SETS: FurnitureSet[] = [
 ];
 export const SET_PARTS = ['bed', 'sofa', 'table', 'desk', 'chair', 'shelf', 'dresser', 'lamp', 'rug', 'wall', 'armchair', 'nightstand', 'wardrobe', 'plant', 'clock', 'tlamp',
   'sofa3', 'dtable', 'dchair', 'stool', 'bench', 'ottoman', 'sidetable', 'tvstand', 'fridge', 'counter', 'stove', 'cabinet',
-  'vanity', 'screen', 'coatrack', 'fireplace', 'plant2', 'vase', 'toybox', 'rug2', 'window', 'wshelf', 'frame', 'garland'] as const;
+  'vanity', 'screen', 'coatrack', 'fireplace', 'plant2', 'vase', 'toybox', 'rug2', 'window', 'wshelf', 'frame', 'garland',
+  'bathtub', 'toilet', 'washstand', 'towelshelf', 'towelstand', 'bathmat', 'island', 'hutch', 'petbed', 'nest'] as const;
 export const setOf = (item: string) => FURNITURE_SETS.find((s) => item.startsWith(s.id + '-'));
 export const setItems = (set: string) => SET_PARTS.map((p) => `${set}-${p}`);
 
@@ -204,6 +214,8 @@ export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   // 2026-12-18 운영에서 보니 방석 위 친구(폭 70)가 너무 작아 키움(마당처럼 「실제 크기 상관없이 잘 보이게」)
   // 다시 키움(사용자 「엥 드래곤이 뭐가 저리 조그매?」): 운영 화면에서 방석은 폭 170 · dy -35일 때 캐릭터만 하고 방석 위에 앉음. 나머지는 같은 비율로 맞춤
   'pet-bed': { dy: -35, w: 170 }, 'pet-house': { dy: -12, w: 150 }, 'dragon-nest': { dy: -47, w: 230 }, 'spirit-altar': { dy: -14, w: 200 },
+  // 세트 친구 방석(작은 친구) · 큰 둥지(드래곤 · 신수까지)
+  'sw-petbed': { dy: -46, w: 170 }, 'sw-nest': { dy: -55, w: 300 }, 'sp-petbed': { dy: -50, w: 170 }, 'sp-nest': { dy: -68, w: 300 }, 'sc-petbed': { dy: -50, w: 170 }, 'sc-nest': { dy: -65, w: 300 }, 'sf-petbed': { dy: -54, w: 170 }, 'sf-nest': { dy: -77, w: 300 }, 'sm-petbed': { dy: -50, w: 170 }, 'sm-nest': { dy: -68, w: 300 }, 'ss-petbed': { dy: -47, w: 170 }, 'ss-nest': { dy: -56, w: 300 }, 'sk-petbed': { dy: -50, w: 170 }, 'sk-nest': { dy: -63, w: 300 }, 'sj-petbed': { dy: -46, w: 170 }, 'sj-nest': { dy: -62, w: 300 },
 };
 
 /**
