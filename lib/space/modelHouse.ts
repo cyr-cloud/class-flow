@@ -15,7 +15,7 @@ const LAYOUT: [part: string, x: number, y: number][] = [
   ['rug', 1430, 1480], ['table', 1430, 1420], ['armchair', 1590, 1420], ['lamp', 1600, 1250], ['dtable', 880, 1480],
   ['dchair', 790, 1500], ['stool', 970, 1500], ['vase', 880, 1405], ['plant', 1600, 1600],
 ];
-const SET_ORDER = ['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'];
+const SET_ORDER = ['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj', 'sr'];
 /** 집마다 세트: 중세 오두막은 성 · 하얀 나무 · 카페, 풍차는 바닷가, 판타지 집은 숲 · 별빛 · 핑크 */
 const HOUSE_SET: Record<string, string> = { m1: 'sc', m2: 'sw', m3: 'sm', m4: 'sk', f1: 'sf', f2: 'ss', f3: 'sp' };
 export const MODEL_ROOMS: Record<string, { set: string; floor: number; wall: number; pieces: Piece[] }> = Object.fromEntries(HOUSES.map((h) => {

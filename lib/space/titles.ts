@@ -14,7 +14,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
 }
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
 export type TitleMetric = 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
-  | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setall'
+  | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setr' | 'setall'
   | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
 export interface Title { id: string; label: string; icon: string; grade: TitleGrade; group: string; metric: TitleMetric; need: number; /** 조건 글(「강아지 퀴즈 정답」) */ cond: string; unit: string; /** 한 달만 · 한정 같은 덧말 */ note?: string }
@@ -112,7 +112,8 @@ export const TITLE_LIST: readonly Title[] = [
   one('sets', '별을 품은 방', '🪐', '영웅', '집', 'sets', 50, '우주 별빛 세트 50개 모으기', '개'),
   one('setk', '단골 카페 사장님', '☕', '영웅', '집', 'setk', 50, '카페 레트로 세트 50개 모으기', '개'),
   one('setj', '고요한 다다미방', '🎋', '영웅', '집', 'setj', 50, '다다미 세트 50개 모으기', '개'),
-  ...line('집', 'setall', '다 모은 가구 세트', '세트', [[1, '첫 세트 완성', '🛋️'], [4, '인테리어 장인', '🪄'], [8, '꾸미기의 전설', '🏛️']]),
+  one('setr', '진짜 공주님', '👑', '영웅', '집', 'setr', 50, '프린세스 세트 50개 모으기', '개'),
+  ...line('집', 'setall', '다 모은 가구 세트', '세트', [[1, '첫 세트 완성', '🛋️'], [4, '인테리어 장인', '🪄'], [9, '꾸미기의 전설', '🏛️']]),
   one('mvp', '이달의 MVP', '🏆', '신화', '기간제', 'mvp', 1, '이달의 MVP로 뽑힘', '', '이번 달에만 달 수 있어요'),
   one('xmas2026', '산타의 조수', '🎅', '희귀', '한정', 'xmas', 10, '2026 크리스마스 선물상자 열기', '개', '2026년 12월에만 얻을 수 있어요'),
   // 2027년 1월 붉은 양 상자를 연 사람(2026-12-17 사용자 「담달에 붉은양 상자 연 사람들을 위한 칭호도」). 상자가 생기면 그 기록을 DB sheep으로 세고 NOT_READY에서 뺀다

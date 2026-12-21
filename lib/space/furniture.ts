@@ -136,6 +136,21 @@ const rows: Record<FurnitureCat, Row[]> = {
     ["ss-bathtub", "우주 별빛 욕조", "floor", 180, 160, 1200], ["ss-toilet", "우주 별빛 변기", "floor", 80, 134, 500], ["ss-washstand", "우주 별빛 세면대", "floor", 110, 163, 700], ["ss-towelshelf", "우주 별빛 수건 선반", "floor", 95, 202, 500], ["ss-towelstand", "우주 별빛 수건 스탠드", "floor", 90, 93, 300], ["ss-bathmat", "우주 별빛 욕실 매트", "rug", 160, 100, 300], ["ss-island", "우주 별빛 아일랜드 조리대", "floor", 190, 128, 1000], ["ss-hutch", "우주 별빛 그릇장", "floor", 130, 176, 900], ["ss-petbed", "우주 별빛 친구 방석", "rug", 140, 104, 600], ["ss-nest", "우주 별빛 큰 둥지", "rug", 260, 134, 2200],
     ["sk-bathtub", "카페 레트로 욕조", "floor", 180, 155, 1200], ["sk-toilet", "카페 레트로 변기", "floor", 80, 127, 500], ["sk-washstand", "카페 레트로 세면대", "floor", 110, 161, 700], ["sk-towelshelf", "카페 레트로 수건 선반", "floor", 95, 187, 500], ["sk-towelstand", "카페 레트로 수건 스탠드", "floor", 90, 99, 300], ["sk-bathmat", "카페 레트로 욕실 매트", "rug", 160, 100, 300], ["sk-island", "카페 레트로 아일랜드 조리대", "floor", 190, 132, 1000], ["sk-hutch", "카페 레트로 그릇장", "floor", 130, 177, 900], ["sk-petbed", "카페 레트로 친구 방석", "rug", 140, 112, 600], ["sk-nest", "카페 레트로 큰 둥지", "rug", 260, 149, 2200],
     ["sj-bathtub", "다다미 욕조", "floor", 180, 119, 1200], ["sj-toilet", "다다미 변기", "floor", 80, 125, 500], ["sj-washstand", "다다미 세면대", "floor", 110, 141, 700], ["sj-towelshelf", "다다미 수건 선반", "floor", 95, 172, 500], ["sj-towelstand", "다다미 수건 스탠드", "floor", 90, 91, 300], ["sj-bathmat", "다다미 욕실 매트", "rug", 160, 98, 300], ["sj-island", "다다미 아일랜드 조리대", "floor", 190, 121, 1000], ["sj-hutch", "다다미 그릇장", "floor", 130, 157, 900], ["sj-petbed", "다다미 친구 방석", "rug", 140, 102, 600], ["sj-nest", "다다미 큰 둥지", "rug", 260, 147, 2200],
+    // 프린세스 세트(2026-12-21 사용자 「우리집은 완전 공주방 해주면 좋겠어, 레이스침대랑 샹들리에 넘 좋아」「완전 고급진느낌으로! 핑크색 아니어도 되니까 반짝 반짝 화려하게」
+    // → 시안 10개 「이대로, 50개로 채우기」). 다른 세트와 같은 50부분, 거울 · 샹들리에 · 티아라가 벽 장식 · 가랜드 · 작은 화분 자리
+    ["sr-bed", "프린세스 레이스 캐노피 침대", "floor", 200, 204, 1800], ["sr-sofa", "프린세스 소파", "floor", 170, 136, 1600], ["sr-table", "프린세스 탁자", "floor", 130, 105, 900], ["sr-desk", "프린세스 책상", "floor", 150, 109, 1200],
+    ["sr-chair", "프린세스 의자", "floor", 70, 130, 600], ["sr-shelf", "프린세스 책장", "floor", 110, 175, 1400], ["sr-dresser", "프린세스 서랍장", "floor", 120, 97, 1200], ["sr-lamp", "프린세스 스탠드", "floor", 59, 107, 800],
+    ["sr-rug", "프린세스 러그", "rug", 320, 183, 1000], ["sr-wall", "프린세스 벽 거울", "wall", 95, 122, 900], ["sr-armchair", "프린세스 1인 의자", "floor", 95, 125, 1000], ["sr-nightstand", "프린세스 협탁", "floor", 72, 69, 600],
+    ["sr-wardrobe", "프린세스 옷장", "floor", 120, 180, 1500], ["sr-plant", "프린세스 화분", "floor", 87, 102, 400], ["sr-clock", "프린세스 벽시계", "wall", 64, 70, 600], ["sr-tlamp", "프린세스 탁상 조명", "floor", 40, 59, 400],
+    ["sr-sofa3", "프린세스 3인 소파", "floor", 210, 122, 2100], ["sr-dtable", "프린세스 식탁", "floor", 150, 81, 1400], ["sr-dchair", "프린세스 식탁 의자", "floor", 70, 120, 600], ["sr-stool", "프린세스 스툴", "floor", 60, 48, 400],
+    ["sr-bench", "프린세스 벤치", "floor", 140, 64, 800], ["sr-ottoman", "프린세스 발받침", "floor", 75, 53, 400], ["sr-sidetable", "프린세스 사이드 테이블", "floor", 80, 84, 600], ["sr-tvstand", "프린세스 TV장", "floor", 150, 178, 1400],
+    ["sr-fridge", "프린세스 냉장고", "floor", 94, 181, 1500], ["sr-counter", "프린세스 조리대", "floor", 140, 142, 1400], ["sr-stove", "프린세스 레인지", "floor", 120, 161, 1400], ["sr-cabinet", "프린세스 장식장", "floor", 114, 169, 1500],
+    ["sr-vanity", "프린세스 화장대", "floor", 120, 180, 1400], ["sr-screen", "프린세스 칸막이", "floor", 160, 161, 1000], ["sr-coatrack", "프린세스 옷걸이", "floor", 82, 112, 400], ["sr-fireplace", "프린세스 벽난로", "floor", 160, 178, 2200],
+    ["sr-plant2", "프린세스 티아라 받침", "floor", 75, 77, 1200], ["sr-vase", "프린세스 꽃병", "floor", 37, 50, 300], ["sr-toybox", "프린세스 수납 상자", "floor", 110, 108, 800], ["sr-rug2", "프린세스 작은 러그", "rug", 200, 129, 600],
+    ["sr-window", "프린세스 커튼 창문", "wall", 140, 174, 1000], ["sr-wshelf", "프린세스 벽 선반", "wall", 110, 105, 600], ["sr-frame", "프린세스 액자", "wall", 100, 112, 600], ["sr-garland", "프린세스 크리스털 샹들리에", "wall", 170, 210, 2000],
+    ["sr-bathtub", "프린세스 욕조", "floor", 180, 169, 1800], ["sr-toilet", "프린세스 변기", "floor", 80, 149, 800], ["sr-washstand", "프린세스 세면대", "floor", 110, 153, 1000], ["sr-towelshelf", "프린세스 수건 선반", "floor", 95, 179, 800],
+    ["sr-towelstand", "프린세스 수건 스탠드", "floor", 90, 138, 400], ["sr-bathmat", "프린세스 욕실 매트", "rug", 160, 95, 400], ["sr-island", "프린세스 아일랜드 조리대", "floor", 190, 130, 1500], ["sr-hutch", "프린세스 그릇장", "floor", 130, 188, 1400],
+    ["sr-petbed", "프린세스 친구 방석", "rug", 140, 103, 900], ["sr-nest", "프린세스 큰 둥지", "rug", 260, 197, 3000],
   ],
 };
 
@@ -154,6 +169,7 @@ export const FURNITURE_SETS: FurnitureSet[] = [
   { id: 'ss', name: '우주 별빛', icon: '🪐', metric: 'sets' },
   { id: 'sk', name: '카페 레트로', icon: '☕', metric: 'setk' },
   { id: 'sj', name: '다다미', icon: '🎋', metric: 'setj' },
+  { id: 'sr', name: '프린세스', icon: '👑', metric: 'setr' },
 ];
 export const SET_PARTS = ['bed', 'sofa', 'table', 'desk', 'chair', 'shelf', 'dresser', 'lamp', 'rug', 'wall', 'armchair', 'nightstand', 'wardrobe', 'plant', 'clock', 'tlamp',
   'sofa3', 'dtable', 'dchair', 'stool', 'bench', 'ottoman', 'sidetable', 'tvstand', 'fridge', 'counter', 'stove', 'cabinet',
@@ -180,6 +196,7 @@ export const ROOM_FLOORS: RoomSkin[] = [
   // 세트와 짝인 바닥(2026-12-19 사용자 「바닥이랑 벽지도 이쁜거 더 마니 만들구」): 7~14가 세트 순서와 같다
   { id: 7, name: '하얀 나무 마루', price: 300 }, { id: 8, name: '분홍 체크 타일', price: 400 }, { id: 9, name: '성 돌바닥', price: 500 }, { id: 10, name: '꽃 이끼 바닥', price: 400 },
   { id: 11, name: '모래빛 갑판', price: 400 }, { id: 12, name: '별밤 바닥', price: 500 }, { id: 13, name: '초콜릿 쪽마루', price: 400 }, { id: 14, name: '다다미', price: 400 },
+  { id: 15, name: '대리석 궁전 바닥', price: 700 },
   { id: 0, name: '이 집의 옛 무늬', price: 0 },
 ];
 export const ROOM_WALLS: RoomSkin[] = [
@@ -187,6 +204,7 @@ export const ROOM_WALLS: RoomSkin[] = [
   { id: 4, name: '나무 징두리', price: 400 }, { id: 5, name: '살구 꽃무늬', price: 400 }, { id: 6, name: '연보라 벽', price: 300 },
   { id: 7, name: '흰 판자 · 세이지 벽', price: 400 }, { id: 8, name: '하트 분홍 벽', price: 300 }, { id: 9, name: '성 돌벽', price: 500 }, { id: 10, name: '덩굴잎 벽', price: 400 },
   { id: 11, name: '하늘 줄무늬 벽', price: 300 }, { id: 12, name: '별밤 벽', price: 500 }, { id: 13, name: '민트 · 나무 징두리', price: 400 }, { id: 14, name: '장지문 벽', price: 500 },
+  { id: 15, name: '궁전 금테 벽', price: 700 },
   { id: 0, name: '이 집의 옛 벽', price: 0 },
 ];
 /** 바닥 · 벽지의 보유 번호(가구와 같은 표에 적는다): rf2 · rw5 */
@@ -201,7 +219,7 @@ export const TABLE_TOPS: Record<string, [number, number]> = {
   'desk-wood': [0.08, 0.3], 'desk-corner': [0.08, 0.42], 'desk-standing': [0.04, 0.15], 'table-round': [0.1, 0.42], 'table-long': [0.06, 0.3],
   'kitchen-counter': [0.3, 0.44], kotatsu: [0.06, 0.3], drawer: [0.02, 0.12], 'bookshelf-s': [0.2, 0.32], 'shoe-rack': [0.02, 0.12],
   // 세트 책상 · 탁자 · 서랍장 · 협탁(확인판으로 맞춤)
-  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].flatMap((s) => [[`${s}-desk`, [0.04, 0.26]], [`${s}-table`, [0.06, 0.36]], [`${s}-dresser`, [0.03, 0.14]], [`${s}-nightstand`, [0.03, 0.2]], [`${s}-dtable`, [0.06, 0.3]], [`${s}-sidetable`, [0.04, 0.3]]])) as Record<string, [number, number]>,
+  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj', 'sr'].flatMap((s) => [[`${s}-desk`, [0.04, 0.26]], [`${s}-table`, [0.06, 0.36]], [`${s}-dresser`, [0.03, 0.14]], [`${s}-nightstand`, [0.03, 0.2]], [`${s}-dtable`, [0.06, 0.3]], [`${s}-sidetable`, [0.04, 0.3]]])) as Record<string, [number, number]>,
 };
 /** 상판에 올릴 수 있는 작은 물건(질문지 답 「작은 물건 전부」). 바닥에도 그대로 놓을 수 있다 */
 export const TABLETOP = new Set([
@@ -209,6 +227,7 @@ export const TABLETOP = new Set([
   'pot-small', 'pot-cactus', 'flower-vase', 'bonsai', 'mushroom-pot', 'record-player', 'plush-bear', 'f-crystal', 'f-spellbook', 'basket', 'chest',
   'sw-tlamp', 'sp-tlamp', 'sc-tlamp', 'sf-tlamp', 'sm-tlamp', 'ss-tlamp', 'sk-tlamp', 'sj-tlamp',
   'sw-plant2', 'sp-plant2', 'sc-plant2', 'sf-plant2', 'sm-plant2', 'ss-plant2', 'sk-plant2', 'sj-plant2', 'sw-vase', 'sp-vase', 'sc-vase', 'sf-vase', 'sm-vase', 'ss-vase', 'sk-vase', 'sj-vase',
+  'sr-tlamp', 'sr-vase', 'sr-plant2',
 ]);
 export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   // 2026-12-18 운영에서 보니 방석 위 친구(폭 70)가 너무 작아 키움(마당처럼 「실제 크기 상관없이 잘 보이게」)
@@ -216,6 +235,7 @@ export const PET_SPOTS: Record<string, { dy: number; w: number }> = {
   'pet-bed': { dy: -35, w: 170 }, 'pet-house': { dy: -12, w: 150 }, 'dragon-nest': { dy: -47, w: 230 }, 'spirit-altar': { dy: -14, w: 200 },
   // 세트 친구 방석(작은 친구) · 큰 둥지(드래곤 · 신수까지)
   'sw-petbed': { dy: -46, w: 170 }, 'sw-nest': { dy: -55, w: 300 }, 'sp-petbed': { dy: -50, w: 170 }, 'sp-nest': { dy: -68, w: 300 }, 'sc-petbed': { dy: -50, w: 170 }, 'sc-nest': { dy: -65, w: 300 }, 'sf-petbed': { dy: -54, w: 170 }, 'sf-nest': { dy: -77, w: 300 }, 'sm-petbed': { dy: -50, w: 170 }, 'sm-nest': { dy: -68, w: 300 }, 'ss-petbed': { dy: -47, w: 170 }, 'ss-nest': { dy: -56, w: 300 }, 'sk-petbed': { dy: -50, w: 170 }, 'sk-nest': { dy: -63, w: 300 }, 'sj-petbed': { dy: -46, w: 170 }, 'sj-nest': { dy: -62, w: 300 },
+  'sr-petbed': { dy: -46, w: 170 }, 'sr-nest': { dy: -83, w: 300 },
 };
 
 /**
@@ -229,7 +249,7 @@ export const SIT_SPOTS: Record<string, { x: number; lift: number }[]> = {
   'chair-gaming': [{ x: 0, lift: 45 }], 'dining-chair': [{ x: 0, lift: 45 }], stool: [{ x: 0, lift: 48 }], 'm-throne': [{ x: 0, lift: 38 }],
   'f-mushroom-seat': [{ x: 0, lift: 70 }],
   // 세트 소파 · 의자 · 1인 의자
-  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj'].flatMap((s) => [[`${s}-sofa`, [{ x: -40, lift: 35 }, { x: 40, lift: 35 }]], [`${s}-chair`, [{ x: 0, lift: 45 }]], [`${s}-armchair`, [{ x: 0, lift: 35 }]],
+  ...Object.fromEntries(['sw', 'sp', 'sc', 'sf', 'sm', 'ss', 'sk', 'sj', 'sr'].flatMap((s) => [[`${s}-sofa`, [{ x: -40, lift: 35 }, { x: 40, lift: 35 }]], [`${s}-chair`, [{ x: 0, lift: 45 }]], [`${s}-armchair`, [{ x: 0, lift: 35 }]],
     [`${s}-sofa3`, [{ x: -60, lift: 38 }, { x: 0, lift: 38 }, { x: 60, lift: 38 }]], [`${s}-dchair`, [{ x: 0, lift: 45 }]], [`${s}-stool`, [{ x: 0, lift: 45 }]],
     [`${s}-bench`, [{ x: -35, lift: 32 }, { x: 35, lift: 32 }]], [`${s}-ottoman`, [{ x: 0, lift: 35 }]]])),
 };
@@ -248,6 +268,8 @@ export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number
   // → 시험판 8개를 하나씩 보여 주고 허락받음, 중세 성은 크림색 띠 위 끝 0.355로 고침)
   ...Object.fromEntries(Object.entries({ sw: 0.366, sp: 0.397, sc: 0.355, sf: 0.451, sm: 0.374, ss: 0.363, sk: 0.372, sj: 0.363 })
     .map(([s, top]) => [`${s}-bed`, [{ x: 0, head: 0.5, cover: [top, 1] as [number, number] }]])),
+  // 프린세스: 다른 세트 침대 각도로 다시 그리고 레이스를 높은 왕관에서 퍼지게(2026-12-21 사용자 「베개랑 얼굴이 따로놀아」「침대 각도때문에」「레이스가 너무 약한데」「더 위쪽에서 퍼지지않나」 → 시험판 C)
+  'sr-bed': [{ x: 0, head: 0.5, cover: [0.566, 1], chin: 18 }],
 };
 /** 이불 띠(cover[0])는 이불 접힌 선 위 끝에서 시작하고, 잘린 얼굴 그림 밑변이 그보다 이만큼 위에 온다(얼굴이 0.75배일 때).
  *  눈까지만 보이고 입 · 턱은 이불 선 아래로 덮인다(2026-12-18 사용자 「이불선이 잇는곳에서 얼굴이 덮여야할거같은데」) */
