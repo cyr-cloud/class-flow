@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 집 방 나누기 · 프린세스 세트 · 화장실 · 주방(GAME-212, 2026-12-21 사용자 「지금 올려」). 숫자는 lib/space/houseRoom.ts · furniture.ts 그대로(세트 9개 × 50개 · 3등급부터 방이 나뉨)
+    id: "house-rooms", posted: "2026-12-21", tag: "NEW · 공주방", title: "집이 커지면 방이 나뉘어요", village: true, tone: "bg-[#f6eefa]",
+    text: "등급을 올리면 침실 · 거실 · 주방 · 화장실로 방이 나뉘어요. 반짝이는 프린세스 세트가 새로 나왔고, 세트마다 욕조 · 세면대 · 아일랜드 조리대와 친구 방석 · 큰 둥지까지 50가지로 늘었어요.",
+    chips: ["🏠 등급별 방 구조", "👑 프린세스 세트", "🛁 화장실 · 주방 가구", "🐉 친구 방석 · 큰 둥지"],
+    art: <div className="flex h-full items-end justify-center gap-2 px-4 pb-3">{["sr-bed", "sr-garland", "sr-bathtub", "sr-nest"].map((id) => <Image key={id} src={`/space/furniture/${id}.webp`} alt="프린세스 세트 가구" width={300} height={300} unoptimized className="h-auto min-w-0 object-contain" style={{ width: "22%" }} />)}</div>,
+  },
+  {
     // 세트 가구 · 모델하우스(GAME-212 · 225, 2026-12-20 사용자 「올려」). 숫자는 lib/space/furniture.ts 그대로(세트 8개 × 40개 · 바닥 · 벽지 14종 · 세트 칭호)
     id: "furniture-sets", posted: "2026-12-20", tag: "NEW · 세트 가구", title: "세트 가구로 집을 한 벌로 꾸며요", village: true, tone: "bg-[#eef3e2]",
     text: "화이트 우드 · 핑크 드림 · 중세 성 · 요정 숲 · 바닷가 마린 · 우주 별빛 · 카페 레트로 · 다다미, 세트마다 침대부터 벽난로 · 식탁 · 커튼 창문까지 40가지가 같은 무늬로 맞춰져 있어요. 세트와 짝인 바닥 · 벽지도 생겼고, 한 세트를 다 모으면 세트 칭호를 받아요. 빈 집에 들어가면 세트로 꾸민 모델하우스를 구경할 수 있어요.",
