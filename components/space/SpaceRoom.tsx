@@ -87,6 +87,7 @@ import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/spa
 import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
+import { leftLabel, type TodayProgress } from "@/lib/space/todayProgress";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
@@ -393,6 +394,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [studioOpen, setStudioOpen] = useState<CreatorStand | null>(null);
   /** AI 갤러리 벽 액자를 다시 읽을 때 올린다(갤러리 창을 닫을 때) */
   const [galleryVer, setGalleryVer] = useState(0);
+  /** 스튜디오 방마다 오늘 푼 수(이름표 위 「? 1/3」 · 할 거리). 들어올 때 · 방 창을 닫을 때만 읽는다 */
+  const [studioToday, setStudioToday] = useState<TodayProgress | null>(null);
+  const [todayVer, setTodayVer] = useState(0);
   /** 판타지 모험대(2026-12-14 학생 공개): 그림을 받았으면 문과 칩을 보여 준다. 들어갈 수 있는지는 다른 존처럼 마을 서버가 정한다 */
   const fantasyOn = !!village.fground;
   /** 스튜디오 그림이 왔는지(2026-12-22 학생 공개) */
@@ -678,6 +682,12 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lunchOpen, setLunchOpen] = useState(false);
   /** 지금 틀고 있는 존 소개 영상(ZoneIntroDialog). 영상이 나오는 동안 존 노래는 멈춘다 */
   const [introZone, setIntroZone] = useState<Where | null>(null);
+  useEffect(() => {
+    if (where !== "creator") return;
+    let alive = true;
+    fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setStudioToday(d.today); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [where, todayVer]);
   /** 의상 인기투표 창(GAME-110): 마을에 들어와 3초 뒤 한 번. 존 소개 영상이 떠 있으면 그 뒤에 */
   const [voteOpen, setVoteOpen] = useState(false);
   useEffect(() => { if (!shouldShowVote()) return; const t = window.setTimeout(() => setVoteOpen(true), 3000); return () => window.clearTimeout(t); }, []);
@@ -2240,7 +2250,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </div>
           );
         })()}
-        {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}</button>)}
+        {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}{leftLabel(studioToday, k) && <span className={styles.todayLeft} title="오늘 아직 남은 문제">? {leftLabel(studioToday, k)}</span>}</button>)}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치 */}
         {where === "fantasy" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GUILD_BOARD.x, top: GUILD_BOARD.y - 326 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>}
@@ -2938,7 +2948,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
-      {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => { if (studioOpen === "aigallery") setGalleryVer((v) => v + 1); setStudioOpen(null); }} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
+      {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => { if (studioOpen === "aigallery") setGalleryVer((v) => v + 1); else setTodayVer((v) => v + 1); setStudioOpen(null); }} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
         look={mine ? looks[lookOf(mine)] ?? null : null}
         extras={{ pet: mine?.pet ? (() => { const t = parsePetTag(mine.pet); return t ? petImage(village, "stand", t.id, t.stage) : undefined; })() : undefined, title: titleOf(mine?.title) ? `${titleOf(mine?.title)?.icon} ${titleOf(mine?.title)?.label}` : undefined }} />}
       {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => rejoin(m)} />}
