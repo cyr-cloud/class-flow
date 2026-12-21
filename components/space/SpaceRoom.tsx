@@ -223,8 +223,8 @@ const ZONES: { id: Where; label: string; note: string }[] = [
   { id: "medieval", label: "🏰 중세 왕국", note: "중세 왕국 캐릭터가 있는 사람" },
   // 판타지 모험대(2026-12-14 학생 공개): 중세 왕국 기본 캐릭터를 다 모았거나 판타지 캐릭터가 있는 사람
   { id: "fantasy", label: "🗺️ 판타지 모험대", note: "중세 왕국 기본 캐릭터를 다 모은 사람" },
-  // 크리에이터 스튜디오(GAME-215): 테스트 중이라 관리자에게만 보인다
-  { id: "creator", label: "🎬 크리에이터 스튜디오", note: "테스트 중 · 관리자만" },
+  // 크리에이터 스튜디오(2026-12-22 학생 공개): 판타지 모험대 기본 캐릭터를 다 모았거나 크리에이터 캐릭터가 있는 사람
+  { id: "creator", label: "🎬 크리에이터 스튜디오", note: "판타지 모험대 기본 캐릭터를 다 모은 사람" },
 ];
 /** 개발 서버에서만: 주소에 ?house=1~5를 붙이면 모든 집을 그 등급으로 미리 본다(GAME-211, 입주 기능이 붙기 전 확인용) */
 const noSub = () => () => {};
@@ -392,6 +392,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [studioOpen, setStudioOpen] = useState<CreatorStand | null>(null);
   /** 판타지 모험대(2026-12-14 학생 공개): 그림을 받았으면 문과 칩을 보여 준다. 들어갈 수 있는지는 다른 존처럼 마을 서버가 정한다 */
   const fantasyOn = !!village.fground;
+  /** 스튜디오 그림이 왔는지(2026-12-22 학생 공개) */
+  const creatorOn = !!village.cground;
   const fantasyRef = useRef(fantasyOn);
   useEffect(() => { fantasyRef.current = fantasyOn; }, [fantasyOn]);
   const [room, setRoom] = useState(1);
@@ -1698,7 +1700,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     goal.current = npc.id;
     target.current = { x: npc.x, y: npc.y + 40 };
   }
-  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "creator") { if (admin) void move("creator"); else tell("🎬 크리에이터 스튜디오는 아직 준비 중이에요. 곧 열려요!"); } else if (d === "office" || d === "medieval" || d === "fantasy" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
+  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office" || d === "creator" || d === "medieval" || d === "fantasy" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
   // 집 문 앞 E(GAME-212): 사는 사람이 있는 집은 안으로 들어가고, 빈 집은 입주 창을 연다. 집 창(월세 · 등급 · 인사말)은 집 그림을 눌러 연다
   useEffect(() => { openHouse.current = (h) => { if (rooms.has(h.id)) void move(roomPlace(h)); else setHouseOpen(h); }; });
   // 문 앞 칸 · 문 누르기(GAME-225): 빈 집도 모델하우스로 들어가 구경한다(사용자 「누구나 들어갈수있도록」). 입주 창은 E · 집 그림 · 안의 「입주하기」로 연다
@@ -2479,8 +2481,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.office.x, top: DOORS.office.y - 470 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("office")}>🏢 오피스</button>
         {/* 2026-12-04 사용자 「분수가 중세왕국이라는 것 같잖아, 이름표 가깝게」: 분수 아래가 아니라 문 두 탑 사이(아치 위 돌벽)에 붙인다 */}
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("medieval")}>🏰 중세 왕국</button>
-        {/* 크리에이터 스튜디오 문(GAME-241): 마을 오른쪽 끝 돌 아치 위. 공개 전에는 관리자만 들어간다 */}
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.creator.x - 20, top: DOORS.creator.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("creator")}>🎬 크리에이터 스튜디오{!admin && <em>준비 중</em>}</button>
+        {/* 크리에이터 스튜디오 문(GAME-241): 마을 오른쪽 끝 돌 아치 위. 들어갈 수 있는지는 마을 서버가 정한다(2026-12-22 학생 공개) */}
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.creator.x - 20, top: DOORS.creator.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("creator")}>🎬 크리에이터 스튜디오</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: FOUNTAIN.x, top: FOUNTAIN.y - 360 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setFortuneOpen(true); }}>⛲ 오늘의 운세</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GALLERY.x, top: GALLERY.y - 232 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setPhotosOpen(true); }}>📷 마을 사진관</button>
@@ -2553,7 +2555,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                   <b>🏠 내 집으로 가기</b><small>{houseTitle(h)}</small>
                 </button>
               ))}
-              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || admin)).map((z) => (
+              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || creatorOn)).map((z) => (
                 <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
                   <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
                 </button>

@@ -407,8 +407,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   // 불려서 들어가기(GAME-247, 2026-12-22 사용자 「존에 입장 못했을때 같이 게임을 못하는 경우가 생겨서 소외감이 드는거 같더라고」
   //  「이미 존이 열린 사람이 부르기 했을때는 올수있게 해줄까?」 → 질문지 「존 전체, 나가면 끝」).
   // 그 존을 연 사람이 부르면 아직 안 열린 사람도 손님(guest)으로 그 존 전체를 다닌다. 그 존을 벗어나면 손님 자격이 끝난다.
-  // 크리에이터 스튜디오는 아직 시험 중이라 손님으로도 못 들어간다
-  const canHost = (host, zone) => zone !== 'village' && zone !== 'creator' && opened(host, zone);
+  const canHost = (host, zone) => zone !== 'village' && opened(host, zone);
   const mayCome = (you, host, zone) => mayEnter(you, zone) || canHost(host, zone);
   /** 손님 자격은 그 존(과 그 존의 집) 안에 있는 동안만 */
   const keepGuest = (p) => { if (p.guest !== undefined && (houseOf(p.place) ? parentOf(p.place) : p.place) !== p.guest) delete p.guest; };
@@ -830,7 +829,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const band = out ? GATE_BANDS[me.place]?.exitBand : GATE_BANDS[to]?.doorBand;
       if (Math.hypot(me.x - door.x, me.y - door.y) > DOOR_NEAR + 40 && !(band && inBand(me, band, 40))) return ack({ ok: false, error: '문 앞에서 들어가 주세요.' });
       // 짝인 컬렉션이 열린 사람만 들어간다(나가는 건 언제나)
-      if (!out && !mayEnter(me, to)) return ack({ ok: false, error: to === 'creator' ? '🎬 크리에이터 스튜디오는 아직 준비 중이에요.' : `아직 ${ZONE_NAME[to]} 존에 갈 수 없어요. ${ZONE_NAME[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
+      if (!out && !mayEnter(me, to)) return ack({ ok: false, error: `아직 ${ZONE_NAME[to]} 존에 갈 수 없어요. ${ZONE_NAME[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       endFocus(room, me);
       stand();
       const spot = out ? from.outside : ZONE[to].start;

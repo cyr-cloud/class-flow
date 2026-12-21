@@ -643,7 +643,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
 
   // 크리에이터 스튜디오 PD 「오늘 촬영」(GAME-215, 2026-12-18): 하루 세 문제. 문제 고르기 · 채점 · 발자국(맞힌 문제마다 2, 한 문제에 한 번)은 DB 함수가 한다.
-  // 스튜디오가 테스트 중이라 DB creator_open_for_me()가 관리자만 통과시킨다. { do: 'today' } 또는 { do: 'answer', slot, choice }
+  // 스튜디오를 연 사람만: DB creator_open_for_me()(2026-12-22 학생 공개 — 판타지 기본을 다 모았거나 크리에이터 캐릭터가 있는 사람 · 관리자). { do: 'today' } 또는 { do: 'answer', slot, choice }
   if (action === 'studio') {
     const client = await createUserClient();
     if (body.do === 'answer') {

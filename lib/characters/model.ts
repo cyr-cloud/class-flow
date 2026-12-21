@@ -22,7 +22,8 @@ export const COLLECTIONS: { name: string; bg: string; space?: string }[] = [
   { name: '중세 왕국', bg: 'medieval', space: 'medieval' },
   // 판타지 모험대 존 공개(2026-12-14 사용자 「판타지존도 중세왕국 기본캐릭 다 열거나 판타지존 캐릭터 하나라도 얻은경우에만 가능」): 다른 존과 같은 규칙(openCollections)
   { name: '판타지 모험대', bg: 'fantasy', space: 'fantasy' },
-  { name: '크리에이터 스튜디오', bg: 'creator' },
+  // 크리에이터 스튜디오 공개(2026-12-22 사용자 「이제 오픈해, 판타지 모험대 기본캐 다 모은 사람들한테」): 다른 존과 같은 규칙(openCollections)
+  { name: '크리에이터 스튜디오', bg: 'creator', space: 'creator' },
   { name: '골목 마을', bg: 'village' },
   { name: '우주 연구소', bg: 'space' },
   { name: '마스터', bg: 'master' },
