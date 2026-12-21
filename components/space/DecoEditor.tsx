@@ -216,7 +216,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
                 </button>
                 {have > 0 && <span className={styles.have}>{on} / {have}개 붙임</span>}
                 {shop && (state.shop
-                  ? <button type="button" className={styles.buy} disabled={busy || state.balance < d.price || have >= 8} onClick={() => void buy(d.id)}>{have ? `👣 ${d.price} +1` : `👣 ${d.price}`}</button>
+                  ? <button type="button" className={styles.buy} disabled={busy || state.balance < d.price || have >= 8} onClick={() => void buy(d.id)}>{have ? `👣 ${d.price} · 하나 더` : `👣 ${d.price}`}</button>
                   : <span className={styles.have}>👣 {d.price}</span>)}
               </div>
             );
