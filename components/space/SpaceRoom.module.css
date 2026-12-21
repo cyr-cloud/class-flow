@@ -1099,3 +1099,16 @@
 @keyframes staffWobbleFlip { from { transform: scaleX(-1) rotate(-5deg); } to { transform: scaleX(-1) rotate(5deg); } }
 .studioRoom[data-plain] { border-color: #3b3531; }
 .studioRoom:not([data-open]) { filter: saturate(0.4); opacity: 0.75; }
+
+/* 크리에이터 스튜디오 무대 조명(GAME-243): 꺼진 조명은 안 보이고, 켜지면 빛줄기가 바닥까지 내려와 흔들린다. 셋 이상이면 꽃가루 */
+.stageLights { position: absolute; pointer-events: none; }
+.stageLights i { position: absolute; top: 21%; width: 28%; height: 52%; margin-left: -13%; opacity: 0; transition: opacity 0.5s; transform-origin: 50% 0; }
+.stageLights i::before { content: ""; position: absolute; inset: 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(to bottom, var(--c, #ffe9a8) 0%, transparent 100%); opacity: 0.85; }
+.stageLights i b { position: absolute; left: 50%; top: 0; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: radial-gradient(closest-side, #fffbe8, var(--c, #ffe9a8) 55%, transparent); }
+.stageLights i:nth-of-type(1) { --c: #ffd86b; } .stageLights i:nth-of-type(2) { --c: #ff9ec7; } .stageLights i:nth-of-type(3) { --c: #8fe3ff; } .stageLights i:nth-of-type(4) { --c: #c7a2ff; }
+.stageLights i[data-on] { opacity: 1; animation: stageSway 2.4s ease-in-out infinite alternate; }
+.stageLights s { position: absolute; top: 18%; width: 14px; height: 20px; border-radius: 3px; background: #ff9ec7; animation: stageConfetti 2.2s linear infinite; }
+.stageLights s:nth-of-type(3n) { background: #ffd86b; } .stageLights s:nth-of-type(3n + 1) { background: #8fe3ff; }
+@keyframes stageSway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes stageConfetti { from { transform: translateY(0) rotate(0deg); opacity: 1; } to { transform: translateY(330px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stageLights i[data-on], .stageLights s { animation: none; } }

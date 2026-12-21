@@ -16,7 +16,7 @@ import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
-import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, creatorStandAt, czoneOf, nearExit as nearStudioExit, type CreatorStand } from "@/lib/space/creator";
+import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
@@ -2188,7 +2188,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }} />)}
         {/* 방 이름표는 소품 위 칸에(2026-12-18 사용자 「옮겨줘」: 새 입구 아치 · 장비 선반이 「스튜디오 입구」 · 「촬영 세트장」 표지판을 가렸다) */}
-        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}</div>)}
+        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}{z.id === "stage" && <small>7번 춤 · 같이 추면 조명이 켜져요</small>}</div>)}
+        {where === "creator" && (() => {
+          // 무대 조명(GAME-243): 무대 바닥에서 춤추는 사람 수만큼. 그림과 같은 자리 · 같은 깊이에 겹친다
+          const st = CREATOR.props.find((p) => p.kind === "cr-stage2");
+          if (!st) return null;
+          const n = people.filter((p) => p.dance && !p.sit && !p.focus && p.x >= STAGE_FLOOR.left && p.x <= STAGE_FLOOR.right && p.y >= STAGE_FLOOR.top && p.y <= STAGE_FLOOR.bottom).length;
+          const { lit, party } = stageLights(n);
+          return (
+            <div className={styles.stageLights} data-party={party || undefined} aria-hidden="true" style={{ left: st.x - st.w / 2, top: st.y - st.h, width: st.w, height: st.h, zIndex: STAGE_DEPTH }}>
+              {[27.9, 42.7, 57.8, 72.6].map((x, k) => <i key={k} data-on={k < lit || undefined} style={{ left: `${x}%`, animationDelay: `${-k * 0.6}s` }}><b /></i>)}
+              {party && Array.from({ length: 14 }, (_, k) => <s key={k} style={{ left: `${12 + ((k * 37) % 76)}%`, animationDelay: `${-(k * 0.29) % 2.2}s` }} />)}
+            </div>
+          );
+        })()}
         {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}</button>)}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치 */}
@@ -2227,7 +2240,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
+          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : p.kind === "cr-stage2" ? STAGE_DEPTH : Math.round(p.y) }}
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
