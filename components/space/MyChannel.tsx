@@ -5,6 +5,7 @@
 //   · 채널 사진은 「사진 직접 올리기」 · 남이 누른 구독은 「한 명 구독 = +1,000」 · 「인기 채널 목록 + 마을 프로필 카드」에서 구독.
 // 구독자는 DB my_channel()이 이미 있는 기록으로 센다. 창을 열 때만 부른다.
 
+import { ImagePicker } from "./ImagePicker";
 import { useEffect, useState } from "react";
 import { compressImage, MAX_UPLOAD_BYTES } from "@/lib/board/image";
 import { CHANNEL_NAME_MAX, channelTitle, subsText, type ChannelState, type ChannelView } from "@/lib/space/channel";
@@ -180,11 +181,7 @@ function ChannelEditor({ ch, busy, onSave }: { ch: ChannelState; busy: boolean; 
           className="mt-1 block w-full rounded-xl border border-line-strong px-3 py-2 text-sm font-normal" />
       </label>
       <div className="text-sm font-bold">채널 사진
-        <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line-strong bg-cream px-3 py-2 font-normal hover:border-mocha">
-          <input type="file" accept="image/webp,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
-          <span className="shrink-0 rounded-full bg-mocha px-3 py-1 text-xs font-bold text-paper">📷 사진 고르기</span>
-          <span className="min-w-0 truncate text-xs text-ink-soft">{file ? file.name : "아직 고른 사진이 없어요 (webp · jpg · png)"}</span>
-        </label>
+        <div className="mt-1"><ImagePicker file={file} onChange={setFile} /></div>
       </div>
       {file && (
         <label className="flex items-start gap-2 text-xs text-ink-soft">

@@ -13,8 +13,8 @@ test('화면과 서버의 경계선 값이 같다', () => {
   assert.deepEqual(GATE_BANDS.creator.doorBand, {...world.VILLAGE_GATES.creator}); // GAME-241 마을 오른쪽 끝 아치
   assert.deepEqual(GATE_BANDS.office.exitBand, o.OFFICE_EXIT_BAND);
   assert.deepEqual(GATE_BANDS.medieval.exitBand, m.MEDIEVAL_EXIT_BAND);
-  assert.deepEqual(GATE_BANDS.fantasy.doorBand, f.FANTASY_DOOR_BAND);
-  assert.deepEqual(GATE_BANDS.fantasy.exitBand, f.FANTASY_EXIT_BAND);
+  // 판타지 모험대는 선이 아니라 양쪽 나무 아치 앞에서만 오간다(2026-12-13 3716626 「restrict fantasy arch transitions」)
+  assert.equal(GATE_BANDS.fantasy, undefined);
 });
 
 test('도착 자리는 선 밖이라 바로 되돌아가지 않는다', () => {
@@ -39,8 +39,10 @@ test('문 자리와 선 위아래·옆 어디서든 넘어간다', () => {
   // 중세에서 나갈 때도 성벽 문 폭만(2026-12-17 「문으로만 나가지는게 아니라 판정이 이상하네」)
   assert.ok(m.nearExit({x: 2540, y: 450}) && m.nearExit({x: 2860, y: 450}));
   assert.ok(!m.nearExit({x: 900, y: 450}) && !m.nearExit({x: 2300, y: 440}) && !m.nearExit({x: 3100, y: 440}));
-  assert.ok(f.nearFantasyDoor({x: 200, y: 600}) && f.nearFantasyDoor({x: 200, y: 3000}));
-  assert.ok(f.nearExit({x: 5200, y: 500}) && f.nearExit({x: 5200, y: 3300}));
+  // 판타지는 아치 앞에서만: 문 자리는 넘어가고, 같은 세로줄의 먼 위아래는 아니다(2026-12-13)
+  assert.ok(f.nearFantasyDoor(f.FANTASY_DOOR) && f.nearExit(f.FANTASY_EXIT));
+  assert.ok(!f.nearFantasyDoor({x: 200, y: 600}) && !f.nearFantasyDoor({x: 200, y: 3000}));
+  assert.ok(!f.nearExit({x: 5200, y: 500}) && !f.nearExit({x: 5200, y: 3300}));
   assert.ok(o.nearExit({x: 1200, y: 3460}));
 });
 
@@ -53,6 +55,7 @@ test('선 안에 걸어서 닿는 자리가 있다', () => {
   for (let x = 3300; x <= 4100; x += 20) for (const y of [1420, 1470, 1520]) assert.ok(world.VILLAGE.walkable({x, y}), `동쪽 길 ${x},${y}`);
   assert.ok(some(o.OFFICE, o.OFFICE_EXIT_BAND), '오피스 입구');
   assert.ok(some(m.MEDIEVAL, m.MEDIEVAL_EXIT_BAND), '중세 위');
-  assert.ok(some(m.MEDIEVAL, f.FANTASY_DOOR_BAND), '중세 왼쪽');
-  assert.ok(some(f.FANTASY, f.FANTASY_EXIT_BAND), '판타지 오른쪽');
+  const around = (p, r) => ({left: p.x - r, right: p.x + r, top: p.y - r, bottom: p.y + r});
+  assert.ok(some(m.MEDIEVAL, around(f.FANTASY_DOOR, f.FANTASY_NEAR)), '중세 왼쪽 판타지 아치');
+  assert.ok(some(f.FANTASY, around(f.FANTASY_EXIT, f.FANTASY_NEAR)), '판타지 오른쪽 아치');
 });

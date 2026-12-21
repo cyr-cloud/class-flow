@@ -26,8 +26,9 @@ export async function readLooks(keys: string[], admin = false): Promise<Record<s
   }));
 }
 
-/** 마을 부품 그림 주소. admin이면 아직 닫아 둔 판타지 존 그림도 함께(모두 있을 때만) */
+/** 마을 부품 그림 주소. 지금은 모두에게 같은 그림(2026-12-22 크리에이터 스튜디오 공개로 관리자만 받던 그림이 없어졌다). 닫힌 존 그림을 다시 관리자에게만 보낼 때를 위해 admin은 남겨 둔다 */
 export async function readVillage(admin = false): Promise<Record<string, string> | null> {
+  void admin;
   const url = (await characterFiles())?.url;
   // 펫 그림(GAME-82)은 있으면 같이 보낸다. 없다고 마을을 막지는 않는다
   const out = Object.fromEntries([...VILLAGE_FILES, ...PET_FILES, ...PET_STAGE_FILES, ...PET_RIDE_FILES, ...PET_FLY_FILES].flatMap((n) => { const u = url?.get(`space/${n}.webp`); return u ? [[n, u]] : []; }));
@@ -47,8 +48,8 @@ export async function readVillage(admin = false): Promise<Record<string, string>
   const fantasy = FANTASY_FILES.map((n) => [n, n.startsWith('npc-')
     ? `/media/fantasy-npcs/${n}.webp` : n === 'ghouse' ? '/media/guardians/house.webp' : url?.get(`space/${n}.webp`)] as const);
   if (fantasy.length && fantasy.every(([, u]) => u)) for (const [n, u] of fantasy) out[n] = u!;
-  // 크리에이터 스튜디오(GAME-215): 테스트 중이라 관리자에게만, 모두 있을 때만. 바닥은 cground 이름으로 쓴다
-  const creator = admin ? CREATOR_FILES.map((n) => [n === 'cr-ground' ? 'cground' : n, url?.get(`space/${n}.webp`)] as const) : [];
+  // 크리에이터 스튜디오(GAME-215, 2026-12-22 학생 공개): 모두에게 보낸다(모두 있을 때만). 들어갈 수 있는지는 마을 서버가 정한다. 바닥은 cground 이름으로 쓴다
+  const creator = CREATOR_FILES.map((n) => [n === 'cr-ground' ? 'cground' : n, url?.get(`space/${n}.webp`)] as const);
   if (creator.length && creator.every(([, u]) => u)) for (const [n, u] of creator) out[n] = u!;
   if (out.alchemy) out.alchemy = '/media/spirit-workshop/building.webp';
   return VILLAGE_FILES.every((n) => out[n]) ? out : null;
@@ -154,8 +155,8 @@ export async function myTeamTag(): Promise<{ id: string; lead: boolean } | null>
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
 /** wing: 단 날개(2026-12-14 학생 공개). 날개를 달면 드래곤은 데리고 다니지 않는다(pet '') */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; team?: { id: string; lead: boolean } | null; /** 칭호 열쇠(GAME-213, lib/space/titles.ts) */ title?: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211 이름표 집 표시) */ home?: number }): string {
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; /** 얼굴 꾸미기(GAME-244) `id:x:y:s:r,…`. 없으면 '' */ deco?: string; team?: { id: string; lead: boolean } | null; /** 칭호 열쇠(GAME-213, lib/space/titles.ts) */ title?: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211 이름표 집 표시) */ home?: number }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), lv: p.lv, n: p.n, ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), lv: p.lv, n: p.n, ...(p.deco ? { deco: p.deco } : {}), ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

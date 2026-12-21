@@ -1,0 +1,5 @@
+/* 얼굴 꾸미기 층(GAME-244). 그림과 같은 상자(폭 100%, 아래 맞춤)에 겹친다 */
+.layer { position: absolute; left: 0; bottom: 0; width: 100%; margin: 0 !important; pointer-events: none; }
+.layer .item { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; user-select: none; }
+/* 은은한 볼터치: 피부 결이 비치게 섞어 칠한다 */
+.layer .item[data-blend] { mix-blend-mode: multiply; }

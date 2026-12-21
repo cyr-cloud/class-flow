@@ -112,6 +112,44 @@ export const FANTASY_SONG: ZoneSong = {
 멀리서 들리는 합창과 함께 유코와 모험을 떠나요`,
 };
 
+/** 크리에이터 스튜디오 존 노래(2026-12-22 사용자 「수노로」「이번엔 가사있는곡이 낫지않나?」, 사용자가 다시 만든 「목록에서 두번째」 곡 9125a90e). 가사는 직접 씀 */
+export const CREATOR_SONG: ZoneSong = {
+  id: "creator",
+  title: "오늘도 온 에어",
+  src: "/music/creator-song.mp3",
+  lyrics: `[Verse 1]
+카메라 빨간 불 하나 켜지면
+떨리는 손끝도 큐 사인에 맞춰
+대본은 구겨져도 괜찮아
+편집실에서 다시 이어 붙이면 돼
+
+[Pre-Chorus]
+셋, 둘, 하나
+숨 한 번 크게 쉬고
+
+[Chorus]
+온 에어 온 에어, 오늘도 우리가 주인공
+불이 꺼져도 서로의 얼굴이 보여
+온 에어 온 에어, 실수도 장면이 돼
+박수 한 번에 다시 켜지는 무대
+
+[Verse 2]
+녹음 부스 1초면 알아듣고
+인터뷰엔 꼬리 질문 하나 더
+내 채널 구독자 하나 둘
+작은 화면 속 내가 조금 자라
+
+[Bridge]
+컷! 소리에 웃음이 터져도
+그 장면이 제일 좋았대
+
+[Chorus]
+온 에어 온 에어, 오늘도 우리가 주인공
+불이 꺼져도 서로의 얼굴이 보여
+온 에어 온 에어, 실수도 장면이 돼
+박수 한 번에 다시 켜지는 무대`,
+};
+
 /** 가사를 [Verse 1] 같은 머리말 단위로 나눈다 */
 export function lyricBlocks(lyrics: string): { head: string; lines: string[] }[] {
   const out: { head: string; lines: string[] }[] = [];

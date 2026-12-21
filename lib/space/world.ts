@@ -110,6 +110,8 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   gtable: [{ x: -54, y: -60 }, { x: 54, y: -60 }], sdesk: [{ x: -54, y: -60 }, { x: 54, y: -60 }],
   stump: [{ x: -82, y: -6 }, { x: 82, y: -6 }],
   logbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], stbench: [{ x: -46, y: 2 }, { x: 46, y: 2 }], owlchair: [{ x: 0, y: 2 }],
+  // 크리에이터 스튜디오(2026-12-22 사용자 「의자에 아직 안앉아져」): 안락의자 · 감독 의자는 사람이 앞, 갤러리 벤치는 둘
+  'cr-armchair': [{ x: 0, y: 2 }], 'cr-dchair': [{ x: 0, y: 2 }], 'cr-bench': [{ x: -46, y: 2 }, { x: 46, y: 2 }],
 };
 
 export const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
@@ -237,7 +239,9 @@ const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, 
   mdesk: 32, mtable: 34, mbench: 44, sbench: 74, lbench: 72, throne: 32,
   // 판타지(2026-12-06 사용자가 후보 그림에서 고름: 책상 의자는 중세보다 28 높게, 버섯 2번, 통나무 1번, 돌 2번, 부엉이 의자는 더 높게 2번).
   // 중세와 같이 앉기 시험 값 + 자리가 부품보다 2px 앞(벤치), 책상·탁자는 중세가 시험 값에서 옮긴 만큼 같이 옮긴다
-  gtable: 60, sdesk: 46, stump: 58, logbench: 72, stbench: 48, owlchair: 48 };
+  gtable: 60, sdesk: 46, stump: 58, logbench: 72, stbench: 48, owlchair: 48,
+  // 크리에이터(앉기 시험 generated/characters/creator/seat-pick.png: 안락의자 62 · 벤치 44 · 감독 의자 58 — 사용자가 58로 고름)
+  'cr-armchair': 62, 'cr-bench': 44, 'cr-dchair': 58 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];

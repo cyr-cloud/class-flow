@@ -20,6 +20,8 @@ import { GUARDIANS, isGuardian } from "@/lib/space/guardians";
 import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
 import TitleShelf from "./TitleShelf";
+import DecoEditor from "./DecoEditor";
+import { DecoOnImage } from "./DecoLayer";
 import { announceNewTitles } from "@/components/TitleGotDialog";
 import DecorPanel from "./DecorPanel";
 import { WINGS, wingImage, type WingId } from "@/lib/space/wingList";
@@ -39,9 +41,10 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
 }
 
 
-export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings }: { mine: Mine; pets?: Record<string, string>; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; owned: readonly WingId[]; equip: (id: WingId | null) => Promise<void> } }) {
+export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings, stand, deco }: { mine: Mine; pets?: Record<string, string>; /** 지금 입은 모습의 서 있는 그림(얼굴 꾸미기 칸) */ stand?: string; /** 붙인 얼굴 꾸미기(큰 미리보기에도 보인다) */ deco?: string; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; owned: readonly WingId[]; equip: (id: WingId | null) => Promise<void> } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
+  const charImg = useRef<HTMLImageElement>(null);
   const [items, setItems] = useState<ClosetItem[] | null>(null);
   const [name, setName] = useState(mine.name);
   const [char, setChar] = useState(mine.char);
@@ -61,7 +64,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   // 용 둥지의 관리자 드래곤 테스트와 같은 값(이 탭 sessionStorage)을 쓰고, DB의 내 드래곤 단계는 바꾸지 않는다
   const [admin] = useState(() => !!accountStatus.read()?.admin);
   const [testNow] = useState(() => (admin ? readTestPet() : ""));
-  const [kind, setKind] = useState<"char" | "travel" | "title" | "furniture">("char");
+  const [kind, setKind] = useState<"char" | "travel" | "title" | "furniture" | "deco">("char");
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -171,7 +174,9 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
           <div className={styles.lookMe}>
             <div className={styles.lookStage} data-wing={shownWing ? "" : undefined} data-adult={(pet && petStage >= ADULT_STAGE) || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {picked && <img className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {picked && <img ref={charImg} className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
+              {/* 붙인 얼굴 꾸미기(2026-12-22 사용자 「이쪽에는 꾸미기한게 적용이 안되는듯」): 마을처럼 앞모습 그림 위에 같은 자리 · 크기 · 기울기로 */}
+              {picked && <DecoOnImage imgRef={charImg} src={pictureOf(picked)} deco={deco} />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {shownWing && <img className={styles.lookWornWing} src={wingImage(shownWing, true)} alt="" />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
@@ -199,11 +204,14 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
             {(
+
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
                 {(petTiles.length > 0 || wings) && <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>}
                 {/* 칭호(GAME-213): 모은 칭호를 보고 바로 갈아 끼운다 */}
                 <button type="button" aria-pressed={kind === "title"} onClick={() => setKind("title")}>칭호</button>
+                {/* 얼굴 꾸미기(GAME-244): 분장실에서 산 스티커 · 모자 · 귀를 언제든 붙이고 옮긴다(사용자 「내 모습칸에서 언제든 바꿀수잇게 만들어」) */}
+                {stand && <button type="button" aria-pressed={kind === "deco"} onClick={() => setKind("deco")}>꾸미기</button>}
                 {/* 보유 가구(GAME-212): 집이 비워져도 가구는 계정에 남는다. 여기서 보고 살 수 있다 */}
                 <button type="button" aria-pressed={kind === "furniture"} onClick={() => setKind("furniture")}>가구</button>
               </div>
@@ -261,8 +269,10 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               </div></>
             )}
             {kind === "title" && <TitleShelf onSaved={onSaved} />}
+            {kind === "deco" && stand && <DecoEditor stand={stand} name={mine.name} onSaved={onSaved} />}
             {kind === "furniture" && <DecorPanel house={null} decor={null} art={petImages} picked={null} />}
             {kind === "char" && (
+
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">
               {!items && !message && <p>내 캐릭터를 불러오는 중이에요…</p>}
               {items?.filter((c) => c.col === col).map((c) => (

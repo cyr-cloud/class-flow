@@ -3,13 +3,26 @@
 // 존별 할 거리 안내 (GAME-203). 위쪽 「🧭 할 거리」로 연다. 존마다 어떤 콘텐츠가 있고 어떻게 하는지, 무엇을 받는지 보여 준다.
 // 지금 있는 존의 콘텐츠는 「여기로 가기」를 누르면 그 자리로 걸어간다. 다른 존은 들어가는 방법만 알려 준다.
 
+import type { TodayKey, TodayProgress } from "@/lib/space/todayProgress";
 import { useEffect, useRef, useState } from "react";
 import { GUIDE, GUIDE_ANYWHERE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
 
 export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlace; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<GuidePlace>(where);
-  useEffect(() => { ref.current?.showModal(); }, []);
+  /** 오늘 미션 진행(2026-12-22). 창을 열 때 한 번 읽는다 */
+  const [today, setToday] = useState<TodayProgress | null>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+    let alive = true;
+    fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setToday(d.today); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  /** 존 탭에 붙일 「오늘 미션 n/m」: 그 존에서 다 끝낸 미션 수 / 미션 수 */
+  const zoneDone = (z: GuidePlace) => {
+    const rooms = GUIDE[z].flatMap((it) => (it.room && today?.[it.room as TodayKey] ? [today[it.room as TodayKey]!] : []));
+    return rooms.length ? { done: rooms.filter((v) => v.done >= v.total).length, total: rooms.length } : null;
+  };
   const zone = GUIDE_ZONES.find((z) => z.id === tab) ?? GUIDE_ZONES[0];
   const here = tab === where;
   return (
@@ -24,10 +37,10 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
           <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
         </div>
         <div role="tablist" aria-label="존" className="mt-3 flex flex-wrap gap-1.5">
-          {GUIDE_ZONES.map((z) => (
+          {GUIDE_ZONES.filter((z) => z.id !== "creator" || where === "creator").map((z) => (
             <button key={z.id} type="button" role="tab" aria-selected={tab === z.id} onClick={() => setTab(z.id)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${tab === z.id ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
-              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}
+              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}{(() => { const d = zoneDone(z.id); return d && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-black ${d.done >= d.total ? "bg-tendril text-white" : "bg-mocha-tint text-mocha-deep"}`}>{d.done >= d.total ? "✓" : `${d.done}/${d.total}`}</span>; })()}
             </button>
           ))}
         </div>
@@ -37,7 +50,10 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
         <ul className="grid gap-2 sm:grid-cols-2">
           {GUIDE[tab].map((it) => (
             <li key={it.name} className="flex flex-col rounded-2xl border border-line p-3.5">
-              <h3 className="text-base font-bold">{it.name}{it.isNew && <span className="ml-1.5 rounded-full bg-mocha px-2 py-0.5 align-middle text-[10px] font-black text-white">NEW</span>}</h3>
+              <h3 className="text-base font-bold">{it.name}{it.isNew && <span className="ml-1.5 rounded-full bg-mocha px-2 py-0.5 align-middle text-[10px] font-black text-white">NEW</span>}
+                {it.room && today?.[it.room as TodayKey] && (() => { const v = today[it.room as TodayKey]!; return v.done < v.total
+                  ? <span className="ml-1.5 rounded-full border-2 border-mocha px-2 py-0.5 align-middle text-[11px] font-black text-mocha-deep">오늘 {v.done}/{v.total}</span>
+                  : <span className="ml-1.5 rounded-full bg-tendril px-2 py-0.5 align-middle text-[11px] font-black text-white">오늘 다 했어요 ✓</span>; })()}</h3>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">{it.how}</p>
               {it.get && <p className="mt-1.5 text-xs font-bold text-mocha-deep">🐾 {it.get}</p>}
               {it.need && <p className="mt-1 text-xs text-mute">조건: {it.need}</p>}

@@ -2,13 +2,15 @@
 
 // 크리에이터 스튜디오 AI 갤러리 · 이번 주 주제전(GAME-233, 2026-12-19 사용자 「스튜디오 AI 갤러리 주제전」).
 // 질문지 답: 본인 얼굴만 허용 + 확인 체크 · 1인 3표 · 1~3등 발자국 + 칭호 · 「매주 새로운 프롬프트 만들어내서 인기몰이해보자」.
-// 한 주: 월~금 출품(한 사람 한 장, 발자국 5) → 토·일 투표(누가 올렸는지 가림, 내 작품 제외) → 다음 주에 1~3등 발표 · 발자국 100 · 50 · 30.
+// 2026-12-22 사용자 「월별 시상으로 변경해줘」 · 질문지 「주제도 한 달에 하나」 「1등 300 · 2등 150 · 3등 100」(yuco-store 202612220030):
+// 한 달에 주제 하나 · 그 달 내내 출품(한 사람 한 장, 발자국 5)과 투표(누가 올렸는지 가림, 내 작품 제외)를 함께 → 다음 달 1일에 1~3등 발표.
 // 이번 주 프롬프트를 복사해 ChatGPT · Gemini 같은 AI에 내 사진과 함께 넣고, 나온 그림을 올린다.
 
 import { useCallback, useEffect, useState } from "react";
 import { compressImage, MAX_UPLOAD_BYTES } from "@/lib/board/image";
 import { AI_CAPTION_MAX, AI_ENTRY_PAWS, AI_PRIZES, AI_VOTES, type AiEntry, type AiGalleryState } from "@/lib/space/aiGallery";
 import { PHOTO_REASONS, type PhotoReason } from "@/lib/space/photos";
+import { ImagePicker } from "./ImagePicker";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
 async function call(body: Record<string, unknown>): Promise<{ gallery?: AiGalleryState; note?: string; message?: string }> {
@@ -18,7 +20,7 @@ async function call(body: Record<string, unknown>): Promise<{ gallery?: AiGaller
   return d ?? {};
 }
 
-const WEEKDAY = "월~금 출품 · 토·일 투표 · 다음 주 월요일 발표";
+const SCHEDULE = "한 달 내내 출품 · 투표 · 다음 달 1일 발표";
 
 export default function AiGallery() {
   const [g, setG] = useState<AiGalleryState | null>(null);
@@ -50,8 +52,8 @@ export default function AiGallery() {
       {g.theme ? (
         <section className="space-y-2 rounded-2xl border border-line bg-cream p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold text-mocha-deep">이번 주 주제 · {g.week.slice(5).replace("-", "월 ")}일 주</p>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${g.phase === "entry" ? "bg-[#eef6e8] text-[#4e6b3a]" : "bg-mocha-tint text-mocha-deep"}`}>{g.phase === "entry" ? "지금은 출품 기간" : "지금은 투표 기간"}</span>
+            <p className="text-xs font-bold text-mocha-deep">이번 달 주제 · {Number(g.week.slice(5, 7))}월</p>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${g.phase === "entry" ? "bg-[#eef6e8] text-[#4e6b3a]" : "bg-mocha-tint text-mocha-deep"}`}>{g.phase === "entry" ? "출품 · 투표 중" : "지금은 투표 기간"}</span>
           </div>
           <h3 className="text-lg font-bold">🖼️ {g.theme.title}</h3>
           <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-paper p-3 font-sans text-[13px] leading-6 text-ink-soft">{g.theme.prompt}</pre>
@@ -60,15 +62,15 @@ export default function AiGallery() {
             <p className="text-xs text-mute">ChatGPT · Gemini 같은 AI에 {g.theme.face ? "내 사진과 함께 " : ""}붙여 넣고, 나온 그림을 아래에 올려요.</p>
           </div>
           {g.theme.tip && <p className="text-xs text-ink-soft">💡 {g.theme.tip}</p>}
-          <p className="text-xs text-mute">{WEEKDAY} · 출품하면 🐾 {AI_ENTRY_PAWS} · 1~3등 🐾 {AI_PRIZES.join(" · ")} · 1등은 칭호 「👑 이번 주 주인공」</p>
+          <p className="text-xs text-mute">{SCHEDULE} · 출품하면 🐾 {AI_ENTRY_PAWS} · 1~3등 🐾 {AI_PRIZES.join(" · ")} · 1등은 칭호 「👑 이달의 주인공」</p>
         </section>
       ) : (
-        <p className="rounded-2xl bg-gardenia px-4 py-3 text-ink-soft">이번 주 주제를 준비하고 있어요. 월요일에 새 프롬프트와 함께 열려요.</p>
+        <p className="rounded-2xl bg-gardenia px-4 py-3 text-ink-soft">이번 달 주제를 준비하고 있어요. 곧 새 프롬프트와 함께 열려요.</p>
       )}
 
       {g.theme && g.phase === "entry" && !mine && <EntryForm face={g.theme.face} onDone={async () => { await load(); footprintsChanged(); }} />}
-      {g.theme && g.phase === "entry" && mine && <p className="rounded-2xl bg-[#eef6e8] px-4 py-2.5 text-xs text-[#4e6b3a]">이번 주 작품을 냈어요! 바꾸려면 내 작품을 열어 지우고 다시 올려 주세요. 토요일부터 투표가 시작돼요.</p>}
-      {g.phase === "vote" && g.entries.length > 0 && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 투표해요 · 남은 표 {g.votesLeft} / {AI_VOTES} · 누가 올렸는지는 발표 때 공개돼요</p>}
+      {g.theme && g.phase === "entry" && mine && <p className="rounded-2xl bg-[#eef6e8] px-4 py-2.5 text-xs text-[#4e6b3a]">이번 달 작품을 냈어요! 바꾸려면 내 작품을 열어 지우고 다시 올려 주세요. 다른 사람 작품에는 지금 바로 투표할 수 있어요.</p>}
+      {g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 투표해요 · 남은 표 {g.votesLeft} / {AI_VOTES} · 누가 올렸는지는 발표 때 공개돼요</p>}
       {message && <p role="status" className="text-xs text-mocha-deep">{message}</p>}
 
       {g.entries.length > 0 ? (
@@ -81,7 +83,7 @@ export default function AiGallery() {
               </button>
               <div className="space-y-1 px-2.5 py-2">
                 <p className="truncate text-xs text-ink-soft">{e.mine && <b className="mr-1 text-mocha-deep">내 작품</b>}{e.status === "hidden" && <b className="mr-1 text-rosetan">숨김</b>}{e.caption}</p>
-                {g.phase === "vote" && !e.mine && e.status === "visible" && (
+                {!e.mine && e.status === "visible" && (
                   <button type="button" disabled={busy || (!e.voted && g.votesLeft <= 0)} onClick={() => load({ do: "vote", id: e.id })}
                     className={`w-full rounded-full py-1 text-xs font-bold disabled:opacity-40 ${e.voted ? "bg-mocha text-paper" : "border border-line-strong text-ink-soft"}`}>{e.voted ? "❤️ 투표함 (다시 누르면 취소)" : "🤍 투표"}</button>
                 )}
@@ -94,7 +96,7 @@ export default function AiGallery() {
 
       {g.last && g.last.ranks.length > 0 && (
         <section className="space-y-2">
-          <h3 className="font-bold">🏆 지난 주 결과 · {g.last.title}</h3>
+          <h3 className="font-bold">🏆 지난 달 결과 · {g.last.title}</h3>
           <ol className="grid grid-cols-3 gap-2">
             {g.last.ranks.map((r) => (
               <li key={r.rank} className="overflow-hidden rounded-2xl border border-line bg-cream text-center">
@@ -150,7 +152,7 @@ function EntryForm({ face, onDone }: { face: boolean; onDone: () => Promise<void
   return (
     <section className="space-y-2.5 rounded-2xl border border-line p-4">
       <h3 className="font-bold">✨ 내 작품 출품하기 <span className="text-xs font-normal text-mute">(한 주에 한 장)</span></h3>
-      <input type="file" accept="image/webp,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-xs" />
+      <ImagePicker file={file} onChange={setFile} label="🖼️ 그림 고르기" />
       <input value={caption} maxLength={AI_CAPTION_MAX} onChange={(e) => setCaption(e.target.value)} placeholder="한 줄 설명 (선택) 예) 저는 수달이 나왔어요!" className="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-mocha" />
       <label className="flex items-start gap-2 rounded-xl bg-gardenia px-3 py-2.5 text-xs leading-5 text-ink-soft">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />

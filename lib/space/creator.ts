@@ -28,7 +28,7 @@ export const CREATOR_ZONES: CZone[] = [
   { id: 'set', name: '촬영 세트장', icon: '📸', open: true, tint: '#f6e9df', left: 280, right: 1740, top: 980, bottom: 1620 },
   { id: 'lobby', name: '중앙 로비', icon: '🎬', open: true, tint: '#f7f1e3', left: 1950, right: 3450, top: 980, bottom: 2430 },
   { id: 'edit', name: '편집실', icon: '✂️', open: true, tint: '#e3eef5', left: 3690, right: 5140, top: 980, bottom: 1620 },
-  { id: 'dress', name: '분장실', icon: '💄', open: false, tint: '#f3e4ea', left: 170, right: 925, top: 1820, bottom: 2340 },
+  { id: 'dress', name: '분장실', icon: '💄', open: true, tint: '#f3e4ea', left: 170, right: 925, top: 1820, bottom: 2340 },
   { id: 'booth', name: '녹음 부스', icon: '🎙️', open: true, tint: '#e6e4f1', left: 1025, right: 1800, top: 1820, bottom: 2340 },
   { id: 'manager', name: '매니저 데스크', icon: '📇', open: true, tint: '#e7efe2', left: 3580, right: 4390, top: 1820, bottom: 2340 },
   { id: 'interview', name: '인터뷰 부스', icon: '🎤', open: true, tint: '#f2ecd9', left: 4480, right: 5225, top: 1820, bottom: 2340 },
@@ -38,12 +38,12 @@ export const CREATOR_ZONES: CZone[] = [
 export const czoneOf = (p: Spot): CZone | null => CREATOR_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 
 /** E로 여는 자리. 그림이 없는 동안에는 화면이 이 자리에 간판을 세운다 */
-export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel' | 'booth' | 'interview' | 'manager';
+export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel' | 'booth' | 'interview' | 'manager' | 'dress';
 export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   pd: { x: 2700, y: 1800, label: '🎬 PD 데스크 · 오늘 촬영' },
   set: { x: 1075, y: 1610, label: '📸 촬영 세트장' },
   edit: { x: 4290, y: 1680, label: '✂️ 편집실' },
-  aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이번 주 주제전' },
+  aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이달의 주제전' },
   // 로비 전광판 앞(GAME-236 내 채널)
   channel: { x: 2700, y: 1480, label: '📺 내 채널 · 구독자 전광판' },
   // 녹음 부스(GAME-239, 2026-12-20): 1초 듣고 맞히기
@@ -52,11 +52,13 @@ export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   interview: { x: 4852, y: 2080, label: '🎤 인터뷰 부스 · 내가 면접관' },
   // 매니저 데스크(GAME-242, 2026-12-21): 공고에 맞는 경험 카드 고르기
   manager: { x: 4008, y: 2080, label: '📇 매니저 데스크 · 공고 맞춤 카드' },
+  // 분장실(GAME-244, 2026-12-22): 얼굴 꾸미기 스티커 · 모자 · 동물 귀를 발자국으로 사기
+  dress: { x: 548, y: 2080, label: '💄 분장실 · 얼굴 꾸미기' },
 };
 export const CREATOR_STAND_NEAR = 170;
 /** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).
  *  간판이 매트 바로 아래에 서 있어서 아래로 조금 더 넓힌다 */
-const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery', booth: 'booth', interview: 'interview', manager: 'manager' };
+const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery', booth: 'booth', interview: 'interview', manager: 'manager', dress: 'dress' };
 const ROOM_PAD = 200;
 export const creatorStandAt = (p: Spot): CreatorStand | null => {
   const near = (Object.keys(CREATOR_STANDS) as CreatorStand[]).find((k) => Math.hypot(p.x - CREATOR_STANDS[k].x, p.y - CREATOR_STANDS[k].y) < CREATOR_STAND_NEAR);
@@ -80,8 +82,11 @@ export const CREATOR_STAFF: Staff[] = [
 ];
 /** PD는 데스크 왼쪽 앞에 서 있다 */
 export const CREATOR_PD: Spot & { name: string } = { x: 2500, y: 1790, name: 'PD' };
+/** 맞으면 주저앉는 표정(GAME-248, 2026-12-22 사용자 「스태프들 때렸을때 주저앉으면서 울거나 놀라거나 눈이 x자로 되게」 → 질문지 「주저앉기 + 표정 3가지 번갈아」). 칠 때마다 차례로 돈다 */
+export const STAFF_HIT_FACES = ['cry', 'wow', 'x'] as const;
+function STAFF_HIT_FILES() { return (['ad', 'fm', 'snd'] as const).flatMap((id) => STAFF_HIT_FACES.map((f) => `cr-staff-${id}-hit-${f}`)); }
 /** 스태프 그림 파일 이름(space/ 아래). 옆모습은 오른쪽을 본다 */
-export const STAFF_FILES = [...(['ad', 'fm', 'snd'] as const).flatMap((id) => (['run', 'walk'] as const).flatMap((a) => (['side', 'front', 'back'] as const).map((d) => `cr-staff-${id}-${a}-${d}`))), 'cr-pd'];
+export const STAFF_FILES = [...(['ad', 'fm', 'snd'] as const).flatMap((id) => (['run', 'walk'] as const).flatMap((a) => (['side', 'front', 'back'] as const).map((d) => `cr-staff-${id}-${a}-${d}`))), 'cr-pd', ...STAFF_HIT_FILES()];
 /** 그 시각(초)에 스태프가 있는 자리와 보일 그림 */
 export function staffAt(s: Staff, sec: number): Spot & { img: string; flip: boolean } {
   const n = s.route.length, legs = s.route.map((to, i) => { const from = s.route[(i + n - 1) % n]; return { from, to, time: Math.hypot(to.x - from.x, to.y - from.y) / STAFF_SPEED[to.act] }; });

@@ -7,7 +7,7 @@ import { createScreen } from './screen.mjs';
 import { createSpiritTraces, observeTracePosition, TRACE_LIFETIME, TRACE_WINDOW } from './spirit-trace.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket } from './space.mjs';
+import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_OUTSIDE, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -87,14 +87,16 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     const restored = reconnect.spiritTraces.find((trace) => trace.id === shared.added.id);
     assert.ok(restored.left > TRACE_LIFETIME && restored.left <= renewed.left);
     assert.equal(restored.boosted, true);
-    const observerReactions = [];
+    // 상극은 한 방향만(2026-12-14 f95ba14 「상극도 한방향이어야하는거 알지?」): 기존 목 옆에 토를 심어도 막지 않고 둘 다 남으며, 반응도 없다
+    const observerReactions = [], ownReactions = [];
     watched.s.on('spirit:reaction', (event) => observerReactions.push(event));
-    const blockedReaction = once(a.s, 'spirit:reaction');
-    const blocked = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'earth', '00000000-0000-4000-8000-000000000003'));
-    assert.equal(blocked.ok, false);
-    assert.equal((await blockedReaction)[0].kind, 'blocked');
+    a.s.on('spirit:reaction', (event) => ownReactions.push(event));
+    const reverse = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'earth', '00000000-0000-4000-8000-000000000003'));
+    assert.equal(reverse.ok, true);
+    assert.deepEqual(reverse.traces.map((trace) => trace.element).sort(), ['earth', 'wood']);
     await new Promise(resolve => setTimeout(resolve, 40));
     assert.equal(observerReactions.length, 0);
+    assert.equal(ownReactions.length, 0);
   } finally { await t.stop(); }
 });
 
@@ -156,13 +158,22 @@ test('water controls fire, while fire generates earth', () => {
   assert.equal(plant('fire1', 'fire', 2100).ok, true);
   assert.equal(plant('fire2', 'fire', 2300).ok, true);
   assert.deepEqual(plant('water', 'water', 2150).removed, ['fire1']);
-  assert.equal(plant('no-fire', 'fire', 2150, 'other').ok, false);
-  assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 4);
+  // 기존 물 옆에 불은 거꾸로라 막지 않고 둘 다 남는다(2026-12-14 상극도 한 방향만)
+  const sideFire = plant('side-fire', 'fire', 2150, 'other');
+  assert.equal(sideFire.ok, true);
+  assert.deepEqual(sideFire.removed, []);
+  assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 3);
+  // 상생도 한 방향만(2026-12-14 ac9a712): 기존 불 옆에 흙은 거꾸로라 따로 남는다. 나무는 흙을 이기고(목극토) 불을 키운다(목생화, 흡수 · 1분 연장)
   const earth = plant('earth', 'earth', 2300);
   assert.deepEqual(earth.removed, []);
-  assert.equal(earth.added, undefined);
-  assert.equal(earth.updated[0].left, TRACE_LIFETIME + 60_000);
-  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire']);
+  assert.equal(earth.absorbed, undefined);
+  assert.equal(earth.added.element, 'earth');
+  const wood = plant('wood', 'wood', 2300);
+  assert.equal(wood.absorbed, true);
+  assert.deepEqual(wood.removed, ['earth']);
+  assert.equal(wood.added, undefined);
+  assert.equal(wood.updated[0].left, TRACE_LIFETIME + 60_000);
+  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire', 'fire']);
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {
@@ -997,8 +1008,7 @@ test('summon (GAME-158): the called person comes only after accepting, within a 
     await walkTo(a.s, a.people.find((q) => q.pid === a.me), OFFICE_DOOR);
     assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
     const b = await t.enter(actor('sb')), c = await t.enter(actor('sc', { spaces: ['office'] }));
-    // 오피스 컬렉션이 없는 사람은 부를 수 없다
-    assert.match((await a.s.emitWithAck('summon', b.me)).error, /컬렉션/);
+    // 오피스 컬렉션이 없는 사람도 부를 수 있다(GAME-247: 연 사람이 부르면 손님으로) — 아래 손님 시험에서 따로 본다
     assert.equal((await a.s.emitWithAck('summon', 'nobody')).ok, false);
     // 부르면 상대에게 카드가 가고, 부른 것만으로는 옮겨지지 않는다
     const asked = once(c.s, 'summon');
@@ -1026,6 +1036,29 @@ test('summon (GAME-158): the called person comes only after accepting, within a 
     const no = once(c.s, 'summon:reply');
     assert.equal((await a.s.emitWithAck('summon:answer', { from: c.me, yes: false })).ok, true);
     assert.deepEqual(await no, { pid: a.me, name: '학생sa', yes: false });
+  } finally { await t.stop(); }
+});
+
+// 불려서 들어가기(GAME-247, 질문지 「존 전체, 나가면 끝」): 연 사람이 부르면 안 열린 사람도 손님으로 그 존에 들어가고, 나가면 다시 못 들어간다
+test('guest summon: an opener can call someone without the zone in; once they leave, the door is closed again', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('ga', { spaces: ['office'] }));
+    await walkTo(a.s, a.people.find((q) => q.pid === a.me), OFFICE_DOOR);
+    assert.equal((await a.s.emitWithAck('enter', 'office')).ok, true);
+    const b = await t.enter(actor('gb'));
+    const asked = once(b.s, 'summon');
+    assert.equal((await a.s.emitWithAck('summon', b.me)).ok, true);
+    await asked;
+    const came = once(b.s, 'where', (v) => v.pid === b.me);
+    assert.equal((await b.s.emitWithAck('summon:answer', { from: a.me, yes: true })).ok, true);
+    const v = await came;
+    assert.equal(v.place, 'office');
+    // 오피스를 나가면 손님 자격이 끝난다
+    await walkTo(b.s, v, OFFICE_EXIT);
+    assert.equal((await b.s.emitWithAck('enter', 'village')).ok, true);
+    await walkTo(b.s, { x: OFFICE_OUTSIDE.x, y: OFFICE_OUTSIDE.y }, OFFICE_DOOR);
+    assert.match((await b.s.emitWithAck('enter', 'office')).error ?? '', /갈 수 없어요/);
   } finally { await t.stop(); }
 });
 
@@ -1442,6 +1475,25 @@ test('wings: everyone sees the worn wing, wing wearers can fly anywhere, unknown
   } finally { await t.stop(); }
 });
 
+// 얼굴 꾸미기(GAME-244): 입장권의 꾸미기가 모두에게 보이고, 바꾸면(새 입장권) 바로 따라간다. 모양이 틀린 값은 입장권째 거절
+test('face deco: everyone sees the worn deco, changes follow the new ticket, malformed deco is refused', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('da', { deco: 'ear-cat:0:-150:260:0,star:75:45:35:-10' })), b = await t.enter(actor('db'));
+    assert.equal(b.people.find((p) => p.pid === a.me)?.deco, 'ear-cat:0:-150:260:0,star:75:45:35:-10');
+    assert.equal(b.people.find((p) => p.pid === b.me)?.deco, undefined);
+    const seen = once(b.s, 'profile', (d) => d.pid === a.me);
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('da', { deco: 'hat-crown:0:-175:150:0', exp: Date.now() + 90000 }))), { ok: true });
+    assert.equal((await seen).deco, 'hat-crown:0:-175:150:0');
+    const off = once(b.s, 'profile', (d) => d.pid === a.me);
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('da', { exp: Date.now() + 100000 }))), { ok: true });
+    assert.equal((await off).deco, undefined);
+    await assert.rejects(t.enter(actor('dc', { deco: 'star:1:2:3' })));
+    await assert.rejects(t.enter(actor('dd', { deco: 'STAR:0:0:30:0' })));
+    await assert.rejects(t.enter(actor('de', { deco: Array(9).fill('star:0:0:30:0').join(',') })));
+  } finally { await t.stop(); }
+});
+
 test('spirit spring (GAME-166k): asking away from the spring is refused and the limit stays 5', async () => {
   const t = await start();
   try {
@@ -1590,11 +1642,11 @@ test('summon:cave (GAME-228): calls teammates in any zone only from the cave ent
     assert.equal((await a.s.emitWithAck('jump', 'fantasy')).ok, true);
     const at = await landed;
     await walkTo(a.s, at, { x: 760, y: 3030 });
-    // 판타지 컬렉션이 없는 팀원은 부르지 않는다(마을에 있는 b만)
+    // 판타지 컬렉션이 없는 팀원도 판타지를 연 사람이 부르면 손님으로 온다(GAME-247)
     const asked = once(b.s, 'summon');
     const r = await a.s.emitWithAck('summon:cave', ['학생cb', '학생cc']);
     assert.equal(r.ok, true, r.error);
-    assert.equal(r.sent, 1);
+    assert.equal(r.sent, 2);
     assert.deepEqual(await asked, { from: a.me, name: '학생ca', cave: true });
     assert.match((await a.s.emitWithAck('summon:cave', ['학생cb'])).error, /30초/);
     // 수락하면 동굴 입구 앞으로(why=summon, cave=true)

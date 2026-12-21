@@ -1,0 +1,45 @@
+/* 얼굴 꾸미기 편집(GAME-244). 색은 토큰만 */
+.editor { display: grid; gap: 10px; }
+.stage { position: relative; width: min(260px, 100%); aspect-ratio: 1; margin: 0 auto; border-radius: 20px; background: var(--color-cream); border: 1px solid var(--color-line); overflow: hidden; touch-action: none; }
+.stage .zoom { position: absolute; inset: 0; transition: transform .25s ease; }
+.stage .char { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; user-select: none; }
+.stage .item { position: absolute; height: auto; max-width: none; cursor: grab; user-select: none; touch-action: none; }
+.stage .item[data-blend] { mix-blend-mode: multiply; }
+/* 고른 꾸미기의 네모 박스와 네 귀퉁이 크기 손잡이 */
+.stage .frame { position: absolute; z-index: 3; min-width: calc(40px / var(--z, 1)); min-height: calc(40px / var(--z, 1)); outline: calc(2px / var(--z, 1)) dashed var(--color-mocha); outline-offset: calc(3px / var(--z, 1)); pointer-events: none; }
+/* 얼굴을 크게 볼 때(--z)도 손잡이는 같은 크기로 보이게 나눈다 */
+.frame .handle { --h: calc(12px / var(--z, 1)); --o: calc(-9px / var(--z, 1)); position: absolute; width: var(--h); height: var(--h); border-radius: calc(3px / var(--z, 1)); background: var(--color-paper); border: calc(2px / var(--z, 1)) solid var(--color-mocha); pointer-events: auto; touch-action: none; }
+.frame .handle[data-c="nw"] { left: var(--o); top: var(--o); cursor: nwse-resize; }
+.frame .handle[data-c="ne"] { right: var(--o); top: var(--o); cursor: nesw-resize; }
+.frame .handle[data-c="sw"] { left: var(--o); bottom: var(--o); cursor: nesw-resize; }
+.frame .handle[data-c="se"] { right: var(--o); bottom: var(--o); cursor: nwse-resize; }
+/* 회전 자리: 귀퉁이 점 조금 바깥의 보이지 않는 칸(포토샵처럼). 손잡이보다 아래에 깔아 점 자체는 크기 조절로 남긴다 */
+.frame .rotate { --r: calc(30px / var(--z, 1)); --ro: calc(-26px / var(--z, 1)); position: absolute; width: var(--r); height: var(--r); border-radius: 50%; pointer-events: auto; touch-action: none; }
+.frame .rotate[data-c="nw"] { left: var(--ro); top: var(--ro); }
+.frame .rotate[data-c="ne"] { right: var(--ro); top: var(--ro); }
+.frame .rotate[data-c="sw"] { left: var(--ro); bottom: var(--ro); }
+.frame .rotate[data-c="se"] { right: var(--ro); bottom: var(--ro); }
+.note { margin: 0; font-size: 12px; color: var(--color-mute); text-align: center; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: center; font-size: 12px; color: var(--color-ink-soft); }
+.tools label { display: flex; align-items: center; gap: 6px; }
+.tools input { width: 110px; accent-color: var(--color-mocha); }
+.tools button, .actions button, .groups button { border: 1px solid var(--color-line-strong); background: var(--color-paper); color: var(--color-ink); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.groups { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.groups button[aria-pressed="true"] { background: var(--color-mocha); border-color: var(--color-mocha); color: var(--color-paper); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; max-height: 210px; overflow-y: auto; }
+.grid > button { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-paper); cursor: pointer; }
+.grid > button:disabled { opacity: .45; cursor: not-allowed; }
+.grid > button img { width: 44px; height: 44px; object-fit: contain; }
+.grid > button span { font-size: 11px; color: var(--color-ink-soft); line-height: 1.2; text-align: center; }
+.actions { display: flex; gap: 8px; justify-content: center; }
+.actions .save { background: var(--color-mocha); border-color: var(--color-mocha); color: var(--color-paper); }
+.actions button:disabled { opacity: .5; cursor: not-allowed; }
+.cell { display: grid; gap: 4px; justify-items: center; padding: 4px; border-radius: 12px; }
+.cell[data-peek] { background: var(--color-mocha-tint); }
+.cell .peek:disabled { opacity: .45; cursor: not-allowed; }
+.cell .peek { display: grid; justify-items: center; gap: 2px; border: 0; background: none; padding: 2px; cursor: pointer; }
+.peek img { width: 44px; height: 44px; object-fit: contain; }
+.peek span { font-size: 11px; color: var(--color-ink-soft); line-height: 1.2; text-align: center; }
+.buy { border: 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; background: var(--color-mocha); color: var(--color-paper); cursor: pointer; }
+.buy:disabled { opacity: .45; cursor: not-allowed; }
+.have { font-size: 11px; font-weight: 700; color: var(--color-mute); }
