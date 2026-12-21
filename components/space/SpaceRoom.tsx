@@ -74,8 +74,8 @@ import entryStyles from "./Entry.module.css";
 import { entryRefusal, readHouseEntry } from "@/lib/space/houseEntry";
 import RoomFurniture from "./RoomFurniture";
 import decorStyles from "./Decor.module.css";
-import { skinSrc } from "@/lib/space/furniture";
-import { furnitureBlock, furnitureSeats, readRoomDecor, type RoomDecor } from "@/lib/space/roomDecor";
+import { furnitureOf, skinSrc } from "@/lib/space/furniture";
+import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, type RoomDecor } from "@/lib/space/roomDecor";
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
 import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
@@ -123,6 +123,7 @@ import VillageTeamCard from "./VillageTeamCard";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 import { clearLine, findPath } from "@/lib/space/path";
+import RoomSplitWalls from "./RoomSplitWalls";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
@@ -1799,6 +1800,24 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     m.setExtraSeats(furnitureSeats(decor.items));
     return () => { m.setExtraBlocks([]); m.setExtraSeats([]); };
   }, [roomId, decor, where, houseBoard]);
+  // 등급을 올려 방이 나뉘면(2026-12-21 사용자 「보유로 돌려놓기」) 새 사이 벽에 걸린 가구는 집주인이 들어올 때 치워 보유로 돌린다
+  const wallSwept = useRef("");
+  useEffect(() => {
+    if (!decor?.mine || decor.model) return;
+    const hit = decor.items.filter((i) => { const f = furnitureOf(i.item); return !!f && !restingOn(i, decor.items) && !!splitHit(f, decor.grade, i.x, i.y); });
+    const key = `${decor.house}:${decor.grade}:${hit.map((i) => i.id).join(",")}`;
+    if (!hit.length || wallSwept.current === key) return;
+    wallSwept.current = key;
+    void (async () => {
+      let last: RoomDecor | null = null;
+      for (const i of hit) {
+        const d = await fetch("/api/space/furniture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "remove", house: decor.house, id: i.id }) }).then((r) => r.json()).catch(() => null);
+        last = readRoomDecor(d?.room) ?? last;
+      }
+      if (last) setRoomDecor(last);
+      tell(`🧱 방이 나뉘면서 벽에 걸린 가구 ${hit.length}개를 보관함에 넣었어요. 꾸미기에서 다시 놓을 수 있어요.`);
+    })();
+  }, [decor, tell]);
   /** 끌어 옮긴 가구: 화면에 먼저 옮기고 저장한다. 저장이 안 되면 서버가 준 자리로 돌아간다 */
   // 여러 개를 한 번에(상판 가구 + 그 위 물건). 차례로 보내고 마지막 응답의 방으로 맞춘다
   const moveFurniture = (moves: { id: number; x: number; y: number }[]) => {
@@ -2166,7 +2185,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <div ref={world} className={styles.world} data-time={phase} data-where={where} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
-          const h = roomHouse(where)!, f = roomFloor(houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1), old = roomArt(h.style), w = f.right - f.left;
+          const h = roomHouse(where)!, g = houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1, f = roomFloor(g), old = roomArt(h.style), w = f.right - f.left;
           // 바닥 · 벽지(2026-12-18 사용자 「바닥이 너무 정신사나워서 가구가 티가 안남」): 기본은 잔잔한 마루와 크림 벽, 0번은 그 집의 옛 무늬
           const art = { mat: old.mat, floor: decor?.floor === 0 ? old.floor : skinSrc("floor", decor?.floor ?? 1), wall: decor?.wall === 0 ? old.wall : skinSrc("wall", decor?.wall ?? 1) };
           return <>
@@ -2175,6 +2194,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <div aria-hidden="true" style={{ position: "absolute", left: f.left, top: f.top, width: w, height: f.bottom - f.top, backgroundImage: `linear-gradient(180deg, rgba(40,22,10,.38), rgba(40,22,10,0) 46px), url("${art.floor}")`, backgroundSize: "100% 100%, 640px 640px", backgroundRepeat: "no-repeat, repeat", backgroundPosition: "center top, center bottom" }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={art.mat} alt="" draggable={false} style={{ position: "absolute", left: ROOM_DOOR.x - 115, top: ROOM_DOOR.y - 55, width: 230, maxWidth: "none", pointerEvents: "none" }} />
+            <RoomSplitWalls grade={g} wall={art.wall} trim={ROOM_TRIM[h.style]} />
             {decor && <RoomFurniture decor={decor} art={village} edit={decorOn} picked={decorPick} onPick={setDecorPick} onMove={moveFurniture} />}
           </>;
         })()}

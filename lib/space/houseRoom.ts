@@ -32,9 +32,46 @@ export const roomArea = (g: HouseGrade): Rect => { const f = roomFloor(g); retur
 /** 현관 깔개 위인가(나가는 자리) */
 export const nearRoomDoor = (p: Spot) => Math.abs(p.x - ROOM_DOOR.x) < 95 && Math.abs(p.y - ROOM_DOOR.y) < 34;
 
+/**
+ * 방 나누기(2026-12-21 사용자 「집이 늘어나니 너무 비어보이는데 … 방을 화장실, 거실, 주방 나누도록」 → 질문지 「등급별 방 구조」 「낮은 벽 + 통로」,
+ * 다시 「이건 일반적인 방 구조가 아니긴 하다, 진짜 아파트나 구조도 형식 참고해서 만들어줘」).
+ * 아파트 평면도처럼: 위(창 쪽)에 거실 · 침실, 아래(현관 쪽)에 화장실 · 주방, 현관(아래 가운데)에서 복도를 따라 거실로 들어간다.
+ * 1등급 원룸, 2등급 원룸 + 화장실, 3등급 투룸(침실 · 거실), 4등급 쓰리룸, 5등급 안방 + 방 둘.
+ * 값은 바닥 왼쪽 위 모서리에서 잰 거리. 세로 벽은 [x, [위 끝, 아래 끝][]], 가로 벽은 [y, [왼 끝, 오른 끝][]] — 끊긴 곳이 방문.
+ * 바닥 · 벽지는 집에 하나(사용자 「벽지랑 바닥은 한집에 하나만」).
+ */
+type WallPlan = { v: [number, [number, number][]][]; h: [number, [number, number][]][]; rooms: [string, number, number][] };
+export const ROOM_SPLITS: Record<HouseGrade, WallPlan> = {
+  1: { v: [], h: [], rooms: [['원룸', 450, 300]] },
+  2: { v: [[340, [[430, 520], [690, 750]]]], h: [[430, [[0, 340]]]], rooms: [['방 · 주방', 700, 330], ['화장실', 170, 600]] },
+  3: { v: [[600, [[0, 560]]], [380, [[560, 640], [810, 900]]]], h: [[560, [[0, 400], [580, 600]]]],
+    rooms: [['침실', 300, 280], ['거실', 1050, 300], ['주방', 1260, 720], ['화장실', 190, 740]] },
+  4: { v: [[650, [[0, 580]]], [1350, [[0, 580]]], [440, [[580, 680], [850, 1100]]]], h: [[580, [[0, 450], [630, 650]]], [580, [[1350, 1370], [1550, 1900]]]],
+    rooms: [['침실 1', 325, 290], ['거실', 1000, 320], ['침실 2', 1625, 290], ['화장실', 220, 850], ['주방 · 식당', 1600, 860]] },
+  5: { v: [[760, [[0, 660]]], [1640, [[0, 620]]], [480, [[660, 760], [930, 1350]]], [2000, [[620, 640], [810, 1350]]]],
+    h: [[660, [[0, 560], [740, 760]]], [620, [[1640, 1660], [1840, 2400]]]],
+    rooms: [['안방', 380, 330], ['거실', 1200, 330], ['침실 2', 2020, 310], ['화장실', 240, 1000], ['주방 · 식당', 1460, 1000], ['침실 3', 2200, 990]] },
+};
+/** 낮은 벽 두께(바닥에서 막는 폭) · 앞면 높이(그림) */
+export const SPLIT_THICK = 26;
+export const SPLIT_FACE = 64;
+export interface SplitWall { dir: 'v' | 'h'; left: number; right: number; top: number; bottom: number }
+/** 그 등급 방의 사이 벽(방 판 좌표, 바닥을 차지하는 칸) */
+export function roomWalls(g: HouseGrade): SplitWall[] {
+  const f = roomFloor(g), p = ROOM_SPLITS[g], t = SPLIT_THICK / 2;
+  return [
+    ...p.v.flatMap(([x, segs]) => segs.map(([a, b]) => ({ dir: 'v' as const, left: f.left + x - t, right: f.left + x + t, top: f.top + a, bottom: f.top + b }))),
+    ...p.h.flatMap(([y, segs]) => segs.map(([a, b]) => ({ dir: 'h' as const, left: f.left + a, right: f.left + b, top: f.top + y - SPLIT_THICK, bottom: f.top + y }))),
+  ];
+}
+
 const maps = new Map<HouseGrade, GameMap>();
-/** 그 등급 방의 지도(가구가 없어 막힌 곳은 벽뿐) */
-export const roomMap = (g: HouseGrade): GameMap => { let m = maps.get(g); if (!m) { m = buildMap([], roomArea(g)); maps.set(g, m); } return m; };
+/** 그 등급 방의 지도(막힌 곳은 바깥 벽과 방 사이 낮은 벽) */
+export const roomMap = (g: HouseGrade): GameMap => {
+  let m = maps.get(g);
+  if (!m) { m = buildMap([], roomArea(g), { blocks: roomWalls(g).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })) }); maps.set(g, m); }
+  return m;
+};
 
 /** 방 그림: 집 종류마다 바닥 무늬 · 뒷벽 · 현관 깔개 */
 export const roomArt = (style: HouseStyle) => ({ floor: `/space/houses/${style}room-floor.webp`, wall: `/space/houses/${style}room-wall.webp`, mat: `/space/houses/${style}room-mat.webp` });

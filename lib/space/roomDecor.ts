@@ -3,7 +3,7 @@
 // 자리(x · y)는 방 판(houseRoom ROOM_WORLD)에서 가구 바닥 가운데. 값 · 넓이는 DB(docs/sql/20261218_house_furniture.sql)가 다시 지킨다.
 import { FURNITURE, LIE_CHIN, LIE_SPOTS, SIT_SPOTS, TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
 import type { ExtraSeat } from './world.ts';
-import { ROOM_DOOR, ROOM_WALL, roomFloor } from './houseRoom.ts';
+import { ROOM_DOOR, ROOM_WALL, SPLIT_FACE, roomFloor, roomWalls, type SplitWall } from './houseRoom.ts';
 import { isHouseId, type HouseGrade } from './houses.ts';
 
 interface Rect { left: number; right: number; top: number; bottom: number }
@@ -62,9 +62,8 @@ export const TABLETOP_RISE = 240;
 /** 그 등급 방에서 놓을 수 있는 자리로 맞춘다. 바닥 가구 · 깔개는 바닥 안, 벽 장식은 뒷벽 안. 현관 앞은 비워 둔다(드나드는 자리).
  *  작은 물건은 상판 띠 안에 떨어뜨리면 상판 위에 올라간다(items를 줄 때). 바닥 가구는 벽 밑선까지 붙일 수 있다(2026-12-18 사용자 「벽쪽에도 올라갈수있게」) */
 export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number, items?: readonly PlacedItem[], self?: number): { x: number; y: number } {
-  const r = roomFloor(grade), half = Math.min(f.w / 2, (r.right - r.left) / 2);
-  const cx = Math.round(Math.max(r.left + half, Math.min(r.right - half, x)));
-  if (f.place === 'wall') return { x: cx, y: Math.round(Math.max(r.top - ROOM_WALL + f.h + 8, Math.min(r.top + 4, y))) };
+  const r = roomFloor(grade);
+  if (f.place === 'wall') { const p = clampRaw(f, grade, x, y); return offWall(f, grade, p.x, p.y); }
   if (items && TABLETOP.has(f.id)) {
     // 상판 띠보다 조금 넉넉하게(손이 살짝 빗나가도) 잡고, 띠 안으로 당겨 놓는다
     for (const t of [...items].sort((a, b) => b.y - a.y)) {
@@ -74,9 +73,46 @@ export function clampPlace(f: Furniture, grade: HouseGrade, x: number, y: number
       }
     }
   }
+  const p = clampRaw(f, grade, x, y);
+  return offWall(f, grade, p.x, p.y);
+}
+/** 바닥 안 · 현관 앞 비우기만 지킨 자리 */
+function clampRaw(f: Furniture, grade: HouseGrade, x: number, y: number): { x: number; y: number } {
+  const r = roomFloor(grade), half = Math.min(f.w / 2, (r.right - r.left) / 2);
+  const cx = Math.round(Math.max(r.left + half, Math.min(r.right - half, x)));
+  if (f.place === 'wall') return { x: cx, y: Math.round(Math.max(r.top - ROOM_WALL + f.h + 8, Math.min(r.top + 4, y))) };
   let cy = Math.max(r.top + (f.place === 'rug' ? f.h : 6), Math.min(r.bottom - 6, y));
   if (f.place === 'floor' && Math.abs(cx - ROOM_DOOR.x) < f.w / 2 + 110 && cy > ROOM_DOOR.y - 90) cy = ROOM_DOOR.y - 90;
   return { x: cx, y: Math.round(cy) };
+}
+
+/** 방 사이 낮은 벽과 겹치는 칸(가구 그림 폭 대부분 · 밑동 깊이). 벽 장식은 뒷벽에 걸린 높이만 */
+function footprint(f: Furniture, x: number, y: number): Rect {
+  const half = f.place === 'rug' ? f.w / 2 : f.w * 0.45;
+  const deep = f.place === 'rug' ? f.h : f.place === 'wall' ? f.h : DEEP[f.id] ?? Math.max(14, Math.min(40, Math.round(f.h * 0.28)));
+  return { left: x - half, right: x + half, top: y - deep, bottom: y };
+}
+/** 그 자리에 놓으면 걸리는 사이 벽(없으면 null). 벽 장식은 세로 벽 머리(뒷벽 아래 SPLIT_FACE)와만 겹친다 */
+export function splitHit(f: Furniture, grade: HouseGrade, x: number, y: number): SplitWall | null {
+  const b = footprint(f, x, y), top = roomFloor(grade).top;
+  for (const w of roomWalls(grade)) {
+    if (f.place === 'wall') { if (w.dir === 'v' && w.top <= top + 1 && b.right > w.left && b.left < w.right && b.bottom > top - SPLIT_FACE) return w; continue; }
+    if (b.right > w.left && b.left < w.right && b.bottom > w.top && b.top < w.bottom) return w;
+  }
+  return null;
+}
+/** 사이 벽에 걸리면 벽에 걸리지 않는 가장 가까운 자리로 비켜 놓는다(벽 위에는 놓지 않는다, 2026-12-21 방 나누기).
+ *  벽 장식은 옆으로만, 바닥 가구 · 깔개는 둘레를 넓혀 가며 찾는다 */
+function offWall(f: Furniture, grade: HouseGrade, x: number, y: number): { x: number; y: number } {
+  if (!splitHit(f, grade, x, y)) return { x, y };
+  for (let r = 12; r <= 900; r += 12) {
+    const tries: [number, number][] = f.place === 'wall' ? [[r, 0], [-r, 0]] : Array.from({ length: 16 }, (_, i) => [Math.round(Math.cos((i * Math.PI) / 8) * r), Math.round(Math.sin((i * Math.PI) / 8) * r)]);
+    for (const [dx, dy] of tries) {
+      const p = clampRaw(f, grade, x + dx, y + dy);
+      if (!splitHit(f, grade, p.x, p.y)) return p;
+    }
+  }
+  return { x, y };
 }
 
 /** 누워 있는 가구(침대)는 그림 대부분이 바닥을 차지한다. 나머지는 밑동만 막는다 */
