@@ -141,7 +141,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'cr-table', x: 2995, y: 2257 },
   { kind: 'cr-mdesk', x: 4008, y: 2278 },
   { kind: 'cr-table', x: 4852, y: 2303 },
-  { kind: 'cr-archl', x: 70, y: 1830 },
+  { kind: 'cr-archl', x: 125, y: 1830 },
   { kind: 'cr-stage2', x: 4201, y: 3270 },
 ];
 /** 무대(GAME-243, 2026-12-21 사용자 질문지 「조명만 켜지기」): 무대 바닥 위에서 7번 춤을 추는 사람 수만큼 조명이 켜진다(셋 이상이면 넷 다 + 꽃가루).
