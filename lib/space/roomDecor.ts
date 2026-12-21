@@ -1,7 +1,7 @@
 // 집 안 꾸미기(GAME-212 2단계, 2026-12-18): 방에 놓인 가구 · 바닥 · 벽지와 내가 가진 가구.
 // 가구는 계정 것이라 집이 비워져도 남고(사용자 「집이 없어지더라도 내 모습에서 보유 가구 확인할수있게」), 놓은 자리만 집과 함께 사라진다.
 // 자리(x · y)는 방 판(houseRoom ROOM_WORLD)에서 가구 바닥 가운데. 값 · 넓이는 DB(docs/sql/20261218_house_furniture.sql)가 다시 지킨다.
-import { FURNITURE, LIE_CHIN, LIE_SPOTS, SIT_SPOTS, TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
+import { FURNITURE, LIE_CHIN, LIE_SPOTS, ROOM_FLOORS, ROOM_WALLS, SIT_SPOTS, TABLETOP, TABLE_TOPS, furnitureOf, type Furniture } from './furniture.ts';
 import type { ExtraSeat } from './world.ts';
 import { ROOM_DOOR, ROOM_WALL, SPLIT_FACE, roomFloor, roomWalls, type SplitWall } from './houseRoom.ts';
 import { isHouseId, type HouseGrade } from './houses.ts';
@@ -17,7 +17,9 @@ export type FurnitureDo = (typeof FURNITURE_DOS)[number];
 export const isFurnitureDo = (v: unknown): v is FurnitureDo => FURNITURE_DOS.includes(v as FurnitureDo);
 
 const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
-const skin = (v: unknown) => { const n = int(v); return n !== null && n >= 0 && n <= 14 ? n : 1; };
+// 바닥 · 벽지 번호 끝은 목록에서 읽는다(2026-12-21 14로 박혀 있어 15번 궁전 바닥이 기본 나무로 보였다)
+const SKIN_MAX = Math.max(...ROOM_FLOORS.map((s) => s.id), ...ROOM_WALLS.map((s) => s.id));
+const skin = (v: unknown) => { const n = int(v); return n !== null && n >= 0 && n <= SKIN_MAX ? n : 1; };
 const counts = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v as Record<string, unknown> : {}).flatMap(([k, n]) => (typeof n === 'number' && n > 0 ? [[k, n]] : [])));
 
 /** 서버 응답을 믿을 수 있는 모양으로. 모르는 가구는 버린다(목록이 줄어도 화면이 깨지지 않게) */

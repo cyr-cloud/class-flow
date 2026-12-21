@@ -228,6 +228,10 @@ test('집 꾸미기(GAME-212 2단계): DB 값표 · 방 넓이 · 놓는 수가 
   assert.ok(sql.includes(`array[${[1, 2, 3, 4, 5].map((g) => FURNITURE_MAX[g]).join(', ')}]`) && sql.includes(`>= ${FURNITURE_QTY_MAX} then`) && sql.includes(`- ${ROOM_WALL} or`));
   // 바닥 · 벽지는 0(옛 무늬) · 1(기본)이 값 없이 있고 2~14를 판다(7~14는 세트와 짝, 2026-12-19). DB도 14까지 받는다
   for (const list of [ROOM_FLOORS, ROOM_WALLS]) assert.deepEqual(list.map((s) => s.id).sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i));
+  // 화면도 마지막 번호까지 그대로 읽는다(2026-12-21 15번이 기본으로 보였던 일)
+  const { readRoomDecor } = await import('../lib/space/roomDecor.ts');
+  assert.equal(readRoomDecor({ house: 'f3', grade: 3, floor: 15, wall: 15, items: [] })?.floor, 15);
+  assert.equal(readRoomDecor({ house: 'f3', grade: 3, floor: 15, wall: 15, items: [] })?.wall, 15);
   assert.ok(sets.includes('between 0 and 15') && sets.includes("'^r[fw]([0-9]|1[0-5])$'"));
   assert.ok([...ROOM_FLOORS, ...ROOM_WALLS].every((s) => (s.id <= 1) === (s.price === 0)));
   const has = (src) => existsSync(new URL(`../public${src}`, import.meta.url));
@@ -265,7 +269,7 @@ test('집 꾸미기: 가구는 어느 등급에서도 방 안에만 놓이고 �
   }
   assert.ok(furnitureZ(furnitureOf('rug-round'), 1500) < furnitureZ(furnitureOf('frame-large'), 1000) && furnitureZ(furnitureOf('bed-single'), 1500) === 1500);
   // 서버 응답: 모르는 가구는 버리고, 이상한 값은 기본으로
-  const d = readRoomDecor({ house: 'm1', mine: true, grade: 3, floor: 15, wall: 0, items: [{ id: 1, item: 'bed-single', x: 1200, y: 1400, pet: null }, { id: 2, item: '없는것', x: 1, y: 1 }, { id: 3, item: 'pet-bed', x: 1, y: 2, pet: 'mars3', petId: 'mars' }] });
+  const d = readRoomDecor({ house: 'm1', mine: true, grade: 3, floor: 16, wall: 0, items: [{ id: 1, item: 'bed-single', x: 1200, y: 1400, pet: null }, { id: 2, item: '없는것', x: 1, y: 1 }, { id: 3, item: 'pet-bed', x: 1, y: 2, pet: 'mars3', petId: 'mars' }] });
   assert.deepEqual([d.floor, d.wall, d.items.map((i) => i.id), d.items[1].pet], [1, 0, [1, 3], 'mars3']);
   assert.equal(readRoomDecor({ house: '없는집', grade: 1 }), null);
   assert.deepEqual(readFurnitureState({ balance: 10, owned: { 'bed-single': 2, x: 0 }, used: null, pets: [{ id: 'mars', tag: 'mars3' }, {}] }), { balance: 10, owned: { 'bed-single': 2 }, used: {}, pets: [{ id: 'mars', tag: 'mars3' }] });
