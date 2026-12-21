@@ -9,9 +9,9 @@ export async function blobInfo(pathname: string, url?: string | null): Promise<{
   if (url) {
     try {
       // HEAD에 Content-Length가 빠지는 경우가 있어 1바이트 범위 요청으로 전체 크기(Content-Range의 /총크기)를 읽는다
-      const r = await fetch(url, { headers: { Range: "bytes=0-0" }, cache: "no-store" });
+      const r = await fetch(url, { headers: { Range: "bytes=0-0" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
       const total = Number(/\/(\d+)$/.exec(r.headers.get("content-range") ?? "")?.[1] ?? (r.status === 200 ? r.headers.get("content-length") : NaN));
-      await r.body?.cancel().catch(() => {});
+      await (r.status === 206 ? r.arrayBuffer() : r.body?.cancel()); // 1바이트라 끝까지 읽는다(본문을 취소하면 서버에서 응답이 멈춘 적이 있다)
       if ((r.status === 206 || r.status === 200) && Number.isFinite(total) && total > 0) return { url, size: total, contentType: (r.headers.get("content-type") ?? "").split(";")[0].trim() };
     } catch { /* 아래 head()로 */ }
   }
