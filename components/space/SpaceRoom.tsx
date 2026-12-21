@@ -134,6 +134,7 @@ const StudioDialog = dynamic(() => import("./StudioDialog"));
 const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
+const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
 const STAFF_PUNCH = "studio:punch";
 const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
 
@@ -390,6 +391,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [meId, setMeId] = useState("");
   const [admin, setAdmin] = useState(false);
   const [studioOpen, setStudioOpen] = useState<CreatorStand | null>(null);
+  /** AI 갤러리 벽 액자를 다시 읽을 때 올린다(갤러리 창을 닫을 때) */
+  const [galleryVer, setGalleryVer] = useState(0);
   /** 판타지 모험대(2026-12-14 학생 공개): 그림을 받았으면 문과 칩을 보여 준다. 들어갈 수 있는지는 다른 존처럼 마을 서버가 정한다 */
   const fantasyOn = !!village.fground;
   /** 스튜디오 그림이 왔는지(2026-12-22 학생 공개) */
@@ -2220,6 +2223,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "creator" && <StudioStaff art={village} />}
+        {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }} />)}
         {/* 방 이름표는 소품 위 칸에(2026-12-18 사용자 「옮겨줘」: 새 입구 아치 · 장비 선반이 「스튜디오 입구」 · 「촬영 세트장」 표지판을 가렸다) */}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}{z.id === "stage" && <small>7번 춤 · 같이 추면 조명이 켜져요</small>}</div>)}
@@ -2934,7 +2938,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
-      {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => setStudioOpen(null)} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
+      {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => { if (studioOpen === "aigallery") setGalleryVer((v) => v + 1); setStudioOpen(null); }} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
         look={mine ? looks[lookOf(mine)] ?? null : null}
         extras={{ pet: mine?.pet ? (() => { const t = parsePetTag(mine.pet); return t ? petImage(village, "stand", t.id, t.stage) : undefined; })() : undefined, title: titleOf(mine?.title) ? `${titleOf(mine?.title)?.icon} ${titleOf(mine?.title)?.label}` : undefined }} />}
       {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => rejoin(m)} />}
