@@ -68,9 +68,18 @@ export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove
           {/* 누운 사람(자리 발 줄 +2) 앞에 이불 띠를 한 번 더 그린다. 아무도 없으면 같은 그림이 겹쳐 티가 안 난다 */}
           {/* 고르거나 끄는 중인 침대는 빛나는 테두리가 가리지 않게 띠를 빼 둔다 */}
           {!(edit && picked === p.id) && drag?.id !== p.id && (LIE_SPOTS[p.item] ?? []).map((s, k) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={k} className={styles.cover} src={furnitureSrc(f.id)} alt="" draggable={false}
-              style={{ left: at.x - f.w / 2, top: at.y - f.h, width: f.w, height: f.h, zIndex: z + 3, clipPath: `inset(${s.cover[0] * 100}% 0 ${(1 - s.cover[1]) * 100}% 0)` }} />
+            <Fragment key={k}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={styles.cover} src={furnitureSrc(f.id)} alt="" draggable={false}
+                style={{ left: at.x - f.w / 2, top: at.y - f.h, width: f.w, height: f.h, zIndex: z + 3, clipPath: `inset(${s.cover[0] * 100}% 0 ${(1 - s.cover[1]) * 100}% 0)` }} />
+              {/* 하얀 접힌 단을 위로 한 장 더 덧대 턱 밑을 덮는다 */}
+              {s.band && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className={styles.cover} src={furnitureSrc(f.id)} alt="" draggable={false}
+                  style={{ left: at.x - f.w / 2, top: at.y - f.h - s.band.up, width: f.w, height: f.h, zIndex: z + 3,
+                    clipPath: `inset(${s.band.top * 100}% ${(1 - s.band.x[1]) * 100}% ${(1 - s.cover[0]) * 100}% ${s.band.x[0] * 100}%)` }} />
+              )}
+            </Fragment>
           ))}
           {pet && spot && (
             // eslint-disable-next-line @next/next/no-img-element

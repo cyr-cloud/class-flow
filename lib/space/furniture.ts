@@ -258,7 +258,8 @@ export const SIT_SPOTS: Record<string, { x: number; lift: number }[]> = {
  * head: 얼굴 가운데의 가로 비율, cover: 사람 앞에 한 번 더 그리는 이불 띠(그림 높이 비율 위 · 아래). 턱이 이불 위 끝에 걸린다.
  * 이층 침대는 위 칸(사다리 쪽 오른 자리)과 아래 칸 둘이다.
  */
-export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number, number]; /** 얼굴 밑변이 이불 선보다 위로 오는 높이(없으면 LIE_CHIN) */ chin?: number }[]> = {
+export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number, number]; /** 얼굴 밑변이 이불 선보다 위로 오는 높이(없으면 LIE_CHIN) */ chin?: number;
+  /** 이불 위 끝 하얀 접힌 단(그림 높이 비율 top~cover[0], 가로 x)을 up만큼 위로 한 장 더 덧대 턱 밑을 덮는다(2026-12-22 사용자 「이 하얀부분을 덧대서」) */ band?: { x: [number, number]; top: number; up: number } }[]> = {
   'bed-single': [{ x: 0, head: 0.5, cover: [0.36, 1] }],
   'bed-double': [{ x: -37, head: 0.33, cover: [0.36, 1] }, { x: 37, head: 0.66, cover: [0.36, 1] }],
   'bed-canopy': [{ x: 0, head: 0.5, cover: [0.5, 1] }],
@@ -269,7 +270,8 @@ export const LIE_SPOTS: Record<string, { x: number; head: number; cover: [number
   ...Object.fromEntries(Object.entries({ sw: 0.366, sp: 0.397, sc: 0.355, sf: 0.451, sm: 0.374, ss: 0.363, sk: 0.372, sj: 0.363 })
     .map(([s, top]) => [`${s}-bed`, [{ x: 0, head: 0.5, cover: [top, 1] as [number, number] }]])),
   // 프린세스: 다른 세트 침대 각도로 다시 그리고 레이스를 높은 왕관에서 퍼지게(2026-12-21 사용자 「베개랑 얼굴이 따로놀아」「침대 각도때문에」「레이스가 너무 약한데」「더 위쪽에서 퍼지지않나」 → 시험판 C)
-  'sr-bed': [{ x: 0, head: 0.5, cover: [0.566, 1], chin: 18 }],
+  // 얼굴을 베개 위로 올리고 하얀 접힌 단을 10 위로 덧대 턱에 바로 붙였다(2026-12-22 「이불덮으려면 더 위로」「하얀부분을 덧대서」「사이에 여백은 왜」 → 시험판 A)
+  'sr-bed': [{ x: 0, head: 0.5, cover: [0.515, 1], chin: 20, band: { x: [0.255, 0.755], top: 0.515, up: 10 } }],
 };
 /** 이불 띠(cover[0])는 이불 접힌 선 위 끝에서 시작하고, 잘린 얼굴 그림 밑변이 그보다 이만큼 위에 온다(얼굴이 0.75배일 때).
  *  눈까지만 보이고 입 · 턱은 이불 선 아래로 덮인다(2026-12-18 사용자 「이불선이 잇는곳에서 얼굴이 덮여야할거같은데」) */
