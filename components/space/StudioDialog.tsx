@@ -24,7 +24,7 @@ const ROOMS: Record<CreatorStand, { title: string; lead: string; lines: string[]
   pd: { title: "🎬 PD 데스크 · 오늘 촬영", lead: "신인들의 면접 답 · 자소서를 PD 눈으로 봐 주세요. 하루 세 컷이에요.", lines: [] },
   set: { title: "📸 촬영 세트장", lead: "세트와 자세를 골라 내 캐릭터 화보를 찍어요.", lines: [] },
   edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서 · 포트폴리오를 직접 손으로 고쳐요. 책상마다 하루 세 원고예요.", lines: [] },
-  aigallery: { title: "🖼️ AI 갤러리 · 이번 주 주제전", lead: "매주 새 프롬프트로 AI 그림을 만들어 걸고, 주말에 투표해요.", lines: [] },
+  aigallery: { title: "🖼️ AI 갤러리 · 이달의 주제전", lead: "매달 새 프롬프트로 AI 그림을 만들어 걸고, 한 달 내내 투표해요. 1~3등은 다음 달 1일에 발표해요.", lines: [] },
   booth: { title: "🎙️ 녹음 부스 · 1초 듣고 맞히기", lead: "캐릭터 목소리를 1초만 듣고 누구인지 맞혀요. 하루 다섯 문제예요.", lines: [] },
   interview: { title: "🎤 인터뷰 부스 · 내가 면접관", lead: "지원자의 답을 듣고 가장 좋은 꼬리 질문을 골라 면접을 이어 가요. 하루 두 명이에요.", lines: [] },
   dress: { title: "💄 분장실 · 얼굴 꾸미기", lead: "스티커 · 점 · 수염 · 볼터치 · 모자 · 동물 귀를 발자국으로 사요. 눌러서 미리 걸쳐 볼 수 있어요.", lines: [] },

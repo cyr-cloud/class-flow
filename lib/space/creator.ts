@@ -43,7 +43,7 @@ export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   pd: { x: 2700, y: 1800, label: '🎬 PD 데스크 · 오늘 촬영' },
   set: { x: 1075, y: 1610, label: '📸 촬영 세트장' },
   edit: { x: 4290, y: 1680, label: '✂️ 편집실' },
-  aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이번 주 주제전' },
+  aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이달의 주제전' },
   // 로비 전광판 앞(GAME-236 내 채널)
   channel: { x: 2700, y: 1480, label: '📺 내 채널 · 구독자 전광판' },
   // 녹음 부스(GAME-239, 2026-12-20): 1초 듣고 맞히기
