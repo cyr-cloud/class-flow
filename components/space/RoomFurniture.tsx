@@ -85,9 +85,10 @@ export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove
               )}
             </Fragment>
           ))}
+          {/* 친구는 방석 발 줄 깊이로 그린다. 러그 층(1)에 그리면 앞에 놓인 소파에 파묻힌다(2026-12-22 사용자 「드래곤이 묻힌다 소파에」) */}
           {pet && spot && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className={styles.guest} src={pet} alt="" draggable={false} style={{ left: at.x - spot.w / 2, top: at.y + spot.dy, width: spot.w, zIndex: z + 1 }} />
+            <img className={styles.guest} src={pet} alt="" draggable={false} style={{ left: at.x - spot.w / 2, top: at.y + spot.dy, width: spot.w, zIndex: Math.max(z + 1, Math.round(at.y) + 1) }} />
           )}
         </Fragment>
       );
