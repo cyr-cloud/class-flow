@@ -121,6 +121,7 @@ const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
+import { simpleView } from "@/lib/space/simpleView";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 import { clearLine, findPath } from "@/lib/space/path";
@@ -725,6 +726,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 대화창은 들어올 때마다 열려 있다(2026-12-01 사용자 요청)
   // 대화창은 닫힌 채로 시작하고, 누가 말하면(내 말 포함) 열린다(2026-12-14 사용자 「채팅창을 기본으론 닫아두고 채팅을 했을때만 자동으로 열어주면」)
   const [logOpen, setLogOpen] = useState(false);
+  // 간단히 보기(GAME-249): 옆 판들을 숨기고 아래 판을 💬 하나로 접는다. 이 브라우저에 기억한다
+  const simple = useSyncExternalStore(simpleView.subscribe, simpleView.read, simpleView.server);
+  /** 간단히 보기에서 💬를 눌러 아래 판을 잠깐 다시 편 상태(기억하지 않는다) */
+  const [dockOpen, setDockOpen] = useState(false);
   const logList = useRef<HTMLOListElement>(null);
   // 차단: 이 브라우저에 닉네임으로 기억한다(상대는 모른다)
   const [muted, setMuted] = useState<Set<string>>(readBlocked);
@@ -2590,9 +2595,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <small>오피스 누구나 바꿀 수 있어요 · 비우면 원래 이름</small>
           </form>
         )}
-        <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
+        {!simple && <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
-        </button>
+        </button>}
         </div>
         {listOpen && (
           <section className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
@@ -2639,7 +2644,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </section>
         )}
       </div>
-      {!botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
+      {!simple && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
@@ -2811,7 +2816,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
       {where === "office" && myTeam && <TeamShare actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
-      {mapOpen && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx}
+      {mapOpen && !simple && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && !roomHouse(where) && (
         <BigMap onClose={() => setBigMap(false)} pal={where === "fantasy" ? "숲 동물" : where === "medieval" ? "고양이" : "강아지"}>
@@ -2820,16 +2825,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </BigMap>
       )}
       {/* 팀: 오른쪽 도구와 겹쳐 왼쪽 카드로 옮김(2026-12-14) */}
-      {meId && <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
+      {meId && !simple && <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
         onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
+        <button type="button" className={styles.simpleToggle} aria-pressed={simple} title={simple ? "숨긴 판을 모두 다시 보여요" : "옆 판들을 숨기고 지도만 크게 봐요"}
+          onClick={() => { simpleView.set(!simple); setDockOpen(false); }}>{simple ? "👁️ 다 보기" : "👁️ 간단히"}</button>
         <div className={styles.zoom} role="group" aria-label="지도와 확대·축소">
           <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
           <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
           <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
           <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
         </div>
-        {(spirit || !!blessing?.received?.length) && <div className={styles.spiritTools}>
+        {!simple && (spirit || !!blessing?.received?.length) && <div className={styles.spiritTools}>
           <SpiritBlessingBadge spirit={spirit ?? null} preview={!!blessing?.preview} received={blessing?.received ?? []} />
           {spirit && tracesReady && (
             <div className={styles.spiritPlantRow}>
@@ -2848,7 +2855,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
 
       <div className={styles.bottom}>
         {/* 대화창은 채팅 바 바로 위에 붙여 「여기서 쓴 말이 여기 올라온다」가 보이게 한다 (2026-12-02 사용자 요청) */}
-        <div className={styles.dock} data-log={logOpen && !talker} ref={dock}>
+        <div className={styles.dock} data-log={logOpen && !talker && !(simple && !dockOpen && !whisperTo)} ref={dock}>
+        {/* 간단히 보기: 아래 판은 💬 하나. 누르면 다시 펴진다. 귓속말을 고르면 저절로 펴진다 */}
+        {simple && !dockOpen && !whisperTo ? (
+          <button type="button" className={styles.dockOpen} aria-label="채팅과 버튼 펼치기" title="채팅과 버튼 펼치기" onClick={() => setDockOpen(true)}>💬</button>
+        ) : <>
         {logOpen && !talker && (
           <section className={styles.log} aria-label="마을 대화" onPointerDown={(e) => e.stopPropagation()}>
             <header><b>💬 대화</b><button type="button" aria-label="대화창 닫기" title="닫기" onClick={() => setLogOpen(false)}>✕</button></header>
@@ -2897,7 +2908,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
             : <button type="button" className={styles.main} title="X · 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>}
+          {simple && <button type="button" aria-label="채팅과 버튼 접기" title="다시 💬 하나로 접어요" onClick={() => { setDockOpen(false); setWhisperTo(null); }}>▾ 접기</button>}
         </div>
+        </>}
         </div>
       </div>
       {!teamOpen && !teamDuelOpen && !teamDuelAuto && popInvites[0] && <TeamInvitePopup key={popInvites[0].id} invite={popInvites[0]}

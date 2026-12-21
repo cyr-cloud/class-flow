@@ -1114,3 +1114,8 @@
 @keyframes stageSway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 @keyframes stageConfetti { from { transform: translateY(0) rotate(0deg); opacity: 1; } to { transform: translateY(330px) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .stageLights i[data-on], .stageLights s { animation: none; } }
+/* 간단히 보기(GAME-249): 오른쪽 확대 단추 위 토글, 접힌 아래 판은 💬 하나 */
+.simpleToggle { min-height: 40px; padding: 8px 12px; border-radius: 99px; background: #fffffff0; border: 1px solid var(--color-line-strong); font-size: 13px; font-weight: 700; color: var(--color-ink); white-space: nowrap; }
+.simpleToggle[aria-pressed="true"] { background: var(--color-mocha-tint); border-color: var(--color-mocha); }
+.dockOpen { width: 52px; height: 52px; border-radius: 50%; background: #fffffff2; border: 1px solid var(--color-line-strong); font-size: 22px; box-shadow: 0 2px 8px #0000001a; }
+@media (max-width: 640px) { .dock:has(> .dockOpen) { width: auto; align-self: center; } }
