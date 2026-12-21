@@ -9,15 +9,16 @@ import { buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from 
 export const CREATOR_WORLD = { width: 5400, height: 3600 };
 /** 꽃 담장 안쪽 */
 export const CREATOR_AREA: Rect = { left: 170, right: 5230, top: 320, bottom: 3400 };
-/** 들어오면 서는 곳(남서쪽 꽃 아치 안)과 나가는 곳(아치 아래 발판) */
-export const CREATOR_START: Spot = { x: 1250, y: 3040 };
-export const CREATOR_EXIT: Spot = { x: 1250, y: 3300 };
+/** 들어오면 서는 곳(왼쪽 담장 ON AIR 아치 안쪽)과 나가는 곳(아치 사이 통로).
+ *  2026-12-22 사용자 「마을에선 오른쪽으로 나갔는데 크리에이터 스튜디오에선 밑에서 올라오니까 이상해 … 왼쪽에서 등장하게 해」 → 질문지 「왼쪽 담장에 옆모습 아치」 */
+export const CREATOR_START: Spot = { x: 330, y: 1660 };
+export const CREATOR_EXIT: Spot = { x: 200, y: 1650 };
 /** 마을 쪽 문 자리(마을 오른쪽 끝 돌 아치, GAME-241)와 나가면 서는 자리(아치 앞 길). world.ts DOORS.creator와 같다 */
 export const CREATOR_DOOR: Spot = { x: 4040, y: 1470 };
 export const CREATOR_OUTSIDE: Spot = { x: 3860, y: 1470 };
 export const CREATOR_NEAR = 80;
-/** 나가는 선: 꽃 아치 폭만. 서버와 같은 값 */
-export const CREATOR_EXIT_BAND: Rect = { left: 1090, right: 1410, top: 3230, bottom: 3400 };
+/** 나가는 선: 아치 두 기둥 사이 통로만. 서버와 같은 값 */
+export const CREATOR_EXIT_BAND: Rect = { left: 170, right: 260, top: 1570, bottom: 1730 };
 export const nearExit = (p: Spot) => inBand(p, CREATOR_EXIT_BAND) || Math.hypot(p.x - CREATOR_EXIT.x, p.y - CREATOR_EXIT.y) < CREATOR_NEAR;
 
 /** 구역(위치 표시 · 미니맵). 바닥 매트 자리와 같다. open이 아니면 「촬영 준비 중」 */
@@ -140,7 +141,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'cr-table', x: 2995, y: 2257 },
   { kind: 'cr-mdesk', x: 4008, y: 2278 },
   { kind: 'cr-table', x: 4852, y: 2303 },
-  { kind: 'cr-arch2', x: 1248, y: 3252 },
+  { kind: 'cr-archl', x: 70, y: 1830 },
   { kind: 'cr-stage2', x: 4201, y: 3270 },
 ];
 /** 무대(GAME-243, 2026-12-21 사용자 질문지 「조명만 켜지기」): 무대 바닥 위에서 7번 춤을 추는 사람 수만큼 조명이 켜진다(셋 이상이면 넷 다 + 꽃가루).

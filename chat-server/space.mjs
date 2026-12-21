@@ -116,8 +116,8 @@ export const FANTASY_OUTSIDE = { x: 460, y: 1490 };
  *  테스트 중이라 SPACE_COLLECTION에 넣지 않는다 → spaces에 들어오지 않아 관리자만 들어간다(mayEnter) */
 export const CREATOR_AREA = { left: 170, right: 5230, top: 320, bottom: 3400 };
 export const CREATOR_DOOR = { x: 4040, y: 1470 };
-export const CREATOR_START = { x: 1250, y: 3040 };
-export const CREATOR_EXIT = { x: 1250, y: 3300 };
+export const CREATOR_START = { x: 330, y: 1660 };
+export const CREATOR_EXIT = { x: 200, y: 1650 };
 export const CREATOR_OUTSIDE = { x: 3860, y: 1470 };
 /** 넘어가는 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 문 앞 작은 원 대신 이 띠 안 어디서든 넘어간다.
  *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
@@ -126,7 +126,7 @@ export const GATE_BANDS = {
   medieval: { doorBand: { left: 1880, right: 2280, top: 2690, bottom: 2800 }, // 아치 문 폭만(2026-12-12 「문 너비로 좁혀」)
      exitBand: { left: 2520, right: 2880, top: 0, bottom: 470 } }, // 성벽 문 폭만(2026-12-17 「문으로만」)
   // 스튜디오: 마을 오른쪽 끝 돌 아치 폭으로 들어가고(GAME-241), 남서쪽 꽃 아치 폭으로 나간다
-  creator: { doorBand: { left: 3990, right: 4200, top: 1290, bottom: 1650 }, exitBand: { left: 1090, right: 1410, top: 3230, bottom: 3400 } },
+  creator: { doorBand: { left: 3990, right: 4200, top: 1290, bottom: 1650 }, exitBand: { left: 170, right: 260, top: 1570, bottom: 1730 } },
 };
 /** 띠 안인지. 서버 자리는 화면보다 조금 늦으니 slack만큼 넉넉히 본다 */
 const inBand = (p, r, slack = 0) => p.x >= r.left - slack && p.x <= r.right + slack && p.y >= r.top - slack && p.y <= r.bottom + slack;

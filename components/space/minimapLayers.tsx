@@ -146,7 +146,7 @@ function CreatorLayer({ art }: MapCtx) {
       {art.cground ? <image href={art.cground} width={CREATOR_WORLD.width} height={CREATOR_WORLD.height} preserveAspectRatio="none" opacity="0.6" />
         : CREATOR_ZONES.map((z) => <rect key={z.id} x={z.left} y={z.top} width={z.right - z.left} height={z.bottom - z.top} rx="28" fill={z.tint} opacity={z.open ? 1 : 0.6} />)}
       {CREATOR_ZONES.map((z) => <text key={z.id} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{z.name}</text>)}
-      <text x={CREATOR_EXIT.x + 420} y={CREATOR_EXIT.y + 30} className={styles.small}>마을로 ↓</text>
+      <text x={CREATOR_EXIT.x + 160} y={CREATOR_EXIT.y + 30} className={styles.small}>← 마을로</text>
     </>
   );
 }

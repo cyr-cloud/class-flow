@@ -16,3 +16,11 @@ test('춤추는 사람 수 → 조명', () => {
     {lit: 0, party: false}, {lit: 1, party: false}, {lit: 2, party: false}, {lit: 4, party: true}, {lit: 4, party: true}]);
   assert.ok(c.CREATOR_ZONES.find((z) => z.id === 'stage').open);
 });
+
+test('크리에이터 스튜디오는 왼쪽 아치로 들어오고 나간다(2026-12-22 「왼쪽에서 등장하게 해」)', async () => {
+  const c = await import('../lib/space/creator.ts');
+  assert.ok(c.CREATOR_START.x < 500 && c.CREATOR.walkable(c.CREATOR_START));
+  assert.ok(!c.nearExit(c.CREATOR_START));
+  for (let x = c.CREATOR_START.x; x >= 180; x -= 10) assert.ok(c.CREATOR.walkable({ x, y: 1650 }), `통로 ${x}`);
+  assert.ok(c.nearExit({ x: 190, y: 1650 }));
+});
