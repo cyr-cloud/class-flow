@@ -22,7 +22,7 @@ import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, at
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
-import { FANTASY_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
+import { CREATOR_SONG, FANTASY_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
 import { QUIZ_TOPICS } from "@/lib/quiz/topics";
 import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
@@ -2520,6 +2520,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {music.on && where === "office" && !introZone && <ZoneSong song={OFFICE_SONG} volume={music.volume} />}
       {music.on && where === "medieval" && !introZone && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
       {music.on && where === "fantasy" && !introZone && <ZoneSong song={FANTASY_SONG} volume={music.volume} />}
+      {music.on && where === "creator" && !introZone && <ZoneSong song={CREATOR_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
       <div className={styles.top} ref={topBar}>
