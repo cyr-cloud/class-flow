@@ -1,6 +1,6 @@
 // 존별 할 거리 안내 (GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드 만들어줘야할거같아. 콘텐츠를 만들어도 어떤 콘텐츠가 있는지를 몰라 사람들이」).
 // 새 콘텐츠를 만들면 여기에도 한 줄 넣는다. 숫자는 실제 규칙 그대로 적는다(출처는 줄 끝 주석). spot은 그 콘텐츠 앞에 서는 자리(없으면 메뉴·키로 여는 것).
-export type GuidePlace = 'village' | 'office' | 'medieval' | 'fantasy';
+export type GuidePlace = 'village' | 'office' | 'medieval' | 'fantasy' | 'creator';
 export interface GuideItem { name: string; how: string; get?: string; need?: string; spot?: { x: number; y: number }; isNew?: boolean }
 
 export const GUIDE_ZONES: { id: GuidePlace; label: string; enter: string }[] = [
@@ -8,6 +8,8 @@ export const GUIDE_ZONES: { id: GuidePlace; label: string; enter: string }[] = [
   { id: 'office', label: '🏢 오피스', enter: '오피스 캐릭터가 있으면 마을 문이나 위쪽 존 메뉴로 들어가요.' },
   { id: 'medieval', label: '🏰 중세 왕국', enter: '중세 왕국 캐릭터가 있으면 마을 아래쪽 문이나 존 메뉴로 들어가요.' },
   { id: 'fantasy', label: '🗺️ 판타지 모험대', enter: '중세 왕국 기본 캐릭터를 다 모았거나 판타지 캐릭터가 있으면 들어가요.' },
+  // 크리에이터 스튜디오(2026-12-22 사용자 「할거리가 마을로 되어있네」). 아직 시험 중이라 스튜디오 안에서만 이 탭이 보인다(GuideDialog)
+  { id: 'creator', label: '🎬 크리에이터 스튜디오', enter: '아직 시험 중이에요.' },
 ];
 
 export const GUIDE: Record<GuidePlace, GuideItem[]> = {
@@ -52,6 +54,18 @@ export const GUIDE: Record<GuidePlace, GuideItem[]> = {
     { name: '📜 길드 의뢰 게시판', how: '마을 의뢰판과 같은 의뢰를 여기서도 보고 보상을 받아요.', spot: { x: 3560, y: 1660 } },
     { name: '🐾 숲 동물 퀴즈', how: '숲 동물 여섯 마리에게 E로 말을 걸고 「퀴즈」를 눌러요. AI 에이전트·프롬프트 문제예요.', get: '맞히면 2개(판타지 캐릭터면 4개)', spot: { x: 3330, y: 1800 } },
     { name: '🔥 모닥불 광장', how: '모닥불 둘레에 여럿이 앉으면 불이 커져요.', spot: { x: 2390, y: 1900 } },
+  ],
+  creator: [
+    { name: '🎬 PD 데스크 · 오늘 촬영', how: 'E를 눌러 오늘의 촬영 문제를 풀어요.', get: '맞히면 발자국(크리에이터 캐릭터면 2배)', spot: { x: 2700, y: 1800 } },
+    { name: '✂️ 편집실', how: '방 매트 위에서 E를 눌러 문장 자르기 · 순서 놓기 · 고칠 곳 찾기를 풀어요.', get: '맞히면 발자국(크리에이터 캐릭터면 2배)', spot: { x: 4290, y: 1680 } },
+    { name: '🎙️ 녹음 부스', how: '1초만 듣고 누구 목소리인지 맞혀요. 못 맞히면 2초 · 3초로 늘려 들어요.', get: '빨리 맞힐수록 많이(크리에이터 캐릭터면 2배)', spot: { x: 1412, y: 2080 } },
+    { name: '🎤 인터뷰 부스', how: '내가 면접관이 되어 이어지는 꼬리 질문을 골라요.', get: '맞힌 선택마다 발자국(크리에이터 캐릭터면 2배)', spot: { x: 4852, y: 2080 } },
+    { name: '📇 매니저 데스크', how: '채용 공고에 맞는 경험 카드를 골라요.', get: '맞히면 발자국(크리에이터 캐릭터면 2배)', spot: { x: 4008, y: 2080 } },
+    { name: '📸 촬영 세트장', how: '세트와 자세를 골라 내 캐릭터 화보를 찍고 사진관에 올려요.', spot: { x: 1075, y: 1610 } },
+    { name: '🖼️ AI 갤러리 · 이달의 주제전', how: '이달의 프롬프트로 AI 그림을 만들어 출품하고, 다른 작품에 투표해요.', get: '출품 5개 · 다음 달 1~3등 300·150·100개', spot: { x: 2700, y: 780 } },
+    { name: '📺 내 채널', how: '스튜디오에서 한 만큼 구독자가 늘어요. 채널 이름 · 사진을 정하고 서로 구독해요.', get: '구독자 1천 · 1만에 칭호', spot: { x: 2700, y: 1480 } },
+    { name: '💄 분장실', how: '얼굴 꾸미기 스티커 · 모자 · 동물 귀를 사서 붙여요.', spot: { x: 548, y: 2080 } },
+    { name: '💃 무대', how: '여럿이 같이 7번으로 춤추면 무대 조명이 켜져요.', spot: { x: 4200, y: 3000 } },
   ],
 };
 
