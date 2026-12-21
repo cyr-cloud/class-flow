@@ -19,6 +19,9 @@ export const ZONE_INFO: Record<string, { icon: string; name: string; how: string
   // 「존이 열렸어요」 창은 뜨지 않고, 존에 들어올 때 ZoneIntroDialog로만 나온다
   fantasy: { icon: "🗺️", name: "판타지 모험대", how: "중세 왕국 안의 「🗺️ 판타지 모험대」 문으로 들어갈 수 있어요.", what: "작전본부·모닥불 광장·별의 탑 도서관·정령의 샘이 있고, 숲 동물들이 AI 에이전트·프롬프트 퀴즈를 내요.",
     video: { src: "/media/fantasy-zone-chapter3.mp4", poster: "/media/fantasy-zone-chapter3-poster.jpg", title: "CHAPTER 3. 길 잃은 모험대", length: "2:27" } },
+  // 2026-12-22 사용자 「연결해서 올려」 — CHAPTER 4 소개영상. 스튜디오는 아직 관리자만 들어가서, 들어올 때 ZoneIntroDialog로만 나온다
+  creator: { icon: "🎬", name: "크리에이터 스튜디오", how: "마을 오른쪽 끝 「🎬 크리에이터 스튜디오」 문으로 들어갈 수 있어요.", what: "오늘 촬영·편집실·촬영 세트장·AI 갤러리·녹음 부스·인터뷰 부스·내 채널이 있어요.",
+    video: { src: "/media/creator-zone-chapter4.mp4", poster: "/media/creator-zone-chapter4-poster.jpg", title: "CHAPTER 4. 불 꺼진 생방송", length: "3:31" } },
 };
 
 export default function ZoneOpenDialog({ zone, onClose }: { zone: string; onClose: () => void }) {
