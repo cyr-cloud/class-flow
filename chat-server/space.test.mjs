@@ -87,14 +87,16 @@ test('spirit traces are shared and fresh viewers receive remaining lifetime', as
     const restored = reconnect.spiritTraces.find((trace) => trace.id === shared.added.id);
     assert.ok(restored.left > TRACE_LIFETIME && restored.left <= renewed.left);
     assert.equal(restored.boosted, true);
-    const observerReactions = [];
+    // 상극은 한 방향만(2026-12-14 f95ba14 「상극도 한방향이어야하는거 알지?」): 기존 목 옆에 토를 심어도 막지 않고 둘 다 남으며, 반응도 없다
+    const observerReactions = [], ownReactions = [];
     watched.s.on('spirit:reaction', (event) => observerReactions.push(event));
-    const blockedReaction = once(a.s, 'spirit:reaction');
-    const blocked = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'earth', '00000000-0000-4000-8000-000000000003'));
-    assert.equal(blocked.ok, false);
-    assert.equal((await blockedReaction)[0].kind, 'blocked');
+    a.s.on('spirit:reaction', (event) => ownReactions.push(event));
+    const reverse = await a.s.emitWithAck('spirit:plant', makeTrace(planter.id, 'earth', '00000000-0000-4000-8000-000000000003'));
+    assert.equal(reverse.ok, true);
+    assert.deepEqual(reverse.traces.map((trace) => trace.element).sort(), ['earth', 'wood']);
     await new Promise(resolve => setTimeout(resolve, 40));
     assert.equal(observerReactions.length, 0);
+    assert.equal(ownReactions.length, 0);
   } finally { await t.stop(); }
 });
 
@@ -156,13 +158,22 @@ test('water controls fire, while fire generates earth', () => {
   assert.equal(plant('fire1', 'fire', 2100).ok, true);
   assert.equal(plant('fire2', 'fire', 2300).ok, true);
   assert.deepEqual(plant('water', 'water', 2150).removed, ['fire1']);
-  assert.equal(plant('no-fire', 'fire', 2150, 'other').ok, false);
-  assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 4);
+  // 기존 물 옆에 불은 거꾸로라 막지 않고 둘 다 남는다(2026-12-14 상극도 한 방향만)
+  const sideFire = plant('side-fire', 'fire', 2150, 'other');
+  assert.equal(sideFire.ok, true);
+  assert.deepEqual(sideFire.removed, []);
+  assert.equal(plant('far-fire', 'fire', 2500, 'other').remaining, 3);
+  // 상생도 한 방향만(2026-12-14 ac9a712): 기존 불 옆에 흙은 거꾸로라 따로 남는다. 나무는 흙을 이기고(목극토) 불을 키운다(목생화, 흡수 · 1분 연장)
   const earth = plant('earth', 'earth', 2300);
   assert.deepEqual(earth.removed, []);
-  assert.equal(earth.added, undefined);
-  assert.equal(earth.updated[0].left, TRACE_LIFETIME + 60_000);
-  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire']);
+  assert.equal(earth.absorbed, undefined);
+  assert.equal(earth.added.element, 'earth');
+  const wood = plant('wood', 'wood', 2300);
+  assert.equal(wood.absorbed, true);
+  assert.deepEqual(wood.removed, ['earth']);
+  assert.equal(wood.added, undefined);
+  assert.equal(wood.updated[0].left, TRACE_LIFETIME + 60_000);
+  assert.deepEqual(system.snapshot('room', 1001).map(({ element }) => element), ['fire', 'water', 'fire', 'fire']);
 });
 
 test('people meet, move, talk, cheer and leave; account ids stay on the server', async () => {
