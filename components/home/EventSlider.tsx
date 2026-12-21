@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 분장실 얼굴 꾸미기(GAME-244, 2026-12-22 사용자 「올려」 → 「전부 지금」). 숫자는 lib/space/decoList.ts 그대로(59개 · 얼굴 10 · 모자 · 귀 30 · 8개까지 · 앞모습에서만)
+    id: "face-deco", posted: "2026-12-22", tag: "NEW · 얼굴 꾸미기", title: "스티커로 얼굴을 꾸며요", village: true, tone: "bg-[#fdf0f3]",
+    text: "크리에이터 스튜디오 분장실에서 스티커 · 볼터치 · 수염 · 모자 · 동물 귀를 발자국으로 사요. 「내 모습 → 꾸미기」에서 원하는 자리에 붙이고 귀퉁이를 끌어 크기도 바꿔요. 마을에서는 앞모습일 때 보여요.",
+    chips: ["✨ 59가지", "🐾 얼굴 10 · 모자 · 귀 30", "🙂 8개까지 붙이기", "📐 자리 · 크기 · 기울기"],
+    art: <div className="flex h-full items-end justify-center gap-2 px-4 pb-3">{["ear-cat", "hat-crown", "star", "stache-curl"].map((id) => <Image key={id} src={`/space/deco/${id}.webp`} alt="얼굴 꾸미기 스티커" width={160} height={160} unoptimized className="h-auto w-1/5 max-w-[120px] object-contain drop-shadow" />)}</div>,
+  },
+  {
     // 집 방 나누기 · 프린세스 세트 · 화장실 · 주방(GAME-212, 2026-12-21 사용자 「지금 올려」). 숫자는 lib/space/houseRoom.ts · furniture.ts 그대로(세트 9개 × 50개 · 3등급부터 방이 나뉨)
     id: "house-rooms", posted: "2026-12-21", tag: "NEW · 공주방", title: "집이 커지면 방이 나뉘어요", village: true, tone: "bg-[#f6eefa]",
     text: "등급을 올리면 침실 · 거실 · 주방 · 화장실로 방이 나뉘어요. 반짝이는 프린세스 세트가 새로 나왔고, 세트마다 욕조 · 세면대 · 아일랜드 조리대와 친구 방석 · 큰 둥지까지 50가지로 늘었어요.",
