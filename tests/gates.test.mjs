@@ -10,6 +10,7 @@ import {GATE_BANDS} from '../chat-server/space.mjs';
 test('화면과 서버의 경계선 값이 같다', () => {
   assert.deepEqual(GATE_BANDS.office.doorBand, world.VILLAGE_GATES.office);
   assert.deepEqual(GATE_BANDS.medieval.doorBand, world.VILLAGE_GATES.medieval);
+  assert.deepEqual(GATE_BANDS.creator.doorBand, {...world.VILLAGE_GATES.creator}); // GAME-241 마을 오른쪽 끝 아치
   assert.deepEqual(GATE_BANDS.office.exitBand, o.OFFICE_EXIT_BAND);
   assert.deepEqual(GATE_BANDS.medieval.exitBand, m.MEDIEVAL_EXIT_BAND);
   assert.deepEqual(GATE_BANDS.fantasy.doorBand, f.FANTASY_DOOR_BAND);
@@ -47,6 +48,9 @@ test('선 안에 걸어서 닿는 자리가 있다', () => {
   const some = (map, r) => { for (let x = r.left; x <= r.right; x += 20) for (let y = r.top; y <= r.bottom; y += 10) if (map.walkable({x, y})) return true; return false; };
   assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.office), '오피스 앞');
   assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.medieval), '마을 아래');
+  assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.creator), '마을 오른쪽 끝(스튜디오)');
+  // 길 가운데로 걸어서 아치까지 막힘 없이 간다(GAME-241 「문 가로막지 않게 치워주고」)
+  for (let x = 3300; x <= 4100; x += 20) for (const y of [1420, 1470, 1520]) assert.ok(world.VILLAGE.walkable({x, y}), `동쪽 길 ${x},${y}`);
   assert.ok(some(o.OFFICE, o.OFFICE_EXIT_BAND), '오피스 입구');
   assert.ok(some(m.MEDIEVAL, m.MEDIEVAL_EXIT_BAND), '중세 위');
   assert.ok(some(m.MEDIEVAL, f.FANTASY_DOOR_BAND), '중세 왼쪽');

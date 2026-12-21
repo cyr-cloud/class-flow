@@ -249,12 +249,14 @@ test('CLS-61: tokens belong to their own sessions; students only see the attache
 test('CLS-61: pass route reads only the teacher header and still validates target paths', async () => {
   const pass = await import('../lib/lecture/pass.ts');
   const days = await import('../lib/course/days.ts');
+  const teacherDeck = await import('../lib/lecture/teacherDeck.ts');
   const source = readFileSync(new URL('../app/api/lecture-pass/route.ts', import.meta.url), 'utf8');
   const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
   const exports = {};
   vm.runInNewContext(code, {exports, Request, Response, Headers, URL, process: {env: {}}, require(name) {
     if (name === '@/lib/live/lectureAccess') return {canReadSessionLecture};
     if (name === '@/lib/lecture/pass') return pass;
+    if (name === '@/lib/lecture/teacherDeck') return teacherDeck;
     if (name === '@/lib/course/days') return days;
     if (name === '@/lib/course/dayStore') return {daysForViewer: async () => []};
     if (name === '@/lib/supabase/server') return {createUserClient: async () => ({})};

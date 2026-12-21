@@ -16,7 +16,7 @@ import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
-import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, creatorStandAt, czoneOf, nearExit as nearStudioExit, type CreatorStand } from "@/lib/space/creator";
+import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
@@ -1688,7 +1688,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     goal.current = npc.id;
     target.current = { x: npc.x, y: npc.y + 40 };
   }
-  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office" || d === "medieval" || d === "fantasy" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
+  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "creator") { if (admin) void move("creator"); else tell("🎬 크리에이터 스튜디오는 아직 준비 중이에요. 곧 열려요!"); } else if (d === "office" || d === "medieval" || d === "fantasy" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
   // 집 문 앞 E(GAME-212): 사는 사람이 있는 집은 안으로 들어가고, 빈 집은 입주 창을 연다. 집 창(월세 · 등급 · 인사말)은 집 그림을 눌러 연다
   useEffect(() => { openHouse.current = (h) => { if (rooms.has(h.id)) void move(roomPlace(h)); else setHouseOpen(h); }; });
   // 문 앞 칸 · 문 누르기(GAME-225): 빈 집도 모델하우스로 들어가 구경한다(사용자 「누구나 들어갈수있도록」). 입주 창은 E · 집 그림 · 안의 「입주하기」로 연다
@@ -2208,7 +2208,20 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }} />)}
         {/* 방 이름표는 소품 위 칸에(2026-12-18 사용자 「옮겨줘」: 새 입구 아치 · 장비 선반이 「스튜디오 입구」 · 「촬영 세트장」 표지판을 가렸다) */}
-        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}</div>)}
+        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}{z.id === "stage" && <small>7번 춤 · 같이 추면 조명이 켜져요</small>}</div>)}
+        {where === "creator" && (() => {
+          // 무대 조명(GAME-243): 무대 바닥에서 춤추는 사람 수만큼. 그림과 같은 자리 · 같은 깊이에 겹친다
+          const st = CREATOR.props.find((p) => p.kind === "cr-stage2");
+          if (!st) return null;
+          const n = people.filter((p) => p.dance && !p.sit && !p.focus && p.x >= STAGE_FLOOR.left && p.x <= STAGE_FLOOR.right && p.y >= STAGE_FLOOR.top && p.y <= STAGE_FLOOR.bottom).length;
+          const { lit, party } = stageLights(n);
+          return (
+            <div className={styles.stageLights} data-party={party || undefined} aria-hidden="true" style={{ left: st.x - st.w / 2, top: st.y - st.h, width: st.w, height: st.h, zIndex: STAGE_DEPTH }}>
+              {[27.9, 42.7, 57.8, 72.6].map((x, k) => <i key={k} data-on={k < lit || undefined} style={{ left: `${x}%`, animationDelay: `${-k * 0.6}s` }}><b /></i>)}
+              {party && Array.from({ length: 14 }, (_, k) => <s key={k} style={{ left: `${12 + ((k * 37) % 76)}%`, animationDelay: `${-(k * 0.29) % 2.2}s` }} />)}
+            </div>
+          );
+        })()}
         {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}</button>)}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치 */}
@@ -2247,7 +2260,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : Math.round(p.y) }}
+          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : p.kind === "cr-stage2" ? STAGE_DEPTH : Math.round(p.y) }}
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
@@ -2451,6 +2464,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.office.x, top: DOORS.office.y - 470 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("office")}>🏢 오피스</button>
         {/* 2026-12-04 사용자 「분수가 중세왕국이라는 것 같잖아, 이름표 가깝게」: 분수 아래가 아니라 문 두 탑 사이(아치 위 돌벽)에 붙인다 */}
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("medieval")}>🏰 중세 왕국</button>
+        {/* 크리에이터 스튜디오 문(GAME-241): 마을 오른쪽 끝 돌 아치 위. 공개 전에는 관리자만 들어간다 */}
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.creator.x - 20, top: DOORS.creator.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("creator")}>🎬 크리에이터 스튜디오{!admin && <em>준비 중</em>}</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: FOUNTAIN.x, top: FOUNTAIN.y - 360 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setFortuneOpen(true); }}>⛲ 오늘의 운세</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GALLERY.x, top: GALLERY.y - 232 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setPhotosOpen(true); }}>📷 마을 사진관</button>
@@ -2695,7 +2710,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {nearRoulette && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setLunchOpen(true); }}><kbd>E</kbd> 🎡 점심 메뉴 돌리기</button>}
       {seat && !nearRoulette && !nearMail && !nearHouse && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
-      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
+      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오 · 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
       {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기 · 표식 10개까지 (1시간)" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장 · 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집 · 신수 모시기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearHouse && !houseOpen && !door && !nearStand && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openHouse.current(nearHouse); }}><kbd>E</kbd> {houseHint(nearHouse, houseBoard)}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}

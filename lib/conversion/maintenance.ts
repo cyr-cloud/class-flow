@@ -1,4 +1,5 @@
-import { del, head } from "@vercel/blob";
+import { del } from "@vercel/blob";
+import { blobInfo } from "./blobInfo";
 import { ConversionQueue } from "./queue";
 
 /** Preserve completed lessons and originals. Only expired failed uploads are removed. */
@@ -12,7 +13,7 @@ export async function reconcileConversionStorage(queue: ConversionQueue) {
         await del([job.sourcePath, job.pdfPath]);
         await queue.recordStoredBytes(job.id, "failed", 0);
       } else if (job.status === "done") {
-        const [source, pdf] = await Promise.all([head(job.sourcePath), head(job.pdfPath)]);
+        const [source, pdf] = await Promise.all([blobInfo(job.sourcePath, job.sourceUrl), blobInfo(job.pdfPath, job.pdfUrl)]);
         await queue.recordStoredBytes(job.id, "done", source.size + pdf.size);
       }
     } catch {

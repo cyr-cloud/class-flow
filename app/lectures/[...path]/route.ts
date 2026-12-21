@@ -7,6 +7,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { checkPass, passCookieName } from "@/lib/lecture/pass";
+import { isTeacherDeck, PATH_PASS_RE, TEACHER_DECK_CSP } from "@/lib/lecture/teacherDeck";
 
 const ROOT = path.join(process.cwd(), "content", "lectures");
 
@@ -64,8 +65,35 @@ async function fromStorage(request: Request, parts: string[]): Promise<Response>
   });
 }
 
+// 강사가 올린 교안(t-…): 주소 안 통과증(~…)으로만 열고, 응답은 CSP sandbox로 격리한다 (lib/lecture/teacherDeck.ts)
+async function teacherDeck(parts: string[]): Promise<Response> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const deck = parts[0];
+  const pass = PATH_PASS_RE.exec(parts[1] ?? "")?.[1];
+  const sandboxed = { ...HEADERS, "Content-Security-Policy": TEACHER_DECK_CSP };
+  if (!url || !secret || !pass || !checkPass(secret, deck, pass)) {
+    return new Response("수업에 들어온 사람만 교안을 볼 수 있어요. 실시간 수업 화면이나 과정 일자 페이지에서 다시 열어 주세요.", {
+      status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...sandboxed },
+    });
+  }
+  const rest = parts.slice(2);
+  const rel = [deck, ...(rest.length ? rest : ["index.html"])];
+  const type = TYPES[path.extname(rel[rel.length - 1]).toLowerCase()];
+  if (!type) return notFound();
+  const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await admin.storage.from("lecture-decks").download(rel.join("/"));
+  if (error || !data) return notFound();
+  // 올릴 때마다 새 이름(t-…)이 생기므로 오래 저장해도 옛 화면이 남지 않는다. 통과증이 주소에 있어 남과 나눠 쓰지 않게 private
+  return new Response(await data.arrayBuffer(), { headers: { "Content-Type": type, "Cache-Control": "private, max-age=3600", ...sandboxed } });
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const parts = (await params).path ?? [];
+  if (isTeacherDeck(parts[0])) {
+    if (parts.slice(2).some((p) => !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,120}$/.test(p))) return notFound();
+    return teacherDeck(parts);
+  }
   // 점으로 시작하는 이름(.., .env 등)과 이상한 글자는 받지 않는다
   if (!parts.length || parts.some((p) => !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,120}$/.test(p))) return notFound();
   if (process.env.LECTURE_FILES === "storage") return fromStorage(request, parts);

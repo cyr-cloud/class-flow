@@ -134,7 +134,8 @@ export function cleanWebParts(raw: unknown, pages: number): WebParts {
       part.quiz = v.quiz.map((q: Record<string, unknown>) => {
         const question = typeof q?.q === "string" ? q.q.trim().slice(0, 300) : "";
         const options = Array.isArray(q?.o) ? (q.o as unknown[]).filter((o): o is string => typeof o === "string" && !!o.trim()).map((o) => o.trim().slice(0, 200)) : [];
-        if (!question || options.length < 2 || options.length > 9) throw new Error(`${page}장 퀴즈 문항을 확인해 주세요.`);
+        // 실습 진행 체크(p)는 Step마다 보기 둘(막힘 · 끝)이라 Step 20개(보기 41개)까지 — 2026-12-21 「Step 4개 제한」 풀기
+        if (!question || options.length < 2 || options.length > (q.p === true ? 41 : 9)) throw new Error(`${page}장 퀴즈 문항을 확인해 주세요.`);
         const answers = [...new Set(Array.isArray(q.a) ? q.a as number[] : [])].filter((n) => Number.isInteger(n) && n >= 0 && n < options.length).sort((x, y) => x - y);
         return q.p === true ? { q: question, o: options, a: [], p: true } : { q: question, o: options, a: answers };
       });

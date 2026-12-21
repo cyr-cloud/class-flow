@@ -1,7 +1,7 @@
 // 크리에이터 스튜디오 존(GAME-215, 2026-12-17 사용자 「일단 넣어서 다만들어봐」, 기획은 GAME-187).
 // 벽 없이 트인 안마당(사용자 「벽이 많은건 별로야」 「바닥색으로 나누면 되니까 벽은 굳이 필요없자나」): 구역은 바닥 매트 색으로만 나눈다.
 // 가운데 로비(PD 데스크) · 서쪽 놀이(촬영 세트장 · 분장실 · 녹음 부스) · 동쪽 작업(편집실 · 매니저 데스크 · 인터뷰 부스) · 북쪽 AI 갤러리 · 남동쪽 무대.
-// 자리는 아홉 개 모두 잡고, 기능은 로비 · 촬영 세트장 · 편집실 · AI 갤러리 · 녹음 부스 · 인터뷰 부스만 연다(나머지는 「촬영 준비 중」).
+// 자리는 아홉 개 모두 잡고, 기능은 로비 · 촬영 세트장 · 편집실 · AI 갤러리 · 녹음 부스 · 인터뷰 부스 · 매니저 데스크 · 무대를 연다(나머지는 「촬영 준비 중」).
 // 빈 바닥 그림(cr-ground) 위에 부품을 놓는다. 배치는 사용자가 고른 시안(generated/characters/creator/layout-mock.jpg, layoutmock.py)과 같은 좌표.
 // 테스트 중이라 관리자만 들어온다. 크기는 다른 존과 같은 5400×3600. 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
 import { buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
@@ -12,9 +12,9 @@ export const CREATOR_AREA: Rect = { left: 170, right: 5230, top: 320, bottom: 34
 /** 들어오면 서는 곳(남서쪽 꽃 아치 안)과 나가는 곳(아치 아래 발판) */
 export const CREATOR_START: Spot = { x: 1250, y: 3040 };
 export const CREATOR_EXIT: Spot = { x: 1250, y: 3300 };
-/** 마을 쪽 문 자리와, 나가면 서는 자리(마을 오른쪽 길). 마을 문 그림은 존을 열 때 놓는다 */
-export const CREATOR_DOOR: Spot = { x: 3900, y: 1640 };
-export const CREATOR_OUTSIDE: Spot = { x: 3800, y: 1640 };
+/** 마을 쪽 문 자리(마을 오른쪽 끝 돌 아치, GAME-241)와 나가면 서는 자리(아치 앞 길). world.ts DOORS.creator와 같다 */
+export const CREATOR_DOOR: Spot = { x: 4040, y: 1470 };
+export const CREATOR_OUTSIDE: Spot = { x: 3860, y: 1470 };
 export const CREATOR_NEAR = 80;
 /** 나가는 선: 꽃 아치 폭만. 서버와 같은 값 */
 export const CREATOR_EXIT_BAND: Rect = { left: 1090, right: 1410, top: 3230, bottom: 3400 };
@@ -29,15 +29,15 @@ export const CREATOR_ZONES: CZone[] = [
   { id: 'edit', name: '편집실', icon: '✂️', open: true, tint: '#e3eef5', left: 3690, right: 5140, top: 980, bottom: 1620 },
   { id: 'dress', name: '분장실', icon: '💄', open: false, tint: '#f3e4ea', left: 170, right: 925, top: 1820, bottom: 2340 },
   { id: 'booth', name: '녹음 부스', icon: '🎙️', open: true, tint: '#e6e4f1', left: 1025, right: 1800, top: 1820, bottom: 2340 },
-  { id: 'manager', name: '매니저 데스크', icon: '📇', open: false, tint: '#e7efe2', left: 3580, right: 4390, top: 1820, bottom: 2340 },
+  { id: 'manager', name: '매니저 데스크', icon: '📇', open: true, tint: '#e7efe2', left: 3580, right: 4390, top: 1820, bottom: 2340 },
   { id: 'interview', name: '인터뷰 부스', icon: '🎤', open: true, tint: '#f2ecd9', left: 4480, right: 5225, top: 1820, bottom: 2340 },
   { id: 'gate', name: '스튜디오 입구', icon: '🚪', open: true, tint: '#ece7df', left: 800, right: 1730, top: 2740, bottom: 3400 },
-  { id: 'stage', name: '무대', icon: '💃', open: false, tint: '#e2ecd6', left: 3550, right: 4850, top: 2700, bottom: 3320 },
+  { id: 'stage', name: '무대', icon: '💃', open: true, tint: '#e2ecd6', left: 3550, right: 4850, top: 2700, bottom: 3320 },
 ];
 export const czoneOf = (p: Spot): CZone | null => CREATOR_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 
 /** E로 여는 자리. 그림이 없는 동안에는 화면이 이 자리에 간판을 세운다 */
-export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel' | 'booth' | 'interview';
+export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel' | 'booth' | 'interview' | 'manager';
 export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   pd: { x: 2700, y: 1800, label: '🎬 PD 데스크 · 오늘 촬영' },
   set: { x: 1075, y: 1610, label: '📸 촬영 세트장' },
@@ -49,11 +49,13 @@ export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   booth: { x: 1412, y: 2080, label: '🎙️ 녹음 부스 · 1초 듣고 맞히기' },
   // 인터뷰 부스(GAME-240, 2026-12-20): 내가 면접관, 이어지는 꼬리 질문 고르기
   interview: { x: 4852, y: 2080, label: '🎤 인터뷰 부스 · 내가 면접관' },
+  // 매니저 데스크(GAME-242, 2026-12-21): 공고에 맞는 경험 카드 고르기
+  manager: { x: 4008, y: 2080, label: '📇 매니저 데스크 · 공고 맞춤 카드' },
 };
 export const CREATOR_STAND_NEAR = 170;
 /** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).
  *  간판이 매트 바로 아래에 서 있어서 아래로 조금 더 넓힌다 */
-const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery', booth: 'booth', interview: 'interview' };
+const STAND_ROOMS: Partial<Record<CreatorStand, string>> = { edit: 'edit', set: 'set', aigallery: 'gallery', booth: 'booth', interview: 'interview', manager: 'manager' };
 const ROOM_PAD = 200;
 export const creatorStandAt = (p: Spot): CreatorStand | null => {
   const near = (Object.keys(CREATOR_STANDS) as CreatorStand[]).find((k) => Math.hypot(p.x - CREATOR_STANDS[k].x, p.y - CREATOR_STANDS[k].y) < CREATOR_STAND_NEAR);
@@ -141,4 +143,13 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'cr-arch2', x: 1248, y: 3252 },
   { kind: 'cr-stage2', x: 4201, y: 3270 },
 ];
-export const CREATOR: GameMap = buildMap(PLACED, CREATOR_AREA);
+/** 무대(GAME-243, 2026-12-21 사용자 질문지 「조명만 켜지기」): 무대 바닥 위에서 7번 춤을 추는 사람 수만큼 조명이 켜진다(셋 이상이면 넷 다 + 꽃가루).
+ *  누가 춤추는지는 마을 서버가 이미 모두에게 보내서 화면만 센다(서버 · DB 없음, 보상 없음).
+ *  무대 그림(cr-stage2, 844×806, 발밑 4201·3270) 위에 올라설 수 있게: 그림 전체를 막지 않고 앞 치마 둘만 막아 가운데 계단으로 오른다.
+ *  무대 그림은 바닥 뒤끝(STAGE_DEPTH)에 그려서, 바닥 위에 선 사람이 그림에 가려지지 않는다 */
+export const STAGE_FLOOR: Rect = { left: 3800, right: 4600, top: 2900, bottom: 3075 };
+export const STAGE_DEPTH = 2900;
+const STAGE_SKIRTS: Rect[] = [{ left: 3790, right: 3990, top: 3075, bottom: 3240 }, { left: 4412, right: 4612, top: 3075, bottom: 3240 }];
+/** 켜질 조명 수(0~4)와 꽃가루 */
+export const stageLights = (dancers: number) => ({ lit: dancers >= 3 ? 4 : dancers, party: dancers >= 3 });
+export const CREATOR: GameMap = buildMap(PLACED, CREATOR_AREA, { blocks: STAGE_SKIRTS });

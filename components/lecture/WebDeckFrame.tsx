@@ -10,6 +10,7 @@ import { cleanGuideToc, guideToc } from "@/lib/lecture/guideToc";
 import type { WebDeck } from "@/lib/lecture/webDeck";
 import { clickedJustNow } from "@/lib/lecture/deckClick";
 import { decorateDeck } from "@/lib/lecture/deckDecor";
+import { TEACHER_DECK_IFRAME_SANDBOX } from "@/lib/lecture/teacherDeck";
 
 export default function WebDeckFrame({
   sessionId,
@@ -38,6 +39,10 @@ export default function WebDeckFrame({
   /** 학생이 교안 안의 선택지를 눌렀을 때 */
   onPick?: (choice: number) => void;
 }) {
+  // 강사가 올린 교안(t-…)은 격리 문서(출처 "null")라 메시지를 받는 쪽 주소를 «*»로, 받은 메시지는 출처 "null"도 받는다.
+  // 그 대신 어느 창에서 왔는지(event.source)를 꼭 확인한다 (lib/lecture/teacherDeck.ts)
+  const isolated = /^\/lectures\/t-[a-z0-9]{12}\//.test(deck.url);
+  const target = isolated ? "*" : (typeof window === "undefined" ? "" : window.location.origin);
   const wrapRef = useRef<HTMLDivElement>(null);
   const docMode = useRef(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -72,7 +77,9 @@ export default function WebDeckFrame({
       const d = frameRef.current?.contentDocument;
       if (d?.body) decorateDeck(d, studentRef.current);
     } catch { /* 다른 사이트 교안이면 건너뛴다 */ }
-  }, []);
+    // 격리 교안(t-…)은 위처럼 손댈 수 없다 — 올릴 때 넣은 장식에 학생 화면인지만 알린다
+    if (isolated) frameRef.current?.contentWindow?.postMessage({ type: "cf-decor", student: studentRef.current }, "*");
+  }, [isolated]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -92,16 +99,16 @@ export default function WebDeckFrame({
   useEffect(() => { if (box.w > 0) onSize(box.w, box.h); }, [box, onSize]);
 
   const send = useCallback(() => {
-    frameRef.current?.contentWindow?.postMessage({ type: "cf-goto", slide: page, step }, window.location.origin);
-  }, [page, step]);
+    frameRef.current?.contentWindow?.postMessage({ type: "cf-goto", slide: page, step }, target);
+  }, [page, step, target]);
 
   useEffect(send, [send]);
 
   // 퀴즈 상태는 내용이 바뀔 때만 다시 보낸다(매 렌더마다 새 객체라 글자로 비교)
   const quizText = JSON.stringify(quiz ?? null);
   const sendQuiz = useCallback(() => {
-    frameRef.current?.contentWindow?.postMessage({ type: "cf-quiz", slide: page, quiz: JSON.parse(quizText) }, window.location.origin);
-  }, [page, quizText]);
+    frameRef.current?.contentWindow?.postMessage({ type: "cf-quiz", slide: page, quiz: JSON.parse(quizText) }, target);
+  }, [page, quizText, target]);
   useEffect(sendQuiz, [sendQuiz]);
 
   // 학생 화면 오른쪽 열에 목차 카드가 있으면 교안 안 목차 카드는 숨긴다(CLS-74). 바뀔 때만 보낸다
@@ -112,12 +119,12 @@ export default function WebDeckFrame({
     const host = guideToc.hosted;
     if (hostSent.current === host) return;
     hostSent.current = host;
-    win.postMessage({ type: "cf-toc-host", host }, window.location.origin);
-  }, []);
+    win.postMessage({ type: "cf-toc-host", host }, target);
+  }, [target]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
+      if (event.source !== frameRef.current?.contentWindow || (event.origin !== window.location.origin && !(isolated && event.origin === "null"))) return;
       const data = event.data as { type?: string; dir?: number } | null;
       if (data?.type === "cf-ready") { watchClicks(); send(); sendQuiz(); tellTocHost(); }
       // 가이드 장 목차(CLS-74)는 교안이 보내고 학생 화면 오른쪽 열 카드(GuideTocCard)가 그린다
@@ -147,13 +154,13 @@ export default function WebDeckFrame({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [interactive, onKey, send, sendQuiz, onPick, page, tellTocHost, watchClicks, innerScroll]);
+  }, [interactive, onKey, send, sendQuiz, onPick, page, tellTocHost, watchClicks, innerScroll, isolated]);
 
   // 목차 카드 쪽 — 장이 바뀌면 지난 장 목차를 지우고, 카드에서 누른 자리는 교안에 보낸다
   useEffect(() => {
-    const off = guideToc.onGo((go) => frameRef.current?.contentWindow?.postMessage({ type: "cf-toc-go", slide: page, go }, window.location.origin));
+    const off = guideToc.onGo((go) => frameRef.current?.contentWindow?.postMessage({ type: "cf-toc-go", slide: page, go }, target));
     return () => { off(); guideToc.set(null); };
-  }, [page]);
+  }, [page, target]);
   // 카드가 생기거나 없어지면 교안 안 목차를 숨기거나 되살린다
   useEffect(() => guideToc.subscribe(tellTocHost), [tellTocHost]);
 
@@ -172,7 +179,7 @@ export default function WebDeckFrame({
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!innerScroll || !wrap) return;
-    const tell = () => frameRef.current?.contentWindow?.postMessage({ type: "cf-view", top: wrap.scrollTop, h: wrap.clientHeight }, window.location.origin);
+    const tell = () => frameRef.current?.contentWindow?.postMessage({ type: "cf-view", top: wrap.scrollTop, h: wrap.clientHeight }, target);
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.target as HTMLElement | null)?.closest?.("input,textarea,select,[contenteditable=true]")) return;
@@ -184,7 +191,7 @@ export default function WebDeckFrame({
     wrap.addEventListener("scroll", tell, { passive: true });
     window.addEventListener("keydown", onKey);
     return () => { wrap.removeEventListener("scroll", tell); window.removeEventListener("keydown", onKey); };
-  }, [innerScroll]);
+  }, [innerScroll, target]);
 
   // 늘어난 칸에서는 페이지 스크롤 위치를 교안에 알려 목차가 보이는 곳을 따라오게 한다
   useEffect(() => {
@@ -196,13 +203,13 @@ export default function WebDeckFrame({
       const top = Math.max(0, headerBottom() - rect.top);
       // h: 칸 중 지금 화면에 보이는 높이 — 교안 목차 카드가 그보다 길면 카드 안에서 스크롤한다(CLS-73)
       const h = Math.max(0, Math.min(window.innerHeight, rect.bottom) - Math.max(headerBottom(), rect.top));
-      frame.contentWindow?.postMessage({ type: "cf-view", top, h }, window.location.origin);
+      frame.contentWindow?.postMessage({ type: "cf-view", top, h }, target);
     };
     tell();
     window.addEventListener("scroll", tell, { passive: true });
     window.addEventListener("resize", tell);
     return () => { window.removeEventListener("scroll", tell); window.removeEventListener("resize", tell); };
-  }, [docRatio, innerScroll]);
+  }, [docRatio, innerScroll, target]);
 
   return (
     <div ref={wrapRef} data-doc={docRatio ? "" : undefined} className={innerScroll ? "h-full w-full overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-gutter:stable]" : fit === "contain" ? "flex h-full w-full items-center justify-center" : "flex w-full justify-center"}>
@@ -219,6 +226,7 @@ export default function WebDeckFrame({
           className={`block h-full w-full border-0 ${interactive || quiz?.canPick || linkPage === page ? "" : "pointer-events-none"}`}
           // 같은 사이트의 교안만 띄운다(주소 검사: lib/lecture/webDeck.ts). 영상·전체화면용으로 허용만 최소로
           allow="autoplay; fullscreen"
+          sandbox={isolated ? TEACHER_DECK_IFRAME_SANDBOX : undefined}
           // 긴 가이드 장은 바깥 페이지가 내려 읽는다 — 교안 안 스크롤바는 폭을 바꿔 흔들림을 만들므로 끈다
           scrolling="no"
         />
