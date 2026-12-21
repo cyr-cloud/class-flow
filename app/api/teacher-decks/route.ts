@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     try { await Promise.all(workers); }
     catch (e) { const done = await listAll(store, deck); if (done.length) await store.storage.from(BUCKET).remove(done); throw e; }
 
-    const url = `/lectures/${deck}/`;
+    const url = `/lectures/${deck}/index.html`; // DB 규칙(class_days_html_url_check): /lectures/<이름>/index.html
     const { data: updated, error: upError } = await client.from("class_days").update({ html_url: url }).eq("id", day.id).select("id");
     if (upError || !updated?.length) {
       const done = await listAll(store, deck); if (done.length) await store.storage.from(BUCKET).remove(done);
