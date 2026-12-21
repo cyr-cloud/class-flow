@@ -8,9 +8,11 @@ import { head } from "@vercel/blob";
 export async function blobInfo(pathname: string, url?: string | null): Promise<{ url: string; size: number; contentType: string }> {
   if (url) {
     try {
-      const r = await fetch(url, { method: "HEAD", cache: "no-store" });
-      const size = Number(r.headers.get("content-length"));
-      if (r.ok && Number.isFinite(size)) return { url, size, contentType: (r.headers.get("content-type") ?? "").split(";")[0].trim() };
+      // HEAD에 Content-Length가 빠지는 경우가 있어 1바이트 범위 요청으로 전체 크기(Content-Range의 /총크기)를 읽는다
+      const r = await fetch(url, { headers: { Range: "bytes=0-0" }, cache: "no-store" });
+      const total = Number(/\/(\d+)$/.exec(r.headers.get("content-range") ?? "")?.[1] ?? (r.status === 200 ? r.headers.get("content-length") : NaN));
+      await r.body?.cancel().catch(() => {});
+      if ((r.status === 206 || r.status === 200) && Number.isFinite(total) && total > 0) return { url, size: total, contentType: (r.headers.get("content-type") ?? "").split(";")[0].trim() };
     } catch { /* 아래 head()로 */ }
   }
   const h = await head(url ?? pathname);
