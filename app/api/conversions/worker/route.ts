@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { head } from "@vercel/blob";
+import { blobInfo, siblingUrl } from "@/lib/conversion/blobInfo";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { ConversionQueue, conversionEnabled, OUTPUT_LIMIT } from "@/lib/conversion/queue";
 
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     if (!job || job.lease !== body.lease) throw new Error("Invalid lease");
     if (body.failed === true) await queue.complete(job.id, body.lease, { error: "PPT 변환에 실패했어요. 파일을 확인하거나 PDF로 저장해 올려 주세요." });
     else {
-      const output = await head(job.pdfPath);
+      const output = await blobInfo(job.pdfPath, siblingUrl(job.sourceUrl, job.pdfPath));
       if (output.size < 5 || output.size > OUTPUT_LIMIT || output.contentType !== "application/pdf") throw new Error("Invalid output");
       await queue.complete(job.id, body.lease, { pdfUrl: output.url, outputBytes: output.size });
     }

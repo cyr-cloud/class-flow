@@ -1,6 +1,6 @@
-import { head } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { z } from "zod";
+import { blobInfo, isOwnBlobUrl } from "@/lib/conversion/blobInfo";
 import { ConversionQueue, conversionEnabled, INPUT_LIMIT, publicJob } from "@/lib/conversion/queue";
 import { readSession, isTeacher } from "@/lib/live/server";
 import { checkAdmin } from "@/lib/auth/admin";
@@ -31,9 +31,7 @@ export async function POST(request: Request) {
     const job = await queue.get(body.id);
     if (!job || job.sessionId !== sessionId) return Response.json({ error: "작업을 찾지 못했어요." }, { status: 404 });
     if (body.action === "cancel") { await queue.cancelUpload(job.id); return Response.json({ ok: true }); }
-    // 올린 파일 주소(blob.url)가 오면 그 주소로 확인한다 — 경로 이름만으로 확인하던 예전 방식도 그대로 둔다
-    const sourceUrl = body.url && new URL(body.url).hostname.endsWith(".blob.vercel-storage.com") && new URL(body.url).pathname === `/${job.sourcePath}` ? body.url : job.sourcePath;
-    const source = await head(sourceUrl);
+    const source = await blobInfo(job.sourcePath, isOwnBlobUrl(body.url, job.sourcePath) ? body.url : null);
     if (source.size !== job.inputBytes || source.contentType !== "application/octet-stream") throw new Error("업로드 파일을 확인해 주세요.");
     return Response.json(publicJob(await queue.enqueue(job.id, source.url)));
   } catch (error) { return Response.json({ error: error instanceof Error ? error.message : "변환 요청 실패" }, { status: 400 }); }
