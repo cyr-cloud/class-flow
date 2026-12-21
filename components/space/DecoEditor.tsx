@@ -24,10 +24,14 @@ export function DecoStage({ stand, list, selected, onSelect, onMove, alt }: { st
   const eyes = useStandEyes(stand);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ i: number; x: number; y: number; start: DecoPlaced } | null>(null);
+  // 크기 손잡이(2026-12-22 사용자 「클릭하면 네모박스 생기면서 드래그해서 줄일수있게」): 가운데에서 손가락까지 거리의 비율만큼 키우고 줄인다
+  const resize = useRef<{ i: number; cx: number; cy: number; dist: number; start: DecoPlaced } | null>(null);
+  const [ratio, setRatio] = useState<Record<string, number>>({});
   const item = (d: DecoPlaced, i: number) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img key={`${d.id}${i}`} className={styles.item} data-on={selected === i || undefined} data-blend={decoItem(d.id)?.layer === "blend" || undefined}
+    <img key={`${d.id}${i}`} className={styles.item} data-blend={decoItem(d.id)?.layer === "blend" || undefined}
       src={decoImage(d.id)} alt={decoItem(d.id)?.name ?? ""} draggable={false} style={decoStyle(d, eyes, "stand")}
+      onLoad={(e) => { const t = e.currentTarget; if (t.naturalWidth) setRatio((r) => (r[d.id] ? r : { ...r, [d.id]: t.naturalHeight / t.naturalWidth })); }}
       onPointerDown={onMove ? (e) => { e.preventDefault(); e.stopPropagation(); (e.target as HTMLElement).setPointerCapture(e.pointerId); drag.current = { i, x: e.clientX, y: e.clientY, start: d }; onSelect?.(i); } : undefined}
       onPointerMove={onMove ? (e) => {
         const g = drag.current, w = box.current?.clientWidth;
@@ -37,12 +41,35 @@ export function DecoStage({ stand, list, selected, onSelect, onMove, alt }: { st
       } : undefined}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />
   );
+  const picked = selected != null ? list[selected] : undefined;
   return (
     <div ref={box} className={styles.stage} onPointerDown={() => onSelect?.(null)}>
       {list.map((d, i) => decoItem(d.id)?.layer === "back" ? item(d, i) : null)}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={styles.char} src={stand} alt={alt} draggable={false} />
       {list.map((d, i) => decoItem(d.id)?.layer !== "back" ? item(d, i) : null)}
+      {/* 고른 꾸미기의 네모 박스: 그림 뒤에 있는 귀도 맨 위에 그려 손잡이를 잡을 수 있게 한다 */}
+      {picked && selected != null && onMove && (
+        <span className={styles.frame} style={{ ...decoStyle(picked, eyes, "stand"), aspectRatio: `1 / ${ratio[picked.id] ?? 1}` }}>
+          {(["nw", "ne", "sw", "se"] as const).map((c) => (
+            <span key={c} className={styles.handle} data-c={c} role="slider" aria-label={`${decoItem(picked.id)?.name} 크기`} aria-valuenow={picked.s} aria-valuemin={DECO_LIMIT.sMin} aria-valuemax={DECO_LIMIT.sMax}
+              onPointerDown={(e) => {
+                e.preventDefault(); e.stopPropagation();
+                (e.target as HTMLElement).setPointerCapture(e.pointerId);
+                const f = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+                const cx = f.left + f.width / 2, cy = f.top + f.height / 2;
+                resize.current = { i: selected, cx, cy, dist: Math.max(4, Math.hypot(e.clientX - cx, e.clientY - cy)), start: picked };
+              }}
+              onPointerMove={(e) => {
+                const g = resize.current;
+                if (!g) return;
+                const k = Math.hypot(e.clientX - g.cx, e.clientY - g.cy) / g.dist;
+                onMove(g.i, { ...g.start, s: Math.round(clamp(g.start.s * k, DECO_LIMIT.sMin, DECO_LIMIT.sMax)) });
+              }}
+              onPointerUp={() => { resize.current = null; }} onPointerCancel={() => { resize.current = null; }} />
+          ))}
+        </span>
+      )}
     </div>
   );
 }
@@ -84,7 +111,7 @@ export default function DecoEditor({ stand, name, onSaved }: { stand: string; na
   return (
     <div className={styles.editor}>
       <DecoStage stand={stand} list={list} selected={sel} onSelect={setSel} onMove={set} alt={`${name} 꾸민 모습`} />
-      <p className={styles.note}>꾸미기를 끌어서 옮겨요. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고, 옆 · 뒷모습과 춤출 때는 숨겨져요.</p>
+      <p className={styles.note}>꾸미기를 끌어서 옮기고, 누르면 생기는 네모의 귀퉁이를 끌어 크기를 바꿔요. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고, 옆 · 뒷모습과 춤출 때는 숨겨져요.</p>
       {picked && sel !== null && (
         <div className={styles.tools} role="group" aria-label={`${decoItem(picked.id)?.name} 고치기`}>
           <label>크기<input type="range" min={DECO_LIMIT.sMin} max={DECO_LIMIT.sMax} value={picked.s} onChange={(e) => set(sel, { ...picked, s: Number(e.target.value) })} /></label>
