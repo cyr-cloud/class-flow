@@ -29,6 +29,14 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 크리에이터 스튜디오 공개(GAME-250, 2026-12-22 사용자 「이제 오픈해, 판타지 모험대 기본캐 다 모은 사람들한테」). 조건은 lib/characters/model.ts 컬렉션 규칙 · DB creator_open_for_me,
+    // 레벨 캐릭터는 DB claim_level_characters(Lv.55~114), 꾸미기 59개는 lib/space/decoList.ts, 2배는 DB studio_creator_bonus 그대로
+    id: "creator-open", posted: "2026-12-22", tag: "NEW · 크리에이터 스튜디오", title: "크리에이터 스튜디오가 열렸어요", village: true, tone: "bg-[#fdf0f3]",
+    text: "판타지 모험대 기본 캐릭터 8명을 모두 모으면 마을 동쪽 끝 아치로 스튜디오에 들어가요. 오늘 촬영 · 편집실 · 녹음 · 인터뷰 · 매니저 데스크에서 취업 준비 문제를 풀고, 분장실에서 스티커로 얼굴을 꾸며요. 이제 레벨이 오르면 판타지 · 크리에이터 캐릭터도 받아요.",
+    chips: ["🎬 판타지 기본 8명이면 입장", "⭐ 레벨로 캐릭터 33~64", "🎥 크리에이터 캐릭터면 발자국 2배", "✨ 얼굴 꾸미기 59가지"],
+    art: <div className="flex h-full items-end justify-center gap-2 px-4 pb-3">{["ear-cat", "hat-crown", "star", "stache-curl"].map((id) => <Image key={id} src={`/space/deco/${id}.webp`} alt="얼굴 꾸미기 스티커" width={160} height={160} unoptimized className="h-auto w-1/5 max-w-[120px] object-contain drop-shadow" />)}</div>,
+  },
+  {
     // 집 방 나누기 · 프린세스 세트 · 화장실 · 주방(GAME-212, 2026-12-21 사용자 「지금 올려」). 숫자는 lib/space/houseRoom.ts · furniture.ts 그대로(세트 9개 × 50개 · 3등급부터 방이 나뉨)
     id: "house-rooms", posted: "2026-12-21", tag: "NEW · 공주방", title: "집이 커지면 방이 나뉘어요", village: true, tone: "bg-[#f6eefa]",
     text: "등급을 올리면 침실 · 거실 · 주방 · 화장실로 방이 나뉘어요. 반짝이는 프린세스 세트가 새로 나왔고, 세트마다 욕조 · 세면대 · 아일랜드 조리대와 친구 방석 · 큰 둥지까지 50가지로 늘었어요.",
