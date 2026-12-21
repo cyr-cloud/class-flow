@@ -69,6 +69,7 @@ import MiniMap from "./MiniMap";
 import QuizDialog from "./QuizDialog";
 import LookDialog from "./LookDialog";
 import DecorPanel from "./DecorPanel";
+import PetCallPicker from "./PetCallPicker";
 import EntryPanel from "./EntryPanel";
 import entryStyles from "./Entry.module.css";
 import { entryRefusal, readHouseEntry } from "@/lib/space/houseEntry";
@@ -638,6 +639,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [decorOpen, setDecorOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false); // 집 출입 설정(GAME-222)
   const [decorPick, setDecorPick] = useState<number | null>(null);
+  // 친구 자리를 눌러 드래곤 · 신수 부르기(2026-12-22)
+  const [petCall, setPetCall] = useState<number | null>(null);
   const [houseOpen, setHouseOpen] = useState<House | null>(null);
   const [houseNotice, setHouseNotice] = useState<HouseBoard | null>(null);
   useEffect(() => {
@@ -2195,7 +2198,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={art.mat} alt="" draggable={false} style={{ position: "absolute", left: ROOM_DOOR.x - 115, top: ROOM_DOOR.y - 55, width: 230, maxWidth: "none", pointerEvents: "none" }} />
             <RoomSplitWalls grade={g} wall={art.wall} trim={ROOM_TRIM[h.style]} />
-            {decor && <RoomFurniture decor={decor} art={village} edit={decorOn} picked={decorPick} onPick={setDecorPick} onMove={moveFurniture} />}
+            {decor && <RoomFurniture decor={decor} art={village} edit={decorOn} picked={decorPick} onPick={setDecorPick} onMove={moveFurniture}
+              yard={houseBoard?.houses.find((x) => x.id === decor.house)?.yard ?? []}
+              onCall={decor.mine && !decor.model ? (id) => { keys.current.clear(); target.current = null; setPetCall(id); } : undefined} />}
           </>;
         })()}
         {where === "village" && <>
@@ -2732,7 +2737,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {decor?.mine && !decorOn && !entryOpen && !movingTo && <button type="button" className={entryStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(true); }}>🚪 집 출입</button>}
       {decor?.mine && entryOpen && !decorOn && <EntryPanel house={decor.house} onClose={() => setEntryOpen(false)}
         onPolicy={(policy) => new Promise<number>((ok) => { const s = socket.current; if (!s) { ok(0); return; } s.timeout(5000).emit("house:policy", policy, (err: Error | null, r?: { ok: boolean; out?: number }) => ok(!err && r?.ok ? r.out ?? 0 : 0)); })} />}
-      {decorOn && decor && <DecorPanel house={{ id: decor.house, grade: decor.grade }} decor={decor} art={village} picked={decorPick} at={() => live.current.get(me.current) ?? null}
+      {petCall !== null && decor?.mine && !decorOn && <PetCallPicker decor={decor} spotId={petCall} art={village}
+        yard={houseBoard?.houses.find((x) => x.id === decor.house)?.yard ?? []} onDecor={setRoomDecor} onClose={() => setPetCall(null)} />}
+      {decorOn && decor && <DecorPanel house={{ id: decor.house, grade: decor.grade }} decor={decor} art={village} picked={decorPick}
+        yard={houseBoard?.houses.find((x) => x.id === decor.house)?.yard ?? []} at={() => live.current.get(me.current) ?? null}
         onDecor={setRoomDecor} onPick={setDecorPick} onClose={() => { setDecorOpen(false); setDecorPick(null); }} />}
       {houseDue && houseBoard && !houseOpen && <HouseDueChip left={new Date(houseDue.paidUntil).getTime() - new Date(houseBoard.now).getTime()} onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(HOUSES.find((h) => h.id === houseDue.id) ?? null); }} />}
       {houseNotice && !houseOpen && <HouseNotice board={houseNotice} onSeen={() => { houseCall({ do: "seen" }).then(setHouseBoard).catch(() => {}); }} onClose={() => setHouseNotice(null)} />}

@@ -14,9 +14,11 @@ export const petStand = (art: Record<string, string>, tag: string | null): strin
   return (t && petImage(art, "stand", t.id, Math.min(t.stage, ADULT_STAGE))) || null;
 };
 
-export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove }: {
+export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove, onCall, yard = [] }: {
   decor: RoomDecor; art: Record<string, string>; edit: boolean; picked: number | null;
   onPick: (id: number | null) => void; onMove: (moves: { id: number; x: number; y: number }[]) => void;
+  /** 집주인이 꾸미기 밖에서 친구 자리를 누르면(친구 부르기 창) */ onCall?: (id: number) => void;
+  /** 마당에 나와 있는 친구(표시 값). 같은 친구는 집 안에 또 그리지 않는다 */ yard?: (string | null)[];
 }) {
   const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
   const from = useRef<{ id: number; px: number; py: number; x: number; y: number; scale: number; moved: boolean } | null>(null);
@@ -33,11 +35,13 @@ export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove
       // 상판 위 물건은 그 가구 바로 앞에 그린다(아니면 발 줄이 위라 상판 뒤로 숨는다)
       const on = restingOn({ ...p, ...at }, decor.items.map((i) => (i.id === p.id ? i : { ...i, ...placeOf(i) })));
       const z = furnitureZ(f, at.y, on);
-      const spot = PET_SPOTS[p.item], pet = spot ? petStand(art, p.pet) : null;
+      const spot = PET_SPOTS[p.item], pet = spot && !(p.pet && yard.includes(p.pet)) ? petStand(art, p.pet) : null;
+      const callable = !edit && !!spot && !!onCall;
       return (
         <Fragment key={p.id}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.piece} data-edit={edit || undefined} data-picked={(edit && picked === p.id) || undefined} src={furnitureSrc(f.id)} alt={edit ? f.name : ""} draggable={false}
+          <img className={styles.piece} data-edit={edit || undefined} data-call={callable || undefined}
+            onClick={callable ? (e) => { e.stopPropagation(); onCall!(p.id); } : undefined} data-picked={(edit && picked === p.id) || undefined} src={furnitureSrc(f.id)} alt={edit ? f.name : ""} draggable={false}
             style={{ left: at.x - f.w / 2, top: at.y - f.h, width: f.w, height: f.h, zIndex: z }}
             onPointerDown={edit ? (e) => {
               if (e.button !== 0) return;

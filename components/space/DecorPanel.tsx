@@ -9,6 +9,7 @@ import { ROOM_WALL, roomFloor } from "@/lib/space/houseRoom";
 import type { HouseGrade } from "@/lib/space/houses";
 import { clampPlace, readFurnitureState, readRoomDecor, type FurnitureState, type RoomDecor } from "@/lib/space/roomDecor";
 import { petStand } from "./RoomFurniture";
+import { inYard } from "./PetCallPicker";
 import styles from "./Decor.module.css";
 
 async function post(body: unknown): Promise<Record<string, unknown>> {
@@ -24,13 +25,14 @@ const CATS = (Object.keys(FURNITURE_CATS) as FurnitureCat[]).sort((a, b) => Numb
 /** 벽 장식을 처음 거는 높이: 키 큰 것(벽난로 · 큰 창)은 바닥선에, 나머지는 벽 가운데 */
 const wallOf = (h: number, g: HouseGrade) => { const top = roomFloor(g).top; return h > 130 ? top : top - Math.round((ROOM_WALL - h) / 2); };
 
-export default function DecorPanel({ house, decor, art, picked, at, onDecor, onPick, onClose }: {
+export default function DecorPanel({ house, decor, art, picked, at, onDecor, onPick, onClose, yard = [] }: {
   /** 꾸미는 내 집. null이면 「내 모습」의 보유 가구 칸(보고 사기만) */
   house: { id: string; grade: HouseGrade } | null;
   decor: RoomDecor | null; art: Record<string, string>; picked: number | null;
   /** 새 가구를 놓을 자리(내가 서 있는 곳) */
   at?: () => { x: number; y: number } | null;
   onDecor?: (d: RoomDecor) => void; onPick?: (id: number | null) => void; onClose?: () => void;
+  /** 마당에 나와 있는 친구(표시 값). 집 안 친구 자리에는 고를 수 없다(2026-12-22 「마당에 배치한 펫과 겹치면안됨」) */ yard?: (string | null)[];
 }) {
   const [state, setState] = useState<FurnitureState | null>(null);
   const [tab, setTab] = useState<"item" | "floor" | "wall">("item");
@@ -99,10 +101,10 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
             <button type="button" disabled={busy} onClick={() => { act({ do: "remove", house: house.id, id: pickedItem.id }); onPick?.(null); }}>치우기</button>
             <button type="button" onClick={() => onPick?.(null)}>선택 풀기</button>
           </div>
-          {PET_SPOTS[pickedItem.item] && (state?.pets.length ? (
+          {PET_SPOTS[pickedItem.item] && (state?.pets.some((p) => !inYard(p.tag, yard)) ? (
             <div>
               <small>여기 있을 친구</small>
-              {state.pets.map((p) => (
+              {state.pets.filter((p) => !inYard(p.tag, yard)).map((p) => (
                 <button key={p.id} type="button" aria-pressed={pickedItem.petId === p.id} disabled={busy} onClick={() => act({ do: "pet", house: house.id, id: pickedItem.id, pet: pickedItem.petId === p.id ? "" : p.id })}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {petStand(art, p.tag) && <img src={petStand(art, p.tag)!} alt="" />}
@@ -110,7 +112,7 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
                 </button>
               ))}
             </div>
-          ) : <small>드래곤이나 신수가 생기면 이 자리에 둘 수 있어요.</small>)}
+          ) : <small>{state?.pets.length ? "마당에 나와 있지 않은 친구만 둘 수 있어요." : "드래곤이나 신수가 생기면 이 자리에 둘 수 있어요."}</small>)}
         </div>
       )}
 
