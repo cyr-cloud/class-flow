@@ -77,7 +77,9 @@ export default function WebDeckFrame({
       const d = frameRef.current?.contentDocument;
       if (d?.body) decorateDeck(d, studentRef.current);
     } catch { /* 다른 사이트 교안이면 건너뛴다 */ }
-  }, []);
+    // 격리 교안(t-…)은 위처럼 손댈 수 없다 — 올릴 때 넣은 장식에 학생 화면인지만 알린다
+    if (isolated) frameRef.current?.contentWindow?.postMessage({ type: "cf-decor", student: studentRef.current }, "*");
+  }, [isolated]);
 
   useEffect(() => {
     const el = wrapRef.current;

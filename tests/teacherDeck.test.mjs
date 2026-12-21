@@ -65,3 +65,20 @@ test('upload check rejects a zip without the engine or without index.html', () =
   const noEngine = '<title>x</title><section class="s" id="s1" data-title="a" data-steps="0"></section>';
   assert.throws(() => checkDeckZip(zipSync({'index.html': strToU8(noEngine)})), /엔진/);
 });
+
+test('upload adds the ClassFlow decoration once and stops click-to-advance inside the live screen', async () => {
+  const {injectDecor} = await import('../lib/lecture/teacherDeckUpload.ts');
+  const once = injectDecor('<html><body><p>x</p></body></html>');
+  assert.ok(once.includes('id="cf-decor"'));
+  assert.ok(once.includes("d.type==='cf-decor'"));
+  assert.equal(injectDecor(once), once);
+  const eng = "document.getElementById('stage').addEventListener('click',()=>next());";
+  assert.ok(patchEngine(eng).includes('if(!EMBED)next()'));
+});
+
+test('lab progress check allows long guides (20 steps), normal quizzes stay at 9 options', async () => {
+  const {cleanWebParts} = await import('../lib/lecture/webDeck.ts');
+  const o = Array.from({length: 40}, (_, i) => `s${i}`);
+  assert.equal(cleanWebParts({'1': {lab: 1, quiz: [{q: 'p', o, a: [], p: true}]}}, 1)['1'].quiz[0].o.length, 40);
+  assert.throws(() => cleanWebParts({'1': {quiz: [{q: 'q', o: o.slice(0, 10), a: [0]}]}}, 1));
+});

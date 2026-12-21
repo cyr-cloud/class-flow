@@ -14,7 +14,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `classflow-web-lecture-template.zip` | 시작 템플릿 — `index.html` + `assets/`. 표지 · 개념 장 · 실습 장 · 실습 가이드 장 · 퀴즈 장이 한 장씩 들어 있습니다 |
+| `classflow-web-lecture-kit.zip` (차시 편집 화면 「키트 받기」) | 시작 템플릿 — `index.html` + `assets/`. 표지 · 개념 장 · 실습 장 · 실습 가이드 장 · 퀴즈 장이 한 장씩 들어 있습니다 |
 | 이 문서의 「프롬프트」 | 내 클로드에 그대로 붙여 넣는 지시문 |
 | `examples/` | 템플릿 화면(`template-*.png`)과 완성 예시 화면(`hutechc-*.png`) |
 
@@ -56,7 +56,7 @@
 - 퀴즈 보기는 2개(O · X) 또는 4개. 정답이 가장 긴 보기가 되지 않게 한다
 
 [실습]
-- 실습 가이드의 Step은 4개까지(진행 체크 보기가 9개까지라서). 더 길면 실습을 둘로 나눈다
+- 실습 가이드의 Step은 20개까지
 - 실습 장 바로 뒤에 실습 가이드 장을 둔다. id는 실습 장 id 뒤에 g(예: s7 → s7g), class="s guide"
 - 가이드 장은 템플릿 가이드 장 모양 그대로: 오른쪽 목차(.gnav), 맨 위 안내(.gcall), Step마다 <div class="gstep" id="g실습번호-st번호">와 제목,
   복사할 프롬프트 · 코드는 <pre class="gpre">, 단계 결과는 .gok, Step 끝마다 ⭕/❌ 버튼(.opts.gdone)

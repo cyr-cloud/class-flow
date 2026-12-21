@@ -2,6 +2,7 @@
 import { unzipSync } from "fflate";
 import { cleanWebParts, parseWebDeckHtml, parseWebDeckNotes } from "./webDeck.ts";
 import { cleanZipPath, stripCommonFolder, TEACHER_DECK_LIMITS } from "./teacherDeck.ts";
+import { DECOR_CSS, DECOR_STYLE_ID, markGuideDepth } from "./deckDecor.ts";
 
 export interface DeckFile { path: string; bytes: Uint8Array }
 export interface DeckCheck {
@@ -18,7 +19,20 @@ export interface DeckCheck {
 export function patchEngine(html: string): string {
   return html
     .replace(/,location\.origin\)/g, ",(location.origin==='null'?'*':location.origin))")
-    .replace(/(?<!&&)e\.origin!==location\.origin/g, "(location.origin!=='null'&&e.origin!==location.origin)");
+    .replace(/(?<!&&)e\.origin!==location\.origin/g, "(location.origin!=='null'&&e.origin!==location.origin)")
+    // 수업 화면 안에서는 교안을 눌러도 장을 넘기지 않는다(CLS-83). 격리 교안은 부모가 클릭을 엿들을 수 없어 교안 쪽에서 막는다
+    .replace("document.getElementById('stage').addEventListener('click',()=>next());", "document.getElementById('stage').addEventListener('click',()=>{if(!EMBED)next()});");
+}
+
+/** 격리 교안에는 부모가 스타일을 덧입힐 수 없다 — 올릴 때 같은 장식(lib/lecture/deckDecor.ts)을 교안 안에 넣는다.
+ *  학생 화면 여부(잠김 모양)는 수업 화면이 cf-decor 메시지로 알려 준다. 여러 번 해도 한 번만 들어간다 */
+export function injectDecor(html: string): string {
+  if (html.includes(`id="${DECOR_STYLE_ID}"`)) return html;
+  const js = `(function(){var markGuideDepth=${markGuideDepth.toString()};function run(){try{markGuideDepth(document)}catch(e){}}`
+    + `if(document.readyState!=='loading')run();else document.addEventListener('DOMContentLoaded',run);`
+    + `addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data||{};if(d.type==='cf-decor')document.documentElement.classList.toggle('cf-student',!!d.student);});})();`;
+  const block = `<style id="${DECOR_STYLE_ID}">${DECOR_CSS}</style>\n<script>${js}</script>\n`;
+  return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${block}</body>`) : html + block;
 }
 
 export function checkDeckZip(zip: Uint8Array): DeckCheck {
@@ -49,7 +63,7 @@ export function checkDeckZip(zip: Uint8Array): DeckCheck {
   if (files.length > TEACHER_DECK_LIMITS.files) throw new Error(`파일은 ${TEACHER_DECK_LIMITS.files}개까지예요.`);
   const index = files.find((f) => f.path === "index.html");
   if (!index) throw new Error("zip 맨 위(또는 폴더 하나 안)에 index.html이 있어야 해요.");
-  const html = patchEngine(new TextDecoder().decode(index.bytes));
+  const html = injectDecor(patchEngine(new TextDecoder().decode(index.bytes)));
   index.bytes = new TextEncoder().encode(html);
   const parsed = parseWebDeckHtml(html);
   if (!parsed.slides.length) throw new Error('index.html에서 장(<section class="s" …>)을 찾지 못했어요. 템플릿 규격을 확인해 주세요.');
