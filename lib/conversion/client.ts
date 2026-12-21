@@ -1,4 +1,4 @@
-import { put } from "@vercel/blob/client";
+import { upload } from "@vercel/blob/client";
 
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 const unhex = (value: string) => Uint8Array.from(value.match(/.{2}/g) ?? [], b => parseInt(b, 16));
@@ -19,11 +19,13 @@ export async function convertSharedPpt(sessionId: string, file: File, progress: 
   const post = (body: object) => fetch(url, { method: "POST", headers: { ...headers(sessionId), "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(read);
   const job = await post({ action: "prepare", name: file.name, key: hex(key), iv: hex(iv), inputBytes: encrypted.byteLength });
   try {
-    await put(job.pathname, new Blob([encrypted], { type: "application/octet-stream" }), {
-    token: job.token, access: "public", contentType: "application/octet-stream", multipart: true,
+    // PDF 올리기와 같은 방식: 올리기 직전에 서버(/api/conversions/upload)가 이 작업 경로 전용 토큰을 준다
+    const blob = await upload(job.pathname, new Blob([encrypted], { type: "application/octet-stream" }), {
+    access: "public", contentType: "application/octet-stream", multipart: true,
+    handleUploadUrl: "/api/conversions/upload", clientPayload: JSON.stringify({ sessionId, id: job.id }), headers: headers(sessionId),
     onUploadProgress: ({ percentage }) => progress(`PPT 업로드 중… ${Math.round(percentage)}%`),
     });
-    await post({ action: "submit", id: job.id });
+    await post({ action: "submit", id: job.id, url: blob.url });
   } catch (error) {
     await post({ action: "cancel", id: job.id }).catch(() => {});
     throw error;
