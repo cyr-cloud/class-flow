@@ -1,0 +1,72 @@
+// 얼굴 꾸미기(GAME-244, 2026-12-22 사용자 「그냥 피부말고 얼굴 꾸미기로 가자」 · 「만들어 줘」).
+// 스티커 · 점 · 수염 · 볼터치 · 모자 · 동물 귀를 사서(질문지 「모두 발자국」) 「내 모습」에서 언제든 붙이고 옮긴다
+// (사용자 「내 모습칸에서 언제든 바꿀수잇게 만들어」 · 「위치는 사용자가 배치하도록 하고」).
+// 위치는 서 있는 그림의 두 눈 가운데를 0으로, 두 눈 사이 거리를 100으로 잰다. 그래서 캐릭터 · 옷 · 동작이 달라도 얼굴을 따라간다.
+// 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고 옆 · 뒷모습 · 집기 · 춤에서는 숨긴다(질문지 「서기 · 앞으로 걷기 · 앉기」).
+// 값과 목록은 DB(yuco-store 202612220010_face_deco.sql deco_catalog)와 같아야 한다 — tests/deco.test.mjs가 맞춰 본다.
+
+export type DecoGroup = 'sticker' | 'face' | 'blush' | 'head' | 'ear';
+/** back: 캐릭터 그림 뒤(솟은 귀) · front: 앞 · blend: 피부에 섞어 칠하기(은은한 볼터치) */
+export type DecoLayer = 'back' | 'front' | 'blend';
+export interface DecoItem { id: string; name: string; group: DecoGroup; price: number; layer: DecoLayer; /** 처음 붙일 자리: 눈 가운데 기준(눈 사이 = 100) */ x: number; y: number; s: number }
+export interface DecoPlaced { id: string; x: number; y: number; s: number; r: number }
+
+const S = 10, H = 30; // 질문지 「모두 발자국」: 얼굴에 붙이는 것 10, 머리 위(모자 · 귀) 30
+const sticker = (id: string, name: string, x = 75, y = 45, s = 35): DecoItem => ({ id, name, group: 'sticker', price: S, layer: 'front', x, y, s });
+const face = (id: string, name: string, x: number, y: number, s: number): DecoItem => ({ id, name, group: 'face', price: S, layer: 'front', x, y, s });
+const blush = (id: string, name: string): DecoItem => ({ id, name, group: 'blush', price: S, layer: 'blend', x: 0, y: 42, s: 200 });
+const head = (id: string, name: string, y = -165, s = 200): DecoItem => ({ id, name, group: 'head', price: H, layer: 'front', x: 0, y, s });
+const ear = (id: string, name: string, layer: DecoLayer = 'back', y = -150, s = 260): DecoItem => ({ id, name, group: 'ear', price: H, layer, x: 0, y, s });
+
+export const DECO_ITEMS: readonly DecoItem[] = [
+  sticker('star', '별'), sticker('heart', '하트'), sticker('sparkle', '반짝이'), sticker('note', '음표'),
+  sticker('blush', '동그란 볼'), sticker('freckles', '주근깨'), sticker('bandaid', '반창고', 75, 45, 50), sticker('tear', '눈물', 25, 40, 25),
+  sticker('flower', '꽃'), sticker('moon', '달'), sticker('bolt', '번개'), sticker('rainbow', '무지개', 75, 45, 50),
+  sticker('swirl', '크레용 소용돌이'), sticker('smiley', '웃는 얼굴 낙서'), sticker('whisker', '고양이 수염 낙서', 95, 55, 45), sticker('heart-crayon', '크레용 하트'),
+  sticker('pixel-star', '도트 별'), sticker('watercolor', '수채화 꽃'), sticker('cloud', '구름 낙서'), sticker('holo', '홀로그램'),
+  sticker('txt-choigo', '최고', 0, -110, 110), sticker('txt-kk', 'ㅋㅋ', 0, -110, 110), sticker('txt-wow', 'WOW!', 0, -110, 120), sticker('txt-100', '100점', 0, -110, 110),
+  face('mole', '점', 45, 50, 12), face('mole-heart', '하트 점', 45, 50, 18), face('mole-hair', '털 난 점', 50, 50, 22), face('mole-3dots', '점 셋', 70, 50, 40),
+  face('stache-curl', '꼬불 콧수염', 0, 56, 100), face('stache-walrus', '덥수룩 콧수염', 0, 58, 100), face('stache-pencil', '얇은 콧수염', 0, 54, 90),
+  face('stache-doodle', '낙서 콧수염', 0, 56, 100), face('stache-pink', '분홍 콧수염', 0, 56, 100), face('goatee', '염소수염', 0, 82, 42),
+  face('brows-angry', '마커 눈썹', 0, -42, 130), face('cheek-hatch', '빗금 볼', 0, 45, 190),
+  blush('soft-pink', '은은한 볼터치 핑크'), blush('soft-coral', '은은한 볼터치 코랄'), blush('soft-peach', '은은한 볼터치 피치'),
+  head('hat-crown', '왕관', -175, 150), head('hat-tiara', '티아라', -170, 180), head('hat-party', '고깔모자', -200, 110), head('hat-frog', '개구리 모자', -140, 250),
+  head('hat-chick', '병아리 모자', -140, 250), head('hat-flower', '화관', -150, 240), head('hat-top', '실크햇', -190, 150), head('hat-cap', '야구모자', -135, 250),
+  head('hat-bow', '리본', -175, 150), head('hat-crown-doodle', '낙서 왕관', -175, 170),
+  ear('ear-cat', '고양이 귀'), ear('ear-puppy', '강아지 귀', 'front', -60, 320), ear('ear-puppy-spot', '점박이 강아지 귀', 'front', -60, 320), ear('ear-bear', '곰 귀'),
+  ear('ear-fox', '여우 귀'), ear('ear-bunny', '토끼 귀', 'back', -190, 230), ear('ear-mouse', '쥐 귀'), ear('ear-panda', '판다 귀'),
+  ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
+];
+const BY_ID = new Map(DECO_ITEMS.map((d) => [d.id, d]));
+export const decoItem = (id: string) => BY_ID.get(id);
+export const decoImage = (id: string) => `/space/deco/${id}.webp`;
+export const DECO_GROUPS: readonly { id: DecoGroup; name: string }[] = [
+  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' },
+];
+
+/** 한 번에 붙일 수 있는 수. 마을 서버(chat-server/space.mjs DECO_RE)와 DB(wear_deco)도 같은 수로 막는다 */
+export const DECO_MAX = 8;
+export const DECO_LIMIT = { x: 400, y: 400, sMin: 10, sMax: 600, r: 180 } as const;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+
+/** 입장권 · 마을 서버 · DB에 싣는 글자: `id:x:y:s:r`를 쉼표로 잇는다 */
+export function encodeDeco(list: readonly DecoPlaced[]): string {
+  return list.slice(0, DECO_MAX).filter((d) => BY_ID.has(d.id))
+    .map((d) => [d.id, clamp(d.x, -DECO_LIMIT.x, DECO_LIMIT.x), clamp(d.y, -DECO_LIMIT.y, DECO_LIMIT.y), clamp(d.s, DECO_LIMIT.sMin, DECO_LIMIT.sMax), clamp(d.r, -DECO_LIMIT.r, DECO_LIMIT.r)].join(':')).join(',');
+}
+
+/** 모르는 꾸미기 · 깨진 값은 건너뛴다(다른 사람 화면이 깨지지 않게) */
+export function decodeDeco(text: unknown): DecoPlaced[] {
+  if (typeof text !== 'string' || !text || text.length > 400) return [];
+  const out: DecoPlaced[] = [];
+  for (const part of text.split(',').slice(0, DECO_MAX)) {
+    const m = /^([a-z0-9-]{1,24}):(-?\d{1,3}):(-?\d{1,3}):(\d{1,3}):(-?\d{1,3})$/.exec(part);
+    if (!m || !BY_ID.has(m[1])) continue;
+    const [x, y, s, r] = [m[2], m[3], m[4], m[5]].map(Number);
+    if (Math.abs(x) > DECO_LIMIT.x || Math.abs(y) > DECO_LIMIT.y || s < DECO_LIMIT.sMin || s > DECO_LIMIT.sMax || Math.abs(r) > DECO_LIMIT.r) continue;
+    out.push({ id: m[1], x, y, s, r });
+  }
+  return out;
+}
+
+export const placeNew = (item: DecoItem): DecoPlaced => ({ id: item.id, x: item.x, y: item.y, s: item.s, r: 0 });

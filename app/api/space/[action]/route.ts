@@ -22,6 +22,8 @@ import { buyGuardian, followGuardian, readGuardians } from '@/lib/space/guardian
 import { GUARDIAN_LUCKY, isGuardian, type GuardianId } from '@/lib/space/guardians';
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
+import { buyDeco, readDeco, wearDeco, wearingDeco } from '@/lib/space/decos';
+import { decodeDeco, decoItem, encodeDeco } from '@/lib/space/decoList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
 import { noteMistake } from '@/lib/practice/mistakes';
 import { isPet, parsePetTag } from '@/lib/space/pets';
@@ -55,7 +57,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -337,6 +339,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     }
     const wings = await readWings();
     return wings ? Response.json({ wings }, { headers }) : Response.json({ message: '날개를 불러오지 못했어요.' }, { status: 503 });
+  }
+
+  // 얼굴 꾸미기(GAME-244): 목록 · 발자국으로 사기(분장실) · 붙이기(내 모습). 값 · 잔액 · 권한은 DB가 정한다
+  if (action === 'deco') {
+    if (body.do === 'buy') {
+      if (typeof body.id !== 'string' || !decoItem(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const err = await buyDeco(body.id);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    } else if (body.do === 'wear') {
+      if (typeof body.deco !== 'string' || body.deco.length > 400) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const clean = encodeDeco(decodeDeco(body.deco));
+      if (clean !== body.deco) return Response.json({ message: '꾸미기 값이 올바르지 않아요.' }, { status: 400 });
+      const err = await wearDeco(clean);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    }
+    const deco = await readDeco();
+    return deco ? Response.json({ deco }, { headers }) : Response.json({ message: '꾸미기를 불러오지 못했어요.' }, { status: 503 });
   }
 
   if (action === 'nest') {
@@ -820,7 +839,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
-  const [look, fp, wing, team] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing(), myTeamTag().catch(() => null)]);
+  const [look, fp, wing, team, deco] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing(), myTeamTag().catch(() => null), wearingDeco()]);
   // 단 칭호(GAME-213): 얻은 것인지 여기서 다시 센다. DB 함수가 아직 없으면 관리자만 「태초의 설계자」
   const titles = await readTitles({ level: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   const title = titles ? wornTitle(titles.chosen, titles.stats) : me.access === 'admin' ? 'founder' : undefined;
@@ -835,6 +854,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const { fresh, mark } = newTitlesOf(titles.stats, titles.seen, LEVEL_STEPS.length + 1);
     if ((mark.length || titles.seen === null) && await markTitlesSeen(mark, titles.seen === null)) newTitles = fresh;
   }
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title, home: titles?.home });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, deco, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title, home: titles?.home });
   return Response.json({ ticket, url, ...(newTitles.length ? { newTitles } : {}) }, { headers });
 }

@@ -101,7 +101,7 @@ import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211). 없으면 안 온다 */ home?: number; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[]; /** 칭호 열쇠(GAME-213) */ title?: string }
-interface Person { spirit?: Spirit | null }
+interface Person { spirit?: Spirit | null; /** 얼굴 꾸미기(GAME-244) `id:x:y:s:r,…`. 없으면 안 온다 */ deco?: string }
 interface Buff { e: Spirit; from: string; until: number }
 const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
   ? list.flatMap((b: { e?: unknown; from?: unknown; left?: unknown }) => typeof b?.e === "string" && typeof b.from === "string" && typeof b.left === "number" ? [{ e: b.e as Spirit, from: b.from, until: Date.now() + b.left }] : [])
@@ -125,10 +125,12 @@ import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 import { clearLine, findPath } from "@/lib/space/path";
 import RoomSplitWalls from "./RoomSplitWalls";
+import { PersonDeco } from "./DecoLayer";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
+const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const STAFF_PUNCH = "studio:punch";
@@ -959,7 +961,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     socket.current = s;
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
-    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit, title }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit, title })));
+    const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit, title, deco }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit, title, deco })));
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const hideOf = (h: HideWire | null) => { if (!h) setHideCallOff(false); setHide(h ? { ...h, until: Date.now() + h.left } : null); };
@@ -1062,10 +1064,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       sync();
     });
     s.on("stats", setStats);
-    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing, title, home }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing" | "title" | "home">) => {
+    s.on("profile", ({ pid, name, char, costume, lv, n, pet, wing, title, home, deco }: Pick<Person, "pid" | "name" | "char" | "costume" | "lv" | "n" | "pet" | "wing" | "title" | "home" | "deco">) => {
       const p = all.get(pid);
       if (!p) return;
-      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined, title, home });
+      Object.assign(p, { name, char, costume, lv, n, pet, wing: isWing(wing) ? wing : undefined, title, home, deco });
       need([p]);
       sync();
     });
@@ -2335,6 +2337,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 )}
               </>}
               {!wingFlying(p) && looks[lookOf(p)] && <>
+                {/* 얼굴 꾸미기(GAME-244): 솟은 동물 귀는 그림 뒤, 나머지는 앞. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보인다 */}
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} layer="back" classes={DECO_CLASSES} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2355,6 +2359,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {/* 의자가 없는 곳(돗자리·바닥)에서는 바닥에 앉는다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} layer="front" classes={DECO_CLASSES} />
                 {/* 다 자란 드래곤(GAME-83)을 타면 앉은 그림을 드래곤 등에 올린다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
@@ -2930,7 +2935,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
       {trainOpen && <TrainDialog onClose={() => setTrainOpen(false)} />}
-      {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onSpiritChanged={setBlessing}
+      {lookOpen && mine && <LookDialog mine={mine} pets={village} onSaved={applyLook} onSpiritChanged={setBlessing} stand={looks[lookOf(mine)]?.stand}
         wings={wingShop?.owned.length || myWing ? { selected: myWing, owned: wingShop?.owned ?? (myWing ? [myWing] : []), equip: equipWing } : undefined}
         onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}

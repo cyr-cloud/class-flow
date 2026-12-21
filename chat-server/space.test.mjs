@@ -1442,6 +1442,25 @@ test('wings: everyone sees the worn wing, wing wearers can fly anywhere, unknown
   } finally { await t.stop(); }
 });
 
+// 얼굴 꾸미기(GAME-244): 입장권의 꾸미기가 모두에게 보이고, 바꾸면(새 입장권) 바로 따라간다. 모양이 틀린 값은 입장권째 거절
+test('face deco: everyone sees the worn deco, changes follow the new ticket, malformed deco is refused', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('da', { deco: 'ear-cat:0:-150:260:0,star:75:45:35:-10' })), b = await t.enter(actor('db'));
+    assert.equal(b.people.find((p) => p.pid === a.me)?.deco, 'ear-cat:0:-150:260:0,star:75:45:35:-10');
+    assert.equal(b.people.find((p) => p.pid === b.me)?.deco, undefined);
+    const seen = once(b.s, 'profile', (d) => d.pid === a.me);
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('da', { deco: 'hat-crown:0:-175:150:0', exp: Date.now() + 90000 }))), { ok: true });
+    assert.equal((await seen).deco, 'hat-crown:0:-175:150:0');
+    const off = once(b.s, 'profile', (d) => d.pid === a.me);
+    assert.deepEqual(await a.s.emitWithAck('profile', sign(actor('da', { exp: Date.now() + 100000 }))), { ok: true });
+    assert.equal((await off).deco, undefined);
+    await assert.rejects(t.enter(actor('dc', { deco: 'star:1:2:3' })));
+    await assert.rejects(t.enter(actor('dd', { deco: 'STAR:0:0:30:0' })));
+    await assert.rejects(t.enter(actor('de', { deco: Array(9).fill('star:0:0:30:0').join(',') })));
+  } finally { await t.stop(); }
+});
+
 test('spirit spring (GAME-166k): asking away from the spring is refused and the limit stays 5', async () => {
   const t = await start();
   try {

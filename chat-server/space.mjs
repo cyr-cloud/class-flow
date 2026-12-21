@@ -148,6 +148,9 @@ const areaOf = (p) => areaAt(p.place);
 // 날개 다섯 종(lib/space/wingList.ts와 같다). 날개를 단 사람은 비행 드래곤처럼 날 수 있다
 const WINGS = new Set(['sun-feather', 'firefly', 'petal', 'crescent', 'maple']);
 /** 날 수 있는지: 비행 드래곤(pet 끝 4) 또는 날개 */
+// 얼굴 꾸미기 한 칸(GAME-244). 값의 범위는 앱(decodeDeco)이 다시 본다
+const DECO_PART = '[a-z0-9-]{1,24}:-?\\d{1,3}:-?\\d{1,3}:\\d{1,3}:-?\\d{1,3}';
+const DECO_RE = new RegExp(`^${DECO_PART}(,${DECO_PART}){0,7}$`);
 const canFly = (p) => /4$/.test(p.pet ?? '') || WINGS.has(p.wing);
 export function verifySpaceTicket(ticket, secret) {
   if (typeof ticket !== 'string' || ticket.length > 2048) throw Error('입장 인증이 필요해요.');
@@ -166,6 +169,9 @@ export function verifySpaceTicket(ticket, secret) {
   // 내 팀(풀 수 없는 값)과 팀장 여부(GAME-190). 예전 입장권에는 없다
   if ((a.team !== undefined && !/^[a-f0-9]{16}$/.test(a.team)) || (a.lead !== undefined && typeof a.lead !== 'boolean')) throw Error('입장 인증이 올바르지 않아요.');
   a.wing ??= ''; // 단 날개(2026-12-14 학생 공개). 예전 입장권에는 없다
+  // 얼굴 꾸미기(GAME-244, lib/space/decoList.ts encodeDeco): `id:x:y:s:r`를 쉼표로 8개까지. 예전 입장권에는 없다
+  if (a.deco !== undefined && (typeof a.deco !== 'string' || a.deco.length > 400 || (a.deco !== '' && !DECO_RE.test(a.deco)))) throw Error('입장 인증이 올바르지 않아요.');
+  a.deco ??= '';
   return a;
 }
 
@@ -188,7 +194,7 @@ export function readBuffs(list, t) {
   return out;
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
-const view = (p) => ({ ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}) });
+const view = (p) => ({ ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -435,7 +441,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const room = rejoin ? rejoin.room : free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
-      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, spaces: a.spaces, admin: a.admin, title: a.title, home: a.home, lv: a.lv, n: a.n, team: a.team, lead: a.lead === true,
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, deco: a.deco, spaces: a.spaces, admin: a.admin, title: a.title, home: a.home, lv: a.lv, n: a.n, team: a.team, lead: a.lead === true,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
@@ -1211,10 +1217,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (n.id !== a.id || n.exp < fresh) return ack({ ok: false, error: '입장 인증이 올바르지 않아요.' });
       me.changes.push(t);
       fresh = n.exp;
-      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, wing: n.wing, title: n.title, home: n.home, spaces: n.spaces, lv: n.lv, n: n.n, team: n.team, lead: n.lead === true });
+      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, wing: n.wing, deco: n.deco, title: n.title, home: n.home, spaces: n.spaces, lv: n.lv, n: n.n, team: n.team, lead: n.lead === true });
       admitAll(room, me);
       if (me.fly && !canFly(me)) { me.fly = false; space.to(room.key).emit('fly', { pid: me.pid, fly: false }); } // 다른 드래곤으로 바꾸거나 날개를 벗으면 내려앉는다
-      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, ...(me.title ? { title: me.title } : {}), ...(me.home ? { home: me.home } : {}), char: me.char, costume: me.costume, pet: me.pet, ...(me.wing ? { wing: me.wing } : {}), lv: me.lv, n: me.n });
+      space.to(room.key).emit('profile', { pid: me.pid, name: me.name, ...(me.title ? { title: me.title } : {}), ...(me.home ? { home: me.home } : {}), char: me.char, costume: me.costume, pet: me.pet, ...(me.wing ? { wing: me.wing } : {}), ...(me.deco ? { deco: me.deco } : {}), lv: me.lv, n: me.n });
       ack({ ok: true });
     });
     // 관리자: 내보내기(10분 동안 다시 못 들어옴)
