@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DRAW, createDraw, normWord, cleanStroke } from './draw.mjs';
+
+function setup(n = 3) {
+  let t = 1000;
+  const sent = [], to = [], doodle = [];
+  const people = Array.from({ length: n }, (_, i) => ({ pid: `p${i}`, name: `이름${i}` }));
+  const d = createDraw({
+    now: () => t, random: () => 0, people: () => people,
+    send: (e, p) => sent.push([e, p]), sendTo: (pid, e, p) => to.push([pid, e, p]),
+    pickTicket: () => 'tk', wordOk: (g, r, w, sig) => sig === 'ok', rewardTicket: (pid, g, rank) => `r${rank}`,
+    doodled: (pid, s) => doodle.push([pid, s.length]),
+  });
+  return { d, sent, to, doodle, people, step: (ms) => { t += ms; d.tick(t); } };
+}
+
+test('비교는 띄어쓰기·대소문자를 무시한다', () => {
+  assert.equal(normWord(' 크리스마스 트리! '), '크리스마스트리');
+  assert.equal(cleanStroke({ p: [1, 2, 3], c: 1, w: 1 }), null);
+  assert.deepEqual(cleanStroke({ p: [1, 2000, 3.4, 4], c: 99, w: 2 }), { p: [1, 1000, 3, 4], c: 0, w: 2 });
+});
+
+test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 · 보상 · 꼴등 낙서', () => {
+  const { d, to, sent, doodle, step } = setup(3);
+  assert.ok(d.open({ pid: 'p0', name: '이름0' }).ok);
+  assert.ok(d.join({ pid: 'p1', name: '이름1' }).ok);
+  assert.ok(d.join({ pid: 'p2', name: '이름2' }).ok);
+  step(DRAW.GATHER);
+  for (let r = 0; r < DRAW.ROUNDS; r++) {
+    const v = d.view();
+    assert.equal(v.phase, 'pick');
+    assert.equal(v.round, r + 1);
+    const drawer = v.drawer;
+    assert.ok(to.some(([pid, e]) => pid === drawer && e === 'draw:pick'));
+    assert.equal(d.choose(drawer, '사과', 'bad').ok, false);
+    assert.ok(d.choose(drawer, '사과', 'ok').ok);
+    assert.ok(d.stroke(drawer, { p: [0, 0, 10, 10] }));
+    assert.equal(d.stroke('p9', { p: [0, 0, 10, 10] }), null);
+    const others = ['p0', 'p1', 'p2'].filter((p) => p !== drawer);
+    assert.equal(d.guess(others[0], '바나나').right, false);
+    assert.equal(d.guess(others[0], '사 과').right, true);
+    if (r % 2) assert.equal(d.guess(others[1], '사과').right, true); // 다 맞히면 바로 공개
+    else step(DRAW.ROUND);
+    assert.equal(d.view().phase, 'reveal');
+    step(DRAW.REVEAL);
+  }
+  const end = sent.find(([e]) => e === 'draw:end')[1];
+  assert.equal(end.ranks.length, 3);
+  assert.ok(to.filter(([, e]) => e === 'draw:reward').length >= 1);
+  assert.equal(d.view().phase, 'doodle');
+  const loser = d.view().loser;
+  const other = ['p0', 'p1', 'p2'].find((p) => p !== loser);
+  assert.ok(d.stroke(other, { p: [100, 100, 200, 200] }));
+  assert.equal(d.stroke(loser, { p: [100, 100, 200, 200] }), null);
+  step(DRAW.DOODLE);
+  assert.deepEqual(doodle, [[loser, 1]]);
+  assert.equal(d.view(), null);
+});
+
+test('3명이 안 되면 시작하지 않는다', () => {
+  const { d, sent, step } = setup(3);
+  d.open({ pid: 'p0', name: '이름0' });
+  d.join({ pid: 'p1', name: '이름1' });
+  step(DRAW.GATHER);
+  assert.equal(d.view(), null);
+  assert.equal(sent.at(-2)[1].why, 'few');
+});

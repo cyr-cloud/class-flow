@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 그림으로 말해요(GAME-253, 2026-12-22 사용자 「그림으로 말해요 게임 개발해보자 … 어느 존에서든 가능하게」). 숫자는 chat-server/draw.mjs · DB draw_reward 그대로
+    id: "draw-game", posted: "2026-12-22", tag: "NEW · 그림으로 말해요", title: "그림 그리고 맞히는 게임이 생겼어요", village: true, tone: "bg-[#eef3fb]",
+    text: "위쪽 「🎮 게임」에서 어느 존에서든 열어요. 한 명씩 돌아가며 제시어를 그리고 나머지는 채팅으로 맞혀요. 10문제가 끝나면 1~3등은 발자국을 받고, 꼴등은 모두가 얼굴에 낙서해서 6시간 동안 그대로 다녀요. 숨바꼭질도 이제 어느 존에서든 참가해요.",
+    chips: ["🎨 3~8명 · 10문제", "🐾 1~3등 30·20·10개", "😵 꼴등은 얼굴 낙서 6시간", "🙈 숨바꼭질도 어느 존에서든"],
+    art: <div className="grid h-full place-items-center text-[88px] leading-none" aria-hidden="true">🎨🖍️</div>,
+  },
+  {
     // 크리에이터 스튜디오 공개(GAME-250, 2026-12-22 사용자 「이제 오픈해, 판타지 모험대 기본캐 다 모은 사람들한테」). 조건은 lib/characters/model.ts 컬렉션 규칙 · DB creator_open_for_me,
     // 레벨 캐릭터는 DB claim_level_characters(Lv.55~114), 꾸미기 59개는 lib/space/decoList.ts, 2배는 DB studio_creator_bonus 그대로
     id: "creator-open", posted: "2026-12-22", tag: "NEW · 크리에이터 스튜디오", title: "크리에이터 스튜디오가 열렸어요", village: true, tone: "bg-[#fdf0f3]",

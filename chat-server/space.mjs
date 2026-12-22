@@ -4,6 +4,7 @@ import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotO
 import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
 import { createHide } from './hide.mjs';
+import { createDraw } from './draw.mjs';
 import { mayStay, verifyHousePass, verifyHousePolicy } from './house.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
 import { createSpiritTraces, insideSpring, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
@@ -306,6 +307,26 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const want = Buffer.from(createHmac('sha256', secret).update(text).digest('base64url')), got = Buffer.from(sig);
     return got.length === want.length && timingSafeEqual(got, want);
   };
+  // 그림으로 말해요(GAME-253): 방마다 한 판. 꼴등 얼굴 낙서는 계정마다 6시간(이 서버 메모리, 다시 켜면 지워진다)
+  const doodles = new Map(); // 계정 id → { strokes, until }
+  const doodleOf = (p) => { const d = doodles.get(p.id); if (!d) return null; if (d.until <= now()) { doodles.delete(p.id); return null; } return d; };
+  const byPid = (room, pid) => [...room.people.values()].find((p) => p.pid === pid);
+  for (const room of rooms) room.draw = createDraw({
+    now,
+    people: () => [...room.people.values()].map((p) => ({ pid: p.pid, name: p.name })),
+    send: (event, payload) => space.to(room.key).emit(event, payload),
+    sendTo: (pid, event, payload) => byPid(room, pid)?.socket.emit(event, payload),
+    pickTicket: (pid, game, round) => oxSign('drawpick', { id: byPid(room, pid)?.id, game, round, exp: now() + 60000 }),
+    wordOk: (game, round, word, sig) => oxOk(`space:draww:${game}:${round}:${word}`, sig),
+    rewardTicket: (pid, game, rank) => oxSign('drawrank', { id: byPid(room, pid)?.id, game, rank, exp: now() + 600000 }),
+    doodled: (pid, strokes, until) => {
+      const p = byPid(room, pid);
+      if (!p) return;
+      doodles.set(p.id, { strokes, until });
+      space.to(room.key).emit('doodle', { pid, strokes, until });
+    },
+    badWord: (t) => hasBadWord(t),
+  });
   /** 지금 왕(5분 안, 중세 왕국에 있는 사람만) */
   const kingView = (room) => {
     const k = room.king, t = now();
@@ -419,6 +440,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     endFocus(room, p);
     if (room.hide.has(p.pid) && p.place === 'village') hideAway.set(p.id, { room, pid: p.pid, x: p.x, y: p.y, until: now() + HIDE_AWAY_MS });
     else room.hide.drop(p.pid);
+    room.draw.drop(p.pid);
     room.people.delete(p.id);
     room.screen.leave(p.id);
     for (const [id, f] of room.fights) if ((f.a === p.pid || f.b === p.pid) && !f.strike) endFight(room, id);
@@ -474,6 +496,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     me.traceQuota = spiritTraces.quota(me.id, now());
     socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), hide: room.hide.view(), ghosts: ghostView(room), spiritTraces: spiritTraces.snapshot(room.key, now()) });
     socket.to(room.key).emit('join', view(me));
+    // 얼굴 낙서(GAME-253): 들어온 사람의 낙서는 모두에게, 방에 있던 사람들의 낙서는 들어온 사람에게
+    { const d = doodleOf(me); if (d) space.to(room.key).emit('doodle', { pid: me.pid, strokes: d.strokes, until: d.until }); }
+    for (const p of room.people.values()) { const d = p !== me && doodleOf(p); if (d) socket.emit('doodle', { pid: p.pid, strokes: d.strokes, until: d.until }); }
+    if (room.draw.view()) socket.emit('draw', room.draw.view());
     tellStats(room);
 
     // 1초에 20번까지
@@ -799,6 +825,26 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!v || v.phase !== 'gather') return ack({ ok: false, error: '지금은 참가할 수 없어요. 다음 판을 기다려 주세요.' });
       toVillageForHide();
       ack(room.hide.join({ pid: me.pid, name: me.name }));
+    });
+    // 그림으로 말해요(GAME-253): 어느 존에서든 열고 참가한다
+    const drawAck = (ack, r) => { if (typeof ack === 'function') ack(r); };
+    socket.on('draw:open', (ack) => { if (!allowed()) return drawAck(ack, { ok: false, error: '열지 못했어요.' }); drawAck(ack, room.draw.open({ pid: me.pid, name: me.name })); });
+    socket.on('draw:join', (ack) => { if (!allowed()) return drawAck(ack, { ok: false, error: '참가하지 못했어요.' }); drawAck(ack, room.draw.join({ pid: me.pid, name: me.name })); });
+    socket.on('draw:leave', (ack) => drawAck(ack, room.draw.leave(me.pid)));
+    socket.on('draw:choose', (m, ack) => drawAck(ack, room.draw.choose(me.pid, m?.word, m?.sig)));
+    socket.on('draw:line', (s) => { const line = allowed() && room.draw.stroke(me.pid, s); if (line) socket.to(room.key).emit('draw:line', line); });
+    socket.on('draw:clear', () => { if (room.draw.clear(me.pid)) space.to(room.key).emit('draw:clear'); });
+    socket.on('draw:sync', (ack) => drawAck(ack, { strokes: room.draw.strokes() }));
+    socket.on('draw:guess', (text, ack) => {
+      const t = now();
+      if (t - (me.guessAt ?? 0) < 600) return drawAck(ack, { ok: false, error: '조금 천천히 적어 주세요.' });
+      me.guessAt = t;
+      const r = room.draw.guess(me.pid, text);
+      if (r.ok && !r.right) {
+        if (r.close) socket.emit('draw:say', { pid: me.pid, name: me.name, text: r.text, close: true });
+        else space.to(room.key).emit('draw:say', { pid: me.pid, name: me.name, text: r.text });
+      }
+      drawAck(ack, r.ok ? { ok: true, right: !!r.right } : { ok: false, error: r.error });
     });
     // 판이 끝난 뒤 원래 있던 존으로 돌아가기(그 존에 다시 갈 수 있어야 한다)
     socket.on('hide:back', (ack) => {
@@ -1292,6 +1338,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       for (const p of room.people.values()) if (p.place !== 'village' && room.hide.has(p.pid)) room.hide.drop(p.pid);
       for (const [id, w] of hideAway) if (w.room === room && w.until <= t) { hideAway.delete(id); room.hide.drop(w.pid); }
       room.hide.tick(t);
+      room.draw.tick(t);
     }
     if (++turn % 10 === 0) {
       for (const room of rooms) for (const player of room.people.values()) sendTraceQuota(player, t);

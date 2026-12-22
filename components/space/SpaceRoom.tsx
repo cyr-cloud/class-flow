@@ -129,6 +129,8 @@ import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 import { clearLine, findPath } from "@/lib/space/path";
 import RoomSplitWalls from "./RoomSplitWalls";
 import { PersonDeco } from "./DecoLayer";
+import { PersonDoodle, type Stroke } from "./Doodle";
+import DrawGame, { type DrawView } from "./DrawGame";
 const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
@@ -585,6 +587,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [hideCallOff, setHideCallOff] = useState(false);
   /** 다른 존에서 숨바꼭질에 참가해 마을로 온 사람: 판이 끝나면 원래 존으로 돌아가기(2026-12-22) */
   const [hideHome, setHideHome] = useState<string | null>(null);
+  /** 그림으로 말해요(GAME-253) 판과 받은 때 · 꼴등 얼굴 낙서(사람마다 6시간) */
+  const [drawView, setDrawView] = useState<{ v: DrawView | null; at: number }>({ v: null, at: 0 });
+  const [doodles, setDoodles] = useState<Record<string, { strokes: Stroke[]; until: number }>>({});
   useEffect(() => { if (!hideNews) return; const t = setTimeout(() => setHideNews(null), 3200); return () => clearTimeout(t); }, [hideNews]);
   const hideRef = useRef<HideView | null>(null);
   useEffect(() => { hideRef.current = hide; }, [hide]);
@@ -1051,6 +1056,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
     s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
+    s.on("draw", (v: DrawView | null) => setDrawView({ v, at: Date.now() }));
+    s.on("doodle", ({ pid, strokes, until }: { pid: string; strokes: Stroke[]; until: number }) => setDoodles((m) => ({ ...m, [pid]: { strokes, until: Date.now() + Math.max(0, until - Date.now()) } })));
     s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
     // 시간이 끝나면 내 자리 표를 사이트에 내고 정답을 받아 온다. 받은 정답(사이트 서명)은 마을 서버에 알려 유령을 정하게 한다
     s.on("ox:judge", ({ round, side, token }: { round: string; side: "O" | "X" | ""; token: string }) => {
@@ -2396,6 +2403,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
                 <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} layer="front" classes={DECO_CLASSES} />
+                <PersonDoodle strokes={doodles[p.pid]?.until > Date.now() ? doodles[p.pid].strokes : undefined} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} classes={DECO_CLASSES} />
                 {/* 다 자란 드래곤(GAME-83)을 타면 앉은 그림을 드래곤 등에 올린다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
@@ -2601,6 +2609,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 <b>🙈 숨바꼭질 {hide?.phase === "gather" && !hideMine ? "참가" : "열기"}</b>
                 <small>{hide?.phase === "gather" ? (hideMine ? "모집 중 · 참가했어요" : `모집 중 · ${hide.players.length}명`) : hide ? "지금 한 판이 진행 중이에요" : "3명부터 · 술래가 6번으로 쳐서 찾아요"}</small>
               </button>
+              <button type="button" role="menuitem" disabled={!!drawView.v && (drawView.v.phase !== "gather" || drawView.v.players.some((x) => x.pid === meId))}
+                onClick={() => { setGamesOpen(false); socket.current?.emit(drawView.v ? "draw:join" : "draw:open", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); }); }}>
+                <b>🎨 그림으로 말해요 {drawView.v?.phase === "gather" && !drawView.v.players.some((x) => x.pid === meId) ? "참가" : "열기"}</b>
+                <small>{drawView.v?.phase === "gather" ? `모집 중 · ${drawView.v.players.length}명` : drawView.v ? "지금 한 판이 진행 중이에요" : "어느 존에서든 · 3~8명 · 10문제"}</small>
+              </button>
             </div>
           )}
         </div>
@@ -2699,6 +2712,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
         {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
       </div>}
+      <DrawGame getSocket={getSocket} me={meId} view={drawView.v} viewAt={drawView.at} tell={tell} standOf={(pid) => { const x = people.find((q) => q.pid === pid); return x ? looks[lookOf(x)].stand : undefined; }} />
       {hideHome && !hide && where === "village" && <div className={styles.hideBar}>
         <span>🙈 숨바꼭질이 끝났어요</span>
         <button type="button" onClick={hideBack}>{ZONES.find((z) => z.id === hideHome)?.label ?? "원래 존"}(으)로 돌아가기</button>
