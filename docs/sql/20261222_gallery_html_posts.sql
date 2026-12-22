@@ -9,7 +9,7 @@ alter table public.posts add column has_html boolean not null default false;
 create table public.post_html (
   post_id uuid primary key references public.posts(id) on delete cascade,
   file_name text not null check (char_length(file_name) between 1 and 120 and file_name ~* '\.html?$'),
-  content text not null check (octet_length(content) between 1 and 1048576),
+  content text not null check (octet_length(content) between 1 and 2097152),
   created_at timestamptz not null default now()
 );
 -- 정책을 두지 않는다: 표를 직접 읽고 쓰지 못하고 아래 함수로만 다룬다.
@@ -34,7 +34,7 @@ begin
   if not exists (select 1 from public.profiles where id = uid and display_name is not null) then
     raise exception '닉네임을 먼저 정해 주세요.' using errcode = '42501';
   end if;
-  if p_html is null or octet_length(p_html) = 0 or octet_length(p_html) > 1048576
+  if p_html is null or octet_length(p_html) = 0 or octet_length(p_html) > 2097152
      or p_file_name is null or p_file_name !~* '\.html?$' then
     raise exception 'HTML 파일을 확인해 주세요.' using errcode = '23514';
   end if;

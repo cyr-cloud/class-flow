@@ -12,7 +12,7 @@ export default function HtmlPicker({ onChange, error }: { onChange: (file: HtmlF
   async function pick(f: File | undefined) {
     setMessage('');
     if (!f) return;
-    if (f.size > HTML_MAX_BYTES) { setMessage('HTML 파일은 1MB까지예요.'); return; }
+    if (f.size > HTML_MAX_BYTES) { setMessage('HTML 파일은 2MB까지예요.'); return; }
     const parsed = parseHtmlFile(f.name, await f.text());
     if (!parsed.ok) { setMessage(parsed.message); return; }
     setFile(parsed.value);
@@ -48,7 +48,7 @@ export default function HtmlPicker({ onChange, error }: { onChange: (file: HtmlF
             <button type="button" onClick={clear} aria-label="HTML 파일 빼기" className="text-mute hover:text-mocha">×</button>
           </span>
         ) : (
-          <span className="text-sm text-mute">.html 파일 한 개 · 1MB까지 · 끌어다 놓아도 돼요</span>
+          <span className="text-sm text-mute">.html 파일 한 개 · 2MB까지 · 끌어다 놓아도 돼요</span>
         )}
       </div>
       {shown && <p className="text-xs text-mocha-deep">{shown}</p>}

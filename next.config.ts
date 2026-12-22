@@ -13,8 +13,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Link-preview crawlers must receive lesson metadata in the initial head.
   htmlLimitedBots: /.*/,
-  // HTML 결과물(GAL-09)은 파일 내용을 폼으로 보낸다 — 1MB 파일 + 폼 칸
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // HTML 결과물(GAL-09)은 파일 내용을 폼으로 보낸다 — 2MB 파일 + 폼 칸
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   distDir: process.env.CHAT_LOCAL_DATA ? '.next-chat' : '.next',
   // 이미지 최적화는 우리 정적 그림만. 학생이 올린 이미지(/api/image)는 최적화기에 넣지 않는다.
   images: { localPatterns: ["/illustrations/**", "/onboarding/**", "/media/**", "/home/**", "/ui/trail/**"].map((pathname) => ({ pathname, search: "" })) },
