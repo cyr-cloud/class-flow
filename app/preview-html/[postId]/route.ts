@@ -25,6 +25,11 @@ function notFound(message = '결과물을 볼 수 없어요. 로그인했는지,
   return new Response(`<!doctype html><meta charset="utf-8"><p style="font:15px sans-serif;padding:24px">${message}</p>`, { status: 404, headers: HEADERS });
 }
 
+// 상세 화면이 안쪽 스크롤 없이 통째로 보여 주도록 문서 높이를 부모에게 알린다(components/gallery/HtmlFrame).
+// sandbox라 부모에 닿는 건 postMessage뿐이고, 높이 숫자 말고는 보내지 않는다.
+// 100vh를 쓰는 페이지는 창이 커질수록 높이가 계속 커질 수 있어 40번까지만 알린다.
+const HEIGHT_REPORTER = `\n<script>(function(){if(window.parent===window)return;var n=0,last=0;function send(){if(n>=40)return;var d=document.documentElement,b=document.body;var h=Math.max(d.scrollHeight,b?b.scrollHeight:0);if(Math.abs(h-last)<3)return;last=h;n++;window.parent.postMessage({type:'cf-html-height',h:h},'*');}window.addEventListener('load',send);setTimeout(send,300);setTimeout(send,1500);if(window.ResizeObserver){new ResizeObserver(send).observe(document.documentElement);}})();</script>\n`;
+
 export async function GET(request: Request, { params }: { params: Promise<{ postId: string }> }) {
   const { postId } = await params;
   const url = new URL(request.url);
@@ -35,5 +40,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ post
   const client = await createUserClient({ readOnly: true });
   const html = await postHtmlForViewer(client, slug, key, lesson, postId).catch(() => null);
   if (!html) return notFound();
-  return new Response(html.content, { status: 200, headers: HEADERS });
+  return new Response(html.content + HEIGHT_REPORTER, { status: 200, headers: HEADERS });
 }
