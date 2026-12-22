@@ -8,7 +8,7 @@ import { channelTitle, subsText, type ChannelView } from "@/lib/space/channel";
 import { ChannelFace } from "./MyChannel";
 
 /** 전광판 그림(원본 425×321)에서 잰 화면 칸(원본 픽셀) */
-const SRC_W = 425, SCREEN = { x: 44, y: 108, w: 328, h: 150 };
+const SRC_W = 425, SCREEN = { x: 44, y: 96, w: 328, h: 140 }; // 2026-12-22 「조금만 더 위로」: 가운데를 17px 위로
 
 export default function ChannelBoard({ prop, version, onOpen }: { prop: { x: number; y: number; w: number; h: number }; version: number; onOpen: () => void }) {
   const [top, setTop] = useState<ChannelView[] | null>(null);
