@@ -1124,3 +1124,4 @@
 .todayLeft { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; padding: 4px 16px; border-radius: 999px; background: #fff; color: #855e4c; border: 3px solid #a47864; font-size: 28px; font-weight: 900; box-shadow: 0 3px 0 #0003; animation: todayBob 1.4s ease-in-out infinite alternate; }
 .todayLeft::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 11px solid transparent; border-top-color: #a47864; }
 @keyframes todayBob { from { translate: 0 0; } to { translate: 0 -7px; } }
+.todayCount { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 900; line-height: 1; }

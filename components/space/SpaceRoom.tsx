@@ -87,7 +87,8 @@ import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/spa
 import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
-import { leftLabel, type TodayProgress } from "@/lib/space/todayProgress";
+import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
+import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
@@ -582,6 +583,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [hideNews, setHideNews] = useState<{ id: number; kind: "found" | "caught" | "other"; name: string } | null>(null);
   /** 모집 알림을 닫은 판(GAME-199). 판이 끝나면 다시 뜬다 */
   const [hideCallOff, setHideCallOff] = useState(false);
+  /** 다른 존에서 숨바꼭질에 참가해 마을로 온 사람: 판이 끝나면 원래 존으로 돌아가기(2026-12-22) */
+  const [hideHome, setHideHome] = useState<string | null>(null);
   useEffect(() => { if (!hideNews) return; const t = setTimeout(() => setHideNews(null), 3200); return () => clearTimeout(t); }, [hideNews]);
   const hideRef = useRef<HideView | null>(null);
   useEffect(() => { hideRef.current = hide; }, [hide]);
@@ -682,8 +685,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lunchOpen, setLunchOpen] = useState(false);
   /** 지금 틀고 있는 존 소개 영상(ZoneIntroDialog). 영상이 나오는 동안 존 노래는 멈춘다 */
   const [introZone, setIntroZone] = useState<Where | null>(null);
+  // 오늘 미션 진행: 존을 옮길 때 · 할 거리나 스튜디오 방 창을 닫을 때만 읽는다(주기적으로 부르지 않는다)
   useEffect(() => {
-    if (where !== "creator") return;
     let alive = true;
     fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setStudioToday(d.today); }).catch(() => undefined);
     return () => { alive = false; };
@@ -1047,6 +1050,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       tell(text);
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
+    s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
     s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
     // 시간이 끝나면 내 자리 표를 사이트에 내고 정답을 받아 온다. 받은 정답(사이트 서명)은 마을 서버에 알려 유령을 정하게 한다
     s.on("ox:judge", ({ round, side, token }: { round: string; side: "O" | "X" | ""; token: string }) => {
@@ -2200,7 +2204,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const shown = people.map(veil);
   const hideMine = !!hide?.players.includes(meId);
   const hideLeft = hide ? Math.max(0, Math.ceil((hide.until - (nowMs || Date.now())) / 1000)) : 0;
-  const hideAct = (event: "hide:open" | "hide:join" | "hide:leave") => socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
+  const hideAct = (event: "hide:open" | "hide:join" | "hide:leave") => {
+    if (event !== "hide:leave") { keys.current.clear(); target.current = null; setHideHome(null); }
+    socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
+  };
+  /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 마을과 지금 있는 존에서 오늘 다 못 한 미션 수 */
+  const todayLeftCount = (() => {
+    if (!studioToday) return 0;
+    const z = zoneOfWhere(where) as GuidePlace;
+    const items = [...ZONE_GUIDE.village, ...(z !== "village" && ZONE_GUIDE[z] ? ZONE_GUIDE[z] : [])];
+    return items.filter((it) => { const v = it.room ? studioToday[it.room as TodayKey] : undefined; return v && v.done < v.total; }).length;
+  })();
+  const hideBack = () => { setHideHome(null); keys.current.clear(); target.current = null; socket.current?.timeout(5000).emit("hide:back", (err: Error | null, r?: { ok: boolean; error?: string }) => { if (err || !r?.ok) tell(r?.error ?? "돌아가지 못했어요."); }); };
   const myTeam = OFFICE_ZONES.find((z) => z.name === myZone && z.id.startsWith("team")) ?? null;
   /** 이름 바꾸기 창이 열린 팀 */
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
@@ -2581,16 +2596,16 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" className={styles.chip} aria-expanded={gamesOpen} aria-haspopup="true" title="마을에서 같이 하는 게임" onClick={() => setGamesOpen((v) => !v)}>🎮 <span className={styles.wide}>게임</span></button>
           {gamesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="게임">
-              <button type="button" role="menuitem" disabled={where !== "village" || (!!hide && (hide.phase !== "gather" || hideMine))}
+              <button type="button" role="menuitem" disabled={!!hide && (hide.phase !== "gather" || hideMine)}
                 onClick={() => { setGamesOpen(false); hideAct(hide ? "hide:join" : "hide:open"); }}>
                 <b>🙈 숨바꼭질 {hide?.phase === "gather" && !hideMine ? "참가" : "열기"}</b>
-                <small>{where !== "village" ? "마을에서만 할 수 있어요" : hide?.phase === "gather" ? (hideMine ? "모집 중 · 참가했어요" : `모집 중 · ${hide.players.length}명`) : hide ? "지금 한 판이 진행 중이에요" : "3명부터 · 술래가 6번으로 쳐서 찾아요"}</small>
+                <small>{hide?.phase === "gather" ? (hideMine ? "모집 중 · 참가했어요" : `모집 중 · ${hide.players.length}명`) : hide ? "지금 한 판이 진행 중이에요" : "3명부터 · 술래가 6번으로 쳐서 찾아요"}</small>
               </button>
             </div>
           )}
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
-        <button type="button" className={styles.chip} title="존마다 할 수 있는 것 보기" onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span></button>
+        <button type="button" className={styles.chip} title={todayLeftCount ? `오늘 남은 미션 ${todayLeftCount}개 (마을 · 지금 있는 존)` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
@@ -2671,17 +2686,23 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         <img src={hideNews.kind === "found" ? "/space/hide-found.webp" : "/space/hide-caught.webp"} alt="" draggable={false} />
         <p><b>{hideNews.kind === "found" ? "찾았다!" : hideNews.kind === "caught" ? "들켰다!" : "잡혔어요!"}</b>{hideNews.kind !== "caught" && <span>{hideNews.name}</span>}</p>
       </div>}
-      {hide?.phase === "gather" && where === "village" && !hideMine && !hideCallOff && !talk && !focusOpen && <div className={styles.hideCall} role="dialog" aria-label="숨바꼭질 모집">
+      {hide?.phase === "gather" && !hideMine && !hideCallOff && !talk && !focusOpen && <div className={styles.hideCall} role="dialog" aria-label="숨바꼭질 모집">
         <button type="button" className={styles.hideCallX} aria-label="닫기" onClick={() => setHideCallOff(true)}>×</button>
         <b>🙈 숨바꼭질 모집 중!</b>
         <span>{hide.players.length}명 참가 · 시작까지 <em>{hideLeft}초</em></span>
+        {where !== "village" && <span>참가하면 마을 광장으로 이동해요</span>}
         <button type="button" className={styles.hideCallGo} onClick={() => hideAct("hide:join")}>참가하기</button>
       </div>}
       {/* 가운데 모집 카드가 떠 있으면 위쪽 막대는 중복이라 숨긴다(2026-12-16 사용자 「위에뜨는건 없어도될듯, 중복이니까」) */}
-      {hide && (where === "village" || hideMine) && !talk && !focusOpen && !(hide.phase === "gather" && where === "village" && !hideMine && !hideCallOff) && <div className={styles.hideBar}>
+      {hide && (where === "village" || hideMine || hide.phase === "gather") && !talk && !focusOpen && !(hide.phase === "gather" && !hideMine && !hideCallOff) && <div className={styles.hideBar}>
         {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</>}
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
         {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
+      </div>}
+      {hideHome && !hide && where === "village" && <div className={styles.hideBar}>
+        <span>🙈 숨바꼭질이 끝났어요</span>
+        <button type="button" onClick={hideBack}>{ZONES.find((z) => z.id === hideHome)?.label ?? "원래 존"}(으)로 돌아가기</button>
+        <button type="button" onClick={() => setHideHome(null)}>마을에 있기</button>
       </div>}
       {quest && current && (
         <section className={styles.quest} aria-label="마을 안내" onPointerDown={(e) => e.stopPropagation()}>
@@ -2960,7 +2981,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
-      {guideOpen && <GuideDialog where={zoneOfWhere(where) as Exclude<Where, RoomPlace>} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => setGuideOpen(false)} />}
+      {guideOpen && <GuideDialog where={zoneOfWhere(where) as Exclude<Where, RoomPlace>} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}
