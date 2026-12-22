@@ -93,6 +93,8 @@ export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }
 
 /** 앉아서 집중할 수 있는 부품. 앉는 자리는 부품 기준 */
+/** 앉을 자리까지 닿는 거리(기본 110). 2026-12-22 PD 책상 의자는 책상에 막혀 111px 앞에서 멈춰서 앉지 못했다 */
+const SEAT_REACH: Partial<Record<Kind, number>> = { 'cr-pddesk': 170 };
 const SEATS: Partial<Record<Kind, Spot[]>> = {
   desk2: [{ x: -54, y: -32 }, { x: 54, y: -32 }],
   bench: [{ x: -34, y: 2 }, { x: 34, y: 2 }],
@@ -287,9 +289,11 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
       const inArea = extraSeats.filter((s) => s.area && p.x >= s.area.left && p.x <= s.area.right && p.y >= s.area.top && p.y <= s.area.bottom && free(s))
         .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
       if (inArea) return inArea;
-      let best: Spot | null = null, far = 110;
+      let best: Spot | null = null, far = Infinity;
       for (const s of [...seats, ...extraSeats]) {
         const d = Math.hypot(s.x - p.x, s.y - p.y);
+        const kind = seatKinds.find((k) => k.x === s.x && k.y === s.y)?.kind;
+        if (d > ((kind && SEAT_REACH[kind]) || 110)) continue;
         if (d < far && !taken.some((t) => Math.hypot(t.x - s.x, t.y - s.y) < 30)) { best = s; far = d; }
       }
       return best;
