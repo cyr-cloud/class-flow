@@ -908,3 +908,6 @@
 - 검증: 바뀐 파일 eslint, tests/gallery.test.mjs + tests/galleryHtml.test.mjs 통과, tsc는 원래 있던 lunar-typescript 오류 1개뿐
 - LEGAL-37 문구 초안 docs/legal/LEGAL-37-html-gallery-draft.md. 디스코드 파일은 옮기지 않음(강사 결정 대기)
 - 브랜치 feature/w1-html-gallery(워크트리, 커밋 전). 운영 DB·배포 안 함
+- 2026-12-22 운영 반영(강사 결정 「바로 옮기기」): 운영 DB classflow-prod에 202612230100 적용(한도 2MB로 올린 판) → e5a8de03 master push, Vercel success. 운영 과정 sesac-ax-planner-2에 일자 26.12.21.Mon + 1차시 「자기소개 및 앱 구상」 추가, 디스코드 「Day1 발표자료 업로드」 HTML 33개를 강사 계정(유코)으로 넣음. 제목은 파일 이름(share.html 7개는 올린 사람 이름), 소개에 「올린 사람」 표기. 박유안 파일이 1.16MB라 한도를 2MB로 올림
+- 운영 확인: 카드 33개, 첫 쪽 미리보기 24개 모두 200, 가장 큰 파일 상세 열림, 비로그인 /preview-html 404·카드에 「로그인하면 볼 수 있어요」
+- 매니저·1주차 강사에게는 아직 알리지 않음(강사 결정). 내려받은 원본 사본은 작업 뒤 지움
