@@ -13,6 +13,14 @@ test('chapterList: 장 수만큼, 교안 제목·실습·퀴즈 표시를 붙인
   assert.deepEqual(chapterList(0, []), []);
 });
 
+// CLS-98 실습 진행 체크(progress)는 퀴즈로 세지 않는다
+test('chapterList: 진행 체크 문항은 퀴즈 표시에서 뺀다', () => {
+  const list = chapterList(2, [{ slideNo: 1, title: '실습 2 가이드', kind: 'lab', labNo: 2, items: [{ progress: true }] }, { slideNo: 2, title: '퀴즈', items: [{ progress: true }, {}] }]);
+  assert.equal(list[0].quiz, 0);
+  assert.equal(list[0].lab, 2);
+  assert.equal(list[1].quiz, 1);
+});
+
 test('filterChapters: 숫자는 장 번호, 글자는 제목·실습 번호로 찾는다', () => {
   const list = chapterList(30, [{ slideNo: 13, title: '실습 1 가이드 · 출전 준비', kind: 'lab', labNo: 1 }, { slideNo: 25, title: 'Step 정리' }]);
   assert.deepEqual(filterChapters(list, '2').map((c) => c.no), [2, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]);

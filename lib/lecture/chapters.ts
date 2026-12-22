@@ -2,12 +2,13 @@
 
 export type Chapter = { no: number; title: string; lab?: number | null; quiz?: number };
 
-/** 장 목록 — 교안(md)이 있으면 제목과 표시, 없으면 번호만 */
-export function chapterList(total: number, slides: { slideNo: number; title: string; kind?: string; labNo?: number | null; items?: unknown[] }[]): Chapter[] {
+/** 장 목록 — 교안(md)이 있으면 제목과 표시, 없으면 번호만.
+ *  실습 진행 체크(progress)는 가이드 안 ⭕/❌ 버튼이라 퀴즈로 세지 않는다(CLS-98) */
+export function chapterList(total: number, slides: { slideNo: number; title: string; kind?: string; labNo?: number | null; items?: { progress?: boolean }[] }[]): Chapter[] {
   const byNo = new Map(slides.map((s) => [s.slideNo, s]));
   return Array.from({ length: Math.max(0, total) }, (_, i) => {
     const s = byNo.get(i + 1);
-    return { no: i + 1, title: s?.title ?? "", lab: s?.kind === "lab" ? s.labNo ?? null : null, quiz: s?.items?.length ?? 0 };
+    return { no: i + 1, title: s?.title ?? "", lab: s?.kind === "lab" ? s.labNo ?? null : null, quiz: s?.items?.filter((i) => !i?.progress).length ?? 0 };
   });
 }
 

@@ -6,11 +6,13 @@ import { ChatToggle, ChatRailCard, useChatInRail } from "./chat/ChatRoom";
 // PDF와 함께 교안 마크다운을 올리면 실습·퀴즈 슬라이드를 알아보고, 그 자리에서
 // 참여요소를 열고 응답 현황을 본다. 실습 슬라이드는 실습 게시판과 연결된다.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import SlideStage from "./lecture/SlideStage";
 import WebDeckConnect from "./lecture/WebDeckConnect";
 import { nextWebStep, webPage } from "@/lib/lecture/webDeck";
-import WebStepDots, { webStepInfo } from "@/components/lecture/WebStepDots";
+import { webStepInfo } from "@/components/lecture/WebStepDots";
+import ReviewNav from "./lecture/ReviewNav";
+import { chapterList } from "@/lib/lecture/chapters";
 import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
@@ -51,6 +53,8 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const chatInRail = useChatInRail();
   const { state, patch } = useSync(sessionId);
   const { deck, responses, posts } = useDeckState(sessionId);
+  // 장 이동 줄의 장 목록(CLS-99) — 학생 혼자 넘겨 보기와 같은 목록
+  const chapters = useMemo(() => chapterList(state.totalSlides, deck?.slides ?? []), [state.totalSlides, deck]);
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const labSlides = useLabSlides(sessionId);
 
@@ -604,52 +608,29 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </p>
         )}
 
-        {/* 지금 슬라이드 한 줄 — 왼쪽은 몇 쪽·쪽 고르기, 오른쪽은 이 슬라이드에 쓰는 도구.
-            넘기기는 쪽 고르기 칸 앞뒤 ‹ › (2026-12-10 사용자 「가운데 ppt제목 칸을 줄이고 앞뒤에 이전 다음 버튼을 넣으면 좋겠어」) */}
-        {state.pdfKey && <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold tabular-nums text-white" aria-label="지금 슬라이드">
-            {state.totalSlides ? `${state.currentSlide} / ${state.totalSlides}` : "–"}
-          </span>
-          {(() => {
-            const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
-            return info && <WebStepDots max={info.max} now={info.now} />;
-          })()}
-          <button type="button" onClick={() => jumpEdge("first")} disabled={state.currentSlide <= 1} title="첫 장으로 — 학생 화면도 같이 넘어가요"
-              className="shrink-0 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-30">처음</button>
-          <button type="button" onClick={() => go(-1)} disabled={state.currentSlide <= 1} aria-label="이전 슬라이드" title="이전 슬라이드 (←)"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-3xl leading-none text-ink-soft transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30"><span aria-hidden className="-mt-1">‹</span></button>
-          {deck ? (
-            <select
-              aria-label="슬라이드 고르기"
-              title="눌러서 다른 슬라이드로 바로 가기"
-              value={state.currentSlide}
-              onChange={(e) => patch({ currentSlide: Number(e.target.value), revealAnswer: false })}
-              className="min-w-0 max-w-2xl flex-1 basis-48 cursor-pointer rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha"
-            >
-              {deck.slides.map((s) => {
-                // 표시는 제목 앞에 둔다 — 제목 길이가 제각각이라 뒤에 붙이면 눈으로 못 훑는다
-                // 실습 진행 체크(progress)는 가이드 안 ⭕/❌ 버튼이라 퀴즈로 세지 않는다
-                // (CLS-98 · 2026-12-22 사용자 「실습가이드는 퀴즈 다 빼지않았나? 아직 제목엔 퀴즈1문항이 있네」)
-                const quizCount = s.items.filter((i) => !i.progress).length;
-                const marks = [
-                  s.kind === "lab" ? `실습 ${s.labNo}` : null,
-                  quizCount > 0 ? `퀴즈 ${quizCount}문항` : null,
-                ].filter(Boolean);
-                return (
-                  <option key={s.slideNo} value={s.slideNo}>
-                    {s.slideNo}. {marks.length > 0 && `[${marks.join(" · ")}] `}
-                    {s.title}
-                  </option>
-                );
-              })}
-            </select>
-          ) : (
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">{slide?.title}</span>
-          )}
-          <button type="button" onClick={() => go(1)} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} aria-label="다음 슬라이드" title="다음 슬라이드 (→)"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-paper text-3xl leading-none text-ink-soft transition-colors hover:border-mocha hover:bg-gardenia hover:text-mocha disabled:opacity-30"><span aria-hidden className="-mt-1">›</span></button>
-          <button type="button" onClick={() => jumpEdge("last")} disabled={!!state.totalSlides && state.currentSlide >= state.totalSlides} title="마지막 장으로 — 학생 화면도 같이 넘어가요"
-              className="shrink-0 rounded-full border border-line-strong bg-paper px-3 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-30">끝</button>
+        {/* 지금 슬라이드 한 줄 — 왼쪽은 장 이동, 오른쪽은 이 슬라이드에 쓰는 도구.
+            CLS-99 · 2026-12-22 사용자 「강사 실시간 수업페이지랑 학생 혼자 넘겨보기 페이지랑 ui 통일좀」 「지금 학생 혼자 넘겨보기 페이지가 더 잘되어있는듯」:
+            장 이동은 학생 혼자 넘겨 보기와 같은 줄(ReviewNav — 처음 · ← 이전 · 장 번호(눌러서 찾기 칸 있는 장 목록) · 다음 → · 끝)을 쓴다.
+            강사가 넘기면 학생 화면도 같이 넘어간다 */}
+        {state.pdfKey && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <ReviewNav
+            page={state.currentSlide}
+            step={state.webStep ?? 0}
+            total={state.totalSlides}
+            webDeck={!!state.webDeck}
+            chapters={chapters}
+            edges={{
+              first: state.currentSlide > 1,
+              prev: state.currentSlide > 1 || (state.webStep ?? 0) > 0,
+              next: !state.totalSlides || state.currentSlide < state.totalSlides || (() => {
+                const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
+                return !!info && info.now < info.max;
+              })(),
+              last: !!state.totalSlides && state.currentSlide < state.totalSlides,
+            }}
+            onJump={(no) => { if (no !== state.currentSlide) patch({ currentSlide: no, revealAnswer: false }); }}
+            onMove={go}
+          />
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
