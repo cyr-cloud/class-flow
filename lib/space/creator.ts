@@ -3,7 +3,7 @@
 // 가운데 로비(PD 데스크) · 서쪽 놀이(촬영 세트장 · 분장실 · 녹음 부스) · 동쪽 작업(편집실 · 매니저 데스크 · 인터뷰 부스) · 북쪽 AI 갤러리 · 남동쪽 무대.
 // 자리는 아홉 개 모두 잡고, 기능은 로비 · 촬영 세트장 · 편집실 · AI 갤러리 · 녹음 부스 · 인터뷰 부스 · 매니저 데스크 · 무대를 연다(나머지는 「촬영 준비 중」).
 // 빈 바닥 그림(cr-ground) 위에 부품을 놓는다. 배치는 사용자가 고른 시안(generated/characters/creator/layout-mock.jpg, layoutmock.py)과 같은 좌표.
-// 테스트 중이라 관리자만 들어온다. 크기는 다른 존과 같은 5400×3600. 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
+// 2026-12-22부터 공개: 판타지 모험대 기본(33~40)을 다 모았거나 크리에이터 캐릭터(49~64)가 있는 사람 · 관리자(DB creator_open_for_me). 크기는 다른 존과 같은 5400×3600. 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
 import { buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
 
 export const CREATOR_WORLD = { width: 5400, height: 3600 };

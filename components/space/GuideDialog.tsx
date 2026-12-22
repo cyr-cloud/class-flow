@@ -7,7 +7,7 @@ import type { TodayKey, TodayProgress } from "@/lib/space/todayProgress";
 import { useEffect, useRef, useState } from "react";
 import { GUIDE, GUIDE_ANYWHERE, GUIDE_ANYWHERE_MORE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
 
-export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlace; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
+export default function GuideDialog({ where, creatorOn = false, onGo, onClose }: { where: GuidePlace; creatorOn?: boolean; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<GuidePlace>(where);
   /** 오늘 미션 진행(2026-12-22). 창을 열 때 한 번 읽는다 */
@@ -40,7 +40,7 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
           <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
         </div>
         <div role="tablist" aria-label="존" className="mt-3 flex flex-wrap gap-1.5">
-          {GUIDE_ZONES.filter((z) => z.id !== "creator" || where === "creator").map((z) => (
+          {GUIDE_ZONES.filter((z) => z.id !== "creator" || where === "creator" || creatorOn).map((z) => (
             <button key={z.id} type="button" role="tab" aria-selected={tab === z.id} onClick={() => setTab(z.id)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${tab === z.id ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
               {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}{(() => { const d = zoneDone(z.id); return d && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-black ${d.done >= d.total ? "bg-tendril text-white" : "bg-[#e5484d] text-white"}`}>{d.done >= d.total ? "✓" : `${d.done}/${d.total}`}</span>; })()}

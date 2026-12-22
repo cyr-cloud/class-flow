@@ -10,8 +10,8 @@ export const GUIDE_ZONES: { id: GuidePlace; label: string; enter: string }[] = [
   { id: 'office', label: '🏢 오피스', enter: '오피스 캐릭터가 있으면 마을 문이나 위쪽 존 메뉴로 들어가요.' },
   { id: 'medieval', label: '🏰 중세 왕국', enter: '중세 왕국 캐릭터가 있으면 마을 아래쪽 문이나 존 메뉴로 들어가요.' },
   { id: 'fantasy', label: '🗺️ 판타지 모험대', enter: '중세 왕국 기본 캐릭터를 다 모았거나 판타지 캐릭터가 있으면 들어가요.' },
-  // 크리에이터 스튜디오(2026-12-22 사용자 「할거리가 마을로 되어있네」). 아직 시험 중이라 스튜디오 안에서만 이 탭이 보인다(GuideDialog)
-  { id: 'creator', label: '🎬 크리에이터 스튜디오', enter: '아직 시험 중이에요.' },
+  // 크리에이터 스튜디오(2026-12-22 사용자 「할거리가 마을로 되어있네」). 들어갈 수 있는 사람에게만 이 탭이 보인다(GuideDialog creatorOn)
+  { id: 'creator', label: '🎬 크리에이터 스튜디오', enter: '판타지 모험대 기본 캐릭터를 다 모았거나 크리에이터 캐릭터가 있으면 마을 위쪽 존 메뉴로 들어가요.' },
 ];
 
 export const GUIDE: Record<GuidePlace, GuideItem[]> = {
