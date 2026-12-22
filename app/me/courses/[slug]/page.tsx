@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { notFound } from 'next/navigation';
 import { BLOCK_KINDS, DAY_KINDS, periodText, seoulToday, splitDays } from '@/lib/course/days';
 import { moveBlockAction, removeBlock } from '../dayActions';
-import { AddBlockForm, AddDayForm, BlockForm } from '../dayUi';
-import { getManagedCourse, listBlocks, listDays } from '@/lib/course/dayStore';
+import { AddBlockForm, AddDayForm, BlockForm, NoteForm, RosterForm } from '../dayUi';
+import { CourseTitleEdit, PencilPanel } from '../PencilEdit';
+import { getManagedCourse, getNote, getRoster, listBlocks, listDays } from '@/lib/course/dayStore';
 import { VISIBILITIES, courseShareUrl } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 import { requireTeacherPage } from '../guard';
@@ -16,14 +19,15 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '수업 관리 — ClassFlow', robots: { index: false } };
 
 // 강사 수업(과정) 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳
-export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string }> }) {
+export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string; tab?: string }> }) {
   const { slug } = await params;
-  const { block: openBlock, new: justMade } = await searchParams;
+  const { block: openBlock, new: justMade, tab: tabParam } = await searchParams;
   if (!(await requireTeacherPage(`/me/courses/${slug}`))) return <NotTeacher />;
   const client = await createUserClient({ readOnly: true });
   const course = await getManagedCourse(client, slug);
   if (!course) notFound();
-  const [days, blocks] = await Promise.all([listDays(client, course.id), listBlocks(client, course.id)]);
+  const [days, blocks, info, roster] = await Promise.all([listDays(client, course.id), listBlocks(client, course.id), getNote(client, course.id, null), getRoster(client, course.id)]);
+  const tab: Tab = openBlock ? 'blocks' : TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : 'days';
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
   const suggest = nextSuggestedDay(days.map((d) => d.day), course.starts_on ?? null, today);
@@ -36,7 +40,9 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
     <PageContainer className="py-16">
       <Link href="/me/courses" className="text-sm text-mute hover:text-mocha">← 내 수업</Link>
       <p className="eyebrow mt-3">{course.org || 'COURSE'}</p>
-      <h1 className="mt-2 text-2xl font-bold text-ink">{course.title}</h1>
+      <CourseTitleEdit title={course.title}>
+        <MyCourseForm key={course.updated_at} course={course} />
+      </CourseTitleEdit>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
         {period && <span>{period}</span>}
         <span>{VISIBILITIES[course.visibility]}</span>
@@ -65,7 +71,23 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         </section>
       )}
 
-      <section aria-labelledby="days" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+      {/* 탭: 차시 · 수업 홈 칸 · 수업 정보 · 학생 정보 (CLS-101) */}
+      <nav aria-label="수업 관리 탭" className="mt-8 flex flex-wrap gap-1 border-b border-line-strong">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={t.id === 'days' ? `/me/courses/${course.slug}` : `/me/courses/${course.slug}?tab=${t.id}`}
+            aria-current={tab === t.id ? 'page' : undefined}
+            className={`-mb-px rounded-t-xl border px-4 py-2 text-sm ${tab === t.id ? 'border-line-strong border-b-paper bg-paper font-bold text-ink' : 'border-transparent text-ink-soft hover:text-mocha'}`}
+          >
+            {t.label}
+            {t.private && <span className="ml-1.5 text-[11px] font-normal text-mute">나만</span>}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === 'days' && (
+      <section aria-labelledby="days" className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="days" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">차시 <span className="font-normal text-mute">— 하루 수업 하나가 차시 하나</span></h2>
         {days.length === 0 ? (
           <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
@@ -93,8 +115,10 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
           </div>
         )}
       </section>
+      )}
 
-      <section aria-labelledby="blocks" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+      {tab === 'blocks' && (
+      <section aria-labelledby="blocks" className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="blocks" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">수업 홈 칸 <span className="font-normal text-mute">— 공지 · 링크 묶음 · 커리큘럼 · 추가 학습자료</span></h2>
         {blocks.length === 0 ? (
           <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
@@ -141,12 +165,52 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
           <AddBlockForm slug={course.slug} />
         </div>
       </section>
+      )}
 
-      <section aria-labelledby="info" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
-        <h2 id="info" className="mb-5 text-sm font-bold text-ink">수업 정보 고치기</h2>
-        <MyCourseForm key={course.updated_at} course={course} />
-      </section>
+      {tab === 'info' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <PencilPanel
+            heading="수업 정보"
+            hint="강의장 · 매니저 · 소통 채널 · 제출 규칙처럼 운영에 필요한 것. 학생 화면에는 나오지 않아요."
+            startOpen={!info.trim()}
+            view={<MarkdownView body={info} empty="아직 적은 내용이 없어요. 연필을 눌러 적어 보세요." />}
+          >
+            <NoteForm slug={course.slug} dayId={null} body={info} rows={14} placeholder={'예)\n- 매니저: 이름 · 연락 방법\n- 소통: 디스코드 채널\n- 제출: 이름_Day번호.zip, 당일 마감'} />
+          </PencilPanel>
+        </section>
+      )}
+
+      {tab === 'students' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <PencilPanel
+            heading="학생 정보"
+            hint="조 · 이름 · 배경 · 관심사. 이 수업 강사와 관리자만 봐요. 마크다운 표로 적으면 표로 보여요."
+            startOpen={!roster.trim()}
+            view={<MarkdownView body={roster} empty="아직 학생 정보가 없어요. 연필을 눌러 표로 적어 보세요." />}
+          >
+            <RosterForm slug={course.slug} body={roster} />
+          </PencilPanel>
+        </section>
+      )}
     </PageContainer>
+  );
+}
+
+type Tab = 'days' | 'blocks' | 'info' | 'students';
+const TABS: { id: Tab; label: string; private?: boolean }[] = [
+  { id: 'days', label: '차시' },
+  { id: 'blocks', label: '수업 홈 칸' },
+  { id: 'info', label: '수업 정보', private: true },
+  { id: 'students', label: '학생 정보', private: true },
+];
+
+/** 강사만 보는 글(수업 정보 · 학생 정보). 마크다운 표는 표로 */
+function MarkdownView({ body, empty }: { body: string; empty: string }) {
+  if (!body.trim()) return <p className="text-sm text-mute">{empty}</p>;
+  return (
+    <div className="guide-markdown overflow-x-auto text-[15px] leading-relaxed text-ink">
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
+    </div>
   );
 }
 

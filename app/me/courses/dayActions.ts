@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkAdmin } from '@/lib/auth/admin';
 import { randomBytes } from 'node:crypto';
-import { canTeach, cleanLiveCode, liveWebDeck, newLiveCode, NOTE_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
-import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, endDayLiveCode, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, updateBlock, updateDay } from '@/lib/course/dayStore';
+import { canTeach, cleanLiveCode, liveWebDeck, newLiveCode, NOTE_MAX, ROSTER_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
+import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, endDayLiveCode, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, saveRoster, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
@@ -124,6 +124,18 @@ export async function saveDayNote(_prev: DayFormState, form: FormData): Promise<
   if (!ok) return { message: '메모를 저장하지 못했어요.' };
   refresh(course.slug, parseDate(f.day) ?? undefined);
   return { saved: true, message: '메모를 저장했어요.' };
+}
+
+/** 학생 정보 탭 (CLS-101) — 학생 화면에는 나오지 않는다 */
+export async function saveCourseRoster(_prev: DayFormState, form: FormData): Promise<DayFormState> {
+  const f = fields(form, ROSTER_MAX + 100);
+  const body = (f.body ?? '').replace(/\r\n/g, '\n');
+  if ([...body].length > ROSTER_MAX) return { message: `학생 정보는 ${ROSTER_MAX.toLocaleString()}자까지 적을 수 있어요.` };
+  const { client, course } = await managedCourse(f.slug ?? '');
+  const ok = await saveRoster(client, course.id, body);
+  if (!ok) return { message: '학생 정보를 저장하지 못했어요.' };
+  refresh(course.slug);
+  return { saved: true, message: '학생 정보를 저장했어요.' };
 }
 
 /** 수업 홈 칸 새로 만들기 (CLS-03·05·08). 만든 칸은 바로 펼쳐서 고칠 수 있게 #block-id로 */

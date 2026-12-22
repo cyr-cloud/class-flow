@@ -160,6 +160,17 @@ export async function saveNote(client: SupabaseClient, courseId: string, dayId: 
   return !error;
 }
 
+/** 학생 정보 탭(CLS-101): 수업마다 한 장. RLS(can_manage_course)가 주인 강사 · 관리자만 읽고 쓰게 한다 */
+export async function getRoster(client: SupabaseClient, courseId: string): Promise<string> {
+  const { data } = await client.from('course_rosters').select('body_md').eq('course_id', courseId).maybeSingle();
+  return (data as { body_md: string } | null)?.body_md ?? '';
+}
+
+export async function saveRoster(client: SupabaseClient, courseId: string, body: string): Promise<boolean> {
+  const { error } = await client.from('course_rosters').upsert({ course_id: courseId, body_md: body }, { onConflict: 'course_id' });
+  return !error;
+}
+
 const COURSE_COLUMNS = 'id, slug, title, description, cover_url, channel, external_url, visibility, owner_id, access_key, org, starts_on, ends_on, created_at, updated_at';
 
 /** 강사 화면용: 주소로 내가 관리하는 과정 찾기. RLS가 공개 과정도 읽게 하므로 관리 권한은 can_manage_course로 따로 본다 */

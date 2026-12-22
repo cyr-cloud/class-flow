@@ -1,9 +1,9 @@
 'use client';
 // 차시 추가·편집, 차시 실습 붙이기, 강사 메모, 수업 홈 칸 폼 (CLS-03·05·08·10·12·18)
 import { useActionState } from 'react';
-import { BLOCK_BODY_MAX, BLOCK_KINDS, BLOCK_LINKS_MAX, DAY_KINDS, EDITABLE_BLOCK_KINDS, linksToText, NOTE_MAX, type ClassDay, type CourseBlock } from '@/lib/course/days';
+import { BLOCK_BODY_MAX, BLOCK_KINDS, BLOCK_LINKS_MAX, DAY_KINDS, EDITABLE_BLOCK_KINDS, linksToText, NOTE_MAX, ROSTER_MAX, type ClassDay, type CourseBlock } from '@/lib/course/days';
 import { TeacherDeckUpload } from './TeacherDeckUpload';
-import { addBlock, addDay, addLessonToDay, saveBlock, saveDay, saveDayNote, type DayFormState } from './dayActions';
+import { addBlock, addDay, addLessonToDay, saveBlock, saveCourseRoster, saveDay, saveDayNote, type DayFormState } from './dayActions';
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60';
@@ -124,7 +124,7 @@ export function DayLessonForm({ slug, dayId, day }: { slug: string; dayId: strin
 }
 
 /** 강사 메모 — 학생 화면에는 나오지 않는다 */
-export function NoteForm({ slug, dayId, day, body }: { slug: string; dayId: string | null; day?: string; body: string }) {
+export function NoteForm({ slug, dayId, day, body, placeholder = '수업 흐름, 시간 배분, 학생 질문 메모 — 나만 봐요.', rows = 6 }: { slug: string; dayId: string | null; day?: string; body: string; placeholder?: string; rows?: number }) {
   const [state, action, pending] = useActionState(saveDayNote, {});
   return (
     <form action={action} className="grid gap-3">
@@ -132,9 +132,33 @@ export function NoteForm({ slug, dayId, day, body }: { slug: string; dayId: stri
       {dayId && <input type="hidden" name="day_id" value={dayId} />}
       {day && <input type="hidden" name="day" value={day} />}
       <label htmlFor="note" className="sr-only">강사 메모</label>
-      <textarea id="note" name="body" rows={6} maxLength={NOTE_MAX} defaultValue={body} placeholder="수업 흐름, 시간 배분, 학생 질문 메모 — 나만 봐요." className={inputClass} />
+      <textarea id="note" name="body" rows={rows} maxLength={NOTE_MAX} defaultValue={body} placeholder={placeholder} className={inputClass} />
       <div className="flex items-center gap-4">
         <button disabled={pending} className={primary}>{pending ? '저장 중…' : '메모 저장'}</button>
+        <Status state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** 학생 정보 탭 (CLS-101) — 학생 화면에는 나오지 않는다. 마크다운 표로 적으면 표로 보인다 */
+export function RosterForm({ slug, body }: { slug: string; body: string }) {
+  const [state, action, pending] = useActionState(saveCourseRoster, {});
+  return (
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="slug" value={slug} />
+      <label htmlFor="roster" className="sr-only">학생 정보</label>
+      <textarea
+        id="roster"
+        name="body"
+        rows={16}
+        maxLength={ROSTER_MAX}
+        defaultValue={body}
+        placeholder={'| 조 | 이름 | 배경 | 만들고 싶은 앱 |\n|---|---|---|---|\n| 1조 | 홍길동 | 기획 3년 | 회의록 정리 앱 |'}
+        className={`${inputClass} font-mono text-[13px]`}
+      />
+      <div className="flex items-center gap-4">
+        <button disabled={pending} className={primary}>{pending ? '저장 중…' : '학생 정보 저장'}</button>
         <Status state={state} />
       </div>
     </form>

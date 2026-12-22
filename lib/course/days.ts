@@ -286,6 +286,8 @@ export function parseDayLessonInput(f: Fields): Parsed<DayLessonInput> {
 
 /** 강사 메모 길이 (DB 검사 20000자) */
 export const NOTE_MAX = 20000;
+/** 학생 정보 탭(CLS-101) — 강사만 보는 명단 마크다운 한 장 */
+export const ROSTER_MAX = 30000;
 
 /** 과정 홈 칸 (CLS-03·05·08). 강사 연락처(contact)는 LEGAL-20 확인 뒤 연다(CLS-04) */
 export const EDITABLE_BLOCK_KINDS = ['notice', 'links', 'materials', 'curriculum', 'extra', 'project'] as const satisfies readonly BlockKind[];
