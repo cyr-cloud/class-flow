@@ -21,8 +21,6 @@ import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
 import { canSeeOps } from '@/lib/ops/participation';
 import PageContainer from '@/components/PageContainer';
-import SpiritPreviewSettings from '@/components/me/SpiritPreviewSettings';
-import { readSpiritPreview } from '@/lib/space/spiritPreview';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
@@ -31,7 +29,7 @@ export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robo
 const SHORT_VISIBILITY = { draft: '준비 중', unlisted: '링크 공개', public: '공개' } as const;
 const PROVIDER_LABEL: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
 
-export default async function MePage({ searchParams }: { searchParams: Promise<{ 'spirit-preview'?: string }> }) {
+export default async function MePage() {
   const user = await currentUser();
   if (!user) redirect('/login?next=/me');
   const nickname = await readNickname(await createUserClient({ readOnly: true }), user.id);
@@ -39,8 +37,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   if (nickname === null) redirect(nicknameSetupPath('/me'));
   const { access, open, state } = await checkGame();
   const isAdmin = access === 'admin';
-  const spiritPreview = isAdmin ? await readSpiritPreview(user.id) : null;
-  const previewSaved = isAdmin && (await searchParams)['spirit-preview'] === 'saved';
   // 강사 「내 과정」 (CLS-01) — 강사·관리자만
   const { roles } = await checkAdmin();
   const teacher = canTeach(roles);
@@ -151,7 +147,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         </section>
         ) : null} />
 
-      {isAdmin && <SpiritPreviewSettings preview={spiritPreview} saved={previewSaved} />}
 
       <section aria-labelledby="account" className="mt-10 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="account" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">계정 정보</h2>

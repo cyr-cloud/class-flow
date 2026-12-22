@@ -1,5 +1,12 @@
 # WORKLOG
 
+## ME-정리 마이페이지 「관리자 정령 가호」 칸 빼기 · 2026-12-22
+
+- 사용자 「내 수업에서 관리자 정령 가호 설명은 빼도 될듯」. 마이페이지(/me)의 관리자 전용 칸(SpiritPreviewSettings)과 그 칸만 쓰던 조회 · 쿼리 값(spirit-preview) · 안 쓰이던 서버 액션(spiritPreviewAction.ts)을 지움
+- 그대로 둔 것: 마을 안 관리자 가호 선택기(AdminSpiritPicker) · lib/space/spiritPreview(마을 API가 씀). DB 변경 없음
+- 검증: tsc 통과(기존 lunar-typescript 오류만), eslint app/me 오류 0 · 기존 경고 4. 개발 서버 /me(관리자 계정)에서 칸이 사라진 것 확인
+- 운영 배포 전 — 강사 확인 뒤 master push
+
 ## PRAC-33~37 채점 속도 · 3주차 세 과목 운영 공개 · 2026-12-18
 
 - 사용자 「둘다」(2026-12-18): 채점 속도 수정(e89d6b6)과 세 과목(검증과 구조화 출력 · RAG 기초 · 보안과 명세) 공개, 파이썬 활용 · 데이터분석은 준비 중(845a15a)
