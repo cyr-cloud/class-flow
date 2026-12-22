@@ -15,10 +15,19 @@ function dayWriteError(error: { code?: string }): WriteResult {
   return { ok: false, message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' };
 }
 
-/** 강사 마이페이지 「내 과정」 — 내가 주인인 과정(관리자는 전부) */
+/** 강사 마이페이지 「내 과정」 — 내가 주인인 과정만. my_courses()는 관리자에게 모든 과정을 돌려주지만,
+ *  다른 강사의 수업은 관리자 페이지(/admin/courses)에서 본다(2026-12-22 사용자 요청). */
 export async function listMyCourses(client: SupabaseClient): Promise<MyCourse[]> {
-  const { data, error } = await client.rpc('my_courses');
-  return error || !data ? [] : (data as MyCourse[]);
+  const { data: auth } = await client.auth.getUser();
+  const uid = auth.user?.id;
+  if (!uid) return [];
+  const [{ data, error }, { data: owned }] = await Promise.all([
+    client.rpc('my_courses'),
+    client.from('courses').select('id').eq('owner_id', uid),
+  ]);
+  if (error || !data || !owned) return [];
+  const mine = new Set(owned.map((c: { id: string }) => c.id));
+  return (data as MyCourse[]).filter((c) => mine.has(c.id));
 }
 
 export async function listDays(client: SupabaseClient, courseId: string): Promise<ClassDay[]> {
