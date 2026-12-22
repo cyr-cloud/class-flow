@@ -40,7 +40,7 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
           {GUIDE_ZONES.filter((z) => z.id !== "creator" || where === "creator").map((z) => (
             <button key={z.id} type="button" role="tab" aria-selected={tab === z.id} onClick={() => setTab(z.id)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${tab === z.id ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
-              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}{(() => { const d = zoneDone(z.id); return d && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-black ${d.done >= d.total ? "bg-tendril text-white" : "bg-mocha-tint text-mocha-deep"}`}>{d.done >= d.total ? "✓" : `${d.done}/${d.total}`}</span>; })()}
+              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}{(() => { const d = zoneDone(z.id); return d && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-black ${d.done >= d.total ? "bg-tendril text-white" : "bg-[#e5484d] text-white"}`}>{d.done >= d.total ? "✓" : `${d.done}/${d.total}`}</span>; })()}
             </button>
           ))}
         </div>
@@ -52,7 +52,7 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
             <li key={it.name} className="flex flex-col rounded-2xl border border-line p-3.5">
               <h3 className="text-base font-bold">{it.name}{it.isNew && <span className="ml-1.5 rounded-full bg-mocha px-2 py-0.5 align-middle text-[10px] font-black text-white">NEW</span>}
                 {it.room && today?.[it.room as TodayKey] && (() => { const v = today[it.room as TodayKey]!; return v.done < v.total
-                  ? <span className="ml-1.5 rounded-full border-2 border-mocha px-2 py-0.5 align-middle text-[11px] font-black text-mocha-deep">오늘 {v.done}/{v.total}</span>
+                  ? <span className="ml-1.5 rounded-full border-2 border-[#e5484d] bg-[#fdecec] px-2 py-0.5 align-middle text-[11px] font-black text-[#d9432f]">오늘 {v.done}/{v.total}</span>
                   : <span className="ml-1.5 rounded-full bg-tendril px-2 py-0.5 align-middle text-[11px] font-black text-white">오늘 다 했어요 ✓</span>; })()}</h3>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">{it.how}</p>
               {it.get && <p className="mt-1.5 text-xs font-bold text-mocha-deep">🐾 {it.get}</p>}
