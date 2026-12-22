@@ -64,6 +64,10 @@ export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
 export const DOOR_NEAR = 80;
 /** 자리 뺏기(2026-12-03 사용자 「자리에 누가 앉아있어도 뺏을수 있도록」): 같은 자리(30 안)에 앉은 사람을 옆으로 세운다. 막 앉은 사람·막 뺏은 사람은 5초 동안 못 뺏는다 */
 export const SEAT_SAME = 30;
+/** 스튜디오 PD 책상 ON AIR 의자(lib/space/creator.ts ONAIR_SEAT와 같은 값) · 알림 간격 */
+export const ONAIR_SEAT = { x: 2700, y: 1593 };
+const ONAIR_GAP = 10 * 60_000;
+const onAirAt = new Map();
 export const STEAL_WAIT = 5000;
 export const STEAL_SIDE = 55;
 /** 오피스 팀플 구역: 같은 구역 사람끼리만 말이 간다(앱 lib/space/office.ts와 같은 값) */
@@ -674,6 +678,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.go = false;
       room.dirty.add(me);
       space.to(room.key).emit('sit', { pid: me.pid, sit: true });
+      // 스튜디오 PD 책상 의자에 앉으면 이 마을의 모든 존에 ON AIR 한 줄(2026-12-22 「전체 존에 on air 알림 한번 띄워주는게 좋지않나?」). 한 계정 10분에 한 번
+      if (me.place === 'creator' && Math.hypot(me.x - ONAIR_SEAT.x, me.y - ONAIR_SEAT.y) < 20 && t - (onAirAt.get(me.id) ?? -1e12) > ONAIR_GAP) {
+        onAirAt.set(me.id, t);
+        space.to(room.key).emit('onair', { name: me.name });
+      }
       if (atThrone(me)) setKing(room, me);
       done({ ok: true });
     });

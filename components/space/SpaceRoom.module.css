@@ -1143,3 +1143,14 @@
 .todayItems li > button { font-size: 11.5px; color: var(--color-ink-soft); }
 .todayItems li[data-done] > button { color: var(--color-mute); text-decoration: line-through; }
 .todayItems li:not([data-done]) small { color: #d9432f; }
+/* 스튜디오 PD 의자 ON AIR 말풍선(2026-12-22) — 마을 화면이 작게 보이므로 글자를 크게 */
+.onAir { position: absolute; z-index: 5200; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 22px 16px; border-radius: 26px; background: #fff; border: 4px solid #e5342a; box-shadow: 0 4px 14px #0004; color: var(--color-ink); white-space: nowrap; text-align: center; }
+.onAir::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% 0; border: 14px solid transparent; border-top-color: #e5342a; }
+.onAirTag { padding: 3px 14px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 22px; font-weight: 900; letter-spacing: 0.05em; animation: mark 0.8s ease-in-out infinite alternate; }
+.onAirName { font-size: 28px; font-weight: 900; }
+.onAirName small { font-size: 20px; font-weight: 700; color: var(--color-ink-soft); }
+.onAirCall { font-size: 24px; font-weight: 800; color: var(--color-mocha-deep); }
+.onAirSub { margin-top: 2px; padding: 8px 26px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 24px; font-weight: 900; }
+.onAirSub[data-on] { background: var(--color-gardenia); color: var(--color-ink-soft); }
+.onAirMine { font-size: 20px; font-weight: 700; color: var(--color-ink-soft); }
+.onAirNote { position: absolute; left: 50%; top: 78px; z-index: 40; translate: -50% 0; padding: 12px 22px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 4px 12px #0004; white-space: nowrap; }

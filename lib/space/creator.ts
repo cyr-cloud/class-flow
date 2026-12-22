@@ -154,6 +154,9 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
  *  무대 그림(cr-stage2, 844×806, 발밑 4201·3270) 위에 올라설 수 있게: 그림 전체를 막지 않고 앞 치마 둘만 막아 가운데 계단으로 오른다.
  *  무대 그림은 바닥 뒤끝(STAGE_DEPTH)에 그려서, 바닥 위에 선 사람이 그림에 가려지지 않는다 */
 export const STAGE_FLOOR: Rect = { left: 3800, right: 4600, top: 2900, bottom: 3075 };
+/** PD 책상 뒤 ON AIR 의자 자리(world.ts SEATS 'cr-pddesk' = 책상 밑동 2700,1723에서 130 위). 서버 chat-server/space.mjs ONAIR_SEAT와 같은 값 */
+export const ONAIR_SEAT = { x: 2700, y: 1593 };
+export const onAirSeat = (p: { x: number; y: number }) => Math.hypot(p.x - ONAIR_SEAT.x, p.y - ONAIR_SEAT.y) < 20;
 export const STAGE_DEPTH = 2900;
 const STAGE_SKIRTS: Rect[] = [{ left: 3790, right: 3990, top: 3075, bottom: 3240 }, { left: 4412, right: 4612, top: 3075, bottom: 3240 }];
 /** 켜질 조명 수(0~4)와 꽃가루 */

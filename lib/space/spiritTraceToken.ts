@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { spaceId } from "./oxToken";
+import { CREATOR, nearExit as nearCreatorExit } from "./creator";
 import { FANTASY, nearExit as nearFantasyExit, nearFantasyDoor, nearSpiritWorkshop } from "./fantasy";
 import { MEDIEVAL, nearExit as nearMedievalExit } from "./medieval";
 import { OFFICE, nearExit as nearOfficeExit } from "./office";
@@ -7,7 +8,8 @@ import { nearNpc, npcsOf } from "./npcs";
 import { FOUNTAIN, VILLAGE, doorAt, gateAt } from "./world";
 import type { Spirit } from "./spiritBlessing";
 
-const MAPS = { village: VILLAGE, office: OFFICE, medieval: MEDIEVAL, fantasy: FANTASY };
+// 2026-12-22 「여기는 왜 표식 안심어져?」 — 크리에이터 스튜디오도 넣음(마을 서버 spirit-trace.mjs PLACES와 같이)
+const MAPS = { village: VILLAGE, office: OFFICE, medieval: MEDIEVAL, fantasy: FANTASY, creator: CREATOR };
 type Place = keyof typeof MAPS;
 type TracePosition = { place: Place; x: number; y: number };
 
@@ -21,6 +23,7 @@ export function tracePosition(body: Record<string, unknown>): TracePosition | nu
   if (place === "medieval" && (nearMedievalExit(point) || nearFantasyDoor(point))) return null;
   if (place === "office" && nearOfficeExit(point)) return null;
   if (place === "fantasy" && (nearFantasyExit(point) || nearSpiritWorkshop(point))) return null;
+  if (place === "creator" && nearCreatorExit(point)) return null;
   return point;
 }
 

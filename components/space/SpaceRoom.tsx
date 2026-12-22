@@ -16,7 +16,7 @@ import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
-import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
+import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
@@ -142,6 +142,9 @@ const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
 const ChannelBoard = dynamic(() => import("./ChannelBoard"), { ssr: false });
+const OnAirBubble = dynamic(() => import("./OnAirBubble"), { ssr: false });
+/** PD 책상 뒷그림(의자)을 사람보다 뒤로: 앉는 자리(책상 밑동에서 130 위)보다 조금 더 뒤 */
+const PDDESK_BACK = 140;
 const STAFF_PUNCH = "studio:punch";
 const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
 
@@ -407,6 +410,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const fantasyOn = !!village.fground;
   /** 스튜디오 그림이 왔는지(2026-12-22 학생 공개) */
   const creatorOn = !!village.cground;
+  const creatorOnRef = useRef(creatorOn);
+  useEffect(() => { creatorOnRef.current = creatorOn; }, [creatorOn]);
+  /** 누가 PD 의자에서 방송을 시작하면 모든 존에 한 줄(마을 서버 onair, 한 사람 10분에 한 번) */
+  const [onAirNote, setOnAirNote] = useState("");
   const fantasyRef = useRef(fantasyOn);
   useEffect(() => { fantasyRef.current = fantasyOn; }, [fantasyOn]);
   const [room, setRoom] = useState(1);
@@ -1061,6 +1068,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
     s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
+    s.on("onair", ({ name }: { name: string }) => { if (!creatorOnRef.current) return; setOnAirNote(`🔴 ON AIR · ${name}님이 크리에이터 스튜디오에서 방송을 시작했어요! 지금 당장 좋댓구알~ 👍🔔`); setTimeout(() => setOnAirNote(""), 7000); });
     s.on("draw", (v: DrawView | null) => setDrawView({ v, at: Date.now() }));
     s.on("doodle", ({ pid, strokes, until }: { pid: string; strokes: Stroke[]; until: number }) => setDoodles((m) => ({ ...m, [pid]: { strokes, until: Date.now() + Math.max(0, until - Date.now()) } })));
     s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
@@ -2261,6 +2269,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
+        {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} />)}
+        {/* PD 책상: 그림 한 장에 의자가 들어 있어, 앉은 사람이 의자 앞 · 책상 앞판 뒤에 오도록 앞판(위 36% 아래)만 한 번 더 그린다(2026-12-22 「이 의자는 왜 못 앉아?」) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-pddesk"); return g && village["cr-pddesk"] ? <img className={styles.prop} src={village["cr-pddesk"]} alt="" draggable={false} aria-hidden="true" style={{ left: g.x - g.w / 2, top: g.y - g.h, width: g.w, height: g.h, zIndex: Math.round(g.y), clipPath: "inset(36% 0 0 0)", pointerEvents: "none" }} /> : null; })()}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-screen"); return g ? <ChannelBoard prop={g} version={todayVer} onOpen={() => setStudioOpen("channel")} /> : null; })()}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }} />)}
         {/* 방 이름표는 소품 위 칸에(2026-12-18 사용자 「옮겨줘」: 새 입구 아치 · 장비 선반이 「스튜디오 입구」 · 「촬영 세트장」 표지판을 가렸다) */}
@@ -2316,7 +2328,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : p.kind === "cr-stage2" ? STAGE_DEPTH : Math.round(p.y) }}
+          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "pond" ? 1 : p.kind === "cr-stage2" ? STAGE_DEPTH : p.kind === "cr-pddesk" ? Math.round(p.y) - PDDESK_BACK : Math.round(p.y) }}
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
@@ -2697,6 +2709,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
+      {onAirNote && <p className={styles.onAirNote} role="status">{onAirNote}</p>}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
       {hideNews && <div key={hideNews.id} className={styles.hideFx} data-kind={hideNews.kind} role="status">
