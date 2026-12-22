@@ -148,7 +148,7 @@ test('every character card shows a sex mark between age and job', () => {
   assert.equal(cardMeta(one), '29세 · ♀ · 기획자 · INFJ');
   assert.equal(cardMeta({...one, id: 3}), '29세 · ♂ · 기획자 · INFJ');
   assert.equal(cardMeta({id: 98, age: '', job: '잠들지 않는 AI', mbti: ''}), '♂ · 잠들지 않는 AI');
-  assert.equal(sexMark(80), '♀');
+  assert.equal(sexMark(80), '♂'); // 2026-12-23 로아(시장)를 남자로
   assert.equal(sexMark(97), '♀');
   assert.equal(sexMark(101), '♂');
   assert.equal(new Set(FEMALE_IDS).size, FEMALE_IDS.length);
