@@ -97,7 +97,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
     stop();
   }
   function endDoodle() {
-    if (g.doodle.length) doodled(g.loser, g.doodle, now() + DRAW.DOODLE_HOURS * 3600 * 1000);
+    // 또 꼴등을 하면 전 낙서는 지우고 새 낙서로 덮는다(2026-12-22 사용자 「그전에 낙서한거 없어지고 새로운 낙서로 덮어씌우기」). 아무도 안 그렸으면 그냥 지워진다
+    doodled(g.loser, g.doodle, now() + DRAW.DOODLE_HOURS * 3600 * 1000);
     send('draw:doodled', { pid: g.loser, n: g.doodle.length });
     stop();
   }

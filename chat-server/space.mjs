@@ -322,7 +322,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     doodled: (pid, strokes, until) => {
       const p = byPid(room, pid);
       if (!p) return;
-      doodles.set(p.id, { strokes, until });
+      if (strokes.length) doodles.set(p.id, { strokes, until }); else doodles.delete(p.id);
       space.to(room.key).emit('doodle', { pid, strokes, until });
     },
     badWord: (t) => hasBadWord(t),
