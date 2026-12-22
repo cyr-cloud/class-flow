@@ -252,29 +252,18 @@ export default function PresentView({
         </div>
       </div>
 
-      {/* 참여 패널 */}
-      {panelOpen && !chatOpen && (
-        <aside className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-line bg-cream p-4 lg:max-h-none lg:w-[26rem] lg:border-l lg:border-t-0">
-          <SlideActivities
-            sessionId={sessionId}
-            slide={slide}
-            posts={posts}
-            responses={responses}
-            role={role}
-            reveal={reveal}
-            publicScreen
-            reviewing={reviewing}
-          />
-        </aside>
-      )}
       {/* 오른쪽 끝 칸 — 강사 QR, 그 아래 참여 랭킹(랭킹을 끄면 빠진다).
           CLS-95 · 2026-12-18 사용자 「사이드패널 밑에 빈자리에 채팅창을 넣어버림 되잖아」: 채팅을 열면 따로 열을 만들지 않고
           이 칸 아래 빈자리에 채팅 카드를 넣는다. 칸은 채팅이 읽히게 넓어지고, QR은 가로로 작게 줄어 채팅 자리를 남긴다.
-          참여 패널(문항·실습)은 채팅을 여는 동안 잠시 접힌다(CLS-90과 같음) */}
-      {(sideOpen || chatOpen) && <aside aria-label={chatOpen ? "학생 입장 안내, 참여 랭킹, 수업 채팅" : "학생 입장 안내와 참여 랭킹"} className={chatOpen
+          참여 패널(문항·실습)은 채팅을 여는 동안 잠시 접힌다(CLS-90과 같음).
+          CLS-97 · 2026-12-22 사용자 「채팅 두번 누르니까 다시 패널 두개로 나오네」: 참여 패널도 따로 열을 만들지 않고
+          같은 칸 QR 아래에 넣는다 — 채팅을 켜도 꺼도 오른쪽은 늘 한 칸 */}
+      {(sideOpen || chatOpen) && <aside aria-label={chatOpen ? "학생 입장 안내, 참여 랭킹, 수업 채팅" : panelOpen ? "학생 입장 안내, 참여 패널, 참여 랭킹" : "학생 입장 안내와 참여 랭킹"} className={chatOpen
         ? "flex h-[45dvh] shrink-0 flex-col gap-3 p-3 lg:order-last lg:h-full lg:w-80 lg:border-l lg:border-white/10"
-        : "order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10"}>
-        {isTeacher && studentUrl && (chatOpen ? (
+        : panelOpen
+          ? "flex max-h-[45dvh] shrink-0 flex-col gap-3 overflow-y-auto p-3 lg:order-last lg:max-h-none lg:h-full lg:w-[22rem] lg:border-l lg:border-white/10"
+          : "order-first flex shrink-0 items-start justify-end gap-3 p-3 empty:hidden lg:order-last lg:w-[12.5rem] lg:flex-col lg:items-stretch lg:justify-start lg:border-l lg:border-white/10"}>
+        {isTeacher && studentUrl && (chatOpen || panelOpen ? (
           <div id="presentation-join-qr" className="hidden shrink-0 items-center gap-3 rounded-xl border border-line bg-white p-2 text-ink shadow-lg lg:flex">
             <button type="button" aria-label="학생 입장 QR코드 크게 보기" aria-haspopup="dialog" onClick={() => qrDialogRef.current?.showModal()} className="block w-24 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-mocha">
               <QRCodeSVG value={studentUrl} size={192} level="M" marginSize={4} className="h-auto w-full" role="img" aria-label="학생 입장 QR코드" />
@@ -293,6 +282,20 @@ export default function PresentView({
           </button>
           <p className="break-all px-1 pb-1 text-xs text-ink-soft">{sessionId}</p>
         </div>)}
+        {panelOpen && !chatOpen && (
+          <div className="shrink-0 [&>div]:mt-0">
+            <SlideActivities
+              sessionId={sessionId}
+              slide={slide}
+              posts={posts}
+              responses={responses}
+              role={role}
+              reveal={reveal}
+              publicScreen
+              reviewing={reviewing}
+            />
+          </div>
+        )}
         {!reviewing && (chatOpen
           ? <div className="min-h-0 shrink-0 overflow-y-auto empty:hidden lg:max-h-[35%]"><LiveRanking sessionId={sessionId} teacher={isTeacher} inline /></div>
           : <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />)}

@@ -628,9 +628,12 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             >
               {deck.slides.map((s) => {
                 // 표시는 제목 앞에 둔다 — 제목 길이가 제각각이라 뒤에 붙이면 눈으로 못 훑는다
+                // 실습 진행 체크(progress)는 가이드 안 ⭕/❌ 버튼이라 퀴즈로 세지 않는다
+                // (CLS-98 · 2026-12-22 사용자 「실습가이드는 퀴즈 다 빼지않았나? 아직 제목엔 퀴즈1문항이 있네」)
+                const quizCount = s.items.filter((i) => !i.progress).length;
                 const marks = [
                   s.kind === "lab" ? `실습 ${s.labNo}` : null,
-                  s.items.length > 0 ? `퀴즈 ${s.items.length}문항` : null,
+                  quizCount > 0 ? `퀴즈 ${quizCount}문항` : null,
                 ].filter(Boolean);
                 return (
                   <option key={s.slideNo} value={s.slideNo}>
