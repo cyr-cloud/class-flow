@@ -67,6 +67,7 @@ export const SEAT_SAME = 30;
 /** 스튜디오 PD 책상 ON AIR 의자(lib/space/creator.ts ONAIR_SEAT와 같은 값) · 알림 간격 */
 export const ONAIR_SEAT = { x: 2700, y: 1593 };
 const ONAIR_GAP = 10 * 60_000;
+const ONAIR_MAX = 30;
 const onAirAt = new Map();
 export const STEAL_WAIT = 5000;
 export const STEAL_SIDE = 55;
@@ -199,7 +200,7 @@ export function readBuffs(list, t) {
   return out;
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
-const view = (p) => ({ ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
+const view = (p) => ({ ...(p.onair ? { onair: p.onair } : {}), ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
   const space = io.of('/space');
@@ -587,6 +588,23 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       // Reconcile even if a transient reconnect missed an incremental broadcast.
       ack(result.ok ? { ...result, traces: spiritTraces.snapshot(room.key, now()) } : result);
     });
+    // 스튜디오 PD 책상 ON AIR 의자에 앉은 사람이 「방송 알리기」(2026-12-22 「전체 존에 on air 알림 한번」「자기가 보내고 싶은 어필멘트도 하나」).
+    // 한마디(0~30자, 욕설 거름)를 머리 위 말풍선에 걸고, 이 마을의 모든 존에 한 줄 알린다. 알림은 한 계정 10분에 한 번
+    socket.on('onair', (text, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed()) return done({ ok: false, error: '잠시 뒤 다시 해 주세요.' });
+      if (!me.sit || me.place !== 'creator' || Math.hypot(me.x - ONAIR_SEAT.x, me.y - ONAIR_SEAT.y) >= 20) return done({ ok: false, error: 'PD 책상 의자에 앉아서 알릴 수 있어요.' });
+      const clean = tidy(text);
+      if (clean.length > ONAIR_MAX) return done({ ok: false, error: `한마디는 ${ONAIR_MAX}자까지예요.` });
+      if (clean && hasBadWord(clean)) return done({ ok: false, error: '고운 말로 써 주세요.' });
+      const t = now();
+      if (t - (onAirAt.get(me.id) ?? -1e12) < ONAIR_GAP) return done({ ok: false, error: `방송 알림은 10분에 한 번이에요. ${Math.ceil((ONAIR_GAP - (t - onAirAt.get(me.id))) / 60_000)}분 뒤에 다시 알려 주세요.` });
+      onAirAt.set(me.id, t);
+      me.onair = clean || null;
+      space.to(room.key).emit('onair:msg', { pid: me.pid, text: clean });
+      space.to(room.key).emit('onair', { name: me.name, text: clean });
+      done({ ok: true });
+    });
     socket.on('say', (text, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 말해 주세요.' });
@@ -630,7 +648,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true });
     });
     // 그냥 앉기(집중하지 않아도). 걸으면 일어난다
-    function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } stopDance(); }
+    function stand() { if (me.sit) { me.sit = false; space.to(room.key).emit('sit', { pid: me.pid, sit: false }); } if (me.onair) { me.onair = null; space.to(room.key).emit('onair:msg', { pid: me.pid, text: '' }); } stopDance(); }
     // 춤(GAME-161, 마을 7번 「춤은 7번 단축키로 하면 되겠다」): 제자리에서 춘다. 걷거나 앉거나 다른 곳으로 가면 멈춘다
     function stopDance() { if (me.dance) { me.dance = false; space.to(room.key).emit('dance', { pid: me.pid, dance: false }); } }
     socket.on('spirit:buffs', (list, spirit) => {
@@ -678,11 +696,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.go = false;
       room.dirty.add(me);
       space.to(room.key).emit('sit', { pid: me.pid, sit: true });
-      // 스튜디오 PD 책상 의자에 앉으면 이 마을의 모든 존에 ON AIR 한 줄(2026-12-22 「전체 존에 on air 알림 한번 띄워주는게 좋지않나?」). 한 계정 10분에 한 번
-      if (me.place === 'creator' && Math.hypot(me.x - ONAIR_SEAT.x, me.y - ONAIR_SEAT.y) < 20 && t - (onAirAt.get(me.id) ?? -1e12) > ONAIR_GAP) {
-        onAirAt.set(me.id, t);
-        space.to(room.key).emit('onair', { name: me.name });
-      }
+      if (me.onair) { me.onair = null; space.to(room.key).emit('onair:msg', { pid: me.pid, text: '' }); }
       if (atThrone(me)) setKing(room, me);
       done({ ok: true });
     });

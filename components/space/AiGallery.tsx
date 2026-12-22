@@ -124,7 +124,7 @@ export default function AiGallery() {
           <div className="w-full space-y-2 rounded-2xl bg-cream p-3">
           {open.caption && <p className="text-ink-soft">{open.caption}</p>}
           <div className="flex flex-wrap gap-1.5">
-            {(open.mine || g.admin) && <button type="button" disabled={busy} onClick={async () => { if (!confirm("이 작품을 지울까요? 지우면 되돌릴 수 없어요.")) return; await load({ do: "delete", id: open.id }); setOpen(null); }} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold">🗑 지우기</button>}
+            {(open.mine || g.admin) && <button type="button" disabled={busy} onClick={async () => { if (!confirm("이 작품을 지울까요? 지우면 되돌릴 수 없어요.")) return; await load({ do: "delete", id: open.id }); setOpen(null); }} className="rounded-full bg-[#e5342a] px-3 py-1.5 text-xs font-bold text-paper hover:bg-[#c92a21] disabled:opacity-50">🗑 지우기</button>}
             {g.admin && <button type="button" disabled={busy} onClick={async () => { await load({ do: open.status === "hidden" ? "show" : "hide", id: open.id }); setOpen(null); }} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold">{open.status === "hidden" ? "다시 보이기" : "숨기기"}</button>}
             {!open.mine && !open.reported && open.status === "visible" && (Object.keys(PHOTO_REASONS) as PhotoReason[]).map((k) => (
               <button key={k} type="button" disabled={busy} onClick={async () => { await load({ do: "report", id: open.id, reason: k }); setOpen(null); }} className="rounded-full bg-gardenia px-3 py-1.5 text-xs font-semibold text-ink-soft">신고: {PHOTO_REASONS[k]}</button>

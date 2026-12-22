@@ -5,13 +5,16 @@
 
 import type { TodayKey, TodayProgress } from "@/lib/space/todayProgress";
 import { useEffect, useRef, useState } from "react";
-import { GUIDE, GUIDE_ANYWHERE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
+import { GUIDE, GUIDE_ANYWHERE, GUIDE_ANYWHERE_MORE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
 
 export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlace; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<GuidePlace>(where);
   /** 오늘 미션 진행(2026-12-22). 창을 열 때 한 번 읽는다 */
   const [today, setToday] = useState<TodayProgress | null>(null);
+  /** 「자세히 보기」를 펼친 카드(2026-12-22 사용자 「자세히 보기 버튼 추가해서」). 열쇠는 존 + 이름, 「어느 존에서나」는 'anywhere' */
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const toggle = (k: string) => setOpen((prev) => { const next = new Set(prev); if (next.has(k)) next.delete(k); else next.add(k); return next; });
   useEffect(() => {
     ref.current?.showModal();
     let alive = true;
@@ -57,6 +60,11 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">{it.how}</p>
               {it.get && <p className="mt-1.5 text-xs font-bold text-mocha-deep">🐾 {it.get}</p>}
               {it.need && <p className="mt-1 text-xs text-mute">조건: {it.need}</p>}
+              {it.more && it.more.length > 0 && (() => { const k = `${tab}:${it.name}`, on = open.has(k), id = `guide-more-${tab}-${GUIDE[tab].indexOf(it)}`; return <>
+                <button type="button" aria-expanded={on} aria-controls={id} onClick={(e) => { e.stopPropagation(); toggle(k); }}
+                  className="mt-2 self-start rounded-full border border-line-strong bg-cream px-3 py-1 text-xs font-bold text-ink-soft hover:bg-gardenia">{on ? "접기 ▴" : "자세히 보기 ▾"}</button>
+                {on && <ul id={id} className="mt-2 list-disc space-y-1 rounded-xl bg-cream py-2.5 pl-7 pr-3 text-[13px] leading-relaxed text-ink-soft">{it.more.map((t) => <li key={t}>{t}</li>)}</ul>}
+              </>; })()}
               {here && it.spot && (
                 <button type="button" onClick={() => { onGo(it.spot!); ref.current?.close(); }} className="mt-2.5 self-start rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white">여기로 가기 ›</button>
               )}
@@ -67,6 +75,9 @@ export default function GuideDialog({ where, onGo, onClose }: { where: GuidePlac
         <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-soft">
           {GUIDE_ANYWHERE.map((t) => <li key={t}>{t}</li>)}
         </ul>
+        <button type="button" aria-expanded={open.has("anywhere")} aria-controls="guide-more-anywhere" onClick={(e) => { e.stopPropagation(); toggle("anywhere"); }}
+          className="mt-2 rounded-full border border-line-strong bg-cream px-3 py-1 text-xs font-bold text-ink-soft hover:bg-gardenia">{open.has("anywhere") ? "접기 ▴" : "자세히 보기 ▾"}</button>
+        {open.has("anywhere") && <ul id="guide-more-anywhere" className="mt-2 list-disc space-y-1 rounded-xl bg-cream py-2.5 pl-7 pr-3 text-[13px] leading-relaxed text-ink-soft">{GUIDE_ANYWHERE_MORE.map((t) => <li key={t}>{t}</li>)}</ul>}
       </div>
     </dialog>
   );

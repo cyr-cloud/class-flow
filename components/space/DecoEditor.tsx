@@ -219,9 +219,9 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
       {shop && f.status === "on" && !f.mine && state.shop &&
         <button type="button" className={styles.buy} disabled={busy || state.balance < f.price || have >= 8} onClick={() => void buy(f.id)}>{have ? `👣 ${f.price} · 하나 더` : `👣 ${f.price}`}</button>}
       {shop && f.status === "on" && f.mine &&
-        <button type="button" className={styles.link} disabled={busy} onClick={() => { if (window.confirm(`「${f.name}」를 내릴까요? 상점에서 빠지고, 붙인 친구들 얼굴에서도 떼어져요.`)) void friendAct(f.id, () => downDeco(f.id), "스티커를 내렸어요."); }}>내리기</button>}
+        <button type="button" className={styles.danger} disabled={busy} onClick={() => { if (window.confirm(`「${f.name}」를 내릴까요? 상점에서 빠지고, 붙인 친구들 얼굴에서도 떼어져요.`)) void friendAct(f.id, () => downDeco(f.id), "스티커를 내렸어요."); }}>내리기</button>}
       {shop && f.status === "on" && !f.mine && f.reports !== undefined &&
-        <button type="button" className={styles.link} disabled={busy} onClick={() => { if (window.confirm(`관리자로 「${f.name}」를 내릴까요? 그림 파일도 지워요.`)) void friendAct(f.id, () => downDeco(f.id), "관리자로 내렸어요."); }}>신고 {f.reports} · 내리기</button>}
+        <button type="button" className={styles.danger} disabled={busy} onClick={() => { if (window.confirm(`관리자로 「${f.name}」를 내릴까요? 그림 파일도 지워요.`)) void friendAct(f.id, () => downDeco(f.id), "관리자로 내렸어요."); }}>신고 {f.reports} · 내리기</button>}
       {shop && f.status === "on" && !f.mine && (f.reported
         ? <span className={styles.small}>신고함</span>
         : reporting === f.id
@@ -249,7 +249,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
                 {state.shop && <button type="button" className={styles.save} disabled={busy || state.balance < trialItem.price} onClick={() => void buy(trialItem.id)}>{busy ? "…" : `👣 ${trialItem.price} 사서 붙이기`}</button>}
                 <button type="button" onClick={() => { setTrial(null); setSel(null); }}>빼기</button>
               </>
-            : <button type="button" onClick={() => { setList((l) => l.filter((_, k) => k !== sel)); setSel(null); }}>떼기</button>}
+            : <button type="button" className={styles.danger} onClick={() => { setList((l) => l.filter((_, k) => k !== sel)); setSel(null); }}>🗑️ 떼기</button>}
         </div>
       )}
       <div className={styles.groups} role="group" aria-label="꾸미기 종류">

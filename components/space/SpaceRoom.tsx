@@ -103,7 +103,7 @@ import styles from "./SpaceRoom.module.css";
 
 interface Focus { topic: number; minutes: number; since: number }
 interface Person { pid: string; name: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211). 없으면 안 온다 */ home?: number; char: number; costume: string; x: number; y: number; left: boolean; go: boolean; /** 보는 방향(마을 서버가 보내 줄 때만) */ face?: Face; focus: Focus | null; sit?: boolean; place?: Where; /** 레벨과 모은 캐릭터 수(예전 입장권이면 없다) */ lv?: number; n?: number; /** 데리고 다니는 아기 드래곤(GAME-82), 없으면 '' */ pet?: string; /** 성인 드래곤에서 내렸는지(GAME-136). 없으면 탄 상태 */ walk?: boolean; /** 비행 드래곤을 타고 나는 중(GAME-141). 날개를 단 사람은 날개로 나는 중 */ fly?: boolean; /** 단 날개(2026-12-14 학생 공개). 없으면 날개 없음 */ wing?: WingId; /** 춤추는 중(GAME-161, 7번) */ dance?: boolean; /** 받은 정령의 가호(GAME-166h). 서버는 left(ms), 여기서는 끝나는 시각으로 바꿔 둔다 */ buffs?: Buff[]; /** 칭호 열쇠(GAME-213) */ title?: string }
-interface Person { spirit?: Spirit | null; /** 얼굴 꾸미기(GAME-244) `id:x:y:s:r,…`. 없으면 안 온다 */ deco?: string }
+interface Person { /** ON AIR 의자에서 건 한마디(2026-12-22) */ onair?: string; spirit?: Spirit | null; /** 얼굴 꾸미기(GAME-244) `id:x:y:s:r,…`. 없으면 안 온다 */ deco?: string }
 interface Buff { e: Spirit; from: string; until: number }
 const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
   ? list.flatMap((b: { e?: unknown; from?: unknown; left?: unknown }) => typeof b?.e === "string" && typeof b.from === "string" && typeof b.left === "number" ? [{ e: b.e as Spirit, from: b.from, until: Date.now() + b.left }] : [])
@@ -1068,7 +1068,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
     s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
-    s.on("onair", ({ name }: { name: string }) => { if (!creatorOnRef.current) return; setOnAirNote(`🔴 ON AIR · ${name}님이 크리에이터 스튜디오에서 방송을 시작했어요! 지금 당장 좋댓구알~ 👍🔔`); setTimeout(() => setOnAirNote(""), 7000); });
+    s.on("onair", ({ name, text }: { name: string; text?: string }) => { if (!creatorOnRef.current) return; setOnAirNote(`🔴 ON AIR · ${name}님 방송 중!${text ? ` 「${text}」` : ""} 지금 당장 좋댓구알~ 👍🔔`); setTimeout(() => setOnAirNote(""), 8000); });
+    s.on("onair:msg", ({ pid, text }: { pid: string; text: string }) => { const p = all.get(pid); if (p) { p.onair = text || undefined; sync(); } });
     s.on("draw", (v: DrawView | null) => setDrawView({ v, at: Date.now() }));
     s.on("doodle", ({ pid, strokes, until }: { pid: string; strokes: Stroke[]; until: number }) => setDoodles((m) => ({ ...m, [pid]: { strokes, until: Date.now() + Math.max(0, until - Date.now()) } })));
     s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
@@ -2269,7 +2270,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
-        {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} />)}
+        {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} text={p.onair} onSend={(t, cb) => socket.current?.emit("onair", t, (r?: { ok: boolean; error?: string }) => cb(r?.ok ? "" : r?.error ?? "알리지 못했어요."))} />)}
         {/* PD 책상: 그림 한 장에 의자가 들어 있어, 앉은 사람이 의자 앞 · 책상 앞판 뒤에 오도록 앞판(위 36% 아래)만 한 번 더 그린다(2026-12-22 「이 의자는 왜 못 앉아?」) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-pddesk"); return g && village["cr-pddesk"] ? <img className={styles.prop} src={village["cr-pddesk"]} alt="" draggable={false} aria-hidden="true" style={{ left: g.x - g.w / 2, top: g.y - g.h, width: g.w, height: g.h, zIndex: Math.round(g.y), clipPath: "inset(36% 0 0 0)", pointerEvents: "none" }} /> : null; })()}

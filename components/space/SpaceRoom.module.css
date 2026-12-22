@@ -1154,3 +1154,7 @@
 .onAirSub[data-on] { background: var(--color-gardenia); color: var(--color-ink-soft); }
 .onAirMine { font-size: 20px; font-weight: 700; color: var(--color-ink-soft); }
 .onAirNote { position: absolute; left: 50%; top: 78px; z-index: 40; translate: -50% 0; padding: 12px 22px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 4px 12px #0004; white-space: nowrap; }
+.onAirText { max-width: 520px; overflow: hidden; text-overflow: ellipsis; font-size: 26px; font-weight: 800; color: var(--color-ink); }
+.onAirForm { display: flex; gap: 8px; margin-top: 4px; }
+.onAirForm input { width: 340px; padding: 8px 14px; border: 2px solid var(--color-line-strong); border-radius: 14px; font-size: 20px; color: var(--color-ink); background: #fff; }
+.onAirForm button { padding: 8px 18px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 20px; font-weight: 900; }

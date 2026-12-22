@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import { channelTitle, subsText, type ChannelView } from "@/lib/space/channel";
 import styles from "./SpaceRoom.module.css";
 
-export default function OnAirBubble({ x, y, nickname, mine }: { x: number; y: number; nickname: string; mine: boolean }) {
+/** text: 앉은 사람이 건 한마디(마을 서버 onair:msg). onSend: 내가 앉았을 때 한마디 쓰고 「방송 알리기」(빈 글자면 실패 이유) */
+export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x: number; y: number; nickname: string; mine: boolean; text?: string; onSend: (text: string, done: (error: string) => void) => void }) {
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
   const [ch, setCh] = useState<ChannelView | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -30,8 +33,14 @@ export default function OnAirBubble({ x, y, nickname, mine }: { x: number; y: nu
     <div className={styles.onAir} style={{ left: x, top: y }} onPointerDown={(e) => e.stopPropagation()}>
       <b className={styles.onAirTag}>🔴 ON AIR</b>
       <span className={styles.onAirName}>{ch ? channelTitle(ch) : `${nickname}의 채널`}{ch ? <small> · 구독자 {subsText(ch.subs)}</small> : null}</span>
+      {text && <span className={styles.onAirText}>「{text}」</span>}
       <span className={styles.onAirCall}>지금 당장 좋댓구알~ 👍💬🔔</span>
-      {mine ? <span className={styles.onAirMine}>내 방송 중이에요</span>
+      {mine ? (
+        <form className={styles.onAirForm} onSubmit={(e) => { e.preventDefault(); if (sending) return; setSending(true); setMsg(""); onSend(draft.trim(), (err) => { setSending(false); setMsg(err || "모든 존에 방송을 알렸어요!"); if (!err) setDraft(""); }); }}>
+          <input value={draft} maxLength={30} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder="어필 한마디 (30자, 비워도 돼요)" aria-label="방송 한마디" />
+          <button type="submit" disabled={sending}>📣 방송 알리기</button>
+        </form>
+      )
         : ch && !ch.mine ? <button type="button" disabled={busy} onClick={sub} className={styles.onAirSub} data-on={ch.subscribed || undefined}>{ch.subscribed ? "구독 중 ✓" : "🔔 구독"}</button> : null}
       {msg && <span className={styles.onAirMine} role="status">{msg}</span>}
     </div>

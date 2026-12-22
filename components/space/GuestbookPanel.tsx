@@ -47,7 +47,7 @@ export default function GuestbookPanel() {
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <p className="min-w-0 text-sm"><b>{g.nickname ?? "탈퇴한 회원"}</b> <span className="text-xs text-mute">· {when(g.createdAt)}</span>{g.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? ` · 신고 ${g.reportCount}` : ""}</em>}</p>
                 <span className="flex shrink-0 gap-2.5 text-xs font-semibold text-mute">
-                  {(g.mine || admin) && <button type="button" disabled={busy} onClick={() => { if (confirm("이 글을 지울까요? 달린 댓글도 함께 지워져요.")) void act({ do: "delete", id: g.id }); }} className="hover:text-ink">지우기</button>}
+                  {(g.mine || admin) && <button type="button" disabled={busy} onClick={() => { if (confirm("이 글을 지울까요? 달린 댓글도 함께 지워져요.")) void act({ do: "delete", id: g.id }); }} className="rounded-full bg-[#e5342a] px-2 py-0.5 font-bold text-paper hover:bg-[#c92a21]">지우기</button>}
                   {admin && <button type="button" disabled={busy} onClick={() => void act({ do: g.status === "hidden" ? "show" : "hide", id: g.id })} className="hover:text-ink">{g.status === "hidden" ? "다시 보이기" : "숨기기"}</button>}
                   {!g.mine && g.status === "visible" && (g.reported ? <span>신고했어요</span> : <button type="button" onClick={() => setReporting(reporting === g.id ? null : g.id)} className="text-mocha-deep hover:text-ink">신고</button>)}
                 </span>

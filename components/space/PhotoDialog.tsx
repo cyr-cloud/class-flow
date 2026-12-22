@@ -81,7 +81,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
               <p><b>{open.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">· {PLACE_NAME[open.place]} · {when(open.createdAt)}</span>{open.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? ` · 신고 ${open.reportCount}` : ""}</em>}</p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" disabled={busy} onClick={() => void download(open)} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">⬇️ 내려받기</button>
-                {(open.mine || admin) && <button type="button" disabled={busy} onClick={() => act({ do: "delete", id: open.id }, "이 사진을 지울까요? 지우면 되돌릴 수 없어요.")} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">🗑️ 지우기</button>}
+                {(open.mine || admin) && <button type="button" disabled={busy} onClick={() => act({ do: "delete", id: open.id }, "이 사진을 지울까요? 지우면 되돌릴 수 없어요.")} className="rounded-full bg-[#e5342a] px-3 py-1.5 text-xs font-bold text-paper hover:bg-[#c92a21] disabled:opacity-50">🗑️ 지우기</button>}
                 {admin && <button type="button" disabled={busy} onClick={() => act({ do: open.status === "hidden" ? "show" : "hide", id: open.id })} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">{open.status === "hidden" ? "👀 다시 보이기" : "🙈 숨기기"}</button>}
                 {!open.mine && open.status === "visible" && (open.reported
                   ? <span className="rounded-full bg-gardenia px-3 py-1.5 text-xs text-mute">신고했어요</span>
