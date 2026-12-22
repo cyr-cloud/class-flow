@@ -123,6 +123,8 @@ const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
+import TodayPanel from "./TodayPanel";
+import { panelsFold } from "@/lib/space/panelsFold";
 import { simpleView } from "@/lib/space/simpleView";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
@@ -690,12 +692,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [lunchOpen, setLunchOpen] = useState(false);
   /** 지금 틀고 있는 존 소개 영상(ZoneIntroDialog). 영상이 나오는 동안 존 노래는 멈춘다 */
   const [introZone, setIntroZone] = useState<Where | null>(null);
-  // 오늘 미션 진행: 존을 옮길 때 · 할 거리나 스튜디오 방 창을 닫을 때만 읽는다(주기적으로 부르지 않는다)
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setStudioToday(d.today); }).catch(() => undefined);
-    return () => { alive = false; };
-  }, [where, todayVer]);
   /** 의상 인기투표 창(GAME-110): 마을에 들어와 3초 뒤 한 번. 존 소개 영상이 떠 있으면 그 뒤에 */
   const [voteOpen, setVoteOpen] = useState(false);
   useEffect(() => { if (!shouldShowVote()) return; const t = window.setTimeout(() => setVoteOpen(true), 3000); return () => window.clearTimeout(t); }, []);
@@ -751,6 +747,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [logOpen, setLogOpen] = useState(false);
   // 간단히 보기(GAME-249): 옆 판들을 숨기고 아래 판을 💬 하나로 접는다. 이 브라우저에 기억한다
   const simple = useSyncExternalStore(simpleView.subscribe, simpleView.read, simpleView.server);
+  const folded = useSyncExternalStore(panelsFold.subscribe, panelsFold.read, panelsFold.server);
   /** 간단히 보기에서 💬를 눌러 아래 판을 잠깐 다시 편 상태(기억하지 않는다) */
   const [dockOpen, setDockOpen] = useState(false);
   const logList = useRef<HTMLOListElement>(null);
@@ -804,6 +801,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   }, []);
   const [close, setClose] = useState<string | null>(null);
   const [talk, setTalk] = useState<{ id: string; n: number } | null>(null);
+  const talkOpen = !!talk;
+  // 오늘 미션 진행: 존을 옮길 때 · 할 거리나 스튜디오 방 창을 닫을 때만 읽는다(주기적으로 부르지 않는다)
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setStudioToday(d.today); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [where, todayVer, talkOpen]); // 강아지 퀴즈 등 말 걸기 창을 열고 닫을 때도 새로 읽는다
   const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
   // 오늘 아직 안 푼 강아지 머리 위에 말풍선을 띄운다. 자정이 지나면 다시 뜬다
   const [quizLeft, setQuizLeft] = useState<string[]>([]);
@@ -2876,8 +2880,18 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </BigMap>
       )}
       {/* 팀: 오른쪽 도구와 겹쳐 왼쪽 카드로 옮김(2026-12-14) */}
-      {meId && !simple && <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
-        onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />}
+      {meId && !simple && (folded ? (
+        <button type="button" className={styles.panelsIcon} title="팀 · 오늘 할 일 펼치기" aria-label={`왼쪽 패널 펼치기${todayLeftCount ? ` · 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => panelsFold.set(false)}>
+          📋{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}
+        </button>
+      ) : (
+        <div className={styles.leftStack} onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" className={styles.panelsFold} title="팀 · 오늘 할 일 접기" onClick={() => panelsFold.set(true)}>◀ 접기</button>
+          <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
+            onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
+          <TodayPanel today={studioToday} here={zoneOfWhere(where) as GuidePlace} onGuide={() => setGuideOpen(true)} />
+        </div>
+      ))}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" className={styles.simpleToggle} aria-pressed={simple} title={simple ? "숨긴 판을 모두 다시 보여요" : "옆 판들을 숨기고 지도만 크게 봐요"}
           onClick={() => { simpleView.set(!simple); setDockOpen(false); }}>{simple ? "👁️ 다 보기" : "👁️ 간단히"}</button>
