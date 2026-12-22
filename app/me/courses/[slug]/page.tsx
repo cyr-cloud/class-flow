@@ -3,11 +3,15 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { notFound } from 'next/navigation';
-import { BLOCK_KINDS, DAY_KINDS, periodText, seoulToday, splitDays } from '@/lib/course/days';
+import { BLOCK_KINDS, DAY_KINDS, dayPath, periodText, seoulToday, splitDays } from '@/lib/course/days';
+import { ROLE_LABEL, getViewableCourse, listTeam, type CourseRole } from '@/lib/course/team';
+import CourseParticipation from '@/components/ops/CourseParticipation';
+import { AddMemberForm } from '../TeamForm';
+import { removeTeamMember } from '../teamActions';
 import { moveBlockAction, removeBlock } from '../dayActions';
 import { AddBlockForm, AddDayForm, BlockForm, NoteForm, RosterForm } from '../dayUi';
 import { CourseTitleEdit, PencilPanel } from '../PencilEdit';
-import { getManagedCourse, getNote, getRoster, listBlocks, listDays } from '@/lib/course/dayStore';
+import { getNote, getRoster, listBlocks, listDays } from '@/lib/course/dayStore';
 import { VISIBILITIES, courseShareUrl } from '@/lib/course/model';
 import { createUserClient } from '@/lib/supabase/server';
 import { requireTeacherPage } from '../guard';
@@ -18,31 +22,50 @@ import PageContainer from '@/components/PageContainer';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '수업 관리 — ClassFlow', robots: { index: false } };
 
-// 강사 수업(과정) 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳
+// 강사 수업(과정) 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳.
+// CLS-102: 보조강사 · 운영매니저(팀원)도 이 페이지를 본다 — 고치는 폼은 주강사 · 관리자(canManage)에게만 나온다. 실제 쓰기는 DB RLS가 막는다.
 export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string; tab?: string }> }) {
   const { slug } = await params;
   const { block: openBlock, new: justMade, tab: tabParam } = await searchParams;
-  if (!(await requireTeacherPage(`/me/courses/${slug}`))) return <NotTeacher />;
+  const teacher = await requireTeacherPage(`/me/courses/${slug}`);
   const client = await createUserClient({ readOnly: true });
-  const course = await getManagedCourse(client, slug);
-  if (!course) notFound();
-  const [days, blocks, info, roster] = await Promise.all([listDays(client, course.id), listBlocks(client, course.id), getNote(client, course.id, null), getRoster(client, course.id)]);
+  const viewable = await getViewableCourse(client, slug);
+  if (!viewable) {
+    if (!teacher) return <NotTeacher />;
+    notFound();
+  }
+  const { course, role, canManage } = viewable;
+  const [days, blocks, info, roster, team] = await Promise.all([listDays(client, course.id), listBlocks(client, course.id), getNote(client, course.id, null), getRoster(client, course.id), listTeam(client, course.id)]);
   const tab: Tab = openBlock ? 'blocks' : TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : 'days';
+  const assistants = team.filter((m) => m.role === 'assistant').length;
+  const managers = team.filter((m) => m.role === 'manager').length;
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
   const suggest = nextSuggestedDay(days.map((d) => d.day), course.starts_on ?? null, today);
   const site = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3311';
   const shareUrl = courseShareUrl(site, course);
   const period = periodText(course.starts_on, course.ends_on);
-  const firstStep = Boolean(justMade) && days.length === 0;
+  const firstStep = canManage && Boolean(justMade) && days.length === 0;
 
   return (
     <PageContainer className="py-16">
-      <Link href="/me/courses" className="text-sm text-mute hover:text-mocha">← 내 수업</Link>
+      <Link href={canManage ? '/me/courses' : '/me'} className="text-sm text-mute hover:text-mocha">← {canManage ? '내 수업' : '마이페이지'}</Link>
       <p className="eyebrow mt-3">{course.org || 'COURSE'}</p>
-      <CourseTitleEdit title={course.title}>
-        <MyCourseForm key={course.updated_at} course={course} />
-      </CourseTitleEdit>
+      {canManage ? (
+        <CourseTitleEdit title={course.title}>
+          <MyCourseForm key={course.updated_at} course={course} />
+        </CourseTitleEdit>
+      ) : (
+        <h1 className="mt-2 text-2xl font-bold text-ink">{course.title}</h1>
+      )}
+      {/* CLS-102 이 수업에서 내 역할 · 팀 구성 */}
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <RoleBadge role={role} />
+        <span className="text-ink-soft">{roleNote(role)}</span>
+        <Link href={`/me/courses/${course.slug}?tab=team`} className="text-xs text-mute underline-offset-2 hover:text-mocha hover:underline">
+          팀 {1 + assistants + managers}명 · 보조강사 {assistants} · 운영매니저 {managers}
+        </Link>
+      </p>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
         {period && <span>{period}</span>}
         <span>{VISIBILITIES[course.visibility]}</span>
@@ -54,7 +77,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         {shareUrl ? (
           <p className="mt-2 break-all text-sm"><a href={shareUrl} className="text-mocha underline-offset-2 hover:underline">{shareUrl}</a></p>
         ) : (
-          <p className="mt-2 text-sm text-ink-soft">지금은 「준비 중」이라 나만 볼 수 있어요. 자료를 채운 뒤 아래에서 공개 범위를 바꾸면 링크가 생겨요.</p>
+          <p className="mt-2 text-sm text-ink-soft">지금은 「준비 중」이라 {canManage ? '나만' : '팀만'} 볼 수 있어요.{canManage && ' 자료를 채운 뒤 제목 옆 연필에서 공개 범위를 바꾸면 링크가 생겨요.'}</p>
         )}
         <Link href={`/courses/${course.slug}`} className="mt-3 inline-block rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
           학생 화면으로 보기
@@ -81,7 +104,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
             className={`-mb-px rounded-t-xl border px-4 py-2 text-sm ${tab === t.id ? 'border-line-strong border-b-paper bg-paper font-bold text-ink' : 'border-transparent text-ink-soft hover:text-mocha'}`}
           >
             {t.label}
-            {t.private && <span className="ml-1.5 text-[11px] font-normal text-mute">나만</span>}
+            {t.private && <span className="ml-1.5 text-[11px] font-normal text-mute">학생 X</span>}
           </Link>
         ))}
       </nav>
@@ -97,7 +120,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
           <ul className="divide-y divide-line">
             {[focus, ...upcoming, ...past].filter((d) => d !== null).map((d) => (
               <li key={d.id}>
-                <Link href={`/me/courses/${course.slug}/d/${d.day}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-gardenia">
+                <Link href={canManage ? `/me/courses/${course.slug}/d/${d.day}` : dayPath(course.slug, course.visibility === 'unlisted' ? course.access_key : null, d.day)} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-gardenia">
                 <span className="font-semibold tabular-nums text-ink">{d.title}</span>
                 <span className="rounded-full bg-gardenia px-2 py-0.5 text-xs text-ink-soft">{DAY_KINDS[d.kind]}</span>
                 {d === focus && <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-bold text-white">{d.day === today ? '오늘 수업' : d.day > today ? '다음 수업' : '최근 수업'}</span>}
@@ -109,7 +132,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
             ))}
           </ul>
         )}
-        {!firstStep && (
+        {canManage && !firstStep && (
           <div className="border-t border-line px-5 py-4">
             <AddDayForm slug={course.slug} suggest={suggest} />
           </div>
@@ -137,6 +160,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
                     <span aria-hidden className="text-mute transition-transform group-open:rotate-90">›</span>
                   </summary>
                   <div className="border-t border-line bg-cream px-5 py-4">
+                    {!canManage ? <MarkdownView body={b.body_md + (b.links.length ? '\n\n' + b.links.map((l) => `- [${l.label}](${l.url})`).join('\n') : '')} empty="내용이 없어요." /> : <>
                     <BlockForm key={b.updated_at} slug={course.slug} block={b} />
                     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-xs">
                       {(['up', 'down'] as const).map((dir) => (
@@ -155,54 +179,127 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
                         <button className="text-mute hover:text-mocha-deep">이 칸 지우기</button>
                       </form>
                     </div>
+                    </>}
                   </div>
                 </details>
               </li>
             ))}
           </ul>
         )}
-        <div className="border-t border-line px-5 py-4">
-          <AddBlockForm slug={course.slug} />
-        </div>
+        {canManage && (
+          <div className="border-t border-line px-5 py-4">
+            <AddBlockForm slug={course.slug} />
+          </div>
+        )}
       </section>
       )}
 
       {tab === 'info' && (
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-          <PencilPanel
+          {!canManage ? <ReadPanel heading="수업 정보" body={info} /> : <PencilPanel
             heading="수업 정보"
-            hint="강의장 · 매니저 · 소통 채널 · 제출 규칙처럼 운영에 필요한 것. 학생 화면에는 나오지 않아요."
+            hint="강의장 · 매니저 · 소통 채널 · 제출 규칙처럼 운영에 필요한 것. 학생에게는 안 보이고, 이 수업 팀이 같이 봐요."
             startOpen={!info.trim()}
             view={<MarkdownView body={info} empty="아직 적은 내용이 없어요. 연필을 눌러 적어 보세요." />}
           >
             <NoteForm slug={course.slug} dayId={null} body={info} rows={14} placeholder={'예)\n- 매니저: 이름 · 연락 방법\n- 소통: 디스코드 채널\n- 제출: 이름_Day번호.zip, 당일 마감'} />
-          </PencilPanel>
+          </PencilPanel>}
         </section>
       )}
 
       {tab === 'students' && (
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-          <PencilPanel
+          {!canManage ? <ReadPanel heading="학생 정보" body={roster} /> : <PencilPanel
             heading="학생 정보"
-            hint="조 · 이름 · 배경 · 관심사. 이 수업 강사와 관리자만 봐요. 마크다운 표로 적으면 표로 보여요."
+            hint="조 · 이름 · 배경 · 관심사. 학생에게는 안 보이고, 이 수업 팀(보조강사 · 운영매니저)과 관리자가 봐요. 마크다운 표로 적으면 표로 보여요."
             startOpen={!roster.trim()}
             view={<MarkdownView body={roster} empty="아직 학생 정보가 없어요. 연필을 눌러 표로 적어 보세요." />}
           >
             <RosterForm slug={course.slug} body={roster} />
-          </PencilPanel>
+          </PencilPanel>}
+        </section>
+      )}
+
+      {tab === 'participation' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="border-b border-line px-5 py-3">
+            <h2 className="text-sm font-bold text-ink">수업 참여 현황</h2>
+            <p className="mt-0.5 text-xs text-mute">날짜별 퀴즈 응답 · 실습 제출 · 복습 풀이와, 실시간 수업마다 참여 인원 · 학생별 참여 · 실습 결과물 · 채팅. 보기 전용이에요.</p>
+          </div>
+          <CourseParticipation client={client} courseId={course.id} />
+        </section>
+      )}
+
+      {tab === 'team' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="border-b border-line px-5 py-3">
+            <h2 className="text-sm font-bold text-ink">운영자 · 수업 팀</h2>
+            <p className="mt-0.5 text-xs text-mute">보조강사 · 운영매니저는 이 페이지(차시 · 수업 홈 칸 · 수업 정보 · 학생 정보 · 참여 현황)를 볼 수만 있어요. 고치기는 주강사만 해요.</p>
+          </div>
+          <ul className="divide-y divide-line">
+            {team.map((m) => (
+              <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+                <RoleBadge role={m.role} />
+                <span className="font-semibold text-ink">{m.nickname ?? '이름 없음'}</span>
+                {m.email && <span className="text-sm text-mute">{m.email}</span>}
+                {canManage && m.role !== 'owner' && (
+                  <form action={removeTeamMember} className="ml-auto">
+                    <input type="hidden" name="slug" value={course.slug} />
+                    <input type="hidden" name="user_id" value={m.userId} />
+                    <button className="text-xs text-mute hover:text-mocha-deep">팀에서 빼기</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+          {canManage && (
+            <div className="border-t border-line px-5 py-4">
+              <AddMemberForm slug={course.slug} />
+              <p className="mt-2 text-xs text-mute">ClassFlow에 가입한 메일만 넣을 수 있어요. 같은 사람을 다른 역할로 다시 넣으면 역할이 바뀌어요.</p>
+            </div>
+          )}
         </section>
       )}
     </PageContainer>
   );
 }
 
-type Tab = 'days' | 'blocks' | 'info' | 'students';
+type Tab = 'days' | 'blocks' | 'info' | 'students' | 'participation' | 'team';
 const TABS: { id: Tab; label: string; private?: boolean }[] = [
   { id: 'days', label: '차시' },
   { id: 'blocks', label: '수업 홈 칸' },
   { id: 'info', label: '수업 정보', private: true },
   { id: 'students', label: '학생 정보', private: true },
+  { id: 'participation', label: '참여 현황', private: true },
+  { id: 'team', label: '운영자', private: true },
 ];
+
+const ROLE_STYLE: Record<CourseRole, string> = {
+  owner: 'bg-mocha text-white',
+  assistant: 'bg-ink text-white',
+  manager: 'bg-gardenia text-ink border border-line-strong',
+  admin: 'bg-cream text-ink-soft border border-line-strong',
+};
+
+function RoleBadge({ role }: { role: CourseRole }) {
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${ROLE_STYLE[role]}`}>{ROLE_LABEL[role]}</span>;
+}
+
+function roleNote(role: CourseRole): string {
+  if (role === 'owner') return '이 수업의 주강사예요. 모든 칸을 고칠 수 있어요.';
+  if (role === 'admin') return '관리자로 보고 있어요.';
+  return `이 수업에 ${ROLE_LABEL[role]}로 함께하고 있어요. 볼 수만 있어요.`;
+}
+
+/** 팀원용 보기 전용 칸 */
+function ReadPanel({ heading, body }: { heading: string; body: string }) {
+  return (
+    <div>
+      <h2 className="border-b border-line px-5 py-3 text-sm font-bold text-ink">{heading}</h2>
+      <div className="px-5 py-4"><MarkdownView body={body} empty="아직 적은 내용이 없어요." /></div>
+    </div>
+  );
+}
 
 /** 강사만 보는 글(수업 정보 · 학생 정보). 마크다운 표는 표로 */
 function MarkdownView({ body, empty }: { body: string; empty: string }) {

@@ -1,5 +1,13 @@
 # WORKLOG
 
+## CLS-102 수업 팀(주강사 · 보조강사 · 운영매니저) · 2026-12-22
+
+- 사용자 「각 강의마다 운영자 추가할 수 있게 운영자탭 · 같이 볼 수 있게 · 수업 참여 현황도 여기로」 + 「어떤 역할로 참가하는지 확실히 — 나는 주강사, 김정은 강사님은 보조강사, 나머지는 운영매니저」. 질문지 답: 운영자는 보기만 · 수업 정보 · 학생 정보 둘 다 공유 · /ops 없애기
+- DB(yuco-store 202612230300_course_team_roles.sql = docs/sql/20261222_course_team_roles.sql): course_operators.role(assistant|manager, 기본 manager) · can_view_course · my_course_role · course_team(주강사 포함, 메일은 주강사 · 관리자만) · course_add_member/course_remove_member(can_manage_course 검사) · 팀 읽기 정책 5개 · ops_courses = 관리자 · 볼 수 있는 과정. 쓰기 정책은 그대로
+- 화면: /me/courses/[slug] 역할 배지 + 팀 수 · 「참여 현황」(components/ops/CourseParticipation, 옛 /ops 본문) · 「운영자」 탭. 팀원은 연필 · 추가 폼 · 고치기 없이 보기만, 차시는 학생 화면 주소로. /ops → /me. 마이페이지 「함께하는 수업」(역할 배지), 「수업 참여 현황」 버튼 뺌
+- 검증: 개발 DB 적용. 롤백 트랜잭션 시험 — 보조강사: 역할 assistant · 학생 정보 1행 · 차시 2행 읽힘, 차시 메모 0, 학생 정보 · 차시 고치기 0행, 팀 메일 0개, 팀원의 추가 시도 오류 / 팀 아닌 계정: 전부 0. 주강사 화면에서 보조강사 추가 → 목록 · 배지 · 팀 수 확인 → 빼기. tsc · eslint 새 오류 0
+- 못 본 것: 팀원 계정으로 로그인한 화면(권한은 DB 시험으로 확인). 운영 DB · 배포 전
+
 ## ME-정리 마이페이지 「관리자 정령 가호」 칸 빼기 · 2026-12-22
 
 - 사용자 「내 수업에서 관리자 정령 가호 설명은 빼도 될듯」. 마이페이지(/me)의 관리자 전용 칸(SpiritPreviewSettings)과 그 칸만 쓰던 조회 · 쿼리 값(spirit-preview) · 안 쓰이던 서버 액션(spiritPreviewAction.ts)을 지움

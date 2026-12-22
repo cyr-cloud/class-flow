@@ -19,7 +19,7 @@ import RankingHideToggle from '@/components/ranking/RankingHideToggle';
 import MeModeSections from '@/components/me/MeModeSections';
 import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
-import { canSeeOps } from '@/lib/ops/participation';
+import { ROLE_LABEL, listTeamCourses } from '@/lib/course/team';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +43,8 @@ export default async function MePage() {
   // 모드(CLS-67): 학생이 기본, 강사는 신청 → 관리자 승인
   const mode = await teacherStatus(await createUserClient({ readOnly: true }), user.id, roles).catch(() => 'none' as const);
   const myCourses = teacher ? await listMyCourses(await createUserClient({ readOnly: true })) : [];
+  // CLS-102 보조강사 · 운영매니저로 함께하는 수업(옛 /ops 「수업 참여 현황」을 대신한다)
+  const teamCourses = await listTeamCourses(await createUserClient({ readOnly: true })).catch(() => []);
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
   const steps = open ? await readFootprints() : null;
@@ -148,6 +150,23 @@ export default async function MePage() {
         ) : null} />
 
 
+      {teamCourses.length > 0 && (
+        <section aria-labelledby="team-courses-title" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <h2 id="team-courses-title" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">함께하는 수업 <span className="font-normal text-mute">— 보조강사 · 운영매니저로 참여 중</span></h2>
+          <ul className="divide-y divide-line">
+            {teamCourses.map(({ course: c, role }) => (
+              <li key={c.id}>
+                <Link href={`/me/courses/${c.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 hover:bg-gardenia">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${role === 'assistant' ? 'bg-ink text-white' : 'border border-line-strong bg-gardenia text-ink'}`}>{ROLE_LABEL[role]}</span>
+                  <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
+                  <span className="basis-full text-sm text-ink-soft">{[c.org, periodText(c.starts_on, c.ends_on)].filter(Boolean).join(' · ')} · 차시 · 수업 정보 · 학생 정보 · 참여 현황 보기</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="account" className="mt-10 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="account" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">계정 정보</h2>
         <dl className="divide-y divide-line">
@@ -164,10 +183,6 @@ export default async function MePage() {
       <div className="mt-7 flex flex-wrap items-center gap-3">
         {isAdmin && (
           <Link href="/admin" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">관리자 화면</Link>
-        )}
-        {/* 운영자 + 관리자(2026-12-10 사용자 「마이페이지에 운영자 화면 버튼 관리자도 보이게 해줘」) — /ops 문과 같은 조건 */}
-        {canSeeOps(roles) && (
-          <Link href="/ops" className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep">수업 참여 현황</Link>
         )}
         <LogoutButton />
       </div>
