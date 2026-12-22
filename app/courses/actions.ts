@@ -2,8 +2,8 @@
 // 결과물 올리기 (GAL-01). Next가 Origin을 검사하고, DB 함수 create_post가 강의 접근·닉네임·하루 3개를 확인한다.
 import { redirect } from 'next/navigation';
 import { cleanAccessKey, coursePath, parseLessonNumber, SLUG_PATTERN } from '@/lib/course/model';
-import { isPostId, parseComment, parsePostInput, parseReport, postPath } from '@/lib/gallery/model';
-import { BANNED_MESSAGE, CONSENT_MESSAGE, createPost, deletePost as deletePostRow, postForViewer, updatePost } from '@/lib/gallery/store';
+import { isPostId, parseComment, parseHtmlFile, parsePostInput, parseReport, postPath } from '@/lib/gallery/model';
+import { BANNED_MESSAGE, CONSENT_MESSAGE, createHtmlPost, createPost, deletePost as deletePostRow, postForViewer, updatePost } from '@/lib/gallery/store';
 import { createUserClient } from '@/lib/supabase/server';
 
 export interface PostFormState { message?: string; errors?: Record<string, string> }
@@ -22,11 +22,16 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
   const { data } = await client.auth.getUser();
   if (!data.user) return { message: '로그인이 끝났어요. 다시 로그인해주세요.' };
 
-  const parsed = parsePostInput({ title: form.get('title'), body: form.get('body'), images, links }, data.user.id);
+  const postId = String(form.get('postId') ?? '');
+  // HTML 결과물(GAL-09): 새로 올릴 때만 받는다. 고칠 때 파일은 그대로 두고 제목·소개만 바꾼다.
+  const htmlName = form.get('html_name');
+  const html = !postId && htmlName ? parseHtmlFile(htmlName, form.get('html')) : null;
+  if (html && !html.ok) return { errors: { html: html.message }, message: html.message };
+  const parsed = parsePostInput({ title: form.get('title'), body: form.get('body'), images, links }, data.user.id,
+    { hasHtml: !!html || form.get('has_html') === '1' });
   if (!parsed.ok) return { errors: parsed.errors, message: '입력을 확인해주세요.' };
 
   // 수정(GAL-05): postId가 있으면 그 결과물을 고친다. 본인 것·보이는 것만 고쳐지는 건 DB 규칙(posts_owner_edit)이 지킨다.
-  const postId = String(form.get('postId') ?? '');
   if (postId) {
     if (!isPostId(postId)) return { message: '잘못된 요청입니다.' };
     const updated = await updatePost(client, postId, parsed.value);
@@ -35,7 +40,9 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
     redirect(path + (key ? '&' : '?') + 'updated=1');
   }
 
-  const result = await createPost(client, slug, key, lesson, parsed.value);
+  const result = html?.ok
+    ? await createHtmlPost(client, slug, key, lesson, parsed.value, html.value)
+    : await createPost(client, slug, key, lesson, parsed.value);
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };
   redirect(coursePath(slug, key, lesson) + (key ? '&' : '?') + 'posted=1');
 }

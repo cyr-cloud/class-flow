@@ -2,13 +2,14 @@
 // 결과물 올리기 폼: 이미지(GAL-01b) · 링크·미리보기(GAL-01c) · 개인정보 안내(GAL-08). 이미지·링크 없이 글만 올려도 된다.
 import { useActionState, useCallback, useState } from 'react';
 import ImagePicker, { type PickedImage } from '@/components/gallery/ImagePicker';
-import { BODY_MAX, MAX_LINKS, TITLE_MAX, linkLabel, parseLink } from '@/lib/gallery/model';
+import HtmlPicker from '@/components/gallery/HtmlPicker';
+import { BODY_MAX, MAX_LINKS, TITLE_MAX, linkLabel, parseLink, type HtmlFile } from '@/lib/gallery/model';
 import { submitPost } from '../../../actions';
 
 const inputClass = 'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-mocha';
 
 // 수정(GAL-05)할 때는 edit에 원래 값을 넣는다. 같은 폼·같은 검사를 쓴다.
-export interface PostDraft { postId: string; title: string; body: string; images: PickedImage[]; links: string[] }
+export interface PostDraft { postId: string; title: string; body: string; images: PickedImage[]; links: string[]; hasHtml?: boolean }
 
 export default function NewPostForm({ slug, accessKey, lesson, author, edit }: { slug: string; accessKey: string | null; lesson: number; author: string; edit?: PostDraft }) {
   const [state, action, pending] = useActionState(submitPost, {});
@@ -17,13 +18,16 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
   const [title, setTitle] = useState(edit?.title ?? '');
   const [body, setBody] = useState(edit?.body ?? '');
   const onImages = useCallback((picked: PickedImage[]) => setImages(picked), []);
+  // HTML 결과물(GAL-09). 고칠 때는 파일을 바꾸지 않는다(edit.hasHtml).
+  const [html, setHtml] = useState<HtmlFile | null>(null);
+  const hasHtml = !!html || !!edit?.hasHtml;
   const e = state.errors ?? {};
 
   // 입력하는 동안 바로 보여 주는 링크 검사(빈 칸은 건너뜀). 서버가 같은 규칙으로 다시 확인한다.
   const checked = links.map((l) => (l.trim() ? parseLink(l) : null));
   const goodLinks = [...new Set(checked.flatMap((c) => (c?.ok ? [c.value] : [])))];
   const linkError = checked.some((c) => c && !c.ok);
-  const textOnly = images.length === 0 && goodLinks.length === 0;
+  const textOnly = images.length === 0 && goodLinks.length === 0 && !hasHtml;
   const ready = title.trim() && (!textOnly || body.trim()) && !linkError;
 
   return (
@@ -33,17 +37,28 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
       <input type="hidden" name="lesson" value={lesson} />
       {edit && <input type="hidden" name="postId" value={edit.postId} />}
       <input type="hidden" name="images" value={JSON.stringify(images.map((i) => i.path))} />
+      {edit?.hasHtml && <input type="hidden" name="has_html" value="1" />}
 
       {/* GAL-08 개인정보 안내: 이미지 고르기 바로 위, 눈에 띄게 */}
       <aside className="rounded-2xl border border-mocha bg-mocha-tint px-4 py-3.5 text-sm leading-relaxed text-mocha-deep">
         <p className="font-semibold">올리기 전에 꼭 확인해 주세요 🔒</p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-          <li>스크린샷에 <b>API 키 · 비밀번호 · 토큰</b>이 보이지 않나요?</li>
-          <li><b>이메일 · 전화번호 · 실명 · 주소</b>가 찍혀 있지 않나요?</li>
+          <li>스크린샷·HTML 안에 <b>API 키 · 비밀번호 · 토큰</b>이 보이지 않나요?</li>
+          <li><b>이메일 · 전화번호 · 실명 · 주소</b>가 들어 있지 않나요? 자기소개 HTML이면 꼭 확인해 주세요.</li>
           <li>올린 결과물은 이 강의를 보는 <b>다른 사람도 볼 수 있어요.</b></li>
         </ul>
         <p className="mt-1.5 text-xs">보이면 가리고 다시 캡처해 주세요. 실수로 올렸다면 바로 지우거나 강사에게 알려 주세요.</p>
       </aside>
+
+      <div>
+        <p className="block text-sm font-medium text-ink">HTML 파일 <span className="text-mute">(선택, 직접 만든 .html 한 개)</span></p>
+        {edit?.hasHtml ? (
+          <p className="mt-1.5 rounded-xl bg-cream px-4 py-3 text-sm text-ink-soft">올린 HTML 파일은 그대로 두고 제목·소개만 고쳐요. 파일을 바꾸려면 지우고 다시 올려 주세요.</p>
+        ) : (
+          <div className="mt-1.5"><HtmlPicker onChange={setHtml} error={e.html} /></div>
+        )}
+        <p className="mt-1 text-xs text-mute">올린 HTML은 이 과정 수강생과 운영자만, 로그인한 뒤 사이트와 분리된 미리보기 창에서 볼 수 있어요.</p>
+      </div>
 
       <div>
         <p className="block text-sm font-medium text-ink">이미지 <span className="text-mute">(선택, 4장까지)</span></p>
@@ -98,7 +113,9 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
       <section aria-label="미리보기">
         <p className="eyebrow">미리보기 — 다른 사람에게 이렇게 보여요</p>
         <article className="mt-2 max-w-xs overflow-hidden rounded-2xl border border-line bg-paper">
-          {images.length > 0 ? (
+          {hasHtml && images.length === 0 ? (
+            <div className="grid aspect-[4/3] place-items-center bg-cream px-4 text-center text-sm text-mute">📄 {html?.name ?? 'HTML 결과물'}</div>
+          ) : images.length > 0 ? (
             <div className={`grid gap-0.5 ${images.length > 1 ? 'grid-cols-2' : ''}`}>
               {images.map((img, i) => (
                 // eslint-disable-next-line @next/next/no-img-element -- Storage 공개 주소
@@ -126,7 +143,7 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
         className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white transition-colors hover:bg-mocha-deep disabled:opacity-40">
         {pending ? (edit ? '고치는 중…' : '올리는 중…') : (edit ? '고친 내용 저장' : '결과물 올리기')}
       </button>
-      {!ready && !pending && <p className="-mt-3 text-center text-xs text-mute">{linkError ? '빨간 안내가 있는 링크를 고쳐 주세요.' : '제목과 함께 이미지·링크·소개 중 하나를 넣어 주세요.'}</p>}
+      {!ready && !pending && <p className="-mt-3 text-center text-xs text-mute">{linkError ? '빨간 안내가 있는 링크를 고쳐 주세요.' : '제목과 함께 HTML·이미지·링크·소개 중 하나를 넣어 주세요.'}</p>}
     </form>
   );
 }

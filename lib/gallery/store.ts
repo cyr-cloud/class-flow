@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { PAGE_SIZE, uniqueById, type PostInput, type PostSort } from './model';
+import { PAGE_SIZE, uniqueById, type HtmlFile, type PostInput, type PostSort } from './model';
 import type { LessonStatRow, LinkStatRow, SignupDay, SignupTotals } from '@/lib/admin/stats';
 
 // 결과물 갤러리 읽기·쓰기. 권한 판단은 DB 함수(202611200001)가 한다.
@@ -22,6 +22,8 @@ export interface GalleryPost {
   author: string;
   is_mine: boolean;
   liked: boolean;
+  /** HTML 파일 결과물(GAL-09). 옛 DB 함수에는 없어서 선택 */
+  has_html?: boolean;
 }
 
 export async function postsForViewer(client: SupabaseClient, slug: string, key: string | null, lesson: number,
@@ -62,6 +64,34 @@ export async function lessonPostCounts(client: SupabaseClient, slug: string, key
 }
 
 export type CreateResult = { ok: true; id: string } | { ok: false; message: string; field?: string };
+
+function createError(code: string | undefined): CreateResult {
+  switch (code) {
+    case 'P0004': return { ok: false, message: BANNED_MESSAGE };
+    case 'P0005': return { ok: false, message: CONSENT_MESSAGE };
+    case 'P0001': return { ok: false, message: '한 차시에는 하루 3개까지 올릴 수 있어요. 지운 결과물도 세요. 내일(한국 시간 자정 이후) 다시 올려주세요.' };
+    case 'P0002': return { ok: false, message: '차시를 찾을 수 없어요. 링크를 다시 확인해주세요.' };
+    case '42501': return { ok: false, message: '로그인과 닉네임 설정이 필요해요.' };
+    case '23514': return { ok: false, message: 'HTML 파일을 확인해 주세요. 1MB까지, .html 파일만 올릴 수 있어요.', field: 'html' };
+    default: return { ok: false, message: '올리지 못했어요. 잠시 후 다시 시도해주세요.' };
+  }
+}
+
+// HTML 결과물 올리기(GAL-09). 파일 내용은 공개 Storage가 아니라 DB(post_html)에 둔다.
+export async function createHtmlPost(client: SupabaseClient, slug: string, key: string | null, lesson: number, input: PostInput, html: HtmlFile): Promise<CreateResult> {
+  const { data, error } = await client.rpc('create_html_post', {
+    p_slug: slug, p_key: key, p_lesson: lesson, p_title: input.title, p_body: input.body, p_file_name: html.name, p_html: html.content,
+  });
+  if (!error && typeof data === 'string') return { ok: true, id: data };
+  return createError(error?.code);
+}
+
+// HTML 결과물 내용 읽기(GAL-09). 로그인 + 강의 볼 권한 + 보이는 결과물일 때만. 아니면 null → 404.
+export async function postHtmlForViewer(client: SupabaseClient, slug: string, key: string | null, lesson: number, postId: string): Promise<HtmlFile | null> {
+  const { data, error } = await client.rpc('post_html_for_viewer', { p_slug: slug, p_key: key, p_lesson: lesson, p_post: postId });
+  const row = error ? null : (data as { file_name: string; content: string }[] | null)?.[0];
+  return row ? { name: row.file_name, content: row.content } : null;
+}
 
 export async function createPost(client: SupabaseClient, slug: string, key: string | null, lesson: number, input: PostInput): Promise<CreateResult> {
   const { data, error } = await client.rpc('create_post', {

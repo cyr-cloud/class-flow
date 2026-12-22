@@ -13,6 +13,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Link-preview crawlers must receive lesson metadata in the initial head.
   htmlLimitedBots: /.*/,
+  // HTML 결과물(GAL-09)은 파일 내용을 폼으로 보낸다 — 1MB 파일 + 폼 칸
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   distDir: process.env.CHAT_LOCAL_DATA ? '.next-chat' : '.next',
   // 이미지 최적화는 우리 정적 그림만. 학생이 올린 이미지(/api/image)는 최적화기에 넣지 않는다.
   images: { localPatterns: ["/illustrations/**", "/onboarding/**", "/media/**", "/home/**", "/ui/trail/**"].map((pathname) => ({ pathname, search: "" })) },
@@ -21,7 +23,8 @@ const nextConfig: NextConfig = {
     // 끼워 넣기 막는 두 줄만 빼고, 그 자리는 app/lectures 라우트가 «같은 사이트만 허용»으로 채운다 (CLS-44)
     const framing = new Set(["X-Frame-Options", "Content-Security-Policy"]);
     return [
-      { source: "/((?!lectures/).*)", headers: securityHeaders },
+      // /preview-html/ 은 학생이 올린 HTML(GAL-09) — 라우트가 sandbox·같은 사이트만 끼워 넣기 헤더를 직접 붙인다
+      { source: "/((?!lectures/|preview-html/).*)", headers: securityHeaders },
       { source: "/lectures/:path*", headers: securityHeaders.filter((h) => !framing.has(h.key)) },
     ];
   },

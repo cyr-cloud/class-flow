@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import { coursePath, parseLessonNumber } from '@/lib/course/model';
-import { MAX_PAGE, galleryImageUrl, linkLabel, parseListQuery, postListPath, postPath, type PostSort } from '@/lib/gallery/model';
+import { MAX_PAGE, galleryImageUrl, htmlPreviewPath, linkLabel, parseListQuery, postListPath, postPath, type PostSort } from '@/lib/gallery/model';
 import { lessonPostCounts, listPosts, postsForViewer } from '@/lib/gallery/store';
 import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
-import { createUserClient } from '@/lib/supabase/server';
+import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { loadCourse } from '../../data';
 import { VisibilityNote } from '../../ui';
 import PageContainer from '@/components/PageContainer';
@@ -60,6 +60,7 @@ export default async function LessonPage(props: Props) {
   const query = await props.searchParams;
   const { sort, page } = parseListQuery(query.sort, query.page);
   const client = await createUserClient({ readOnly: true });
+  const signedIn = !!(await currentUser()); // HTML 결과물(GAL-09)은 로그인한 사람만 본다
   const [{ posts, hasMore }, counts] = await Promise.all([
     listPosts(client, course.slug, key, lesson.number, sort, page).catch(() => ({ posts: [], hasMore: false })),
     lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>()),
@@ -106,7 +107,7 @@ export default async function LessonPage(props: Props) {
         <Link href={newPostPath} className="block w-full rounded-2xl bg-ink px-6 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-mocha-deep">
           내 결과물 올리기
         </Link>
-        <p className="mt-2 text-center text-xs text-mute">로그인하면 이미지·링크·글로 올릴 수 있어요.</p>
+        <p className="mt-2 text-center text-xs text-mute">로그인하면 HTML 파일·이미지·링크·글로 올릴 수 있어요.</p>
       </section>
 
       {/* GAL-02 카드 목록: 최신순/인기순 + 더 보기. 정렬·쪽은 주소에 담는다. 상세는 GAL-상세에서 */}
@@ -134,7 +135,16 @@ export default async function LessonPage(props: Props) {
                 <li key={p.id}>
                   {/* 카드 전체가 상세로 가는 링크. 바깥 링크는 상세에서 연다(링크 안에 링크를 둘 수 없다) */}
                   <Link href={postPath(lessonPath, p.id)} className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-paper hover:border-mocha">
-                  {p.images[0] ? (
+                  {p.has_html && !signedIn ? (
+                    <span className="grid aspect-[4/3] place-items-center bg-cream px-3 text-center text-xs text-mute">📄 HTML 결과물<br />로그인하면 볼 수 있어요</span>
+                  ) : p.has_html ? (
+                    // HTML 결과물(GAL-09) 작은 미리보기: 스크립트도 막은 sandbox, 누르면 상세에서 크게 연다
+                    <span className="relative block aspect-[4/3] overflow-hidden bg-white">
+                      <iframe title={`${p.title} 미리보기`} src={htmlPreviewPath(course.slug, key, lesson.number, p.id)} sandbox="" loading="lazy" tabIndex={-1}
+                        referrerPolicy="no-referrer" aria-hidden className="pointer-events-none absolute left-0 top-0 h-[400%] w-[400%] origin-top-left scale-25 border-0" />
+                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-semibold text-white">HTML</span>
+                    </span>
+                  ) : p.images[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element -- Storage 공개 주소
                     <img src={galleryImageUrl(supabaseUrl, p.images[0])} alt="" loading="lazy" className="aspect-[4/3] w-full bg-cream object-cover" />
                   ) : p.links[0] ? (

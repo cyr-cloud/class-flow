@@ -65,8 +65,32 @@ export function linkLabel(href: string): string {
 
 export interface PostInput { title: string; body: string; images: string[]; links: string[] }
 
+// HTML 결과물 (GAL-09). 파일 한 개, 1MB까지. 학생이 만든 HTML은 믿을 수 없는 코드라
+// 화면에는 sandbox(같은 출처 권한 없음)로만 띄운다 — htmlPreviewPath·app/preview-html.
+export const HTML_MAX_BYTES = 1024 * 1024;
+export const HTML_NAME_MAX = 120;
+export interface HtmlFile { name: string; content: string }
+
+export function parseHtmlFile(name: unknown, content: unknown): { ok: true; value: HtmlFile } | { ok: false; message: string } {
+  const n = typeof name === 'string' ? name.replace(/[\\/]/g, '').trim() : '';
+  const c = typeof content === 'string' ? content : '';
+  if (!n || !c) return { ok: false, message: 'HTML 파일을 골라 주세요.' };
+  if (!/\.html?$/i.test(n)) return { ok: false, message: '.html 파일만 올릴 수 있어요.' };
+  if ([...n].length > HTML_NAME_MAX) return { ok: false, message: '파일 이름이 너무 길어요. 짧게 바꿔 주세요.' };
+  if (new TextEncoder().encode(c).length > HTML_MAX_BYTES) return { ok: false, message: 'HTML 파일은 1MB까지예요.' };
+  if (c.includes('\u0000') || !/<[a-z!]/i.test(c)) return { ok: false, message: 'HTML 파일이 아닌 것 같아요. 브라우저로 열리는 .html 파일을 올려 주세요.' };
+  return { ok: true, value: { name: n, content: c } };
+}
+
+// 미리보기 주소. 같은 사이트 주소지만 응답에 CSP sandbox가 붙어 따로 떨어진 출처로 열린다.
+export function htmlPreviewPath(slug: string, key: string | null, lesson: number, postId: string): string {
+  const q = new URLSearchParams({ c: slug, l: String(lesson) });
+  if (key) q.set('key', key);
+  return `/preview-html/${postId}?${q.toString()}`;
+}
+
 // 올리기 입력 검사. 이미지(0~4)·링크(0~3) 중 하나는 꼭 있어야 한다.
-export function parsePostInput(f: { title?: unknown; body?: unknown; images?: unknown; links?: unknown }, userId: string):
+export function parsePostInput(f: { title?: unknown; body?: unknown; images?: unknown; links?: unknown }, userId: string, opts: { hasHtml?: boolean } = {}):
   { ok: true; value: PostInput } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const title = typeof f.title === 'string' ? f.title.replace(/\s+/g, ' ').trim() : '';
@@ -86,7 +110,7 @@ export function parsePostInput(f: { title?: unknown; body?: unknown; images?: un
     else if (!links.includes(r.value)) links.push(r.value);
   }
   // 이미지·링크 없이 글만 올려도 된다. 그때는 소개가 비어 있으면 안 된다(DB posts_has_content와 같은 규칙).
-  if (images.length === 0 && rawLinks.length === 0 && !body && !errors.body) errors.body = '글만 올릴 때는 소개를 적어주세요.';
+  if (!opts.hasHtml && images.length === 0 && rawLinks.length === 0 && !body && !errors.body) errors.body = '글만 올릴 때는 소개를 적어주세요.';
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { title, body, images: images as string[], links } };
 }

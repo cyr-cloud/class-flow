@@ -899,3 +899,12 @@
 - 운영 배포: d95038a → master(오늘 커밋 9개만, CLS-71/73·문서 3개 제외), Vercel 운영 반영 확인. 충돌 6개 파일은 master 쪽(GAME-177·랭킹·정령 미리보기·page-x 레이아웃)을 살리고 위치값만 top-24로.
 - 운영 DB classflow-prod: practice_train_list/submit/reveal 추가(롤백 리허설 통과 후 적용), 권한 authenticated만. 되돌리기 docs/sql/20261213_practice_train.rollback.sql.
 - 검증: tsc·next build 통과, 테스트 411/415(실패 4개·eslint 1개는 원래 master에도 있음). 운영 캡처 generated/worklog/2026-12-14/PRAC-01/20·21.
+
+## GAL-09 HTML 결과물 갤러리 · 2026-12-22 · 노션: https://www.notion.so/43eabd06af538155aee6f9bea73273a9
+
+- 새싹 2기 1주차 Day 1 자기소개 HTML을 한 화면에서 보기 위해 결과물에 .html 한 개(1MB)를 올릴 수 있게 함. 저장은 DB post_html(공개 Storage 아님), 읽기는 로그인 + 과정 권한 + 보이는 결과물만
+- 격리: /preview-html/[postId] 응답에 CSP sandbox(allow-same-origin 없음) + 목록·상세 iframe sandbox. 개발 화면에서 출처 null, 쿠키·localStorage·부모 화면·사이트 API 모두 막힘 확인
+- 마이그레이션 yuco-store/server/supabase/migrations/202612230100_gallery_html_posts.sql — 개발 DB(yuco-store-dev)에만 적용. 개발 과정 sesac-ax-planner-2에 1주차 Day 1 일자 + 2차시 추가
+- 검증: 바뀐 파일 eslint, tests/gallery.test.mjs + tests/galleryHtml.test.mjs 통과, tsc는 원래 있던 lunar-typescript 오류 1개뿐
+- LEGAL-35 문구 초안 docs/legal/LEGAL-35-html-gallery-draft.md. 디스코드 파일은 옮기지 않음(강사 결정 대기)
+- 브랜치 feature/w1-html-gallery(워크트리, 커밋 전). 운영 DB·배포 안 함

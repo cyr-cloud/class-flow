@@ -47,7 +47,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
       ) : (
       <div className="mt-8">
         <NewPostForm slug={course.slug} accessKey={key} lesson={lesson.number} author={nickname ?? '나'}
-          edit={{ postId: post.id, title: post.title, body: post.body, links: post.links,
+          edit={{ postId: post.id, title: post.title, body: post.body, links: post.links, hasHtml: !!post.has_html,
             images: post.images.map((path) => ({ path, url: galleryImageUrl(supabaseUrl, path) })) }} />
       </div>
       )}

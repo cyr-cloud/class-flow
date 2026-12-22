@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { coursePath, parseLessonNumber } from '@/lib/course/model';
-import { galleryImageUrl, isPostId, linkLabel, postPath } from '@/lib/gallery/model';
+import { galleryImageUrl, htmlPreviewPath, isPostId, linkLabel, postPath } from '@/lib/gallery/model';
 import { BANNED_MESSAGE, commentsForViewer, isUploadBanned, postForViewer } from '@/lib/gallery/store';
 import Comments from '@/components/gallery/Comments';
 import DeletePostButton from '@/components/gallery/DeletePostButton';
@@ -97,6 +97,27 @@ export default async function PostPage(props: Props) {
         <p className="mt-2 text-sm text-mute">
           {post.author}{post.is_mine && ' (나)'} · <time dateTime={post.created_at}>{dateFormat.format(new Date(post.created_at))}</time>
         </p>
+
+        {post.has_html && (
+          // HTML 결과물(GAL-09): 사이트와 분리된 sandbox에서만 띄운다(allow-same-origin 없음, 응답에도 CSP sandbox)
+          <section aria-label="HTML 결과물" className="mt-6">
+            {user ? (
+              <>
+                <iframe title={`${post.title} — HTML 결과물`} src={htmlPreviewPath(course.slug, key, lesson.number, post.id)}
+                  sandbox="allow-scripts allow-popups allow-modals allow-forms" referrerPolicy="no-referrer"
+                  className="h-[70vh] min-h-[420px] w-full rounded-2xl border border-line bg-white" />
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
+                  <span>사이트와 분리된 창에서 열려요. 이 화면은 로그인 정보에 닿지 않아요.</span>
+                  <a href={htmlPreviewPath(course.slug, key, lesson.number, post.id)} target="_blank" rel="noopener noreferrer" className="text-mocha underline-offset-2 hover:underline">새 탭에서 크게 보기 ↗</a>
+                </p>
+              </>
+            ) : (
+              <Link href={loginPath ?? '/login'} className="block rounded-2xl border border-line-strong bg-cream px-5 py-8 text-center text-sm text-ink hover:border-mocha">
+                HTML 결과물은 로그인한 수강생만 볼 수 있어요. <b className="text-mocha">로그인하기</b>
+              </Link>
+            )}
+          </section>
+        )}
 
         {post.images.length > 0 && (
           <div className="mt-6 grid gap-3">
