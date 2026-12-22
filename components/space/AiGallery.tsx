@@ -28,6 +28,13 @@ export default function AiGallery() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState<AiEntry | null>(null);
+  const [zoom, setZoom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open && !zoom) return;
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); setOpen(null); setZoom(null); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, zoom]);
 
   const load = useCallback(async (body: Record<string, unknown> = { do: "state" }) => {
     setBusy(true);
@@ -77,7 +84,7 @@ export default function AiGallery() {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {g.entries.map((e) => (
             <li key={e.id} className={`overflow-hidden rounded-2xl border ${e.voted ? "border-mocha" : "border-line"} bg-paper`}>
-              <button type="button" onClick={() => setOpen(e)} className="block w-full">
+              <button type="button" onClick={() => setOpen(e)} className="block w-full cursor-zoom-in">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={e.url} alt={e.caption || "AI 갤러리 작품"} className="aspect-[4/5] w-full object-cover" loading="lazy" />
               </button>
@@ -101,7 +108,7 @@ export default function AiGallery() {
             {g.last.ranks.map((r) => (
               <li key={r.rank} className="overflow-hidden rounded-2xl border border-line bg-cream text-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {r.url ? <img src={r.url} alt={`${r.rank}등 작품`} className="aspect-[4/5] w-full object-cover" loading="lazy" /> : <div className="grid aspect-[4/5] place-items-center text-xs text-mute">지운 작품</div>}
+                {r.url ? <button type="button" onClick={() => setZoom(r.url)} className="block w-full cursor-zoom-in"><img src={r.url} alt={`${r.rank}등 작품`} className="aspect-[4/5] w-full object-cover" loading="lazy" /></button> : <div className="grid aspect-[4/5] place-items-center text-xs text-mute">지운 작품</div>}
                 <p className="px-1 py-1.5 text-xs"><b>{["🥇", "🥈", "🥉"][r.rank - 1]} {r.nickname ?? "탈퇴한 회원"}</b>{r.mine && " (나)"}<br /><span className="text-mute">{r.votes}표</span></p>
               </li>
             ))}
@@ -110,9 +117,11 @@ export default function AiGallery() {
       )}
 
       {open && (
-        <div className="space-y-2 rounded-2xl border border-line bg-cream p-3">
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3 bg-black/80 p-4" onClick={() => setOpen(null)}>
+          <div className="flex max-h-full w-full max-w-3xl flex-col items-center gap-2" onClick={(ev) => ev.stopPropagation()}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={open.url} alt={open.caption || "AI 갤러리 작품"} className="max-h-[50dvh] w-full rounded-xl object-contain" />
+          <img src={open.url} alt={open.caption || "AI 갤러리 작품"} className="max-h-[80dvh] max-w-full rounded-xl object-contain shadow-2xl" />
+          <div className="w-full space-y-2 rounded-2xl bg-cream p-3">
           {open.caption && <p className="text-ink-soft">{open.caption}</p>}
           <div className="flex flex-wrap gap-1.5">
             {(open.mine || g.admin) && <button type="button" disabled={busy} onClick={async () => { if (!confirm("이 작품을 지울까요? 지우면 되돌릴 수 없어요.")) return; await load({ do: "delete", id: open.id }); setOpen(null); }} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold">🗑 지우기</button>}
@@ -122,6 +131,14 @@ export default function AiGallery() {
             ))}
             <button type="button" onClick={() => setOpen(null)} className="ml-auto rounded-full px-3 py-1.5 text-xs font-semibold text-mute">닫기</button>
           </div>
+          </div>
+          </div>
+        </div>
+      )}
+      {zoom && (
+        <div className="fixed inset-0 z-[200] grid cursor-zoom-out place-items-center bg-black/80 p-4" onClick={() => setZoom(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={zoom} alt="확대한 작품" className="max-h-[90dvh] max-w-full rounded-xl object-contain shadow-2xl" />
         </div>
       )}
     </div>
