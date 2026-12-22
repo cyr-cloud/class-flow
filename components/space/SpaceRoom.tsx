@@ -1075,7 +1075,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
     s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
-    // 방송 알림 띠: 방송한 사람이 앉아 있는 동안 둔다(일어나거나 나가면 서버가 빈 onair:msg를 보낸다). onair:msg가 onair보다 먼저 온다
+    // 방송 알림 띠(차단한 사람 것은 그리지 않는다, 2026-12-22 「차단하면 안보이게」): 방송한 사람이 앉아 있는 동안 둔다(일어나거나 나가면 서버가 빈 onair:msg를 보낸다). onair:msg가 onair보다 먼저 온다
     s.on("onair", ({ name, text }: { name: string; text?: string }) => { if (!creatorOnRef.current) return; setOnAirNote({ pid: onAirPid.current, name, text }); });
     s.on("onair:msg", ({ pid, text }: { pid: string; text: string }) => { if (text) onAirPid.current = pid; else setOnAirNote((n) => (n && n.pid === pid ? null : n)); const p = all.get(pid); if (p) { p.onair = text || undefined; sync(); } });
     s.on("draw", (v: DrawView | null) => setDrawView({ v, at: Date.now() }));
@@ -2278,7 +2278,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
-        {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} text={p.onair} onSend={(t, cb) => socket.current?.emit("onair", t, (r?: { ok: boolean; error?: string }) => cb(r?.ok ? "" : r?.error ?? "알리지 못했어요."))} />)}
+        {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p) && !muted.has(p.name)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} text={p.onair} onSend={(t, cb) => socket.current?.emit("onair", t, (r?: { ok: boolean; error?: string }) => cb(r?.ok ? "" : r?.error ?? "알리지 못했어요."))} />)}
         {/* PD 책상: 그림 한 장에 의자가 들어 있어, 앉은 사람이 의자 앞 · 책상 앞판 뒤에 오도록 앞판(위 36% 아래)만 한 번 더 그린다(2026-12-22 「이 의자는 왜 못 앉아?」) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-pddesk"); return g && village["cr-pddesk"] ? <img className={styles.prop} src={village["cr-pddesk"]} alt="" draggable={false} aria-hidden="true" style={{ left: g.x - g.w / 2, top: g.y - g.h, width: g.w, height: g.h, zIndex: Math.round(g.y), clipPath: "inset(36% 0 0 0)", pointerEvents: "none" }} /> : null; })()}
@@ -2718,7 +2718,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
-      {onAirNote && <OnAirNote key={`${onAirNote.pid}${onAirNote.text ?? ""}`} nickname={onAirNote.name} text={onAirNote.text} onClose={() => setOnAirNote(null)} />}
+      {onAirNote && !muted.has(onAirNote.name) && <OnAirNote key={`${onAirNote.pid}${onAirNote.text ?? ""}`} nickname={onAirNote.name} text={onAirNote.text} onClose={() => setOnAirNote(null)} />}
       {channelOf && <ChannelDialog key={channelOf} channelKey={channelOf} onClose={() => setChannelOf(null)} />}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
