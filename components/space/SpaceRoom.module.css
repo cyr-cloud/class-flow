@@ -1126,7 +1126,7 @@
 @keyframes todayBob { from { translate: 0 0; } to { translate: 0 -7px; } }
 .todayCount { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 900; line-height: 1; }
 /* 왼쪽 패널 묶음(팀 · 오늘 할 일)과 한 번에 접기(2026-12-22) */
-.leftStack { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100% - 180px); overflow: auto; }
+.leftStack { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100% - 180px); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; padding: 2px 4px 6px 2px; } /* 2026-12-22 숫자가 오른쪽에서 잘리던 것: 세로 스크롤바가 폭을 먹어 가로로 넘쳤다 */
 .leftStack .teamCard { position: static; transform: none; }
 .panelsFold { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: #fffffff0; font-size: 11.5px; font-weight: 700; color: var(--color-ink-soft); }
 .panelsIcon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; display: inline-flex; align-items: center; gap: 2px; padding: 8px 10px; border-radius: 16px; border: 1px solid var(--color-line-strong); background: #fffffff0; box-shadow: 0 2px 8px #0000001a; font-size: 20px; }

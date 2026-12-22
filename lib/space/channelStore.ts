@@ -21,7 +21,7 @@ const view = (v: Record<string, unknown>, url: Map<string, string>): ChannelView
 export async function readChannel(): Promise<{ channel?: ChannelState; error?: string; closed?: boolean }> {
   const { data, error } = await (await createUserClient()).rpc('my_channel');
   if (error) { const closed = /준비 중/.test(error.message); return { error: closed ? '아직 열리지 않은 존이에요.' : '채널을 불러오지 못했어요.', closed }; }
-  const d = data as Record<string, unknown>, me = d.me as Record<string, unknown>, top = (Array.isArray(d.top) ? d.top : []) as Record<string, unknown>[];
+  const d = data as Record<string, unknown>, me = d.me as Record<string, unknown>, top = (Array.isArray(d.top) ? d.top : []).filter((t): t is Record<string, unknown> => !!t && typeof t === 'object'); // 지워진 계정 등은 DB가 null로 준다(2026-12-22 「채널을 불러오지 못했어요」)
   const url = await sign([String(me.realPhoto ?? ''), String(me.photo ?? ''), ...top.map((t) => String(t.photo ?? ''))]);
   return { channel: {
     me: { ...view(me, url), hiddenByReports: !!me.hiddenByReports, realName: typeof me.realName === 'string' ? me.realName : null, realPhoto: typeof me.realPhoto === 'string' ? url.get(me.realPhoto) ?? null : null },
@@ -59,7 +59,7 @@ export async function setChannelHidden(key: string, hidden: boolean): Promise<bo
 export async function lookupChannels(nickname: string): Promise<ChannelView[]> {
   const { data, error } = await (await createUserClient()).rpc('channel_lookup', { p_nickname: nickname });
   if (error || !Array.isArray(data)) return [];
-  const rows = data as Record<string, unknown>[];
+  const rows = (data as unknown[]).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
   const url = await sign(rows.map((r) => String(r.photo ?? '')));
   return rows.map((r) => view(r, url));
 }
