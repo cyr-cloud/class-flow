@@ -26,17 +26,17 @@ export default function ChannelBoard({ prop, version, onOpen }: { prop: { x: num
   const mm = Number(month.slice(5, 7)) || new Date().getMonth() + 1;
   return (
     <button type="button" onClick={onOpen} onPointerDown={(e) => e.stopPropagation()} aria-label={`${mm}월 인기 채널 · 내 채널 열기`}
-      style={{ position: "absolute", left, top: topPx, width: w, height: h, zIndex: 2 }}
-      className="flex flex-col justify-center gap-1 overflow-hidden rounded-lg px-3 py-2 text-left text-ink">
-      <b className="text-center text-[15px] font-black text-mocha-deep">📺 {mm}월 인기 채널</b>
+      style={{ position: "absolute", left, top: topPx, width: w, height: h, zIndex: Math.round(prop.y) + 1 }}
+      className="flex flex-col justify-center gap-2 overflow-hidden rounded-lg px-6 py-3 text-left text-ink">
+      <b className="text-center text-[30px] font-black text-mocha-deep">📺 {mm}월 인기 채널</b>
       {top.length ? top.map((t, i) => (
-        <span key={t.key} className="flex items-center gap-1.5 text-[13px] leading-tight">
-          <span className="w-5 shrink-0 text-center">{["🥇", "🥈", "🥉"][i]}</span>
-          <ChannelFace c={t} size={22} />
+        <span key={t.key} className="flex items-center gap-3 text-[25px] leading-tight">
+          <span className="w-9 shrink-0 text-center">{["🥇", "🥈", "🥉"][i]}</span>
+          <ChannelFace c={t} size={40} />
           <b className="min-w-0 flex-1 truncate">{channelTitle(t)}</b>
           <span className="shrink-0 tabular-nums text-ink-soft">{subsText(t.subs)}</span>
         </span>
-      )) : <span className="text-center text-xs text-ink-soft">아직 채널이 없어요 · 눌러서 내 채널 열기</span>}
+      )) : <span className="text-center text-[22px] text-ink-soft">아직 채널이 없어요 · 눌러서 내 채널 열기</span>}
     </button>
   );
 }

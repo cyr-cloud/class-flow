@@ -38,6 +38,8 @@ export default function MyChannel() {
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState(false);
   const [reportOf, setReportOf] = useState<string | null>(null);
+  // 2026-12-22 사용자 「너무 이것저것 내용이 많으니 탭 나눠줘」 → 위 카드는 늘 보이고, 아래를 순위 · 구독한 사람 · 어디서 왔나 탭으로 나눈다
+  const [tab, setTab] = useState<"rank" | "fans" | "where">("rank");
 
   useEffect(() => {
     let live = true;
@@ -102,57 +104,67 @@ export default function MyChannel() {
       {note && <p className="rounded-xl bg-mocha-tint px-4 py-2 text-sm font-bold text-mocha-deep" role="status">{note}</p>}
       {edit && <ChannelEditor ch={ch} busy={busy} onSave={async (b) => { if (await run(b)) setEdit(false); }} />}
 
-      <section>
-        <h3 className="text-sm font-bold">📺 {Number(mm)}월 인기 채널 <span className="text-xs font-normal text-mute">이번 달 늘어난 구독자 · 매달 1일 새로 시작</span></h3>
-        {ch.top.length ? (
-          <ol className="mt-2 space-y-1">
-            {ch.top.map((t) => (
-              <li key={t.key} className={`rounded-xl px-3 py-2 text-sm ${t.mine ? "bg-mocha-tint" : "bg-cream"}`}>
-                <div className="flex items-center gap-2">
-                  <span className="w-6 shrink-0 tabular-nums text-mute">{t.rank}</span>
-                  <ChannelFace c={t} size={32} />
-                  <span className="min-w-0 flex-1"><b className="block truncate">{channelTitle(t)}{t.mine ? " (나)" : ""}</b><span className="text-xs text-mute">{t.nickname} · 구독한 사람 {t.followers}명</span></span>
-                  <span className="shrink-0 tabular-nums">+{subsText(t.subs)}</span>
-                  {!t.mine && (
-                    <button type="button" disabled={busy} onClick={() => void run({ do: "subscribe", key: t.key })}
-                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${t.subscribed ? "bg-line text-ink-soft" : "bg-ink text-paper"}`}>{t.subscribed ? "구독 중" : "구독"}</button>
-                  )}
-                  {!t.mine && <button type="button" aria-label="신고" title="신고" onClick={() => setReportOf(reportOf === t.key ? null : t.key)} className="shrink-0 text-xs text-mute">⋯</button>}
-                </div>
-                {reportOf === t.key && (
-                  <div className="mt-2 flex flex-wrap gap-1 pl-8">
-                    <span className="text-xs text-mute">신고 이유:</span>
-                    {(Object.keys(PHOTO_REASONS) as PhotoReason[]).map((k) => (
-                      <button key={k} type="button" disabled={busy} onClick={async () => { await run({ do: "report", key: t.key, reason: k }); setReportOf(null); }}
-                        className="rounded-full border border-line px-2 py-0.5 text-xs">{PHOTO_REASONS[k]}</button>
-                    ))}
+      <div role="tablist" aria-label="내 채널 보기" className="flex gap-1 rounded-full bg-cream p-1">
+        {([["rank", `📺 ${Number(mm)}월 순위`], ["fans", `👥 나를 구독한 사람 ${ch.fans.length}`], ["where", "📊 구독자 어디서"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold ${tab === k ? "bg-paper text-mocha-deep shadow-sm" : "text-ink-soft hover:text-ink"}`}>{label}</button>
+        ))}
+      </div>
+      {tab === "rank" && (
+        <section>
+          <h3 className="text-sm font-bold">📺 {Number(mm)}월 인기 채널 <span className="text-xs font-normal text-mute">이번 달 늘어난 구독자 · 매달 1일 새로 시작</span></h3>
+          {ch.top.length ? (
+            <ol className="mt-2 space-y-1">
+              {ch.top.map((t) => (
+                <li key={t.key} className={`rounded-xl px-3 py-2 text-sm ${t.mine ? "bg-mocha-tint" : "bg-cream"}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 shrink-0 tabular-nums text-mute">{t.rank}</span>
+                    <ChannelFace c={t} size={32} />
+                    <span className="min-w-0 flex-1"><b className="block truncate">{channelTitle(t)}{t.mine ? " (나)" : ""}</b><span className="text-xs text-mute">{t.nickname} · 구독한 사람 {t.followers}명</span></span>
+                    <span className="shrink-0 tabular-nums">+{subsText(t.subs)}</span>
+                    {!t.mine && (
+                      <button type="button" disabled={busy} onClick={() => void run({ do: "subscribe", key: t.key })}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${t.subscribed ? "bg-line text-ink-soft" : "bg-ink text-paper"}`}>{t.subscribed ? "구독 중" : "구독"}</button>
+                    )}
+                    {!t.mine && <button type="button" aria-label="신고" title="신고" onClick={() => setReportOf(reportOf === t.key ? null : t.key)} className="shrink-0 text-xs text-mute">⋯</button>}
                   </div>
-                )}
+                  {reportOf === t.key && (
+                    <div className="mt-2 flex flex-wrap gap-1 pl-8">
+                      <span className="text-xs text-mute">신고 이유:</span>
+                      {(Object.keys(PHOTO_REASONS) as PhotoReason[]).map((k) => (
+                        <button key={k} type="button" disabled={busy} onClick={async () => { await run({ do: "report", key: t.key, reason: k }); setReportOf(null); }}
+                          className="rounded-full border border-line px-2 py-0.5 text-xs">{PHOTO_REASONS[k]}</button>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : <p className="mt-2 text-sm text-mute">이번 달은 아직 채널이 없어요. 오늘 촬영부터 시작해 보세요.</p>}
+        </section>
+      )}
+      {tab === "fans" && (
+        <section>
+          <h3 className="text-sm font-bold">👥 나를 구독한 사람</h3>
+          {ch.fans.length
+            ? <p className="mt-2 text-sm text-ink-soft">{ch.fans.map((f) => f.nickname).join(" · ")}</p>
+            : <p className="mt-2 text-sm text-mute">아직 없어요. 마을에서 캐릭터를 누르면 나오는 카드에서도 서로 구독할 수 있어요.</p>}
+        </section>
+      )}
+      {tab === "where" && (
+        <section>
+          <h3 className="text-sm font-bold">구독자는 어디서 왔나 <span className="text-xs font-normal text-mute">처음부터 모은 누적</span></h3>
+          <ul className="mt-2 divide-y divide-line rounded-2xl border border-line">
+            {rows.map((r) => (
+              <li key={r.label} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <span><span className="font-bold">{r.label}</span><span className="ml-2 text-xs text-mute">{r.note}</span></span>
+                <span className="shrink-0 font-bold tabular-nums">+{r.value.toLocaleString("ko-KR")}</span>
               </li>
             ))}
-          </ol>
-        ) : <p className="mt-2 text-sm text-mute">이번 달은 아직 채널이 없어요. 오늘 촬영부터 시작해 보세요.</p>}
-      </section>
-
-      <section>
-        <h3 className="text-sm font-bold">👥 나를 구독한 사람</h3>
-        {ch.fans.length
-          ? <p className="mt-2 text-sm text-ink-soft">{ch.fans.map((f) => f.nickname).join(" · ")}</p>
-          : <p className="mt-2 text-sm text-mute">아직 없어요. 마을에서 캐릭터를 누르면 나오는 카드에서도 서로 구독할 수 있어요.</p>}
-      </section>
-
-      <section>
-        <h3 className="text-sm font-bold">구독자는 어디서 왔나 <span className="text-xs font-normal text-mute">처음부터 모은 누적</span></h3>
-        <ul className="mt-2 divide-y divide-line rounded-2xl border border-line">
-          {rows.map((r) => (
-            <li key={r.label} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-              <span><span className="font-bold">{r.label}</span><span className="ml-2 text-xs text-mute">{r.note}</span></span>
-              <span className="shrink-0 font-bold tabular-nums">+{r.value.toLocaleString("ko-KR")}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-mute">구독자는 사거나 바꿀 수 없어요. 연습 문제는 세지 않아요. 구독은 한 채널에 한 번, 내 채널은 구독할 수 없어요.</p>
-      </section>
+          </ul>
+          <p className="mt-2 text-xs text-mute">구독자는 사거나 바꿀 수 없어요. 연습 문제는 세지 않아요. 구독은 한 채널에 한 번, 내 채널은 구독할 수 없어요.</p>
+        </section>
+      )}
     </div>
   );
 }
