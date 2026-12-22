@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { channelTitle, subsText, type ChannelView } from "@/lib/space/channel";
 import styles from "./SpaceRoom.module.css";
+import { openChannel } from "./ChannelPosts";
 
 /** text: 앉은 사람이 건 한마디(마을 서버 onair:msg). onSend: 내가 앉았을 때 한마디 쓰고 「방송 알리기」(빈 글자면 실패 이유) */
 export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x: number; y: number; nickname: string; mine: boolean; text?: string; onSend: (text: string, done: (error: string) => void) => void }) {
@@ -32,7 +33,7 @@ export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x:
   return (
     <div className={styles.onAir} style={{ left: x, top: y }} onPointerDown={(e) => e.stopPropagation()}>
       <b className={styles.onAirTag}>🔴 ON AIR</b>
-      <span className={styles.onAirName}>{ch ? channelTitle(ch) : `${nickname}의 채널`}{ch ? <small> · 구독자 {subsText(ch.subs)}</small> : null}</span>
+      <button type="button" className={styles.onAirName} disabled={!ch} onClick={() => ch && openChannel(ch.key)} title="채널 보기">{ch ? channelTitle(ch) : `${nickname}의 채널`}{ch ? <small> · 구독자 {subsText(ch.subs)} ›</small> : null}</button>
       {text && <span className={styles.onAirText}>「{text}」</span>}
       <span className={styles.onAirCall}>지금 당장 좋댓구알~ 👍💬🔔</span>
       {mine ? (

@@ -6,6 +6,7 @@
 // 구독자는 DB my_channel()이 이미 있는 기록으로 센다. 창을 열 때만 부른다.
 
 import { ImagePicker } from "./ImagePicker";
+import ChannelPosts, { openChannel } from "./ChannelPosts";
 import { useEffect, useState } from "react";
 import { compressImage, MAX_UPLOAD_BYTES } from "@/lib/board/image";
 import { CHANNEL_NAME_MAX, channelTitle, subsText, type ChannelState, type ChannelView } from "@/lib/space/channel";
@@ -39,7 +40,7 @@ export default function MyChannel() {
   const [edit, setEdit] = useState(false);
   const [reportOf, setReportOf] = useState<string | null>(null);
   // 2026-12-22 사용자 「너무 이것저것 내용이 많으니 탭 나눠줘」 → 위 카드는 늘 보이고, 아래를 순위 · 구독한 사람 · 어디서 왔나 탭으로 나눈다
-  const [tab, setTab] = useState<"rank" | "fans" | "where">("rank");
+  const [tab, setTab] = useState<"posts" | "rank" | "fans" | "where">("rank");
 
   useEffect(() => {
     let live = true;
@@ -72,6 +73,7 @@ export default function MyChannel() {
     { label: "🎤 인터뷰 부스", value: p.interview ?? 0, note: "맞힌 질문 20 · 틀려도 5" },
     { label: "📇 매니저 데스크", value: p.manager ?? 0, note: "맞힘 50 · 틀려도 10" },
     { label: "🖼️ AI 갤러리", value: p.gallery, note: `출품 ${p.entries}번 × 300 · 받은 표 ${p.votes}개 × 100` },
+    { label: "📝 게시글 좋아요 · 댓글", value: p.posts ?? 0, note: `좋아요 ${p.likes ?? 0}개 × 20 · 댓글 ${p.comments ?? 0}개 × 30` },
     { label: "🏆 주제전 순위", value: p.rank, note: `1등 3,000 · 2등 1,500 · 3등 800${p.wins ? ` · 1등 ${p.wins}번` : ""}` },
   ];
   const [, mm] = ch.month.split("-");
@@ -105,11 +107,12 @@ export default function MyChannel() {
       {edit && <ChannelEditor ch={ch} busy={busy} onSave={async (b) => { if (await run(b)) setEdit(false); }} />}
 
       <div role="tablist" aria-label="내 채널 보기" className="flex gap-1 rounded-full bg-cream p-1">
-        {([["rank", `📺 ${Number(mm)}월 순위`], ["fans", `👥 나를 구독한 사람 ${ch.fans.length}`], ["where", "📊 구독자 어디서"]] as const).map(([k, label]) => (
+        {([["posts", "📝 내 게시글"], ["rank", `📺 ${Number(mm)}월 순위`], ["fans", `👥 나를 구독한 사람 ${ch.fans.length}`], ["where", "📊 구독자 어디서"]] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold ${tab === k ? "bg-paper text-mocha-deep shadow-sm" : "text-ink-soft hover:text-ink"}`}>{label}</button>
         ))}
       </div>
+      {tab === "posts" && <ChannelPosts channelKey={ch.me.key} showHead={false} />}
       {tab === "rank" && (
         <section>
           <h3 className="text-sm font-bold">📺 {Number(mm)}월 인기 채널 <span className="text-xs font-normal text-mute">이번 달 늘어난 구독자 · 매달 1일 새로 시작</span></h3>
@@ -120,7 +123,7 @@ export default function MyChannel() {
                   <div className="flex items-center gap-2">
                     <span className="w-6 shrink-0 tabular-nums text-mute">{t.rank}</span>
                     <ChannelFace c={t} size={32} />
-                    <span className="min-w-0 flex-1"><b className="block truncate">{channelTitle(t)}{t.mine ? " (나)" : ""}</b><span className="text-xs text-mute">{t.nickname} · 구독한 사람 {t.followers}명</span></span>
+                    <button type="button" onClick={() => openChannel(t.key)} className="min-w-0 flex-1 text-left hover:underline" title="채널 보기"><b className="block truncate">{channelTitle(t)}{t.mine ? " (나)" : ""}</b><span className="text-xs text-mute">{t.nickname} · 구독한 사람 {t.followers}명</span></button>
                     <span className="shrink-0 tabular-nums">+{subsText(t.subs)}</span>
                     {!t.mine && (
                       <button type="button" disabled={busy} onClick={() => void run({ do: "subscribe", key: t.key })}

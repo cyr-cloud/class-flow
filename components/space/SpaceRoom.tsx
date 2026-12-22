@@ -143,6 +143,7 @@ const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
 const ChannelBoard = dynamic(() => import("./ChannelBoard"), { ssr: false });
 const OnAirBubble = dynamic(() => import("./OnAirBubble"), { ssr: false });
+const ChannelDialog = dynamic(() => import("./ChannelPosts").then((m) => m.ChannelDialog), { ssr: false });
 /** PD 책상 뒷그림(의자)을 사람보다 뒤로: 앉는 자리(책상 밑동에서 130 위)보다 조금 더 뒤 */
 const PDDESK_BACK = 140;
 const STAFF_PUNCH = "studio:punch";
@@ -414,6 +415,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   useEffect(() => { creatorOnRef.current = creatorOn; }, [creatorOn]);
   /** 누가 PD 의자에서 방송을 시작하면 모든 존에 한 줄(마을 서버 onair, 한 사람 10분에 한 번) */
   const [onAirNote, setOnAirNote] = useState("");
+  /** 다른 사람 채널 창(게시글 · 좋아요 · 댓글, GAME-262). 순위 · 전광판 · 프로필 카드 · ON AIR에서 openChannel(key)로 연다 */
+  const [channelOf, setChannelOf] = useState<string | null>(null);
+  useEffect(() => { const on = (e: Event) => { const k = (e as CustomEvent<string>).detail; if (typeof k === "string") setChannelOf(k); }; window.addEventListener("classflow:open-channel", on); return () => window.removeEventListener("classflow:open-channel", on); }, []);
   const fantasyRef = useRef(fantasyOn);
   useEffect(() => { fantasyRef.current = fantasyOn; }, [fantasyOn]);
   const [room, setRoom] = useState(1);
@@ -2711,6 +2715,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
       {onAirNote && <p className={styles.onAirNote} role="status">{onAirNote}</p>}
+      {channelOf && <ChannelDialog key={channelOf} channelKey={channelOf} onClose={() => setChannelOf(null)} />}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}
       {hideNews && <div key={hideNews.id} className={styles.hideFx} data-kind={hideNews.kind} role="status">

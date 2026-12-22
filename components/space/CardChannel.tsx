@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { channelTitle, subsText, type ChannelView } from "@/lib/space/channel";
 import { ChannelFace } from "./MyChannel";
+import { openChannel } from "./ChannelPosts";
 
 export default function CardChannel({ nickname }: { nickname: string }) {
   const [list, setList] = useState<ChannelView[]>([]);
@@ -33,7 +34,7 @@ export default function CardChannel({ nickname }: { nickname: string }) {
       {list.map((c) => (
         <div key={c.key} className="flex items-center gap-2 rounded-xl bg-cream px-2 py-1.5">
           <ChannelFace c={c} size={28} />
-          <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-xs">📺 {channelTitle(c)}</b><span className="text-[11px] text-mute">구독자 {subsText(c.subs)} · 구독한 사람 {c.followers}명</span></span>
+          <button type="button" onClick={() => openChannel(c.key)} title="채널 보기 · 게시글 · 댓글" className="min-w-0 flex-1 text-left leading-tight hover:underline"><b className="block truncate text-xs">📺 {channelTitle(c)}</b><span className="text-[11px] text-mute">구독자 {subsText(c.subs)} · 구독한 사람 {c.followers}명 · 채널 보기 ›</span></button>
           {!c.mine && <button type="button" disabled={busy} onClick={() => void sub(c.key)} className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${c.subscribed ? "bg-line text-ink-soft" : "bg-ink text-paper"}`}>{c.subscribed ? "구독 중" : "구독"}</button>}
         </div>
       ))}

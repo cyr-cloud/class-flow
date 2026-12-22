@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { channelTitle, subsText, type ChannelView } from "@/lib/space/channel";
 import { ChannelFace } from "./MyChannel";
+import { openChannel } from "./ChannelPosts";
 
 /** 전광판 그림(원본 425×321)에서 잰 화면 칸(원본 픽셀) */
 const SRC_W = 425, SCREEN = { x: 44, y: 96, w: 328, h: 140 }; // 2026-12-22 「조금만 더 위로」: 가운데를 17px 위로
@@ -25,18 +26,18 @@ export default function ChannelBoard({ prop, version, onOpen }: { prop: { x: num
   const s = prop.w / SRC_W, left = prop.x - prop.w / 2 + SCREEN.x * s, topPx = prop.y - prop.h + SCREEN.y * s, w = SCREEN.w * s, h = SCREEN.h * s;
   const mm = Number(month.slice(5, 7)) || new Date().getMonth() + 1;
   return (
-    <button type="button" onClick={onOpen} onPointerDown={(e) => e.stopPropagation()} aria-label={`${mm}월 인기 채널 · 내 채널 열기`}
+    <div onPointerDown={(e) => e.stopPropagation()} aria-label={`${mm}월 인기 채널`} role="group"
       style={{ position: "absolute", left, top: topPx, width: w, height: h, zIndex: Math.round(prop.y) + 1 }}
       className="flex flex-col justify-center gap-2 overflow-hidden rounded-lg px-6 py-3 text-left text-ink">
-      <b className="text-center text-[30px] font-black text-mocha-deep">📺 {mm}월 인기 채널</b>
+      <button type="button" onClick={onOpen} title="내 채널 열기" className="text-center text-[30px] font-black text-mocha-deep hover:underline">📺 {mm}월 인기 채널</button>
       {top.length ? top.map((t, i) => (
-        <span key={t.key} className="flex items-center gap-3 text-[25px] leading-tight">
+        <button type="button" key={t.key} onClick={() => openChannel(t.key)} title="채널 보기" className="flex items-center gap-3 text-left text-[25px] leading-tight hover:underline">
           <span className="w-9 shrink-0 text-center">{["🥇", "🥈", "🥉"][i]}</span>
           <ChannelFace c={t} size={40} />
           <b className="min-w-0 flex-1 truncate">{channelTitle(t)}</b>
           <span className="shrink-0 tabular-nums text-ink-soft">{subsText(t.subs)}</span>
-        </span>
-      )) : <span className="text-center text-[22px] text-ink-soft">아직 채널이 없어요 · 눌러서 내 채널 열기</span>}
-    </button>
+        </button>
+      )) : <button type="button" onClick={onOpen} className="text-center text-[22px] text-ink-soft">아직 채널이 없어요 · 눌러서 내 채널 열기</button>}
+    </div>
   );
 }

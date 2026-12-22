@@ -1,6 +1,6 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import { CHANNEL_BUCKET, type ChannelState, type ChannelView } from './channel';
+import { CHANNEL_BUCKET, type ChannelPage, type ChannelPost, type ChannelState, type ChannelView } from './channel';
 
 // 「내 채널」(GAME-236 · 238). 권한 · 계산은 DB 함수가 한다. 채널 사진은 1시간짜리 서명 주소로 바꿔 보낸다
 const TTL = 60 * 60;
@@ -63,3 +63,41 @@ export async function lookupChannels(nickname: string): Promise<ChannelView[]> {
   const url = await sign(rows.map((r) => String(r.photo ?? '')));
   return rows.map((r) => view(r, url));
 }
+
+// ── 채널 게시글 · 좋아요 · 댓글(GAME-262, DB 202612230030) ──
+export async function readChannelPage(key: string): Promise<{ page?: ChannelPage; error?: string }> {
+  const { data, error } = await (await createUserClient()).rpc('channel_page', { p_key: key });
+  if (error || !data || typeof data !== 'object') return { error: error && /열린 사람|없는 채널/.test(error.message) ? error.message : '채널을 불러오지 못했어요.' };
+  const d = data as Record<string, unknown>;
+  const posts = (Array.isArray(d.posts) ? d.posts : []).filter((p): p is Record<string, unknown> => !!p && typeof p === 'object');
+  const ch = (d.channel ?? {}) as Record<string, unknown>;
+  const url = await sign([String(ch.photo ?? ''), ...posts.map((p) => String(p.photo ?? ''))]);
+  return { page: {
+    channel: view(ch, url), admin: !!d.admin,
+    posts: posts.map((p): ChannelPost => ({
+      id: Number(p.id), body: String(p.body ?? ''), photo: typeof p.photo === 'string' ? url.get(p.photo) ?? null : null, at: String(p.at ?? ''),
+      hidden: !!p.hidden, reports: p.reports == null ? null : Number(p.reports), likes: Number(p.likes) || 0, liked: !!p.liked, reported: !!p.reported,
+      myComments: Number(p.myComments) || 0,
+      comments: (Array.isArray(p.comments) ? p.comments : []).filter((c): c is Record<string, unknown> => !!c && typeof c === 'object').map((c) => ({
+        id: Number(c.id), body: typeof c.body === 'string' ? c.body : null, hidden: !!c.hidden, at: String(c.at ?? ''), nickname: String(c.nickname ?? '이름 없음'), mine: !!c.mine, reported: !!c.reported,
+      })),
+    })),
+  } };
+}
+async function call(fn: string, args: Record<string, unknown>, fallback: string): Promise<{ data?: unknown; error?: string }> {
+  const { data, error } = await (await createUserClient()).rpc(fn, args);
+  return error ? { error: said(error.code, error.message, fallback) } : { data };
+}
+export const addChannelPost = (body: string, photo: string | null, agree: boolean) => call('channel_post_add', { p_body: body, p_photo: photo, p_agree: agree }, '글을 올리지 못했어요.');
+export async function deleteChannelPost(id: number): Promise<string | null> {
+  const r = await call('channel_post_delete', { p_id: id }, '글을 지우지 못했어요.');
+  if (r.error) return r.error;
+  if (typeof r.data === 'string' && r.data) await removeChannelFile(r.data);
+  return null;
+}
+export const likeChannelPost = (id: number) => call('channel_post_like', { p_id: id }, '좋아요를 누르지 못했어요.');
+export const addChannelComment = (post: number, body: string) => call('channel_comment_add', { p_post: post, p_body: body }, '댓글을 달지 못했어요.');
+export const deleteChannelComment = (id: number) => call('channel_comment_delete', { p_id: id }, '댓글을 지우지 못했어요.');
+export const reportChannelPost = (id: number, reason: string) => call('channel_post_report', { p_id: id, p_reason: reason }, '신고하지 못했어요.');
+export const reportChannelComment = (id: number, reason: string) => call('channel_comment_report', { p_id: id, p_reason: reason }, '신고하지 못했어요.');
+export const setChannelPostHidden = (id: number, hidden: boolean) => call('admin_channel_post_set', { p_id: id, p_hidden: hidden }, '바꾸지 못했어요.');
