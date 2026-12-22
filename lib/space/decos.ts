@@ -1,6 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { decodeDeco, decoItem, encodeDeco, FRIEND_BUCKET, isFriendDeco } from './decoList';
+import { createClient } from '@supabase/supabase-js';
 
 // 내 얼굴 꾸미기(GAME-244). 값 · 잔액 · 권한은 DB 함수(my_deco · buy_deco · wear_deco, yuco-store 202612220010)가 정한다
 /** counts: 같은 꾸미기를 몇 개 가졌는지(2026-12-22 「같은 스티커를 또사는것도 가능하게해」, DB 202612220150). DB가 예전이면 가진 것마다 1 */
@@ -59,6 +60,15 @@ export async function wearDeco(deco: string): Promise<string | null> {
 // ── 친구 스티커 올리기 · 신고 · 내리기 (GAME-245). 규칙은 DB(yuco-store 202612230010_user_stickers.sql)가 정한다
 const dbMessage = (error: { code?: string; message: string }, fallback: string) => (error.code === 'P0001' || error.code === '42501' || error.code === '22023' ? error.message : fallback);
 
+/** 친구 스티커 그림 파일 지우기. 보관함 API는 지울 때 읽기 권한도 보는데 학생 · 관리자에게 읽기 정책이 없어 조용히 실패했다
+ * (2026-12-22 운영 시험에서 내린 뒤에도 파일이 남은 것을 보고 고침). DB가 내리기 · 취소를 허락한 뒤에만 부르고, 서버 키로 지운다 */
+async function removeFriendFile(id: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return;
+  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  await admin.storage.from(FRIEND_BUCKET).remove([`${id}.webp`]).catch(() => null);
+}
+
 /** 그림(256칸 이하 webp · png, 이름은 늘 u<번호>.webp)을 올려 판매를 시작한다. 성공하면 새 꾸미기 id(u<번호>) */
 export async function uploadFriendDeco(name: string, price: number, image: Uint8Array, type: 'image/webp' | 'image/png'): Promise<{ id: string } | { message: string }> {
   const client = await createUserClient();
@@ -69,7 +79,7 @@ export async function uploadFriendDeco(name: string, price: number, image: Uint8
   if (up.error) { await client.rpc('cancel_user_deco', { p_id: num }); return { message: '그림을 올리지 못했어요. 잠시 뒤 다시 해 주세요.' }; }
   const pub = await client.rpc('publish_user_deco', { p_id: num });
   if (pub.error) {
-    await client.storage.from(FRIEND_BUCKET).remove([`${id}.webp`]);
+    await removeFriendFile(id);
     await client.rpc('cancel_user_deco', { p_id: num });
     return { message: dbMessage(pub.error, '스티커를 올리지 못했어요. 잠시 뒤 다시 해 주세요.') };
   }
@@ -86,6 +96,6 @@ export async function downFriendDeco(id: string): Promise<string | null> {
   const client = await createUserClient();
   const { error } = await client.rpc('down_user_deco', { p_id: id });
   if (error) return dbMessage(error, '내리지 못했어요. 잠시 뒤 다시 해 주세요.');
-  await client.storage.from(FRIEND_BUCKET).remove([`${id}.webp`]).catch(() => null);
+  await removeFriendFile(id);
   return null;
 }
