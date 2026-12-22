@@ -210,7 +210,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   for (const room of rooms) room.hide = createHide({
     now,
     people: () => [...room.people.values()].filter((p) => p.place === 'village').map((p) => ({ pid: p.pid, name: p.name })),
-    send: (event, payload) => space.to(room.key).emit(event, payload),
+    send: (event, payload) => {
+      space.to(room.key).emit(event, payload);
+      // 다른 존에서 참가해 마을로 온 사람에게 「원래 존으로 돌아가기」를 띄운다(2026-12-22 사용자 「원래 있던 존으로 돌려보내기」)
+      if (event === 'hide:end') for (const p of room.people.values()) if (p.hideFrom) p.socket.emit('hide:home', { place: p.hideFrom.place });
+    },
     away: (pid) => [...hideAway.values()].some((w) => w.room === room && w.pid === pid && w.until > now()),
     prepare: (pids) => {
       for (const p of room.people.values()) {
@@ -773,20 +777,45 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     });
     // 꼬마 AI 잡기: 가까이에 있어야 한다(하루 몇 번이든). 값은 잡은 사람에게만 준다
     // 숨바꼭질(GAME-189): 마을에서 열고(모집 20초), 모집 중에 참가한다
+    // 2026-12-22 사용자 「숨바꼭질도 모든 존에서 가능하되 참석을 누른 사람들은 마을존으로 이동하도록」: 어느 존에서든 열고 참가하면 마을 광장으로 옮긴다
+    const toVillageForHide = () => {
+      if (me.place === 'village') return;
+      me.hideFrom = { place: me.place, x: me.x, y: me.y };
+      warp(room, me, 'village', START.x + Math.random() * 360 - 180, START.y + Math.random() * 180 - 90, 'hide');
+    };
     socket.on('hide:open', (ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || me.place !== 'village') return ack({ ok: false, error: '마을에서만 열 수 있어요.' });
-      ack(room.hide.open({ pid: me.pid, name: me.name }));
+      if (!allowed()) return ack({ ok: false, error: '열지 못했어요.' });
+      const was = me.place;
+      toVillageForHide();
+      const r = room.hide.open({ pid: me.pid, name: me.name });
+      if (!r.ok && was !== 'village') me.hideFrom = null;
+      ack(r);
     });
     socket.on('hide:join', (ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || me.place !== 'village') return ack({ ok: false, error: '마을에 있어야 참가할 수 있어요.' });
+      if (!allowed()) return ack({ ok: false, error: '참가하지 못했어요.' });
+      const v = room.hide.view();
+      if (!v || v.phase !== 'gather') return ack({ ok: false, error: '지금은 참가할 수 없어요. 다음 판을 기다려 주세요.' });
+      toVillageForHide();
       ack(room.hide.join({ pid: me.pid, name: me.name }));
+    });
+    // 판이 끝난 뒤 원래 있던 존으로 돌아가기(그 존에 다시 갈 수 있어야 한다)
+    socket.on('hide:back', (ack) => {
+      if (typeof ack !== 'function') return;
+      const from = me.hideFrom;
+      me.hideFrom = null;
+      if (!allowed() || !from || room.hide.has(me.pid) || me.place !== 'village') return ack({ ok: false, error: '돌아가지 못했어요.' });
+      if (!mayEnter(me, from.place)) return ack({ ok: false, error: '그 존에는 다시 갈 수 없어요.' });
+      warp(room, me, from.place, from.x, from.y, 'hide');
+      ack({ ok: true });
     });
     // 모집 중 참가 취소
     socket.on('hide:leave', (ack) => {
       if (typeof ack !== 'function') return;
-      ack(room.hide.leave(me.pid));
+      const r = room.hide.leave(me.pid);
+      if (r.ok && me.hideFrom) socket.emit('hide:home', { place: me.hideFrom.place });
+      ack(r);
     });
     socket.on('catch', (ack) => {
       if (typeof ack !== 'function') return;
