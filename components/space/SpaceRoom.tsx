@@ -123,7 +123,7 @@ const GuardianDialog = dynamic(() => import("./GuardianDialog"));
 const VillageTeamDialog = dynamic(() => import("./VillageTeamDialog"));
 const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
-import TodayPanel from "./TodayPanel";
+import TodayPanel, { todayZones } from "./TodayPanel";
 import { panelsFold } from "@/lib/space/panelsFold";
 import { simpleView } from "@/lib/space/simpleView";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
@@ -2903,19 +2903,26 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} />
         </BigMap>
       )}
-      {/* 팀: 오른쪽 도구와 겹쳐 왼쪽 카드로 옮김(2026-12-14) */}
-      {meId && !simple && (folded ? (
-        <button type="button" className={styles.panelsIcon} title="팀 · 오늘 할 일 펼치기" aria-label={`왼쪽 패널 펼치기${todayLeftCount ? ` · 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => panelsFold.set(false)}>
-          📋{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}
-        </button>
-      ) : (
+      {/* 왼쪽 패널: 팀 · 오늘 할 일을 따로따로 접는다(2026-12-22 「따로따로 접을수있게 해줘」). 접힌 패널은 작은 단추로 남는다 */}
+      {meId && !simple && (
         <div className={styles.leftStack} onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" className={styles.panelsFold} title="팀 · 오늘 할 일 접기" onClick={() => panelsFold.set(true)}>◀ 접기</button>
-          <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
-            onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
-          <TodayPanel today={studioToday} here={zoneOfWhere(where) as GuidePlace} creatorOn={creatorOn} onGuide={() => setGuideOpen(true)} />
+          {panelsFold.is(folded, "team") ? (
+            <button type="button" className={styles.panelsIcon} title="팀 펼치기" aria-label="팀 패널 펼치기" onClick={() => panelsFold.set("team", false)}>👥 <small>팀</small> ▸</button>
+          ) : (<>
+            <button type="button" className={styles.panelsFold} title="팀 패널 접기" onClick={() => panelsFold.set("team", true)}>◀ 팀 접기</button>
+            <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
+              onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
+          </>)}
+          {todayZones(studioToday, zoneOfWhere(where) as GuidePlace, creatorOn).length > 0 && (panelsFold.is(folded, "today") ? (
+            <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? ` · 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
+              📋 <small>오늘 할 일</small>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>} ▸
+            </button>
+          ) : (<>
+            <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" onClick={() => panelsFold.set("today", true)}>◀ 오늘 할 일 접기</button>
+            <TodayPanel today={studioToday} here={zoneOfWhere(where) as GuidePlace} creatorOn={creatorOn} onGuide={() => setGuideOpen(true)} />
+          </>))}
         </div>
-      ))}
+      )}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
         {/* 꼬마 AI 남은 시간: 도구 줄 맨 위에 둔다. 따로 띄워 두면 간단히 단추가 생기며 줄이 길어져 겹쳤다(2026-12-22 사용자 「간단히 버튼도 겹친다 봇이랑」) */}
         {!simple && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
