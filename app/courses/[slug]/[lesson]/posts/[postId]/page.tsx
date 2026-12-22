@@ -106,7 +106,6 @@ export default async function PostPage(props: Props) {
               <>
                 <HtmlFrame title={`${post.title} — HTML 결과물`} src={htmlPreviewPath(course.slug, key, lesson.number, post.id)} />
                 <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mute">
-                  <span>사이트와 분리된 창에서 열려요. 이 화면은 로그인 정보에 닿지 않아요.</span>
                   <a href={htmlPreviewPath(course.slug, key, lesson.number, post.id)} target="_blank" rel="noopener noreferrer" className="text-mocha underline-offset-2 hover:underline">새 탭에서 크게 보기 ↗</a>
                 </p>
               </>
