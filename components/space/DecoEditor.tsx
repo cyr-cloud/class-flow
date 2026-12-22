@@ -1,24 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DECO_GROUPS, DECO_ITEMS, DECO_LIMIT, DECO_MAX, decodeDeco, decoImage, decoItem, encodeDeco, placeNew, type DecoGroup, type DecoPlaced } from "@/lib/space/decoList";
+import { DECO_GROUPS, DECO_ITEMS, DECO_LIMIT, DECO_MAX, decodeDeco, decoImage, decoItem, encodeDeco, isFriendDeco, placeNew, registerFriendDecos, type DecoGroup, type DecoItem, type DecoPlaced } from "@/lib/space/decoList";
 import { eyesFor } from "@/lib/space/decoEyes";
 import { decoStyle, useStandEyes } from "./DecoLayer";
 import { joinPayload } from "@/lib/space/petTest";
+import StickerMaker from "./StickerMaker";
 import styles from "./DecoEditor.module.css";
 
 /** counts: 같은 꾸미기를 몇 개 가졌는지(2026-12-22 「같은 스티커를 또사는것도 가능하게해」) */
-export interface DecoState { balance: number; owned: string[]; counts: Record<string, number>; wearing: string; shop: boolean }
+export interface DecoState { balance: number; owned: string[]; counts: Record<string, number>; wearing: string; shop: boolean; market: FriendDeco[] }
+/** 친구 스티커(GAME-245). lib/space/decos.ts FriendDeco와 같은 모양 */
+export interface FriendDeco { id: string; name: string; price: number; sales: number; status: "on" | "down"; mine: boolean; maker: string; reported: boolean; earned?: number; reports?: number }
+const REPORT_REASONS = [["copy", "남의 그림을 따라 그림"], ["bad", "나쁜 말 · 무서운 그림"], ["private", "얼굴 사진 · 개인정보"], ["etc", "그 밖에"]] as const;
+
+/** 서버가 준 꾸미기 상태를 화면 모양으로: 예전 DB면 counts · market이 없다 */
+function asState(s: DecoState, prev?: DecoState | null): DecoState {
+  const market = Array.isArray(s.market) ? s.market : prev?.market ?? [];
+  registerFriendDecos(market);
+  return { ...s, market, counts: s.counts ?? prev?.counts ?? Object.fromEntries(s.owned.map((id) => [id, 1])) };
+}
 
 async function decoApi(body: object): Promise<DecoState> {
   const r = await fetch("/api/space/deco", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => null);
   if (!r.ok || !d?.deco) throw Error(typeof d?.message === "string" ? d.message : "꾸미기를 불러오지 못했어요.");
-  const s = d.deco as DecoState;
-  return { ...s, counts: s.counts ?? Object.fromEntries(s.owned.map((id) => [id, 1])) };
+  return asState(d.deco as DecoState);
 }
 export const loadDeco = () => decoApi({});
 export const buyDecoItem = (id: string) => decoApi({ do: "buy", id });
+const reportDeco = (id: string, reason: string) => decoApi({ do: "report", id, reason });
+const downDeco = (id: string) => decoApi({ do: "down", id });
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** 얼굴 크게 보기 배율(2026-12-22 사용자 「얼굴 확대해서」) */
@@ -124,6 +136,9 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
   const [zoom, setZoom] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  /** 친구 스티커: 만들기 판 열기 · 신고 까닭 고르는 스티커 */
+  const [making, setMaking] = useState(false);
+  const [reporting, setReporting] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     loadDeco().then((d) => { if (!alive) return; setState(d); setList(decodeDeco(d.wearing)); }).catch((e: Error) => { if (alive) setMessage(e.message); });
@@ -134,14 +149,19 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
   const changed = encodeDeco(list) !== state.wearing;
   const count = (id: string) => state.counts[id] ?? 0;
   const used = (id: string) => list.filter((d) => d.id === id).length;
-  const items = DECO_ITEMS.filter((d) => d.group === group && (shop || count(d.id) > 0));
+  const friendOf = new Map(state.market.map((f) => [f.id, f]));
+  // 친구 스티커: 분장실은 파는 것 + 내가 만든 것, 「내 모습」은 가진 것 중 내려가지 않은 것
+  const items: DecoItem[] = group === "friend"
+    ? (shop ? state.market.filter((f) => f.status === "on" || f.mine).map((f) => f.id) : Object.keys(state.counts).filter((id) => isFriendDeco(id) && friendOf.get(id)?.status !== "down"))
+        .flatMap((id) => decoItem(id) ?? [])
+    : DECO_ITEMS.filter((d) => d.group === group && (shop || count(d.id) > 0));
   const picked = sel !== null ? shown[sel] : null;
   const pickedTrial = !!trial && sel === list.length;
   const set = (i: number, d: DecoPlaced) => { if (trial && i === list.length) setTrial(d); else setList((l) => l.map((x, k) => (k === i ? d : x))); };
   const full = list.length >= DECO_MAX;
   function pick(id: string) {
     const d = decoItem(id);
-    if (!d) return;
+    if (!d || friendOf.get(id)?.status === "down") return;
     setMessage("");
     if (count(id) > used(id) && !full) { setTrial(null); setList((l) => [...l, placeNew(d)]); setSel(list.length); return; }
     if (!shop) return;
@@ -162,13 +182,23 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
     } catch (e) { setMessage(e instanceof Error ? e.message : "사지 못했어요."); }
     finally { setBusy(false); }
   }
+  async function friendAct(id: string, act: () => Promise<DecoState>, done: string) {
+    setBusy(true); setMessage("");
+    try {
+      const next = await act();
+      setState(next); setReporting(null);
+      if (next.market.find((f) => f.id === id)?.status !== "on") { setList((l) => l.filter((d) => d.id !== id)); setTrial((t) => (t?.id === id ? null : t)); setSel(null); }
+      setMessage(done);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "하지 못했어요."); }
+    finally { setBusy(false); }
+  }
   async function save() {
     setBusy(true); setMessage("");
     try {
       const r = await fetch("/api/space/deco", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "wear", deco: encodeDeco(list) }) });
       const d = await r.json().catch(() => null);
       if (!r.ok || !d?.deco) throw Error(typeof d?.message === "string" ? d.message : "꾸미기를 저장하지 못했어요.");
-      setState((s) => ({ ...(d.deco as DecoState), counts: (d.deco as DecoState).counts ?? s?.counts ?? {} }));
+      setState((s) => asState(d.deco as DecoState, s));
       // 새 입장권으로 다시 들어가 마을의 모두에게 바로 보이게 한다(칭호 · 날개와 같은 길)
       if (onSaved) {
         const j = await fetch("/api/space/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(joinPayload()) });
@@ -181,6 +211,27 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
     finally { setBusy(false); }
   }
   const trialItem = trial ? decoItem(trial.id) : null;
+  /** 친구 스티커 칸의 아래쪽: 만든 사람 · 팔린 수, 사기 · 신고 · 내리기 */
+  const friendCell = (f: FriendDeco, have: number) => (
+    <>
+      <span className={styles.small}>{f.mine ? `내가 만듦 · ${f.sales}개 팔림 · 받은 👣 ${f.earned ?? 0}` : `${f.maker} · ${f.sales}개 팔림`}</span>
+      {f.status === "down" && <span className={styles.have}>내려감</span>}
+      {shop && f.status === "on" && !f.mine && state.shop &&
+        <button type="button" className={styles.buy} disabled={busy || state.balance < f.price || have >= 8} onClick={() => void buy(f.id)}>{have ? `👣 ${f.price} · 하나 더` : `👣 ${f.price}`}</button>}
+      {shop && f.status === "on" && f.mine &&
+        <button type="button" className={styles.link} disabled={busy} onClick={() => { if (window.confirm(`「${f.name}」를 내릴까요? 상점에서 빠지고, 붙인 친구들 얼굴에서도 떼어져요.`)) void friendAct(f.id, () => downDeco(f.id), "스티커를 내렸어요."); }}>내리기</button>}
+      {shop && f.status === "on" && !f.mine && f.reports !== undefined &&
+        <button type="button" className={styles.link} disabled={busy} onClick={() => { if (window.confirm(`관리자로 「${f.name}」를 내릴까요? 그림 파일도 지워요.`)) void friendAct(f.id, () => downDeco(f.id), "관리자로 내렸어요."); }}>신고 {f.reports} · 내리기</button>}
+      {shop && f.status === "on" && !f.mine && (f.reported
+        ? <span className={styles.small}>신고함</span>
+        : reporting === f.id
+          ? <span className={styles.reasons} role="group" aria-label={`${f.name} 신고 까닭`}>
+              {REPORT_REASONS.map(([k, label]) => <button key={k} type="button" disabled={busy} onClick={() => void friendAct(f.id, () => reportDeco(f.id, k), "신고했어요. 친구 3명이 신고하면 바로 내려가요.")}>{label}</button>)}
+              <button type="button" onClick={() => setReporting(null)}>그만두기</button>
+            </span>
+          : <button type="button" className={styles.link} onClick={() => setReporting(f.id)}>신고</button>)}
+    </>
+  );
   return (
     <div className={`${styles.editor} ${shop ? "px-6 py-5" : ""}`}>
       {shop && <p className={styles.note}>내 발자국 👣 {state.balance}개 · 꾸미기를 눌러 얼굴에 미리 붙여 보고, 자리 · 크기 · 기울기를 맞춘 뒤 사면 그 자리에 붙어요.</p>}
@@ -204,10 +255,20 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
       <div className={styles.groups} role="group" aria-label="꾸미기 종류">
         {DECO_GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.name}</button>)}
       </div>
+      {group === "friend" && shop && state.shop && (making
+        ? <StickerMaker onClose={() => setMaking(false)} onDone={({ id, deco }) => {
+            if (deco) setState((s) => asState(deco as DecoState, s));
+            setMaking(false);
+            setMessage(`「${decoItem(id)?.name ?? "내 스티커"}」를 올렸어요. 이제 친구들이 살 수 있고, 나도 하나 가졌어요.`);
+          }} />
+        : <div className={styles.friendBar}>
+            <button type="button" className={styles.buy} onClick={() => setMaking(true)}>✏️ 내 스티커 그려서 팔기</button>
+            <span className={styles.small}>팔릴 때마다 값의 절반이 내 발자국으로</span>
+          </div>)}
       {items.length ? (
         <div className={styles.grid}>
           {items.map((d) => {
-            const have = count(d.id), on = used(d.id);
+            const have = count(d.id), on = used(d.id), f = friendOf.get(d.id);
             return (
               <div key={d.id} className={styles.cell} data-peek={trial?.id === d.id || undefined}>
                 <button type="button" className={styles.peek} title={have > on ? `${d.name} 붙이기` : `${d.name} 미리 붙여 보기`} disabled={!shop && (have <= on || full)} onClick={() => pick(d.id)}>
@@ -215,14 +276,16 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
                   <img src={decoImage(d.id)} alt="" draggable={false} /><span>{d.name}</span>
                 </button>
                 {have > 0 && <span className={styles.have}>{on} / {have}개 붙임</span>}
-                {shop && (state.shop
+                {f ? friendCell(f, have) : shop && (state.shop
                   ? <button type="button" className={styles.buy} disabled={busy || state.balance < d.price || have >= 8} onClick={() => void buy(d.id)}>{have ? `👣 ${d.price} · 하나 더` : `👣 ${d.price}`}</button>
                   : <span className={styles.have}>👣 {d.price}</span>)}
               </div>
             );
           })}
         </div>
-      ) : <p className={styles.note}>이 종류는 아직 가진 게 없어요. 크리에이터 스튜디오 💄 분장실에서 발자국으로 살 수 있어요.</p>}
+      ) : <p className={styles.note}>{group === "friend"
+          ? (shop ? "아직 친구가 올린 스티커가 없어요. 첫 스티커를 그려 올려 보세요!" : "아직 가진 친구 스티커가 없어요. 크리에이터 스튜디오 💄 분장실에서 살 수 있어요.")
+          : "이 종류는 아직 가진 게 없어요. 크리에이터 스튜디오 💄 분장실에서 발자국으로 살 수 있어요."}</p>}
       <p className={styles.note}>{list.length} / {DECO_MAX}개 붙임{trial ? " · 미리 붙여 본 1개는 사야 남아요" : ""}</p>
       <div className={styles.actions}>
         {list.length > 0 && <button type="button" disabled={busy} onClick={() => { setList([]); setSel(null); }}>모두 떼기</button>}

@@ -22,8 +22,8 @@ import { buyGuardian, followGuardian, readGuardians } from '@/lib/space/guardian
 import { GUARDIAN_LUCKY, isGuardian, type GuardianId } from '@/lib/space/guardians';
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
-import { buyDeco, readDeco, wearDeco, wearingDeco } from '@/lib/space/decos';
-import { decodeDeco, decoItem, encodeDeco } from '@/lib/space/decoList';
+import { buyDeco, downFriendDeco, readDeco, reportFriendDeco, wearDeco, wearingDeco } from '@/lib/space/decos';
+import { decodeDeco, decoItem, encodeDeco, isFriendDeco } from '@/lib/space/decoList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
 import { noteMistake } from '@/lib/practice/mistakes';
 import { isPet, parsePetTag } from '@/lib/space/pets';
@@ -352,6 +352,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       const clean = encodeDeco(decodeDeco(body.deco));
       if (clean !== body.deco) return Response.json({ message: '꾸미기 값이 올바르지 않아요.' }, { status: 400 });
       const err = await wearDeco(clean);
+      if (err) return Response.json({ message: err }, { status: 409 });
+    } else if (body.do === 'report' || body.do === 'down') {
+      // 친구 스티커(GAME-245) 신고 · 내리기
+      if (typeof body.id !== 'string' || !isFriendDeco(body.id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      if (body.do === 'report' && (typeof body.reason !== 'string' || !['copy', 'bad', 'private', 'etc'].includes(body.reason))) return Response.json({ message: '신고 까닭을 골라 주세요.' }, { status: 400 });
+      const err = body.do === 'report' ? await reportFriendDeco(body.id, body.reason as string) : await downFriendDeco(body.id);
       if (err) return Response.json({ message: err }, { status: 409 });
     }
     const deco = await readDeco();

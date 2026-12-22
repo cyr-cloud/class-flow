@@ -43,3 +43,26 @@
 .buy { border: 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; background: var(--color-mocha); color: var(--color-paper); cursor: pointer; }
 .buy:disabled { opacity: .45; cursor: not-allowed; }
 .have { font-size: 11px; font-weight: 700; color: var(--color-mute); }
+/* 친구 스티커 만들기(GAME-245) */
+.maker { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-cream); }
+.pad { position: relative; width: min(280px, 100%); aspect-ratio: 1; margin: 0 auto; border-radius: 14px; border: 2px dashed var(--color-line-strong); background: var(--color-paper); touch-action: none; cursor: crosshair; overflow: hidden; }
+.padSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.palette { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.palette button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--color-line-strong); cursor: pointer; }
+.palette button[aria-pressed="true"] { outline: 3px solid var(--color-mocha); outline-offset: 1px; }
+.actions button[aria-pressed="true"], .actions button[aria-checked="true"] { background: var(--color-mocha-tint); border-color: var(--color-mocha); }
+.file { display: grid; gap: 6px; justify-items: center; font-size: 12px; color: var(--color-ink-soft); text-align: center; }
+.checker { width: 120px; height: 120px; margin: 0 auto; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--color-line);
+  background: repeating-conic-gradient(var(--color-line) 0 25%, var(--color-paper) 0 50%) 0 0 / 16px 16px; }
+.checker img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.field { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--color-ink-soft); }
+.field input { width: 160px; border: 1px solid var(--color-line-strong); border-radius: 999px; padding: 5px 12px; font-size: 13px; background: var(--color-paper); color: var(--color-ink); }
+.rules { font-size: 12px; color: var(--color-ink-soft); background: var(--color-paper); border-radius: 12px; padding: 10px 12px; }
+.rules ul { margin: 6px 0; padding-left: 18px; display: grid; gap: 3px; }
+.rules label { display: flex; gap: 6px; align-items: center; font-weight: 700; color: var(--color-ink); }
+.maker > .actions:first-child { margin-top: 0; }
+.friendBar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.small { font-size: 10px; color: var(--color-mute); text-align: center; line-height: 1.3; }
+.link { border: 0; background: none; padding: 0; font-size: 10px; color: var(--color-mute); text-decoration: underline; cursor: pointer; }
+.reasons { display: grid; gap: 4px; }
+.reasons button { border: 1px solid var(--color-line-strong); background: var(--color-paper); border-radius: 999px; padding: 2px 8px; font-size: 10px; cursor: pointer; }

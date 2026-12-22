@@ -5,7 +5,7 @@
 // 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고 옆 · 뒷모습 · 집기 · 춤에서는 숨긴다(질문지 「서기 · 앞으로 걷기 · 앉기」).
 // 값과 목록은 DB(yuco-store 202612220010_face_deco.sql deco_catalog)와 같아야 한다 — tests/deco.test.mjs가 맞춰 본다.
 
-export type DecoGroup = 'sticker' | 'face' | 'blush' | 'head' | 'ear';
+export type DecoGroup = 'sticker' | 'face' | 'blush' | 'head' | 'ear' | 'friend';
 /** back: 캐릭터 그림 뒤(솟은 귀) · front: 앞 · blend: 피부에 섞어 칠하기(은은한 볼터치) */
 export type DecoLayer = 'back' | 'front' | 'blend';
 export interface DecoItem { id: string; name: string; group: DecoGroup; price: number; layer: DecoLayer; /** 처음 붙일 자리: 눈 가운데 기준(눈 사이 = 100) */ x: number; y: number; s: number }
@@ -38,10 +38,23 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
 ];
 const BY_ID = new Map(DECO_ITEMS.map((d) => [d.id, d]));
-export const decoItem = (id: string) => BY_ID.get(id);
-export const decoImage = (id: string) => `/space/deco/${id}.webp`;
+
+// 친구 스티커(GAME-245): 학생이 그려 올린 스티커. id는 'u' + 번호(DB deco_user_items), 그림은 공개 보관함 deco-user/u<번호>.webp.
+// 이름 · 값은 상점 목록(deco_market)에서 알게 되면 registerFriendDecos로 채운다. 모르는 동안은 「친구 스티커」로 보인다
+export const FRIEND_RE = /^u[0-9]{1,12}$/;
+export const isFriendDeco = (id: string) => FRIEND_RE.test(id);
+export const FRIEND_PRICES = [10, 20, 50] as const;
+const friendNames = new Map<string, { name: string; price: number }>();
+export function registerFriendDecos(list: readonly { id: string; name: string; price: number }[]) {
+  for (const d of list) if (isFriendDeco(d.id)) friendNames.set(d.id, { name: d.name, price: d.price });
+}
+const friendItem = (id: string): DecoItem => ({ id, name: friendNames.get(id)?.name ?? '친구 스티커', group: 'friend', price: friendNames.get(id)?.price ?? 0, layer: 'front', x: 75, y: 45, s: 45 });
+export const decoItem = (id: string): DecoItem | undefined => BY_ID.get(id) ?? (isFriendDeco(id) ? friendItem(id) : undefined);
+const SUPABASE = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
+export const FRIEND_BUCKET = 'deco-user';
+export const decoImage = (id: string) => (isFriendDeco(id) ? `${SUPABASE}/storage/v1/object/public/${FRIEND_BUCKET}/${id}.webp` : `/space/deco/${id}.webp`);
 export const DECO_GROUPS: readonly { id: DecoGroup; name: string }[] = [
-  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' },
+  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' }, { id: 'friend', name: '친구 스티커' },
 ];
 
 /** 한 번에 붙일 수 있는 수. 마을 서버(chat-server/space.mjs DECO_RE)와 DB(wear_deco)도 같은 수로 막는다 */
@@ -51,7 +64,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, M
 
 /** 입장권 · 마을 서버 · DB에 싣는 글자: `id:x:y:s:r`를 쉼표로 잇는다 */
 export function encodeDeco(list: readonly DecoPlaced[]): string {
-  return list.slice(0, DECO_MAX).filter((d) => BY_ID.has(d.id))
+  return list.slice(0, DECO_MAX).filter((d) => !!decoItem(d.id))
     .map((d) => [d.id, clamp(d.x, -DECO_LIMIT.x, DECO_LIMIT.x), clamp(d.y, -DECO_LIMIT.y, DECO_LIMIT.y), clamp(d.s, DECO_LIMIT.sMin, DECO_LIMIT.sMax), clamp(d.r, -DECO_LIMIT.r, DECO_LIMIT.r)].join(':')).join(',');
 }
 
@@ -61,7 +74,7 @@ export function decodeDeco(text: unknown): DecoPlaced[] {
   const out: DecoPlaced[] = [];
   for (const part of text.split(',').slice(0, DECO_MAX)) {
     const m = /^([a-z0-9-]{1,24}):(-?\d{1,3}):(-?\d{1,3}):(\d{1,3}):(-?\d{1,3})$/.exec(part);
-    if (!m || !BY_ID.has(m[1])) continue;
+    if (!m || !decoItem(m[1])) continue;
     const [x, y, s, r] = [m[2], m[3], m[4], m[5]].map(Number);
     if (Math.abs(x) > DECO_LIMIT.x || Math.abs(y) > DECO_LIMIT.y || s < DECO_LIMIT.sMin || s > DECO_LIMIT.sMax || Math.abs(r) > DECO_LIMIT.r) continue;
     out.push({ id: m[1], x, y, s, r });
