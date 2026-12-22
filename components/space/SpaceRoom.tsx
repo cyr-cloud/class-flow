@@ -143,6 +143,7 @@ const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
 const ChannelBoard = dynamic(() => import("./ChannelBoard"), { ssr: false });
 const OnAirBubble = dynamic(() => import("./OnAirBubble"), { ssr: false });
+const OnAirNote = dynamic(() => import("./OnAirBubble").then((m) => m.OnAirNote), { ssr: false });
 const ChannelDialog = dynamic(() => import("./ChannelPosts").then((m) => m.ChannelDialog), { ssr: false });
 /** PD 책상 뒷그림(의자)을 사람보다 뒤로: 앉는 자리(책상 밑동에서 130 위)보다 조금 더 뒤 */
 const PDDESK_BACK = 140;
@@ -414,7 +415,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const creatorOnRef = useRef(creatorOn);
   useEffect(() => { creatorOnRef.current = creatorOn; }, [creatorOn]);
   /** 누가 PD 의자에서 방송을 시작하면 모든 존에 한 줄(마을 서버 onair, 한 사람 10분에 한 번) */
-  const [onAirNote, setOnAirNote] = useState("");
+  const [onAirNote, setOnAirNote] = useState<{ pid: string; name: string; text?: string } | null>(null);
+  const onAirPid = useRef("");
   /** 다른 사람 채널 창(게시글 · 좋아요 · 댓글, GAME-262). 순위 · 전광판 · 프로필 카드 · ON AIR에서 openChannel(key)로 연다 */
   const [channelOf, setChannelOf] = useState<string | null>(null);
   useEffect(() => { const on = (e: Event) => { const k = (e as CustomEvent<string>).detail; if (typeof k === "string") setChannelOf(k); }; window.addEventListener("classflow:open-channel", on); return () => window.removeEventListener("classflow:open-channel", on); }, []);
@@ -1073,8 +1075,9 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
     s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
-    s.on("onair", ({ name, text }: { name: string; text?: string }) => { if (!creatorOnRef.current) return; setOnAirNote(`🔴 ON AIR · ${name}님 방송 중!${text ? ` 「${text}」` : ""} 지금 당장 좋댓구알~ 👍🔔`); setTimeout(() => setOnAirNote(""), 8000); });
-    s.on("onair:msg", ({ pid, text }: { pid: string; text: string }) => { const p = all.get(pid); if (p) { p.onair = text || undefined; sync(); } });
+    // 방송 알림 띠: 방송한 사람이 앉아 있는 동안 둔다(일어나거나 나가면 서버가 빈 onair:msg를 보낸다). onair:msg가 onair보다 먼저 온다
+    s.on("onair", ({ name, text }: { name: string; text?: string }) => { if (!creatorOnRef.current) return; setOnAirNote({ pid: onAirPid.current, name, text }); });
+    s.on("onair:msg", ({ pid, text }: { pid: string; text: string }) => { if (text) onAirPid.current = pid; else setOnAirNote((n) => (n && n.pid === pid ? null : n)); const p = all.get(pid); if (p) { p.onair = text || undefined; sync(); } });
     s.on("draw", (v: DrawView | null) => setDrawView({ v, at: Date.now() }));
     s.on("doodle", ({ pid, strokes, until }: { pid: string; strokes: Stroke[]; until: number }) => setDoodles((m) => ({ ...m, [pid]: { strokes, until: Date.now() + Math.max(0, until - Date.now()) } })));
     s.on("ox", (o: OxWire | null) => { oxOf(o); if (o) { setGhosts({}); setOxMine(null); } });
@@ -2715,7 +2718,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
-      {onAirNote && <p className={styles.onAirNote} role="status">{onAirNote}</p>}
+      {onAirNote && <OnAirNote key={`${onAirNote.pid}${onAirNote.text ?? ""}`} nickname={onAirNote.name} text={onAirNote.text} onClose={() => setOnAirNote(null)} />}
       {channelOf && <ChannelDialog key={channelOf} channelKey={channelOf} onClose={() => setChannelOf(null)} />}
       {/* 숨바꼭질(GAME-189): 마을에서 열고 참가한다. 숨는 시간의 술래는 화면을 가린다 */}
       {hide?.phase === "hiding" && hide.seeker === meId && <div className={styles.hideBlind} role="status"><b>🙈 눈 감는 중</b><span>{hideLeft}초 뒤에 찾으러 가요</span></div>}

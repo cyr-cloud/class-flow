@@ -8,9 +8,8 @@ import styles from "./SpaceRoom.module.css";
 import { openChannel } from "./ChannelPosts";
 
 /** text: 앉은 사람이 건 한마디(마을 서버 onair:msg). onSend: 내가 앉았을 때 한마디 쓰고 「방송 알리기」(빈 글자면 실패 이유) */
-export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x: number; y: number; nickname: string; mine: boolean; text?: string; onSend: (text: string, done: (error: string) => void) => void }) {
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
+/** 닉네임으로 채널을 한 번 찾고 구독 · 구독 취소를 한다(말풍선과 방송 알림 띠가 같이 쓴다) */
+function useChannelOf(nickname: string) {
   const [ch, setCh] = useState<ChannelView | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -30,6 +29,13 @@ export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x:
     if (r.ok) { if (Array.isArray(d.channels) && d.channels[0]) setCh(d.channels[0]); setMsg(d.result === "subscribed" ? "구독했어요!" : "구독을 취소했어요."); }
     else setMsg(d.message ?? "구독하지 못했어요.");
   };
+  return { ch, busy, msg, setMsg, sub };
+}
+
+export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x: number; y: number; nickname: string; mine: boolean; text?: string; onSend: (text: string, done: (error: string) => void) => void }) {
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const { ch, busy, msg, setMsg, sub } = useChannelOf(nickname);
   return (
     <div className={styles.onAir} style={{ left: x, top: y }} onPointerDown={(e) => e.stopPropagation()}>
       <b className={styles.onAirTag}>🔴 ON AIR</b>
@@ -44,6 +50,23 @@ export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x:
       )
         : ch && !ch.mine ? <button type="button" disabled={busy} onClick={sub} className={styles.onAirSub} data-on={ch.subscribed || undefined}>{ch.subscribed ? "구독 중 ✓" : "🔔 구독"}</button> : null}
       {msg && <span className={styles.onAirMine} role="status">{msg}</span>}
+    </div>
+  );
+}
+
+/**
+ * 「방송 알리기」를 누르면 모든 존에 뜨는 알림 띠(2026-12-22 사용자 「왜 볼때는 구독도 안나오고 잠깐떴다 사라져?」
+ * 「자리에 앉아있는 동안 유지시키면 좋겠어」 「대신 x눌러서 닫고싶은 사람은 닫도록」). 방송한 사람이 일어나거나 나가면 사라진다.
+ */
+export function OnAirNote({ nickname, text, onClose }: { nickname: string; text?: string; onClose: () => void }) {
+  const { ch, busy, msg, sub } = useChannelOf(nickname);
+  return (
+    <div className={styles.onAirNote} role="status" onPointerDown={(e) => e.stopPropagation()}>
+      <span>🔴 ON AIR · {nickname}님 방송 중!{text ? ` 「${text}」` : ""} 지금 당장 좋댓구알~ 👍🔔</span>
+      {ch && <button type="button" className={styles.onAirNoteBtn} onClick={() => openChannel(ch.key)}>채널 보기 ›</button>}
+      {ch && !ch.mine && <button type="button" className={styles.onAirNoteBtn} data-on={ch.subscribed || undefined} disabled={busy} onClick={sub}>{ch.subscribed ? "구독 중 ✓" : "🔔 구독"}</button>}
+      {msg && <small>{msg}</small>}
+      <button type="button" className={styles.onAirNoteX} aria-label="방송 알림 닫기" onClick={onClose}>✕</button>
     </div>
   );
 }

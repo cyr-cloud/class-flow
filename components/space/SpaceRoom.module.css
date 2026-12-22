@@ -1153,7 +1153,13 @@
 .onAirSub { margin-top: 2px; padding: 8px 26px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 24px; font-weight: 900; }
 .onAirSub[data-on] { background: var(--color-gardenia); color: var(--color-ink-soft); }
 .onAirMine { font-size: 20px; font-weight: 700; color: var(--color-ink-soft); }
-.onAirNote { position: absolute; left: 50%; top: 78px; z-index: 40; translate: -50% 0; padding: 12px 22px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 4px 12px #0004; white-space: nowrap; }
+.onAirNote { position: absolute; left: 50%; top: 78px; z-index: 40; translate: -50% 0; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 8px 8px 22px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 4px 12px #0004; white-space: nowrap; }
+.onAirNote > span { overflow: hidden; text-overflow: ellipsis; }
+.onAirNote small { font-size: 12px; font-weight: 700; }
+.onAirNoteBtn { flex: none; padding: 6px 12px; border-radius: 99px; background: #fff; color: #e5342a; font-size: 13px; font-weight: 800; }
+.onAirNoteBtn[data-on] { background: #ffffffcc; color: var(--color-ink-soft); }
+.onAirNoteX { flex: none; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 15px; }
+.onAirNoteX:hover { background: #ffffff33; }
 .onAirText { max-width: 520px; overflow: hidden; text-overflow: ellipsis; font-size: 26px; font-weight: 800; color: var(--color-ink); }
 .onAirForm { display: flex; gap: 8px; margin-top: 4px; }
 .onAirForm input { width: 340px; padding: 8px 14px; border: 2px solid var(--color-line-strong); border-radius: 14px; font-size: 20px; color: var(--color-ink); background: #fff; }
