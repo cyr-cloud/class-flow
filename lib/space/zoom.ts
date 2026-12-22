@@ -17,10 +17,19 @@ export function wheelZoom(z: number, deltaY: number, deltaMode = 0): number {
 }
 
 export function readZoom(): number {
-  try { return clampZoom(Number(localStorage.getItem(KEY) ?? 1)); } catch { return 1; }
+  try {
+    const v = localStorage.getItem(KEY);
+    return clampZoom(v == null ? defaultZoom() : Number(v));
+  } catch { return 1; }
 }
+/** 처음 온 사람의 배율. 2026-12-22 「핸드폰 좀더 넓게 보게 화면 줄여줘」: 좁은 화면은 처음부터 줄여서 보여 준다 */
+export function defaultZoom(): number {
+  if (typeof window === "undefined") return 1;
+  return window.innerWidth <= 700 ? PHONE_ZOOM : 1;
+}
+export const PHONE_ZOOM = 0.7;
 export function saveZoom(z: number): void {
-  try { if (z === 1) localStorage.removeItem(KEY); else localStorage.setItem(KEY, z.toFixed(2)); } catch { /* 기억하지 못해도 된다 */ }
+  try { if (z === defaultZoom()) localStorage.removeItem(KEY); else localStorage.setItem(KEY, z.toFixed(2)); } catch { /* 기억하지 못해도 된다 */ }
 }
 
 /** 확대가 끝났다고 볼 때까지 기다리는 시간(ms) */
