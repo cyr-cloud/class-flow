@@ -814,13 +814,14 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const [close, setClose] = useState<string | null>(null);
   const [talk, setTalk] = useState<{ id: string; n: number } | null>(null);
   const talkOpen = !!talk;
+  const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
+  const quizOpen = !!quizNpc;
   // 오늘 미션 진행: 존을 옮길 때 · 할 거리나 스튜디오 방 창을 닫을 때만 읽는다(주기적으로 부르지 않는다)
   useEffect(() => {
     let alive = true;
     fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setStudioToday(d.today); }).catch(() => undefined);
     return () => { alive = false; };
-  }, [where, todayVer, talkOpen]); // 강아지 퀴즈 등 말 걸기 창을 열고 닫을 때도 새로 읽는다
-  const [quizNpc, setQuizNpc] = useState<Npc | null>(null);
+  }, [where, todayVer, talkOpen, quizOpen]); // 말 걸기 창 · 퀴즈 창을 열고 닫을 때도 새로 읽는다(2026-12-22 「다 풀었는데 5/6이야」: 퀴즈 창은 말 걸기 창을 닫은 뒤에 열려서 마지막 문제가 안 셌다)
   // 오늘 아직 안 푼 강아지 머리 위에 말풍선을 띄운다. 자정이 지나면 다시 뜬다
   const [quizLeft, setQuizLeft] = useState<string[]>([]);
   const talkNpcId = talk?.id;
