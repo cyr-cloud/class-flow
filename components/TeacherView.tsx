@@ -387,13 +387,25 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
     [sessionId, state.totalSlides, state.currentSlide, state.webDeck, state.webStep, slide, deck, patch],
   );
 
-  // 처음·끝 한 번에(CLS-94, 2026-12-18 사용자 카드 「강사 화면 이동 줄에도 처음·끝 버튼을 넣을까요?」 → 「넣어줘」). 학생 화면도 같이 넘어간다
-  const jumpEdge = useCallback(
-    (to: "first" | "last") => {
-      const n = to === "first" ? 1 : state.totalSlides || 1;
-      if (n !== state.currentSlide) patch({ currentSlide: n, revealAnswer: false });
-    },
-    [state.totalSlides, state.currentSlide, patch],
+  // 장 이동 줄(CLS-99) — 학생 혼자 넘겨 보기와 같은 ReviewNav. 강사 화면 위쪽과 전체화면 조작 바(CLS-100)가 같이 쓴다.
+  // 처음·끝(CLS-94)도 이 줄 안에 있다. 강사가 넘기면 학생 화면도 같이 넘어간다
+  const stepInfo = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
+  const chapterNav = (
+    <ReviewNav
+      page={state.currentSlide}
+      step={state.webStep ?? 0}
+      total={state.totalSlides}
+      webDeck={!!state.webDeck}
+      chapters={chapters}
+      edges={{
+        first: state.currentSlide > 1,
+        prev: state.currentSlide > 1 || (state.webStep ?? 0) > 0,
+        next: !state.totalSlides || state.currentSlide < state.totalSlides || (!!stepInfo && stepInfo.now < stepInfo.max),
+        last: !!state.totalSlides && state.currentSlide < state.totalSlides,
+      }}
+      onJump={(no) => { if (no !== state.currentSlide) patch({ currentSlide: no, revealAnswer: false }); }}
+      onMove={go}
+    />
   );
 
   useEffect(() => {
@@ -613,24 +625,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             장 이동은 학생 혼자 넘겨 보기와 같은 줄(ReviewNav — 처음 · ← 이전 · 장 번호(눌러서 찾기 칸 있는 장 목록) · 다음 → · 끝)을 쓴다.
             강사가 넘기면 학생 화면도 같이 넘어간다 */}
         {state.pdfKey && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <ReviewNav
-            page={state.currentSlide}
-            step={state.webStep ?? 0}
-            total={state.totalSlides}
-            webDeck={!!state.webDeck}
-            chapters={chapters}
-            edges={{
-              first: state.currentSlide > 1,
-              prev: state.currentSlide > 1 || (state.webStep ?? 0) > 0,
-              next: !state.totalSlides || state.currentSlide < state.totalSlides || (() => {
-                const info = webStepInfo(state.webDeck, slide?.pdfPage ?? state.currentSlide, Boolean(slide?.content), state.webStep ?? 0);
-                return !!info && info.now < info.max;
-              })(),
-              last: !!state.totalSlides && state.currentSlide < state.totalSlides,
-            }}
-            onJump={(no) => { if (no !== state.currentSlide) patch({ currentSlide: no, revealAnswer: false }); }}
-            onMove={go}
-          />
+          {chapterNav}
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
@@ -776,8 +771,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           reveal={state.revealAnswer}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
-          onFirst={() => jumpEdge("first")}
-          onLast={() => jumpEdge("last")}
+          nav={chapterNav}
           webDeck={state.webDeck}
           webStep={state.webStep ?? 0}
           onToggleReveal={toggleReveal}

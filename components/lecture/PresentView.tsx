@@ -7,7 +7,6 @@
 //
 // 브라우저 전체화면(Fullscreen API)이 막힌 환경에서도 오버레이만으로 동작한다.
 
-import WebStepDots, { webStepInfo } from "./WebStepDots";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
@@ -35,8 +34,7 @@ export default function PresentView({
   reveal,
   onPrev,
   onNext,
-  onFirst,
-  onLast,
+  nav,
   onToggleReveal,
   onClose,
   webDeck,
@@ -56,9 +54,8 @@ export default function PresentView({
   reveal: boolean;
   onPrev?: () => void;
   onNext?: () => void;
-  /** 강사 화면만: 처음·끝 한 번에(CLS-94) */
-  onFirst?: () => void;
-  onLast?: () => void;
+  /** 강사 화면만: 장 이동 줄(처음 · ← 이전 · 장 목록 · 다음 → · 끝, CLS-99 · CLS-100). 학생 혼자 넘겨 보기와 같은 ReviewNav */
+  nav?: React.ReactNode;
   onToggleReveal?: () => void;
   webDeck?: import("@/lib/lecture/webDeck").WebDeck | null;
   webStep?: number;
@@ -180,37 +177,8 @@ export default function PresentView({
           {/* CLS-89: 전체화면에는 카드 열이 없어 조작 바에 같은 켬/끔 */}
           {!isTeacher && <StrollToggle dark />}
           {isTeacher ? (
-            <>
-              {onFirst && (
-                <button onClick={onFirst} disabled={page <= 1} title="첫 장으로 — 학생 화면도 같이 넘어가요"
-                  className="rounded-full border border-white/25 px-3 py-2 text-sm transition-colors hover:border-white hover:text-white disabled:opacity-25">처음</button>
-              )}
-              <button
-                onClick={onPrev}
-                disabled={page <= 1}
-                className="rounded-full border border-white/25 px-4 py-2 text-sm transition-colors hover:border-white hover:text-white disabled:opacity-25"
-              >
-                ← 이전
-              </button>
-              <span className="tabular-nums text-sm text-white/60">
-                {total ? `${page} / ${total}` : "–"}
-              </span>
-              {(() => {
-                const info = webStepInfo(webDeck, slide?.pdfPage ?? page, Boolean(slide?.content), webStep);
-                return info && <WebStepDots max={info.max} now={info.now} dark />;
-              })()}
-              <button
-                onClick={onNext}
-                disabled={!!total && page >= total}
-                className="rounded-full border border-white/25 px-4 py-2 text-sm transition-colors hover:border-white hover:text-white disabled:opacity-25"
-              >
-                다음 →
-              </button>
-              {onLast && (
-                <button onClick={onLast} disabled={!!total && page >= total} title="마지막 장으로 — 학생 화면도 같이 넘어가요"
-                  className="rounded-full border border-white/25 px-3 py-2 text-sm transition-colors hover:border-white hover:text-white disabled:opacity-25">끝</button>
-              )}
-            </>
+            // CLS-100 · 2026-12-22 사용자 「맞춰줘」(전체화면 조작 바도 CLS-99 장 이동 줄과 같게): 강사 화면 위쪽과 같은 이동 줄
+            <div className="text-sm">{nav}</div>
           ) : (
             <span className="tabular-nums text-sm text-white/60">
               {total ? `${page} / ${total}` : "대기 중"} · {onNext ? "혼자 보고 있어요" : "강사님을 따라갑니다"}
