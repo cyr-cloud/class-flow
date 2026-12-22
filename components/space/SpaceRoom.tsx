@@ -2278,7 +2278,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </div>
           );
         })()}
-        {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}{leftLabel(studioToday, k) && <span className={styles.todayLeft} title="오늘 아직 남은 문제">? {leftLabel(studioToday, k)}</span>}</button>)}
+        {where === "creator" && (Object.keys(CREATOR_STANDS) as CreatorStand[]).map((k) => <button key={`cs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: CREATOR_STANDS[k].x, top: CREATOR_STANDS[k].y - 120 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStudioOpen(k); }}>{CREATOR_STANDS[k].label}{leftLabel(studioToday, k) && <span className={styles.todayLeft} title={`오늘 아직 남은 문제 ${leftLabel(studioToday, k)}`}>퀴즈 <b>?</b></span>}</button>)}
         {where === "fantasy" && FANTASY_ZONES.map((z) => <span key={`fz${z.id}`} className={styles.zoneTag} data-on={place === `판타지 모험대 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* 중세 왕국 아래 가운데(왕좌의 뜰 뒤) 판타지로 가는 나무 아치 */}
         {where === "fantasy" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GUILD_BOARD.x, top: GUILD_BOARD.y - 326 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>}
@@ -2890,7 +2890,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <button type="button" className={styles.panelsFold} title="팀 · 오늘 할 일 접기" onClick={() => panelsFold.set(true)}>◀ 접기</button>
           <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
             onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
-          <TodayPanel today={studioToday} here={zoneOfWhere(where) as GuidePlace} onGuide={() => setGuideOpen(true)} />
+          <TodayPanel today={studioToday} here={zoneOfWhere(where) as GuidePlace} creatorOn={creatorOn} onGuide={() => setGuideOpen(true)} />
         </div>
       ))}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>

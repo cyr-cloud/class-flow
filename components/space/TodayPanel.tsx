@@ -7,16 +7,17 @@ import { GUIDE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
 import type { TodayKey, TodayProgress } from "@/lib/space/todayProgress";
 import styles from "./SpaceRoom.module.css";
 
-export function todayZones(today: TodayProgress | null, here: GuidePlace) {
+/** 스튜디오는 아직 열린 사람만(creatorOn) — 2026-12-22 「마을에서 크리에이터스튜디오만 안보이는게 맞아?」 */
+export function todayZones(today: TodayProgress | null, here: GuidePlace, creatorOn = false) {
   if (!today) return [];
-  return GUIDE_ZONES.filter((z) => z.id !== "creator" || here === "creator").map((z) => {
+  return GUIDE_ZONES.filter((z) => z.id !== "creator" || here === "creator" || creatorOn).map((z) => {
     const items = GUIDE[z.id].flatMap((it) => { const v = it.room ? today[it.room as TodayKey] : undefined; return v ? [{ name: it.name, done: v.done, total: v.total }] : []; });
     return { id: z.id, label: z.label, items, left: items.filter((i) => i.done < i.total).length };
   }).filter((z) => z.items.length);
 }
 
-export default function TodayPanel({ today, here, onGuide }: { today: TodayProgress | null; here: GuidePlace; onGuide: () => void }) {
-  const zones = todayZones(today, here);
+export default function TodayPanel({ today, here, creatorOn, onGuide }: { today: TodayProgress | null; here: GuidePlace; creatorOn: boolean; onGuide: () => void }) {
+  const zones = todayZones(today, here, creatorOn);
   const [open, setOpen] = useState<GuidePlace | null>(here);
   if (!zones.length) return null;
   return (

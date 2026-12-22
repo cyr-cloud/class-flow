@@ -1121,8 +1121,9 @@
 @media (max-width: 640px) { .dock:has(> .dockOpen) { width: auto; align-self: center; } }
 
 /* 스튜디오 이름표 위 오늘 남은 문제(2026-12-22 「? 1/3」) */
-.todayLeft { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; padding: 4px 16px; border-radius: 999px; background: #fff; color: #855e4c; border: 3px solid #a47864; font-size: 28px; font-weight: 900; box-shadow: 0 3px 0 #0003; animation: todayBob 1.4s ease-in-out infinite alternate; }
-.todayLeft::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 11px solid transparent; border-top-color: #a47864; }
+.todayLeft { position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 5px 8px 5px 18px; border-radius: 999px; background: #fff; color: var(--color-ink); border: 3px solid var(--color-mocha-deep); font-size: 24px; font-weight: 900; box-shadow: 0 3px 10px #0003; animation: mark 0.8s ease-in-out infinite alternate; } /* 2026-12-22 「강아지들처럼 실제로 문제가 남아있단 느낌으로 빨간색」 — 강아지 퀴즈(.quizMark)와 같은 모양, 개수는 미션 패널에 */
+.todayLeft b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #e5342a; color: #fff; font-size: 24px; }
+.todayLeft::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 11px solid transparent; border-top-color: var(--color-mocha-deep); }
 @keyframes todayBob { from { translate: 0 0; } to { translate: 0 -7px; } }
 .todayCount { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 900; line-height: 1; }
 /* 왼쪽 패널 묶음(팀 · 오늘 할 일)과 한 번에 접기(2026-12-22) */
