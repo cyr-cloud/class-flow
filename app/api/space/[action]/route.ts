@@ -57,7 +57,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -723,6 +723,32 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 크리에이터 스튜디오 매니저 데스크(GAME-242, 2026-12-21): 가상 공고를 보고 신인 캐릭터의 경험 카드 넷 중 앞에 내세울 하나를 고른다.
   // 하루 세 문제, 맞히면 발자국 2. 문제 · 정답은 DB에만. 캐릭터 이름 · 얼굴은 여기서 붙인다.
   // { do: 'today' } · { do: 'practice' } · { do: 'answer', slot, pick }
+  // 골목 사건 파일(방탈출, GAME-270): open { case } · try { case, step, answer } · hint { case, step } · submit { case, culprit, motive, method }
+  // 사건 내용 · 정답 · 채점은 모두 DB 함수(my_escape · escape_try …)가 맡는다. 지금은 관리자만.
+  if (action === 'escape') {
+    const client = await createUserClient();
+    const cs = typeof body.case === 'string' && /^case\d{2}$/.test(body.case) ? body.case : null;
+    const step = typeof body.step === 'string' && /^s\d{1,2}[a-z]?$/.test(body.step) ? body.step : null;
+    if (!cs) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const fail = (error: { code?: string; message: string }) => Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 사건이에요.' : '사건 파일을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 400 : error.code === '42501' ? 403 : 503 });
+    const pick = (v: unknown) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 4 ? (v as number) : null);
+    let res;
+    if (body.do === 'open') res = await client.rpc('my_escape', { p_case: cs });
+    else if (body.do === 'try' && step) {
+      const answer = body.answer === undefined || body.answer === null ? null : typeof body.answer === 'string' && body.answer.length <= 40 ? body.answer : undefined;
+      if (answer === undefined) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      res = await client.rpc('escape_try', { p_case: cs, p_step: step, p_answer: answer });
+    } else if (body.do === 'hint' && step) res = await client.rpc('escape_hint', { p_case: cs, p_step: step });
+    else if (body.do === 'submit') {
+      const c = pick(body.culprit), m = pick(body.motive), w = pick(body.method);
+      if (!c || !m || !w) return Response.json({ message: '세 가지를 모두 골라 주세요.' }, { status: 400 });
+      res = await client.rpc('escape_submit', { p_case: cs, p_culprit: c, p_motive: m, p_method: w });
+    } else return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (res.error) return fail(res.error);
+    const won = (res.data as { won?: number } | null)?.won;
+    return Response.json({ result: res.data, footprints: won ? await readFootprints() : undefined }, { headers });
+  }
+
   if (action === 'studiomanager') {
     const client = await createUserClient();
     const files = await characterFiles();

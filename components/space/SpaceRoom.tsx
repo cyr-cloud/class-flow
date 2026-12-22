@@ -89,6 +89,7 @@ import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
+import EscapeCase from "./EscapeCase";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
@@ -591,6 +592,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 가운데 경마 결과 창(사이트 맨 바깥)의 「경마장 보기」가 마을에서는 경마장 창을 연다
   useEffect(() => { setRaceOpener(() => setRaceOpen(true)); return () => setRaceOpener(null); }, []);
   const [guideOpen, setGuideOpen] = useState(false);
+  /** 골목 사건 파일(방탈출, GAME-270). 지금은 관리자만 */
+  const [escapeOpen, setEscapeOpen] = useState(false);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
   const [ox, setOx] = useState<OxRound | null>(null);
@@ -2647,6 +2650,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
         <button type="button" className={styles.chip} title={todayLeftCount ? `오늘 남은 미션 ${todayLeftCount}개 (마을 · 지금 있는 존)` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
+        {admin && <button type="button" className={styles.chip} title="골목 사건 파일(방탈출) · 시험 중, 관리자만" onClick={() => setEscapeOpen(true)}>🔍 사건 파일</button>}
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
         <div className={styles.placeRow}>
@@ -3042,6 +3046,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
+      {escapeOpen && <EscapeCase onClose={() => setEscapeOpen(false)} />}
       {guideOpen && <GuideDialog where={zoneOfWhere(where) as Exclude<Where, RoomPlace>} creatorOn={creatorOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
