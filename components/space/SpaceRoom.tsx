@@ -2692,7 +2692,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </section>
         )}
       </div>
-      {!simple && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
       {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
@@ -2893,6 +2892,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         </div>
       ))}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
+        {/* 꼬마 AI 남은 시간: 도구 줄 맨 위에 둔다. 따로 띄워 두면 간단히 단추가 생기며 줄이 길어져 겹쳤다(2026-12-22 사용자 「간단히 버튼도 겹친다 봇이랑」) */}
+        {!simple && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
         <button type="button" className={styles.simpleToggle} aria-pressed={simple} title={simple ? "숨긴 판을 모두 다시 보여요" : "옆 판들을 숨기고 지도만 크게 봐요"}
           onClick={() => { simpleView.set(!simple); setDockOpen(false); }}>{simple ? "👁️ 다 보기" : "👁️ 간단히"}</button>
         <div className={styles.zoom} role="group" aria-label="지도와 확대·축소">

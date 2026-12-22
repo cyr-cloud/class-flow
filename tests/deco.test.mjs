@@ -7,6 +7,7 @@ import { join } from 'node:path';
 // 얼굴 꾸미기(GAME-244, 2026-12-22 사용자 「그냥 피부말고 얼굴 꾸미기로 가자」 · 「내 모습칸에서 언제든 바꿀수잇게 만들어」)
 // 정답 · DB는 공개 저장소에 두지 않는다(yuco-store). 그 폴더가 있는 PC에서만 맞춰 본다
 const MIGRATION = join(process.env.YUCO_STORE ?? join(homedir(), 'Desktop', 'yuniqcoding', 'yuco-store'), 'server', 'supabase', 'migrations', '202612220010_face_deco.sql');
+const MIGRATION_MORE = [join(MIGRATION, '..', '202612230020_small_moles.sql')];
 
 test('꾸미기 목록: 그림이 모두 있고, 값은 얼굴 10 · 모자와 귀 30(질문지 「모두 발자국」), 동물 귀는 띠 없는 것만', async () => {
   const { DECO_ITEMS } = await import('../lib/space/decoList.ts');
@@ -21,9 +22,10 @@ test('꾸미기 목록: 그림이 모두 있고, 값은 얼굴 10 · 모자와 �
 
 test('DB 목록과 값이 앱과 같다(DB 파일이 이 PC에 있을 때만)', { skip: !existsSync(MIGRATION) }, async () => {
   const { DECO_ITEMS } = await import('../lib/space/decoList.ts');
-  const sql = readFileSync(MIGRATION, 'utf8');
+  const sql = [MIGRATION, ...MIGRATION_MORE].map((f) => readFileSync(f, 'utf8')).join('\n');
   const rows = [...sql.matchAll(/\('([a-z0-9-]+)', (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
-  assert.deepEqual(rows, DECO_ITEMS.map((d) => [d.id, d.price]));
+  const key = (a) => [...a].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+  assert.deepEqual(key(rows), key(DECO_ITEMS.map((d) => [d.id, d.price])));
 });
 
 test('붙인 값: 8개까지, 모르는 꾸미기 · 범위 밖 값은 버린다, 마을 서버의 모양 검사와 맞는다', async () => {

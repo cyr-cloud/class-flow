@@ -25,7 +25,7 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   sticker('swirl', '크레용 소용돌이'), sticker('smiley', '웃는 얼굴 낙서'), sticker('whisker', '고양이 수염 낙서', 95, 55, 45), sticker('heart-crayon', '크레용 하트'),
   sticker('pixel-star', '도트 별'), sticker('watercolor', '수채화 꽃'), sticker('cloud', '구름 낙서'), sticker('holo', '홀로그램'),
   sticker('txt-choigo', '최고', 0, -110, 110), sticker('txt-kk', 'ㅋㅋ', 0, -110, 110), sticker('txt-wow', 'WOW!', 0, -110, 120), sticker('txt-100', '100점', 0, -110, 110),
-  face('mole', '점', 45, 50, 12), face('mole-heart', '하트 점', 45, 50, 18), face('mole-hair', '털 난 점', 50, 50, 22), face('mole-3dots', '점 셋', 70, 50, 40),
+  face('mole', '점', 45, 50, 12), face('mole-sm', '작은 점', 45, 50, 12), face('mole-xs', '아주 작은 점', 45, 50, 12), face('mole-heart', '하트 점', 45, 50, 18), face('mole-hair', '털 난 점', 50, 50, 22), face('mole-3dots', '점 셋', 70, 50, 40),
   face('stache-curl', '꼬불 콧수염', 0, 56, 100), face('stache-walrus', '덥수룩 콧수염', 0, 58, 100), face('stache-pencil', '얇은 콧수염', 0, 54, 90),
   face('stache-doodle', '낙서 콧수염', 0, 56, 100), face('stache-pink', '분홍 콧수염', 0, 56, 100), face('goatee', '염소수염', 0, 82, 42),
   face('brows-angry', '마커 눈썹', 0, -42, 130), face('cheek-hatch', '빗금 볼', 0, 45, 190),
