@@ -32,34 +32,34 @@ export async function POST(request: Request) {
     const { data } = await client.auth.getUser();
     if (!data.user) return Response.json({ message: '로그인이 끝났어요. 다시 로그인해주세요.' }, { status: 401 });
     const folder = data.user.id;
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 50; round++) {
       const { data: files } = await client.storage.from(GALLERY_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(GALLERY_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 50; round++) {
       const { data: files } = await client.storage.from(FEEDBACK_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(FEEDBACK_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     // 마을 사진관(GAME-93) 사진
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 50; round++) {
       const { data: files } = await client.storage.from(PHOTO_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     // AI 갤러리(GAME-233) 출품 그림
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 50; round++) {
       const { data: files } = await client.storage.from(AI_GALLERY_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(AI_GALLERY_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     // 「내 채널」(GAME-238) 채널 사진
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 50; round++) {
       const { data: files } = await client.storage.from(CHANNEL_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(CHANNEL_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
