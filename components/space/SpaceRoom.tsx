@@ -80,6 +80,7 @@ import { furnitureOf, skinSrc } from "@/lib/space/furniture";
 import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, type RoomDecor } from "@/lib/space/roomDecor";
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
+import { holdCat } from "@/lib/space/cats";
 import { ZOOM, clampZoom, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
@@ -145,6 +146,7 @@ const WING_DECO_CLASSES = { stand: styles.wingFlightDeco, front: styles.wingFlig
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const GolmokShop = dynamic(() => import("./GolmokShop"));
 const Dusk = dynamic(() => import("./Dusk"), { ssr: false });
+const GolmokCats = dynamic(() => import("./GolmokCats"), { ssr: false });
 const NeonGlow = dynamic(() => import("./NeonGlow"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
@@ -1795,6 +1797,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     target.current = { x: q.at.x, y: q.at.y + (q.at.npc ? 44 : 0) };
   }
   function visit(npc: Npc) {
+    if (whereRef.current === "golmok") holdCat(npc.id); // 돌아다니던 고양이가 내가 갈 때까지 기다린다
     const p = live.current.get(me.current);
     if (!p) return;
     if (Math.hypot(npc.x - p.x, npc.y - p.y) < TALK_DISTANCE) { meet(npc); return; }
@@ -2554,14 +2557,15 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           </div>
         ))}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
-        {npcsOf(where).map((n, i) => (
+        {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} onVisit={visit} />}
+        {where !== "golmok" && npcsOf(where).map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
             <span className={styles.shadow} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={village[`npc-${n.id}`]} alt="" draggable={false} />
           </button>
         ))}
-        {npcsOf(where).map((n) => (
+        {where !== "golmok" && npcsOf(where).map((n) => (
           <div key={n.id} className={styles.tag} style={{ left: n.x, top: n.y }}>
             <span className={styles.name} data-npc="true">{n.name}</span>
             {n.id === GUIDE && current === "talk" && !talk && <span className={styles.mark} style={{ bottom: n.h + 4 }} aria-hidden="true">!</span>}

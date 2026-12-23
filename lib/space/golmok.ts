@@ -4,6 +4,7 @@
 // 빈 바닥 그림(gmground) 위에 부품을 놓는다. 배치는 시안(golmok/layoutmock.py)을 5400×3600으로 옮긴 것(1152 기준 × 4.6875) — 다른 존과 같은 크기 · 같은 물건 크기(벤치 216).
 // 지금은 관리자만: 마을 서버가 spaces에 없는 존은 관리자만 들여보내고(mayEnter), 그림도 관리자에게만 보낸다(lib/space/store.ts). 가게 기능은 아직 없다(걷기 · 앉기만).
 // 들어가는 문은 크리에이터 스튜디오 오른쪽 끝(인터뷰 부스와 무대 사이 빈 길) ↔ 골목 왼쪽 가운데 입구 아치. 서버(chat-server/space.mjs)와 같은 값.
+import { CATS } from './cats.ts';
 import { buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
 
 export const GOLMOK_WORLD = { width: 5400, height: 3600 };
@@ -41,8 +42,8 @@ export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: st
   bakery: { x: 727, y: 865, label: '🥐 소라 빵집', lead: '판매표를 보고 내일 구울 양을 정해요. 하루 세 문제예요.', char: 65 },
   cafe: { x: 1500, y: 855, label: '☕ 리키 카페', lead: '주문 기록을 골라내고 줄 세워 찾는 주문을 짚어요. 하루 세 문제예요.', char: 66 },
   flower: { x: 3281, y: 865, label: '💐 단비 꽃집', lead: '그래프를 그려 보고 부탁에 맞는 것을 골라요. 하루 세 문제예요.', char: 67 },
-  book: { x: 3994, y: 865, label: '📚 태리 서점', lead: '장부에서 겹친 줄 · 빈칸 · 제각각인 이름을 정리해요. 하루 세 문제예요.', char: 68 },
-  food: { x: 4814, y: 865, label: '🍲 하린 식당', lead: '주문표와 재료표를 번호로 이어 붙여 필요한 양을 구해요. 하루 세 문제예요.', char: 69 },
+  book: { x: 3994, y: 865, label: '📚 태리 서점', lead: '장부와 책 기록을 살펴 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 68 },
+  food: { x: 4814, y: 865, label: '🍲 하린 식당', lead: '주문표와 재료표를 번호로 이어 붙여 질문의 답을 구해요. 하루 세 문제예요.', char: 69 },
   garage: { x: 994, y: 2093, label: '🔧 재이 정비소', lead: '차 기록을 견주어 보고 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 72 },
 };
 export const SHOP_NEAR = 82;
@@ -64,6 +65,7 @@ export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', '
 export function golmokArt(): Record<string, string> {
   const out: Record<string, string> = { gmground: '/space/golmok/day/ground.webp', gmnground: '/space/golmok/night/ground.webp' };
   for (const n of GOLMOK_FILES) { out[n] = `/space/golmok/day/${n}.webp`; out[`gmn-${n.slice(3)}`] = `/space/golmok/night/${n}.webp`; }
+  for (const c of CATS) out[`npc-${c.id}`] = `/space/golmok/cats/${c.id}.webp`; // 말 걸기 · 퀴즈 창의 고양이 얼굴
   out['gm-bigtree'] = out['gm-tree']; out['gmn-bigtree'] = out['gmn-tree'];
   return out;
 }

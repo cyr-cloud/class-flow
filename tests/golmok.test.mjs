@@ -78,10 +78,41 @@ test('문을 연 가게 앞에 설 수 있고, 가게끼리 · 앉는 자리와 
 
 test('할 거리: 골목 가게 셋이 문 앞 자리 · 오늘 미션과 이어지고, 공개 가이드에는 아직 안 나온다', async () => {
   const guide = await import('../lib/space/guide.ts'), t = await import('../lib/space/todayProgress.ts');
-  assert.deepEqual(guide.GUIDE.golmok.map((i) => i.room), Object.keys(g.GOLMOK_SHOPS));
-  for (const i of guide.GUIDE.golmok) { assert.ok(t.TODAY_KEYS.includes(i.room)); assert.equal(g.golmokShopAt(i.spot), i.room); }
+  const shops = guide.GUIDE.golmok.filter((i) => i.room !== 'golmokCats');
+  assert.ok(shops.length === guide.GUIDE.golmok.length - 1 && t.TODAY_KEYS.includes('golmokCats'));
+  assert.deepEqual(shops.map((i) => i.room), Object.keys(g.GOLMOK_SHOPS));
+  for (const i of shops) { assert.ok(t.TODAY_KEYS.includes(i.room)); assert.equal(g.golmokShopAt(i.spot), i.room); }
   assert.ok(!guide.GUIDE_ZONES.some((z) => z.id === 'golmok'));
   const ids = (here, on) => guide.shownZones(here, on).map((z) => z.id);
   assert.deepEqual(ids('village', {}), ['village', 'office', 'medieval', 'fantasy']);
   assert.ok(ids('golmok', {}).includes('golmok') && ids('village', {golmok: true}).includes('golmok') && ids('creator', {}).includes('creator'));
+});
+
+test('길고양이 여섯 마리는 걸을 수 있는 땅으로만 다니고, 같은 시각이면 모두에게 같은 자리다', async () => {
+  const {CATS, catAt, holdCat, moveCats} = await import('../lib/space/cats.ts');
+  const {existsSync} = await import('node:fs');
+  assert.equal(CATS.length, 6);
+  for (const c of CATS) {
+    const seen = new Set();
+    let before = null;
+    for (let t = 0; t < 400_000; t += 200) {
+      const p = catAt(c, 1.8e12 + t);
+      assert.ok(g.GOLMOK.walkable(p), `${c.name} ${Math.round(p.x)},${Math.round(p.y)}`);
+      if (before) assert.ok(Math.hypot(p.x - before.x, p.y - before.y) < 30, `${c.name} 순간이동`);
+      seen.add(p.pose); before = p;
+    }
+    assert.deepEqual([...seen].sort(), ['sit', 'sleep', 'walk'], c.name);
+    for (const f of [`${c.id}.webp`, `${c.id}-act.webp`]) assert.ok(existsSync(`public/space/golmok/cats/${f}`), f);
+  }
+  // 말을 거는 동안은 그 자리에 있고, 끝나면 튀지 않고 이어서 걷다가 제 시각을 따라잡는다
+  const c = CATS[0]; let now = 1.8e12;
+  while (catAt(c, now).pose !== 'walk') now += 500;
+  moveCats(now); moveCats(now += 16);
+  const at = {x: c.x, y: c.y};
+  for (let i = 0; i < 600; i++) moveCats(now += 16, c.id);
+  assert.ok(Math.hypot(c.x - at.x, c.y - at.y) < 3 && c.pose === 'sit');
+  let prev = {x: c.x, y: c.y};
+  for (let i = 0; i < 4000; i++) { moveCats(now += 16); assert.ok(Math.hypot(c.x - prev.x, c.y - prev.y) < 6, '튐'); prev = {x: c.x, y: c.y}; }
+  const p = catAt(c, now); assert.ok(Math.hypot(c.x - p.x, c.y - p.y) < 2, '따라잡지 못함');
+  assert.equal(typeof holdCat, 'function');
 });

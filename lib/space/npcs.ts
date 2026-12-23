@@ -1,5 +1,7 @@
 // 마을 강아지 NPC와 처음 온 사람 안내 (GAME-37). 대사는 정해 둔 글이다.
 
+import { CATS } from './cats.ts';
+
 interface Spot { x: number; y: number }
 export interface Npc extends Spot { id: string; name: string; breed: string; h: number; talk: string[]; idle: string[] }
 
@@ -92,8 +94,10 @@ export const FANTASY_NPCS: Npc[] = [
 ];
 export const FANTASY_NPC_IDS = FANTASY_NPCS.map((n) => n.id);
 /** 장소의 NPC들(마을 강아지 · 오피스 직원 강아지 · 중세 고양이) */
-export const npcsOf = (where: string | undefined): Npc[] => (where?.startsWith('house:') || where === 'creator' || where === 'golmok' ? [] : where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : where === 'fantasy' ? FANTASY_NPCS : NPCS);
-export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS, ...MEDIEVAL_NPCS, ...FANTASY_NPCS];
+export const npcsOf = (where: string | undefined): Npc[] => (where?.startsWith('house:') || where === 'creator' ? [] : where === 'golmok' ? CATS : where === 'office' ? OFFICE_NPCS : where === 'medieval' ? MEDIEVAL_NPCS : where === 'fantasy' ? FANTASY_NPCS : NPCS);
+export const ALL_NPCS = [...NPCS, ...OFFICE_NPCS, ...MEDIEVAL_NPCS, ...FANTASY_NPCS, ...CATS];
+/** 골목 길고양이(GAME-277). 데이터 분석 퀴즈를 낸다(DB 202612240070) */
+export const GOLMOK_NPC_IDS = CATS.map((n) => n.id);
 
 export const GUIDE = 'wood';
 /** 말을 걸 수 있는 거리 */

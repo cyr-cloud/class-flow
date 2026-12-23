@@ -179,7 +179,7 @@ test('오피스 직원 강아지: 여섯 마리, 이름이 겹치지 않고, 입
   const n = await import('../lib/space/npcs.ts');
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   assert.equal(n.OFFICE_NPCS.length, 6);
-  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 24, '마을 6 + 오피스 6 + 중세 고양이 6 + 판타지 숲 동물 6');
+  assert.equal(new Set(n.ALL_NPCS.map((x) => x.id)).size, 30, '마을 6 + 오피스 6 + 중세 고양이 6 + 판타지 숲 동물 6 + 골목 길고양이 6');
   assert.deepEqual(n.OFFICE_NPC_IDS, ['ceo', 'head', 'manager', 'assistant', 'senior', 'intern']);
   const reach = fill(o.OFFICE, o.OFFICE_START);
   for (const d of n.OFFICE_NPCS) {

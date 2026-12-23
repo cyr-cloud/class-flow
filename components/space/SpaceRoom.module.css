@@ -167,6 +167,15 @@
 .npc img { height: 100%; width: auto; max-width: none; display: block; position: relative; }
 .npc .shadow { left: 18%; right: 18%; bottom: -4px; }
 @keyframes npc { 0%, 100% { transform: translate(-50%, -100%) scaleY(1); } 50% { transform: translate(-50%, -100%) scaleY(0.965); } }
+/* 골목 길고양이(GolmokCats): 자리는 translate로 옮긴다. 그림은 가로 여섯 칸(걷기 4 · 앉기 · 낮잠) */
+.village .cat, .village .cat:hover, .village .cat:active { position: absolute; left: 0; top: 0; padding: 0; background: none; box-shadow: none; filter: none; transform: translate(-50%, -96%); }
+.village .cat:focus-visible { outline: none; }
+.cat span { position: absolute; inset: 0; background-size: 600% 100%; background-repeat: no-repeat; }
+.cat i { position: absolute; left: 20%; right: 20%; bottom: 0; height: 12%; border-radius: 50%; background: #3b22051f; }
+.catTag em { display: none; position: absolute; left: 18px; color: #6b4a14; font-size: 15px; font-weight: 900; font-style: normal; text-shadow: 0 0 3px #fff, 0 0 3px #fff; animation: catZ 2.4s ease-in-out infinite; }
+.catTag[data-pose="sleep"] em { display: block; }
+@keyframes catZ { 0% { opacity: 0; translate: 0 6px; } 40% { opacity: 1; } 100% { opacity: 0; translate: 10px -16px; } }
+@media (prefers-reduced-motion: reduce) { .catTag em { animation: none; } }
 .name[data-npc="true"] { background: var(--color-mocha-deep); color: #fff; }
 .mark { position: absolute; left: 0; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: #ffcf4d; color: var(--color-ink); font-weight: 900; font-size: 19px; line-height: 30px; text-align: center; box-shadow: 0 2px 8px #0004; animation: mark 0.9s ease-in-out infinite alternate; }
 /* 오늘 풀 퀴즈가 남았을 때 강아지 머리 위 말풍선 (GAME-49) */

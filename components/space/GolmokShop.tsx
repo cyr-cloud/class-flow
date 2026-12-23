@@ -69,6 +69,7 @@ function Draw({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: n
 function verdict(shop: GolmokShopId, it: Item): string {
   if (shop === "book") return it.correct ? "장부가 깨끗해졌어요!" : "장부를 다시 볼까요?";
   if (shop === "garage") return it.correct ? "소리만큼 정확하네요!" : "기록을 다시 볼까요?";
+  if (shop === "food" && it.data.goal) return it.correct ? "바로 그거예요!" : `아쉬워요. 답은 ${it.lo}${it.data.unit}${it.data.unit === "번" ? "이에요" : "예요"}`.replace("그릇예요", "그릇이에요");
   if (shop === "food") { const gap = (it.pick ?? 0) - (it.lo ?? 0), u = it.data.unit; return it.correct ? "딱 맞게 준비했어요!" : gap < 0 ? `${it.data.ing} ${-gap}${u} 모자라요` : `${it.data.ing} ${gap}${u} 남아요`; }
   if (shop !== "bakery") return it.correct ? (shop === "cafe" ? "찾았어요!" : "한눈에 보여요!") : shop === "cafe" ? "조건을 다시 볼까요?" : "보고 싶은 게 잘 안 보여요";
   const gap = (it.pick ?? 0) - (it.data.come ?? 0);

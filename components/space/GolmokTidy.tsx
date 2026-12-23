@@ -70,7 +70,7 @@ export function Join({ item, busy, answer }: Props) {
         </table></div>
       <div><p className={label}>재료표</p>
     {!done && <div className="mt-1 flex min-h-8 flex-wrap items-center gap-2 text-sm" aria-live="polite">
-      <span className={say ? "font-bold text-[#c2410c]" : "text-ink-soft"}>{say || (all ? "짝을 다 찾았어요. 그릇 수를 곱해서 더해요." : `주문 ${order?.[0]}번의 짝을 재료표에서 눌러 이어 붙여요.`)}</span>
+      <span className={say ? "font-bold text-[#c2410c]" : "text-ink-soft"}>{say || (all ? (d.goal ? "짝을 다 찾았어요. 이제 질문을 다시 읽고 답을 정해요." : "짝을 다 찾았어요. 그릇 수를 곱해서 더해요.") : `주문 ${order?.[0]}번의 짝을 재료표에서 눌러 이어 붙여요.`)}</span>
       {!all && <button type="button" onClick={() => put(null)} className="rounded-full border border-line-strong bg-paper px-3 py-1 text-xs font-bold text-ink-soft hover:bg-cream">재료표에 없어요</button>}
     </div>}
         <table className="mt-1 w-full border-collapse text-sm">
@@ -81,12 +81,12 @@ export function Join({ item, busy, answer }: Props) {
             </tr>))}</tbody>
         </table></div>
     </div>
-    <p className={label}>{done ? "내가 준비한 양" : item.topic === "더 살 것" ? `더 살 ${d.ing}` : `필요한 ${d.ing}`}</p>
+    <p className={label}>{done ? (d.goal ? `내 답 · ${d.goal}` : "내가 준비한 양") : d.goal ?? (item.topic === "더 살 것" ? `더 살 ${d.ing}` : `필요한 ${d.ing}`)}</p>
     <div className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-cream py-3 sm:gap-4">
       {[-5, -1].map((k) => <button key={k} type="button" className={btn} disabled={done || n <= 0} aria-label={`${-k}${d.unit} 줄이기`} onClick={() => add(k)}>−{-k}</button>)}
       <strong className="min-w-20 text-center text-3xl" aria-live="polite">{n}{d.unit}</strong>
       {[1, 5].map((k) => <button key={k} type="button" className={btn} disabled={done || n >= max} aria-label={`${k}${d.unit} 늘리기`} onClick={() => add(k)}>+{k}</button>)}
     </div>
-    {!done && <button type="button" className={go} disabled={busy || n === 0} onClick={() => answer(n)}>{n === 0 ? "양을 정하세요" : "이만큼 준비하기"}</button>}
+    {!done && <button type="button" className={go} disabled={busy || n === 0} onClick={() => answer(n)}>{n === 0 ? (d.goal ? "답을 정하세요" : "양을 정하세요") : d.goal ? "이 답으로 정하기" : "이만큼 준비하기"}</button>}
   </>;
 }

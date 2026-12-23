@@ -47,7 +47,7 @@ import { isFurnitureDo } from '@/lib/space/roomDecor';
 import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
-import { ALL_NPCS, FANTASY_NPC_IDS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS, isStep } from '@/lib/space/npcs';
+import { ALL_NPCS, FANTASY_NPC_IDS, GOLMOK_NPC_IDS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS, isStep } from '@/lib/space/npcs';
 import { eggWaiting, finishStep, readCloset, readLooks, readStroll, myTeamTag, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
@@ -831,8 +831,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     // 마을 강아지 + 오피스 직원 강아지 + 중세 고양이(오피스·중세 쪽을 못 읽으면 마을만)
     const client = await createUserClient();
     // 판타지 숲 동물(2026-12-06): 존을 연 사람만(DB fantasy_open_for_me). 못 열었으면 DB가 거절해서 빈 목록
-    const [{ data, error }, office, medieval, fantasy] = await Promise.all([client.rpc('my_quiz_left'), client.rpc('my_office_quiz_left'), client.rpc('my_medieval_quiz_left'), client.rpc('my_fantasy_quiz_left')]);
-    return error ? Response.json({ message: '퀴즈를 불러오지 못했어요.' }, { status: 503 }) : Response.json({ left: [...(data ?? []), ...(office.error ? [] : office.data ?? []), ...(medieval.error ? [] : medieval.data ?? []), ...(fantasy.error ? [] : fantasy.data ?? [])] }, { headers });
+    const [{ data, error }, office, medieval, fantasy, alley] = await Promise.all([client.rpc('my_quiz_left'), client.rpc('my_office_quiz_left'), client.rpc('my_medieval_quiz_left'), client.rpc('my_fantasy_quiz_left'), client.rpc('my_golmok_quiz_left')]);
+    return error ? Response.json({ message: '퀴즈를 불러오지 못했어요.' }, { status: 503 }) : Response.json({ left: [...(data ?? []), ...(office.error ? [] : office.data ?? []), ...(medieval.error ? [] : medieval.data ?? []), ...(fantasy.error ? [] : fantasy.data ?? []), ...(alley.error ? [] : alley.data ?? [])] }, { headers });
   }
 
   if (action === 'quiz' || action === 'answer') {
@@ -842,7 +842,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     // 오피스 직원 강아지는 마케팅 문제·따로 세는 하루 기록(GAME-73)
     // 중세 고양이는 Python 문제·따로 세는 하루 기록(GAME-81, DB 0027)
     // 판타지 숲 동물은 AI 에이전트·프롬프트 문제(2026-12-06, DB 0049). 존을 연 사람만(DB fantasy_open_for_me가 막는다)
-    const kind = OFFICE_NPC_IDS.includes(body.npc) ? 'office_' : MEDIEVAL_NPC_IDS.includes(body.npc) ? 'medieval_' : FANTASY_NPC_IDS.includes(body.npc) ? 'fantasy_' : '';
+    const kind = OFFICE_NPC_IDS.includes(body.npc) ? 'office_' : MEDIEVAL_NPC_IDS.includes(body.npc) ? 'medieval_' : FANTASY_NPC_IDS.includes(body.npc) ? 'fantasy_' : GOLMOK_NPC_IDS.includes(body.npc) ? 'golmok_' : ''; // 골목 길고양이는 데이터 분석 문제(GAME-277)
     const { data, error } = action === 'quiz' ? await client.rpc(`my_${kind}quiz`, { p_npc: body.npc }) : await client.rpc(`answer_${kind}quiz`, { p_id: body.id, p_choice: body.choice, p_npc: body.npc });
     if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : error.code === '42501' ? 403 : 503 });
     // 쇠의 가호(GAME-166h): 지금 문제의 오답 보기 하나. 가호가 없거나 못 읽으면 그냥 넘어간다

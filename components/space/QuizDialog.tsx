@@ -7,7 +7,7 @@ import { levelOf, type Footprints } from "@/lib/footprints/level";
 import type { QuizResult, QuizState } from "@/lib/quiz/model";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import LevelBar from "@/components/LevelBar";
-import { FANTASY_NPC_IDS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS } from "@/lib/space/npcs";
+import { FANTASY_NPC_IDS, GOLMOK_NPC_IDS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS } from "@/lib/space/npcs";
 import styles from "./Quiz.module.css";
 
 const NUMBERS = ["①", "②", "③", "④"];
@@ -73,9 +73,11 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
   const cat = MEDIEVAL_NPC_IDS.includes(id);
   // 판타지 숲 동물(2026-12-06 사용자 「강아지가 아닐텐데」): 부르는 말과 2배 안내를 존에 맞춘다
   const forest = FANTASY_NPC_IDS.includes(id);
-  const pal = forest ? "숲 동물" : cat ? "고양이" : "강아지";
+  // 골목 길고양이(GAME-277): 데이터 분석 문제
+  const alley = GOLMOK_NPC_IDS.includes(id);
+  const pal = forest ? "숲 동물" : cat || alley ? "고양이" : "강아지";
   // 마을 강아지(GAME-130, 2026-12-08 사용자 「마을 존은 캐릭터의 직업 의상을 입고 퀴즈를 맞추면 2배」)
-  const family = forest ? " 🗺️ 판타지 모험대 식구라서 2배!" : cat ? " 🏰 중세 왕국 식구라서 2배!" : OFFICE_NPC_IDS.includes(id) ? " 🏢 오피스 식구라서 2배!" : " 💼 직업 의상을 입어서 2배!";
+  const family = alley ? " 🏮 골목 마을 식구라서 2배!" : forest ? " 🗺️ 판타지 모험대 식구라서 2배!" : cat ? " 🏰 중세 왕국 식구라서 2배!" : OFFICE_NPC_IDS.includes(id) ? " 🏢 오피스 식구라서 2배!" : " 💼 직업 의상을 입어서 2배!";
   const [ask, ...code] = quiz?.state === "ask" ? quiz.question.split(/\r?\n/) : [""];
 
   return (
