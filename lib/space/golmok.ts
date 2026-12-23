@@ -35,6 +35,16 @@ export const GOLMOK_ZONES: GZone[] = [
 ];
 export const gzoneOf = (p: Spot): GZone | null => GOLMOK_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 
+/** 문을 연 가게(GAME-275). 문 앞에서 E를 누르면 GolmokShop 창이 열린다. char = 가게 주인 */
+export type GolmokShopId = 'bakery' | 'cafe' | 'flower';
+export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: string; char: number }> = {
+  bakery: { x: 727, y: 865, label: '🥐 소라 빵집', lead: '판매표를 보고 내일 구울 양을 정해요. 하루 세 문제예요.', char: 65 },
+  cafe: { x: 1500, y: 855, label: '☕ 리키 카페', lead: '주문 기록을 골라내고 줄 세워 찾는 주문을 짚어요. 하루 세 문제예요.', char: 66 },
+  flower: { x: 3281, y: 865, label: '💐 단비 꽃집', lead: '그래프를 그려 보고 부탁에 맞는 것을 골라요. 하루 세 문제예요.', char: 67 },
+};
+export const SHOP_NEAR = 82;
+export const golmokShopAt = (p: Spot): GolmokShopId | null => (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).find((k) => Math.hypot(p.x - GOLMOK_SHOPS[k].x, p.y - GOLMOK_SHOPS[k].y) < SHOP_NEAR) ?? null;
+
 /** 야시장 밤 모드(2026-12-23 사용자 「야시장 밤 모드로」): 금 · 토 · 일 저녁 6시~자정(한국 시간)에는 골목이 네온 밤 그림으로 바뀐다.
  *  그림만 바뀌고 자리 · 막힌 곳은 낮과 같다(밤 그림을 낮 그림과 같은 모양으로 그렸다) */
 export function nightMarketOn(now: Date = new Date()): boolean {

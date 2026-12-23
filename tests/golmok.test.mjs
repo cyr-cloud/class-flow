@@ -66,3 +66,11 @@ test('축소하면 존 전체가 화면에 들어오고, 작은 집은 예전만
   assert.equal(z.clampZoom(0.1), z.ZOOM.min);
   assert.equal(z.clampZoom(0.1, pc), pc);
 });
+
+test('문을 연 가게 앞에 설 수 있고, 가게끼리 · 앉는 자리와 겹치지 않는다', () => {
+  for (const [k, s] of Object.entries(g.GOLMOK_SHOPS)) {
+    assert.equal(g.golmokShopAt(s), k);
+    assert.ok(g.GOLMOK.props.some((p) => p.kind === `gm-${k}` && Math.abs(p.x - s.x) < 5), k);
+    for (const c of g.GOLMOK.props.filter((p) => p.kind === 'gm-chair')) assert.notEqual(g.golmokShopAt({x: c.x, y: c.y + 2}), k);
+  }
+});

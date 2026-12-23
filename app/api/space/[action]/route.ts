@@ -1,4 +1,5 @@
 import { signTracePosition, tracePosition } from '@/lib/space/spiritTraceToken';
+import { GOLMOK_SHOPS, type GolmokShopId } from '@/lib/space/golmok';
 import { isSpirit } from '@/lib/space/spiritBlessing';
 import { readSpiritPreview, writeSpiritPreview } from '@/lib/space/spiritPreview';
 import { checkGame } from '@/lib/auth/game';
@@ -57,7 +58,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -774,6 +775,29 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (error) return Response.json({ message: error.code === '42501' ? '아직 열리지 않은 존이에요.' : '매니저 데스크를 불러오지 못했어요.' }, { status: error.code === '42501' ? 403 : 503 });
     const st = data as { items?: MgItem[]; practice?: MgItem | null };
     return Response.json({ manager: { ...st, items: (st.items ?? []).map(dress), practice: dress(st.practice) } }, { headers });
+  }
+
+  // 골목 마을 가게 문제(GAME-275). 정답 · 해설은 답한 뒤에만 온다
+  if (action === 'golmokshop') {
+    const shop = body.shop;
+    if (typeof shop !== 'string' || !Object.hasOwn(GOLMOK_SHOPS, shop)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const client = await createUserClient();
+    const fail = (error: { code?: string; message: string }, text: string) => Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : text }, { status: error.code === '22023' ? 400 : error.code === '42501' ? 403 : 503 });
+    if (body.do === 'answer') {
+      const { slot, pick } = body;
+      if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 3 || !Number.isInteger(pick) || (pick as number) < 0 || (pick as number) > 999) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      const { data, error } = await client.rpc('answer_golmok_shop', { p_shop: shop, p_slot: slot, p_pick: pick });
+      return error ? fail(error, '답하지 못했어요. 잠시 뒤 다시 해 주세요.') : Response.json({ result: data }, { headers });
+    }
+    if (body.do === 'practice') {
+      const { data, error } = await client.rpc('practice_golmok_shop', { p_shop: shop });
+      return error ? fail(error, '문제를 가져오지 못했어요.') : Response.json({ item: data }, { headers });
+    }
+    if (body.do !== 'today') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const [{ data, error }, files] = await Promise.all([client.rpc('my_golmok_shop', { p_shop: shop }), characterFiles()]);
+    if (error) return fail(error, '가게를 열지 못했어요. 잠시 뒤 다시 해 주세요.');
+    const id = GOLMOK_SHOPS[shop as GolmokShopId].char;
+    return Response.json({ shop: { ...(data as object), who: { name: files?.roster.find((r) => r.id === id)?.name ?? '', image: files?.url.get(imagePath(id)) ?? '' } } }, { headers });
   }
 
   if (action === 'studiointerview') {
