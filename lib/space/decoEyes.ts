@@ -61,6 +61,33 @@ export function findEyes(px: Uint8ClampedArray, w: number, h: number): Eyes | nu
   return { cx: (l.x + r.x) / 2 / w, cy: (l.y + r.y) / 2 / w, d: (r.x - l.x) / w };
 }
 
+const found = new Map<string, Promise<Eyes | null>>();
+/** 그 그림에서 직접 잰 두 눈. 못 찾으면 null(평균 자리로 바꾸지 않는다) — 앉은 그림처럼 옷마다 자세가 다른 그림에 쓴다 */
+export function eyesFound(src: string): Promise<Eyes | null> {
+  let p = found.get(src);
+  if (!p) {
+    p = new Promise<Eyes | null>((resolve) => {
+      if (typeof document === 'undefined') return resolve(null);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          if (!g) return resolve(null);
+          g.drawImage(img, 0, 0);
+          resolve(findEyes(g.getImageData(0, 0, w, h).data, w, h));
+        } catch { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+    found.set(src, p);
+  }
+  return p;
+}
+
 const cache = new Map<string, Promise<Eyes>>();
 
 /** 그림 주소마다 한 번만 잰다. 그림을 못 읽으면(다른 주소 권한 등) 평균 자리 */

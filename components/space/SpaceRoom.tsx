@@ -2443,7 +2443,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
               </>}
               {!wingFlying(p) && looks[lookOf(p)] && <>
                 {/* 얼굴 꾸미기(GAME-244): 솟은 동물 귀는 그림 뒤, 나머지는 앞. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보인다 */}
-                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} layer="back" classes={DECO_CLASSES} />
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} sit={looks[lookOf(p)].sit} floor={looks[lookOf(p)].floor} layer="back" classes={DECO_CLASSES} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2464,7 +2464,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 {/* 의자가 없는 곳(돗자리·바닥)에서는 바닥에 앉는다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
-                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} layer="front" classes={DECO_CLASSES} />
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} sit={looks[lookOf(p)].sit} floor={looks[lookOf(p)].floor} layer="front" classes={DECO_CLASSES} />
                 <PersonDoodle strokes={doodles[p.pid]?.until > Date.now() ? doodles[p.pid].strokes : undefined} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} classes={DECO_CLASSES} />
                 {/* 다 자란 드래곤(GAME-83)을 타면 앉은 그림을 드래곤 등에 올린다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
