@@ -31,11 +31,11 @@ export default function MeModeSections({ teacher, game, student, teacherBody }: 
               <p className="text-sm text-mute">{NOTE[role]}</p>
             </div>
             {tabs.length > 0 && (
-              <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+              <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {tabs.map((t) => (
                   <li key={t.id}>
-                    <Link href={t.href({ session, game })} className="flex h-full items-start rounded-2xl border border-line-strong bg-paper px-4 py-3 hover:border-mocha">
-                      <span className="min-w-0"><b className="block text-[15px] text-ink">{t.label}</b><span className="block text-xs text-mute">{t.blurb}</span></span>
+                    <Link href={t.href({ session, game })} className="flex h-full items-start rounded-xl border border-line-strong bg-paper px-3 py-2 hover:border-mocha">
+                      <span className="min-w-0"><b className="block truncate text-sm text-ink">{t.label}</b><span className="block truncate text-[11px] text-mute">{t.blurb}</span></span>
                     </Link>
                   </li>
                 ))}

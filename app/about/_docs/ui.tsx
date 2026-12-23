@@ -131,8 +131,8 @@ export function Shot({ name, caption }: { name: string; caption?: React.ReactNod
   const [w, h] = size;
   return (
     <figure className="grid gap-2">
-      <a href={`/about/shots/${name}.webp`} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line bg-paper shadow-sm" style={{ maxWidth: w }}>
-        <Image src={`/about/shots/${name}.webp`} alt={typeof caption === "string" ? caption : "ClassFlow 화면"} width={w} height={h} sizes="(min-width: 1024px) 768px, 100vw" className="h-auto w-full" unoptimized />
+      <a href={`/about/shots/${name}.webp`} target="_blank" rel="noreferrer" className="block rounded-2xl border-2 border-ink/35 bg-ink/[0.09] p-2.5 shadow-[0_6px_20px_rgba(40,30,20,0.14)] hover:border-mocha" style={{ maxWidth: w + 18 }}>
+        <Image src={`/about/shots/${name}.webp`} alt={typeof caption === "string" ? caption : "ClassFlow 화면"} width={w} height={h} sizes="(min-width: 1024px) 768px, 100vw" className="h-auto w-full rounded-lg border border-ink/25 bg-white" unoptimized />
       </a>
       {caption && <figcaption className="text-xs leading-relaxed text-mute">{caption}</figcaption>}
     </figure>
