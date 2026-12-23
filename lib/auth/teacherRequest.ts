@@ -8,7 +8,7 @@ export type TeacherStatus = 'teacher' | 'pending' | 'rejected' | 'none';
 export const TEACHER_STATUS_TEXT: Record<TeacherStatus, string> = {
   teacher: '강사',
   pending: '학생 · 강사 신청 심사 중',
-  rejected: '학생 · 강사 신청이 거절됐어요',
+  rejected: '학생 · 강사 신청을 다시 해 주세요(실명 · 강의 분야 필요)',
   none: '학생',
 };
 

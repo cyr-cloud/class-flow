@@ -39,7 +39,7 @@ export default function TeacherApply({ status }: { status: Exclude<TeacherStatus
 
   return (
     <form className="mt-6 grid gap-3" onSubmit={(e) => { e.preventDefault(); void apply(); }}>
-      {status === "rejected" && <p className="rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">지난 신청은 승인되지 않았어요. 내용을 보태서 다시 신청할 수 있어요.</p>}
+      {status === "rejected" && <p className="rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">지난 신청은 실명과 강의 분야를 확인할 수 없어 보류됐어요. 아래에 실명과 강의 분야를 적어 다시 신청해 주세요.</p>}
       <label htmlFor="teacher-name" className="text-sm font-medium text-ink">실명 (필수)</label>
       <input id="teacher-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={TEACHER_NAME_MAX} disabled={busy} autoComplete="name"
         placeholder="예: 홍길동"
