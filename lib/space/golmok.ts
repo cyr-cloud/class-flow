@@ -43,7 +43,7 @@ export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: st
   flower: { x: 3281, y: 865, label: '💐 단비 꽃집', lead: '그래프를 그려 보고 부탁에 맞는 것을 골라요. 하루 세 문제예요.', char: 67 },
   book: { x: 3994, y: 865, label: '📚 태리 서점', lead: '장부에서 겹친 줄 · 빈칸 · 제각각인 이름을 정리해요. 하루 세 문제예요.', char: 68 },
   food: { x: 4814, y: 865, label: '🍲 하린 식당', lead: '주문표와 재료표를 번호로 이어 붙여 필요한 양을 구해요. 하루 세 문제예요.', char: 69 },
-  garage: { x: 994, y: 2093, label: '🔧 재이 정비소', lead: '측정 기록에서 잘못 적힌 값을 찾아요. 하루 세 문제예요.', char: 72 },
+  garage: { x: 994, y: 2093, label: '🔧 재이 정비소', lead: '차 기록을 견주어 보고 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 72 },
 };
 export const SHOP_NEAR = 82;
 export const golmokShopAt = (p: Spot): GolmokShopId | null => (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).find((k) => Math.hypot(p.x - GOLMOK_SHOPS[k].x, p.y - GOLMOK_SHOPS[k].y) < SHOP_NEAR) ?? null;

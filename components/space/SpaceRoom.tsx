@@ -144,6 +144,7 @@ const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sit
 const WING_DECO_CLASSES = { stand: styles.wingFlightDeco, front: styles.wingFlightDeco, sit: styles.wingFlightDeco, floor: styles.wingFlightDeco };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const GolmokShop = dynamic(() => import("./GolmokShop"));
+const Dusk = dynamic(() => import("./Dusk"), { ssr: false });
 const NeonGlow = dynamic(() => import("./NeonGlow"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
@@ -2304,7 +2305,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
 
   return (
-    <div className={`${styles.village} village-full`} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
+    <div className={`${styles.village} village-full`} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
       <div ref={world} className={styles.world} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
@@ -2588,15 +2589,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 마을에만 있는 것: 시간대·전광판·꼬마 AI·이름표 */}
         {where === "village" && <>
         {/* 시간대 덧칠: 땅·물건·사람 위, 이름표·말풍선·건물 이름표 아래. 밤에는 가로등 불빛만 따로 빛난다 */}
-        <div className={styles.dusk} aria-hidden="true" />
-        {/* 어두워지면(저녁·밤) 가로등 머리와 발밑 바닥이 밝다(2026-12-07 우편함 「어두워졌을 때 가로등 근처도 밝았으면」).
-            예전에는 오피스 조명과 같은 이름(glow)을 써서 오피스 규칙에 덮여 어둠 아래로 깔렸다 */}
-        {(phase === "night" || phase === "evening") && VILLAGE.props.filter((p) => p.kind === "lamp" || p.kind === "xmaslamp").map((p, i) => (
-          <Fragment key={`glow${i}`}>
-            <span className={styles.lampPool} aria-hidden="true" style={{ left: p.x, top: p.y - 10 }} />
-            <span className={styles.lampGlow} aria-hidden="true" style={{ left: p.x, top: p.y - p.h * 0.86 }} />
-          </Fragment>
-        ))}
+        {/* 등불 둘레는 빛을 얹지 않고 어두운 막을 지운다(Dusk) */}
+        <Dusk phase={phase} />
         <Billboard screen={screen?.state ?? null} on={music.on} slot={screenSlot} onOn={(on) => setMusic({ ...music, on })} onAsk={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }} />
         {botOn && (
           <button ref={botEl} type="button" className={styles.bot} tabIndex={-1} aria-label="꼬마 AI 잡기" onPointerDown={(e) => { e.stopPropagation(); void grab(); }}>
