@@ -127,14 +127,22 @@ test('앞 컬렉션 기본 캐릭터를 모두 모으면 다음 컬렉션과 그
   assert.ok(openSpaces(roster, [1, 2, 17]).includes('fantasy'));
   assert.ok(openSpaces(roster, [1, 33]).includes('fantasy'));
   assert.ok(!openSpaces(roster, [1, 2]).includes('fantasy'));
+  // 골목 마을은 첫 야시장(2026-12-25 저녁 6시)부터, 크리에이터 기본을 다 모았거나 골목 캐릭터가 있으면 열린다(GAME-279)
+  const alley = [...roster, { id: 49, col: '크리에이터 스튜디오', g: '기본', how: '' }, { id: 65, col: '골목 마을', g: '기본', how: '' }];
+  const before = Date.parse('2026-12-25T17:59:59+09:00'), after = Date.parse('2026-12-25T18:00:00+09:00');
+  assert.ok(!openSpaces(alley, [1, 65], before).includes('golmok'));
+  assert.ok(openSpaces(alley, [1, 65], after).includes('golmok') && openSpaces(alley, [1, 49], after).includes('golmok'));
+  assert.ok(!openSpaces(alley, [1, 2], after).includes('golmok'));
   assert.deepEqual(nextCollection(roster, [1]), { name: '중세 왕국', level: null, prev: '오피스', have: 1, total: 2 });
 });
 
 test('붉은 양 잠옷은 2027-01-01 0시(한국) 전에는 그림 주소를 만들지 않는다', async () => {
   const {liveSeasons, SHEEP, XMAS} = await import('../lib/characters/model.ts');
   const names = (t) => liveSeasons(Date.parse(t)).map((s) => s.costume);
-  assert.deepEqual(names('2026-12-31T23:59:59+09:00'), [XMAS]);
-  assert.deepEqual(names('2027-01-01T00:00:00+09:00'), [XMAS, SHEEP]);
+  // 네온 야시장 의상(GAME-279)은 2026-12-25 저녁 6시부터
+  assert.deepEqual(names('2026-12-25T17:59:59+09:00'), [XMAS]);
+  assert.deepEqual(names('2026-12-31T23:59:59+09:00'), [XMAS, 'nightmarket2026']);
+  assert.deepEqual(names('2027-01-01T00:00:00+09:00'), [XMAS, SHEEP, 'nightmarket2026']);
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   // 주소는 모두 만들되, 관리자가 아니면 공개 전 의상 주소를 뺀다(관리자는 1월 전에도 입어 본다)
   assert.match(files, /characterFiles\(admin = false\)/);

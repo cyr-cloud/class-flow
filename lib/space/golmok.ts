@@ -56,6 +56,10 @@ export function nightMarketOn(now: Date = new Date()): boolean {
   return (day === 5 || day === 6 || day === 0) && hour >= 18;
 }
 
+/** 야시장 옷 노점(GAME-279): 분홍 천막 앞. 밤 모드일 때만 열 수 있다 */
+export const NIGHT_STALL = { x: 1444, y: 3235, label: '🏮 네온 옷 노점' };
+export const nearNightStall = (p: Spot): boolean => Math.hypot(p.x - NIGHT_STALL.x, p.y - NIGHT_STALL.y) < 110;
+
 /** 그림 파일(public/space/golmok/day · night 아래). gm-bigtree는 gm-tree 그림을 크게 쓴다 */
 export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-arch', 'gm-archl', 'gm-wall',
   'gm-clock', 'gm-cart', 'gm-gacha', 'gm-lamp', 'gm-tree', 'gm-blossom', 'gm-planter', 'gm-bike',

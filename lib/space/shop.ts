@@ -1,6 +1,6 @@
 import 'server-only';
 import { characterFiles } from '@/lib/characters/files';
-import { COSTUMES, forSale, imagePath, JOB, jobPath, LEVEL_GIVEN_LAST, levelText, openSpaces, saleNeedsMedieval, seasonPath, SHEEP, XMAS } from '@/lib/characters/model';
+import { COSTUMES, forSale, imagePath, JOB, jobPath, LEVEL_GIVEN_LAST, levelText, openSpaces, saleNeedsMedieval, seasonPath, NIGHT, SHEEP, XMAS } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -9,8 +9,8 @@ import { createUserClient } from '@/lib/supabase/server';
 
 export interface ShopItem { character: number; name: string; job: string; costume: ShopCostume; label: string; price: number; now: number; saleUntil: string | null; mine: boolean; owned: boolean; image: string | null; face: string | null }
 // 붉은 양(GAME-205): 2027-01-01부터. 그 전에는 DB shop_list가 내보내지 않고 그림 주소도 없다(공개 전 비공개)
-export type ShopCostume = 'job' | 'xmas2026' | 'sheep2027';
-export const SHOP_COSTUMES: readonly string[] = [JOB, XMAS, SHEEP];
+export type ShopCostume = 'job' | 'xmas2026' | 'sheep2027' | 'nightmarket2026';
+export const SHOP_COSTUMES: readonly string[] = [JOB, XMAS, SHEEP, NIGHT];
 /** 발자국으로 데려올 수 있는 캐릭터(공개 컬렉션 1~32, GAME-139). 안 모은 캐릭터는 그림을 까맣게 보여 준다(컬렉션 화면과 같게) */
 /** level: 레벨로 받는 때(카드의 얻는 방법 글에서, 2026-12-09 사용자 「LV 몇 달성했을때 나오는지도」). 가입 알 6명은 'Lv.2~6' */
 export interface ShopCharacter { id: number; name: string; col: string; grade: string; price: number; owned: boolean; image: string | null; level: string | null }

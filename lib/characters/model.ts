@@ -17,14 +17,15 @@ export interface Character {
 }
 
 /** 컬렉션. space는 그 컬렉션이 열리면 함께 열리는 마을 공간(GAME-73, 2026-12-02 사용자 요청: 컬렉션 하나 = 공간 하나) */
-export const COLLECTIONS: { name: string; bg: string; space?: string }[] = [
+export const COLLECTIONS: { name: string; bg: string; space?: string; /** 존을 여는 시각. 그 전에는 openSpaces에 나오지 않는다 */ from?: string }[] = [
   { name: '오피스', bg: 'office', space: 'office' },
   { name: '중세 왕국', bg: 'medieval', space: 'medieval' },
   // 판타지 모험대 존 공개(2026-12-14 사용자 「판타지존도 중세왕국 기본캐릭 다 열거나 판타지존 캐릭터 하나라도 얻은경우에만 가능」): 다른 존과 같은 규칙(openCollections)
   { name: '판타지 모험대', bg: 'fantasy', space: 'fantasy' },
   // 크리에이터 스튜디오 공개(2026-12-22 사용자 「이제 오픈해, 판타지 모험대 기본캐 다 모은 사람들한테」): 다른 존과 같은 규칙(openCollections)
   { name: '크리에이터 스튜디오', bg: 'creator', space: 'creator' },
-  { name: '골목 마을', bg: 'village' },
+  // 골목 마을 공개(2026-12-23 사용자 「원래 조건을 갖춘 학생만」 「그래도 원래 조건으로」): 다른 존과 같은 규칙. 첫 야시장이 열리는 때부터. DB golmok_open_for_me와 같아야 한다
+  { name: '골목 마을', bg: 'village', space: 'golmok', from: '2026-12-25T18:00:00+09:00' },
   { name: '우주 연구소', bg: 'space' },
   { name: '마스터', bg: 'master' },
   /** 한 사람만을 위한 고유 아바타(97 유코, 101 테리). 2026-12-02 사용자 요청으로 마스터에서 분리. 가진 사람에게만 열린다 */
@@ -117,9 +118,15 @@ export const seasonPath = (costume: string, id: number, motion: Motion) => `${co
  *  from 전에는 그림 주소를 아예 만들지 않아 옷장·마을·강의 화면 어디에도 보이지 않는다(관리자 포함).
  *  붉은 양은 2026-12-07 사용자 「잠옷 같은 경우는 1월에 공개해야해, 그전엔 절대 비공개!」 */
 export const SHEEP_FROM = '2027-01-01T00:00:00+09:00';
+/** 네온 야시장 의상(GAME-279, 2026-12-23 사용자 「반값 옷인데 랜덤 캐릭터의 새로운 옷으로」): 무작위로 뽑은 3 이든 · 32 스텔라 · 56 정우. 옷에 맞춰 머리 모양도 다르다.
+ *  첫 야시장(2026-12-25 저녁 6시)부터 팔고, 그 전에는 그림 주소를 만들지 않는다. DB costume_releases 202612250010과 같아야 한다 */
+export const NIGHT = 'nightmarket2026';
+export const NIGHT_IDS = [3, 32, 56];
+export const NIGHT_FROM = '2026-12-25T18:00:00+09:00';
 export const SEASONS: { costume: string; ids: number[]; mark: string; from?: string }[] = [
   { costume: XMAS, ids: XMAS_IDS, mark: 'x' },
   { costume: SHEEP, ids: SHEEP_ALL_IDS, mark: 's', from: SHEEP_FROM },
+  { costume: NIGHT, ids: NIGHT_IDS, mark: 'n', from: NIGHT_FROM },
 ];
 /** 지금 공개된 계절 의상만 */
 export const liveSeasons = (now = Date.now()) => SEASONS.filter((s) => !s.from || now >= Date.parse(s.from));
@@ -140,6 +147,7 @@ export const COSTUMES: Record<string, { name: string; icon: string; how: string 
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '발자국 상점 · 선물상자' },
   [JOB]: { name: '직업 의상', icon: '💼', how: '발자국 상점에서 사요' },
   [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지 · 발자국 상점' },
+  [NIGHT]: { name: '네온 야시장', icon: '🏮', how: '골목 야시장 · 발자국 상점' },
 };
 /** 의상 인기투표 선물 쪽지(GAME-205): 투표한 캐릭터의 붉은 양 의상. 알림 키이고, 의상 이름은 SHEEP이다 */
 export const SHEEP_VOTE = 'sheepvote2027';
@@ -179,9 +187,9 @@ export function openCollections(roster: Character[], owned: readonly number[]): 
 }
 
 /** 들어갈 수 있는 마을 공간: 열린 컬렉션과 짝인 공간 */
-export function openSpaces(roster: Character[], owned: readonly number[]): string[] {
+export function openSpaces(roster: Character[], owned: readonly number[], now = Date.now()): string[] {
   const open = new Set(openCollections(roster, owned));
-  return COLLECTIONS.flatMap((c) => (c.space && open.has(c.name) ? [c.space] : []));
+  return COLLECTIONS.flatMap((c) => (c.space && open.has(c.name) && (!c.from || now >= Date.parse(c.from)) ? [c.space] : []));
 }
 
 /** 아직 안 열린 다음 컬렉션, 그 캐릭터를 가장 빨리 받는 레벨, 바로 앞 컬렉션의 기본 캐릭터 모은 수(2026-12-04).
