@@ -165,7 +165,7 @@ h2 {
   - 2026-12-23 사용자 「inner 영역 잡아서 모든 페이지들이 가운데 정렬되고 너비 통일」: 안쪽 폭은 최대 --page-max(1400px).
     그보다 넓은 화면은 남는 자리를 양쪽에 똑같이 나눈다(--page-side). 배경 띠는 여전히 화면 끝까지 간다.
   - 머리글(AppHeader)·공지 띠·본문이 같은 --page-gutter를 써서 양쪽 끝이 맞는다.
-  - 긴 글(약관 등)은 page-read로 글줄 폭만 제한하고 왼쪽 끝은 그대로 둔다. 작은 입력 화면(로그인 등)은 page-narrow로 가운데 카드.
+  - 긴 글(약관 등)은 page-read로 글줄 폭을 제한하고 가운데에 둔다. 작은 입력 화면(로그인 등)은 page-narrow로 가운데 카드.
   - 수업 화면은 오른쪽에 떠 있는 카드(참여 랭킹·결과물 올리기, --rail-w) 자리를 page-rail로 비운다.
   쓰는 법: components/PageContainer.tsx
 */
@@ -187,8 +187,8 @@ h2 {
 @layer components {
   .page-x { padding-inline: var(--page-side); }
   .page-shell { width: 100%; padding-inline: var(--page-side); }
-  /* 왼쪽 끝은 머리글과 맞추고, 오른쪽 여백만 늘려 글줄 폭을 --page-read로 묶는다 */
-  .page-read { padding-inline-end: max(var(--page-side), calc(100% - var(--page-read) - var(--page-side))); }
+  /* 긴 글(약관 · 글쓰기 양식): 글줄 폭을 --page-read로 묶고 가운데에 둔다(2026-12-23 사용자 「약관 글도 가운데로」) */
+  .page-read { padding-inline: max(var(--page-gutter), calc((100% - var(--page-read)) / 2)); }
   .page-narrow { max-width: calc(var(--page-narrow) + 2 * var(--page-gutter)); margin-inline: auto; padding-inline: var(--page-gutter); }
   /* 주의: --page-side의 %는 그 요소의 바깥 폭 기준이라, 화면 전체 폭인 줄(머리글 · 띠 · 본문 감싸개)에만 page-x · page-shell을 쓴다 */
   /* 떠 있는 카드: 오른쪽 끝을 본문 여백과 같은 선에 둔다 */
