@@ -83,7 +83,9 @@ export default function DrawGame({ getSocket, me, view, viewAt, standOf, tell }:
       s.off("draw:line", onLine); s.off("draw:clear", onClear); s.off("draw:pick", onPick); s.off("draw:say", onSay); s.off("draw:hit", onHit);
       s.off("draw:right", onRight); s.off("draw:end", onEnd); s.off("draw:reward", onReward); s.off("draw:doodled", onDoodled);
     };
-  }, [getSocket, add, tell]);
+    // 2026-12-23 사용자 「제시어를 고르는 중만 나오고」: 이 화면은 마을 연결보다 먼저 떠서 처음엔 연결이 없다.
+    // 예전엔 그때 한 번만 걸어 보고 끝나 제시어 · 선 · 정답 글이 하나도 오지 않았다 → 판 소식(viewAt)이 올 때마다 다시 건다(존을 옮겨 새로 연결돼도 걸린다)
+  }, [getSocket, add, tell, viewAt]);
   // 창을 새로 열었을 때(다시 접속 · 늦게 그린 선) 지금까지의 그림을 받아 온다
   useEffect(() => {
     if (!mine || !view || view.phase === "gather" || view.phase === "pick") return;
