@@ -2998,7 +2998,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             </button>
           ) : (<>
             <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" onClick={() => panelsFold.set("today", true)}>◀ 오늘 할 일 접기</button>
-            <TodayPanel today={studioToday} here={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
+            <TodayPanel key={zoneOfWhere(where)} today={studioToday} here={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
           </>))}
         </div>
       )}
