@@ -40,7 +40,7 @@ export default function NightMarketDialog({ onClose }: { onClose: () => void }) 
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-white/15">✕</button>
       </div>
       <div className="px-6 pb-6" aria-live="polite">
-        {m && <p className="mb-3 text-sm font-semibold">내 발자국 <b className="tabular-nums">🐾 {m.balance.toLocaleString()}</b></p>}
+        {m && <p className="mb-3 text-sm font-semibold">내 발자국 <span aria-hidden="true" className="inline-grid h-6 w-6 place-items-center rounded-full bg-white/90 text-sm">👣</span> <b className="tabular-nums">{m.balance.toLocaleString()}</b></p>}
         {say && <p role={say.ok ? undefined : "alert"} className={`mb-3 rounded-xl px-4 py-2 text-sm font-semibold ${say.ok ? "bg-[#7df0dc] text-ink" : "bg-white/15"}`}>{say.text}</p>}
         {!m && !say && <p className="text-sm text-white/70">노점을 여는 중…</p>}
         {m && !m.open && <p className="mb-3 rounded-xl bg-white/10 px-4 py-2 text-sm">지금은 노점이 닫혀 있어요. 금 · 토 · 일 저녁 6시에 다시 와 주세요.</p>}
@@ -52,7 +52,7 @@ export default function NightMarketDialog({ onClose }: { onClose: () => void }) 
               {i.image ? <img src={i.image} alt={`${i.name} ${i.label}`} className="mx-auto h-36 w-36 object-contain" /> : <span aria-hidden="true" className="grid h-36 place-items-center text-5xl">❔</span>}
               <b className="mt-1">{i.name}</b>
               <span className="text-xs text-white/75">{i.label}</span>
-              <span className="mt-1 text-sm"><s className="text-white/60">{i.price}</s> <b className="text-lg text-[#7df0dc]">👣 {i.now}</b></span>
+              <span className="mt-1 text-sm"><s className="text-white/60">{i.price}</s> <span aria-hidden="true" className="inline-grid h-6 w-6 place-items-center rounded-full bg-white/90 text-sm">👣</span> <b className="text-lg text-[#7df0dc]">{i.now}</b></span>
               {i.owned ? <span className="mt-2 rounded-full bg-white/15 py-2 text-sm font-bold">가지고 있어요</span>
                 : i.mine ? <button type="button" disabled={busy || !m.open || m.balance < i.now} onClick={() => void buy(i)} className="mt-2 rounded-full bg-[#ff8fc4] py-2 text-sm font-bold text-ink disabled:opacity-40">{!m.open ? "닫혀 있어요" : m.balance < i.now ? `발자국 ${i.now - m.balance}개 모자라요` : "반값에 사기"}</button>
                 : <span className="mt-2 text-xs text-white/75">그 캐릭터가 있어야 살 수 있어요</span>}
