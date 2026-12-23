@@ -1,6 +1,6 @@
 import { sessionUserId } from '@/lib/auth/sessionUser';
 import { authConfig } from '@/lib/auth/config';
-import { gradeBank, gradeFill, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
+import { gradeArrange, gradeBank, gradeFill, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
 import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
 import { noteMistake } from '@/lib/practice/mistakes';
 import { isBankId } from '@/lib/practice/tree';
@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic';
 // 다시 채점해 발자국과 계정 진도를 남긴다(PRAC-11, lib/practice/bankAward.ts). 결과의 fp가 발자국(함수가 없으면 null).
 // choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
 // 과정 복습(PRAC-10): pick { problem, picks:number[] } · fill { problem, answers:string[] }
+// 줄 찾기(PRAC-40)도 pick · 순서 놓기·짝맞추기: arrange { problem, answer:number[] }
 // 3단계(PRAC-09): submit { problem, stage, answer } — 채점 · reveal { problem, stage } — 그 단계 정답
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');
@@ -59,6 +60,16 @@ export async function POST(request: Request) {
       r.correct || body.do === 'pick' ? awardBank(body.problem, 1, body.do === 'pick' ? body.picks : body.answers) : null,
     ]);
     return Response.json({ result: { ...r, fp: r.correct ? fp : null } }, { headers });
+  }
+  if (body.do === 'arrange') {
+    const r = gradeArrange(body.problem, body.answer);
+    if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    // DB 키는 빈칸(fill)과 같은 모양: 자리마다 번호 글자 하나(scripts/sync-practice-keys.mjs)
+    const [, fp] = await Promise.all([
+      noteMistake(body.problem, 1, r.correct ? 'right' : 'wrong'),
+      r.correct ? awardBank(body.problem, 1, (body.answer as number[]).map(String)) : null,
+    ]);
+    return Response.json({ result: { ...r, fp } }, { headers });
   }
   if (body.do === 'choose' && Number.isInteger(body.pick)) {
     const r = gradeBank(body.problem, body.pick as number);

@@ -61,7 +61,7 @@ test('3단계가 아닌 문제(읽기·객관식)는 서버에서 막는다', ()
   const open = /BANK_OPEN_KINDS: readonly BankKind\[\] = \[([^\]]*)\]/.exec(tree)[1];
   assert.ok(!/'read'|'choice'/.test(open), '자료실 읽기·객관식은 열지 않는다');
   // pick·fill은 직접 만든 과정 복습 문제에만 있다(자료실 문제가 이 종류로 열리면 안 된다)
-  assert.ok(!bank.items.some((i) => i.kind === 'pick' || i.kind === 'fill'));
+  assert.ok(!bank.items.some((i) => ['pick', 'fill', 'order', 'match', 'spot'].includes(i.kind)));
   assert.match(bankTs, /isOpenBankKind\(r\.kind\)/);
   const img = readFileSync(new URL('../app/api/practice/bank/img/[name]/route.ts', import.meta.url), 'utf8');
   assert.match(img, /isOpenBankImage\(name\)/);
@@ -117,7 +117,7 @@ test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문�
   }
   assert.ok(!/새싹|주차/.test(readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8').match(/id: 'prompt-design'[^\n]*/)[0]));
   const tree = readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8');
-  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps', 'pick', 'fill'\]/);
+  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps', 'pick', 'fill', 'order', 'match', 'spot'\]/);
   const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
   const sent = bankTs.slice(bankTs.indexOf('export function bankItem'), bankTs.indexOf('export type BankReveal'));
   assert.ok(!/r\.blanks|correct: r\.correct/.test(sent), '화면으로 보내는 문항에 고르기 정답·빈칸 답이 들어가면 안 된다');

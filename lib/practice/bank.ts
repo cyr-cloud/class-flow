@@ -56,10 +56,11 @@ export const listBank = (subject: string): BankListItem[] =>
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);
   if (!r) return null;
-  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections } = r;
+  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections, cards, mode, left, right, lines } = r;
   return {
     id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}), ...(level ? { level } : {}), ...(sections ? { sections } : {}),
-    ...(kind === 'pick' && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
+    ...(kind === 'order' ? { cards } : kind === 'match' ? { mode, left, right } : kind === 'spot' ? { lines } : {}),
+    ...((kind === 'pick' || kind === 'spot') && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
     ...(kind === 'fill' && fill ? { fill, ...(label ? { blankLabels: label } : {}) } : {}),
     ...(step ? { steps: { blankCode: step.blankCode, blankCount: step.blanks.length, lineCode: step.lineCode, starter: step.starter, expected: step.expected, files: step.files, ...(step.note ? { note: step.note } : {}) } } : {}),
   };
@@ -70,7 +71,7 @@ export type BankReveal = { answer: string; correct?: number | number[]; blanks?:
 export function revealBank(id: string): BankReveal | null {
   const r = BY_ID.get(id);
   if (!r || r.kind === 'steps') return null;
-  return { answer: r.answer, ...(r.kind === 'choice' || r.kind === 'pick' ? { correct: r.correct } : {}), ...(r.kind === 'fill' && r.blanks ? { blanks: r.blanks.map((b) => b[0]) } : {}) };
+  return { answer: r.answer, ...(r.kind !== 'fill' && r.kind !== 'read' ? { correct: r.correct } : {}), ...(r.kind === 'fill' && r.blanks ? { blanks: r.blanks.map((b) => b[0]) } : {}) };
 }
 
 /** 빈칸 답 비교: 공백을 모두 빼고 대소문자를 무시한다(「두 개」·「2개」처럼 쓰는 방식이 달라도 허용 목록 안이면 맞다) */
@@ -79,8 +80,9 @@ const loose = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 /** 과정 복습 고르기(PRAC-10): 고른 번호 묶음이 정답 묶음과 같아야 맞다. 맞혔을 때만 해설을 보낸다 */
 export function gradePick(id: string, picks: unknown): { correct: boolean; answer?: string; hint?: string } | null {
   const r = BY_ID.get(id);
-  if (!r || r.kind !== 'pick' || !r.options || !Array.isArray(r.correct)) return null;
-  if (!Array.isArray(picks) || picks.length > r.options.length || picks.some((p) => !Number.isInteger(p) || p < 0 || p >= r.options!.length)) return null;
+  const size = r?.kind === 'pick' ? r.options?.length : r?.kind === 'spot' ? r.lines?.length : undefined;
+  if (!r || !size || !Array.isArray(r.correct)) return null;
+  if (!Array.isArray(picks) || picks.length > size || picks.some((p) => !Number.isInteger(p) || p < 0 || p >= size)) return null;
   const got = new Set(picks as number[]);
   const correct = got.size === r.correct.length && r.correct.every((c) => got.has(c));
   if (correct) return { correct, answer: r.answer };
@@ -88,6 +90,16 @@ export function gradePick(id: string, picks: unknown): { correct: boolean; answe
   const one = got.size === 1 ? r.why?.[[...got][0]] : null;
   const hint = one ?? r.hint;
   return hint ? { correct, hint } : { correct };
+}
+
+/** 순서 놓기·짝맞추기(PRAC-40): 자리마다 번호가 모두 같아야 맞다. 틀리면 맞은 개수와 방향만 알려 준다(어느 자리인지는 보내지 않는다) */
+export function gradeArrange(id: string, answer: unknown): { correct: boolean; answer?: string; hint?: string; hit?: number; total?: number } | null {
+  const r = BY_ID.get(id);
+  if (!r || (r.kind !== 'order' && r.kind !== 'match') || !Array.isArray(r.correct)) return null;
+  const want = r.correct, max = r.kind === 'order' ? want.length : r.right?.length ?? 0;
+  if (!Array.isArray(answer) || answer.length !== want.length || answer.some((a) => !Number.isInteger(a) || a < 0 || a >= max)) return null;
+  const hit = want.filter((w, i) => w === answer[i]).length;
+  return hit === want.length ? { correct: true, answer: r.answer } : { correct: false, hit, total: want.length, ...(r.hint ? { hint: r.hint } : {}) };
 }
 
 /** 과정 복습 빈칸(PRAC-10): 빈칸마다 허용 답 가운데 하나와 같으면 맞다. 틀린 빈칸 번호(1부터)를 돌려준다 */

@@ -13,10 +13,11 @@ import { footprintsChanged } from "@/lib/footprints/changed";
 import { gainedText, RewardBox, type Fp, type FpResult } from "./BankFootprints";
 import { earnAfter, type StageEarn } from "@/lib/practice/reward";
 import { usePracticeCheer } from "./PracticeCheer";
+import { MatchBoard, OrderBoard, SpotBoard } from "./QuizBoards";
 
 type Near = { id: string; title: string } | undefined;
 interface Props { item: BankItem; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null; earn?: StageEarn }
-type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[]; fp?: FpResult | null };
+type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[]; hit?: number; total?: number; fp?: FpResult | null };
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -36,6 +37,10 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
   const multi = (item.pickCount ?? 1) > 1;
   const blankCount = item.fill ? [...item.fill.matchAll(/\[\[(\d+)\]\]/g)].length : 0;
   const [picks, setPicks] = useState<number[]>([]);
+  // 순서 놓기: 자리마다 카드 번호 · 짝맞추기: 항목마다 고른 번호(-1 = 아직)
+  const arrange = item.kind === "order" || item.kind === "match";
+  const firstTry = item.kind === "pick" || item.kind === "spot"; // 처음 한 번에 맞혀야 발자국
+  const [placed, setPlaced] = useState<number[]>(() => (item.kind === "order" ? (item.cards ?? []).map((_, i) => i) : (item.left ?? []).map(() => -1)));
   const [fills, setFills] = useState<string[]>(() => Array.from({ length: blankCount }, () => ""));
   const [wrong, setWrong] = useState<number[]>([]);
   const [note, setNote] = useState<{ good: boolean; text: string; more?: string } | null>(null);
@@ -55,23 +60,29 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
     if (busy || done) return;
     if (item.kind === "pick" && !picks.length) { setNote({ good: false, text: "보기를 골라 주세요." }); return; }
     if (item.kind === "fill" && fills.some((f) => !f.trim())) { setNote({ good: false, text: "빈칸을 모두 채워 주세요." }); return; }
+    if (item.kind === "spot" && !picks.length) { setNote({ good: false, text: "줄을 눌러 골라 주세요." }); return; }
+    if (item.kind === "match" && placed.includes(-1)) { setNote({ good: false, text: "아직 고르지 않은 항목이 있어요. 모두 골라 주세요." }); return; }
     setBusy(true); setNote(null);
     try {
-      const { result } = await post<{ result: Result }>(item.kind === "pick" ? { do: "pick", problem: item.id, picks } : { do: "fill", problem: item.id, answers: fills });
+      const { result } = await post<{ result: Result }>(arrange ? { do: "arrange", problem: item.id, answer: placed } : firstTry ? { do: "pick", problem: item.id, picks } : { do: "fill", problem: item.id, answers: fills });
       if (!result.correct) setMissed(true);
-      setEarn((e) => earnAfter(e, 1, { correct: result.correct, gained: result.fp?.gained, already: result.fp?.already }, item.kind === "pick"));
+      setEarn((e) => earnAfter(e, 1, { correct: result.correct, gained: result.fp?.gained, already: result.fp?.already }, firstTry));
       if (result.correct) {
         setAnswer(result.answer ?? ""); setWrong([]); setRightPicks(picks);
         cheer(); // 정답 치즈 기사(PRAC-27)
         markBank(userId, item.id, true);
         if (result.fp) { setFp({ today: result.fp.today, cap: result.fp.cap, bonus: result.fp.bonus }); if (result.fp.gained > 0) footprintsChanged(); }
-        const fpText = gainedText(result.fp, missed && item.kind === "pick");
+        const fpText = gainedText(result.fp, missed && firstTry);
         setNote({ good: true, text: `정답이에요.${fpText ? ` ${fpText}` : ""} 아래 해설을 읽고 다음 문제로 가 보세요.` });
       } else if (item.kind === "fill") {
         setWrong(result.wrong ?? []);
         const ws = result.wrong ?? [];
         setNote({ good: false, text: blankCount === 1 ? "빈칸이 달라요. 다시 써 보세요." : `${ws.map((n) => NUM[n - 1]).join(", ")} 빈칸이 달라요. 다시 써 보세요.`,
           more: result.hints?.length ? result.hints.map((h, i) => (blankCount === 1 ? h : `${NUM[ws[i] - 1]} ${h}`)).join("\n\n") : undefined });
+      } else if (arrange) {
+        setNote({ good: false, text: `${result.total}개 가운데 ${result.hit}개가 맞았어요. 다시 맞춰 보세요.`, more: result.hint });
+      } else if (item.kind === "spot") {
+        setNote({ good: false, text: "그 줄이 아니에요. 다시 골라 보세요.", more: result.hint });
       } else {
         setNote({ good: false, text: multi ? `아니에요. 골라야 할 것은 ${item.pickCount}개예요. 다시 골라 보세요.` : "아니에요. 다시 골라 보세요.", more: result.hint });
       }
@@ -86,7 +97,8 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
     try {
       const { reveal: r } = await post<{ reveal: { answer: string; correct?: number | number[]; blanks?: string[] } }>({ do: "reveal", problem: item.id });
       setAnswer(r.answer);
-      if (Array.isArray(r.correct)) { setPicks(r.correct); setRightPicks(r.correct); }
+      if (Array.isArray(r.correct) && arrange) setPlaced(r.correct);
+      else if (Array.isArray(r.correct)) { setPicks(r.correct); setRightPicks(r.correct); }
       if (r.blanks) setFills(r.blanks);
       setWrong([]); setNote(null);
       if (!state?.ok) markBank(userId, item.id, false);
@@ -100,10 +112,10 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
       <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{item.title}</h1>
-        <RewardBox kind="single" earn={earn} fp={fp} firstTry={item.kind === "pick"} />
+        <RewardBox kind="single" earn={earn} fp={fp} firstTry={firstTry} />
       </div>
       <p className="mt-1 text-xs text-mute">
-        {item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
+        {item.kind === "order" ? "카드를 알맞은 순서로 놓고 채점해 보세요." : item.kind === "match" ? (item.mode === "ox" ? "문장마다 O나 X를 고른 뒤 채점해 보세요." : item.mode === "pair" ? "항목마다 짝이 되는 ㄱ · ㄴ · ㄷ을 고른 뒤 채점해 보세요." : "카드마다 들어갈 칸을 고른 뒤 채점해 보세요.") : item.kind === "spot" ? (multi ? `문제가 되는 줄을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "문제가 되는 줄 하나를 고른 뒤 채점해 보세요.") : item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
         {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : ""}
       </p>
 
@@ -130,6 +142,10 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
           })}
         </ol>
       )}
+
+      {item.kind === "order" && item.cards && <OrderBoard cards={item.cards} value={placed} onChange={(v) => { setNote(null); setPlaced(v); }} done={done} busy={busy} />}
+      {item.kind === "match" && item.left && item.right && <MatchBoard mode={item.mode ?? "pair"} left={item.left} right={item.right} value={placed} onChange={(v) => { setNote(null); setPlaced(v); }} done={done} busy={busy} />}
+      {item.kind === "spot" && item.lines && <SpotBoard lines={item.lines} picks={picks} right={rightPicks} onToggle={toggle} done={done} busy={busy} />}
 
       {item.kind === "fill" && item.fill && (
         <pre className="mt-4 overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-cream p-4 text-sm leading-9">

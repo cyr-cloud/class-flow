@@ -122,6 +122,52 @@ function steps(code) {
   return { blankCode, blanks, lineCode, lineAnswer: plain(line2[0]).trim(), starter, solution };
 }
 
+// 고르기 → 다른 형식(PRAC-40, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
+const { FORMATS, PLACE } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
+const usedFormats = new Set();
+const HOWTO = {
+  order: '카드를 **끌어서** 옮기거나 카드 오른쪽 **▲ ▼ 버튼**을 눌러 순서를 맞춘 뒤 「채점하기」를 누르세요.',
+  pair: '왼쪽 항목마다 알맞은 **ㄱ · ㄴ · ㄷ**을 누른 뒤 「채점하기」를 누르세요.',
+  group: '카드마다 들어갈 **칸 이름**을 누른 뒤 「채점하기」를 누르세요.',
+  ox: '문장마다 **O**나 **X**를 누른 뒤 「채점하기」를 누르세요.',
+  spot: '문제가 되는 **줄**을 눌러 고른 뒤 「채점하기」를 누르세요.',
+  fill: '빈칸에 답을 쓰고 「채점하기」를 누르세요. 띄어쓰기와 대소문자는 달라도 괜찮아요.',
+};
+/** 원래 문제 글에서 「문제」·「푸는 방법」·「막힐 때」 구역을 새 글로 바꾼다 */
+function reformat(it) {
+  const f = FORMATS[it.key];
+  if (!f && it.key in PLACE) {
+    // 정답 보기 자리만 옮긴다(쏠림·연속 막기). 해설 첫 줄 번호도 함께 바꾼다
+    const from = it.correct[0], to = PLACE[it.key];
+    const move = (a) => { const b = [...a]; b.splice(to, 0, b.splice(from, 1)[0]); return b; };
+    usedFormats.add(it.key);
+    return { ...it, options: move(it.options), why: move(it.why), correct: [to], answer: it.answer.replace(/^정답: \*\*[①-⑤]/, `정답: **${'①②③④⑤'[to]}`) };
+  }
+  if (!f) return it;
+  if (it.kind !== 'pick') throw new Error(`${it.key}: 고르기 문제만 형식을 바꿀 수 있어요`);
+  usedFormats.add(it.key);
+  const keep = [];
+  let skip = false, fence = false;
+  for (const line of it.problem.split('\n')) {
+    if (/^```/.test(line)) fence = !fence;
+    const m = !fence && /^\*\*([^*]+)\*\*(\s*—\s*)?(.*)$/.exec(line);
+    const head = m ? m[1].trim() : '';
+    if (head && (CONCEPT.test(head) || TASK.test(head) || ['문제', '푸는 방법', '막힐 때'].includes(head))) skip = ['문제', '푸는 방법', '막힐 때'].includes(head);
+    if (!skip) keep.push(line);
+  }
+  const problem = `${keep.join('\n').trimEnd()}\n\n**문제** — ${f.question}\n\n**푸는 방법** — ${HOWTO[f.mode ?? f.kind]}`;
+  const { options: _o, correct: _c, why: _w, question: _q, hint: _h, answer: _a, ...rest } = it;
+  const { question: _fq, ...data } = f;
+  return { ...rest, ...data, problem };
+}
+/** 문제마다 늘 같은 섞기(다시 빌드해도 같다). 정답 순서 그대로는 나오지 않는다 */
+function shuffled(n, seed) {
+  for (let k = 0; ; k++) {
+    const o = Array.from({ length: n }, (_, i) => [createHash('sha1').update(`${seed}:${k}:${i}`).digest('hex'), i]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1]);
+    if (o.some((x, i) => x !== i)) return o;
+  }
+}
+
 const items = [];
 const theory = [];
 for (const name of COURSES) {
@@ -146,12 +192,13 @@ for (const name of COURSES) {
     theory.push({ subject: COURSE.subject, n: i + base0, unit, title: t.title, body: mdTilde(t.body) });
   });
   const warns = [], slots = [];
-  for (const it of ITEMS) {
+  for (const raw of ITEMS) {
+    const it = reformat(raw);
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);
     const base = { id, origin: '자체 제작', subject: COURSE.subject, unit: it.unit, kind: it.kind, title: it.title, level: it.level, problem: mdTilde(it.problem), sections: { ...Object.fromEntries(Object.entries(splitSections(it.problem, it, warns)).map(([k, v]) => [k, mdTilde(v)])), image: imageOf(it) }, ...(COURSE.tags ? { tags: COURSE.tags } : {}) };
-    for (const t of [it.unit, it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (COURSE_WORDS.test(t)) throw new Error(`${it.key}: 화면 글에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(t)[0]}`);
-    for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
+    for (const t of [it.unit, it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? []), ...(it.cards ?? []), ...(it.left ?? []), ...(it.right ?? []), ...(it.lines ?? [])]) if (COURSE_WORDS.test(t)) throw new Error(`${it.key}: 화면 글에 과정명·주차·일자·수업 표현이 있어요: ${COURSE_WORDS.exec(t)[0]}`);
+    for (const t of [it.title, it.problem, it.answer ?? '', it.code ?? '', it.hint ?? '', ...(it.options ?? []), ...(it.why ?? []).map((w) => w ?? ''), it.fill ?? '', ...(it.label ?? []), ...(it.blankHint ?? []), ...(it.cards ?? []), ...(it.left ?? []), ...(it.right ?? []), ...(it.lines ?? [])]) if (EMOJI.test(t)) throw new Error(`${it.key}: 이모지는 쓰지 않아요`);
     if (items.length && it.level > items[items.length - 1].level + 1) throw new Error(`${it.key}: 앞 문제보다 난이도가 두 칸 넘게 올라요`);
     if (it.kind === 'pick') {
       if (!it.options?.length || !it.correct?.length || it.correct.some((c) => c < 0 || c >= it.options.length)) throw new Error(`${it.key}: 보기·정답 확인`);
@@ -169,6 +216,17 @@ for (const name of COURSES) {
       if (n !== it.blanks.length) throw new Error(`${it.key}: 빈칸 수와 답 수가 달라요`);
       if (it.label?.length !== n || it.blankHint?.length !== n) throw new Error(`${it.key}: 빈칸마다 label·blankHint를 적어요`);
       items.push({ ...base, fill: it.fill, label: it.label, blanks: it.blanks, blankHint: it.blankHint.map(mdTilde), answer: mdTilde(it.answer) });
+    } else if (it.kind === 'order') {
+      if (it.cards.length < 3 || new Set(it.cards).size !== it.cards.length || !it.hint) throw new Error(`${it.key}: 순서 카드 3장 이상(겹치지 않게)과 hint를 적어요`);
+      const o = shuffled(it.cards.length, id); // o[보이는 자리] = 정답 순서
+      items.push({ ...base, cards: o.map((x) => it.cards[x]), correct: it.cards.map((_, k) => o.indexOf(k)), hint: mdTilde(it.hint), answer: mdTilde(it.answer) });
+    } else if (it.kind === 'match') {
+      if (!it.hint || it.pairs.length !== it.left.length || it.pairs.some((p) => !(p >= 0 && p < it.right.length)) || new Set(it.pairs).size !== it.right.length) throw new Error(`${it.key}: 짝·칸을 확인해요(비는 칸이 없어야 해요)`);
+      const o = it.mode === 'pair' ? shuffled(it.right.length, id) : it.right.map((_, i) => i);
+      items.push({ ...base, mode: it.mode, left: it.left, right: o.map((x) => it.right[x]), correct: it.pairs.map((p) => o.indexOf(p)), hint: mdTilde(it.hint), answer: mdTilde(it.answer) });
+    } else if (it.kind === 'spot') {
+      if (it.lines.length < 3 || !it.correct.length || it.correct.some((c) => !it.lines[c]) || !it.hint) throw new Error(`${it.key}: 줄·정답·hint를 확인해요`);
+      items.push({ ...base, lines: it.lines, correct: it.correct, hint: mdTilde(it.hint), answer: mdTilde(it.answer) });
     } else if (it.kind === 'steps') {
       const s = steps(it.code);
       const a = await run(s.solution), b = await run(s.solution);
@@ -183,6 +241,8 @@ for (const name of COURSES) {
   for (const w of warns) console.warn(`[경고] ${w}`);
 }
 
+for (const k of [...Object.keys(FORMATS), ...Object.keys(PLACE)]) if (!usedFormats.has(k)) throw new Error(`formats.mjs: 없는 문제예요: ${k}`);
+
 const json = JSON.stringify({ version: 1, items, theory }, null, 1) + '\n';
 if (CHECK) {
   const same = readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === json;
@@ -191,4 +251,5 @@ if (CHECK) {
 }
 writeFileSync(OUT, json);
 console.log(`과정 복습 ${items.length}문제 · 이론 ${theory.length}쪽 → content/practice/course.json`);
+console.log(items.reduce((m, i) => { const k = i.mode ?? i.kind; m[k] = (m[k] ?? 0) + 1; return m; }, {}));
 for (const i of items) if (i.step) console.log(`--- ${i.title}\n${i.step.expected}`);

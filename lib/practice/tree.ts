@@ -74,17 +74,22 @@ export const isCertSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id 
 export const isAllowedOrigin = (origin: string, cert: boolean) => origin === '자체 제작' || (cert && /^복원 문제 \(.+\)$/.test(origin));
 /** read = 읽고 정답 보기 · choice = 객관식 · steps = 3단계(빈칸 → 한 줄 → 전체)
  *  pick = 보기 고르기(하나 또는 여럿, 서버 채점) · fill = 프롬프트 빈칸(허용 답 여러 개, 서버 채점) — 과정 복습 문제(PRAC-10)만 쓴다 */
-export type BankKind = 'read' | 'choice' | 'steps' | 'pick' | 'fill';
+// order = 순서 놓기 · match = 짝맞추기(pair)·나눠 담기(group)·OX(ox) · spot = 틀린 줄 찾기(PRAC-40, 2026-12-24 사용자 「객관식만 너무 많은거같아」)
+export type BankKind = 'read' | 'choice' | 'steps' | 'pick' | 'fill' | 'order' | 'match' | 'spot';
+export type MatchMode = 'pair' | 'group' | 'ox';
 // 2026-12-14 사용자 「3단계 및 빈칸 채우기로 구현 안된곳은 일단 준비중으로 막아놔」: 3단계 문제만 연다.
 // 데이터는 그대로 두고 여기서만 막으므로, 3단계로 바뀐 문제는 자동으로 열린다. 과목에 열린 문제가 없으면 「준비 중」.
 // pick·fill은 직접 만든 과정 복습 문제(content/practice/course.json)에만 있어 함께 연다(자료실 객관식 choice는 계속 막는다).
-export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps', 'pick', 'fill'];
+export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps', 'pick', 'fill', 'order', 'match', 'spot'];
+/** 한 번에 채점하는 과정 복습 문제(코드 3단계가 아닌 것) */
+export const isQuizKind = (kind: string): boolean => ['pick', 'fill', 'order', 'match', 'spot'].includes(kind);
 export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as readonly string[]).includes(kind);
 
 /** 3단계 문제가 화면에 받는 것(빈칸 답·한 줄 답·정답 코드는 빠진다) */
 export interface BankSteps { blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; files: string[]; note?: string }
 /** pick: multi면 여러 개 고르기(정답 수 pickCount) · fill: [[n]] 빈칸이 든 프롬프트 글 */
-export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps; pickCount?: number; fill?: string; level?: number; blankLabels?: string[]; sections?: ProblemSections }
+export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps; pickCount?: number; fill?: string; level?: number; blankLabels?: string[]; sections?: ProblemSections;
+  cards?: string[]; mode?: MatchMode; left?: string[]; right?: string[]; lines?: string[] }
 /** 문제 본문 구역(과정 복습 문제만). image는 이야기 삽화(로그인 회원 전용 경로) */
 export interface ProblemSections { story: string; concept: string; question: string; task?: string; howto?: string; help?: string; image?: { src: string; alt: string } }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;
