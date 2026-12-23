@@ -17,6 +17,7 @@ export default function PrivacyPage() {
             <tbody>
               <tr><td className={cell}>로그인</td><td className={cell}>구글·네이버가 주는 이메일, 이름(별명), 계정 식별값, 로그인 시각</td><td className={cell}>본인 확인, 로그인 유지</td><td className={cell}>탈퇴할 때까지</td></tr>
               <tr><td className={cell}>가입</td><td className={cell}>닉네임, 만 {MIN_SIGNUP_AGE}세 이상 확인·약관·처리방침 동의 기록(판·시각)</td><td className={cell}>결과물·댓글에 이름 표시, 동의 증거</td><td className={cell}>탈퇴할 때까지</td></tr>
+              <tr><td className={cell}>강사 신청</td><td className={cell}>직접 적은 실명, 강의 분야, 소속·하고 싶은 말(선택), 신청 시각과 심사 결과</td><td className={cell}>강사 승인 심사(본인 확인). 운영자만 봐요</td><td className={cell}>탈퇴할 때까지</td></tr>
               <tr><td className={cell}>결과물·댓글</td><td className={cell}>올린 이미지·링크·제목·소개, 댓글, 좋아요</td><td className={cell}>다른 사람에게 보여 주기</td><td className={cell}>지울 때까지(지운 결과물은 30일 뒤 완전 삭제, 안 쓰이는 이미지는 하루 뒤 삭제)</td></tr>
               <tr><td className={cell}>신고·운영</td><td className={cell}>신고 사유·내용, 업로드 정지 기록</td><td className={cell}>문제 콘텐츠 처리, 도배 방지</td><td className={cell}>처리한 날부터 1년(신고한 사람이 탈퇴하면 그 신고는 바로 삭제)</td></tr>
               <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리, 참여 랭킹(강사가 켠 수업에서만 — 적은 이름·참여 점수, 로그인한 회원은 마을 대표 캐릭터 얼굴이 같은 수업 참여자에게 보여요)</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>

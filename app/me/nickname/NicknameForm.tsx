@@ -3,6 +3,7 @@ import { track } from '@/lib/analytics';
 import { useState } from 'react';
 import { checkConsents, MIN_SIGNUP_AGE } from '@/lib/legal/documents';
 import { checkNickname, NICKNAME_MAX, randomNickname } from '@/lib/profile/nickname';
+import { TEACHER_NAME_MAX, TEACHER_SUBJECT_MAX } from '@/lib/auth/teacherRequest';
 
 // needConsent: 지금 판 약관·처리방침·만 14세 확인이 없을 때 체크란을 보여 준다(LEGAL-04·05). 미리 체크해 두지 않는다.
 export default function NicknameForm({ initial, next, first, needConsent, staff }: { initial: string; next: string; first: boolean; needConsent: boolean; staff: boolean }) {
@@ -13,10 +14,14 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
   const [message, setMessage] = useState('');
   // 가입 후 모드 고르기(CLS-67): 기본은 학생. 강사로 바꾸면 강사 신청이 들어가고, 관리자 승인 뒤에 수업을 만들 수 있다
   const [teacher, setTeacher] = useState(false);
+  const [realName, setRealName] = useState('');
+  const [subject, setSubject] = useState('');
 
   async function save() {
     const checked = checkNickname(nickname, staff);
     if (!checked.ok) { setMessage(checked.message); return; }
+    // 강사 신청은 실명·강의 분야가 있어야 승인할 수 있다(2026-12-23)
+    if (first && teacher && (realName.trim().length < 2 || subject.trim().length < 2)) { setMessage('강사로 신청하려면 실명과 강의 분야를 적어 주세요.'); return; }
     if (needConsent) {
       const consent = checkConsents(consents);
       if (!consent.ok) { setMessage(consent.message); return; }
@@ -32,7 +37,7 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
       const data = await r.json();
       if (r.ok && first && teacher) {
         // 신청이 안 들어가도 가입은 끝났다 — 강사 화면에서 다시 신청할 수 있다
-        await fetch('/api/profile/teacher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
+        await fetch('/api/profile/teacher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: realName, subject }) }).catch(() => null);
         if (next === '/me') data.next = '/me/courses';
       }
       if (r.ok) { if (first) track('sign_up'); /* 지표(STAT-01)가 나갈 틈을 준다 */ setTimeout(() => window.location.assign(data.next), first ? 300 : 0); return; }
@@ -76,6 +81,17 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
           <p className="mt-2 text-xs leading-relaxed text-mute">
             {teacher ? '강사 신청이 함께 들어가요. 관리자가 승인하면 수업을 만들 수 있고, 그동안은 학생으로 쓸 수 있어요.' : '수업에 참여하고 결과물을 올려요. 강사는 나중에 위쪽 「강사」 버튼에서 신청할 수 있어요.'}
           </p>
+          {teacher && (
+            <div className="mt-3 grid gap-2">
+              <label htmlFor="teacher-name" className="text-sm font-medium text-ink">실명 (필수)</label>
+              <input id="teacher-name" value={realName} onChange={(e) => setRealName(e.target.value)} maxLength={TEACHER_NAME_MAX} autoComplete="name" placeholder="예: 홍길동"
+                className="rounded-xl border border-line-strong bg-paper px-4 py-3 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60" />
+              <label htmlFor="teacher-subject" className="mt-1 text-sm font-medium text-ink">강의 분야 (필수)</label>
+              <input id="teacher-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={TEACHER_SUBJECT_MAX} placeholder="예: 파이썬 기초, 데이터 분석"
+                className="rounded-xl border border-line-strong bg-paper px-4 py-3 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60" />
+              <p className="text-xs leading-relaxed text-mute">실명과 강의 분야는 강사 승인 심사에만 쓰고 운영자만 봐요. 다른 회원에게는 닉네임만 보여요.</p>
+            </div>
+          )}
         </fieldset>
       )}
 

@@ -1,4 +1,4 @@
-import { cleanTeacherMessage, requestTeacher } from '@/lib/auth/teacherRequest';
+import { buildTeacherRequest, requestTeacher } from '@/lib/auth/teacherRequest';
 import { rejectCrossSite } from '@/lib/rateLimit';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -8,10 +8,12 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   const cross = rejectCrossSite(request);
   if (cross) return cross;
-  const body = await request.json().catch(() => null) as { message?: unknown } | null;
+  const body = await request.json().catch(() => null) as { name?: unknown; subject?: unknown; message?: unknown } | null;
   const client = await createUserClient();
   const { data } = await client.auth.getUser();
   if (!data.user) return Response.json({ message: '로그인이 필요해요.' }, { status: 401 });
-  const result = await requestTeacher(client, cleanTeacherMessage(body?.message));
+  const built = buildTeacherRequest(body);
+  if (!built.ok) return Response.json({ message: built.message }, { status: 400 });
+  const result = await requestTeacher(client, built.message);
   return result.ok ? Response.json({ status: result.status }) : Response.json({ message: result.message }, { status: 400 });
 }
