@@ -258,8 +258,8 @@ const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, 
   gtable: 60, sdesk: 46, stump: 58, logbench: 72, stbench: 48, owlchair: 48,
   // 크리에이터(앉기 시험 generated/characters/creator/seat-pick.png: 안락의자 62 · 벤치 44 · 감독 의자 58 — 사용자가 58로 고름)
   'cr-armchair': 62, 'cr-bench': 44, 'cr-dchair': 58, 'cr-pddesk': 55,
-  // 골목 마을(GAME-269): 앉기 시험 전 처음 값(그림의 앉는 판 높이를 재서 넣음 — 사용자 확인 필요)
-  'gm-bench': 62, 'gm-chair': 66, 'gm-stool': 62, 'gm-lbench': 62 };
+  // 골목 마을(GAME-269): 처음 값 62는 운영에서 등받이에 앉은 것처럼 높아 보여 46으로 낮춤(2026-12-23, 사용자 확인 필요)
+  'gm-bench': 46, 'gm-chair': 50, 'gm-stool': 46, 'gm-lbench': 46 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];
