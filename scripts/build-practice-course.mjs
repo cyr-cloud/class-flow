@@ -123,7 +123,7 @@ function steps(code) {
 }
 
 // 고르기 → 다른 형식(PRAC-42, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
-const { FORMATS, PLACE, LEVEL } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
+const { FORMATS, PLACE, LEVEL, AFTER } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
 const usedFormats = new Set();
 const HOWTO = {
   order: '카드를 **끌어서** 옮기거나 카드 오른쪽 **▲ ▼ 버튼**을 눌러 순서를 맞춘 뒤 「채점하기」를 누르세요.',
@@ -192,9 +192,16 @@ for (const name of COURSES) {
     theory.push({ subject: COURSE.subject, n: i + base0, unit, title: t.title, body: mdTilde(t.body) });
   });
   const warns = [], slots = [];
-  // 단원 순서는 그대로, 단원 안에서는 쉬운 문제부터(PRAC-42). sort는 같은 난이도의 원래 순서를 지킨다
-  const unitOrder = [...new Set(ITEMS.map((x) => x.unit))];
-  const ordered = ITEMS.map((x) => (x.key in LEVEL ? { ...x, level: LEVEL[x.key] } : x)).sort((a, b) => unitOrder.indexOf(a.unit) - unitOrder.indexOf(b.unit) || a.level - b.level);
+  // 순서는 이론 쪽을 따르는 파일 순서 그대로, 같은 이론 문제만 붙인다(PRAC-42 AFTER)
+  const ordered = ITEMS.map((x) => (x.key in LEVEL ? { ...x, level: LEVEL[x.key] } : x));
+  for (const [prev, key] of AFTER) {
+    const at = ordered.findIndex((x) => x.key === key);
+    if (at < 0) continue;
+    const [moved] = ordered.splice(at, 1);
+    const to = ordered.findIndex((x) => x.key === prev);
+    if (to < 0 || ordered[to].unit !== moved.unit) throw new Error(`${key}: 같은 단원 안에서만 옮길 수 있어요`);
+    ordered.splice(to + 1, 0, moved);
+  }
   for (const raw of ordered) {
     const it = reformat(raw);
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);

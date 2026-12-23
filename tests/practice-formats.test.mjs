@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FORMATS } from '../scripts/practice-course/formats.mjs';
+import { AFTER, FORMATS, SAME_THEORY } from '../scripts/practice-course/formats.mjs';
 
 // PRAC-42: 순서 놓기 · 짝맞추기 · 나눠 담기 · OX · 틀린 줄 찾기
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -48,9 +48,19 @@ test('새 형식의 정답은 화면으로 보내지 않고, DB 키는 있는 �
   assert.match(sync, /'spot'\) rows\.push\(\[it\.id, 1, 'pick', it\.correct\]\)/);
   assert.match(sync, /it\.correct\.map\(\(c\) => \[String\(c\)\]\)/);
 });
-test('단원 안에서는 쉬운 문제부터 어려운 문제로만 올라간다', () => {
-  items.forEach((i, k) => {
-    const p = items[k - 1];
-    if (p && p.subject === i.subject && p.unit === i.unit) assert.ok(i.level >= p.level, `${i.unit}: 「${p.title}」(${p.level}) 다음 「${i.title}」(${i.level})`);
+test('배우는 순서가 먼저, 같은 이론 문제는 이어서 쉬운 것부터 나온다', async () => {
+  const at = new Map(); // 문제 키 → 전체 순서
+  const src = [];
+  for (const s of ['prompt-design', 'verify-output', 'rag-basics', 'secure-spec']) {
+    const { ITEMS } = await import(`../scripts/practice-course/${s}.mjs`);
+    for (const it of ITEMS) { src.push(it.key); at.set(it.key, items.findIndex((i) => i.subject === s && i.title === it.title)); }
+  }
+  for (const g of SAME_THEORY) g.slice(1).forEach((k, n) => {
+    assert.equal(at.get(k), at.get(g[n]) + 1, `${g[n]} 바로 뒤에 ${k}`);
+    assert.ok(items[at.get(k)].level >= items[at.get(g[n])].level, `${k}: 같은 이론인데 난이도가 내려가요`);
   });
+  // 붙인 문제를 빼면 나머지는 이론 쪽 순서(원래 파일 순서) 그대로다
+  const moved = new Set(AFTER.map((x) => x[1]));
+  const rest = src.filter((k) => !moved.has(k)).map((k) => at.get(k));
+  assert.deepEqual(rest, [...rest].sort((a, b) => a - b));
 });
