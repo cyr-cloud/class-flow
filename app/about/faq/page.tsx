@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { Doc } from "../_docs/ui";
+
+export const metadata: Metadata = { title: "자주 묻는 질문 — ClassFlow 가이드" };
+
+const FAQ: { q: string; a: string }[] = [
+  { q: "수업에 참여하려면 가입해야 하나요?", a: "아니요. 강사님이 띄운 QR을 찍거나 참여 코드를 넣으면 가입 없이 바로 들어가요. 로그인하면 정답과 실습으로 발자국을 받고, 내 강의실에 기록이 남아요." },
+  { q: "앱을 깔아야 하나요?", a: "아니요. 휴대폰이나 노트북 브라우저에서 바로 열려요." },
+  { q: "어떤 계정으로 로그인하나요?", a: "구글이나 네이버 계정으로 로그인하고 닉네임을 정하면 가입이 끝나요." },
+  { q: "수업이 끝난 뒤에도 다시 볼 수 있나요?", a: "로그인한 상태로 참여했다면 마이페이지 「내 강의실」에서 들은 수업을 열고, 이전과 다음 버튼으로 혼자 넘겨 보며 복습할 수 있어요." },
+  { q: "강사로 수업을 열고 싶어요.", a: "로그인한 뒤 마이페이지에서 「강사 신청」을 해 주세요. 관리자가 승인하면 위쪽에 강사와 학생 전환 버튼이 생기고, 「새 수업」으로 수업을 만들 수 있어요." },
+  { q: "마을 탭이 안 보여요.", a: "마을은 약관에 동의하고 닉네임을 정한 회원에게 열려요. 로그인한 뒤 가입 마무리를 해 주세요. 점검 중일 때는 잠시 닫혀 있을 수 있어요." },
+  { q: "발자국이 더 이상 안 쌓여요.", a: "발자국은 하루(한국 시간) 1000개까지 얻을 수 있어요. 대결, 선물, 경마장, 스티커 판매, 이달의 MVP 상은 이 한도와 따로 세요." },
+  { q: "발자국을 써도 레벨이 내려가나요?", a: "아니요. 공부로 얻은 발자국 합계가 경험치라서, 발자국을 써도 경험치와 레벨은 그대로예요." },
+];
+
+export default function FaqPage() {
+  return (
+    <Doc href="/about/faq" lead="자주 받는 질문을 모았어요. 눌러서 답을 펼쳐 보세요.">
+      <div className="grid gap-3">
+        {FAQ.map((f) => (
+          <details key={f.q} className="group rounded-2xl border border-line bg-paper">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <span aria-hidden="true" className="text-ink-soft transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <p className="border-t border-line px-5 py-4 text-sm leading-relaxed text-ink-soft">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </Doc>
+  );
+}
