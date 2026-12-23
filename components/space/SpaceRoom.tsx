@@ -80,7 +80,7 @@ import { furnitureOf, skinSrc } from "@/lib/space/furniture";
 import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, type RoomDecor } from "@/lib/space/roomDecor";
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
-import { ZOOM, clampZoom, readZoom, saveZoom, shouldRebake, wheelZoom } from "@/lib/space/zoom";
+import { ZOOM, clampZoom, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
@@ -905,6 +905,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   const seatGoal = useRef<(Spot & { tries: number }) | null>(null);
   // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
+  /** 지금 존 전체가 보이는 배율(가장 많이 줄인 값) */
+  const lowest = useRef(() => { const b = view.current; return b ? fitZoom({ width: b.clientWidth, height: b.clientHeight }, sizeOf(whereRef.current)) : ZOOM.min; });
   const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0 });
   const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
@@ -1469,8 +1471,10 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         const box = view.current, map = world.current;
         if (box && map) {
           const zm = zoom.current;
+          // 작은 존(집)으로 옮기면 그 존에 맞는 만큼만 줄인다
+          zm.want = Math.max(zm.want, lowest.current());
           zm.now = Math.abs(zm.want - zm.now) < 0.002 ? zm.want : zm.now + (zm.want - zm.now) * Math.min(1, dt * 12);
-          const z = (box.clientWidth < 640 ? 0.78 : 1) * zm.now;
+          const z = viewScale(box.clientWidth) * zm.now;
           // 전광판 앞에서는 조금 위를 비춰 전광판이 다 보이게 한다
           const up = whereRef.current !== "village" ? 0 : (box.clientWidth < 640 ? 70 : 150) * Math.max(0, Math.min(1, (NEAR - Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y)) / 320));
           const full = sizeOf(whereRef.current);
@@ -1578,7 +1582,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     let later: ReturnType<typeof setTimeout>;
     const set = (z: number) => { zoom.current.want = z; zoom.current.at = performance.now(); clearTimeout(later); later = setTimeout(() => saveZoom(z), 400); };
     const onMap = (t: EventTarget | null) => t === box || (t instanceof Node && !!world.current?.contains(t));
-    const wheel = (e: WheelEvent) => { if (!onMap(e.target)) return; e.preventDefault(); set(wheelZoom(zoom.current.want, e.deltaY, e.deltaMode)); };
+    const wheel = (e: WheelEvent) => { if (!onMap(e.target)) return; e.preventDefault(); set(wheelZoom(zoom.current.want, e.deltaY, e.deltaMode, lowest.current())); };
     const fingers = new Map<number, Spot>();
     let from: { gap: number; zoom: number } | null = null;
     const gap = () => { const [a, b] = [...fingers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
@@ -1590,7 +1594,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     const move = (e: PointerEvent) => {
       if (!fingers.has(e.pointerId)) return;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (from && fingers.size === 2) set(clampZoom(from.zoom * gap() / from.gap));
+      if (from && fingers.size === 2) set(clampZoom(from.zoom * gap() / from.gap, lowest.current()));
     };
     const up = (e: PointerEvent) => { fingers.delete(e.pointerId); if (fingers.size < 2 && from) { from = null; zoom.current.pinch = false; zoom.current.at = performance.now(); } };
     box.addEventListener("wheel", wheel, { passive: false });
@@ -1608,7 +1612,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     };
   }, []);
   function zoomBy(step: number) {
-    const z = step === 0 ? 1 : clampZoom(zoom.current.want + step);
+    const z = step === 0 ? 1 : clampZoom(zoom.current.want + step, lowest.current());
     zoom.current.want = z;
     zoom.current.at = performance.now();
     saveZoom(z);

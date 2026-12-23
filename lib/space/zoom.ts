@@ -4,22 +4,31 @@ export const ZOOM = { min: 0.5, max: 2, step: 0.2 };
 const KEY = "classflow:village-zoom";
 
 /** 범위 안으로. 1 근처는 1로 붙여 원래 크기로 돌아오기 쉽게 한다 */
-export function clampZoom(z: number): number {
+export function clampZoom(z: number, min = ZOOM.min): number {
   if (!Number.isFinite(z)) return 1;
-  const v = Math.min(ZOOM.max, Math.max(ZOOM.min, z));
+  const v = Math.min(ZOOM.max, Math.max(min, z));
   return Math.abs(v - 1) < 0.03 ? 1 : v;
 }
 
+/** 좁은 화면은 지도를 이만큼 줄여 그린다 */
+export const viewScale = (width: number): number => (width < 640 ? 0.78 : 1);
+/** 가장 많이 줄인 배율: 존 전체가 화면에 들어올 때까지(2026-12-23 「마을 전체를 한눈에 보고싶은데」). 휴대폰은 너무 작아지지 않게 LOWEST에서 멈춘다 */
+export const LOWEST = 0.2;
+export function fitZoom(seen: { width: number; height: number }, full: { width: number; height: number }): number {
+  const fit = Math.min(seen.width / full.width, seen.height / full.height) / viewScale(seen.width);
+  return Number.isFinite(fit) && fit > 0 ? Math.min(ZOOM.min, Math.max(LOWEST, fit)) : ZOOM.min;
+}
+
 /** 휠 한 번. 마우스(큰 값)와 트랙패드(잘게 나뉜 값)가 비슷하게 느껴지도록 한 번에 바뀌는 양을 막아 둔다 */
-export function wheelZoom(z: number, deltaY: number, deltaMode = 0): number {
+export function wheelZoom(z: number, deltaY: number, deltaMode = 0, min = ZOOM.min): number {
   const px = deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
-  return clampZoom(z * Math.exp(-Math.max(-120, Math.min(120, px)) * 0.0016));
+  return clampZoom(z * Math.exp(-Math.max(-120, Math.min(120, px)) * 0.0016), min);
 }
 
 export function readZoom(): number {
   try {
     const v = localStorage.getItem(KEY);
-    return clampZoom(v == null ? defaultZoom() : Number(v));
+    return clampZoom(v == null ? defaultZoom() : Number(v), LOWEST);
   } catch { return 1; }
 }
 /** 처음 온 사람의 배율. 2026-12-22 「핸드폰 좀더 넓게 보게 화면 줄여줘」: 좁은 화면은 처음부터 줄여서 보여 준다 */

@@ -56,3 +56,13 @@ test('네온 빛 그림은 목록과 파일이 같다', async () => {
   const want = g.GOLMOK_FILES.flatMap((k) => g.glowOf(k).map((t) => `${k}-${t}.webp`)).sort();
   assert.deepEqual(files, want);
 });
+
+test('축소하면 존 전체가 화면에 들어오고, 작은 집은 예전만큼만 줄어든다', async () => {
+  const z = await import('../lib/space/zoom.ts');
+  const pc = z.fitZoom({width: 1700, height: 900}, g.GOLMOK_WORLD);
+  assert.ok(pc * 5400 <= 1700 && pc * 3600 <= 900.01);
+  assert.equal(z.fitZoom({width: 1700, height: 900}, {width: 1200, height: 900}), z.ZOOM.min);
+  assert.equal(z.fitZoom({width: 375, height: 700}, g.GOLMOK_WORLD), z.LOWEST);
+  assert.equal(z.clampZoom(0.1), z.ZOOM.min);
+  assert.equal(z.clampZoom(0.1, pc), pc);
+});
