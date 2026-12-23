@@ -129,8 +129,8 @@ export const CREATOR_OUTSIDE = { x: 3860, y: 1470 };
  *  door·outside는 바깥 존(스튜디오) 좌표. 테스트 중이라 SPACE_COLLECTION에 넣지 않는다 → 관리자만 들어간다(mayEnter) */
 export const GOLMOK_AREA = { left: 120, right: 5280, top: 815, bottom: 3480 };
 export const GOLMOK_DOOR = { x: 5190, y: 2550 };
-export const GOLMOK_START = { x: 660, y: 2440 };
-export const GOLMOK_EXIT = { x: 170, y: 2440 };
+export const GOLMOK_START = { x: 660, y: 2540 };
+export const GOLMOK_EXIT = { x: 170, y: 2540 };
 export const GOLMOK_OUTSIDE = { x: 5020, y: 2550 };
 /** 넘어가는 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 문 앞 작은 원 대신 이 띠 안 어디서든 넘어간다.
  *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
@@ -141,7 +141,7 @@ export const GATE_BANDS = {
   // 스튜디오: 마을 오른쪽 끝 돌 아치 폭으로 들어가고(GAME-241), 남서쪽 꽃 아치 폭으로 나간다
   creator: { doorBand: { left: 3990, right: 4200, top: 1290, bottom: 1650 }, exitBand: { left: 170, right: 260, top: 1570, bottom: 1730 } },
   // 골목 마을: 스튜디오 오른쪽 끝 띠로 들어가고, 골목 입구 아치 폭으로 나간다
-  golmok: { doorBand: { left: 5150, right: 5230, top: 2430, bottom: 2670 }, exitBand: { left: 120, right: 230, top: 2310, bottom: 2560 } },
+  golmok: { doorBand: { left: 5150, right: 5230, top: 2430, bottom: 2670 }, exitBand: { left: 120, right: 230, top: 2420, bottom: 2670 } },
 };
 /** 띠 안인지. 서버 자리는 화면보다 조금 늦으니 slack만큼 넉넉히 본다 */
 const inBand = (p, r, slack = 0) => p.x >= r.left - slack && p.x <= r.right + slack && p.y >= r.top - slack && p.y <= r.bottom + slack;

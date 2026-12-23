@@ -10,15 +10,15 @@ export const GOLMOK_WORLD = { width: 5400, height: 3600 };
 /** 걸을 수 있는 땅: 윗줄 가게 밑동 아래부터 */
 export const GOLMOK_AREA: Rect = { left: 120, right: 5280, top: 815, bottom: 3480 };
 /** 들어오면 서는 곳(입구 아치 안쪽)과 나가는 곳(아치 사이 통로) */
-export const GOLMOK_START: Spot = { x: 660, y: 2440 };
-export const GOLMOK_EXIT: Spot = { x: 170, y: 2440 };
+export const GOLMOK_START: Spot = { x: 660, y: 2540 };
+export const GOLMOK_EXIT: Spot = { x: 170, y: 2540 };
 /** 스튜디오 쪽 문 자리(오른쪽 끝)와 나가면 서는 자리 */
 export const GOLMOK_DOOR: Spot = { x: 5190, y: 2550 };
 export const GOLMOK_OUTSIDE: Spot = { x: 5020, y: 2550 };
 export const GOLMOK_NEAR = 80;
 /** 넘어가는 띠: 스튜디오 오른쪽 끝(들어가기) · 골목 입구 아치 폭(나가기). 서버 GATE_BANDS.golmok과 같은 값 */
 export const GOLMOK_DOOR_BAND: Rect = { left: 5150, right: 5230, top: 2430, bottom: 2670 };
-export const GOLMOK_EXIT_BAND: Rect = { left: 120, right: 230, top: 2310, bottom: 2560 };
+export const GOLMOK_EXIT_BAND: Rect = { left: 120, right: 230, top: 2420, bottom: 2670 };
 export const nearGolmokDoor = (p: Spot) => inBand(p, GOLMOK_DOOR_BAND) || Math.hypot(p.x - GOLMOK_DOOR.x, p.y - GOLMOK_DOOR.y) < GOLMOK_NEAR;
 export const nearGolmokExit = (p: Spot) => inBand(p, GOLMOK_EXIT_BAND) || Math.hypot(p.x - GOLMOK_EXIT.x, p.y - GOLMOK_EXIT.y) < GOLMOK_NEAR;
 
@@ -43,7 +43,7 @@ export function nightMarketOn(now: Date = new Date()): boolean {
 }
 
 /** 그림 파일(public/space/golmok/day · night 아래). gm-bigtree는 gm-tree 그림을 크게 쓴다 */
-export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-arch', 'gm-wall',
+export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-arch', 'gm-archl', 'gm-wall',
   'gm-clock', 'gm-cart', 'gm-gacha', 'gm-lamp', 'gm-tree', 'gm-blossom', 'gm-planter', 'gm-bike',
   'gm-stall-red', 'gm-stall-yellow', 'gm-stall-green', 'gm-stall-pink', 'gm-stall-blue', 'gm-stall-purple',
   'gm-rtable', 'gm-chair', 'gm-stable', 'gm-stool', 'gm-ltable', 'gm-lbench', 'gm-bench', 'gm-mat'] as const;
@@ -125,8 +125,8 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'gm-gacha', x: 3131, y: 2091 },
   { kind: 'gm-bench', x: 2494, y: 2184 },
   { kind: 'gm-tree', x: 5297, y: 2625 },
-  // 입구 아치는 아랫골목 왼쪽 끝 길 위에 선다(지나갈 수 있다). 시안보다 아래로 내려 길 한가운데에 맞췄다
-  { kind: 'gm-arch', x: 291, y: 2570 },
+  // 입구 아치는 아랫골목 왼쪽 끝 길 위에 선다(지나갈 수 있다). 2026-12-23 사용자 「문이 너무 정면인거가툰데」 → 왼쪽 ↔ 오른쪽으로 지나가는 옆모습 아치(스튜디오 왼쪽 문과 같은 방식)
+  { kind: 'gm-archl', x: 210, y: 2700 },
   { kind: 'gm-tree', x: 120, y: 2990 },
   { kind: 'gm-ltable', x: 3122, y: 2981 },
   { kind: 'gm-ltable', x: 3591, y: 2981 },
