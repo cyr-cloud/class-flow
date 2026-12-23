@@ -33,7 +33,12 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   // 2026-12-23 사용자 「빗금 볼은 왜 쌍으로 … 다 한쪽씩 통일성 잇게 해줘」: 쌍이던 것(눈썹 · 빗금 볼 · 은은한 볼터치)을 한쪽 그림으로 바꿈
   face('brows-angry', '마커 눈썹', -35, -42, 62), face('cheek-hatch', '빗금 볼', -57, 45, 78),
   blush('soft-pink', '은은한 볼터치 핑크'), blush('soft-coral', '은은한 볼터치 코랄'), blush('soft-peach', '은은한 볼터치 피치'),
-  /*PROPS*/
+  prop('glass-round', '동그란 안경', 0, 2, 220), prop('glass-square', '뿔테 안경', 0, 2, 225), prop('glass-swirl', '뱅글뱅글 안경', 0, 2, 225), prop('sunglass', '도트 선글라스', 0, 2, 225),
+  prop('sunglass-heart', '하트 선글라스', 0, 2, 235), prop('sunglass-star', '별 선글라스', 0, 4, 235), prop('whisker-cat', '고양이 수염', -95, 50, 75), prop('face-cat', '고양이 코', 0, 48, 48),
+  prop('face-dog', '강아지 코', 0, 50, 55), prop('face-bunny', '토끼 코와 앞니', 0, 54, 45), prop('face-pig', '돼지 코', 0, 44, 70), prop('face-bear', '곰 코', 0, 50, 85),
+  prop('glass-groucho', '코주부 안경', 0, 25, 225), prop('monocle', '외알 안경', 55, 18, 110), prop('eyepatch', '안대', 45, 2, 200), prop('nose-clown', '광대 코', 0, 40, 45),
+  prop('mask', '마스크', 0, 62, 200), prop('rose', '입에 문 장미', -25, 72, 120), prop('sweat', '땀 한 방울', 118, -35, 32), prop('anger', '화난 표시', 100, -90, 50),
+  prop('darkcircle', '다크서클', -50, 26, 70), prop('tears', '반짝이는 눈물', -52, 48, 36), prop('snot', '콧물', 8, 56, 20), prop('zzz', '졸린 Zzz', 85, -100, 80),
   head('hat-crown', '왕관', -175, 150), head('hat-tiara', '티아라', -170, 180), head('hat-party', '고깔모자', -200, 110), head('hat-frog', '개구리 모자', -140, 250),
   head('hat-chick', '병아리 모자', -140, 250), head('hat-flower', '화관', -150, 240), head('hat-top', '실크햇', -190, 150), head('hat-cap', '야구모자', -135, 250),
   head('hat-bow', '리본', -175, 150), head('hat-crown-doodle', '낙서 왕관', -175, 170),
