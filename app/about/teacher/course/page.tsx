@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { B, Block, Doc, List, Note, Steps, Table } from "../../_docs/ui";
+import { B, Block, Doc, List, Note, Shot, Steps, Table } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "수업과 차시 만들기 — ClassFlow 가이드" };
 
@@ -20,6 +20,9 @@ export default function CoursePage() {
           ["📚 추가 학습자료", "더 공부할 거리"],
         ]} />
         <P3>운영자와 수업 팀을 추가해 함께 관리하고, 「수업 참여 현황」에서 수강생 참여를 볼 수 있어요.</P3>
+        <Shot name="teacher-courses" caption="마이페이지 「내 수업」에서 「+ 수업 만들기」를 눌러요." />
+        <Shot name="teacher-new-course" caption="수업 이름, 주소, 기관, 기간, 공개 범위를 적어요." />
+        <Shot name="teacher-course-manage" caption="수업 관리 화면. 학생에게 보낼 링크와 차시, 수업 홈 칸, 참여 현황 탭이 있어요." />
       </Block>
 
       <Block title="차시 만들기">
@@ -31,6 +34,7 @@ export default function CoursePage() {
           <><B>🔒 강사 메모</B>는 강사만 봐요.</>,
         ]} />
         <Note>차시마다 짧은 링크가 생겨요. 수강생에게 보내면 그 차시 페이지로 바로 들어와요.</Note>
+        <Shot name="teacher-lesson-form" caption="차시 정보에서 날짜, 제목, 주제와 교안 주소, 웹교안 주소를 넣어요." />
       </Block>
     </Doc>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Block, Doc, Note, Table } from "../../_docs/ui";
+import { Block, Doc, Note, Shot, Table } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "과목 목록 — ClassFlow 가이드" };
 
@@ -13,6 +13,8 @@ export default function SubjectsPage() {
           ["도메인 지식", "제조와 반도체, 마케팅"],
           ["자격증 기출 모음", "빅데이터분석기사 실기"],
         ]} />
+        <Shot name="practice-subjects" caption="분야별 과목 카드. 카드를 누르면 그 과목 지도로 들어가요." />
+        <Shot name="practice-certs" caption="자격증 기출 모음은 시험별로 따로 모여 있어요." />
       </Block>
       <Block title="파이썬 기초 단원">
         <Table head={["단원", "내용"]} rows={[

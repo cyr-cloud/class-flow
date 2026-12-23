@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Block, Doc, List, Note, Table } from "../_docs/ui";
+import { Block, Doc, List, Note, Shot, Table } from "../_docs/ui";
 
 export const metadata: Metadata = { title: "발자국 얻는 법 — ClassFlow 가이드" };
 
@@ -14,6 +14,7 @@ export default function FootprintsPage() {
           ["배움 오솔길 고르기, 빈칸", "1개"],
           ["배움 오솔길 코드 단계", "2개, 4개, 8개"],
         ]} />
+        <Shot name="practice-bank" caption="배움 오솔길 문제마다 받을 수 있는 발자국이 보여요." />
       </Block>
 
       <Block title="마을">
@@ -35,6 +36,7 @@ export default function FootprintsPage() {
 
       <Block title="하루 한도">
         <Note>하루(한국 시간)에 얻을 수 있는 발자국은 <b>1000개</b>까지예요. 대결, 선물, 경마장, 스티커 판매, 이달의 MVP 상은 이 한도와 따로 세요.</Note>
+        <Shot name="footprints-history" caption="발자국 내역에서 지금 발자국, 경험치, 레벨과 날짜별 기록을 봐요." />
       </Block>
     </Doc>
   );

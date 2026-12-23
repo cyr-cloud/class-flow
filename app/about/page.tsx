@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PromoVideo from "@/components/PromoVideo";
-import { Block, Cards, Doc, P } from "./_docs/ui";
+import { Block, Cards, Doc, P, Shot } from "./_docs/ui";
 
 export const metadata: Metadata = {
   title: "클래스플로우란? — ClassFlow 가이드",
@@ -34,6 +34,7 @@ export default function AboutPage() {
           { icon: "3️⃣", title: "쉬는 시간", body: "마을에서 다른 수강생과 만나 퀴즈, 의뢰, 대결을 해요." },
           { icon: "4️⃣", title: "쌓이는 기록", body: "참여할수록 발자국이 모이고 레벨이 올라 캐릭터를 받아요." },
         ]} />
+        <Shot name="village-plaza" caption="쉬는 시간에 캐릭터로 모이는 마을 중앙 광장" />
       </Block>
     </Doc>
   );

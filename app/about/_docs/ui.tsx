@@ -1,6 +1,8 @@
 // 가이드 문서 공통 부품. 문서마다 <Doc href=…>로 감싸면 제목 위 분류 이름과 맨 아래 「이전 · 다음」이 붙는다.
+import Image from "next/image";
 import Link from "next/link";
 import { DOC_FLAT, groupOf, neighbors } from "./nav";
+import { SHOTS } from "./shots";
 
 export function Doc({ href, lead, children }: { href: string; lead?: React.ReactNode; children: React.ReactNode }) {
   const title = DOC_FLAT.find((d) => d.href === href)?.title ?? "";
@@ -120,4 +122,19 @@ export function B({ children }: { children: React.ReactNode }) {
 
 export function A({ href, children }: { href: string; children: React.ReactNode }) {
   return <Link href={href} className="font-medium text-ink underline underline-offset-2 hover:text-mocha">{children}</Link>;
+}
+
+// 실제 화면 캡처. 빨간 네모는 누를 자리, 흐린 곳은 다른 사람 정보라 가린 곳.
+export function Shot({ name, caption }: { name: string; caption?: React.ReactNode }) {
+  const size = SHOTS[name];
+  if (!size) return null;
+  const [w, h] = size;
+  return (
+    <figure className="grid gap-2">
+      <a href={`/about/shots/${name}.webp`} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line bg-paper shadow-sm" style={{ maxWidth: w }}>
+        <Image src={`/about/shots/${name}.webp`} alt={typeof caption === "string" ? caption : "ClassFlow 화면"} width={w} height={h} sizes="(min-width: 1024px) 768px, 100vw" className="h-auto w-full" unoptimized />
+      </a>
+      {caption && <figcaption className="text-xs leading-relaxed text-mute">{caption}</figcaption>}
+    </figure>
+  );
 }

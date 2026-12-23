@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { A, Block, Doc, List, Table } from "../../_docs/ui";
+import { A, Block, Doc, List, Shot, Table } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "발자국 쓰는 곳과 레벨 — ClassFlow 가이드" };
 
@@ -17,6 +17,7 @@ export default function SpendPage() {
           ["친구에게 선물", "한 번에 1개부터 100개까지"],
         ]} />
         <List items={["집 월세, 분장실, 경마와 대결에 걸기에도 써요."]} />
+        <Shot name="village-wardrobe" caption="옷과 캐릭터는 마을 「내 모습」에서 골라요." />
       </Block>
 
       <Block title="경험치와 레벨">
@@ -26,6 +27,7 @@ export default function SpendPage() {
           "레벨이 오를 때마다 캐릭터를 받아요.",
           <>레벨 순위는 <A href="/ranking">랭킹</A>에서, 받고 쓴 내역은 마이페이지 <A href="/me/footprints">「발자국 내역」</A>에서 봐요.</>,
         ]} />
+        <Shot name="ranking" caption="레벨 랭킹: 쌓인 경험치 순위와 내 등수가 보여요." />
       </Block>
     </Doc>
   );

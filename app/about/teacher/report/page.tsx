@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { B, Block, Doc, List } from "../../_docs/ui";
+import { B, Block, Doc, List, Shot } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "수업 정리와 학생 리포트 — ClassFlow 가이드" };
 
@@ -18,6 +18,7 @@ export default function ReportPage() {
           <><B>「학생 리포트」</B>에서 학생별 참여율, 퀴즈 정답, 올린 결과물, 채팅을 한눈에 봐요.</>,
           <><B>「✦ 학생 성향 분석」</B>을 누르면 AI가 수업 일지를 써 줘요. 「편집」으로 고치거나 「AI로 다듬기」를 할 수 있어요.</>,
         ]} />
+        <Shot name="host-report" caption="학생 리포트: 참여 학생 수, 평균 참여율, 정답률, 결과물 수와 학생별 기록이 보여요." />
       </Block>
 
       <Block title="파일로 남기기">

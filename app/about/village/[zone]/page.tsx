@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GUIDE, GUIDE_ZONES, type GuidePlace } from "@/lib/space/guide";
-import { Doc, Note } from "../../_docs/ui";
+import { Doc, Note, Shot } from "../../_docs/ui";
 import { zoneTitle } from "../../_docs/nav";
 
 // 존별 할 거리. lib/space/guide.ts(마을 안 「🧭 할 거리」와 같은 자료)를 그대로 읽는다.
+const ZONE_SHOTS: Record<string, { name: string; caption: string }[]> = {
+  village: [{ name: "village-plaza", caption: "마을 중앙 광장" }, { name: "todo-village", caption: "「🧭 할 거리」 창의 마을 탭" }],
+  office: [{ name: "zone-office", caption: "오피스. 팀별 책상과 출입 게이트가 있어요." }, { name: "todo-office", caption: "「🧭 할 거리」 창의 오피스 탭" }],
+  medieval: [{ name: "zone-medieval", caption: "중세 왕국 분수 광장. 훈련장과 시장, 경마장으로 이어져요." }, { name: "todo-medieval", caption: "「🧭 할 거리」 창의 중세 왕국 탭" }],
+  fantasy: [{ name: "zone-fantasy", caption: "판타지 모험대 작전본부와 의뢰 게시판" }, { name: "todo-fantasy", caption: "「🧭 할 거리」 창의 판타지 모험대 탭" }],
+  creator: [{ name: "zone-creator", caption: "크리에이터 스튜디오. 촬영 세트장, 녹음 부스, PD 데스크가 있어요." }, { name: "todo-creator", caption: "「🧭 할 거리」 창의 크리에이터 스튜디오 탭" }],
+};
+
 export function generateStaticParams() {
   return GUIDE_ZONES.map((z) => ({ zone: z.id }));
 }
@@ -28,6 +36,8 @@ export default async function ZonePage({ params }: { params: Promise<{ zone: str
           <a key={it.name} href={`#item-${i}`} className="rounded-full border border-line bg-paper px-3 py-1 text-sm text-ink-soft hover:border-mocha hover:text-ink">{it.name}</a>
         ))}
       </nav>
+
+      {(ZONE_SHOTS[z.id] ?? []).map((s) => <Shot key={s.name} name={s.name} caption={s.caption} />)}
 
       {items.map((it, i) => (
         <section key={it.name} id={`item-${i}`} className="scroll-mt-28 grid gap-3 border-t border-line pt-6">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { A, B, Block, Doc, List, Note, Steps } from "../../_docs/ui";
+import { A, B, Block, Doc, List, Note, Shot, Steps } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "수업에 들어오기 — ClassFlow 가이드" };
 
@@ -12,6 +12,8 @@ export default function JoinPage() {
           { title: "참여 코드 넣기", body: <p><A href="/">첫 화면</A> 학생 칸에 강사님이 알려 준 <B>참여 코드</B>를 넣고 「입장」을 눌러요.</p> },
           { title: "링크 누르기", body: <p>강사님이 채팅방이나 메일로 보내 준 <B>학생 입장 링크</B>를 눌러도 돼요.</p> },
         ]} />
+        <Shot name="join-home" caption="첫 화면 오른쪽 학생 칸에 참여 코드를 넣고 「입장」을 눌러요." />
+        <Shot name="join-lesson" caption="수업 링크로 들어왔다면 「실시간 수업 들어가기」를 눌러요." />
       </Block>
 
       <Block title="들어온 뒤에는">

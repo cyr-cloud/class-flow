@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { B, Block, Doc, List, Note, Steps, Table } from "../../_docs/ui";
+import { B, Block, Doc, List, Note, Shot, Steps, Table } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "실시간 수업 진행 — ClassFlow 가이드" };
 
@@ -12,6 +12,8 @@ export default function LivePage() {
           { title: "학생 초대", body: <p><B>「📱 학생 초대」</B>를 눌러 링크와 QR을 띄워요. 학생은 QR을 찍거나 코드를 넣어 들어와요.</p> },
           { title: "다른 기기에서 강사 화면 열기", body: <p><B>「🔑 강사용 링크」</B>로 태블릿이나 다른 노트북에서도 강사 화면을 열 수 있어요.</p> },
         ]} />
+        <Shot name="teacher-lesson-live" caption="차시에서 실시간 수업을 열면 참여 코드가 생기고, 「강사 화면 열기」로 들어가요." />
+        <Shot name="host-invite" caption="「학생 초대」를 누르면 학생 입장 링크와 QR이 떠요." />
       </Block>
 
       <Block title="강사 화면 기능">
@@ -26,6 +28,9 @@ export default function LivePage() {
           ["참여 랭킹", "「🏆 참여 랭킹」을 켜서 참여 순위를 보여 주거나 꺼 둬요."],
           ["채팅과 반응", "학생 채팅과 이모지 반응을 함께 봐요."],
         ]} />
+        <Shot name="host-overview" caption="강사 화면. 위쪽 도구 줄, 강의 구성, 장 넘기기, 판서와 정답 공개, 「전체화면 발표」가 한 화면에 있어요." />
+        <Shot name="host-timer" caption="타이머: 시간을 골라 모두의 화면에 크게 띄우고 음악도 틀 수 있어요." />
+        <Shot name="host-more" caption="더보기: 교안 PDF 내려받기, PPTX나 PDF를 올려 바로 수업 시작하기 등이 있어요." />
       </Block>
 
       <Block title="알아 두면 좋은 것">

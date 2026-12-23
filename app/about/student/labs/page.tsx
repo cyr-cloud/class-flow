@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { B, Block, Doc, List, Steps } from "../../_docs/ui";
+import { B, Block, Doc, List, Shot, Steps } from "../../_docs/ui";
 
 export const metadata: Metadata = { title: "실습과 결과물 — ClassFlow 가이드" };
 
@@ -13,6 +13,9 @@ export default function LabsPage() {
           { title: "결과물 올리기", body: <p><B>「결과물」</B> 탭에서 <B>「결과물 올리기」</B>를 눌러 캡처와 짧은 설명을 올려요.</p> },
           { title: "함께 보기", body: <p>다른 사람이 올린 결과물을 갤러리로 보고, 좋아요와 댓글을 남겨요.</p> },
         ]} />
+        <Shot name="labs-guide" caption="실습 장에는 가이드와 오른쪽 목차가 함께 떠요. 「실습 1 결과물 올리기」로 바로 올릴 수 있어요." />
+        <Shot name="labs-gallery" caption="실습 게시판의 갤러리에서 다른 사람 결과물을 보고, 「결과물 올리기」를 눌러요." />
+        <Shot name="labs-upload" caption="이름이나 별명을 적고 화면 캡처를 고르거나 Ctrl+V로 붙여 넣어요." />
       </Block>
 
       <Block title="알아 두면 좋은 것">
