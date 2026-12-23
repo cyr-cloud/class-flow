@@ -3,6 +3,7 @@
 // 새 존(예: 중세 왕국)은 MINIMAPS에 { world, label, Layer }를 넣으면 작은 지도·큰 지도 모두 그 존 지도로 바뀐다.
 
 import { CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES } from "@/lib/space/creator";
+import { GOLMOK_EXIT, GOLMOK_WORLD, GOLMOK_ZONES } from "@/lib/space/golmok";
 import type { ReactNode } from "react";
 import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, WORLD } from "@/lib/space/world";
 import { NPCS } from "@/lib/space/npcs";
@@ -151,10 +152,25 @@ function CreatorLayer({ art }: MapCtx) {
   );
 }
 
+/** 골목 마을(GAME-269, 테스트 중): 바닥 그림 · 구역 이름 · 스튜디오로 나가는 아치 */
+function GolmokLayer({ art }: MapCtx) {
+  return (
+    <>
+      <rect width={GOLMOK_WORLD.width} height={GOLMOK_WORLD.height} fill="#7fa35c" />
+      {art.gmground && <image href={art.gmground} width={GOLMOK_WORLD.width} height={GOLMOK_WORLD.height} preserveAspectRatio="none" opacity="0.7" />}
+      {GOLMOK_ZONES.filter((z) => z.id !== "upper" && z.id !== "lower").map((z) => <text key={z.id} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{z.name}</text>)}
+      <text x={2700} y={1250}>윗골목</text>
+      <text x={1100} y={2550}>아랫골목</text>
+      <text x={GOLMOK_EXIT.x + 420} y={GOLMOK_EXIT.y + 30} className={styles.small}>← 스튜디오</text>
+    </>
+  );
+}
+
 export const MINIMAPS: Record<string, MiniMapSpec> = {
   village: { world: WORLD, label: "마을", Layer: VillageLayer },
   office: { world: OFFICE_WORLD, label: "오피스", Layer: OfficeLayer },
   medieval: { world: MEDIEVAL_WORLD, label: "중세 왕국", Layer: MedievalLayer },
   fantasy: { world: FANTASY_WORLD, label: "판타지 모험대", Layer: FantasyLayer },
   creator: { world: CREATOR_WORLD, label: "크리에이터 스튜디오", Layer: CreatorLayer },
+  golmok: { world: GOLMOK_WORLD, label: "골목 마을", Layer: GolmokLayer },
 };

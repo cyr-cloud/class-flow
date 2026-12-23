@@ -1,0 +1,51 @@
+// 골목 마을 지도(GAME-269): 입구 통로 · 가게 문 앞 · 앉는 자리에 닿을 수 있고, 화면과 마을 서버의 값이 같다
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as g from '../lib/space/golmok.ts';
+import * as c from '../lib/space/creator.ts';
+import * as srv from '../chat-server/space.mjs';
+
+const reachable = () => {
+  const step = 30, seen = new Set([`${g.GOLMOK_START.x},${g.GOLMOK_START.y}`]), q = [g.GOLMOK_START];
+  while (q.length) { const p = q.pop(); for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) { const n = {x: p.x + dx, y: p.y + dy}, k = `${n.x},${n.y}`; if (!seen.has(k) && g.GOLMOK.walkable(n)) { seen.add(k); q.push(n); } } }
+  return [...seen].map((k) => k.split(',').map(Number));
+};
+
+test('입구 아치에서 시작 자리까지 걸어 들어오고, 시작 자리는 나가는 띠 밖이다', () => {
+  for (let x = 130; x <= g.GOLMOK_START.x; x += 10) assert.ok(g.GOLMOK.walkable({x, y: g.GOLMOK_START.y}), `통로 ${x}`);
+  assert.ok(!g.nearGolmokExit(g.GOLMOK_START) && g.nearGolmokExit(g.GOLMOK_EXIT));
+});
+
+test('가게 10곳 문 앞과 앉는 자리 모두에 닿는다', () => {
+  const pts = reachable(), near = (s, d) => pts.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < d);
+  const shops = g.GOLMOK.props.filter((p) => /bakery|cafe|office|flower|book|food|garage|antique|detective|puzzle/.test(p.kind));
+  assert.equal(shops.length, 10);
+  for (const p of shops) assert.ok(near({x: p.x, y: p.y + 40}, 60), `${p.kind} 문 앞`);
+  assert.ok(g.GOLMOK.seats.length >= 40, `앉는 자리 ${g.GOLMOK.seats.length}`);
+  for (const s of g.GOLMOK.seats) assert.ok(near(s, 100), `자리 ${s.x},${s.y}`);
+});
+
+test('스튜디오 쪽 문 앞은 비어 있고 스튜디오 안이다', () => {
+  for (let x = g.GOLMOK_OUTSIDE.x; x <= 5225; x += 10) assert.ok(c.CREATOR.walkable({x, y: g.GOLMOK_DOOR.y}), `문 앞 ${x}`);
+  assert.ok(g.nearGolmokDoor(g.GOLMOK_DOOR) && !g.nearGolmokDoor(g.GOLMOK_OUTSIDE));
+});
+
+test('화면과 마을 서버의 값이 같다', () => {
+  assert.deepEqual(srv.GOLMOK_AREA, g.GOLMOK_AREA);
+  assert.deepEqual(srv.GOLMOK_START, g.GOLMOK_START);
+  assert.deepEqual(srv.GOLMOK_EXIT, g.GOLMOK_EXIT);
+  assert.deepEqual(srv.GOLMOK_DOOR, g.GOLMOK_DOOR);
+  assert.deepEqual(srv.GOLMOK_OUTSIDE, g.GOLMOK_OUTSIDE);
+  assert.deepEqual(srv.GATE_BANDS.golmok, {doorBand: g.GOLMOK_DOOR_BAND, exitBand: g.GOLMOK_EXIT_BAND});
+  assert.equal(srv.parentOf('golmok'), 'creator');
+});
+
+test('야시장 밤 모드는 금 · 토 · 일 저녁 6시부터 자정까지(한국 시간)', () => {
+  const kst = (s) => new Date(`${s}+09:00`);
+  assert.ok(g.nightMarketOn(kst('2026-12-25T18:00:00')) && g.nightMarketOn(kst('2026-12-27T23:59:00')));
+  assert.ok(!g.nightMarketOn(kst('2026-12-25T17:59:00')) && !g.nightMarketOn(kst('2026-12-28T20:00:00')) && !g.nightMarketOn(kst('2026-12-26T00:30:00')));
+  assert.equal(g.golmokKind('gm-cafe', true), 'gmn-cafe');
+  assert.equal(g.golmokKind('gm-cafe', false), 'gm-cafe');
+  const art = g.golmokArt();
+  for (const p of g.GOLMOK.props) assert.ok(art[p.kind] && art[g.golmokKind(p.kind, true)], p.kind);
+});

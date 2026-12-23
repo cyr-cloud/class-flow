@@ -88,6 +88,14 @@ const KINDS = {
   logbench: [230, 143, 210, 30], stbench: [230, 97, 210, 30], owlchair: [150, 183, 130, 40],
   // 크리에이터 스튜디오(GAME-215): 안마당 시안의 부품. 크기는 generated/characters/creator/layout.json과 같다
   'cr-flower': [120, 132, 60, 30], 'cr-easel': [162, 306, 44, 26], 'cr-gallery': [3164, 547, 3101, 70], 'cr-bench': [218, 95, 187, 40], 'cr-plant': [134, 161, 67, 30], 'cr-editdesk': [267, 235, 230, 66], 'cr-lamp': [77, 234, 44, 26], 'cr-cork': [309, 304, 266, 85], 'cr-screen': [605, 457, 520, 128], 'cr-backdrop': [668, 342, 574, 96], 'cr-shelf2': [253, 441, 218, 100], 'cr-camera': [112, 217, 44, 26], 'cr-dchair': [155, 175, 133, 49], 'cr-drawer': [204, 208, 175, 58], 'cr-pddesk': [485, 327, 417, 92], 'cr-white': [288, 213, 248, 60], 'cr-foam': [415, 264, 357, 74], 'cr-softbox': [127, 234, 44, 26], 'cr-cabinet': [176, 219, 151, 61], 'cr-armchair': [197, 200, 169, 56], 'cr-rack': [211, 249, 181, 70], 'cr-vanity': [260, 290, 224, 81], 'cr-mic': [105, 219, 44, 26], 'cr-mixer': [246, 209, 212, 59], 'cr-table': [218, 178, 98, 40], 'cr-mdesk': [366, 252, 315, 71], 'cr-archl': [236, 600, 0, 0], 'cr-stage2': [844, 806, 0, 0] /* 무대 · 입구 · 선반은 2026-12-18 촬영장 느낌으로 다시 그림(사용자 「뭔가 안어울려」), 캐시 때문에 이름에 2 */,
+  // 골목 마을(GAME-269): 한옥 기와 가게 · 야시장 노점 · 앉는 가구. 크기는 generated/characters/golmok 시안을 5400 폭으로 옮긴 값, 밑동은 다른 존 건물과 같은 비율
+  'gm-bakery': [619, 555, 560, 130], 'gm-cafe': [619, 548, 560, 130], 'gm-flower': [619, 613, 560, 130], 'gm-book': [619, 494, 560, 130], 'gm-food': [619, 540, 560, 130], 'gm-office': [834, 817, 760, 170],
+  'gm-garage': [600, 562, 540, 130], 'gm-antique': [600, 557, 540, 130], 'gm-detective': [600, 563, 540, 130], 'gm-puzzle': [600, 564, 540, 130],
+  'gm-arch': [553, 464, 0, 0], 'gm-clock': [291, 483, 150, 60], 'gm-gacha': [159, 279, 120, 40], 'gm-wall': [1172, 497, 1120, 70], 'gm-cart': [328, 327, 290, 70],
+  'gm-lamp': [75, 229, 34, 22], 'gm-tree': [366, 370, 70, 40], 'gm-bigtree': [562, 568, 110, 50], 'gm-blossom': [394, 395, 80, 40], 'gm-planter': [188, 129, 170, 40], 'gm-bike': [206, 147, 180, 30],
+  'gm-stall-red': [319, 360, 290, 80], 'gm-stall-yellow': [319, 363, 290, 80], 'gm-stall-green': [319, 360, 290, 80], 'gm-stall-pink': [319, 361, 290, 80], 'gm-stall-blue': [319, 363, 290, 80], 'gm-stall-purple': [319, 361, 290, 80],
+  'gm-bench': [216, 148, 187, 36], 'gm-rtable': [141, 164, 100, 40], 'gm-chair': [94, 159, 0, 0], 'gm-stable': [150, 155, 110, 40], 'gm-stool': [84, 105, 48, 24],
+  'gm-ltable': [300, 162, 270, 50], 'gm-lbench': [300, 118, 0, 0], 'gm-mat': [234, 139, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
 export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Rect | null }
@@ -117,6 +125,9 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   'cr-armchair': [{ x: 0, y: 2 }], 'cr-dchair': [{ x: 0, y: 2 }], 'cr-bench': [{ x: -46, y: 2 }, { x: 46, y: 2 }],
   // PD 책상 뒤 의자(2026-12-22 「이 의자는 왜 못 앉아?」 · 앉은 사람은 ON AIR로 채널 홍보). 합성 시험 seat/pick2.png에서 사용자가 고름: 앞판 36% · 높이 55
   'cr-pddesk': [{ x: 0, y: -130 }],
+  // 골목 마을(GAME-269): 공원 벤치 둘, 의자 · 스툴 하나, 긴 의자 셋, 돗자리 둘(바닥)
+  'gm-bench': [{ x: -46, y: 2 }, { x: 46, y: 2 }], 'gm-chair': [{ x: 0, y: 2 }], 'gm-stool': [{ x: 0, y: 2 }],
+  'gm-lbench': [{ x: -90, y: 2 }, { x: 0, y: 2 }, { x: 90, y: 2 }], 'gm-mat': [{ x: -50, y: -30 }, { x: 50, y: -30 }],
 };
 
 export const at = (kind: Kind, ...spots: [number, number][]) => spots.map(([x, y]) => ({ kind, x, y }));
@@ -246,7 +257,9 @@ const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, 
   // 중세와 같이 앉기 시험 값 + 자리가 부품보다 2px 앞(벤치), 책상·탁자는 중세가 시험 값에서 옮긴 만큼 같이 옮긴다
   gtable: 60, sdesk: 46, stump: 58, logbench: 72, stbench: 48, owlchair: 48,
   // 크리에이터(앉기 시험 generated/characters/creator/seat-pick.png: 안락의자 62 · 벤치 44 · 감독 의자 58 — 사용자가 58로 고름)
-  'cr-armchair': 62, 'cr-bench': 44, 'cr-dchair': 58, 'cr-pddesk': 55 };
+  'cr-armchair': 62, 'cr-bench': 44, 'cr-dchair': 58, 'cr-pddesk': 55,
+  // 골목 마을(GAME-269): 앉기 시험 전 처음 값(그림의 앉는 판 높이를 재서 넣음 — 사용자 확인 필요)
+  'gm-bench': 62, 'gm-chair': 66, 'gm-stool': 62, 'gm-lbench': 62 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
     const [w, h, bw, bh] = KINDS[kind];

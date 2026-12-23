@@ -1184,3 +1184,5 @@
 @keyframes caseGlow { from { opacity: 0.55; scale: 0.9; } to { opacity: 1; scale: 1.12; } }
 @keyframes caseTwinkle { 0%, 100% { opacity: 0.15; scale: 0.6; } 50% { opacity: 1; scale: 1.15; } }
 @media (prefers-reduced-motion: reduce) { .caseGlow::before, .caseGlow i, .caseMark { animation: none; } }
+/* 골목 야시장 밤 모드(GAME-269): 캐릭터만 낮처럼 밝아 뜨지 않게 살짝 어둡고 푸르게(2026-12-23 사용자 「캐릭터들이랑 너무 안어울리려나?」 → 밤 색 입힌 시안) */
+.world[data-gmnight] .person img { filter: brightness(0.82) saturate(0.92) hue-rotate(-8deg); }

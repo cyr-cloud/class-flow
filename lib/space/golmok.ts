@@ -1,0 +1,149 @@
+// 골목 마을 존(GAME-269, 2026-12-23 사용자 「골목 마을 지도 코드 만들어」). 주제는 「데이터로 동네 가게 살리기」, 캐릭터 65~80.
+// 길 양옆 가게 골목(사용자가 고른 시안 A · 한옥 기와, generated/characters/golmok/alley-a3.png). 「존 느낌이 다 너무 비슷하면 별로야」 → 한옥 기와 지붕.
+// 윗골목(빵집 · 카페 · 시장실 · 꽃집 · 서점 · 식당) · 시계탑 광장 · 아랫골목(정비소 · 골동품 가게 · 탐정 사무소 · 퍼즐 카페) · 쌈지 공원 · 야시장 줄 · 먹자 마당 · 벽화 담벼락.
+// 빈 바닥 그림(gmground) 위에 부품을 놓는다. 배치는 시안(golmok/layoutmock.py)을 5400×3600으로 옮긴 것(1152 기준 × 4.6875) — 다른 존과 같은 크기 · 같은 물건 크기(벤치 216).
+// 지금은 관리자만: 마을 서버가 spaces에 없는 존은 관리자만 들여보내고(mayEnter), 그림도 관리자에게만 보낸다(lib/space/store.ts). 가게 기능은 아직 없다(걷기 · 앉기만).
+// 들어가는 문은 크리에이터 스튜디오 오른쪽 끝(인터뷰 부스와 무대 사이 빈 길) ↔ 골목 왼쪽 가운데 입구 아치. 서버(chat-server/space.mjs)와 같은 값.
+import { buildMap, inBand, type GameMap, type Kind, type Rect, type Spot } from './world.ts';
+
+export const GOLMOK_WORLD = { width: 5400, height: 3600 };
+/** 걸을 수 있는 땅: 윗줄 가게 밑동 아래부터 */
+export const GOLMOK_AREA: Rect = { left: 120, right: 5280, top: 815, bottom: 3480 };
+/** 들어오면 서는 곳(입구 아치 안쪽)과 나가는 곳(아치 사이 통로) */
+export const GOLMOK_START: Spot = { x: 660, y: 2440 };
+export const GOLMOK_EXIT: Spot = { x: 170, y: 2440 };
+/** 스튜디오 쪽 문 자리(오른쪽 끝)와 나가면 서는 자리 */
+export const GOLMOK_DOOR: Spot = { x: 5190, y: 2550 };
+export const GOLMOK_OUTSIDE: Spot = { x: 5020, y: 2550 };
+export const GOLMOK_NEAR = 80;
+/** 넘어가는 띠: 스튜디오 오른쪽 끝(들어가기) · 골목 입구 아치 폭(나가기). 서버 GATE_BANDS.golmok과 같은 값 */
+export const GOLMOK_DOOR_BAND: Rect = { left: 5150, right: 5230, top: 2430, bottom: 2670 };
+export const GOLMOK_EXIT_BAND: Rect = { left: 120, right: 230, top: 2310, bottom: 2560 };
+export const nearGolmokDoor = (p: Spot) => inBand(p, GOLMOK_DOOR_BAND) || Math.hypot(p.x - GOLMOK_DOOR.x, p.y - GOLMOK_DOOR.y) < GOLMOK_NEAR;
+export const nearGolmokExit = (p: Spot) => inBand(p, GOLMOK_EXIT_BAND) || Math.hypot(p.x - GOLMOK_EXIT.x, p.y - GOLMOK_EXIT.y) < GOLMOK_NEAR;
+
+/** 구역 이름(위치 표시 · 미니맵) */
+export interface GZone extends Rect { id: string; name: string; icon: string }
+export const GOLMOK_ZONES: GZone[] = [
+  { id: 'plaza', name: '시계탑 광장', icon: '🕰️', left: 1900, right: 3100, top: 1500, bottom: 2350 },
+  { id: 'park', name: '쌈지 공원', icon: '🌳', left: 4350, right: 5280, top: 1450, bottom: 2250 },
+  { id: 'market', name: '야시장', icon: '🏮', left: 200, right: 2350, top: 2850, bottom: 3480 },
+  { id: 'food', name: '먹자 마당', icon: '🍢', left: 2350, right: 3900, top: 2850, bottom: 3480 },
+  { id: 'mural', name: '벽화 담벼락', icon: '🎨', left: 3900, right: 5280, top: 2850, bottom: 3480 },
+  { id: 'upper', name: '윗골목', icon: '🏪', left: 120, right: 5280, top: 815, bottom: 1500 },
+  { id: 'lower', name: '아랫골목', icon: '🏪', left: 120, right: 5280, top: 2050, bottom: 2850 },
+];
+export const gzoneOf = (p: Spot): GZone | null => GOLMOK_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
+
+/** 야시장 밤 모드(2026-12-23 사용자 「야시장 밤 모드로」): 금 · 토 · 일 저녁 6시~자정(한국 시간)에는 골목이 네온 밤 그림으로 바뀐다.
+ *  그림만 바뀌고 자리 · 막힌 곳은 낮과 같다(밤 그림을 낮 그림과 같은 모양으로 그렸다) */
+export function nightMarketOn(now: Date = new Date()): boolean {
+  const k = new Date(now.getTime() + 9 * 3600 * 1000), day = k.getUTCDay(), hour = k.getUTCHours();
+  return (day === 5 || day === 6 || day === 0) && hour >= 18;
+}
+
+/** 그림 파일(public/space/golmok/day · night 아래). gm-bigtree는 gm-tree 그림을 크게 쓴다 */
+export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-arch', 'gm-wall',
+  'gm-clock', 'gm-cart', 'gm-gacha', 'gm-lamp', 'gm-tree', 'gm-blossom', 'gm-planter', 'gm-bike',
+  'gm-stall-red', 'gm-stall-yellow', 'gm-stall-green', 'gm-stall-pink', 'gm-stall-blue', 'gm-stall-purple',
+  'gm-rtable', 'gm-chair', 'gm-stable', 'gm-stool', 'gm-ltable', 'gm-lbench', 'gm-bench', 'gm-mat'] as const;
+/** 화면에 보낼 그림 주소: 낮은 gm-*, 밤은 gmn-*, 바닥은 gmground · gmnground */
+export function golmokArt(): Record<string, string> {
+  const out: Record<string, string> = { gmground: '/space/golmok/day/ground.webp', gmnground: '/space/golmok/night/ground.webp' };
+  for (const n of GOLMOK_FILES) { out[n] = `/space/golmok/day/${n}.webp`; out[`gmn-${n.slice(3)}`] = `/space/golmok/night/${n}.webp`; }
+  out['gm-bigtree'] = out['gm-tree']; out['gmn-bigtree'] = out['gmn-tree'];
+  return out;
+}
+/** 밤이면 밤 그림 이름 */
+export const golmokKind = (kind: string, night: boolean) => (night && kind.startsWith('gm-') ? `gmn-${kind.slice(3)}` : kind);
+
+/** 시안과 같은 자리(발밑 가운데) */
+const PLACED: { kind: Kind; x: number; y: number }[] = [
+  { kind: 'gm-blossom', x: 328, y: 281 },
+  { kind: 'gm-tree', x: 5250, y: 375 },
+  { kind: 'gm-tree', x: 141, y: 422 },
+  { kind: 'gm-tree', x: 1969, y: 422 },
+  { kind: 'gm-tree', x: 2859, y: 422 },
+  { kind: 'gm-bakery', x: 727, y: 806 },
+  { kind: 'gm-lamp', x: 1125, y: 806 },
+  { kind: 'gm-cafe', x: 1500, y: 806 },
+  { kind: 'gm-lamp', x: 1922, y: 806 },
+  { kind: 'gm-lamp', x: 2930, y: 806 },
+  { kind: 'gm-flower', x: 3281, y: 806 },
+  { kind: 'gm-lamp', x: 3609, y: 806 },
+  { kind: 'gm-book', x: 3994, y: 806 },
+  { kind: 'gm-lamp', x: 4383, y: 806 },
+  { kind: 'gm-food', x: 4814, y: 806 },
+  { kind: 'gm-office', x: 2461, y: 825 },
+  { kind: 'gm-chair', x: 1228, y: 938 },
+  { kind: 'gm-rtable', x: 1350, y: 938 },
+  { kind: 'gm-chair', x: 1472, y: 938 },
+  { kind: 'gm-chair', x: 1528, y: 938 },
+  { kind: 'gm-rtable', x: 1650, y: 938 },
+  { kind: 'gm-chair', x: 1772, y: 938 },
+  { kind: 'gm-ltable', x: 3806, y: 956 },
+  { kind: 'gm-ltable', x: 4144, y: 956 },
+  { kind: 'gm-stool', x: 4542, y: 956 },
+  { kind: 'gm-stable', x: 4664, y: 956 },
+  { kind: 'gm-stool', x: 4786, y: 956 },
+  { kind: 'gm-stool', x: 4847, y: 956 },
+  { kind: 'gm-stable', x: 4969, y: 956 },
+  { kind: 'gm-stool', x: 5091, y: 956 },
+  { kind: 'gm-lbench', x: 3806, y: 1050 },
+  { kind: 'gm-lbench', x: 4144, y: 1050 },
+  { kind: 'gm-chair', x: 1228, y: 1106 },
+  { kind: 'gm-rtable', x: 1350, y: 1106 },
+  { kind: 'gm-chair', x: 1472, y: 1106 },
+  { kind: 'gm-chair', x: 1528, y: 1106 },
+  { kind: 'gm-rtable', x: 1650, y: 1106 },
+  { kind: 'gm-chair', x: 1772, y: 1106 },
+  { kind: 'gm-stool', x: 4542, y: 1125 },
+  { kind: 'gm-stable', x: 4664, y: 1125 },
+  { kind: 'gm-stool', x: 4786, y: 1125 },
+  { kind: 'gm-stool', x: 4847, y: 1125 },
+  { kind: 'gm-stable', x: 4969, y: 1125 },
+  { kind: 'gm-stool', x: 5091, y: 1125 },
+  { kind: 'gm-bigtree', x: 4969, y: 1650 },
+  { kind: 'gm-bench', x: 2231, y: 1706 },
+  { kind: 'gm-bench', x: 2766, y: 1706 },
+  { kind: 'gm-bench', x: 4725, y: 1800 },
+  { kind: 'gm-bench', x: 5175, y: 1800 },
+  { kind: 'gm-clock', x: 2494, y: 1931 },
+  { kind: 'gm-mat', x: 4903, y: 1969 },
+  { kind: 'gm-mat', x: 5166, y: 2016 },
+  { kind: 'gm-lamp', x: 703, y: 2034 },
+  { kind: 'gm-garage', x: 994, y: 2034 },
+  { kind: 'gm-lamp', x: 1312, y: 2034 },
+  { kind: 'gm-antique', x: 1617, y: 2034 },
+  { kind: 'gm-detective', x: 3455, y: 2034 },
+  { kind: 'gm-lamp', x: 3750, y: 2034 },
+  { kind: 'gm-puzzle', x: 4078, y: 2034 },
+  { kind: 'gm-lamp', x: 4383, y: 2034 },
+  { kind: 'gm-bench', x: 2147, y: 2044 },
+  { kind: 'gm-bench', x: 2841, y: 2044 },
+  { kind: 'gm-mat', x: 4603, y: 2081 },
+  { kind: 'gm-gacha', x: 3131, y: 2091 },
+  { kind: 'gm-bench', x: 2494, y: 2184 },
+  { kind: 'gm-tree', x: 5297, y: 2625 },
+  // 입구 아치는 아랫골목 왼쪽 끝 길 위에 선다(지나갈 수 있다). 시안보다 아래로 내려 길 한가운데에 맞췄다
+  { kind: 'gm-arch', x: 291, y: 2570 },
+  { kind: 'gm-tree', x: 120, y: 2990 },
+  { kind: 'gm-ltable', x: 3122, y: 2981 },
+  { kind: 'gm-ltable', x: 3591, y: 2981 },
+  { kind: 'gm-lbench', x: 3122, y: 3056 },
+  { kind: 'gm-lbench', x: 3591, y: 3056 },
+  { kind: 'gm-wall', x: 4641, y: 3150 },
+  { kind: 'gm-stall-red', x: 441, y: 3169 },
+  { kind: 'gm-stall-yellow', x: 778, y: 3169 },
+  { kind: 'gm-stall-green', x: 1116, y: 3169 },
+  { kind: 'gm-stall-pink', x: 1444, y: 3169 },
+  { kind: 'gm-stall-blue', x: 1772, y: 3169 },
+  { kind: 'gm-stall-purple', x: 2100, y: 3169 },
+  { kind: 'gm-cart', x: 2559, y: 3206 },
+  { kind: 'gm-ltable', x: 3122, y: 3234 },
+  { kind: 'gm-ltable', x: 3591, y: 3234 },
+  { kind: 'gm-lbench', x: 3122, y: 3309 },
+  { kind: 'gm-lbench', x: 3591, y: 3309 },
+  { kind: 'gm-blossom', x: 5109, y: 3469 },
+];
+export const GOLMOK: GameMap = buildMap(PLACED, GOLMOK_AREA);
