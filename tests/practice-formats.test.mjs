@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { EXTRA } from '../scripts/practice-course/extra.mjs';
 import { AFTER, FORMATS, SAME_THEORY } from '../scripts/practice-course/formats.mjs';
 
 // PRAC-42: 순서 놓기 · 짝맞추기 · 나눠 담기 · OX · 틀린 줄 찾기
@@ -53,6 +54,7 @@ test('배우는 순서가 먼저, 같은 이론 문제는 이어서 쉬운 것�
   const src = [];
   for (const s of ['prompt-design', 'verify-output', 'rag-basics', 'secure-spec']) {
     const { ITEMS } = await import(`../scripts/practice-course/${s}.mjs`);
+    for (const it of EXTRA[s]) at.set(it.key, items.findIndex((i) => i.subject === s && i.title === it.title));
     for (const it of ITEMS) { src.push(it.key); at.set(it.key, items.findIndex((i) => i.subject === s && i.title === it.title)); }
   }
   for (const g of SAME_THEORY) g.slice(1).forEach((k, n) => {
@@ -63,4 +65,13 @@ test('배우는 순서가 먼저, 같은 이론 문제는 이어서 쉬운 것�
   const moved = new Set(AFTER.map((x) => x[1]));
   const rest = src.filter((k) => !moved.has(k)).map((k) => at.get(k));
   assert.deepEqual(rest, [...rest].sort((a, b) => a - b));
+});
+test('직접 쓰는 용어 문제(PRAC-43): 앞 문제와 같은 단원 바로 뒤, 난이도는 내려가지 않고 문제 글에 답이 없다', () => {
+  for (const [s, list] of Object.entries(EXTRA)) for (const x of list) {
+    const k = items.findIndex((i) => i.subject === s && i.title === x.title), i = items[k], p = items[k - 1];
+    assert.ok(i && p.unit === i.unit && i.level >= p.level, x.key);
+    assert.equal(i.sections.image.src, p.sections.image.src, x.key);
+    const shown = JSON.stringify([i.title, i.sections, i.fill, i.label]).toLowerCase();
+    if (x.blanks[0][0].length > 1) assert.ok(!shown.includes(x.blanks[0][0].toLowerCase()), `${x.key}: 답이 보여요`);
+  }
 });

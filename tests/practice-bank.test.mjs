@@ -88,7 +88,7 @@ test('3단계 문제(steps.json)는 짝이 맞고, 화면에는 정답을 보내
 
 test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문제는 열리고 정답은 서버에서만 채점한다', () => {
   const course = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8')).items.filter((i) => i.subject === 'prompt-design');
-  assert.equal(course.length, 44);
+  assert.equal(course.length, 50); // 44 + 직접 쓰는 용어 6(PRAC-43)
   assert.ok(bankSubject('prompt-design'));
   // 개념(단원)마다 고르기 → 빈칸 하나 → 고치기, 끝에 코드 3단계 두 문제(축소판 → 교안판)
   assert.deepEqual(course.slice(-2).map((i) => i.kind), ['steps', 'steps']);

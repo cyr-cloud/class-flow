@@ -124,6 +124,7 @@ function steps(code) {
 
 // 고르기 → 다른 형식(PRAC-42, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
 const { FORMATS, PLACE, LEVEL, AFTER } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
+const { EXTRA, ALT } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/extra.mjs')).href);
 const usedFormats = new Set();
 const HOWTO = {
   order: '카드를 **끌어서** 옮기거나 카드 오른쪽 **▲ ▼ 버튼**을 눌러 순서를 맞춘 뒤 「채점하기」를 누르세요.',
@@ -201,6 +202,15 @@ for (const name of COURSES) {
     const to = ordered.findIndex((x) => x.key === prev);
     if (to < 0 || ordered[to].unit !== moved.unit) throw new Error(`${key}: 같은 단원 안에서만 옮길 수 있어요`);
     ordered.splice(to + 1, 0, moved);
+  }
+  // 직접 쓰는 용어 문제(PRAC-43): 같은 이론 문제 바로 뒤에 넣고, 이어지는 장면이라 삽화를 함께 쓴다
+  for (const { after, ...x } of EXTRA[COURSE.subject] ?? []) {
+    const at = ordered.findIndex((o) => o.key === after);
+    if (at < 0 || ordered.some((o) => o.key === x.key)) throw new Error(`${x.key}: after ${after}가 없거나 키가 겹쳐요`);
+    const image = { ...ordered[at].image, ...(ALT[x.key] ? { alt: ALT[x.key] } : {}) };
+    const [answer] = x.blanks[0], shown = [image.alt, x.title, x.question, x.problem, x.fill, x.label[0]].join('\n').toLowerCase();
+    if (answer.length > 1 && shown.includes(answer.toLowerCase())) throw new Error(`${x.key}: 문제 글에 답 「${answer}」이 그대로 있어요`);
+    ordered.splice(at + 1, 0, { ...x, unit: ordered[at].unit, image });
   }
   for (const raw of ordered) {
     const it = reformat(raw);
