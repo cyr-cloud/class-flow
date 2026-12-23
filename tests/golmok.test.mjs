@@ -76,7 +76,7 @@ test('문을 연 가게 앞에 설 수 있고, 가게끼리 · 앉는 자리와 
   }
 });
 
-test('할 거리: 골목 가게 셋이 문 앞 자리 · 오늘 미션과 이어지고, 공개 가이드에는 아직 안 나온다', async () => {
+test('할 거리: 골목 가게마다 문 앞 자리 · 오늘 미션과 이어지고, 공개 가이드에는 아직 안 나온다', async () => {
   const guide = await import('../lib/space/guide.ts'), t = await import('../lib/space/todayProgress.ts');
   const shops = guide.GUIDE.golmok.filter((i) => i.room !== 'golmokCats');
   assert.ok(shops.length === guide.GUIDE.golmok.length - 1 && t.TODAY_KEYS.includes('golmokCats'));

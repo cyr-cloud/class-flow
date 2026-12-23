@@ -794,7 +794,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const fail = (error: { code?: string; message: string }, text: string) => Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : text }, { status: error.code === '22023' ? 400 : error.code === '42501' ? 403 : 503 });
     if (body.do === 'answer') {
       const { slot, pick } = body;
-      if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 3 || !Number.isInteger(pick) || (pick as number) < 0 || (pick as number) > 999) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 3 || !Number.isInteger(pick) || (pick as number) < 0 || (pick as number) > 999999999) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const { data, error } = await client.rpc('answer_golmok_shop', { p_shop: shop, p_slot: slot, p_pick: pick });
       return error ? fail(error, '답하지 못했어요. 잠시 뒤 다시 해 주세요.') : Response.json({ result: data }, { headers });
     }

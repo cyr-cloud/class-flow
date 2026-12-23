@@ -6,6 +6,7 @@
 // 이 파일은 화면 엔진만 있다. 장소 · 단서 · 정답 · 함정 반응 · 힌트는 DB(escape_cases · escape_steps)에 있고,
 // 서버는 지금 열린 단계의 문제 글과 푼 단계의 결과만 보낸다. 채점도 DB 함수가 한다.
 
+import { loadSqlJs } from "./sqlJs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
@@ -79,21 +80,6 @@ function Clock({ at, bare = false, className = "h-24 w-24" }: { at: string; bare
       {hand(ha, 24, 5)}{hand(ma, 34, 3)}<circle cx="50" cy="50" r="3.5" fill="#3b2a1a" />
     </svg>
   );
-}
-
-type SqlJs = import("sql.js").SqlJsStatic;
-let sqlJs: Promise<SqlJs> | null = null;
-/** sql.js(SQLite 웹어셈블리)는 번들에 넣지 않고 public/sqljs 에서 사건 DB를 열 때만 받는다 */
-function loadSqlJs(): Promise<SqlJs> {
-  sqlJs ??= new Promise<SqlJs>((resolve, reject) => {
-    const w = window as unknown as { initSqlJs?: (c: { locateFile: () => string }) => Promise<SqlJs> };
-    const go = () => w.initSqlJs!({ locateFile: () => "/sqljs/sql-wasm.wasm" }).then(resolve, reject);
-    if (w.initSqlJs) return go();
-    const el = document.createElement("script");
-    el.src = "/sqljs/sql-wasm.js"; el.async = true; el.onload = go; el.onerror = () => { sqlJs = null; reject(new Error("load")); };
-    document.head.appendChild(el);
-  });
-  return sqlJs;
 }
 
 /** 사건 데이터베이스: 브라우저 안 SQLite. 열린 데이터 묶음만 넣는다. 쿼리는 몇 번이든 쓸 수 있다 */

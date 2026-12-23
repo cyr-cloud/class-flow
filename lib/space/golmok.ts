@@ -37,7 +37,7 @@ export const GOLMOK_ZONES: GZone[] = [
 export const gzoneOf = (p: Spot): GZone | null => GOLMOK_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;
 
 /** 문을 연 가게(GAME-275). 문 앞에서 E를 누르면 GolmokShop 창이 열린다. char = 가게 주인 */
-export type GolmokShopId = 'bakery' | 'cafe' | 'flower' | 'book' | 'food' | 'garage';
+export type GolmokShopId = 'bakery' | 'cafe' | 'flower' | 'book' | 'food' | 'garage' | 'detective' | 'puzzle';
 export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: string; char: number }> = {
   bakery: { x: 727, y: 865, label: '🥐 소라 빵집', lead: '판매표를 보고 내일 구울 양을 정해요. 하루 세 문제예요.', char: 65 },
   cafe: { x: 1500, y: 855, label: '☕ 리키 카페', lead: '주문 기록을 골라내고 줄 세워 찾는 주문을 짚어요. 하루 세 문제예요.', char: 66 },
@@ -45,6 +45,8 @@ export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: st
   book: { x: 3994, y: 865, label: '📚 태리 서점', lead: '장부와 책 기록을 살펴 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 68 },
   food: { x: 4814, y: 865, label: '🍲 하린 식당', lead: '주문표와 재료표를 번호로 이어 붙여 질문의 답을 구해요. 하루 세 문제예요.', char: 69 },
   garage: { x: 994, y: 2093, label: '🔧 재이 정비소', lead: '차 기록을 견주어 보고 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 72 },
+  detective: { x: 3455, y: 2093, label: '🔍 도윤 탐정 사무소', lead: '기록을 SQL로 뒤져 오늘 사건의 단서 세 개를 찾아요.', char: 78 },
+  puzzle: { x: 4078, y: 2093, label: '🧩 제로 퍼즐 카페', lead: '쿼리 조각을 순서대로 놓아 손님이 원하는 표를 만들어요. 하루 세 문제예요.', char: 77 },
 };
 export const SHOP_NEAR = 82;
 export const golmokShopAt = (p: Spot): GolmokShopId | null => (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).find((k) => Math.hypot(p.x - GOLMOK_SHOPS[k].x, p.y - GOLMOK_SHOPS[k].y) < SHOP_NEAR) ?? null;

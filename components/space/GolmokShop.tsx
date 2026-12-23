@@ -2,6 +2,7 @@
 
 // 골목 마을 가게 문제(GAME-275, 2026-12-23 사용자 「가게 문제 만들기」 → 질문지 「이대로 좋아」 · 「3문제 · 2개씩」 · 「대표 캐릭터면 2배」).
 // 빵집: 표를 보고 구울 양 정하기 · 카페: 주문 표를 걸러 답 줄 찾기 · 꽃집: 그래프를 그려 보고 고르기.
+// 탐정 · 퍼즐 카페: SQL(GAME-280) → GolmokSql.
 // 서점 · 정비소: 여러 줄 고르기(한 번 더 기회) · 식당: 두 표를 번호로 잇기 → GolmokTidy(GAME-276).
 // 답은 숫자 하나. 정답 범위와 해설은 DB에만 있고 답한 뒤에야 온다(golmok_shop_item). 학생이 쓴 글은 없다.
 
@@ -9,13 +10,14 @@ import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { GOLMOK_SHOPS, type GolmokShopId } from "@/lib/space/golmok";
 import DataChart from "./DataChart";
+import { Detective, Puzzle } from "./GolmokSql";
 import { Join, Tidy } from "./GolmokTidy";
 import { call, go, label, pill, Table, type Cell, type Filter, type Item, type Shop } from "./golmokShopKit";
 
 /** 빵집: 5개씩 늘리고 줄여 구울 양을 정한다 */
 function Bake({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: number) => void }) {
   const d = item.data, done = item.pick !== undefined, step = d.step ?? 5, max = d.max ?? 100;
-  const [n, setN] = useState(item.pick ?? d.start ?? 0);
+  const [n, setN] = useState(item.pick ?? Number(d.start ?? 0));
   const btn = "grid h-11 w-11 place-items-center rounded-full border border-line-strong bg-paper text-xl disabled:opacity-40";
   return <>
     <Table data={d} rows={d.rows.map((cells, i) => ({ cells, no: i + 1 }))} mark={item.mark} />
@@ -68,6 +70,8 @@ function Draw({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: n
 
 function verdict(shop: GolmokShopId, it: Item): string {
   if (shop === "book") return it.correct ? "장부가 깨끗해졌어요!" : "장부를 다시 볼까요?";
+  if (shop === "detective") return it.correct ? "단서를 찾았어요!" : `아쉬워요. 답은 ${it.lo?.toLocaleString()}${it.data.unit}${/[가-힣]$/.test(it.data.unit ?? "") && (it.data.unit!.charCodeAt(it.data.unit!.length - 1) - 0xac00) % 28 === 0 ? "예요" : "이에요"}`;
+  if (shop === "puzzle") return it.correct ? "마지막 조각까지 맞았어요!" : "이런 순서였어요";
   if (shop === "garage") return it.correct ? "소리만큼 정확하네요!" : "기록을 다시 볼까요?";
   if (shop === "food" && it.data.goal) return it.correct ? "바로 그거예요!" : `아쉬워요. 답은 ${it.lo}${it.data.unit}${it.data.unit === "번" ? "이에요" : "예요"}`.replace("그릇예요", "그릇이에요");
   if (shop === "food") { const gap = (it.pick ?? 0) - (it.lo ?? 0), u = it.data.unit; return it.correct ? "딱 맞게 준비했어요!" : gap < 0 ? `${it.data.ing} ${-gap}${u} 모자라요` : `${it.data.ing} ${gap}${u} 남아요`; }
@@ -76,7 +80,7 @@ function verdict(shop: GolmokShopId, it: Item): string {
   return it.correct ? "딱 좋아요!" : gap < 0 ? `손님 ${-gap}명이 빈손으로 돌아갔어요` : `${gap}개가 남았어요`;
 }
 
-const PLAY = { bakery: Bake, cafe: Order, flower: Draw, book: Tidy, garage: Tidy, food: Join };
+const PLAY = { bakery: Bake, cafe: Order, flower: Draw, book: Tidy, garage: Tidy, food: Join, detective: Detective, puzzle: Puzzle };
 
 export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);

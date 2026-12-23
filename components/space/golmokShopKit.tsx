@@ -6,8 +6,11 @@ import type { ChartSpec } from "./DataChart";
 
 export type Cell = string | number;
 export interface Filter { label: string; col: number; op: "=" | ">=" | "<"; val: Cell; group: string }
-export interface Data { cols: string[]; rows: Cell[][]; start?: number; step?: number; max?: number; unit?: string; come?: number; filters?: Filter[]; sorts?: { label: string; col: number; dir: 1 | -1 }[]; money?: number; charts?: ChartSpec[];
+export interface Data { cols: string[]; rows: Cell[][]; step?: number; max?: number; unit?: string; come?: number; filters?: Filter[]; sorts?: { label: string; col: number; dir: 1 | -1 }[]; money?: number; charts?: ChartSpec[];
   /** 서점 · 정비소: 고르는 규칙과 버튼 말 */ rule?: string; word?: string;
+  /** 탐정 · 퍼즐: 표를 만드는 SQL · [표, 칸, 우리말] */ db?: string; tables?: [string, string, string][];
+  /** 탐정: 사건 이름 · 이야기 · 시작 쿼리 · 힌트 둘 */ title?: string; intro?: string; start?: number | string; hints?: string[];
+  /** 퍼즐: 조각 · 손님이 원하는 표 · 칸 이름 · 안 쓰는 조각 수 */ tray?: string[]; want?: Cell[][]; heads?: string[]; extra?: number;
   /** 식당: [메뉴 번호, 그릇] · [번호, 메뉴, 한 그릇에 드는 양] */ orders?: [number, number][]; recipe?: [number, string, number][]; ing?: string; /** 식당: 재료의 양이 아닌 것을 물을 때의 칸 이름(봉지 · 메뉴 번호 · 그릇) */ goal?: string }
 export interface Item { slot: number; id: string; topic: string; ask: string; data: Data; pick?: number; correct?: boolean; gained?: number; lo?: number; hi?: number; mark?: number[]; note?: string; why?: string; tip?: string; won?: number;
   /** 서점 · 정비소: 처음 틀렸을 때 고른 줄(비트 합)과 힌트 */ first?: number; hint?: "more" | "less" | "both"; again?: boolean; notes?: string[] | null }
