@@ -143,6 +143,7 @@ const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sit
 /** 날개로 날 때(wingFlightPose)의 꾸미기 층. 서기 층만 쓴다 */
 const WING_DECO_CLASSES = { stand: styles.wingFlightDeco, front: styles.wingFlightDeco, sit: styles.wingFlightDeco, floor: styles.wingFlightDeco };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
+const NeonGlow = dynamic(() => import("./NeonGlow"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
 const ChannelBoard = dynamic(() => import("./ChannelBoard"), { ssr: false });
@@ -2323,6 +2324,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
+        {where === "golmok" && gmNight && <NeonGlow />}
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && golmokOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: GOLMOK_DOOR.x - 120, top: GOLMOK_DOOR.y - 200 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("golmok")}>🏮 골목 마을</button>}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}

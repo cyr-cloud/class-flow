@@ -49,3 +49,10 @@ test('야시장 밤 모드는 금 · 토 · 일 저녁 6시부터 자정까지(�
   const art = g.golmokArt();
   for (const p of g.GOLMOK.props) assert.ok(art[p.kind] && art[g.golmokKind(p.kind, true)], p.kind);
 });
+
+test('네온 빛 그림은 목록과 파일이 같다', async () => {
+  const {readdirSync} = await import('node:fs');
+  const files = readdirSync('public/space/golmok/glow').sort();
+  const want = g.GOLMOK_FILES.flatMap((k) => g.glowOf(k).map((t) => `${k}-${t}.webp`)).sort();
+  assert.deepEqual(files, want);
+});

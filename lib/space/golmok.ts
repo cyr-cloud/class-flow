@@ -54,6 +54,12 @@ export function golmokArt(): Record<string, string> {
   out['gm-bigtree'] = out['gm-tree']; out['gmn-bigtree'] = out['gmn-tree'];
   return out;
 }
+/** 네온 빛 그림(public/space/golmok/glow/<종류>-<sign|tube>.webp, generated/characters/golmok/night/makeglow.py). 원본보다 사방으로 긴 변의 이만큼 넓다 */
+export const GLOW_PAD = 0.12;
+const GLOW_SIGN = ['gm-bakery', 'gm-cafe', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-archl', 'gm-wall', 'gm-lamp', 'gm-cart',
+  'gm-stall-red', 'gm-stall-yellow', 'gm-stall-green', 'gm-stall-pink', 'gm-stall-blue', 'gm-stall-purple'];
+const GLOW_TUBE = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-archl', 'gm-wall'];
+export const glowOf = (kind: string): ('tube' | 'sign')[] => [...(GLOW_TUBE.includes(kind) ? ['tube' as const] : []), ...(GLOW_SIGN.includes(kind) ? ['sign' as const] : [])];
 /** 밤이면 밤 그림 이름 */
 export const golmokKind = (kind: string, night: boolean) => (night && kind.startsWith('gm-') ? `gmn-${kind.slice(3)}` : kind);
 
