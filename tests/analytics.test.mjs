@@ -11,7 +11,7 @@ test('지표 값은 짧은 숫자·참거짓·정해 둔 낱말만 남긴다', (
 });
 
 test('단계 이름은 STAT-01 순서대로 정해져 있다', () => {
-  assert.deepEqual(STAT_EVENTS, ['sign_up', 'egg_open', 'character_pick', 'village_enter', 'guide_step', 'guide_done', 'focus_start', 'focus_end', 'class_join', 'result_upload']);
+  assert.deepEqual(STAT_EVENTS, ['sign_up', 'egg_open', 'character_pick', 'village_enter', 'guide_step', 'guide_done', 'focus_start', 'focus_end', 'class_join', 'result_upload', 'login_view', 'login_click', 'login_escape', 'login_email_sent', 'login_done']);
 });
 
 test('track을 부르는 곳은 정해 둔 이름만 쓰고 이메일·닉네임·코드를 넘기지 않는다', async () => {

@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { track } from '@/lib/analytics';
+import { loginClick } from '@/components/auth/loginStats';
 
 const input =
   'mt-2 w-full rounded-xl border border-line-strong bg-paper px-4 py-3 text-ink outline-none focus:border-mocha disabled:opacity-60';
 const subtle =
   'rounded-full border border-line-strong px-4 py-1.5 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-50';
 
-export default function LoginForm({ configured, next }: { configured: boolean; next: string }) {
+export default function LoginForm({ configured, next, inApp = false }: { configured: boolean; next: string; inApp?: boolean }) {
   const [email, setEmail] = useState('');
   const [token, setToken] = useState('');
   const [sent, setSent] = useState(false);
@@ -24,6 +26,7 @@ export default function LoginForm({ configured, next }: { configured: boolean; n
     if (busy || !configured) return;
     setBusy(true);
     setMessage('');
+    if (action === 'request') loginClick('email');
     try {
       const response = await fetch('/api/auth/' + action, {
         method: 'POST',
@@ -32,7 +35,7 @@ export default function LoginForm({ configured, next }: { configured: boolean; n
       });
       const data = await response.json();
       setMessage(data.message);
-      if (response.ok && action === 'request') { setSent(true); setToken(''); setRemaining(60); }
+      if (response.ok && action === 'request') { track('login_email_sent'); setSent(true); setToken(''); setRemaining(60); }
       if (response.ok && action === 'verify') window.location.assign(data.next);
       if (response.status === 429) setRemaining(60);
     } catch {
@@ -58,7 +61,9 @@ export default function LoginForm({ configured, next }: { configured: boolean; n
       {sent && (
         <>
           <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-            메일의 로그인 링크는 <b>이 브라우저</b>에서 열어주세요. 인증번호가 왔다면 아래에 입력하면 돼요.
+            {inApp
+              ? <>메일의 링크는 다른 브라우저에서 열려요. 여기서 이어가려면 메일에 있는 <b>인증번호</b>를 아래에 입력해 주세요.</>
+              : <>메일의 로그인 링크는 <b>이 브라우저</b>에서 열어주세요. 인증번호가 왔다면 아래에 입력하면 돼요.</>}
           </p>
           <label htmlFor="token" className="mt-4 block text-sm font-medium text-ink">인증번호</label>
           <input

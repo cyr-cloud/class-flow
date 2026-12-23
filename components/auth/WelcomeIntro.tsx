@@ -45,11 +45,11 @@ const seen = {
   server: () => true,
 };
 
-export default function WelcomeIntro() {
+export default function WelcomeIntro({ skip = false }: { skip?: boolean }) {
   const already = useSyncExternalStore(seen.subscribe, seen.read, seen.server);
   const [closed, setClosed] = useState(false);
   const [i, setI] = useState(0);
-  if (already || closed) return null;
+  if (skip || already || closed) return null;
   const close = () => {
     try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* 저장 못 해도 이번엔 닫는다 */ }
     setClosed(true);

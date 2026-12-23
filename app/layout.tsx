@@ -5,6 +5,7 @@ import AppHeader from "@/components/AppHeader";
 import AuthKeepAlive from "@/components/AuthKeepAlive";
 import SiteBanner from "@/components/notices/SiteBanner";
 import GoogleTagManager from "@/components/analytics/GoogleTagManager";
+import LoginDoneTracker from "@/components/auth/LoginDoneTracker";
 import RaceResultNotice from "@/components/space/RaceResultNotice";
 import { siteBase } from "@/lib/share/meta";
 import "./globals.css";
@@ -53,6 +54,7 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col font-sans">
         <GoogleTagManager />
+        <LoginDoneTracker />
         <AppHeader />
         <AuthKeepAlive />
         <SiteBanner />

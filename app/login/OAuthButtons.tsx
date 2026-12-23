@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { loginClick } from '@/components/auth/loginStats';
 
 type Key = 'google' | 'naver';
 
@@ -30,7 +31,7 @@ export default function OAuthButtons({ providers, next }: { providers: Key[]; ne
   return (
     <div className="mt-8 flex flex-col gap-3">
       {providers.map((p) => (
-        <form key={p} action={`/api/auth/oauth/${p}`} method="post" onSubmit={() => setBusy(p)}>
+        <form key={p} action={`/api/auth/oauth/${p}`} method="post" onSubmit={() => { setBusy(p); loginClick(p); }}>
           <input type="hidden" name="next" value={next} />
           <button
             disabled={busy !== null}

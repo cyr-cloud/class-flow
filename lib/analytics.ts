@@ -15,6 +15,12 @@ export const STAT_EVENTS = [
   "focus_end", // 집중을 끝냈다(mins)
   "class_join", // 수업에 참여했다
   "result_upload", // 결과물을 올렸다
+  // AUTH-07e 로그인 화면(2026-12-23): 어디서 빠지는지 본다. 값은 inapp·os·method·how 고정 낱말만
+  "login_view", // 로그인 화면을 열었다(inapp 참거짓, os android|ios|other)
+  "login_click", // 로그인 방법을 눌렀다(method google|naver|email)
+  "login_escape", // 앱 안 브라우저에서 크롬·사파리로 넘기기를 눌렀다(how open|copy|auto)
+  "login_email_sent", // 로그인 메일을 받았다
+  "login_done", // 로그인을 마치고 다음 화면에 왔다(method google|naver|email, 다시 로그인 포함)
 ] as const;
 export type StatEvent = (typeof STAT_EVENTS)[number];
 
