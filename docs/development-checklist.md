@@ -401,6 +401,7 @@ PPTX에는 업로드한 원본 내용이 유지된다. 수업 중 추가한 이�
 - [x] **HOME-03b** 모바일 화면 확인 (375px) — 강의·차시 페이지 가로 넘침 없음(scrollWidth ≤ 375) 캡처 확인 (2026-11-20)
 - [x] **HOME-01** 메인(/)에 공개 강의 카드 + 최근 결과물 — 위쪽 강사·학생(참여 코드 입장)은 그대로 `components/home/HomeEntry.tsx`. DB `202611220004`(home_courses·home_recent_posts, 공개 강의만·보이는 결과물만, 관리자도 같음). 공개 강의 없으면 안내, DB 실패해도 입장 화면 유지. 참여 코드 abc123 → /student/abc123 회귀 확인, 375px 넘침 없음. 레퍼런스 바로가기는 REF 이후 (2026-11-22~23)
 - [x] **HOME-01b** 공개 강의가 생기면 카드·최근 결과물이 채워진 메인 화면 확인(PC·375px) — 샘플 강의를 잠깐 공개로 바꿔 강의 카드 1개·최근 결과물 3개, 375px 넘침 없음 확인 후 준비 중으로 되돌림 (2026-11-23)
+- [ ] **HOME-20** 사이트 어디서나 의견 · 버그 신고 (2026-12-23 사용자 「지금 마을에는 우체통이 있지만 클래스플로우 자체에는 개선사항 버그신고가 없지? 챗봇이라도 만들어야하나」) — 아이디어 단계. 추천: 챗봇 대신 마을 우편함(GAME-62)의 저장 · 관리자 화면(`/admin/feedback`)을 그대로 쓰고, 모든 화면 아래(또는 머리글)에 「의견 · 버그 신고」 버튼 + 짧은 글 칸 + 지금 보던 주소 자동 첨부. 챗봇은 자주 묻는 질문이 쌓인 뒤 검토. 결정할 것: 버튼 자리, 로그인 없이도 받을지, 사진 첨부, 답장 알림
 
 ### 1-4 갤러리
 - [x] **GAL-01a** posts·post_likes·comments·reports 테이블·RLS migration — `yuco-store/server/supabase/migrations/202611200001_gallery.sql`. 읽기는 강의 규칙과 같게 `posts_for_viewer`·`comments_for_viewer`·`lesson_post_counts`(공개·열쇠·관리자/주인), 올리기는 `create_post`(닉네임 필수·한 차시 하루 3개 = GAL-07 DB 부분), 본인 수정은 제목·소개·이미지·링크 칸만, 삭제는 `delete_post`(숨김) → `purge_deleted_posts`(30일, 서버 전용), 신고 `report_content`(서로 다른 3명 → 자동 숨김 = GAL-06 DB 부분), 숨김·복구 `set_post_status`. 스토어 DB 테스트 67개, 실제 DB 적용·비회원 차단 확인 (2026-11-20). 화면·Storage 버킷은 GAL-01b부터
