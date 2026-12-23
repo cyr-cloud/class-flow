@@ -48,3 +48,9 @@ test('새 형식의 정답은 화면으로 보내지 않고, DB 키는 있는 �
   assert.match(sync, /'spot'\) rows\.push\(\[it\.id, 1, 'pick', it\.correct\]\)/);
   assert.match(sync, /it\.correct\.map\(\(c\) => \[String\(c\)\]\)/);
 });
+test('단원 안에서는 쉬운 문제부터 어려운 문제로만 올라간다', () => {
+  items.forEach((i, k) => {
+    const p = items[k - 1];
+    if (p && p.subject === i.subject && p.unit === i.unit) assert.ok(i.level >= p.level, `${i.unit}: 「${p.title}」(${p.level}) 다음 「${i.title}」(${i.level})`);
+  });
+});

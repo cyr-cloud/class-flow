@@ -123,7 +123,7 @@ function steps(code) {
 }
 
 // 고르기 → 다른 형식(PRAC-42, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
-const { FORMATS, PLACE } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
+const { FORMATS, PLACE, LEVEL } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
 const usedFormats = new Set();
 const HOWTO = {
   order: '카드를 **끌어서** 옮기거나 카드 오른쪽 **▲ ▼ 버튼**을 눌러 순서를 맞춘 뒤 「채점하기」를 누르세요.',
@@ -192,7 +192,10 @@ for (const name of COURSES) {
     theory.push({ subject: COURSE.subject, n: i + base0, unit, title: t.title, body: mdTilde(t.body) });
   });
   const warns = [], slots = [];
-  for (const raw of ITEMS) {
+  // 단원 순서는 그대로, 단원 안에서는 쉬운 문제부터(PRAC-42). sort는 같은 난이도의 원래 순서를 지킨다
+  const unitOrder = [...new Set(ITEMS.map((x) => x.unit))];
+  const ordered = ITEMS.map((x) => (x.key in LEVEL ? { ...x, level: LEVEL[x.key] } : x)).sort((a, b) => unitOrder.indexOf(a.unit) - unitOrder.indexOf(b.unit) || a.level - b.level);
+  for (const raw of ordered) {
     const it = reformat(raw);
     const id = 'LB-' + createHash('sha1').update(`course:${COURSE.key}:${it.key}`).digest('hex').slice(0, 10);
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) throw new Error(`${it.key}: 난이도(level 1~5)를 적어요`);

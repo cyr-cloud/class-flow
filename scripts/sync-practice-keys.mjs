@@ -57,7 +57,7 @@ const dir = mkdtempSync(join(tmpdir(), 'pkeys-'));
 const file = join(dir, 'keys.sql');
 try {
   writeFileSync(file, sql);
-  const cwd = join(ROOT, '..', 'yuco-store', 'server');
+  const cwd = arg('server') ?? join(ROOT, '..', 'yuco-store', 'server'); // 워크트리에서 돌릴 때는 --server=<yuco-store/server 경로>
   const out = execFileSync('npx', [CLI, 'db', 'query', `--remote=${REF}`, '--yes', '-f', file], { cwd, encoding: 'utf8', shell: true, maxBuffer: 1 << 24 });
   console.log(out.replace(/[\s\S]*?("rows"|\[)/, '$1').slice(0, 600));
 } finally {
