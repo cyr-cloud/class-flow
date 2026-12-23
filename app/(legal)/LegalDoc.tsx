@@ -1,19 +1,13 @@
 import Link from 'next/link';
 import PageContainer from '@/components/PageContainer';
 
-// 이용약관·개인정보처리방침 공통 틀. 지금은 초안이라 맨 위에 눈에 띄게 알린다(LEGAL-02·03에서 확정).
-export default function LegalDoc({ title, version, draft, children }: { title: string; version: string; draft: boolean; children: React.ReactNode }) {
+// 이용약관·개인정보처리방침 공통 틀. 「전문가 검토 전」 안내 상자는 2026-12-23 사용자 「전문가 검토전 저런건 빼, 광고하는것도 아니고」로 뺐다. 판 이름의 -draft도 화면에는 보이지 않게 한다(동의 기록 값은 그대로).
+export default function LegalDoc({ title, version, children }: { title: string; version: string; draft?: boolean; children: React.ReactNode }) {
   return (
     <PageContainer width="read" className="py-14">
       <p className="eyebrow">ClassFlow</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">{title}</h1>
-      <p className="mt-2 text-xs text-mute">판: {version}</p>
-      {draft && (
-        <p role="note" className="mt-4 rounded-xl border border-mocha bg-mocha-tint px-4 py-3 text-sm leading-relaxed text-mocha-deep">
-          <b>전문가 검토 전 판이에요.</b> 검토를 받은 뒤 내용이 바뀔 수 있어요.
-          바뀌면 다시 동의를 받아요.
-        </p>
-      )}
+      <p className="mt-2 text-xs text-mute">판: {version.replace(/-draft$/, "")}</p>
       <div className="legal-doc mt-8 grid gap-6 text-[15px] leading-relaxed text-ink-soft">{children}</div>
       <p className="mt-10 text-sm text-mute">
         <Link href="/terms" className="hover:text-mocha">이용약관</Link> · <Link href="/privacy" className="hover:text-mocha">개인정보처리방침</Link>
