@@ -23,7 +23,7 @@ import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
 import { GOLMOK, GOLMOK_DOOR, GOLMOK_WORLD, golmokKind, gzoneOf, nearGolmokDoor, nearGolmokExit, nightMarketOn } from "@/lib/space/golmok";
-import { CREATOR_SONG, FANTASY_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
+import { CREATOR_SONG, FANTASY_SONG, GOLMOK_NIGHT_SONG, GOLMOK_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
 import { QUIZ_TOPICS } from "@/lib/quiz/topics";
 import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
 import type { Look } from "@/lib/space/store";
@@ -2661,6 +2661,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {music.on && where === "medieval" && !introZone && <ZoneSong song={MEDIEVAL_SONG} volume={music.volume} />}
       {music.on && where === "fantasy" && !introZone && <ZoneSong song={FANTASY_SONG} volume={music.volume} />}
       {music.on && where === "creator" && !introZone && <ZoneSong song={CREATOR_SONG} volume={music.volume} />}
+      {music.on && where === "golmok" && !introZone && <ZoneSong key={gmNight ? "night" : "day"} song={gmNight ? GOLMOK_NIGHT_SONG : GOLMOK_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
       <div className={styles.top} ref={topBar}>
@@ -3060,7 +3061,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
           <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}
             {where === "village" && !mainSong && <button type="button" aria-label="도파민 클래스 다시 듣기" title="도파민 클래스 다시 듣기" onClick={() => { setMainSong(true); setMusic({ ...music, on: true }); }}>🎵</button>}
-            <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${where === "office" ? " · 오피스 출근송" : where === "medieval" ? " · 중세 왕국의 아침" : where === "fantasy" ? " · 유코와 함께하는 신비한 숲" : mainSong ? " · 도파민 클래스" : screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>
+            <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${where === "office" ? " · 오피스 출근송" : where === "medieval" ? " · 중세 왕국의 아침" : where === "fantasy" ? " · 유코와 함께하는 신비한 숲" : where === "creator" ? ` · ${CREATOR_SONG.title}` : where === "golmok" ? ` · ${(gmNight ? GOLMOK_NIGHT_SONG : GOLMOK_SONG).title}` : mainSong ? " · 도파민 클래스" : screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>
             <input type="range" min={0} max={100} step={5} value={music.volume} disabled={!music.on} aria-label="노래 소리 크기" onChange={(e) => setMusic({ ...music, volume: e.target.valueAsNumber })} onPointerUp={(e) => e.currentTarget.blur()} />
           </div>
           <div className={styles.reacts} role="group" aria-label="감정 표현">

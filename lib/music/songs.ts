@@ -150,6 +150,26 @@ export const CREATOR_SONG: ZoneSong = {
 박수 한 번에 다시 켜지는 무대`,
 };
 
+/** 골목 마을 존 노래(MUSIC-04, 2026-12-23 사용자 「연주곡」「시티팝 저녁 골목」「낮 노래 1안, 밤 노래 2안」). 가사 없는 연주곡 */
+export const GOLMOK_SONG: ZoneSong = {
+  id: "golmok",
+  title: "가로등이 켜지는 골목",
+  src: "/music/golmok-song.mp3",
+  lyrics: `[연주곡]
+해가 지고 가로등이 하나씩 켜지는 골목
+따뜻한 시티팝을 들으며 천천히 걸어요`,
+};
+
+/** 골목 야시장 밤 모드(금 · 토 · 일 저녁) 노래 */
+export const GOLMOK_NIGHT_SONG: ZoneSong = {
+  id: "golmok-night",
+  title: "네온이 켜지는 야시장",
+  src: "/music/golmok-night-song.mp3",
+  lyrics: `[연주곡]
+네온 간판이 깜빡이고 야시장이 열려요
+반짝이는 신시사이저를 따라 노점을 둘러봐요`,
+};
+
 /** 가사를 [Verse 1] 같은 머리말 단위로 나눈다 */
 export function lyricBlocks(lyrics: string): { head: string; lines: string[] }[] {
   const out: { head: string; lines: string[] }[] = [];
