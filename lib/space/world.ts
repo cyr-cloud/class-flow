@@ -94,7 +94,8 @@ export interface Prop extends Spot { kind: Kind; w: number; h: number; block: Re
 
 /** 앉아서 집중할 수 있는 부품. 앉는 자리는 부품 기준 */
 /** 앉을 자리까지 닿는 거리(기본 110). 2026-12-22 PD 책상 의자는 책상에 막혀 111px 앞에서 멈춰서 앉지 못했다 */
-const SEAT_REACH: Partial<Record<Kind, number>> = { 'cr-pddesk': 170 };
+// 2026-12-23 사용자 「이거 왜 나만 앉아지냐」: 170이면 책상 앞에서는 한가운데 좁은 자리에서만 닿았다 → 책상 앞 어디서나 닿게 260
+const SEAT_REACH: Partial<Record<Kind, number>> = { 'cr-pddesk': 260 };
 const SEATS: Partial<Record<Kind, Spot[]>> = {
   desk2: [{ x: -54, y: -32 }, { x: 54, y: -32 }],
   bench: [{ x: -34, y: 2 }, { x: 34, y: 2 }],
