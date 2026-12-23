@@ -12,6 +12,7 @@ export const SHOTS: Record<string, [number, number]> = {
   "labs-gallery": [1060, 650],
   "labs-guide": [1400, 610],
   "labs-upload": [528, 335],
+  "login": [495, 500],
   "me-top": [1400, 326],
   "practice-bank": [1155, 678],
   "practice-certs": [915, 645],
