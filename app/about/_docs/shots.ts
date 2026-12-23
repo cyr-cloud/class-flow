@@ -27,6 +27,8 @@ export const SHOTS: Record<string, [number, number]> = {
   "ranking": [1400, 593],
   "review-nav": [1400, 384],
   "review-room": [1400, 547],
+  "teacher-apply-form": [410, 340],
+  "teacher-apply-me": [1025, 220],
   "teacher-course-manage": [1400, 593],
   "teacher-courses": [1400, 476],
   "teacher-lesson-form": [1400, 546],
