@@ -47,7 +47,7 @@ export function caseSpots(view: CaseView | null, zone: string) {
     return at.npc || left > 0 ? [{ id: p.id, name: p.name.split(" · ").pop() ?? p.name, at, left }] : [];
   });
 }
-const ZONE_NAME: Record<string, string> = { village: "마을", office: "오피스", medieval: "중세 왕국", fantasy: "판타지 숲", creator: "크리에이터 스튜디오" };
+const ZONE_NAME: Record<string, string> = { golmok: "골목 마을", village: "마을", office: "오피스", medieval: "중세 왕국", fantasy: "판타지 숲", creator: "크리에이터 스튜디오" };
 
 async function call(body: Record<string, unknown>) {
   const r = await fetch("/api/space/escape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);

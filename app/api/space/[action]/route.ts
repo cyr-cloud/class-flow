@@ -726,7 +726,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 하루 세 문제, 맞히면 발자국 2. 문제 · 정답은 DB에만. 캐릭터 이름 · 얼굴은 여기서 붙인다.
   // { do: 'today' } · { do: 'practice' } · { do: 'answer', slot, pick }
   // 골목 사건 파일(방탈출, GAME-270): open { case } · try { case, step, answer } · hint { case, step } · submit { case, culprit, motive, method }
-  // 사건 내용 · 정답 · 채점은 모두 DB 함수(my_escape · escape_try …)가 맡는다. 지금은 관리자만.
+  // 사건 내용 · 정답 · 채점은 모두 DB 함수(my_escape · escape_try …)가 맡는다. 골목 마을에 들어갈 수 있는 사람만(2026-12-24).
   if (action === 'escape') {
     const client = await createUserClient();
     const cs = typeof body.case === 'string' && /^case\d{2}$/.test(body.case) ? body.case : null;

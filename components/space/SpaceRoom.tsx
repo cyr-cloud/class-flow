@@ -619,7 +619,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   // 가운데 경마 결과 창(사이트 맨 바깥)의 「경마장 보기」가 마을에서는 경마장 창을 연다
   useEffect(() => { setRaceOpener(() => setRaceOpen(true)); return () => setRaceOpener(null); }, []);
   const [guideOpen, setGuideOpen] = useState(false);
-  /** 골목 사건 파일(방탈출, GAME-270). 지금은 관리자만. 2026-12-23 사용자 「마을 위쪽에 두지말고 … npc가 처음에 미션을 주게」
+  /** 골목 사건 파일(방탈출, GAME-270). 골목 마을에 들어갈 수 있는 사람만(2026-12-24, DB escape_open_for_me). 2026-12-23 사용자 「마을 위쪽에 두지말고 … npc가 처음에 미션을 주게」
    *  「이미 있는 존에서 단서를 찾게」 「나무 뒤에 숨겨진걸 E키」: 사건 인물과 빛나는 숨은 단서를 실제 존에 세우고, 가까이에서 E로 연다.
    *  상태는 들어올 때 한 번, 그 뒤로는 사건 창이 바뀔 때마다 받는다(주기 호출 없음) */
   const [caseView, setCaseView] = useState<CaseView | null>(null);
