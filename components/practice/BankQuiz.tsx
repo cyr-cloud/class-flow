@@ -17,7 +17,7 @@ import { MatchBoard, OrderBoard, SpotBoard } from "./QuizBoards";
 
 type Near = { id: string; title: string } | undefined;
 interface Props { item: BankItem; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null; earn?: StageEarn }
-type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[]; hit?: number; total?: number; fp?: FpResult | null };
+type Result = { correct: boolean; wrong?: number[]; answer?: string; hint?: string; hints?: string[]; words?: string[]; hit?: number; total?: number; fp?: FpResult | null };
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -44,6 +44,9 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
   const [fills, setFills] = useState<string[]>(() => Array.from({ length: blankCount }, () => ""));
   const [wrong, setWrong] = useState<number[]>([]);
   const [note, setNote] = useState<{ good: boolean; text: string; more?: string } | null>(null);
+  // 낱말 보기(PRAC-44): 한 번 틀리면 서버가 낱말 넷을 보내고, 버튼을 눌러야 펼친다
+  const [words, setWords] = useState<string[] | null>(null);
+  const [wordsOpen, setWordsOpen] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
   const [rightPicks, setRightPicks] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -76,6 +79,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
         setNote({ good: true, text: `정답이에요.${fpText ? ` ${fpText}` : ""} 아래 해설을 읽고 다음 문제로 가 보세요.` });
       } else if (item.kind === "fill") {
         setWrong(result.wrong ?? []);
+        if (result.words) setWords(result.words);
         const ws = result.wrong ?? [];
         setNote({ good: false, text: blankCount === 1 ? "빈칸이 달라요. 다시 써 보세요." : `${ws.map((n) => NUM[n - 1]).join(", ")} 빈칸이 달라요. 다시 써 보세요.`,
           more: result.hints?.length ? result.hints.map((h, i) => (blankCount === 1 ? h : `${NUM[ws[i] - 1]} ${h}`)).join("\n\n") : undefined });
@@ -182,9 +186,23 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
         </div>
       )}
 
+      {words && wordsOpen && !done && (
+        <div className="mt-3 rounded-xl border border-line bg-paper p-3" role="group" aria-label="낱말 보기">
+          <p className="text-xs text-mute">알맞은 낱말을 누르면 빈칸에 들어가요. 그다음 「채점하기」를 눌러요.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {words.map((w) => (
+              <button key={w} type="button" disabled={busy} aria-pressed={fills[0] === w}
+                onClick={() => { setFills([w]); setWrong([]); setNote(null); }}
+                className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${fills[0] === w ? "border-mocha bg-mocha-tint" : "border-line-strong bg-paper hover:border-mocha"}`}>{w}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 고르기 발자국 규칙(PRAC-18): 채점 전에 작게 안내 */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!done && <button type="button" onClick={() => void submit()} disabled={busy} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "채점하는 중…" : "채점하기"}</button>}
+        {!done && words && !wordsOpen && <button type="button" onClick={() => setWordsOpen(true)} disabled={busy} className="rounded-full border border-mocha px-4 py-2 text-sm font-bold text-mocha-deep disabled:opacity-50">낱말 보기</button>}
         {!done && <button type="button" onClick={() => void reveal()} disabled={busy} className="rounded-full px-4 py-2 text-sm text-mute hover:text-ink">정답 보기</button>}
         {done && next && <Link href={bankPath(item.subject, next.id)} className="ml-auto rounded-full bg-mocha px-5 py-2 text-sm font-bold text-white">다음 문제 →</Link>}
       </div>

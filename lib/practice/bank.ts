@@ -11,7 +11,7 @@ import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, isSoonS
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }
-interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections'> { sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[] }
+interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections'> { sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[]; words?: string[] }
 
 // 3단계로 바꾼 문제(scripts/build-practice-steps.mjs → steps.json). 있으면 kind가 steps가 되어 열린다
 const STEPS = (stepsData as unknown as { items: Record<string, StepRow> }).items;
@@ -102,13 +102,13 @@ export function gradeArrange(id: string, answer: unknown): { correct: boolean; a
   return hit === want.length ? { correct: true, answer: r.answer } : { correct: false, hit, total: want.length, ...(r.hint ? { hint: r.hint } : {}) };
 }
 
-/** 과정 복습 빈칸(PRAC-10): 빈칸마다 허용 답 가운데 하나와 같으면 맞다. 틀린 빈칸 번호(1부터)를 돌려준다 */
-export function gradeFill(id: string, answers: unknown): { correct: boolean; wrong: number[]; answer?: string; hints?: string[] } | null {
+/** 과정 복습 빈칸(PRAC-10): 빈칸마다 허용 답 가운데 하나와 같으면 맞다. 틀린 빈칸 번호(1부터)를 돌려준다. 낱말 보기(PRAC-44)는 틀린 뒤에만 보낸다 */
+export function gradeFill(id: string, answers: unknown): { correct: boolean; wrong: number[]; answer?: string; hints?: string[]; words?: string[] } | null {
   const r = BY_ID.get(id);
   if (!r || r.kind !== 'fill' || !r.blanks) return null;
   if (!Array.isArray(answers) || answers.length !== r.blanks.length || answers.some((a) => typeof a !== 'string' || a.length > 200)) return null;
   const wrong = r.blanks.flatMap((ok, i) => (ok.some((o) => loose(o) === loose(answers[i] as string)) ? [] : [i + 1]));
-  return wrong.length ? { correct: false, wrong, ...(r.blankHint ? { hints: wrong.map((n) => r.blankHint![n - 1]) } : {}) } : { correct: true, wrong, answer: r.answer };
+  return wrong.length ? { correct: false, wrong, ...(r.blankHint ? { hints: wrong.map((n) => r.blankHint![n - 1]) } : {}), ...(r.words ? { words: r.words } : {}) } : { correct: true, wrong, answer: r.answer };
 }
 
 export type StepStage = 1 | 2 | 3;

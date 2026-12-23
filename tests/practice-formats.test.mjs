@@ -75,3 +75,15 @@ test('직접 쓰는 용어 문제(PRAC-43): 앞 문제와 같은 단원 바로 �
     if (x.blanks[0][0].length > 1) assert.ok(!shown.includes(x.blanks[0][0].toLowerCase()), `${x.key}: 답이 보여요`);
   }
 });
+test('낱말 보기(PRAC-44): 넷 가운데 하나만 정답, 숫자 답에는 없고, 정답 자리가 치우치지 않는다', () => {
+  const norm = (x) => x.replace(/\s+/g, '').toLowerCase(), at = [0, 0, 0, 0];
+  const list = items.filter((i) => i.words);
+  assert.ok(list.length >= 60);
+  for (const i of list) {
+    const ok = i.words.map((w) => i.blanks[0].some((b) => norm(b) === norm(w)));
+    assert.equal(ok.filter(Boolean).length, 1, i.title);
+    assert.ok(i.words.length === 4 && i.blanks.length === 1 && !/^[\d.]+$/.test(i.blanks[0][0]), i.title);
+    at[ok.indexOf(true)]++;
+  }
+  assert.ok(Math.max(...at) <= list.length * 0.4, String(at));
+});

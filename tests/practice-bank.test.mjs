@@ -121,7 +121,7 @@ test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문�
   const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
   const sent = bankTs.slice(bankTs.indexOf('export function bankItem'), bankTs.indexOf('export type BankReveal'));
   assert.ok(!/r\.blanks|correct: r\.correct/.test(sent), '화면으로 보내는 문항에 고르기 정답·빈칸 답이 들어가면 안 된다');
-  assert.ok(!/blankHint|r\.why|r\.hint/.test(sent), '틀렸을 때 안내는 채점 응답으로만 보낸다');
+  assert.ok(!/blankHint|r\.why|r\.hint|words/.test(sent), '틀렸을 때 안내는 채점 응답으로만 보낸다');
   assert.ok(!existsSync(new URL('../public/course.json', import.meta.url)));
 });
 

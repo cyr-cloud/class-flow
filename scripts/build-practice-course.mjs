@@ -125,6 +125,8 @@ function steps(code) {
 // 고르기 → 다른 형식(PRAC-42, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
 const { FORMATS, PLACE, LEVEL, AFTER } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
 const { EXTRA, ALT } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/extra.mjs')).href);
+const { WORDS } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/words.mjs')).href);
+const usedWords = new Set();
 const usedFormats = new Set();
 const HOWTO = {
   order: '카드를 **끌어서** 옮기거나 카드 오른쪽 **▲ ▼ 버튼**을 눌러 순서를 맞춘 뒤 「채점하기」를 누르세요.',
@@ -235,7 +237,15 @@ for (const name of COURSES) {
       const n = [...it.fill.matchAll(/\[\[(\d+)\]\]/g)].length;
       if (n !== it.blanks.length) throw new Error(`${it.key}: 빈칸 수와 답 수가 달라요`);
       if (it.label?.length !== n || it.blankHint?.length !== n) throw new Error(`${it.key}: 빈칸마다 label·blankHint를 적어요`);
-      items.push({ ...base, fill: it.fill, label: it.label, blanks: it.blanks, blankHint: it.blankHint.map(mdTilde), answer: mdTilde(it.answer) });
+      // 낱말 보기(PRAC-44): 첫 낱말만 정답이고 나머지는 허용 답이 아니어야 한다. 보이는 차례는 섞는다
+      let words;
+      if (WORDS[it.key]) {
+        usedWords.add(it.key);
+        const w = WORDS[it.key].split(' / '), ok = new Set(it.blanks[0].map((b) => b.replace(/\s+/g, '').toLowerCase()));
+        if (n !== 1 || w.length !== 4 || new Set(w).size !== 4 || w.some((x, i) => ok.has(x.replace(/\s+/g, '').toLowerCase()) !== (i === 0))) throw new Error(`${it.key}: 낱말 보기는 빈칸 하나, 낱말 넷, 첫 낱말만 정답이어야 해요`);
+        words = shuffled(4, id).map((i) => w[i]);
+      }
+      items.push({ ...base, fill: it.fill, label: it.label, blanks: it.blanks, blankHint: it.blankHint.map(mdTilde), ...(words ? { words } : {}), answer: mdTilde(it.answer) });
     } else if (it.kind === 'order') {
       if (it.cards.length < 3 || new Set(it.cards).size !== it.cards.length || !it.hint) throw new Error(`${it.key}: 순서 카드 3장 이상(겹치지 않게)과 hint를 적어요`);
       const o = shuffled(it.cards.length, id); // o[보이는 자리] = 정답 순서
@@ -261,6 +271,7 @@ for (const name of COURSES) {
   for (const w of warns) console.warn(`[경고] ${w}`);
 }
 
+for (const k of Object.keys(WORDS)) if (!usedWords.has(k)) throw new Error(`words.mjs: 없는 문제이거나 쓰기 문제가 아니에요: ${k}`);
 for (const k of [...Object.keys(FORMATS), ...Object.keys(PLACE)]) if (!usedFormats.has(k)) throw new Error(`formats.mjs: 없는 문제예요: ${k}`);
 
 const json = JSON.stringify({ version: 1, items, theory }, null, 1) + '\n';
