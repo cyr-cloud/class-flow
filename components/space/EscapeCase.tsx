@@ -1,6 +1,8 @@
 "use client";
 
 // 골목 사건 파일(방탈출, GAME-270). 2026-12-23 사용자 「화면 만들기」 → 질문지 「사건 창 하나로 끝까지 풀기」 · 「1단계는 혼자」 · 「브라우저 SQLite(sql.js)」.
+// 2026-12-23 사용자 「마을 위쪽에 두지말고 … npc가 처음에 미션을 주게」 「이미 있는 존에서 단서를 찾게」: 장소 그림 대신 실제 존에 선 사건 인물 · 숨은 단서 앞에서
+// E를 누르면 그 자리의 단계만 이 창으로 뜬다(spot). 자리(존 · 좌표 · 인물)는 DB의 places[].overlay.at 에 있다.
 // 이 파일은 화면 엔진만 있다. 장소 · 단서 · 정답 · 함정 반응 · 힌트는 DB(escape_cases · escape_steps)에 있고,
 // 서버는 지금 열린 단계의 문제 글과 푼 단계의 결과만 보낸다. 채점도 DB 함수가 한다.
 
@@ -17,9 +19,10 @@ interface Prompt {
   extra?: { clock?: string; frames?: Frame[]; pages?: string[]; mirror?: string };
 }
 interface Step { id: string; place: string; kind: Kind; prompt: Prompt; solved: boolean; hint: number; hints: number; reveal?: { text: string; gives?: Give[]; token?: Token } }
-interface Place { id: string; name: string; img: string | null; desc: string; overlay?: { clock?: { x: number; y: number; d: number; at: string } } | null }
+export interface CaseAt { zone: string; x: number; y: number; npc?: number; glow?: boolean; hide?: string }
+interface Place { id: string; name: string; img: string | null; desc: string; overlay?: { clock?: { x: number; y: number; d: number; at: string }; at?: CaseAt } | null }
 interface FinalQ { culprit: string[]; motive: string[]; method: string[] }
-interface View {
+export interface CaseView {
   case: { id: string; title: string; intro: string; reward: number };
   places: Place[]; steps: Step[]; db: string[];
   final: { q: FinalQ; solved: boolean; canTry: boolean; ending?: string } | null;
@@ -29,6 +32,20 @@ interface View {
 const EMBLEM: Record<Token["emblem"], { icon: string; name: string }> = {
   crown: { icon: "👑", name: "왕국" }, briefcase: { icon: "💼", name: "사무실" }, leaf: { icon: "🍃", name: "숲" }, camera: { icon: "🎬", name: "스튜디오" },
 };
+
+/** 사건의 지금 상태(열린 자리 · 단계). 마을이 사건 인물과 숨은 단서를 세울 때 쓴다 */
+export async function loadCase(caseId = "case01"): Promise<CaseView> { return (await call({ do: "open", case: caseId })).result as unknown as CaseView; }
+/** 지금 이 존에 세울 자리: 인물은 늘, 숨은 단서는 아직 안 푼 단계가 있을 때만 */
+export function caseSpots(view: CaseView | null, zone: string) {
+  if (!view) return [];
+  return view.places.flatMap((p) => {
+    const at = p.overlay?.at;
+    if (!at || at.zone !== zone) return [];
+    const left = view.steps.filter((s) => s.place === p.id && !s.solved).length + (p.id === "daon" && view.final && !view.final.solved ? 1 : 0);
+    return at.npc || left > 0 ? [{ id: p.id, name: p.name.split(" · ").pop() ?? p.name, at, left }] : [];
+  });
+}
+const ZONE_NAME: Record<string, string> = { village: "마을", office: "오피스", medieval: "중세 왕국", fantasy: "판타지 숲", creator: "크리에이터 스튜디오" };
 
 async function call(body: Record<string, unknown>) {
   const r = await fetch("/api/space/escape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -207,9 +224,12 @@ function StepCard({ s, items, onTry, onHint, hintText, reply }: {
   );
 }
 
-export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: string; onClose: () => void }) {
+export default function EscapeCase({ caseId = "case01", spot = null, onView, onClose }: { caseId?: string; spot?: string | null; onView?: (v: CaseView) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [view, setView] = useState<View | null>(null);
+  const [view, setViewRaw] = useState<CaseView | null>(null);
+  const seen = useRef(onView);
+  useEffect(() => { seen.current = onView; });
+  const setView = (v: CaseView) => { setViewRaw(v); seen.current?.(v); };
   const [error, setError] = useState("");
   const [place, setPlace] = useState<string | null>(null);
   const [tab, setTab] = useState<"place" | "note" | "db" | "final">("place");
@@ -222,23 +242,23 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
   useEffect(() => {
     ref.current?.showModal();
     let live = true;
-    call({ do: "open", case: caseId }).then((r) => { if (live) setView(r.result as unknown as View); }).catch((e: Error) => live && setError(e.message));
+    call({ do: "open", case: caseId }).then((r) => { if (live) { const v = r.result as unknown as CaseView; setViewRaw(v); seen.current?.(v); } }).catch((e: Error) => live && setError(e.message));
     return () => { live = false; };
   }, [caseId]);
 
   const items = useMemo(() => (view?.steps ?? []).flatMap((s) => (s.solved ? s.reveal?.gives ?? [] : [])), [view]);
   const tokens = useMemo(() => (view?.steps ?? []).flatMap((s) => (s.solved && s.reveal?.token ? [s.reveal.token] : [])), [view]);
   const left = (p: string) => (view?.steps ?? []).filter((s) => s.place === p && !s.solved).length;
-  const here = place ?? view?.places.find((p) => left(p.id) > 0)?.id ?? view?.places[0]?.id ?? null;
+  const here = spot ?? place ?? view?.places.find((p) => left(p.id) > 0)?.id ?? view?.places[0]?.id ?? null;
 
   const tryStep = async (s: Step, answer: string | null) => {
     try {
-      const r = (await call({ do: "try", case: caseId, step: s.id, answer })).result as { ok: boolean; reply?: string; view?: View };
+      const r = (await call({ do: "try", case: caseId, step: s.id, answer })).result as { ok: boolean; reply?: string; view?: CaseView };
       if (r.ok && r.view) {
         const before = new Set(view?.places.map((p) => p.id));
         setView(r.view);
         setReplies((x) => { const n = { ...x }; delete n[s.id]; return n; });
-        const opened = r.view.places.filter((p) => !before.has(p.id)).map((p) => p.name);
+        const opened = r.view.places.filter((p) => !before.has(p.id)).map((p) => (p.overlay?.at ? `${p.name}${p.overlay.at.glow ? " ✨" : ""}` : p.name));
         if (opened.length) setToast(`새로 갈 수 있는 곳: ${opened.join(" · ")}`);
       } else setReplies((x) => ({ ...x, [s.id]: r.reply ?? "아니에요." }));
     } catch (e) { setReplies((x) => ({ ...x, [s.id]: (e as Error).message })); }
@@ -247,15 +267,15 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
     try {
       const r = (await call({ do: "hint", case: caseId, step: s.id })).result as { hint: string; level: number };
       setHints((x) => ({ ...x, [s.id]: r.hint }));
-      setView((v) => v && { ...v, steps: v.steps.map((t) => (t.id === s.id ? { ...t, hint: r.level } : t)) });
+      setViewRaw((v) => v && { ...v, steps: v.steps.map((t) => (t.id === s.id ? { ...t, hint: r.level } : t)) });
     } catch (e) { setHints((x) => ({ ...x, [s.id]: (e as Error).message })); }
   };
   const submit = async () => {
     try {
       const r = await call({ do: "submit", case: caseId, ...pick });
-      const res = r.result as { ok: boolean; nudge?: string[]; won?: number; view?: View };
+      const res = r.result as { ok: boolean; nudge?: string[]; won?: number; view?: CaseView };
       if (res.ok && res.view) { setView(res.view); setNudge([]); if (res.won) { footprintsChanged(); setToast(`사건 해결! 발자국 ${res.won}`); } }
-      else { setNudge(res.nudge ?? []); setView((v) => v && v.final ? { ...v, final: { ...v.final, canTry: false } } : v); }
+      else { setNudge(res.nudge ?? []); setViewRaw((v) => v && v.final ? { ...v, final: { ...v.final, canTry: false } } : v); }
     } catch (e) { setNudge([(e as Error).message]); }
   };
 
@@ -275,7 +295,7 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
             </div>
             <span className="text-xs text-mute">힌트 {view.hintsUsed}번 · 단서 {view.steps.filter((s) => s.solved).length}개</span>
             <nav className="ml-auto flex gap-1 text-sm">
-              {([["place", "🗺️ 장소"], ["note", "📒 수첩"], ["db", "🗄️ 사건 DB"], ...(view.final ? [["final", "⚖️ 제출"]] : [])] as [typeof tab, string][]).map(([k, l]) => (
+              {([["place", spot ? "📍 이곳" : "🗺️ 장소"], ["note", "📒 수첩"], ["db", "🗄️ 사건 DB"], ...(view.final && (!spot || spot === "daon") ? [["final", "⚖️ 다온에게 말하기"]] : [])] as [typeof tab, string][]).map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-3 py-1.5 ${tab === k ? "bg-mocha text-paper" : "hover:bg-gardenia"}`}>{l}</button>
               ))}
               <button type="button" onClick={() => ref.current?.close()} className="rounded-xl px-3 py-1.5 hover:bg-gardenia" aria-label="닫기">✕</button>
@@ -284,8 +304,8 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
           {toast && <button type="button" onClick={() => setToast("")} className="bg-tendril/15 px-5 py-2 text-left text-sm font-bold text-ink">✨ {toast}</button>}
           <div className="min-h-0 flex-1 overflow-auto">
             {tab === "place" && (
-              <div className="grid gap-4 p-5 md:grid-cols-[200px_1fr]">
-                <ul className="flex gap-2 overflow-x-auto md:flex-col">
+              <div className={`grid gap-4 p-5 ${spot ? "" : "md:grid-cols-[200px_1fr]"}`}>
+                <ul className={spot ? "hidden" : "flex gap-2 overflow-x-auto md:flex-col"}>
                   {view.places.map((p) => (
                     <li key={p.id}><button type="button" onClick={() => setPlace(p.id)} className={`w-full whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm ${p.id === here ? "bg-mocha text-paper" : "bg-cream hover:bg-gardenia"}`}>
                       {p.name}{left(p.id) > 0 && <span className="ml-1 rounded-full bg-rosetan px-1.5 text-xs text-paper">{left(p.id)}</span>}
@@ -302,7 +322,10 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
                         {cur.overlay?.clock && <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${cur.overlay.clock.x}%`, top: `${cur.overlay.clock.y}%`, width: `${cur.overlay.clock.d}%`, aspectRatio: "1" }}><Clock at={cur.overlay.clock.at} bare className="h-full w-full" /></div>}
                       </div>
                     )}
+                    {spot && <h3 className="text-base font-extrabold">📍 {cur.name}</h3>}
                     {cur.desc && <p className="text-sm text-ink-soft">{cur.desc}</p>}
+                    {spot && !view.steps.some((s) => s.place === cur.id) && <p className="rounded-xl bg-cream px-3 py-2 text-sm text-ink-soft">아직 여기서 할 일이 없어요. 수첩에서 갈 수 있는 곳을 확인해 보세요.</p>}
+                    {spot === "daon" && view.final && !view.final.solved && <button type="button" onClick={() => setTab("final")} className="rounded-xl bg-mocha px-4 py-2 text-sm font-bold text-paper">⚖️ 다온에게 범인 · 동기 · 방법 말하기</button>}
                     {view.steps.filter((s) => s.place === cur.id).map((s) => (
                       <StepCard key={s.id} s={s} items={items} onTry={(ans) => tryStep(s, ans)} onHint={() => askHint(s)} hintText={hints[s.id]} reply={replies[s.id]} />
                     ))}
@@ -313,13 +336,20 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
             {tab === "note" && (
               <div className="space-y-4 p-5">
                 <p className="text-sm text-ink-soft">{view.case.intro}</p>
+                <h3 className="font-bold">지금 갈 수 있는 곳</h3>
+                <ul className="flex flex-wrap gap-2 text-sm">
+                  {view.places.filter((p) => p.overlay?.at && (view.steps.some((s) => s.place === p.id && !s.solved) || (p.id === "daon" && view.final && !view.final.solved))).map((p) => (
+                    <li key={p.id} className="rounded-xl bg-mocha-tint px-3 py-1.5 text-mocha-deep">{p.overlay!.at!.glow ? "✨" : "💬"} <b>{ZONE_NAME[p.overlay!.at!.zone] ?? ""}</b> · {p.name.split(" · ").pop()}</li>
+                  ))}
+                  {!view.places.some((p) => p.overlay?.at && (view.steps.some((s) => s.place === p.id && !s.solved) || (p.id === "daon" && view.final && !view.final.solved))) && <li className="text-mute">{view.final?.solved ? "사건을 해결했어요." : "지금은 없어요."}</li>}
+                </ul>
                 <h3 className="font-bold">물건 · 증거</h3>
                 {items.length ? <ul className="grid gap-2 sm:grid-cols-2">{items.map((g) => <li key={g.id} className="rounded-xl bg-cream px-3 py-2 text-sm"><b>{g.name}</b><br /><span className="text-mute">{g.desc}</span></li>)}</ul> : <p className="text-sm text-mute">아직 없어요.</p>}
                 <h3 className="font-bold">알아낸 것</h3>
                 <ol className="space-y-2 text-sm">{view.steps.filter((s) => s.solved).map((s) => <li key={s.id} className="rounded-xl border border-line px-3 py-2"><b>{s.prompt.title}</b> — {s.reveal?.text}</li>)}</ol>
               </div>
             )}
-            {tab === "db" && <div className="p-5">{view.db.length ? <CaseDb sqls={view.db} /> : <p className="text-sm text-mute">가게 앞 쪽지를 먼저 살펴보세요.</p>}</div>}
+            {tab === "db" && <div className="p-5">{view.db.length ? <CaseDb sqls={view.db} /> : <p className="text-sm text-mute">다온에게 먼저 이야기를 들어 보세요.</p>}</div>}
             {tab === "final" && view.final && (
               <div className="space-y-4 p-5">
                 {view.final.solved ? (
@@ -334,7 +364,7 @@ export default function EscapeCase({ caseId = "case01", onClose }: { caseId?: st
                       ))}</div>
                     </fieldset>
                   ))}
-                  <button type="button" disabled={!view.final.canTry || !pick.culprit || !pick.motive || !pick.method} onClick={submit} className="rounded-xl bg-mocha px-5 py-2.5 font-bold text-paper disabled:opacity-40">{view.final.canTry ? "사건 파일 내기" : "오늘은 이미 냈어요"}</button>
+                  <button type="button" disabled={!view.final.canTry || !pick.culprit || !pick.motive || !pick.method} onClick={submit} className="rounded-xl bg-mocha px-5 py-2.5 font-bold text-paper disabled:opacity-40">{view.final.canTry ? "다온에게 말하기" : "오늘은 이미 말했어요"}</button>
                   {nudge.map((n) => <p key={n} className="rounded-xl bg-rosetan/10 px-3 py-2 text-sm">{n}</p>)}
                 </>)}
               </div>
