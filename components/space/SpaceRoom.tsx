@@ -234,7 +234,7 @@ const readWhere = () => { try { return sessionStorage.getItem(WHERE_KEY) ?? "vil
 const parentOfRoom = (w: string): string => roomHouse(w)?.zone ?? w;
 /** 집 안이면 그 집이 있는 존(사진 · 안내처럼 존 단위로만 아는 곳에 넘긴다) */
 const zoneOfWhere = (w: Where): Exclude<Where, RoomPlace> => roomHouse(w)?.zone ?? (w as Exclude<Where, RoomPlace>);
-/** 할 거리 · 오늘 할 일 · 사진관이 아는 존. 골목 마을은 아직 할 거리가 없어 마을로 본다(GAME-269) */
+/** 사진관이 아는 존. 골목 마을은 아직 사진관 표에 없어 마을로 본다(GAME-269). 할 거리 · 오늘 할 일은 zoneOfWhere를 그대로 쓴다(GAME-275) */
 const guideZone = (w: Where) => { const z = zoneOfWhere(w); return z === "golmok" ? "village" : z; };
 const saveWhere = (w: string) => { try { sessionStorage.setItem(WHERE_KEY, w); } catch { /* 기억 못 해도 마을에서 시작 */ } };
 /** 위쪽 칩에서 바로 갈 수 있는 존(중세 왕국은 지도가 생기면 추가). 컬렉션 캐릭터가 하나도 없으면 서버가 「아직 … 존에 갈 수 없어요」 */
@@ -2294,7 +2294,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 마을과 지금 있는 존에서 오늘 다 못 한 미션 수 */
   const todayLeftCount = (() => {
     if (!studioToday) return 0;
-    const z = guideZone(where) as GuidePlace;
+    const z: GuidePlace = zoneOfWhere(where);
     const items = [...ZONE_GUIDE.village, ...(z !== "village" && ZONE_GUIDE[z] ? ZONE_GUIDE[z] : [])];
     return items.filter((it) => { const v = it.room ? studioToday[it.room as TodayKey] : undefined; return v && v.done < v.total; }).length;
   })();
@@ -2331,7 +2331,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "golmok" && gmNight && <NeonGlow />}
-        {where === "golmok" && (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).map((k) => <button key={`gs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GOLMOK_SHOPS[k].x, top: GOLMOK_SHOPS[k].y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setGmShop(k); }}>{GOLMOK_SHOPS[k].label}</button>)}
+        {where === "golmok" && (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).map((k) => <button key={`gs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GOLMOK_SHOPS[k].x, top: GOLMOK_SHOPS[k].y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setGmShop(k); }}>{GOLMOK_SHOPS[k].label}{leftLabel(studioToday, k) && <span className={styles.todayLeft} title={`오늘 아직 남은 문제 ${leftLabel(studioToday, k)}`}>퀴즈 <b>?</b></span>}</button>)}
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && golmokOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: GOLMOK_DOOR.x - 120, top: GOLMOK_DOOR.y - 200 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("golmok")}>🏮 골목 마을</button>}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
@@ -2992,13 +2992,13 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
             <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
               onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
           </>)}
-          {todayZones(studioToday, guideZone(where) as GuidePlace, creatorOn).length > 0 && (panelsFold.is(folded, "today") ? (
+          {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && (panelsFold.is(folded, "today") ? (
             <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? ` · 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
               📋 <small>오늘 할 일</small>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>} ▸
             </button>
           ) : (<>
             <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" onClick={() => panelsFold.set("today", true)}>◀ 오늘 할 일 접기</button>
-            <TodayPanel today={studioToday} here={guideZone(where) as GuidePlace} creatorOn={creatorOn} onGuide={() => setGuideOpen(true)} />
+            <TodayPanel today={studioToday} here={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
           </>))}
         </div>
       )}
@@ -3109,7 +3109,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
-      {gmShop && where === "golmok" && <GolmokShop shop={gmShop} onClose={() => setGmShop(null)} />}
+      {gmShop && where === "golmok" && <GolmokShop shop={gmShop} onClose={() => { setGmShop(null); setTodayVer((v) => v + 1); }} />}
       {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => { if (studioOpen === "aigallery") setGalleryVer((v) => v + 1); else setTodayVer((v) => v + 1); setStudioOpen(null); }} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
         look={mine ? looks[lookOf(mine)] ?? null : null}
         extras={{ pet: mine?.pet ? (() => { const t = parsePetTag(mine.pet); return t ? petImage(village, "stand", t.id, t.stage) : undefined; })() : undefined, title: titleOf(mine?.title) ? `${titleOf(mine?.title)?.icon} ${titleOf(mine?.title)?.label}` : undefined }} />}
@@ -3123,7 +3123,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
       {caseSpot && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
-      {guideOpen && <GuideDialog where={guideZone(where)} creatorOn={creatorOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
+      {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}

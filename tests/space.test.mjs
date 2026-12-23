@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import * as world from '../lib/space/world.ts';
 import {NEAR, SPOT, videoId} from '../lib/space/screen.ts';
 import * as screen from '../chat-server/screen.mjs';
@@ -254,7 +254,8 @@ test('중세 왕국(GAME-81): 서버와 값이 같고, 성문에서 모든 자�
     for (const s of m.MEDIEVAL.seats) assert.ok(Math.hypot(s.x - c.x, s.y - c.y) > 50, `${c.id} 자리 위`);
   }
   // 그림이 모두 업로드 목록에 있다(하나라도 없으면 마을 그림이 통째로 안 뜬다)
-  for (const k of new Set(m.MEDIEVAL.props.map((p) => p.kind))) assert.ok(files.includes(`'${k}'`), k);
+  // 경마장(GAME-202)만 저장소가 아니라 앱 파일(public/space)에서 읽는다
+  for (const k of new Set(m.MEDIEVAL.props.map((p) => p.kind))) assert.ok(k === 'racecourse' ? existsSync(new URL('../public/space/racecourse.webp', import.meta.url)) : files.includes(`'${k}'`), k);
   assert.ok(files.includes("'mground'") && files.includes("'marchgate'"));
   // 구역은 겹치지 않고 이름이 있다
   for (const a of m.MEDIEVAL_ZONES) for (const b of m.MEDIEVAL_ZONES) if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id}/${b.id}`);
@@ -482,5 +483,7 @@ test('team call (GAME-167): the server HQ box matches the fantasy 작전본부 z
   const handler = server.slice(server.indexOf("socket.on('summon:team'"), server.indexOf("socket.on('summon:answer'"));
   assert.match(handler, /me\.place !== 'fantasy' \|\| !me\.sit/);
   assert.match(handler, /pids\.length > 9/);
-  assert.match(handler, /mayEnter\(you, 'fantasy'\)/);
+  // 2026-12-22 GAME-247: 존을 연 사람이 부르면 아직 못 연 팀원도 손님으로 온다
+  assert.match(handler, /mayCome\(you, me, 'fantasy'\)/);
+  assert.match(server, /const mayCome = \(you, host, zone\) => mayEnter\(you, zone\) \|\| canHost\(host, zone\)/);
 });

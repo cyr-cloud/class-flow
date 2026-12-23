@@ -1,6 +1,6 @@
 // 존별 할 거리 안내 (GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드 만들어줘야할거같아. 콘텐츠를 만들어도 어떤 콘텐츠가 있는지를 몰라 사람들이」).
 // 새 콘텐츠를 만들면 여기에도 한 줄 넣는다. 숫자는 실제 규칙 그대로 적는다(출처는 줄 끝 주석). spot은 그 콘텐츠 앞에 서는 자리(없으면 메뉴·키로 여는 것).
-export type GuidePlace = 'village' | 'office' | 'medieval' | 'fantasy' | 'creator';
+export type GuidePlace = 'village' | 'office' | 'medieval' | 'fantasy' | 'creator' | 'golmok';
 export interface GuideItem { name: string; how: string; get?: string; need?: string; spot?: { x: number; y: number }; isNew?: boolean;
   /** 오늘 한 만큼을 보여 줄 미션(lib/space/todayProgress.ts) */ room?: string;
   /** 「자세히 보기」를 누르면 펼쳐지는 자세한 규칙(2026-12-22 사용자 「할거리 전체 검수해서 설명을 좀더 자세히」 · 「무대는 몇명이 춤출때 몇개가 켜진다던가」). 숫자는 코드 · DB에서 확인한 것만 */ more?: string[] }
@@ -13,6 +13,14 @@ export const GUIDE_ZONES: { id: GuidePlace; label: string; enter: string }[] = [
   // 크리에이터 스튜디오(2026-12-22 사용자 「할거리가 마을로 되어있네」). 들어갈 수 있는 사람에게만 이 탭이 보인다(GuideDialog creatorOn)
   { id: 'creator', label: '🎬 크리에이터 스튜디오', enter: '판타지 모험대 기본 캐릭터를 다 모았거나 크리에이터 캐릭터가 있으면 마을 위쪽 존 메뉴로 들어가요.' },
 ];
+/** 마을 안(할 거리 · 오늘 할 일)에서 쓰는 목록. 골목 마을은 아직 관리자만 들어가서 공개 가이드(/about)가 읽는 GUIDE_ZONES에는 넣지 않는다.
+ *  학생에게 열 때 GUIDE_ZONES로 옮긴다 */
+export const GUIDE_ZONES_ALL: typeof GUIDE_ZONES = [...GUIDE_ZONES,
+  { id: 'golmok', label: '🏮 골목 마을', enter: '아직 준비 중이라 관리자만 마을 위쪽 존 메뉴로 들어가요.' },
+];
+/** 지금 있는 존이거나, 들어갈 수 있는 사람에게만 보이는 존(스튜디오 · 골목)은 가린다 */
+export const shownZones = (here: GuidePlace, on: { creator?: boolean; golmok?: boolean }) =>
+  GUIDE_ZONES_ALL.filter((z) => z.id === here || (z.id === 'creator' ? on.creator : z.id === 'golmok' ? on.golmok : true));
 
 export const GUIDE: Record<GuidePlace, GuideItem[]> = {
   village: [
@@ -385,6 +393,31 @@ export const GUIDE: Record<GuidePlace, GuideItem[]> = {
         '3명 이상이면 조명 4개가 모두 켜지고 꽃가루가 날려요.',
         '앉아 있거나 집중 중인 사람, 무대 밖에서 추는 사람은 세지 않아요.',
         '발자국 보상은 없어요. 친구들과 같이 올라가 보세요.',
+      ] },
+  ],
+  // 골목 마을 가게 문제(GAME-275). 숫자는 yuco-store 202612240010 golmok_shop_reward · golmok_shop_days, 자리는 lib/space/golmok.ts GOLMOK_SHOPS
+  golmok: [
+    { room: 'bakery', name: '🥐 소라 빵집', how: '판매표를 보고 내일 구울 양을 정해요.', get: '맞히면 발자국(골목 마을 캐릭터면 2배)', spot: { x: 727, y: 865 },
+      more: [
+        '빵집 주인 소라의 판매표를 보고 구울 양을 5개씩 늘리거나 줄여 정해요.',
+        '틀리면 몇 명이 빈손으로 돌아갔는지, 몇 개가 남았는지 알려 줘요. 한 번만 답할 수 있어요.',
+        '하루 세 문제, 맞히면 2개(하루 최대 6개), 골목 마을 캐릭터를 대표로 두면 4개(최대 12개)예요.',
+        '세 문제 뒤로는 연습이에요(발자국 없음). 답한 뒤에 풀이와 요령이 나와요.',
+      ] },
+    { room: 'cafe', name: '☕ 리키 카페', how: '주문 기록을 골라내고 줄 세워 찾는 주문을 짚어요.', get: '맞히면 발자국(골목 마을 캐릭터면 2배)', spot: { x: 1500, y: 855 },
+      more: [
+        '「골라내기」 버튼으로 조건에 맞는 주문만 남기고, 「줄 세우기」로 순서를 바꿔요. 엑셀의 필터 · 정렬과 같아요.',
+        '답이 되는 줄을 누르고 「이걸로 답하기」를 눌러요. 한 번만 답할 수 있어요.',
+        '하루 세 문제, 맞히면 2개(하루 최대 6개), 골목 마을 캐릭터를 대표로 두면 4개(최대 12개)예요.',
+        '세 문제 뒤로는 연습이에요(발자국 없음).',
+      ] },
+    { room: 'flower', name: '💐 단비 꽃집', how: '그래프를 그려 보고 부탁에 맞는 것을 골라요.', get: '맞히면 발자국(골목 마을 캐릭터면 2배)', spot: { x: 3281, y: 865 },
+      more: [
+        '같은 표를 그래프 네 가지로 그려 볼 수 있어요. 다 그려 본 다음 골라도 돼요.',
+        '부탁한 것이 한눈에 보이는 그래프를 고르고 「이 그래프로 보여 주기」를 눌러요. 한 번만 답할 수 있어요.',
+        '틀리면 그 그래프로는 왜 안 보이는지 알려 줘요.',
+        '하루 세 문제, 맞히면 2개(하루 최대 6개), 골목 마을 캐릭터를 대표로 두면 4개(최대 12개)예요.',
+        '세 문제 뒤로는 연습이에요(발자국 없음).',
       ] },
   ],
 };

@@ -1171,7 +1171,7 @@
 .onAirForm button { padding: 8px 18px; border-radius: 99px; background: #e5342a; color: #fff; font-size: 20px; font-weight: 900; }
 
 /* 골목 사건(GAME-270): 존에 선 사건 인물 · 빨간 느낌표 · 나무 뒤에서 새어 나오는 빛 */
-.village .caseNpc { position: absolute; width: 124px; padding: 0; transform: translate(-50%, -100%); translate: 0 6px; box-shadow: none; filter: none; background: none; }
+.village .caseNpc { position: absolute; width: 124px; padding: 0; transform: translate(-50%, calc(-100% + 6px)); box-shadow: none; filter: none; background: none; }
 .caseNpc img { display: block; width: 100%; position: relative; pointer-events: none; }
 .caseNpc .shadow { left: 27%; right: 27%; bottom: 0; }
 .caseMark { position: absolute; left: 0; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: #e5342a; color: #fff; font-weight: 900; font-size: 22px; line-height: 34px; text-align: center; box-shadow: 0 2px 8px #0005; animation: mark 0.9s ease-in-out infinite alternate; }

@@ -74,3 +74,13 @@ test('문을 연 가게 앞에 설 수 있고, 가게끼리 · 앉는 자리와 
     for (const c of g.GOLMOK.props.filter((p) => p.kind === 'gm-chair')) assert.notEqual(g.golmokShopAt({x: c.x, y: c.y + 2}), k);
   }
 });
+
+test('할 거리: 골목 가게 셋이 문 앞 자리 · 오늘 미션과 이어지고, 공개 가이드에는 아직 안 나온다', async () => {
+  const guide = await import('../lib/space/guide.ts'), t = await import('../lib/space/todayProgress.ts');
+  assert.deepEqual(guide.GUIDE.golmok.map((i) => i.room), Object.keys(g.GOLMOK_SHOPS));
+  for (const i of guide.GUIDE.golmok) { assert.ok(t.TODAY_KEYS.includes(i.room)); assert.equal(g.golmokShopAt(i.spot), i.room); }
+  assert.ok(!guide.GUIDE_ZONES.some((z) => z.id === 'golmok'));
+  const ids = (here, on) => guide.shownZones(here, on).map((z) => z.id);
+  assert.deepEqual(ids('village', {}), ['village', 'office', 'medieval', 'fantasy']);
+  assert.ok(ids('golmok', {}).includes('golmok') && ids('village', {golmok: true}).includes('golmok') && ids('creator', {}).includes('creator'));
+});
