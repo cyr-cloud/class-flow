@@ -935,6 +935,10 @@
 .body .wingFlightBack { display: none; margin-top: -6.667%; translate: 0 -64px; }
 .person[data-face=back] .body .wingFlightBack { display: block; }
 .person[data-face=back] .body:has(.wingFlightBack) .wingFlightPose { display: none; }
+/* 날 때 얼굴 꾸미기(2026-12-23): 나는 그림과 같이 64px 뜨고 같이 뒤집힌다. 뒷모습으로 바뀌면 얼굴이 안 보이니 같이 숨긴다 */
+.body .wingFlightDeco { translate: 0 -64px; }
+.person[data-left=true] .body .wingFlightDeco { scale: -1 1; }
+.person[data-face=back] .body:has(.wingFlightBack) .wingFlightDeco { display: none; }
 /* 뒤를 보면 날개가 등 앞으로 온다(땅에서도 날 때도) */
 .person[data-face=back] .body .testWing { z-index: 2; }
 /* 마을과 같은 비율(캐릭터 124px에 날개 242×106, 바닥에서 6px)로 그린다. 예전에는 날개가 캐릭터 폭만 해서 머리카락이 풍성한 캐릭터는 날개가 몸 뒤에 거의 다 숨었다

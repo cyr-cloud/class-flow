@@ -139,6 +139,8 @@ const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
 const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor };
+/** 날개로 날 때(wingFlightPose)의 꾸미기 층. 서기 층만 쓴다 */
+const WING_DECO_CLASSES = { stand: styles.wingFlightDeco, front: styles.wingFlightDeco, sit: styles.wingFlightDeco, floor: styles.wingFlightDeco };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
@@ -2401,8 +2403,11 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
                 </span>
               )}
               {wingFlying(p) && looks[lookOf(p)] && <>
+                {/* 날 때도 얼굴 꾸미기(2026-12-23 사용자 「날고있을때도 꾸미기 보였음 좋겠는데」): 나는 그림이 서 있는 그림이라 서기 자리 그대로, 날개 앞 · 몸 뒤(귀)와 몸 앞 두 층 */}
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={false} hasSit={false} hasFloor={false} layer="back" classes={WING_DECO_CLASSES} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.wingFlightPose} src={looks[lookOf(p)].stand} alt="" draggable={false} />
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={false} hasSit={false} hasFloor={false} layer="front" classes={WING_DECO_CLASSES} />
                 {/* 날면서 위로 가면 뒷모습(2026-12-14 사용자 「뒷모습도 안 보이고」). 멈춘 뒷모습 → 뒤로 걷기 그림 순서, 둘 다 없으면 정면 그대로 */}
                 {(looks[lookOf(p)].backStand ?? looks[lookOf(p)].back) && (
                   // eslint-disable-next-line @next/next/no-img-element
