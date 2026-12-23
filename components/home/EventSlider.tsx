@@ -324,9 +324,9 @@ export default function EventSlider() {
           <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${n}: ${s.title}`} aria-hidden={i !== now} inert={i !== now}
             className={`w-full shrink-0 ${s.tone} ${s.dark ? "text-white" : "text-ink"}`}>
             <Slot village={s.village || !!s.href} href={s.href ?? villageHref} label={`${s.title} — ${s.href ? "바로 가기" : "마을로 가기"}`} onClick={(e) => { if (swiped.current) { e.preventDefault(); swiped.current = false; } }}
-              className="grid w-full grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
+              className="page-x grid w-full grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
-              <div className="page-x flex flex-col justify-center pb-16 pt-6 md:py-10 md:pb-16">
+              <div className="flex flex-col justify-center pb-16 pt-6 md:py-10 md:pb-16 md:pr-8">
                 <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{tagWithDate(s.tag, monthDay(s.posted))}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
                 <p className={`mt-2 text-sm leading-6 break-keep ${s.dark ? "text-white/80" : "text-ink-soft"}`}>{s.text}</p>

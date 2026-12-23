@@ -98,7 +98,7 @@ export default function LabBoardButton({
       {/* 넓은 화면(1280px~)은 본문이 오른쪽 카드 자리를 비워 두므로 카드로, 좁은 화면은 본문을 덜 가리게 작은 단추 하나로 (LAY-01) */}
       {!anyOpen && createPortal(
         <button type="button" onClick={() => (hereLab ? openPanel(hereLab) : openList())}
-          className="fixed bottom-24 right-[var(--page-gutter)] z-30 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-semibold text-ink shadow-md hover:border-mocha xl:hidden">
+          className="fixed bottom-24 right-[max(var(--page-gutter),calc((100vw-var(--page-max))/2))] z-30 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-semibold text-ink shadow-md hover:border-mocha xl:hidden">
           🖼️ {hereLab ? `실습 ${hereLab.labNo} 결과물 올리기` : `결과물 · 실습 ${labs.length}개`}
         </button>,
         document.body,

@@ -9,7 +9,7 @@ export default function PracticeLayout({ trail, nav, crumbs, children }: { trail
   return (
     <>
       {trail}
-      <div className="mx-auto grid max-w-7xl gap-2 px-4 pb-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="page-shell grid gap-2 pb-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
         {nav}
         <div className="min-w-0">
           {/* 위치 표시 줄 오른쪽 칸: 집중 타이머(PRAC-25, app/practice/layout.tsx의 PracticeFocus가 여기에 그린다) */}

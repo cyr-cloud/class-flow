@@ -50,7 +50,7 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
 
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)} ref={floating ? move.ref : undefined} style={floating ? move.style : undefined}
-      className={`${docked ? "pointer-events-auto" : "fixed right-[var(--page-gutter)] top-44 z-30"} rounded-full border border-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:border-mocha`}>
+      className={`${docked ? "pointer-events-auto" : "fixed right-[max(var(--page-gutter),calc((100vw-var(--page-max))/2))] top-44 z-30"} rounded-full border border-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink shadow-sm hover:border-mocha`}>
       🏆 랭킹
     </button>
   );

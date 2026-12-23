@@ -82,7 +82,7 @@ export function TrailBand({ eyebrow, name, href, data, track }: { eyebrow: strin
   const done = data.total > 0 && data.solved >= data.total;
   const nextUnit = data.next ? data.units.findIndex((u) => u.solved < u.total) : -1;
   return (
-    <section aria-label="진도 오솔길" className="mx-auto max-w-7xl px-4 pt-3">
+    <section aria-label="진도 오솔길" className="page-shell pt-3">
       <div className="flex items-center gap-4 overflow-hidden rounded-2xl border border-line bg-cover bg-center px-3 py-2" style={{ backgroundImage: `url(${ART}/meadow.webp)` }}>
         <div className="w-40 shrink-0 rounded-xl bg-paper/85 px-3 py-1.5 sm:w-44">
           <p className="eyebrow truncate text-mute">{eyebrow}</p>
@@ -186,7 +186,7 @@ export function HomeTrail({ userId, items, trainDone, bankUnits, bankTheory = {}
     return <PyTrail category={cat} items={items.filter((x) => x.category === cat)} userId={userId} trainDone={trainDone} remember={false} />;
   }
   return (
-    <section aria-label="진도 오솔길" className="mx-auto max-w-7xl px-4 pt-3">
+    <section aria-label="진도 오솔길" className="page-shell pt-3">
       <div className="flex items-center gap-4 rounded-2xl border border-dashed border-line-strong bg-paper px-4 py-3">
         <TrailMini fill={0} className="max-w-[10rem]" />
         <p className="text-sm text-ink-soft">아래에서 과목을 골라 첫 문제를 풀면, 여기에 그 과목의 오솔길과 발자국이 그려져요.</p>

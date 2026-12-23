@@ -104,7 +104,7 @@ export default function AppHeader() {
       </div>
       {/* 두 번째 줄: 지금 모드(강사|학생)의 기능 탭. 목록은 lib/nav/tabs.ts 한 곳에만 둔다. 좁은 화면은 가로로 밀어 본다 */}
       <nav aria-label={headerRole === "teacher" ? "강사 메뉴" : "학생 메뉴"} className="border-t border-white/10 bg-ink">
-        <ul className="mx-auto flex h-10 max-w-6xl items-center gap-1 overflow-x-auto px-3 [scrollbar-width:none] sm:px-6">
+        <ul className="page-x flex h-10 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
           <li className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-widest text-white/40">{headerRole === "teacher" ? "강사" : "학생"}</li>
           {tabs.map((t) => {
             const on = t.match(pathname);
