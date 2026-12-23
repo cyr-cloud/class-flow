@@ -15,8 +15,10 @@ interface Token { emblem: "crown" | "briefcase" | "leaf" | "camera"; num: number
 interface Frame { id: string; img: string; time: string }
 interface Prompt {
   title: string; text: string; who?: string;
-  input?: { type: "digits" | "letters" | "order" | "nameNum"; len?: number; labels?: string[] };
-  extra?: { clock?: string; frames?: Frame[]; pages?: string[]; mirror?: string };
+  // 2026-12-23 사용자 「선택지에서 고르는 문제 … 과일 세개 옮겨서 맞추는 퍼즐 … 종류 다양하게」: choice(고르기) · place(자리에 놓기) · jigsaw(조각 맞추기) · dir(방향 자물쇠) 추가
+  input?: { type: "digits" | "letters" | "order" | "nameNum" | "choice" | "place" | "jigsaw" | "dir"; len?: number; labels?: string[];
+    options?: string[]; items?: { id: string; icon: string; label: string }[]; slots?: string[]; pieces?: { id: string; lines: string[] }[]; cols?: number };
+  extra?: { clock?: string; frames?: Frame[]; pages?: string[]; mirror?: string; notes?: string[]; formula?: string[] };
 }
 interface Step { id: string; place: string; kind: Kind; prompt: Prompt; solved: boolean; hint: number; hints: number; reveal?: { text: string; gives?: Give[]; token?: Token } }
 export interface CaseAt { zone: string; x: number; y: number; npc?: number; glow?: boolean; hide?: string }
@@ -158,6 +160,58 @@ function CaseDb({ sqls }: { sqls: string[] }) {
   );
 }
 
+const POTION: Record<string, { c: string; n: string }> = { red: { c: "#e5484d", n: "빨강" }, blue: { c: "#3b82f6", n: "파랑" }, green: { c: "#3fa66a", n: "초록" } };
+const ARROW: Record<string, string> = { U: "↑", D: "↓", L: "←", R: "→" };
+const BTN = "rounded-xl bg-mocha px-4 py-2 text-sm font-bold text-paper disabled:opacity-40";
+
+/** 자리에 놓기: 물건을 누르고 놓을 자리를 누른다(끌어도 된다). 답은 왼쪽 자리부터 물건 id를 이은 글자 */
+function PlacePuzzle({ items, slots, onTry }: { items: { id: string; icon: string; label: string }[]; slots: string[]; onTry: (a: string) => void }) {
+  const [at, setAt] = useState<(string | null)[]>(() => slots.map(() => null));
+  const [pick, setPick] = useState<string | null>(null);
+  const put = (i: number, id: string | null) => setAt((old) => { const n = old.map((x) => (x === id ? null : x)); n[i] = id; return n; });
+  const of = (id: string) => items.find((x) => x.id === id)!;
+  return (
+    <div className="space-y-3">
+      <div className="flex min-h-[72px] flex-wrap gap-2 rounded-xl bg-cream p-2" aria-label="아직 놓지 않은 것">
+        {items.filter((x) => !at.includes(x.id)).map((x) => (
+          <button key={x.id} type="button" draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", x.id)} aria-pressed={pick === x.id} onClick={() => setPick(pick === x.id ? null : x.id)}
+            className={`rounded-xl border-2 bg-paper px-3 py-1.5 text-center ${pick === x.id ? "border-mocha" : "border-line"}`}><span className="block text-3xl">{x.icon}</span><span className="text-xs">{x.label}</span></button>
+        ))}
+      </div>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}>
+        {slots.map((name, i) => (
+          <button key={name} type="button" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain"); if (items.some((x) => x.id === id)) { put(i, id); setPick(null); } }}
+            onClick={() => { if (pick) { put(i, pick); setPick(null); } else if (at[i]) put(i, null); }}
+            className={`flex min-h-[92px] flex-col items-center justify-center rounded-xl border-2 border-dashed ${at[i] ? "border-mocha bg-mocha-tint" : "border-line-strong bg-paper"}`} aria-label={`${name} 자리`}>
+            {at[i] ? <><span className="text-4xl">{of(at[i]!).icon}</span><span className="text-xs">{of(at[i]!).label}</span></> : <span className="text-xs text-mute">비어 있음</span>}
+            <span className="mt-1 text-xs font-bold text-mocha-deep">{name}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" disabled={at.some((x) => !x)} onClick={() => onTry(at.join(""))} className={BTN}>이렇게 놓기</button>
+    </div>
+  );
+}
+
+/** 조각 맞추기: 조각 둘을 차례로 누르면 자리가 바뀐다. 답은 왼쪽 위부터 조각 id를 이은 글자 */
+function Jigsaw({ pieces, cols, onTry }: { pieces: { id: string; lines: string[] }[]; cols: number; onTry: (a: string) => void }) {
+  const [order, setOrder] = useState(() => pieces.map((x) => x.id));
+  const [sel, setSel] = useState<number | null>(null);
+  const tap = (i: number) => { if (sel === null) { setSel(i); return; } setOrder((o) => { const n = [...o]; [n[sel], n[i]] = [n[i], n[sel]]; return n; }); setSel(null); };
+  return (
+    <div className="space-y-3">
+      <div className="inline-grid gap-0.5 rounded-lg bg-line-strong p-0.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {order.map((id, i) => { const pc = pieces.find((x) => x.id === id)!; return (
+          <button key={id} type="button" aria-pressed={sel === i} onClick={() => tap(i)} className={`w-32 bg-[#fbf3df] px-2 py-3 text-left font-serif text-sm leading-6 sm:w-40 ${sel === i ? "outline outline-2 outline-mocha" : ""}`}>
+            {pc.lines.map((l, k) => <span key={k} className={`block whitespace-pre ${i % cols ? "" : "text-right"}`}>{l}</span>)}
+          </button>
+        ); })}
+      </div>
+      <div><button type="button" onClick={() => onTry(order.join(""))} className={BTN}>맞춰 보기</button></div>
+    </div>
+  );
+}
+
 function StepCard({ s, items, onTry, onHint, hintText, reply }: {
   s: Step; items: Give[]; onTry: (answer: string | null) => void; onHint: () => void; hintText?: string; reply?: string;
 }) {
@@ -173,10 +227,17 @@ function StepCard({ s, items, onTry, onHint, hintText, reply }: {
       {ex?.clock && <div className="mt-2"><Clock at={ex.clock} /></div>}
       {ex?.pages && <ol className="mt-2 grid gap-1 text-sm">{ex.pages.map((p, i) => <li key={i} className="rounded-lg bg-gardenia px-3 py-1"><b className="mr-2 text-mute">{i + 1}쪽</b><span className="tracking-[0.3em]">{p}</span></li>)}</ol>}
       {ex?.mirror && <p className="mt-2 inline-block rounded-lg bg-gardenia px-4 py-2 text-2xl font-bold" style={{ transform: "scaleX(-1)" }} aria-label="거울 글씨">{ex.mirror}</p>}
+      {ex?.notes && <ul className="mt-2 grid gap-1.5 sm:grid-cols-3">{ex.notes.map((n, i) => <li key={i} className="rounded-lg bg-[#fff3c4] px-3 py-2 text-sm shadow-sm">📝 {n}</li>)}</ul>}
+      {ex?.formula && <p className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl bg-gardenia px-4 py-3 text-2xl font-bold" aria-label={ex.formula.map((t) => POTION[t]?.n ?? t).join(" ")}>
+        {ex.formula.map((t, i) => POTION[t] ? <span key={i} className="inline-flex flex-col items-center"><span className="block h-9 w-7 rounded-b-full rounded-t-md border-2 border-ink/40" style={{ background: POTION[t].c }} /><span className="text-xs font-normal">{POTION[t].n}</span></span> : <span key={i}>{t}</span>)}
+      </p>}
       {ex?.frames && (
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {ex.frames.map((f) => (
-            <figure key={f.id} className="relative overflow-hidden rounded-lg bg-ink">
+            <figure key={f.id} role={!s.solved && inp?.type === "order" ? "button" : undefined} tabIndex={!s.solved && inp?.type === "order" ? 0 : undefined}
+              onClick={() => { if (!s.solved && inp?.type === "order") setA((v) => (v.includes(f.id) ? v.replace(f.id, "") : (v + f.id).slice(0, inp.len ?? 20))); }}
+              className={`relative overflow-hidden rounded-lg bg-ink ${!s.solved && inp?.type === "order" ? "cursor-pointer" : ""} ${a.includes(f.id) && inp?.type === "order" ? "ring-4 ring-mocha" : ""}`}>
+              {!s.solved && inp?.type === "order" && a.includes(f.id) && <span className="absolute bottom-1.5 left-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-mocha text-base font-extrabold text-paper">{a.indexOf(f.id) + 1}</span>}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={f.img} alt={`CCTV 장면 ${f.id}`} className="w-full opacity-90 [filter:contrast(1.05)_saturate(0.8)]" loading="lazy" />
               <span className="absolute left-1.5 top-1 rounded bg-ink/70 px-1.5 text-xs font-bold text-paper">{f.id}</span>
@@ -197,7 +258,19 @@ function StepCard({ s, items, onTry, onHint, hintText, reply }: {
           {s.kind === "show" && (items.length ? (
             <div className="flex flex-wrap gap-2">{items.map((g) => <button key={g.id} type="button" onClick={() => onTry(g.id)} className="rounded-xl border border-line bg-cream px-3 py-2 text-sm hover:border-mocha" title={g.desc}>{g.name} 보여 주기</button>)}</div>
           ) : <p className="text-sm text-mute">수첩에 보여 줄 물건이 아직 없어요.</p>)}
-          {(s.kind === "lock" || s.kind === "say") && inp && (
+          {inp?.type === "choice" && <div className="grid gap-2 sm:grid-cols-2">{inp.options?.map((o, i) => <button key={o} type="button" onClick={() => onTry(String(i + 1))} className="rounded-xl border border-line bg-cream px-3 py-2.5 text-left text-sm hover:border-mocha"><b className="mr-2 text-mocha-deep">{i + 1}</b>{o}</button>)}</div>}
+          {inp?.type === "place" && inp.items && inp.slots && <PlacePuzzle items={inp.items} slots={inp.slots} onTry={onTry} />}
+          {inp?.type === "jigsaw" && inp.pieces && <Jigsaw pieces={inp.pieces} cols={inp.cols ?? 2} onTry={onTry} />}
+          {inp?.type === "dir" && (
+            <div className="space-y-2">
+              <p className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gardenia px-3 font-mono text-2xl" aria-label="누른 화살표">{a ? [...a].map((c, i) => <span key={i}>{ARROW[c]}</span>) : <span className="text-sm text-mute">화살표를 {inp.len}번 누르세요</span>}</p>
+              <div className="grid w-40 grid-cols-3 gap-1.5">
+                {(["", "U", "", "L", "", "R", "", "D", ""] as const).map((c, i) => c ? <button key={i} type="button" disabled={a.length >= (inp.len ?? 4)} onClick={() => setA((v) => v + c)} className="h-12 rounded-xl bg-cream text-2xl font-bold ring-1 ring-line hover:bg-mocha-tint disabled:opacity-40" aria-label={ARROW[c]}>{ARROW[c]}</button> : <span key={i} />)}
+              </div>
+              <div className="flex gap-2"><button type="button" disabled={a.length !== (inp.len ?? 4)} onClick={() => { onTry(a); setA(""); }} className={BTN}>열어 보기</button><button type="button" onClick={() => setA("")} className="rounded-xl border border-line px-3 py-2 text-sm">지우기</button></div>
+            </div>
+          )}
+          {(s.kind === "lock" || s.kind === "say") && inp && !["choice", "place", "jigsaw", "dir"].includes(inp.type) && (
             <form onSubmit={(e) => { e.preventDefault(); if (answer.trim()) onTry(answer); }} className="flex flex-wrap items-center gap-2">
               {inp.type === "nameNum" ? (<>
                 <input value={a} onChange={(e) => setA(e.target.value)} maxLength={8} placeholder={inp.labels?.[0] ?? "이름"} className="w-28 rounded-xl border border-line px-3 py-2" />
@@ -205,7 +278,7 @@ function StepCard({ s, items, onTry, onHint, hintText, reply }: {
               </>) : (
                 <input value={a} onChange={(e) => setA(inp.type === "digits" ? e.target.value.replace(/\D/g, "") : inp.type === "order" ? e.target.value.toUpperCase().replace(/[^A-Z]/g, "") : e.target.value)}
                   maxLength={inp.len ?? 20} inputMode={inp.type === "digits" ? "numeric" : "text"}
-                  placeholder={inp.type === "digits" ? `숫자 ${inp.len}칸` : inp.type === "order" ? `알파벳 ${inp.len}개 (예: ABCDEF)` : `글자 ${inp.len}칸`}
+                  placeholder={inp.type === "digits" ? `숫자 ${inp.len}칸` : inp.type === "order" ? `장면을 순서대로 누르세요` : `글자 ${inp.len}칸`}
                   className="w-48 rounded-xl border border-line px-3 py-2 font-mono tracking-widest" />
               )}
               <button type="submit" className="rounded-xl bg-mocha px-4 py-2 text-sm font-bold text-paper">{s.kind === "lock" ? "열어 보기" : "말하기"}</button>
