@@ -71,7 +71,8 @@ test('문을 연 가게 앞에 설 수 있고, 가게끼리 · 앉는 자리와 
   for (const [k, s] of Object.entries(g.GOLMOK_SHOPS)) {
     assert.equal(g.golmokShopAt(s), k);
     assert.ok(g.GOLMOK.props.some((p) => p.kind === `gm-${k}` && Math.abs(p.x - s.x) < 5), k);
-    for (const c of g.GOLMOK.props.filter((p) => p.kind === 'gm-chair')) assert.notEqual(g.golmokShopAt({x: c.x, y: c.y + 2}), k);
+    for (const c of g.GOLMOK.seats) assert.notEqual(g.golmokShopAt(c), k);
+    assert.ok(reachable().some(([x, y]) => g.golmokShopAt({x, y}) === k), `${k} 문 앞에 닿는다`);
   }
 });
 

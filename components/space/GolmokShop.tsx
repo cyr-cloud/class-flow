@@ -2,44 +2,15 @@
 
 // 골목 마을 가게 문제(GAME-275, 2026-12-23 사용자 「가게 문제 만들기」 → 질문지 「이대로 좋아」 · 「3문제 · 2개씩」 · 「대표 캐릭터면 2배」).
 // 빵집: 표를 보고 구울 양 정하기 · 카페: 주문 표를 걸러 답 줄 찾기 · 꽃집: 그래프를 그려 보고 고르기.
+// 서점 · 정비소: 여러 줄 고르기(한 번 더 기회) · 식당: 두 표를 번호로 잇기 → GolmokTidy(GAME-276).
 // 답은 숫자 하나. 정답 범위와 해설은 DB에만 있고 답한 뒤에야 온다(golmok_shop_item). 학생이 쓴 글은 없다.
 
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { GOLMOK_SHOPS, type GolmokShopId } from "@/lib/space/golmok";
-import DataChart, { type ChartSpec } from "./DataChart";
-
-type Cell = string | number;
-interface Filter { label: string; col: number; op: "=" | ">=" | "<"; val: Cell; group: string }
-interface Data { cols: string[]; rows: Cell[][]; start?: number; step?: number; max?: number; unit?: string; come?: number; filters?: Filter[]; sorts?: { label: string; col: number; dir: 1 | -1 }[]; money?: number; charts?: ChartSpec[] }
-interface Item { slot: number; id: string; topic: string; ask: string; data: Data; pick?: number; correct?: boolean; gained?: number; lo?: number; hi?: number; mark?: number[]; note?: string; why?: string; tip?: string; won?: number }
-interface Shop { day: string; reward: number; items: Item[]; practice: Item | null; who?: { name: string; image: string } }
-
-async function call(shop: GolmokShopId, body: Record<string, unknown>) {
-  const r = await fetch("/api/space/golmokshop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shop, ...body }) });
-  const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(j?.message ?? "잠시 뒤 다시 해 주세요.");
-  return j;
-}
-
-const pill = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm ${on ? "border-ink bg-ink font-bold text-paper" : "border-line-strong bg-paper text-ink-soft"} disabled:cursor-default`;
-const label = "mt-4 text-xs font-bold text-mocha-deep";
-const go = "mt-4 w-full rounded-full bg-ink px-4 py-2.5 font-bold text-paper disabled:opacity-40";
-
-function Table({ data, rows, mark = [], pick, onPick }: { data: Data; rows: { cells: Cell[]; no: number }[]; mark?: number[]; pick?: number | null; onPick?: (no: number) => void }) {
-  return (
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead><tr>{data.cols.map((c, i) => <th key={i} scope="col" className={`whitespace-nowrap border-b border-line px-2 py-1 text-xs text-mute ${i ? "text-right" : "text-left"}`}>{c}</th>)}</tr></thead>
-        <tbody>{rows.map((r) => (
-          <tr key={r.no} className={`${mark.includes(r.no) ? "bg-tendril/20 font-bold" : pick === r.no ? "bg-mocha-tint font-bold" : ""} ${onPick ? "cursor-pointer hover:bg-cream" : ""}`}
-            tabIndex={onPick ? 0 : undefined} aria-selected={onPick ? pick === r.no : undefined} onClick={onPick && (() => onPick(r.no))} onKeyDown={onPick && ((e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(r.no); } })}>
-            {r.cells.map((c, i) => <td key={i} className={`whitespace-nowrap border-b border-line px-2 py-1.5 ${i ? "text-right" : "text-left"}`}>{typeof c === "number" ? `${c.toLocaleString()}${data.money === i ? "원" : ""}` : c}</td>)}
-          </tr>))}</tbody>
-      </table>
-    </div>
-  );
-}
+import DataChart from "./DataChart";
+import { Join, Tidy } from "./GolmokTidy";
+import { call, go, label, pill, Table, type Cell, type Filter, type Item, type Shop } from "./golmokShopKit";
 
 /** 빵집: 5개씩 늘리고 줄여 구울 양을 정한다 */
 function Bake({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: number) => void }) {
@@ -96,10 +67,15 @@ function Draw({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: n
 }
 
 function verdict(shop: GolmokShopId, it: Item): string {
+  if (shop === "book") return it.correct ? "장부가 깨끗해졌어요!" : "장부를 다시 볼까요?";
+  if (shop === "garage") return it.correct ? "소리만큼 정확하네요!" : "기록을 다시 볼까요?";
+  if (shop === "food") { const gap = (it.pick ?? 0) - (it.lo ?? 0), u = it.data.unit; return it.correct ? "딱 맞게 준비했어요!" : gap < 0 ? `${it.data.ing} ${-gap}${u} 모자라요` : `${it.data.ing} ${gap}${u} 남아요`; }
   if (shop !== "bakery") return it.correct ? (shop === "cafe" ? "찾았어요!" : "한눈에 보여요!") : shop === "cafe" ? "조건을 다시 볼까요?" : "보고 싶은 게 잘 안 보여요";
   const gap = (it.pick ?? 0) - (it.data.come ?? 0);
   return it.correct ? "딱 좋아요!" : gap < 0 ? `손님 ${-gap}명이 빈손으로 돌아갔어요` : `${gap}개가 남았어요`;
 }
+
+const PLAY = { bakery: Bake, cafe: Order, flower: Draw, book: Tidy, garage: Tidy, food: Join };
 
 export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -139,7 +115,7 @@ export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onCl
     finally { setBusy(false); }
   }
   const tab = (n: number, text: string) => <button key={n} type="button" aria-pressed={n === idx} onClick={() => setAt(n)} className={`rounded-full border px-3 py-1 text-xs font-bold ${n === idx ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>{text}</button>;
-  const Play = shop === "bakery" ? Bake : shop === "cafe" ? Order : Draw;
+  const Play = PLAY[shop];
 
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="golmok-shop-title"
@@ -168,7 +144,7 @@ export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onCl
             </div>
             <Play key={`${item.slot}${item.id}`} item={item} busy={busy} answer={answer} />
             {done && <div role="status" className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
-              <p className="font-bold">{item.correct ? "⭕" : "❌"} {verdict(shop, item)}{item.gained ? ` · 발자국 ${item.gained}개` : ""}</p>
+              <p className="font-bold">{item.correct ? "⭕" : "❌"} {verdict(shop, item)}{item.gained ? ` · 발자국 ${item.gained}개${item.again ? "(두 번째에 맞혀서 절반)" : ""}` : ""}</p>
               {item.note && <p className="mt-1">{item.note}</p>}
               <p className="mt-1 text-ink-soft">{item.why}</p>
               {item.tip && <p className="mt-1 text-ink-soft">💡 {item.tip}</p>}
