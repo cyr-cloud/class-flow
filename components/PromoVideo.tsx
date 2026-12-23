@@ -40,7 +40,7 @@ export default function PromoVideo({ variant = "card" }: { variant?: "card" | "s
         <Image src="/media/classflow-promo-poster.jpg" alt="" width={960} height={540} className="aspect-video w-full object-cover" />
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/10"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink/90 text-sm text-white">▶</span></span>
       </span>
-      <span><span className="block text-sm font-bold text-ink sm:text-base">ClassFlow 1분 소개</span><span className="mt-1 block text-xs text-ink-soft sm:text-sm">영상으로 수업 흐름 살펴보기 · 0:57</span></span>
+      <span><span className="block text-sm font-bold text-ink sm:text-base">ClassFlow 1분 소개</span><span className="mt-1 block text-xs text-ink-soft sm:text-sm">영상으로 사용법 살펴보기 · 0:41</span></span>
       </>}
     </button>
     <dialog ref={dialog} aria-labelledby="promo-title" onCancel={() => video.current?.pause()} onClose={() => {
