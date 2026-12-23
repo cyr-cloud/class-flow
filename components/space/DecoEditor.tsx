@@ -129,8 +129,8 @@ export function DecoStage({ stand, list, selected, onSelect, onMove, alt, zoom =
 export default function DecoEditor({ stand, name, onSaved, shop = false }: { stand: string; name: string; onSaved?: (ticket: string) => Promise<void>; shop?: boolean }) {
   const [state, setState] = useState<DecoState | null>(null);
   const [list, setList] = useState<DecoPlaced[]>([]);
-  /** 분장실에서 사기 전에 미리 붙여 본 꾸미기(맨 뒤에 하나) */
-  const [trial, setTrial] = useState<DecoPlaced | null>(null);
+  /** 분장실에서 사기 전에 미리 붙여 본 꾸미기들(맨 뒤에 차례로). 2026-12-23 사용자 「여러개 추가해본다음 한번에 결제하는것도 있음 좋겠다」 */
+  const [trials, setTrials] = useState<DecoPlaced[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const [group, setGroup] = useState<DecoGroup>("sticker");
   const [zoom, setZoom] = useState(true);
@@ -145,7 +145,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
     return () => { alive = false; };
   }, []);
   if (!state) return <p className={`${styles.note} ${shop ? "px-6 py-5" : ""}`}>{message || (shop ? "분장실을 여는 중…" : "꾸미기를 불러오는 중…")}</p>;
-  const shown = trial ? [...list, trial] : list;
+  const shown = [...list, ...trials];
   const changed = encodeDeco(list) !== state.wearing;
   const count = (id: string) => state.counts[id] ?? 0;
   const used = (id: string) => list.filter((d) => d.id === id).length;
@@ -156,38 +156,56 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
         .flatMap((id) => decoItem(id) ?? [])
     : DECO_ITEMS.filter((d) => d.group === group && (shop || count(d.id) > 0));
   const picked = sel !== null ? shown[sel] : null;
-  const pickedTrial = !!trial && sel === list.length;
-  const set = (i: number, d: DecoPlaced) => { if (trial && i === list.length) setTrial(d); else setList((l) => l.map((x, k) => (k === i ? d : x))); };
-  const full = list.length >= DECO_MAX;
+  const pickedTrial = sel !== null && sel >= list.length;
+  const set = (i: number, d: DecoPlaced) => { if (i >= list.length) setTrials((t) => t.map((x, k) => (k === i - list.length ? d : x))); else setList((l) => l.map((x, k) => (k === i ? d : x))); };
+  const full = list.length + trials.length >= DECO_MAX;
+  const trialTotal = trials.reduce((sum, t) => sum + (decoItem(t.id)?.price ?? 0), 0);
   function pick(id: string) {
     const d = decoItem(id);
     if (!d || friendOf.get(id)?.status === "down") return;
     setMessage("");
-    if (count(id) > used(id) && !full) { setTrial(null); setList((l) => [...l, placeNew(d)]); setSel(list.length); return; }
+    if (count(id) > used(id) && !full) { setList((l) => [...l, placeNew(d)]); setSel(list.length); return; }
     if (!shop) return;
-    if (full) { setMessage(`꾸미기는 ${DECO_MAX}개까지 붙일 수 있어요. 하나를 떼고 붙여 주세요.`); return; }
-    // 미리 붙여 보기: 같은 꾸미기를 다시 누르면 그 자리 그대로 둔다
-    setTrial((t) => (t?.id === id ? t : placeNew(d)));
-    setSel(list.length);
+    if (full) { setMessage(`꾸미기는 ${DECO_MAX}개까지 붙일 수 있어요. 하나를 떼거나 빼고 붙여 주세요.`); return; }
+    if (friendOf.get(id)?.mine) return;
+    if (count(id) + trials.filter((t) => t.id === id).length >= 8) { setMessage("같은 꾸미기는 8개까지 가질 수 있어요."); return; }
+    // 미리 붙여 보기: 여러 개를 붙여 보고 한 번에 살 수 있다
+    setTrials((t) => [...t, placeNew(d)]);
+    setSel(list.length + trials.length);
   }
   async function buy(id: string) {
     setBusy(true); setMessage("");
     try {
       const next = await buyDecoItem(id);
       setState(next);
-      if (trial?.id === id && list.length < DECO_MAX) {
-        setList((l) => [...l, trial]); setTrial(null); setSel(list.length);
+      const k = trials.findIndex((t) => t.id === id);
+      if (k >= 0) {
+        setList((l) => [...l, trials[k]]); setTrials((t) => t.filter((_, i) => i !== k)); setSel(null);
         setMessage(`${decoItem(id)?.name}을(를) 사서 붙였어요. 「꾸미기 저장」을 누르면 마을에서 모두에게 보여요.`);
       } else setMessage(`${decoItem(id)?.name}을(를) 샀어요. 눌러서 얼굴에 붙여 보세요.`);
     } catch (e) { setMessage(e instanceof Error ? e.message : "사지 못했어요."); }
     finally { setBusy(false); }
+  }
+  /** 미리 붙인 것을 차례로 모두 산다. 중간에 막히면 산 것까지만 붙이고 나머지는 미리 붙인 채로 둔다 */
+  async function buyAll() {
+    setBusy(true); setMessage(""); setSel(null);
+    const bought: DecoPlaced[] = [];
+    let fail = "";
+    for (const t of trials) {
+      try { setState(await buyDecoItem(t.id)); bought.push(t); }
+      catch (e) { fail = e instanceof Error ? e.message : "사지 못했어요."; break; }
+    }
+    setList((l) => [...l, ...bought]);
+    setTrials((t) => t.filter((x) => !bought.includes(x)));
+    setMessage(fail ? `${bought.length}개를 사서 붙였어요. 나머지는 사지 못했어요: ${fail}` : `${bought.length}개를 사서 붙였어요. 「꾸미기 저장」을 누르면 마을에서 모두에게 보여요.`);
+    setBusy(false);
   }
   async function friendAct(id: string, act: () => Promise<DecoState>, done: string) {
     setBusy(true); setMessage("");
     try {
       const next = await act();
       setState(next); setReporting(null);
-      if (next.market.find((f) => f.id === id)?.status !== "on") { setList((l) => l.filter((d) => d.id !== id)); setTrial((t) => (t?.id === id ? null : t)); setSel(null); }
+      if (next.market.find((f) => f.id === id)?.status !== "on") { setList((l) => l.filter((d) => d.id !== id)); setTrials((t) => t.filter((d) => d.id !== id)); setSel(null); }
       setMessage(done);
     } catch (e) { setMessage(e instanceof Error ? e.message : "하지 못했어요."); }
     finally { setBusy(false); }
@@ -210,7 +228,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
     } catch (e) { setMessage(e instanceof Error ? e.message : "꾸미기를 저장하지 못했어요."); }
     finally { setBusy(false); }
   }
-  const trialItem = trial ? decoItem(trial.id) : null;
+  const trialItem = pickedTrial && picked ? decoItem(picked.id) : null;
   /** 친구 스티커 칸의 아래쪽: 만든 사람 · 팔린 수, 사기 · 신고 · 내리기 */
   const friendCell = (f: FriendDeco, have: number) => (
     <>
@@ -234,7 +252,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
   );
   return (
     <div className={`${styles.editor} ${shop ? "px-6 py-5" : ""}`}>
-      {shop && <p className={styles.note}>내 발자국 👣 {state.balance}개 · 꾸미기를 눌러 얼굴에 미리 붙여 보고, 자리 · 크기 · 기울기를 맞춘 뒤 사면 그 자리에 붙어요.</p>}
+      {shop && <p className={styles.note}>내 발자국 👣 {state.balance}개 · 꾸미기를 눌러 얼굴에 미리 붙여 보고, 자리 · 크기 · 기울기를 맞춘 뒤 사면 그 자리에 붙어요. 여러 개를 붙여 보고 아래에서 한 번에 살 수도 있어요.</p>}
       <DecoStage stand={stand} list={shown} selected={sel} onSelect={setSel} onMove={set} zoom={zoom} alt={`${name} 꾸민 모습`} />
       <div className={styles.actions}>
         <button type="button" aria-pressed={zoom} onClick={() => setZoom((v) => !v)}>{zoom ? "🧍 전체 보기" : "🔍 얼굴 크게"}</button>
@@ -247,33 +265,34 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
           {pickedTrial && trialItem
             ? <>
                 {state.shop && <button type="button" className={styles.save} disabled={busy || state.balance < trialItem.price} onClick={() => void buy(trialItem.id)}>{busy ? "…" : `👣 ${trialItem.price} 사서 붙이기`}</button>}
-                <button type="button" onClick={() => { setTrial(null); setSel(null); }}>빼기</button>
+                <button type="button" onClick={() => { setTrials((t) => t.filter((_, k) => k !== sel - list.length)); setSel(null); }}>빼기</button>
               </>
             : <button type="button" className={styles.danger} onClick={() => { setList((l) => l.filter((_, k) => k !== sel)); setSel(null); }}>🗑️ 떼기</button>}
         </div>
       )}
-      <div className={styles.groups} role="group" aria-label="꾸미기 종류">
-        {DECO_GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.name}</button>)}
-      </div>
-      {group === "friend" && shop && state.shop && (making
+      {/* 2026-12-23 사용자 「내 스티커 그려서 팔기가 친구스티커에만 있네, 별도로 위에 빼야할거같은데」: 어느 탭에서나 보이게 탭 위에 둔다 */}
+      {shop && state.shop && (making
         ? <StickerMaker onClose={() => setMaking(false)} onDone={({ id, deco }) => {
             if (deco) setState((s) => asState(deco as DecoState, s));
-            setMaking(false);
+            setMaking(false); setGroup("friend");
             setMessage(`「${decoItem(id)?.name ?? "내 스티커"}」를 올렸어요. 이제 친구들이 살 수 있고, 나도 하나 가졌어요.`);
           }} />
         : <div className={styles.friendBar}>
             <button type="button" className={styles.buy} onClick={() => setMaking(true)}>✏️ 내 스티커 그려서 팔기</button>
             <span className={styles.small}>팔릴 때마다 값의 절반이 내 발자국으로</span>
           </div>)}
+      <div className={styles.groups} role="group" aria-label="꾸미기 종류">
+        {DECO_GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.name}</button>)}
+      </div>
       {items.length ? (
         <div className={styles.grid}>
           {items.map((d) => {
             const have = count(d.id), on = used(d.id), f = friendOf.get(d.id);
             return (
-              <div key={d.id} className={styles.cell} data-peek={trial?.id === d.id || undefined}>
+              <div key={d.id} className={styles.cell} data-peek={trials.some((t) => t.id === d.id) || undefined}>
                 <button type="button" className={styles.peek} title={have > on ? `${d.name} 붙이기` : `${d.name} 미리 붙여 보기`} disabled={!shop && (have <= on || full)} onClick={() => pick(d.id)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={decoImage(d.id)} alt="" draggable={false} /><span>{d.name}</span>
+                  <img src={decoImage(d.id)} alt="" draggable={false} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /><span>{d.name}</span>
                 </button>
                 {have > 0 && <span className={styles.have}>{on} / {have}개 붙임</span>}
                 {f ? friendCell(f, have) : shop && (state.shop
@@ -286,7 +305,15 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
       ) : <p className={styles.note}>{group === "friend"
           ? (shop ? "아직 친구가 올린 스티커가 없어요. 첫 스티커를 그려 올려 보세요!" : "아직 가진 친구 스티커가 없어요. 크리에이터 스튜디오 💄 분장실에서 살 수 있어요.")
           : "이 종류는 아직 가진 게 없어요. 크리에이터 스튜디오 💄 분장실에서 발자국으로 살 수 있어요."}</p>}
-      <p className={styles.note}>{list.length} / {DECO_MAX}개 붙임{trial ? " · 미리 붙여 본 1개는 사야 남아요" : ""}</p>
+      <p className={styles.note}>{list.length} / {DECO_MAX}개 붙임{trials.length ? ` · 미리 붙여 본 ${trials.length}개는 사야 남아요` : ""}</p>
+      {shop && state.shop && trials.length > 0 && (
+        <div className={styles.cart} role="group" aria-label="미리 붙인 꾸미기 한 번에 사기">
+          <span>{trials.map((t) => decoItem(t.id)?.name).join(" · ")}</span>
+          <button type="button" className={styles.save} disabled={busy || state.balance < trialTotal} onClick={() => void buyAll()}>{busy ? "사는 중…" : `👣 ${trialTotal} · ${trials.length}개 한 번에 사기`}</button>
+          <button type="button" disabled={busy} onClick={() => { setTrials([]); setSel(null); }}>모두 빼기</button>
+          {state.balance < trialTotal && <span className={styles.small}>발자국이 {trialTotal - state.balance}개 모자라요. 몇 개를 빼 주세요.</span>}
+        </div>
+      )}
       <div className={styles.actions}>
         {list.length > 0 && <button type="button" disabled={busy} onClick={() => { setList([]); setSel(null); }}>모두 떼기</button>}
         <button type="button" className={styles.save} disabled={busy || !changed} onClick={() => void save()}>{busy ? "저장 중…" : "꾸미기 저장"}</button>

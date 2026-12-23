@@ -70,3 +70,9 @@
 .danger { padding: 6px 14px; border-radius: 99px; border: 0; background: #e5342a; color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
 .danger:hover { background: #c92a21; }
 .danger:disabled { opacity: 0.5; cursor: default; }
+/* 미리 붙인 꾸미기 한 번에 사기 (2026-12-23) */
+.cart { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 6px auto 0; padding: 10px 12px; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--color-mocha-tint); font-size: 12px; max-width: 560px; }
+.cart > span:first-child { flex-basis: 100%; text-align: center; color: var(--color-ink-soft); }
+.cart button { border: 1px solid var(--color-line-strong); background: var(--color-paper); color: var(--color-ink); border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.cart .save { background: var(--color-mocha); border-color: var(--color-mocha); color: var(--color-paper); font-size: 13px; }
+.cart button:disabled { opacity: .5; cursor: not-allowed; }

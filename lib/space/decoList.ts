@@ -5,16 +5,18 @@
 // 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고 옆 · 뒷모습 · 집기 · 춤에서는 숨긴다(질문지 「서기 · 앞으로 걷기 · 앉기」).
 // 값과 목록은 DB(yuco-store 202612220010_face_deco.sql deco_catalog)와 같아야 한다 — tests/deco.test.mjs가 맞춰 본다.
 
-export type DecoGroup = 'sticker' | 'face' | 'blush' | 'head' | 'ear' | 'friend';
+export type DecoGroup = 'sticker' | 'face' | 'blush' | 'prop' | 'head' | 'ear' | 'friend';
 /** back: 캐릭터 그림 뒤(솟은 귀) · front: 앞 · blend: 피부에 섞어 칠하기(은은한 볼터치) */
 export type DecoLayer = 'back' | 'front' | 'blend';
 export interface DecoItem { id: string; name: string; group: DecoGroup; price: number; layer: DecoLayer; /** 처음 붙일 자리: 눈 가운데 기준(눈 사이 = 100) */ x: number; y: number; s: number }
 export interface DecoPlaced { id: string; x: number; y: number; s: number; r: number }
 
-const S = 10, H = 30; // 질문지 「모두 발자국」: 얼굴에 붙이는 것 10, 머리 위(모자 · 귀) 30
+const S = 10, P = 20, H = 30; // 질문지 「모두 발자국」: 얼굴에 붙이는 것 10, 머리 위(모자 · 귀) 30
 const sticker = (id: string, name: string, x = 75, y = 45, s = 35): DecoItem => ({ id, name, group: 'sticker', price: S, layer: 'front', x, y, s });
 const face = (id: string, name: string, x: number, y: number, s: number): DecoItem => ({ id, name, group: 'face', price: S, layer: 'front', x, y, s });
-const blush = (id: string, name: string): DecoItem => ({ id, name, group: 'blush', price: S, layer: 'blend', x: 0, y: 42, s: 200 });
+/** 안경 · 얼굴 소품(2026-12-23 사용자 「고양이수염, 안경, 뱅글뱅글 안경, 선글라스 등 다양한건 추가」, 질문지 「새 탭, 20발자국」) */
+const prop = (id: string, name: string, x: number, y: number, s: number): DecoItem => ({ id, name, group: 'prop', price: P, layer: 'front', x, y, s });
+const blush = (id: string, name: string): DecoItem => ({ id, name, group: 'blush', price: S, layer: 'blend', x: -60, y: 42, s: 79 });
 const head = (id: string, name: string, y = -165, s = 200): DecoItem => ({ id, name, group: 'head', price: H, layer: 'front', x: 0, y, s });
 const ear = (id: string, name: string, layer: DecoLayer = 'back', y = -150, s = 260): DecoItem => ({ id, name, group: 'ear', price: H, layer, x: 0, y, s });
 
@@ -28,8 +30,10 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   face('mole', '점', 45, 50, 12), face('mole-sm', '작은 점', 45, 50, 12), face('mole-xs', '아주 작은 점', 45, 50, 12), face('mole-heart', '하트 점', 45, 50, 18), face('mole-hair', '털 난 점', 50, 50, 22), face('mole-3dots', '점 셋', 70, 50, 40),
   face('stache-curl', '꼬불 콧수염', 0, 56, 100), face('stache-walrus', '덥수룩 콧수염', 0, 58, 100), face('stache-pencil', '얇은 콧수염', 0, 54, 90),
   face('stache-doodle', '낙서 콧수염', 0, 56, 100), face('stache-pink', '분홍 콧수염', 0, 56, 100), face('goatee', '염소수염', 0, 82, 42),
-  face('brows-angry', '마커 눈썹', 0, -42, 130), face('cheek-hatch', '빗금 볼', 0, 45, 190),
+  // 2026-12-23 사용자 「빗금 볼은 왜 쌍으로 … 다 한쪽씩 통일성 잇게 해줘」: 쌍이던 것(눈썹 · 빗금 볼 · 은은한 볼터치)을 한쪽 그림으로 바꿈
+  face('brows-angry', '마커 눈썹', -35, -42, 62), face('cheek-hatch', '빗금 볼', -57, 45, 78),
   blush('soft-pink', '은은한 볼터치 핑크'), blush('soft-coral', '은은한 볼터치 코랄'), blush('soft-peach', '은은한 볼터치 피치'),
+  /*PROPS*/
   head('hat-crown', '왕관', -175, 150), head('hat-tiara', '티아라', -170, 180), head('hat-party', '고깔모자', -200, 110), head('hat-frog', '개구리 모자', -140, 250),
   head('hat-chick', '병아리 모자', -140, 250), head('hat-flower', '화관', -150, 240), head('hat-top', '실크햇', -190, 150), head('hat-cap', '야구모자', -135, 250),
   head('hat-bow', '리본', -175, 150), head('hat-crown-doodle', '낙서 왕관', -175, 170),
@@ -54,7 +58,7 @@ const SUPABASE = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '')
 export const FRIEND_BUCKET = 'deco-user';
 export const decoImage = (id: string) => (isFriendDeco(id) ? `${SUPABASE}/storage/v1/object/public/${FRIEND_BUCKET}/${id}.webp` : `/space/deco/${id}.webp`);
 export const DECO_GROUPS: readonly { id: DecoGroup; name: string }[] = [
-  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' }, { id: 'friend', name: '친구 스티커' },
+  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'prop', name: '안경 · 얼굴 소품' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' }, { id: 'friend', name: '친구 스티커' },
 ];
 
 /** 한 번에 붙일 수 있는 수. 마을 서버(chat-server/space.mjs DECO_RE)와 DB(wear_deco)도 같은 수로 막는다 */
