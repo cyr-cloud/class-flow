@@ -92,7 +92,7 @@ export function gradePick(id: string, picks: unknown): { correct: boolean; answe
   return hint ? { correct, hint } : { correct };
 }
 
-/** 순서 놓기·짝맞추기(PRAC-40): 자리마다 번호가 모두 같아야 맞다. 틀리면 맞은 개수와 방향만 알려 준다(어느 자리인지는 보내지 않는다) */
+/** 순서 놓기·짝맞추기(PRAC-42): 자리마다 번호가 모두 같아야 맞다. 틀리면 맞은 개수와 방향만 알려 준다(어느 자리인지는 보내지 않는다) */
 export function gradeArrange(id: string, answer: unknown): { correct: boolean; answer?: string; hint?: string; hit?: number; total?: number } | null {
   const r = BY_ID.get(id);
   if (!r || (r.kind !== 'order' && r.kind !== 'match') || !Array.isArray(r.correct)) return null;

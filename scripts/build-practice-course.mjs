@@ -122,7 +122,7 @@ function steps(code) {
   return { blankCode, blanks, lineCode, lineAnswer: plain(line2[0]).trim(), starter, solution };
 }
 
-// 고르기 → 다른 형식(PRAC-40, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
+// 고르기 → 다른 형식(PRAC-42, scripts/practice-course/formats.mjs). 이야기·개념은 그대로, 「문제」 줄과 푸는 방법·막힐 때만 바꾼다
 const { FORMATS, PLACE } = await import(pathToFileURL(join(ROOT, 'scripts/practice-course/formats.mjs')).href);
 const usedFormats = new Set();
 const HOWTO = {

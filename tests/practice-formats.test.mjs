@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FORMATS } from '../scripts/practice-course/formats.mjs';
 
-// PRAC-40: 순서 놓기 · 짝맞추기 · 나눠 담기 · OX · 틀린 줄 찾기
+// PRAC-42: 순서 놓기 · 짝맞추기 · 나눠 담기 · OX · 틀린 줄 찾기
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const items = JSON.parse(read('content/practice/course.json')).items;
 const of = (k) => items.filter((i) => i.kind === k);

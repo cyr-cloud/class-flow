@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 // 다시 채점해 발자국과 계정 진도를 남긴다(PRAC-11, lib/practice/bankAward.ts). 결과의 fp가 발자국(함수가 없으면 null).
 // choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
 // 과정 복습(PRAC-10): pick { problem, picks:number[] } · fill { problem, answers:string[] }
-// 줄 찾기(PRAC-40)도 pick · 순서 놓기·짝맞추기: arrange { problem, answer:number[] }
+// 줄 찾기(PRAC-42)도 pick · 순서 놓기·짝맞추기: arrange { problem, answer:number[] }
 // 3단계(PRAC-09): submit { problem, stage, answer } — 채점 · reveal { problem, stage } — 그 단계 정답
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');

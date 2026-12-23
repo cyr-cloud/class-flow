@@ -74,7 +74,7 @@ export const isCertSubject = (id: string) => PRACTICE_SUBJECTS.some((s) => s.id 
 export const isAllowedOrigin = (origin: string, cert: boolean) => origin === '자체 제작' || (cert && /^복원 문제 \(.+\)$/.test(origin));
 /** read = 읽고 정답 보기 · choice = 객관식 · steps = 3단계(빈칸 → 한 줄 → 전체)
  *  pick = 보기 고르기(하나 또는 여럿, 서버 채점) · fill = 프롬프트 빈칸(허용 답 여러 개, 서버 채점) — 과정 복습 문제(PRAC-10)만 쓴다 */
-// order = 순서 놓기 · match = 짝맞추기(pair)·나눠 담기(group)·OX(ox) · spot = 틀린 줄 찾기(PRAC-40, 2026-12-24 사용자 「객관식만 너무 많은거같아」)
+// order = 순서 놓기 · match = 짝맞추기(pair)·나눠 담기(group)·OX(ox) · spot = 틀린 줄 찾기(PRAC-42, 2026-12-24 사용자 「객관식만 너무 많은거같아」)
 export type BankKind = 'read' | 'choice' | 'steps' | 'pick' | 'fill' | 'order' | 'match' | 'spot';
 export type MatchMode = 'pair' | 'group' | 'ox';
 // 2026-12-14 사용자 「3단계 및 빈칸 채우기로 구현 안된곳은 일단 준비중으로 막아놔」: 3단계 문제만 연다.
