@@ -11,7 +11,9 @@ export default function OnThisPage() {
   const [active, setActive] = useState("");
 
   useEffect(() => {
-    const heads = Array.from(document.querySelectorAll<HTMLHeadingElement>("article .doc-body h2"));
+    // 닫혀 있는 창 안의 제목(1분 소개 영상 창 등)은 갈 곳이 없어 눌러도 움직이지 않는다 → 목차에서 뺀다
+    // (2026-12-23 사용자 「왜 안눌려지냐 맨 위 목차가」)
+    const heads = Array.from(document.querySelectorAll<HTMLHeadingElement>("article .doc-body h2")).filter((h) => !h.closest("dialog") && h.getClientRects().length > 0);
     const list = heads.map((h, i) => {
       const host = h.closest("section[id]");
       if (!h.id && !host) h.id = `sec-${i}`;

@@ -1,3 +1,4 @@
+import FeedbackLink from "@/components/FeedbackLink";
 import type { Metadata } from "next";
 import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
@@ -63,6 +64,7 @@ export default function RootLayout({
           © {new Date().getFullYear()} YuniqCoding
           <span className="mx-2">·</span><a href="/terms" className="hover:text-mocha">이용약관</a>
           <span className="mx-2">·</span><a href="/privacy" className="hover:text-mocha">개인정보처리방침</a>
+          <FeedbackLink />
         </footer>
       </body>
     </html>
