@@ -10,6 +10,7 @@ import { createUserClient } from '@/lib/supabase/server';
 import { loadCourse } from '../data';
 import { VisibilityNote } from '../ui';
 import { FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
+import ScheduleCalendar from './ScheduleCalendar';
 import { DeckEmbed, LiveJoin } from './deck';
 import PageContainer from '@/components/PageContainer';
 
@@ -81,6 +82,11 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <span className="text-xs font-normal text-mute">{days.filter((d) => d.kind !== 'off').length}회</span>
             <FoldHint className="ml-auto" />
           </summary>
+          <div className="mt-2 rounded-2xl border border-line bg-paper p-3 sm:p-4">
+            <ScheduleCalendar days={days} today={today} link={dayLink} />
+          </div>
+          <details className="group/table mt-2">
+            <summary className="cursor-pointer list-none px-1 text-xs font-semibold text-mute hover:text-ink">표로 보기 <span aria-hidden className="inline-block transition-transform group-open/table:rotate-180">▾</span></summary>
           <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-paper">
             <table className="w-full min-w-[30rem] text-left text-sm">
               <thead className="bg-gardenia text-xs text-ink-soft">
@@ -98,6 +104,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
               </tbody>
             </table>
           </div>
+          </details>
         </details>
       )}
 
