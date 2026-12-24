@@ -72,6 +72,33 @@ export default async function CoursePage({ params, searchParams }: Props) {
       )}
 
       <NoticeBlocks blocks={blocks.filter((b) => TOP_BLOCK_KINDS.includes(b.kind))} />
+      {/* CLS-104: 링크 모음 · 전체 수업 일정을 공지 바로 아래에 — 날짜 목록 밑까지 내려가지 않아도 보이게 */}
+      <FoldedBlocks blocks={blocks.filter((b) => !TOP_BLOCK_KINDS.includes(b.kind))} className="mt-4" />
+      {days.length > 0 && (
+        <details className="group mt-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+            📅 전체 수업 일정
+            <span aria-hidden className="ml-auto text-mute transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-paper">
+            <table className="w-full min-w-[30rem] text-left text-sm">
+              <thead className="bg-gardenia text-xs text-ink-soft">
+                <tr><th className="px-4 py-2 font-semibold">날짜</th><th className="px-3 py-2 font-semibold">시간</th><th className="px-3 py-2 font-semibold">종류</th><th className="px-3 py-2 font-semibold">주제</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {[...days].sort((a, b) => a.day.localeCompare(b.day)).map((d) => (
+                  <tr key={d.id} className={d.day === today ? 'bg-mocha-tint font-semibold' : d.kind === 'off' ? 'text-mute' : ''} aria-current={d.day === today ? 'date' : undefined}>
+                    <td className="whitespace-nowrap px-4 py-2 tabular-nums"><Link href={dayLink(d)} className="hover:text-mocha">{scheduleDate(d.day)}</Link>{d.day === today && <span className="ml-1.5 text-xs text-mocha">오늘</span>}</td>
+                    <td className="whitespace-nowrap px-3 py-2 tabular-nums text-ink-soft">{d.time_text}</td>
+                    <td className="whitespace-nowrap px-3 py-2">{DAY_KINDS[d.kind]}</td>
+                    <td className="px-3 py-2 text-ink-soft">{d.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
 
       {focus && (
         <section aria-labelledby="days" className="mt-10">
@@ -92,7 +119,17 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <span aria-hidden className="text-xl text-mocha">›</span>
           </Link>
 
-          {upcoming.length > 0 && <DayList days={upcoming} link={dayLink} className="mt-3" />}
+          {upcoming.length > 0 && <DayList days={upcoming.slice(0, 3)} link={dayLink} className="mt-3" />}
+          {/* CLS-104: 다음 수업은 3개까지만 펼치고 나머지는 접는다 — 날짜가 길게 이어져 아래 칸이 묻히지 않게 */}
+          {upcoming.length > 3 && (
+            <details className="group mt-3">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+                🗓️ 이후 수업 {upcoming.length - 3}개
+                <span aria-hidden className="ml-auto text-mute transition-transform group-open:rotate-90">›</span>
+              </summary>
+              <DayList days={upcoming.slice(3)} link={dayLink} className="mt-2" />
+            </details>
+          )}
 
           {past.length > 0 && (
             <details className="group mt-3">
@@ -104,33 +141,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
             </details>
           )}
 
-          <details className="group mt-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
-              📅 전체 수업 일정
-              <span aria-hidden className="ml-auto text-mute transition-transform group-open:rotate-90">›</span>
-            </summary>
-            <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-paper">
-              <table className="w-full min-w-[30rem] text-left text-sm">
-                <thead className="bg-gardenia text-xs text-ink-soft">
-                  <tr><th className="px-4 py-2 font-semibold">날짜</th><th className="px-3 py-2 font-semibold">시간</th><th className="px-3 py-2 font-semibold">종류</th><th className="px-3 py-2 font-semibold">주제</th></tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {[...days].sort((a, b) => a.day.localeCompare(b.day)).map((d) => (
-                    <tr key={d.id} className={d.day === today ? 'bg-mocha-tint font-semibold' : d.kind === 'off' ? 'text-mute' : ''} aria-current={d.day === today ? 'date' : undefined}>
-                      <td className="whitespace-nowrap px-4 py-2 tabular-nums"><Link href={dayLink(d)} className="hover:text-mocha">{scheduleDate(d.day)}</Link>{d.day === today && <span className="ml-1.5 text-xs text-mocha">오늘</span>}</td>
-                      <td className="whitespace-nowrap px-3 py-2 tabular-nums text-ink-soft">{d.time_text}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{DAY_KINDS[d.kind]}</td>
-                      <td className="px-3 py-2 text-ink-soft">{d.summary}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
         </section>
       )}
-
-      <FoldedBlocks blocks={blocks.filter((b) => !TOP_BLOCK_KINDS.includes(b.kind))} />
 
       <section className="mt-12">
         <h2 className="text-lg font-semibold text-ink">차시 {lessons.length}개</h2>

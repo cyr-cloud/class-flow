@@ -2,6 +2,7 @@ import {readSession} from "@/lib/live/server";
 import {lessonMetadata} from "@/lib/lecture/lessonMetadata";
 import ChatRoom from "@/components/chat/ChatRoom";
 import StudentView from "@/components/StudentView";
+import {classPlace} from "@/lib/live/classPlace";
 
 export default async function StudentPage({
   params,
@@ -18,8 +19,10 @@ export default async function StudentPage({
   const reviewPage = reviewStart && /^\d{1,4}$/.test(sp.p ?? "") ? Number(sp.p) : undefined;
   // &lab=1 — 차시 페이지 실습갤러리에서 오면 그 장의 실습 결과물 창까지 연다(CLS-65)
   const reviewLab = reviewPage !== undefined && sp.lab === "1";
+  // CLS-104: 이 수업이 붙은 과정 홈 주소 — 수업 화면을 연 사람은 참여자로 본다(링크 있는 사람만 과정이면 열쇠까지 넣은 주소)
+  const place = await classPlace(sessionId, true).catch(() => null);
   // CLS-91: 복습 화면에서는 채팅을 닫는다 — 강사님이 보고 있지 않은 화면에 글이 쌓인다
-  return <ChatRoom sessionId={sessionId} role="student" enabled={!reviewStart && !!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} /></ChatRoom>;
+  return <ChatRoom sessionId={sessionId} role="student" enabled={!reviewStart && !!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} courseHref={place?.courseHref ?? null} courseTitle={place?.courseTitle ?? null} /></ChatRoom>;
 }
 
 export async function generateMetadata({params}:{params:Promise<{sessionId:string}>}) {

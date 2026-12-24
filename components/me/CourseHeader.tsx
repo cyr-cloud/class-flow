@@ -28,8 +28,11 @@ export default function CourseHeader({ place, count, open, onToggle, controls }:
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">{label}</div>
       )}
+      {/* CLS-104 · 2026-12-24 사용자 「내강의실-과정 페이지를 눌러야 과정홈으로 들어가지는데 너무 찾기 어려운데?」 — 작은 글자 링크 대신 눈에 띄는 버튼 */}
       {place?.courseHref && (
-        <Link href={place.courseHref} className="text-xs font-medium text-mocha hover:underline">과정 페이지 ›</Link>
+        <Link href={place.courseHref} className="rounded-full bg-mocha px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-mocha-deep">
+          🏠 과정 홈 들어가기
+        </Link>
       )}
     </div>
   );

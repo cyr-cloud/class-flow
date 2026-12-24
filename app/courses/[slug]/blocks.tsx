@@ -45,13 +45,14 @@ export function NoticeBlocks({ blocks }: { blocks: CourseBlock[] }) {
   );
 }
 
-/** 링크 묶음 · 커리큘럼 · 추가 학습자료 등: 누르면 펼쳐지는 칸 */
-export function FoldedBlocks({ blocks }: { blocks: CourseBlock[] }) {
+/** 링크 묶음 · 커리큘럼 · 추가 학습자료 등: 누르면 펼쳐지는 칸.
+ *  CLS-104 · 2026-12-24 사용자 「참고링크랑 수업일정이 너무 아래에 있어서 가독성 똥망」 — 공지 바로 아래로 올리고, 참고 링크 칸은 펼친 채로 보인다 */
+export function FoldedBlocks({ blocks, className = 'mt-10' }: { blocks: CourseBlock[]; className?: string }) {
   if (blocks.length === 0) return null;
   return (
-    <div className="mt-10 grid gap-3">
+    <div className={`grid gap-3 ${className}`}>
       {blocks.map((b) => (
-        <details key={b.id} className="group overflow-hidden rounded-2xl border border-line bg-paper">
+        <details key={b.id} open={b.kind === 'links'} className="group overflow-hidden rounded-2xl border border-line bg-paper">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-cream">
             <span aria-hidden>{ICON(b)}</span>
             <span className="min-w-0 flex-1 font-semibold text-ink">{b.title}</span>

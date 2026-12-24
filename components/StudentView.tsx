@@ -40,7 +40,7 @@ function savedReviewPage(sessionId: string, deckId: string): number {
   } catch { return 0; }
 }
 
-export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean }) {
+export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false, courseHref = null, courseTitle = null }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean; courseHref?: string | null; courseTitle?: string | null }) {
   const { state } = useSync(sessionId);
   const { ref: railRef, style: railStyle, handle: railHandle } = useDragMove<HTMLDivElement>("cf-drag-student-rail");
   const chatInRail = useChatInRail();
@@ -221,6 +221,13 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
             </h1>
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+            {/* CLS-104 · 2026-12-24 사용자 「학생들이 수업듣다가 해당 과정홈에 언제든 가서 확인할수있도록」 — 과정에 붙은 수업이면 과정 홈(공지 · 링크 모음)을 새 탭으로 연다 */}
+            {courseHref && (
+              <a href={courseHref} target="_blank" rel="noopener" title={courseTitle ? `${courseTitle} 과정 홈 — 공지와 링크 모음` : "과정 홈"}
+                className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink transition-colors hover:border-mocha hover:text-mocha">
+                🏠 과정 홈
+              </a>
+            )}
             <ChatToggle />
             <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} currentLabNo={slide?.labNo ?? null} startOpen={reviewLab ? reviewPage : undefined} />
             {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}
