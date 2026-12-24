@@ -27,7 +27,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return shareMetadata({
     title: `${course.title} — ClassFlow`,
     shareTitle: course.title,
-    description: plainSummary(course.description) || `${lessons.length}개 차시 실습과 결과물 갤러리`,
+    description: plainSummary(course.description) || `실습 갤러리 ${lessons.length}개 — 결과물 올리고 구경하기`,
     path: coursePath(course.slug, key),
     image: pickShareImage(course.cover_url),
     imageAlt: course.title,
@@ -146,15 +146,15 @@ export default async function CoursePage({ params, searchParams }: Props) {
       )}
 
       <section className="mt-12">
-        <h2 className="text-lg font-semibold text-ink">차시 {lessons.length}개</h2>
+        <h2 className="text-lg font-semibold text-ink">🖼️ 실습 갤러리 <span className="text-sm font-normal text-mute">{lessons.length}개</span></h2>
         {lessons.length === 0 ? (
-          <p className="mt-3 text-sm text-mute">아직 등록된 차시가 없어요.</p>
+          <p className="mt-3 text-sm text-mute">아직 등록된 실습 갤러리가 없어요.</p>
         ) : (
           <ol className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper">
             {lessons.map((l) => (
               <li key={l.id}>
                 <Link href={coursePath(course.slug, key, l.number)} className="flex items-center gap-3 px-4 py-4 hover:bg-cream">
-                  <span className="w-12 shrink-0 text-sm text-mute">{l.number}차시</span>
+                  <span className="w-12 shrink-0 text-sm tabular-nums text-mute">{l.number}번</span>
                   <span className="min-w-0 flex-1 truncate text-ink">{l.title}</span>
                   {(counts.get(l.number) ?? 0) > 0 && <span className="shrink-0 text-xs text-mute">결과물 {counts.get(l.number)}</span>}
                   <span aria-hidden className="text-mute">›</span>
@@ -163,7 +163,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             ))}
           </ol>
         )}
-        <p className="mt-3 text-xs text-mute">차시마다 실습 안내를 보고, 내 결과물을 올리고, 다른 사람 결과물을 구경할 수 있어요.</p>
+        <p className="mt-3 text-xs text-mute">갤러리마다 실습 안내를 보고, 내 결과물을 올리고, 다른 사람 결과물을 구경할 수 있어요.</p>
       </section>
     </PageContainer>
   );
