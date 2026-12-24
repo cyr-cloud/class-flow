@@ -19,6 +19,9 @@
 .grid button[data-mark="true"] { background: #ffeeb0; }
 .grid button[data-on="true"] { box-shadow: inset 0 0 0 3px #a47864; z-index: 1; }
 .grid button[data-bad="true"] { background: #f7c4bd; }
+.grid button[data-x="true"]::after { content: ""; position: absolute; inset: 12%; background: linear-gradient(45deg, transparent 45%, #d3222a 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #d3222a 45% 55%, transparent 55%); opacity: 0.85; animation: cross-out 0.25s ease-out; pointer-events: none; }
+@keyframes cross-out { from { transform: scale(1.6); opacity: 0; } }
+.tip { min-height: 63px; } .tip[data-bad="true"] { font-size: 15px; font-weight: 700; color: #b3261e; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keys button { position: relative; min-height: 62px; border: 1px solid #d6cabb; border-radius: 14px; background: #fff; font-size: 30px; }
 .keys small { position: absolute; right: 7px; bottom: 4px; font-size: 12px; color: #6d645c; }
@@ -51,4 +54,4 @@
   .keys { grid-template-columns: repeat(6, 1fr); } .keys button { min-height: 50px; font-size: 24px; } .keys small { display: none; }
   .bins { grid-template-columns: minmax(0, 1fr); } .cards li { flex-direction: column; align-items: stretch; } .cards li div button { flex: 1; }
 }
-@media (prefers-reduced-motion: reduce) { .sheet button span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet button span { transition: none; } .grid button[data-x="true"]::after { animation: none; } }

@@ -14,25 +14,29 @@ export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, children }: 
 
 /** 그림 스도쿠. boxW x boxH 가 한 묶음. 0은 빈칸 */
 export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onDone }: { puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; /** 다 풀면 읽을 칸 */ mark?: [number, number][]; onDone: (grid: number[][]) => void }) {
-  const n = puzzle.length, [grid, setGrid] = useState(puzzle), [memo, setMemo] = useState<Record<string, number[]>>({}), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [bad, setBad] = useState<string[]>([]), [msg, setMsg] = useState("");
+  const n = puzzle.length, [grid, setGrid] = useState(puzzle), [memo, setMemo] = useState<Record<string, number[]>>({}), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [msg, setMsg] = useState("");
   const board = useRef<HTMLDivElement>(null), full = grid.every((r) => r.every(Boolean));
   // 열자마자 숫자 키로 넣을 수 있게 첫 칸에 초점을 둔다
   useEffect(() => { board.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }, []);
   const put = (v: number) => {
     const [r, c] = at; if (puzzle[r][c]) { setMsg("처음부터 놓인 그림이에요. 빈칸을 먼저 골라 주세요."); return; }
-    setBad([]); setMsg("");
+    setMsg("");
     if (pen && v) { const k = `${r},${c}`, m = memo[k] ?? []; setMemo({ ...memo, [k]: m.includes(v) ? m.filter((x) => x !== v) : [...m, v] }); setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? 0 : x)))); return; }
     setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? (x === v ? 0 : v) : x))));
   };
-  const check = () => {
-    const wrong = new Set<string>();
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      if ((i === r && j === c) || grid[i][j] !== grid[r][c]) continue;
-      if (i === r || j === c || (Math.floor(i / boxH) === Math.floor(r / boxH) && Math.floor(j / boxW) === Math.floor(c / boxW))) wrong.add(`${r},${c}`);
+  // 놓자마자 겹친 칸을 알려 준다(2026-12-24 사용자 「똑같은 줄이나 같은 칸에 두개 들어가면 X쳐지면서 틀렸다는걸 알려주는게 좋지않을까」)
+  const clash = (r: number, c: number) => {
+    const where = new Set<string>(), v = grid[r][c];
+    if (v) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      if ((i === r && j === c) || grid[i][j] !== v) continue;
+      if (i === r) where.add("같은 가로줄");
+      if (j === c) where.add("같은 세로줄");
+      if (Math.floor(i / boxH) === Math.floor(r / boxH) && Math.floor(j / boxW) === Math.floor(c / boxW)) where.add("같은 빨간 테두리 안");
     }
-    if (!wrong.size) return onDone(grid);
-    setBad([...wrong]); setMsg("같은 그림이 겹친 칸이 있어요. 붉은 칸을 다시 보세요.");
+    return [...where];
   };
+  const bad = grid.flatMap((row, r) => row.flatMap((_, c) => (clash(r, c).length ? [`${r},${c}`] : []))), here = clash(at[0], at[1]);
+  const why = here.length ? `❌ ${here.join(", ")}에 ${icons[grid[at[0]][at[1]] - 1]}가 또 있어요. 다른 그림을 놓아 보세요.` : bad.length ? "❌ 표시된 칸은 같은 그림이 겹쳤어요." : "";
   const key = (e: React.KeyboardEvent) => {
     const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (d) { e.preventDefault(); const r = (at[0] + d[0] + n) % n, c = (at[1] + d[1] + n) % n; setAt([r, c]); board.current?.querySelector<HTMLButtonElement>(`[data-c="${r},${c}"]`)?.focus(); }
@@ -40,17 +44,17 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
   };
   return <div className={css.sudoku}>
     <div ref={board} className={css.grid} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} onKeyDown={key} role="group" aria-label="스도쿠 판">
-      {grid.map((row, r) => row.map((v, c) => { const k = `${r},${c}`, m = memo[k] ?? []; return <button key={k} type="button" data-c={k} data-fix={!!puzzle[r][c]} data-on={at[0] === r && at[1] === c} data-bad={bad.includes(k)} data-mark={mark.some(([a, b]) => a === r && b === c)}
-        aria-label={`${r + 1}줄 ${c + 1}칸 ${v ? names[v - 1] : m.length ? `메모 ${m.map((x) => names[x - 1]).join(", ")}` : "빈칸"}`} onClick={() => setAt([r, c])}>{v ? icons[v - 1] : m.length ? <small>{icons.map((x, i) => <i key={x}>{m.includes(i + 1) ? x : ""}</i>)}</small> : ""}</button>; }))}
+      {grid.map((row, r) => row.map((v, c) => { const k = `${r},${c}`, m = memo[k] ?? []; return <button key={k} type="button" data-c={k} data-fix={!!puzzle[r][c]} data-on={at[0] === r && at[1] === c} data-bad={bad.includes(k)} data-x={bad.includes(k) && !puzzle[r][c]} data-mark={mark.some(([a, b]) => a === r && b === c)}
+        aria-label={`${r + 1}줄 ${c + 1}칸 ${v ? names[v - 1] : m.length ? `메모 ${m.map((x) => names[x - 1]).join(", ")}` : "빈칸"}${bad.includes(k) ? ", 겹침" : ""}`} onClick={() => { setAt([r, c]); setMsg(""); }}>{v ? icons[v - 1] : m.length ? <small>{icons.map((x, i) => <i key={x}>{m.includes(i + 1) ? x : ""}</i>)}</small> : ""}</button>; }))}
       {/* 묶음마다 빨간 테두리(2026-12-24 사용자 「여섯칸 묶음을 더 선명하게 빨간색 테두리로」) */}
       {Array.from({ length: n }, (_, i) => { const w = 100 / (n / boxW), h = 100 / (n / boxH); return <span key={`b${i}`} aria-hidden="true" className={css.box} style={{ width: `${w}%`, height: `${h}%`, left: `${(i % (n / boxW)) * w}%`, top: `${Math.floor(i / (n / boxW)) * h}%` }} />; })}
     </div>
     <div className={css.pick}>
       <div className={css.keys}>{icons.map((x, i) => <button key={x} type="button" aria-label={`${names[i]} 놓기`} onClick={() => put(i + 1)}>{x}<small>{i + 1}</small></button>)}</div>
       <div className={css.row}><button type="button" aria-pressed={pen} onClick={() => setPen(!pen)}>✏️ 메모 {pen ? "켜짐" : "꺼짐"}</button><button type="button" onClick={() => { setPen(false); put(0); const k = at.join(","); if (memo[k]) { const rest = { ...memo }; delete rest[k]; setMemo(rest); } }}>지우기</button></div>
-      <p className={css.tip}>{pen ? "메모 켜짐: 고른 빈칸에 들어갈 수 있는 그림을 작게 여러 개 적어요. 다시 누르면 지워져요." : "빈칸을 고르고 그림을 누르면 놓여요. 헷갈리면 메모를 켜고 후보를 작게 적어 두세요."}</p>
-      <button type="button" className={css.go} disabled={!full} onClick={check}>다 채웠어요</button>
-      <p role="status" className={css.msg}>{msg}</p>
+      {/* 휴대폰에서도 바로 보이게 안내 글 자리에 이유를 띄운다 */}
+      <p role="status" className={css.tip} data-bad={!!(msg || why)}>{msg || why || (pen ? "메모 켜짐: 고른 빈칸에 들어갈 수 있는 그림을 작게 여러 개 적어요. 다시 누르면 지워져요." : "빈칸을 고르고 그림을 누르면 놓여요. 헷갈리면 메모를 켜고 후보를 작게 적어 두세요.")}</p>
+      <button type="button" className={css.go} disabled={!full || !!bad.length} onClick={() => onDone(grid)}>다 채웠어요</button>
     </div>
   </div>;
 }
