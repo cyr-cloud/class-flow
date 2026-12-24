@@ -5,7 +5,7 @@ import type { SurveyResponse } from "./survey.ts";
 
 export type FormItem =
   /** 객관식. a 가 있으면 퀴즈(정답 번호), 없으면 설문 */
-  | { kind: "choice"; q: string; o: string[]; a?: number }
+  | { kind: "choice"; q: string; o: string[]; a?: number; /** 학생용: 정답은 빼고 퀴즈라는 표시만 */ quiz?: true }
   /** 척도 1~max (구글 폼 「선형 배율」) */
   | { kind: "scale"; q: string; max: number; low: string; high: string }
   /** 서술. private 면 강사만 본다 */
@@ -48,7 +48,7 @@ export const hasQuiz = (c: FormContent) => c.items.some(isQuiz);
 
 /** 학생에게 내려보낼 때 정답 번호를 뺀다(공개 전) */
 export function formForStudent(c: FormContent): FormContent {
-  return { ...c, items: c.items.map(it => it.kind === "choice" ? { kind: "choice", q: it.q, o: it.o } : it) };
+  return { ...c, items: c.items.map(it => it.kind === "choice" ? { kind: "choice", q: it.q, o: it.o, ...(it.a !== undefined ? { quiz: true as const } : {}) } : it) };
 }
 
 export function cleanFormResponse(content: FormContent, response: SurveyResponse): SurveyResponse {

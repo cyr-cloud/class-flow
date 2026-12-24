@@ -12,7 +12,7 @@ const RIGHT = "#3f8f5a";
 const pct = (n: number, d: number) => (d ? Math.round(n / d * 100) : 0);
 
 function Badge({ item }: { item: FormItem }) {
-  const [text, cls] = item.kind === "choice" ? (item.a === undefined ? ["객관식", "bg-[#e7eef2] text-[#456276]"] : ["퀴즈", "bg-[#ece7f6] text-[#5b4a8a]"])
+  const [text, cls] = item.kind === "choice" ? (item.a === undefined && !item.quiz ? ["객관식", "bg-[#e7eef2] text-[#456276]"] : ["퀴즈", "bg-[#ece7f6] text-[#5b4a8a]"])
     : item.kind === "scale" ? ["척도", "bg-[#f3ece2] text-[#795442]"]
     : item.private ? ["🔒 강사만", "bg-[#f6e6e6] text-[#a44747]"] : ["의견", "bg-[#e9efe4] text-[#667a45]"];
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{text}</span>;

@@ -42,4 +42,5 @@ test('구글 폼 요약처럼 문항별로 센다', () => {
   assert.deepEqual(s.distribution, [1, 2]);
   assert.equal(s.average, 0.7);
   assert.equal('a' in formForStudent(form).items[0], false);
+  assert.equal(formForStudent(form).items[0].quiz, true);
 });
