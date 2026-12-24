@@ -9,7 +9,7 @@ import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
 import { createUserClient } from '@/lib/supabase/server';
 import { loadCourse } from '../data';
 import { VisibilityNote } from '../ui';
-import { FoldedBlocks, NoticeBlocks } from './blocks';
+import { FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
 import { DeckEmbed, LiveJoin } from './deck';
 import PageContainer from '@/components/PageContainer';
 
@@ -78,7 +78,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
         <details className="group mt-3">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
             📅 전체 수업 일정
-            <span aria-hidden className="ml-auto text-mute transition-transform group-open:rotate-90">›</span>
+            <span className="text-xs font-normal text-mute">{days.filter((d) => d.kind !== 'off').length}회</span>
+            <FoldHint className="ml-auto" />
           </summary>
           <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-paper">
             <table className="w-full min-w-[30rem] text-left text-sm">
@@ -125,7 +126,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <details className="group mt-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
                 🗓️ 이후 수업 {upcoming.length - 3}개
-                <span aria-hidden className="ml-auto text-mute transition-transform group-open:rotate-90">›</span>
+                <FoldHint className="ml-auto" />
               </summary>
               <DayList days={upcoming.slice(3)} link={dayLink} className="mt-2" />
             </details>
@@ -135,7 +136,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <details className="group mt-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
                 🗂️ 이전 수업자료 {past.length}개
-                <span aria-hidden className="ml-auto text-mute transition-transform group-open:rotate-90">›</span>
+                <FoldHint className="ml-auto" />
               </summary>
               <DayList days={past} link={dayLink} className="mt-2" />
             </details>

@@ -47,6 +47,17 @@ export function NoticeBlocks({ blocks }: { blocks: CourseBlock[] }) {
 
 /** 링크 묶음 · 커리큘럼 · 추가 학습자료 등: 누르면 펼쳐지는 칸.
  *  CLS-104 · 2026-12-24 사용자 「참고링크랑 수업일정이 너무 아래에 있어서 가독성 똥망」 — 공지 바로 아래로 올리고, 참고 링크 칸은 펼친 채로 보인다 */
+/** CLS-104c: 접힌 칸이 펼쳐진다는 것을 글자로 보여 준다 — 작은 › 만으로는 눌러지는 칸인지 티가 안 났다 */
+export function FoldHint({ className = '' }: { className?: string }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-mocha-tint px-2.5 py-1 text-xs font-semibold text-mocha ${className}`}>
+      <span className="group-open:hidden">펼쳐 보기</span>
+      <span className="hidden group-open:inline">접기</span>
+      <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+    </span>
+  );
+}
+
 export function FoldedBlocks({ blocks, className = 'mt-10' }: { blocks: CourseBlock[]; className?: string }) {
   if (blocks.length === 0) return null;
   return (
@@ -58,7 +69,7 @@ export function FoldedBlocks({ blocks, className = 'mt-10' }: { blocks: CourseBl
             <span className="min-w-0 flex-1 font-semibold text-ink">{b.title}</span>
             {!b.visible && <span className="text-xs text-mute">숨김</span>}
             {b.links.length > 0 && <span className="text-xs text-mute">링크 {b.links.length}</span>}
-            <span aria-hidden className="text-mute transition-transform group-open:rotate-90">›</span>
+            <FoldHint />
           </summary>
           <div className="border-t border-line px-5 py-4">
             <Body block={b} />
