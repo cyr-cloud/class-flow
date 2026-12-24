@@ -13,7 +13,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
   return r < 0.2 ? '일반' : r < 0.4 ? '고급' : r < 0.6 ? '희귀' : r < 0.8 ? '영웅' : '전설';
 }
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
-export type TitleMetric = 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
+export type TitleMetric = 'casewk01' | 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
   | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setr' | 'setall'
   | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
@@ -81,6 +81,7 @@ export const TITLE_LIST: readonly Title[] = [
   // 2026-12-22 월별로 바뀌어 출품한 달 수로 센다
   ...line('AI 갤러리', 'aientry', 'AI 갤러리 주제전 출품', '달', [[1, '첫 출품', '🖼️'], [3, '석 달 개근 작가', '🎨'], [6, '주제전 단골', '🪄'], [12, '일 년의 전시가', '🌟']]),
   // 사건 파일(GAME-292): 사건마다 하나. 열쇠는 case + 사건 번호이고 이름은 DB case_files.doc.badge 와 같게 둔다. 못 얻은 것은 보관함에 보이지 않는다(shelfOf)
+  one('casewk01', '되묻는 사람', '💌', '영웅', '사건 파일', 'casewk01', 1, '사건 「AI가 다 됐다고 했는데요」 해결'),
   one('caseax01', '숫자 너머를 본 사람', '🧾', '영웅', '사건 파일', 'caseax01', 1, '사건 「재고가 자꾸 안 맞아요」 해결'),
   ...line('AI 갤러리', 'aiwin', 'AI 갤러리 주제전 1등', '번', [[1, '이달의 주인공', '👑'], [3, '세 번의 박수', '👏'], [5, '주제전의 별', '🌠'], [10, '명예의 전당 작가', '🏆']]),
   // 크리에이터 스튜디오 「내 채널」(GAME-236, 2026-12-19 사용자 「내 채널 창 + 칭호로」): 스튜디오에서 한 것으로 센 구독자(DB my_gallery_titles subs)

@@ -86,6 +86,30 @@ export function PicturePieces({ img, cols, rows, seed = 7, onDone }: { img: stri
   </div>;
 }
 
+/** 이름표 짝 맞추기. 두 장씩 뒤집어 같은 것을 찾는다. 찾은 짝은 나갔다 와도 남는다 */
+export function CardPairs({ cards, seed = 7, onDone }: { cards: [string, string][]; seed?: number; onDone: () => void }) {
+  const deck = useMemo(() => {
+    let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, d = cards.flatMap((_, i) => [i, i]);
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  }, [cards, seed]);
+  const [found, setFound] = useDraft<number[]>("pairs", [], cards), [up, setUp] = useState<number[]>([]), ok = found.length === cards.length, miss = up.length === 2 && deck[up[0]] !== deck[up[1]];
+  useDone(ok, onDone);
+  useEffect(() => { if (!miss) return; const t = setTimeout(() => setUp([]), 1100); return () => clearTimeout(t); }, [miss]);
+  // 다른 두 장이 펴져 있을 때 누르면 기다리지 않고 바로 다음 장을 편다
+  const flip = (i: number) => {
+    if (ok || found.includes(deck[i])) return;
+    const now = up.length === 2 ? [] : up;
+    if (now.includes(i)) return;
+    const next = [...now, i]; setUp(next);
+    if (next.length === 2 && deck[next[0]] === deck[next[1]]) { setFound([...found, deck[i]]); setUp([]); }
+  };
+  return <div className={css.pairs}>
+    <div role="group" aria-label="이름표 판">{deck.map((c, i) => { const got = found.includes(c), open = got || up.includes(i); return <button key={i} type="button" data-open={open} data-got={got} aria-label={open ? `${i + 1}번 ${cards[c][1]}${got ? ", 짝을 찾음" : ""}` : `${i + 1}번 뒤집힌 이름표`} onClick={() => flip(i)}>{open ? <><b>{cards[c][0]}</b><small>{cards[c][1]}</small></> : <i>💌</i>}</button>; })}</div>
+    <p role="status" className={css.msg}>{ok ? "모두 찾았어요!" : miss ? "다른 이름표예요. 자리를 기억해 두세요." : `찾은 짝 ${found.length} / ${cards.length}`}</p>
+  </div>;
+}
+
 const DIR: Record<string, [number, number]> = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 interface Push { me: [number, number]; box: string[]; steps: number }
 /** 상자 밀기. # 벽 · . 놓을 곳 · $ 상자 · @ 나 */
@@ -120,7 +144,7 @@ export function SortBoard({ cards, bins, onCheck }: { cards: SortCard[]; bins: {
   const [w, setW] = useDraft<Record<string, string>>("sort", {}, cards.map((c) => c.id)), [msg, setMsg] = useState("");
   return <div>
     <div className={css.bins} style={{ ["--n" as string]: bins.length }}>{bins.map((b) => <div key={b.id}><b>{b.name}</b><small>{b.desc}</small></div>)}</div>
-    <ul className={css.cards}>{cards.map((c) => <li key={c.id}><span>{c.text}</span><div role="group" aria-label={c.text}>{bins.map((b) => <button key={b.id} type="button" aria-pressed={w[c.id] === b.id} onClick={() => { setW({ ...w, [c.id]: b.id }); setMsg(""); }}>{b.name}</button>)}</div></li>)}</ul>
+    <ul className={css.cards}>{cards.map((c) => <li key={c.id}><span className="whitespace-pre-line">{c.text}</span><div role="group" aria-label={c.text}>{bins.map((b) => <button key={b.id} type="button" aria-pressed={w[c.id] === b.id} onClick={() => { setW({ ...w, [c.id]: b.id }); setMsg(""); }}>{b.name}</button>)}</div></li>)}</ul>
     <div className={css.row}><button type="button" className={css.go} disabled={cards.some((c) => !w[c.id])} onClick={async () => setMsg(await onCheck(w))}>이렇게 나눌게요</button><p role="status" className={css.msg}>{msg}</p></div>
   </div>;
 }

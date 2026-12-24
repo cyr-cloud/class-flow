@@ -19,6 +19,7 @@ export type SceneDoc = Base & (
   | { kind: 'sudoku'; title: string; help: string; puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; mark: [number, number][] }
   | { kind: 'push'; title: string; help: string; map: string[] }
   | { kind: 'pieces'; title: string; help: string; img: string; cols: number; rows: number; seed: number }
+  | { kind: 'pairs'; title: string; help: string; /** 그림과 이름. 하나가 두 장이 된다 */ cards: [icon: string, name: string][]; seed: number }
   | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string }
   | { kind: 'count'; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[]; real: number[]; almost?: { vals: number[]; text: string }; says: string[]; sayOk: number[] }
   | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give: string }[] }
@@ -77,6 +78,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'sudoku': return { ...b, kind: c.kind, title: c.title, help: c.help, puzzle: c.puzzle, icons: c.icons, names: c.names, boxW: c.boxW, boxH: c.boxH, mark: c.mark };
     case 'push': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map };
     case 'pieces': return { ...b, kind: c.kind, title: c.title, help: c.help, img: c.img, cols: c.cols, rows: c.rows, seed: c.seed };
+    case 'pairs': return { ...b, kind: c.kind, title: c.title, help: c.help, cards: c.cards, seed: c.seed };
     case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light') };
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
@@ -116,7 +118,7 @@ export function actScene(id: string, doc: CaseDoc, s: CaseState, a: Record<strin
   switch (c.kind) {
     case 'story': return a.do === 'end' ? end() : null;
     // 쉬어 가는 퍼즐은 점수에 들지 않아 화면의 완성을 그대로 믿는다. 건너뛰면 표시만 남는다
-    case 'sudoku': case 'push': case 'pieces': if (a.do !== 'end' && a.do !== 'skip') return null; if (a.do === 'skip' && !s.done.includes(id)) s.skip++; return end();
+    case 'sudoku': case 'push': case 'pieces': case 'pairs': if (a.do !== 'end' && a.do !== 'skip') return null; if (a.do === 'skip' && !s.done.includes(id)) s.skip++; return end();
     case 'talk': {
       const t = (s.talk[id] ??= { stage: 0, hit: [], lamps: LAMPS }), st = c.stages[t.stage], left = st.lines.filter((l) => l.ok && !t.hit.includes(l.id));
       if (a.do === 'next') { if (left.length) return null; if (t.stage + 1 >= c.stages.length) return end(); s.talk[id] = { stage: t.stage + 1, hit: [], lamps: LAMPS }; return { redo: true }; }

@@ -5,15 +5,15 @@ import { NOT_READY, TITLE_LIST, hasTitle, howGot, newTitlesOf, shelfOf, shownTit
 
 // 마을 칭호(GAME-213)
 
-test('목록: 352개(사건 칭호 포함, 지금 보이는 것은 346개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
-  assert.equal(TITLE_LIST.length, 352);
-  assert.equal(new Set(TITLE_LIST.map((t) => t.id)).size, 352);
+test('목록: 353개(사건 칭호 포함, 지금 보이는 것은 347개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
+  assert.equal(TITLE_LIST.length, 353);
+  assert.equal(new Set(TITLE_LIST.map((t) => t.id)).size, 353);
   for (const t of TITLE_LIST) {
     assert.match(t.id, /^[a-z0-9]{1,16}$/, t.id);
     assert.ok(t.label && t.icon && t.cond && t.need >= 1, t.id);
     assert.ok(['일반', '고급', '희귀', '영웅', '전설', '신화', '유일'].includes(t.grade), t.id);
   }
-  assert.equal(new Set(TITLE_LIST.map((t) => t.label)).size, 352, '이름도 겹치지 않는다');
+  assert.equal(new Set(TITLE_LIST.map((t) => t.label)).size, 353, '이름도 겹치지 않는다');
   // 같은 줄은 뒤로 갈수록 수치가 커진다
   const last = {};
   for (const t of TITLE_LIST) { assert.ok(t.need > (last[t.metric] ?? 0), t.id); last[t.metric] = t.need; }
@@ -29,7 +29,7 @@ test('DB가 세는 열쇠와 목록의 조건이 맞는다', () => {
   for (const t of TITLE_LIST) if (!NOT_READY.has(t.metric) && !app.has(t.metric)) assert.ok(DB_KEYS.has(t.metric), `${t.id}: DB가 ${t.metric}을 세지 않는다`);
 });
 // 집(GAME-211) 다섯은 docs/sql/20261217_house_rent.sql my_house_titles, AI 갤러리(GAME-233) 둘은 my_gallery_titles가 센다
-const DB_KEYS = new Set(['caseax01', 'setw', 'setp', 'setc', 'setf', 'setm', 'sets', 'setk', 'setj', 'setr', 'setall', 'aientry', 'aiwin', 'subs', 'house', 'houses', 'rent', 'lord', 'keeper', 'quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
+const DB_KEYS = new Set(['casewk01', 'caseax01', 'setw', 'setp', 'setc', 'setf', 'setm', 'sets', 'setk', 'setj', 'setr', 'setall', 'aientry', 'aiwin', 'subs', 'house', 'houses', 'rent', 'lord', 'keeper', 'quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
 
 test('얻기: 수치에 닿아야 하고, 준비 안 된 조건은 누구도 못 얻는다', () => {
   const quiz100 = titleOf('quiz100'), lord = titleOf('lord'), hand = titleOf('class10');
@@ -60,7 +60,7 @@ test('단 칭호: 얻은 것만, 고른 적 없으면 관리자만 「태초의 
 
 test('레벨 칭호: 최고 레벨을 올리면 윗단계가 저절로 열린다', () => {
   const lv = (max) => shownTitles(max).filter((t) => t.metric === 'lv').map((t) => t.need);
-  assert.equal(shownTitles(146).length, 346);
+  assert.equal(shownTitles(146).length, 347);
   assert.equal(lv(146).at(-1), 140);
   assert.equal(lv(150).at(-1), 150);
   assert.equal(lv(200).at(-1), 200);

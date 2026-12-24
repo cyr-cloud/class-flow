@@ -10,7 +10,7 @@ import type { ActOut, AskTalk, CaseFileView } from "@/lib/space/caseEngine";
 import type { CaseRoomMap, CaseThing, Pt } from "@/lib/space/caseRoom";
 import type { Beat, Evidence, Faces, TalkAct, TalkReply } from "@/lib/space/caseTalk";
 import CaseBoard, { type CaseClaim } from "./CaseBoard";
-import { PicturePieces, PictureSudoku, PushBoxes, PuzzleFrame, SortBoard, type SortCard } from "./CasePuzzles";
+import { CardPairs, PicturePieces, PictureSudoku, PushBoxes, PuzzleFrame, SortBoard, type SortCard } from "./CasePuzzles";
 import CaseRoom, { type CaseReply, type CaseTool } from "./CaseRoom";
 import CaseTalk from "./CaseTalk";
 import { CaseDraft, clearDrafts, draftKey, useDraft } from "./caseDraft";
@@ -29,6 +29,7 @@ type Scene = Common & (
   | { kind: "sudoku"; title: string; help: string; puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; mark: [number, number][] }
   | { kind: "push"; title: string; help: string; map: string[] }
   | { kind: "pieces"; title: string; help: string; img: string; cols: number; rows: number; seed: number }
+  | { kind: "pairs"; title: string; help: string; cards: [string, string][]; seed: number }
   | { kind: "room"; map: CaseRoomMap; seen: string[]; light: boolean }
   | { kind: "count"; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[] }
   | { kind: "tape"; title: string; help: string; from: number; to: number; frames: { i: number; at: number; img: string; got: boolean }[] }
@@ -150,6 +151,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
         onAct={async (a: TalkAct): Promise<TalkReply> => { const r = await send(s.id, a as unknown as Record<string, unknown>, true); setLast(!!r?.out?.ok); if (r?.out?.text) setScene({ ...s, intro: [], lamps: { ...s.lamps, left: Number(r.out.text) } }); return { beats: r?.out?.beats ?? [] }; }} onIdle={() => { if (last) { setLast(false); void act({ do: "next" }); } }} />{tail}</main>;
       case "sudoku": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PictureSudoku puzzle={s.puzzle} icons={s.icons} names={s.names} boxW={s.boxW} boxH={s.boxH} mark={s.mark} onDone={end} /></PuzzleFrame>);
       case "push": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PushBoxes map={s.map} onDone={end} /></PuzzleFrame>);
+      case "pairs": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CardPairs cards={s.cards} seed={s.seed} onDone={end} /></PuzzleFrame>);
       case "pieces": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PicturePieces img={s.img} cols={s.cols} rows={s.rows} seed={s.seed} onDone={end} /></PuzzleFrame>);
       case "room": return <main style={FULL} className="flex flex-col bg-[#120f26] text-white">{bar}<div className="relative min-h-0 flex-1"><CaseRoom key={key} room={s.map} look={look} from={from} seen={new Set(s.seen)} busy={bag} tools={["look", "loupe", ...(s.light ? ["light" as const] : [])]} onExit={() => { void act({ do: "leave" }).then((r) => { if (r?.out && !r.out.ok) setToast(r.out.text ?? ""); }); }}
         onUse={async (t: CaseThing, tool: CaseTool): Promise<CaseReply> => {
