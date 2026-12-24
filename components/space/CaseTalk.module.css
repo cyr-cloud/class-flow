@@ -1,0 +1,65 @@
+/* 사건 대화 · 심문(GAME-270) */
+.stage { position: absolute; inset: 0; overflow: hidden; background: #1d1612; color: #fff; }
+.stage button { cursor: pointer; }
+.back { position: absolute; inset: 0; background-size: cover; background-position: 50% 40%; }
+.back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(20 14 26 / 0.35), rgb(20 14 26 / 0) 25%, rgb(20 14 26 / 0) 55%, rgb(20 14 26 / 0.8)); }
+.top { position: absolute; left: 24px; right: 24px; top: 16px; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; }
+.top > div { padding: 8px 18px; border-radius: 14px; background: rgb(29 23 44 / 0.86); }
+.top small { display: block; color: #ffd9a0; font-size: 14px; font-weight: 700; }
+.top b { font-size: 21px; }
+.top p { padding: 6px 12px; border-radius: 99px; background: rgb(29 23 44 / 0.86); font-size: 24px; }
+.top span[data-off] { filter: grayscale(1) brightness(0.4); }
+.person { position: absolute; left: 50%; bottom: 150px; height: min(74%, 700px); max-width: 96%; object-fit: contain; object-position: bottom; translate: -50% 0; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.5)); animation: come 0.3s ease-out; }
+.person[data-mood="shock"] { animation: shake 0.45s ease-out; }
+@keyframes come { from { opacity: 0.4; transform: translateY(12px); } }
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-16px) rotate(-1.5deg); } 45% { transform: translateX(13px) rotate(1.5deg); } 70% { transform: translateX(-7px); } }
+.stage[data-hit]::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 42%, #ff8fc455 0 4deg, #0000 4deg 11deg); animation: flash 0.5s ease-out; }
+@keyframes flash { from { opacity: 0; transform: scale(1.4); } }
+.shout { position: absolute; left: 50%; top: 5%; z-index: 5; translate: -50% 0; rotate: -4deg; padding: 8px 36px; border: 6px solid #262626; border-radius: 18px; background: #fff; color: #7a3517; font-size: clamp(28px, 5vw, 48px); font-weight: 900; white-space: nowrap; animation: pop 0.3s cubic-bezier(0.2, 1.8, 0.5, 1); }
+.shout[data-hit] { background: #e0367f; color: #fff; }
+@keyframes pop { from { transform: scale(0.2); opacity: 0; } }
+.proof { position: absolute; right: 6%; top: 34%; z-index: 4; width: min(28vw, 300px); padding: 10px; border-radius: 12px; background: #fffdf5; color: #262626; rotate: 4deg; text-align: center; font-weight: 800; box-shadow: 0 14px 30px rgb(0 0 0 / 0.5); animation: pop 0.5s ease-out; }
+.proof img { width: 100%; border-radius: 6px; }
+.proof span { display: block; font-size: 72px; }
+.memory { position: absolute; left: 50%; top: 5%; z-index: 3; translate: -50% 0; max-width: 92%; max-height: calc(100% - 250px); border: 4px solid #fff7e2; border-radius: 16px; box-shadow: 0 0 0 100vmax rgb(12 8 20 / 0.72); animation: come 0.6s ease-out; }
+.box { position: absolute; left: 50%; bottom: 20px; z-index: 6; translate: -50% 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; width: min(940px, calc(100% - 24px)); min-height: 160px; padding: 30px 24px 16px; border: 3px solid #f0c987; border-radius: 18px; background: rgb(33 26 46 / 0.96); }
+.box > p { min-height: 3.1em; font-size: clamp(17px, 2.1vw, 22px); font-weight: 600; line-height: 1.55; }
+.box[data-said] > p { color: #ffd98a; }
+.name { position: absolute; left: 20px; top: -19px; padding: 5px 20px; border-radius: 10px; background: #a47864; font-size: 17px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.row button, .bag .show { min-height: 44px; padding: 9px 17px; border: 0; border-radius: 99px; background: #4a3f63; color: #fff; font-size: 15px; font-weight: 700; }
+.row .go { background: #f0c987; color: #2b2010; }
+.row .press { background: #6fa8e8; color: #10203a; }
+.row .show, .bag .show { background: #ff9ccb; color: #3a1026; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px; }
+.asks button { min-height: 46px; padding: 10px 18px; border: 2px solid #f0c987; border-radius: 14px; background: #fffaf0; color: #262626; font-size: 16px; font-weight: 700; }
+.asks button[data-done] { opacity: 0.72; border-color: #8a7f9f; }
+.panel { position: absolute; left: 50%; bottom: 16px; z-index: 6; translate: -50% 0; width: min(900px, calc(100% - 20px)); max-height: calc(100% - 90px); overflow: auto; padding: 20px; border: 3px solid #f0c987; border-radius: 20px; background: #faf7f3; color: #262626; }
+.bag { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 12px; background: rgb(0 0 0 / 0.66); }
+.bag > div { width: min(760px, 100%); max-height: 96%; overflow: auto; padding: 20px; border-radius: 22px; background: #faf7f3; color: #262626; text-align: center; }
+.bag h2 { display: flex; justify-content: space-between; font-size: 21px; font-weight: 800; }
+.bag h2 button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #f0e9e0; }
+.quote { margin: 8px 0 12px; padding: 10px; border-radius: 10px; background: #f0e9e0; font-weight: 700; }
+.bag ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 8px; }
+.bag li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 2px solid #e8e0d6; border-radius: 12px; background: #fff; font-size: 15px; font-weight: 700; text-align: left; }
+.bag li button[aria-pressed="true"] { border-color: #a47864; background: #f3ebe6; }
+.bag li span { font-size: 22px; }
+.bag section { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 120px; margin: 14px 0; text-align: left; font-size: 16px; }
+.bag section img { width: 210px; border-radius: 10px; }
+@media (max-width: 700px) {
+  .top { left: 10px; right: 10px; top: 10px; gap: 8px; }
+  .top > div { padding: 6px 12px; }
+  .top small { font-size: 12px; }
+  .top b { font-size: 18px; }
+  .top p { flex: none; padding: 5px 8px; font-size: 16px; }
+  .person { height: 52%; bottom: 236px; }
+  .box { min-height: 200px; padding: 28px 14px 12px; bottom: 10px; }
+  .row { justify-content: center; }
+  .proof { width: 36vw; top: 20%; right: 3%; }
+  .bag ul { grid-template-columns: 1fr 1fr; gap: 6px; max-height: 38dvh; overflow: auto; }
+  .bag li button { min-height: 44px; padding: 5px 8px; font-size: 14px; }
+  .bag section { gap: 10px; font-size: 15px; }
+  .bag section img { width: 40%; }
+  .panel { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .person, .shout, .proof, .memory, .stage[data-hit]::before { animation: none; } }
