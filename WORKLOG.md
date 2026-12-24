@@ -1004,3 +1004,17 @@
 - 검증: `tests/chatScope.test.mjs` 5개 통과 · 마을 서버 `space.test.mjs` 「team chat」 새 시험 + 「office zones」 고친 시험 + 「whisper」 통과 · eslint(새 오류 0, 기존 경고 1) · tsc(기존 무관 오류 sql.js · lunar-typescript · EscapeCase만)
 - 배포 순서(주의): 마을 서버(Docker chat-server)를 먼저 바꾸고 → 앱(master → Vercel). 앱만 먼저 나가면 「팀」 보내기가 5초 뒤 「보내지 못했어요」로 끝난다(전체 · 귓속말은 그대로 됨)
 - 남은 것: 브라우저 화면 확인 안 함(좁은 화면에서 드롭다운 폭) · 운영 배포 · 노션 기록 · 강사가 팀 채팅을 볼 수 있게 할지(지금은 팀원만)
+
+## 2026-12-24 CLS-106 수업 채팅 기록
+
+- 처리한 날짜: 시작 2026-12-24 · 완료 2026-12-24(로컬 · 배포 전)
+- 사용자(강사 전달): 「수업할때 실시간 채팅은 운영자분이 자기도 볼수있게 해달라고 하심 / 기록 남겨두고 참여못했을때 나중에 아카이빙해볼수있게」
+- 지금 저장 위치: 실시간 수업(웹교안 /student/[sessionId] · 강사 화면) 채팅은 이미 마을 서버 DB `chat_messages`(방 = 수업 코드)에 남고 1년 뒤 지워진다(store.mjs prune). 차시 ↔ 수업 코드는 `class_days.live_code` · `past_live_codes`. 수업 채팅에는 귓속말이 없다(명령이 message · reaction · pin뿐) → 공개에서 뺄 것 없음
+- 마을 서버 `chat-server/transcript.mjs`: `/transcript`에 `before`(메시지 번호, 숫자만)를 받아 앞 100개를 주고, 글마다 `id`를 같이 준다. 앱이 이어 읽어 차시 전체를 만든다(한 수업 최대 200페이지 = 20,000개). 예전 서버면 최근 100개만 읽고 「앞부분 빠짐」 표시
+- DB 초안 `docs/sql/20261224_class_day_chat_archive.sql`(+ rollback): `class_days.chat_public`(기본 false) · `day_chat_access(p_day)` — 주강사 · 관리자 · 그 과정 운영자(can_view_course)는 언제나, 학생은 공개를 켠 · 숨기지 않은 차시이고 그 과정 수업 코드로 들어온 회원(class_joins)일 때만 수업 코드를 준다. **개발 · 운영 DB 어디에도 적용 안 함**
+- 앱: `lib/course/chatArchive.ts`(권한 확인 → 비밀값으로 마을 서버 읽기) · `lib/course/chatLog.ts`(시간순 합치기 · CSV · TXT) · API `/api/chat/day/[dayId]`(JSON · `?format=csv|txt` · `?recent=1` 수업 중 최근 100개, 운영진만) · 권한 없으면 403
+- 화면: 내 수업 > 과정 > 「수업 채팅 기록」 탭(학생 X) — 날짜 고르기 · 시간순 목록 · ⬇ CSV / TXT · 진행 중이면 위에 5초마다 새로 읽는 「실시간 수업 채팅」 칸(학생 화면에 안 들어가도 됨) · 주강사만 「학생에게 채팅 기록 공개 켜기/끄기」. 학생 차시 페이지 아래 「💬 그날 수업 채팅」(공개 켠 차시 · 그 과정 학생만, 읽기 전용)
+- 마이그레이션 전에도 돈다: DB 함수가 없으면 운영진만 예전 방식(can_view_course)으로 읽고, 공개 켜기 버튼은 숨긴다
+- 검증: `tests/chatArchive.test.mjs` 7개 · `tests/dayChatAccess.test.mjs`(PGlite에서 SQL 실제 실행: 주강사 · 운영자 O, 공개 끔 학생 X, 공개 켬 그 과정 학생 O, 다른 과정 학생 · 낯선 사람 · 비로그인 · 숨긴 차시 X) · 마을 서버 `transcript.test.mjs` 3개 통과 · eslint 통과 · tsc(기존 무관 오류만)
+- 배포 순서: ① 개발 DB에 SQL 적용 · 확인 → 운영 DB(강사 확인) ② 마을 서버 transcript.mjs 교체(CLS-105 space.mjs와 같이) ③ 앱(master → Vercel)
+- 남은 것: 브라우저 화면 확인 안 함 · 운영자 실시간 칸은 소켓이 아니라 5초 읽기 · 보관은 1년(마을 서버 prune) · 노션 기록

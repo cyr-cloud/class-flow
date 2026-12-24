@@ -15,5 +15,13 @@ test('서명이 맞고 1분 안의 요청만 받는다', () => {
 });
 test('탭 식별자·반응한 사람은 빼고 이름·글만', () => {
   const out = transcriptOf({ messages: [{ id: '1', actor: 'secret-actor', name: '민수', role: 'student', text: '질문', createdAt: 't', reactions: [{ actor: 'r', name: '지아', emoji: '👍' }] }], hasMore: false });
-  assert.deepEqual(out, { messages: [{ name: '민수', role: 'student', text: '질문', createdAt: 't' }], hasMore: false });
+  assert.deepEqual(out, { messages: [{ id: '1', name: '민수', role: 'student', text: '질문', createdAt: 't' }], hasMore: false });
+});
+test('CLS-106 앞 페이지: before는 숫자만', () => {
+  const ok = JSON.stringify({ room: 'abc123', at: 1000, before: '42' });
+  assert.equal(readTranscriptAsk(ok, signTranscript(ok, secret), secret, 2000).before, '42');
+  for (const before of ['x', '1;drop', -1, '1'.repeat(19)]) {
+    const bad = JSON.stringify({ room: 'abc123', at: 1000, before });
+    assert.throws(() => readTranscriptAsk(bad, signTranscript(bad, secret), secret, 2000));
+  }
 });

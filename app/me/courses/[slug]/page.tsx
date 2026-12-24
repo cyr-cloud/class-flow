@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { BLOCK_KINDS, DAY_KINDS, dayPath, periodText, seoulToday, splitDays } from '@/lib/course/days';
 import { ROLE_LABEL, getViewableCourse, listTeam, type CourseRole } from '@/lib/course/team';
 import CourseParticipation from '@/components/ops/CourseParticipation';
+import CourseChatArchive from '@/components/course/CourseChatArchive';
 import { AddMemberForm } from '../TeamForm';
 import { removeTeamMember } from '../teamActions';
 import { moveBlockAction, removeBlock } from '../dayActions';
@@ -24,9 +25,9 @@ export const metadata: Metadata = { title: '수업 관리 — ClassFlow', robots
 
 // 강사 수업(과정) 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳.
 // CLS-102: 보조강사 · 운영매니저(팀원)도 이 페이지를 본다 — 고치는 폼은 주강사 · 관리자(canManage)에게만 나온다. 실제 쓰기는 DB RLS가 막는다.
-export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string; tab?: string }> }) {
+export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string; tab?: string; chatDay?: string }> }) {
   const { slug } = await params;
-  const { block: openBlock, new: justMade, tab: tabParam } = await searchParams;
+  const { block: openBlock, new: justMade, tab: tabParam, chatDay } = await searchParams;
   const teacher = await requireTeacherPage(`/me/courses/${slug}`);
   const client = await createUserClient({ readOnly: true });
   const viewable = await getViewableCourse(client, slug);
@@ -230,11 +231,21 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         </section>
       )}
 
+      {tab === 'chat' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="border-b border-line px-5 py-3">
+            <h2 className="text-sm font-bold text-ink">수업 채팅 기록</h2>
+            <p className="mt-0.5 text-xs text-mute">실시간 수업 채팅을 날짜별로 시간순으로 봐요. 수업 중이면 학생 화면에 들어가지 않아도 위 칸에서 바로 보여요. 주강사 · 운영자만 봐요.</p>
+          </div>
+          <CourseChatArchive client={client} slug={course.slug} courseId={course.id} canManage={canManage} chosen={typeof chatDay === 'string' ? chatDay : null} today={today} />
+        </section>
+      )}
+
       {tab === 'team' && (
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="border-b border-line px-5 py-3">
             <h2 className="text-sm font-bold text-ink">운영자 · 수업 팀</h2>
-            <p className="mt-0.5 text-xs text-mute">보조강사 · 운영매니저는 이 페이지(차시 · 수업 홈 칸 · 수업 정보 · 학생 정보 · 참여 현황)를 볼 수만 있어요. 고치기는 주강사만 해요.</p>
+            <p className="mt-0.5 text-xs text-mute">보조강사 · 운영매니저는 이 페이지(차시 · 수업 홈 칸 · 수업 정보 · 학생 정보 · 참여 현황 · 수업 채팅 기록)를 볼 수만 있어요. 고치기는 주강사만 해요.</p>
           </div>
           <ul className="divide-y divide-line">
             {team.map((m) => (
@@ -264,13 +275,14 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
   );
 }
 
-type Tab = 'days' | 'blocks' | 'info' | 'students' | 'participation' | 'team';
+type Tab = 'days' | 'blocks' | 'info' | 'students' | 'participation' | 'chat' | 'team';
 const TABS: { id: Tab; label: string; private?: boolean }[] = [
   { id: 'days', label: '차시' },
   { id: 'blocks', label: '수업 홈 칸' },
   { id: 'info', label: '수업 정보', private: true },
   { id: 'students', label: '학생 정보', private: true },
   { id: 'participation', label: '참여 현황', private: true },
+  { id: 'chat', label: '수업 채팅 기록', private: true },
   { id: 'team', label: '운영자', private: true },
 ];
 
