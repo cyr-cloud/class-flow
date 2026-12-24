@@ -9,6 +9,7 @@ import { useTouch } from "./touch";
 import { QUIZ_TOPICS, type QuizTopic } from "@/lib/quiz/topics";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import styles from "./Duel.module.css";
+import BigCall from "./BigCall";
 
 export async function duelPost<T>(body: Record<string, unknown>): Promise<T> {
   const r = await fetch("/api/space/duel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -241,7 +242,7 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, stri
   );
 }
 
-/** 받은 신청. 화면을 막지 않고 위에 뜬다 */
+/** 받은 신청. 가운데 큰 창(GAME-291) */
 export function DuelInvite({ id, you, send, onAccept, onClose }: { id: string; you: Fighter; send: Send; onAccept: () => void; onClose: () => void }) {
   const [duel, setDuel] = useState<DuelState | null>(null);
   const [message, setMessage] = useState("");
@@ -274,20 +275,10 @@ export function DuelInvite({ id, you, send, onAccept, onClose }: { id: string; y
   };
   const no = () => { void duelPost({ do: "close", id }).catch(() => {}); void send({ to: you.pid, id, what: "no" }); onClose(); };
   return (
-    <section className={styles.invite} role="alertdialog" aria-label={duel.mode === "strike" ? "타격 대결 신청" : "퀴즈 대결 신청"} onPointerDown={(e) => e.stopPropagation()}>
-      <span className={styles.fighter}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <i>{you.face && <img src={you.face} alt="" draggable={false} />}</i>
-      </span>
-      <div>
-        <b>{you.name}님의 {duel.mode === "strike" ? "🥊 타격" : "퀴즈"} 대결 신청</b>
-        <p>{duel.mode === "strike" ? "10초 동안 6번으로 더 많이 때리기" : QUIZ_TOPICS[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾 (내 발자국 {duel.balance})</p>
-        {message && <p role="alert">{message}</p>}
-        <div className={styles.answer}>
-          <button type="button" disabled={busy} onClick={() => void yes()}>받아들이기</button>
-          <button type="button" className={styles.plain} onClick={no}>거절</button>
-        </div>
-      </div>
-    </section>
+    <BigCall face={you.face} icon="⚔️" tab={`⚔️ ${you.name}님의 대결 신청`} title={<>{you.name}님의<br />{duel.mode === "strike" ? "🥊 타격" : "⚔️ 퀴즈"} 대결 신청</>} error={message} onClose={no}
+      actions={[{ label: "거절", disabled: busy, onClick: no }, { label: "받아들이기", main: true, disabled: busy, onClick: () => void yes() }]}>
+      <p>{duel.mode === "strike" ? "10초 동안 6번으로 더 많이 때리기" : QUIZ_TOPICS[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾</p>
+      <p>내 발자국 {duel.balance}</p>
+    </BigCall>
   );
 }

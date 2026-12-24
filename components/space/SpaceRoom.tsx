@@ -63,7 +63,8 @@ import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import { SpiritTraceFeedback, SpiritTraceMarker, type LiveTraceReaction, type TraceReaction } from "./SpiritTraceFeedback";
 import dynamic from "next/dynamic";
 import { useVillageTeam } from "@/lib/space/villageTeam";
-import { lineTag, scopeOptions, scopePlaceholder, whisperCandidates, NO_TEAM, type ChatScope } from "@/lib/space/chatScope";
+import { lineTag, scopeNote, scopeOptions, scopePlaceholder, whisperCandidates, NO_TEAM, type ChatScope, type ScopePick } from "@/lib/space/chatScope";
+import { useChatWidth } from "./useChatWidth";
 import { teamDuelRequest, teamDuelRival, type TeamDuelRival, type TeamStrikeLive } from "@/lib/space/teamDuel";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
 import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
@@ -92,6 +93,7 @@ import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/spa
 import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
+import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
 import EscapeCase, { caseSpots, loadCase, type CaseView } from "./EscapeCase";
@@ -552,6 +554,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     newsOff.current = setTimeout(() => setNews(null), n.kind === "bot" ? 5000 : 10000);
   }, []);
   const [shout, setShout] = useState(false);
+  const chatForm = useRef<HTMLFormElement>(null);
   const [botWon, setBotWon] = useState<string | null>(null);
   const [nearMail, setNearMail] = useState(false);
   /** 문 앞에 선 분양 집(GAME-211, 2026-12-17 사용자 「E로도 입주하기 가능하게」). 누르는 것과 같은 창이 E로도 열린다 */
@@ -797,7 +800,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 머리 위 표시: 겨루는 중 VS, 끝나면 잠깐 WIN·LOSE
   const [fights, setFights] = useState<Record<string, "vs" | "win" | "lose">>({});
   const [gift, setGift] = useState<{ pid: string; name: string } | null>(null);
-  const [present, setPresent] = useState<string | null>(null);
+  /** 닫을 때까지 남는 큰 알림(GAME-291): 공지 · 받은 선물 · 숨바꼭질 결과 · 조별 퀴즈 시작. 차례로 하나씩 보여 준다 */
+  const [must, setMust] = useState<{ id: number; icon: string; title: string; text?: string; office?: boolean }[]>([]);
+  const playingRef = useRef(false);
   const [duelNotice, setDuelNotice] = useState<DuelNotice | null>(null);
   // 맞짱 타격 대결(GAME-103) 점수와 끝난 뒤 결과
   const [strike, setStrike] = useState<StrikeLive | null>(null);
@@ -958,6 +963,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
   const counter = useRef(0);
+  const tellBig = useCallback((m: { icon: string; title: string; text?: string; office?: boolean }) => setMust((l) => [...l.slice(-9), { ...m, id: ++counter.current }]), []);
   const asked = useRef(new Set(Object.keys(firstLooks)));
   const leaveRef = useRef(onLeave);
   const input = useRef<HTMLInputElement>(null);
@@ -1084,6 +1090,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const all = live.current;
     const blocked = (pid: string) => mutedRef.current.has(all.get(pid)?.name ?? "");
     const sync = () => setPeople([...all.values()].map(({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit, title, deco }) => ({ pid, name, char, costume, x, y, left, go, focus, sit, place, lv, n, pet, wing, walk, fly, dance, buffs, spirit, title, deco })));
+    let tquizOn = false, amAdmin = false;
     const kingOf = (k: OxKing | null) => setKing(k ? { pid: k.pid, until: Date.now() + k.left } : null);
     const oxOf = (o: OxWire | null) => setOx(o ? { round: o.round, category: o.category, statement: o.statement, king: o.king, endsAt: Date.now() + o.left } : null);
     const hideOf = (h: HideWire | null) => { if (!h) setHideCallOff(false); setHide(h ? { ...h, until: Date.now() + h.left } : null); };
@@ -1120,7 +1127,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       setBotOn(!!w.bot);
       if (w.screen) setScreen({ state: w.screen, at: performance.now() });
       setFights(Object.fromEntries((w.fights ?? []).flatMap((f) => [[f.a, "vs" as const], [f.b, "vs" as const]])));
-      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null); setTquiz(w.tquiz ?? null);
+      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null); tquizOn = !!w.tquiz; amAdmin = !!w.admin; setTquiz(w.tquiz ?? null);
       need(w.people);
       sync();
     });
@@ -1136,7 +1143,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     // OX 퀴즈존(GAME-84)
     s.on("king", kingOf);
-    s.on("tquiz", (v: TeamQuizWire | null) => setTquiz(v ?? null));
+    s.on("tquiz", (v: TeamQuizWire | null) => {
+      // 강사님이 조별 퀴즈를 열면 어느 존에 있든 알린다(낸 관리자 빼고)
+      if (v && !tquizOn && !amAdmin) tellBig({ icon: "🏢", title: "조별 퀴즈가 시작돼요!", text: "오피스의 우리 조 자리에 앉아 문제를 기다려 주세요.", office: whereRef.current !== "office" });
+      if (!v || v.phase === "done") setMust((l) => l.filter((m) => m.icon !== "🏢"));
+      tquizOn = !!v;
+      setTquiz(v ?? null);
+    });
     // 숨바꼭질(GAME-189)
     s.on("hide", hideOf);
     s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => {
@@ -1147,7 +1160,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     });
     s.on("hide:end", ({ win, why, seeker, survivors }: { win: "seeker" | "hiders" | null; why: string; seeker: string | null; survivors: string[] }) => {
       const text = win === "seeker" ? `🙈 숨바꼭질 끝! 술래 ${seeker ?? ""}님이 모두 찾았어요.` : win === "hiders" ? `🙈 숨바꼭질 끝! 끝까지 숨은 사람: ${survivors.join(", ")}` : why === "few" ? "🙈 숨바꼭질은 3명부터 할 수 있어요." : "🙈 숨바꼭질이 끝났어요.";
-      tell(text);
+      // 같이 한 사람에게는 결과를 큰 창으로, 구경한 사람에게는 짧은 안내로
+      if (hideRef.current?.players.includes(me.current)) tellBig({ icon: "🙈", title: win === "seeker" ? "술래 승리!" : win === "hiders" ? "숨은 사람 승리!" : "숨바꼭질 끝", text: text.replace(/^🙈 (숨바꼭질 끝! )?/, "") });
+      else tell(text);
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🙈 숨바꼭질", text }]);
     });
     s.on("hide:home", ({ place }: { place: string }) => setHideHome(place));
@@ -1350,7 +1365,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: by, text }]);
     });
     s.on("notice", ({ text, name }: { text: string; name: string }) => {
-      show({ kind: "notice", text, by: name });
+      tellBig({ icon: "📢", title: text, text: `${name}님의 공지` });
       const id = ++counter.current;
       setLines((l) => [...l.slice(-49), { id, pid: "notice", name: `📢 ${name}`, text }]);
     });
@@ -1358,18 +1373,16 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("gift", ({ name, id }: { name: string; id: string }) => {
       giftPost<{ amount?: number }>({ do: "take", id }).then((g) => {
         if (!g.amount || mutedRef.current.has(name)) return;
-        setPresent(`${name}님이 발자국 ${g.amount}을 선물했어요!`);
+        tellBig({ icon: "🎁", title: `${name}님이 발자국 ${g.amount}개를 선물했어요!` });
         pop(me.current, "🐾");
-        setTimeout(() => setPresent(null), 7000);
       }).catch(() => { /* 사라진 선물 */ });
     });
     s.on("spirit:share", ({ name, id }: { name: string; id: string }) => {
       takeShare(id).then((r) => {
         if (!r.ok || !r.element || mutedRef.current.has(name)) return;
-        setPresent(`${name}님이 ${SPIRIT_NAMES[r.element]}의 가호를 나눠줬어요! 1시간 동안 효과가 있어요.`);
+        tellBig({ icon: "✨", title: `${name}님이 ${SPIRIT_NAMES[r.element]}의 가호를 나눠줬어요!`, text: "1시간 동안 효과가 있어요." });
         pop(me.current, "✨");
         setSpiritRead((n) => n + 1);
-        setTimeout(() => setPresent(null), 7000);
       }).catch(() => { /* 사라진 나눔 */ });
     });
     s.on("fight", ({ a, b, on, win }: { a: string; b: string; on: boolean; win?: string | null }) => {
@@ -1398,7 +1411,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (mutedRef.current.has(who?.name ?? name)) return;
       // 동굴 부르기(GAME-228)는 다른 존에서 오므로 부른 사람이 내 화면 목록에 없을 수 있다
       if (!who && !cave) return;
+      keys.current.clear(); target.current = null; // 큰 창이 뜨는 동안 계속 걷지 않게
       setSummon({ from, name: who?.name || name, at: Date.now(), cave: !!cave });
+    });
+    // 팀원이 텔레파시를 시작했다(GAME-291): 어느 존에 있든 창을 연다. 모이는 시간이 15초라 물어보지 않고 바로 연다
+    s.on("telepathy:call", ({ name }: { name: string }) => {
+      if (mutedRef.current.has(name)) return;
+      if (playingRef.current || all.get(me.current)?.focus) { tell(`🔮 ${name}님이 팀 텔레파시를 시작했어요`); return; }
+      telepathyRequest("state").then((state) => { if (state.game && state.game.phase !== "done" && !state.game.mine) { keys.current.clear(); target.current = null; setTelepathy(state); } }).catch(() => {});
     });
     s.on("summon:reply", ({ name, yes }: { name: string; yes: boolean }) => tell(yes ? `📣 ${name}님이 왔어요` : `${name}님이 지금은 못 온대요`));
     s.on("duel", (n: DuelNotice) => {
@@ -1420,7 +1440,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("disconnect", (why) => { if (why !== "io client disconnect") setStatus("연결이 끊겼어요. 다시 잇는 중…"); });
     s.on("connect_error", (e) => { if (!s.active) leaveRef.current(e.message); else setStatus("연결하지 못했어요. 다시 잇는 중…"); });
     return () => { s.disconnect(); socket.current = null; };
-  }, [ticket, url, need, say, bubble, pop, tell, show, arrive]);
+  }, [ticket, url, need, say, bubble, pop, tell, show, arrive, tellBig]);
 
   // 걷기와 카메라
   useEffect(() => {
@@ -2061,7 +2081,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const text = draft.trim();
     if (!text) { input.current?.blur(); return; }
     if (admin && /^\/(꼬마\s*ai|봇)$/i.test(text)) { setDraft(""); callBot(); return; }
-    // 관리자: 📢를 켜거나 「/공지 내용」으로 쓰면 모두의 화면 가운데에 뜬다
+    // 관리자: 보낼 범위에서 「📢 공지」를 고르거나 「/공지 내용」으로 쓰면 모두의 화면 가운데에 뜬다
     const notice = admin && (shout ? text : /^\/공지\s+([\s\S]+)/.exec(text)?.[1]);
     if (notice) {
       socket.current?.emit("notice", notice, (r: { ok: boolean; error?: string }) => { if (r.ok) { setDraft(""); setShout(false); } else tell(r.error ?? "알리지 못했어요."); });
@@ -2289,7 +2309,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const teamInvites = teamView?.incoming.length ?? 0;
   // 팀 채팅(CLS-105)은 팀에 들어가 있어야 고를 수 있다. 실제로 누가 받는지는 마을 서버가 입장권의 팀으로 정한다
   const hasTeam = !!teamView?.team;
+  // 드롭다운에 보일 값: 공지를 고른 동안은 공지, 보내고 나면 원래 범위로 돌아간다
   const chatMode: ChatScope = whisperTo ? "whisper" : chatScope === "team" && !hasTeam ? "all" : chatScope;
+  const scopeNow: ScopePick = admin && shout ? "notice" : chatMode;
   const popInvites = teamView?.incoming.filter((invitation) => !laterInvites.has(invitation.id)) ?? [];
   // 프로필을 연 사람이 우리 팀이 아니면 어느 팀인지 물어본다 → 다른 팀이면 「팀 대결」 버튼을 띄운다
   const rivalName = chosen && teamView?.team && !teamView.team.members.some((m) => m.name === chosen.name) ? chosen.name : "";
@@ -2337,6 +2359,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }
   const myPlace = mine ? place : "";
   const talker = ALL_NPCS.find((n) => n.id === talk?.id);
+  useChatWidth(dock, chatForm, `${logOpen}${!!talker}${simple}${dockOpen}${!!whisperTo}`);
   // 대화창은 말 거는 동안(talker) 잠깐 빠졌다가 다시 붙는다. 다시 붙을 때도 맨 아래(최근 말)로 내린다(2026-12-12 「퀴즈를 누르면 채팅창이 가장 위로 올라가있는 문제」)
   const logShown = logOpen && !talker;
   useEffect(() => { const l = logList.current; if (l) l.scrollTop = l.scrollHeight; }, [lines, logShown]);
@@ -2364,6 +2387,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const shown = people.map(veil);
   const hideMine = !!hide?.players.includes(meId);
   const hideLeft = hide ? Math.max(0, Math.ceil((hide.until - (nowMs || Date.now())) / 1000)) : 0;
+  // 시간을 재며 겨루는 중에는 큰 알림을 띄우지 않고 기다렸다가 끝나면 띄운다(GAME-291)
+  const playing = !!duel || teamDuelAuto || !!telepathy || !!cave || (hideMine && hide?.phase !== "gather") || (!!drawView.v && drawView.v.phase !== "gather" && drawView.v.players.some((x) => x.pid === meId));
+  useEffect(() => { playingRef.current = playing; }, [playing]);
+  const hideAsk = hide?.phase === "gather" && !hideMine && !hideCallOff && !playing && !mine?.focus;
   const hideAct = (event: "hide:open" | "hide:join" | "hide:leave") => {
     if (event !== "hide:leave") { keys.current.clear(); target.current = null; setHideHome(null); }
     socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
@@ -2886,20 +2913,18 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <img src={hideNews.kind === "found" ? "/space/hide-found.webp" : "/space/hide-caught.webp"} alt="" draggable={false} />
         <p><b>{hideNews.kind === "found" ? "찾았다!" : hideNews.kind === "caught" ? "들켰다!" : "잡혔어요!"}</b>{hideNews.kind !== "caught" && <span>{hideNews.name}</span>}</p>
       </div>}
-      {hide?.phase === "gather" && !hideMine && !hideCallOff && !talk && !focusOpen && <div className={styles.hideCall} role="dialog" aria-label="숨바꼭질 모집">
-        <button type="button" className={styles.hideCallX} aria-label="닫기" onClick={() => setHideCallOff(true)}>×</button>
-        <b>🙈 숨바꼭질 모집 중!</b>
-        <span>{hide.players.length}명 참가 · 시작까지 <em>{hideLeft}초</em></span>
-        {where !== "village" && <span>참가하면 마을 광장으로 이동해요</span>}
-        <button type="button" className={styles.hideCallGo} onClick={() => hideAct("hide:join")}>참가하기</button>
-      </div>}
+      {hideAsk && hide && <BigCall icon="🙈" tab="🙈 숨바꼭질 모집 중" title="숨바꼭질 모집 중!" onClose={() => setHideCallOff(true)}
+        actions={[{ label: "안 할래요", onClick: () => setHideCallOff(true) }, { label: "참가하기", main: true, onClick: () => hideAct("hide:join") }]}>
+        <p className="text-lg font-bold">{hide.players.length}명 참가 · 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{hideLeft}초</em></p>
+        {where !== "village" && <p>참가하면 마을 광장으로 이동해요</p>}
+      </BigCall>}
       {/* 가운데 모집 카드가 떠 있으면 위쪽 막대는 중복이라 숨긴다(2026-12-16 사용자 「위에뜨는건 없어도될듯, 중복이니까」) */}
-      {hide && (where === "village" || hideMine || hide.phase === "gather") && !talk && !focusOpen && !(hide.phase === "gather" && !hideMine && !hideCallOff) && <div className={styles.hideBar}>
+      {hide && (where === "village" || hideMine || hide.phase === "gather") && !talk && !focusOpen && !hideAsk && <div className={styles.hideBar}>
         {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</>}
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
         {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
       </div>}
-      <DrawGame getSocket={getSocket} me={meId} view={drawView.v} viewAt={drawView.at} tell={tell} standOf={(pid) => { const x = people.find((q) => q.pid === pid); return x ? looks[lookOf(x)].stand : undefined; }} />
+      <DrawGame getSocket={getSocket} me={meId} view={drawView.v} viewAt={drawView.at} quiet={playing || !!mine?.focus} tell={tell} standOf={(pid) => { const x = people.find((q) => q.pid === pid); return x ? looks[lookOf(x)].stand : undefined; }} />
       {hideHome && !hide && where === "village" && <div className={styles.hideBar}>
         <span>🙈 숨바꼭질이 끝났어요</span>
         <button type="button" onClick={hideBack}>{ZONES.find((z) => z.id === hideHome)?.label ?? "원래 존"}(으)로 돌아가기</button>
@@ -2917,7 +2942,6 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         </section>
       )}
-      {present && <div className={styles.botWon} role="status"><span className={styles.present} aria-hidden="true">🎁</span><b>{present}</b></div>}
       {news && (
         <div key={news.text} className={styles.news} data-kind={news.kind} role="alert">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -3135,29 +3159,32 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
                 </li>
               ))}
             </ol>
+            <p className={styles.scopeNote} data-scope={scopeNow} aria-live="polite">{scopeNote(scopeNow, { whisperName: whisperTo?.name, zone: myZone })}</p>
           </section>
         )}
+        {/* 대화창을 닫아도 팀 · 귓속말 · 공지는 누가 보는지 알 수 있게 */}
+        {!(logOpen && !talker) && scopeNow !== "all" && <p className={styles.scopeChip} data-scope={scopeNow}>{scopeNote(scopeNow, { whisperName: whisperTo?.name, zone: myZone })}</p>}
         <div className={styles.tools}>
           <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
           <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
           <button type="button" disabled={shooting} aria-label="지금 화면 사진 찍기" title="지금 보이는 마을 화면을 찍어요" onClick={() => void shoot()}>{shooting ? "⏳" : "📷"}</button>
-          {admin && <button type="button" aria-pressed={shout} aria-label="공지로 보내기" title="켜고 보내면 모두의 화면 가운데에 떠요" onClick={() => { setShout((v) => !v); input.current?.focus(); }}>📢</button>}
           {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
-          <form onSubmit={speak} className={chatMode === "whisper" ? styles.whispering : chatMode === "team" ? styles.teamTalking : undefined}>
+          <form ref={chatForm} onSubmit={speak} className={scopeNow === "notice" ? styles.noticing : scopeNow === "whisper" ? styles.whispering : scopeNow === "team" ? styles.teamTalking : undefined}>
             {/* 보낼 범위(CLS-105): 전체 · 팀 · 귓속말. 팀이 없으면 「팀」은 고를 수 없고 이유를 보여 준다 */}
-            <select className={styles.scopePick} value={chatMode} aria-label="보낼 범위" title={hasTeam ? "누구에게 보낼지 골라요" : `누구에게 보낼지 골라요 · ${NO_TEAM}`}
-              onChange={(e) => { const v = e.target.value as ChatScope; setShout(false); if (v !== "whisper") setWhisperTo(null); setChatScope(v); input.current?.focus(); }}>
-              {scopeOptions({ hasTeam }).map((o) => <option key={o.value} value={o.value} disabled={o.disabled} title={o.reason}>{o.label}</option>)}
+            <select className={styles.scopePick} value={scopeNow} aria-label="보낼 범위" title={hasTeam ? "누구에게 보낼지 골라요" : `누구에게 보낼지 골라요 · ${NO_TEAM}`}
+              onChange={(e) => { const v = e.target.value as ScopePick; setShout(v === "notice"); if (v === "notice") { setWhisperTo(null); setTimeout(() => input.current?.focus(), 0); return; } if (v !== "whisper") setWhisperTo(null); setChatScope(v); input.current?.focus(); }}>
+              {scopeOptions({ hasTeam, admin }).map((o) => <option key={o.value} value={o.value} disabled={o.disabled} title={o.reason}>{o.label}</option>)}
             </select>
             {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => { setWhisperTo(null); setChatScope("all"); }}>🤫 {whisperTo.name} ✕</button>}
-            {chatMode === "whisper" && !whisperTo && (
+            {scopeNow === "whisper" && !whisperTo && (
               <select className={styles.whisperPick} value="" aria-label="귓속말 받을 사람" onChange={(e) => { const p = people.find((q) => q.pid === e.target.value); if (p) { setWhisperTo({ pid: p.pid, name: p.name }); input.current?.focus(); } }}>
                 <option value="" disabled>받는 사람 고르기</option>
                 {whisperCandidates(people, meId, muted).map((p) => <option key={p.pid} value={p.pid}>{p.name}</option>)}
               </select>
             )}
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && chatMode === "all") || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={chatMode !== "all" ? scopePlaceholder(chatMode, { whisperName: whisperTo?.name, allText: "" }) : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "회의실" ? "회의실 사람에게만 보여요" : myZone ? "오피스 전체에 보여요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+              title={scopeNote(scopeNow, { whisperName: whisperTo?.name, zone: myZone })}
+              placeholder={scopeNow !== "all" ? scopePlaceholder(scopeNow, { whisperName: whisperTo?.name, allText: "" }) : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "회의실" ? "회의실 사람에게만 보여요" : myZone ? "오피스 전체에 보여요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}
@@ -3184,7 +3211,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </>}
         </div>
       </div>
-      {!teamOpen && !teamDuelOpen && !teamDuelAuto && popInvites[0] && <TeamInvitePopup key={popInvites[0].id} invite={popInvites[0]}
+      {!teamOpen && !teamDuelOpen && !playing && popInvites[0] && <TeamInvitePopup key={popInvites[0].id} invite={popInvites[0]}
         more={popInvites.length - 1} busy={villageTeam.busy} onAction={villageTeam.change}
         onLater={() => { const id = popInvites[0]?.id; if (id) setLaterInvites((prev) => new Set(prev).add(id)); }} />}
       {teamOpen && <VillageTeamDialog state={teamView} busy={villageTeam.busy} loadError={villageTeam.loadError}
@@ -3193,14 +3220,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {(teamDuelOpen || teamDuelAuto) && <TeamDuelDialog rival={teamDuelTarget} strike={teamStrike} onTicket={(ticket) => { socket.current?.timeout(4000).emit("teamstrike:go", ticket, () => {}); }}
         onClose={() => { setTeamDuelOpen(false); setTeamDuelTarget(""); setTeamDuelHidden(villageTeam.duel?.id ?? ""); void villageTeam.refresh(); }} />}
       {/* 우리 팀에 걸린 대결은 어느 존에 있든 알린다 */}
-      {!teamDuelOpen && !teamDuelAuto && villageTeam.duel && <TeamDuelWatch duel={villageTeam.duel} onOpen={() => { keys.current.clear(); target.current = null; setTeamDuelHidden(""); setTeamDuelOpen(true); }} />}
+      {!teamDuelOpen && !teamDuelAuto && villageTeam.duel && <TeamDuelWatch duel={villageTeam.duel} quiet={playing || !!mine?.focus} onOpen={() => { keys.current.clear(); target.current = null; setTeamDuelHidden(""); setTeamDuelOpen(true); }} />}
       {atHq && !telepathy && !talk && !focusOpen && (
         <div className={styles.hqBar} onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" onClick={callTeam}>📣 팀원 모두 부르기</button>
           <button type="button" onClick={openTelepathy}>🔮 팀 텔레파시</button>
         </div>
       )}
-      {telepathy && <TelepathyDialog initial={telepathy} onClose={() => setTelepathy(null)} />}
+      {telepathy && <TelepathyDialog initial={telepathy} onStarted={() => socket.current?.emit("telepathy:call")} onClose={() => setTelepathy(null)} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
       {nightOpen && where === "golmok" && <NightMarketDialog onClose={() => setNightOpen(false)} />}
@@ -3235,8 +3262,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         wings={wingShop?.owned.length || myWing ? { selected: myWing, owned: wingShop?.owned ?? (myWing ? [myWing] : []), equip: equipWing } : undefined}
         onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
-      {summon && <SummonInvite key={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} cave={summon.cave} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}
-      {invite && !duel && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
+      {summon && !playing && <SummonInvite key={summon.at} at={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} cave={summon.cave} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}
+      {must[0] && !playing && <BigCall key={must[0].id} icon={must[0].icon} tab={`${must[0].icon} ${must[0].title}`} title={must[0].title} onClose={() => setMust((l) => l.slice(1))}
+        actions={must[0].office ? [{ label: "나중에", onClick: () => setMust((l) => l.slice(1)) }, { label: "오피스로 가기", main: true, onClick: () => { setMust((l) => l.slice(1)); jumpTo("office"); } }] : [{ label: must.length > 1 ? `다음 알림 (${must.length - 1})` : "확인", main: true, onClick: () => setMust((l) => l.slice(1)) }]}>
+        {must[0].text && <p>{must[0].text}</p>}
+      </BigCall>}
+      {invite && !duel && !playing && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
         onAccept={() => { keys.current.clear(); target.current = null; myAsk.current = null; setDuel({ with: invite.from, name: invite.name, id: invite.id }); setInvite(null); }} />}
       {duel && mine && <DuelDialog key={duel.id ?? duel.with} id={duel.id} me={fighter(meId, mine.name)} you={fighter(duel.with, duel.name)} hideYours={muted.has(duel.name)} notice={duelNotice} strike={strike} send={sendDuel} onAsked={(id) => { if (myAsk.current && myAsk.current.to === duel.with) myAsk.current = { to: duel.with, id }; }} onClose={() => { myAsk.current = null; setDuel(null); }} />}
       {gift && <GiftDialog key={gift.pid} you={fighter(gift.pid, gift.name)} onClose={() => setGift(null)}

@@ -1093,6 +1093,14 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.teamCallAt = t;
       ack({ ok: true, sent });
     });
+    // 팀 텔레파시 시작 알림(GAME-291 · 2026-12-24 사용자 「팀텔레파시나 이런거 전부다 모르고 넘어갈수없게」): 같은 팀(입장권의 내 팀)이면 어느 존에 있든 알린다.
+    // 판은 사이트 DB가 돌린다. 받은 화면이 DB에서 정말 시작했는지 확인하고 창을 연다. 10초에 한 번
+    socket.on('telepathy:call', () => {
+      const t = now();
+      if (!allowed() || !me.team || t - (me.telepathyAt ?? -1e9) < 10000) return;
+      me.telepathyAt = t;
+      for (const p of room.people.values()) if (p !== me && p.team === me.team) p.socket.emit('telepathy:call', { pid: me.pid, name: me.name });
+    });
     // 동굴 보스 팀원 부르기(GAME-228 · 2026-12-18 사용자 「다른 존에 있는 접속중 팀원들한테 모두 초대 보내서 할수있음 좋겠어, 모두다 앞에 오지않더라도 초대 창 뜨게」).
     // 동굴 입구 앞(동굴 창을 연 사람)만, 화면이 DB 팀원 이름을 보낸다. 어느 존에 있든 같은 마을 방의 팀원에게 카드가 뜨고,
     // 수락하면 동굴 입구 앞으로 옮긴다(where why=summon, cave=true → 화면이 동굴에 들어간다). 30초에 한 번, 9명까지

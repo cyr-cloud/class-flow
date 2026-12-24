@@ -5,6 +5,7 @@
 // 받은 초대는 팀 상태를 8초마다 새로 읽을 때 들어오므로(useVillageTeam) 새로 부르는 요청은 없다.
 
 import { useEffect, useRef, useState } from "react";
+import { useTabAlert } from "./useTabAlert";
 import type { TeamChange, TeamInvite } from "@/lib/space/villageTeam";
 
 export default function TeamInvitePopup({ invite, more, busy, onAction, onLater }: {
@@ -17,6 +18,7 @@ export default function TeamInvitePopup({ invite, more, busy, onAction, onLater 
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
+  useTabAlert(`👥 ${invite.name}님의 팀 초대`);
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
 
   async function send(action: TeamChange) {

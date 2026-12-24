@@ -4,16 +4,19 @@
 
 export type ChatScope = "all" | "team" | "whisper";
 
-export interface ScopeOption { value: ChatScope; label: string; disabled: boolean; /** 고를 수 없을 때 이유(드롭다운 title · 안내) */ reason?: string }
+/** 드롭다운에서 고르는 값. 공지(확성기)는 관리자에게만 있다(2026-12-24 사용자 「관리자만 되는 확성기 같은 경우는 토클안에 같이 넣어줘」) */
+export type ScopePick = ChatScope | "notice";
+export interface ScopeOption { value: ScopePick; label: string; disabled: boolean; /** 고를 수 없을 때 이유(드롭다운 title · 안내) */ reason?: string }
 
 /** 팀이 없으면 「팀」을 고를 수 없다. 이유를 같이 준다 */
 export const NO_TEAM = "아직 팀이 없어요. 팀에 들어가면 팀 채팅을 쓸 수 있어요.";
 
-export function scopeOptions(p: { hasTeam: boolean }): ScopeOption[] {
+export function scopeOptions(p: { hasTeam: boolean; admin?: boolean }): ScopeOption[] {
   return [
     { value: "all", label: "전체", disabled: false },
     { value: "team", label: p.hasTeam ? "팀" : "팀 (팀 없음)", disabled: !p.hasTeam, ...(p.hasTeam ? {} : { reason: NO_TEAM }) },
     { value: "whisper", label: "귓속말", disabled: false },
+    ...(p.admin ? [{ value: "notice" as const, label: "📢 공지", disabled: false }] : []),
   ];
 }
 
@@ -35,9 +38,21 @@ export function lineTag(l: TaggedLine): { text: string; kind: "team" | "whisper"
   return null;
 }
 
-/** 입력창 안내 글자: 고른 범위에 따라 누가 보는지 말해 준다. 전체는 장소마다 다르니 그대로 받는다 */
-export function scopePlaceholder(scope: ChatScope, p: { whisperName?: string | null; allText: string }): string {
-  if (scope === "whisper") return p.whisperName ? `${p.whisperName}님에게만 보여요` : "귓속말 받을 사람을 먼저 골라 주세요";
-  if (scope === "team") return "우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요";
+/** 입력칸 안 글자: 칸이 좁아 잘리므로 짧게만. 누가 보는지는 scopeNote 가 채팅창 아래에 다 보여 준다(2026-12-24 사용자 「플레이스폴더가 잘리니까 … 채팅창 하단에 띄워주는것도 좋을듯」) */
+export function scopePlaceholder(scope: ScopePick, p: { whisperName?: string | null; allText: string }): string {
+  if (scope === "notice") return "모두에게 띄울 공지";
+  if (scope === "whisper") return p.whisperName ? "귓속말 쓰기" : "받을 사람을 골라 주세요";
+  if (scope === "team") return "팀원에게 말하기";
   return p.allText;
+}
+
+/** 채팅창 맨 아래 줄: 지금 쓰는 말을 누가 보는지 */
+export function scopeNote(scope: ScopePick, p: { whisperName?: string | null; zone?: string | null }): string {
+  if (scope === "notice") return "📢 보내면 모두의 화면 가운데에 떠요";
+  if (scope === "whisper") return p.whisperName ? `🤫 ${p.whisperName}님에게만 보여요` : "🤫 귓속말 받을 사람을 먼저 골라 주세요";
+  if (scope === "team") return "👥 우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요";
+  if (p.zone === "대표 자리") return "📣 오피스 전체에 공지돼요";
+  if (p.zone === "회의실") return "🚪 회의실 사람에게만 보여요";
+  if (p.zone) return "💬 오피스 전체에 보여요";
+  return "💬 지금 이곳에 있는 모두에게 보여요";
 }

@@ -33,19 +33,12 @@
 .end { text-align: center; }
 .end > p { margin-top: 8px; }
 .end[data-result="win"] .big { font-size: 22px; color: #55703f; }
-.invite { position: absolute; left: 50%; top: 64px; z-index: 30; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; width: min(420px, calc(100vw - 24px)); padding: 14px 18px; border-radius: 20px; background: #fff; border: 2px solid var(--color-mocha); box-shadow: 0 10px 34px #0004; animation: in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.invite > div { flex: 1; min-width: 0; }
-.invite[data-big] { position: fixed; top: 50%; z-index: 60; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 24px)); padding: 22px 24px; border-width: 3px; animation: none; }
-.invite[data-big] b { font-size: 19px; }
-.invite[data-big] p { font-size: 15px; }
-.invite p { margin: 2px 0 0; font-size: 13.5px; color: var(--color-ink-soft); }
 .answer { display: flex; gap: 8px; margin-top: 9px; }
 .answer button { padding: 8px 18px; border-radius: 99px; font-weight: 700; font-size: 14.5px; cursor: pointer; }
 .answer button:first-child { background: var(--color-ink); color: #fff; }
 @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
-@keyframes in { from { opacity: 0; transform: translate(-50%, -20px); } }
 @media (max-width: 640px) { .duel { padding: 14px 16px 16px; margin-top: 10px; } .fighter i { width: 56px; height: 56px; } .question { font-size: 18px; } .count { font-size: 64px; } }
-@media (prefers-reduced-motion: reduce) { .line[data-miss="true"], .invite { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .line[data-miss="true"] { animation: none; } }
 .giveup { display: block; margin: 12px 0 0 auto; padding: 6px 14px; border-radius: 99px; font-size: 13.5px; color: var(--color-ink-soft); background: var(--color-gardenia); cursor: pointer; }
 .tries { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; text-align: left; font-size: 14px; }
 .tries > div { min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--color-gardenia); }

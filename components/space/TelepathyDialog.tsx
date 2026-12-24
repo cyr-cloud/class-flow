@@ -8,7 +8,7 @@ import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import styles from "./TelepathyDialog.module.css";
 
-export default function TelepathyDialog({ initial, onClose }: { initial: TelepathyState; onClose: () => void }) {
+export default function TelepathyDialog({ initial, onStarted, onClose }: { initial: TelepathyState; /** 내가 판을 시작했다: 다른 존의 팀원에게 알린다(GAME-291) */ onStarted?: () => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(initial);
   const [offset, setOffset] = useState(() => (initial.now ? Date.parse(initial.now) - Date.now() : 0));
@@ -47,7 +47,7 @@ export default function TelepathyDialog({ initial, onClose }: { initial: Telepat
   async function run(action: "start" | "submit") {
     if (busy) return;
     setBusy(true); setError("");
-    try { take(await telepathyRequest(action, action === "submit" ? words.map((w) => w.trim()) : undefined)); }
+    try { take(await telepathyRequest(action, action === "submit" ? words.map((w) => w.trim()) : undefined)); if (action === "start") onStarted?.(); }
     catch (e) { setError(e instanceof Error ? e.message : "잠시 뒤 다시 해 주세요."); }
     finally { setBusy(false); }
   }

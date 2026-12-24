@@ -4,6 +4,7 @@
 // 타격 대결(2026-12-17 사용자 「팀 타격 대결도 만들어줘」): 같은 흐름으로 모은 뒤 15초 동안 6번 치기로 상대 팀 참가자를 때린 수의 팀 합계로 겨룬다. 겨루는 동안은 창 대신 작은 점수판만 띄운다.
 // 문제마다 먼저 맞힌 팀이 1점, 3점을 먼저 따거나 5문제가 끝나면 점수가 높은 팀이 이긴다. 채점·정산은 DB가 한다(lib/space/teamDuel.ts).
 
+import BigCall from "./BigCall";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { QUIZ_TOPICS, type QuizTopic } from "@/lib/quiz/topics";
 import { footprintsChanged } from "@/lib/footprints/changed";
@@ -253,7 +254,7 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
 }
 
 /** 우리 팀에 걸린 대결 알림. 창이 닫혀 있을 때 화면 위에 띄운다(팀을 읽을 때 같이 온 값) */
-export function TeamDuelWatch({ duel, onOpen }: { duel: TeamDuel | null; onOpen: () => void }) {
+export function TeamDuelWatch({ duel, quiet, onOpen }: { duel: TeamDuel | null; /** 다른 겨루기를 하는 중 */ quiet?: boolean; onOpen: () => void }) {
   // 같은 판·같은 단계의 알림은 한 번 닫으면 다시 띄우지 않는다
   const [closed, setClosed] = useState("");
   if (!duel) return null;
@@ -266,6 +267,15 @@ export function TeamDuelWatch({ duel, onOpen }: { duel: TeamDuel | null; onOpen:
     : duel.phase === "gather"
       ? (duel.joined ? `⚔️ ${theirs.name}과(와) 팀 ${kind} 대결이 곧 시작돼요` : `⚔️ ${theirs.name}과(와) 팀 ${kind} 대결! 지금 참가할 수 있어요`)
       : duel.mode === "strike" ? `🥊 ${theirs.name}과(와) 팀 타격 대결 중!` : `⚔️ 팀 퀴즈 대결 중 · ${ours.name} ${ours.score} : ${theirs.score} ${theirs.name}`;
+  // 답하거나 참가해야 하는 때는 가운데 큰 창으로(GAME-291). 겨루는 중이면(quiet) 띠로 둔다
+  const call = !quiet && !duel.joined && (duel.phase === "gather" || (duel.phase === "invite" && duel.side === 2));
+  if (call) return (
+    <BigCall key={key} icon={duel.mode === "strike" ? "🥊" : "⚔️"} tab={`⚔️ 팀 ${kind} 대결`} onClose={() => setClosed(key)}
+      title={duel.phase === "invite" ? <>{theirs.name}이(가)<br />팀 {kind} 대결을 걸어 왔어요</> : <>{theirs.name}과(와)<br />팀 {kind} 대결 모집 중!</>}
+      actions={[{ label: "나중에", onClick: () => setClosed(key) }, { label: duel.phase === "invite" ? "받으러 가기" : "참가하러 가기", main: true, onClick: () => { setClosed(key); onOpen(); } }]}>
+      <p>한 사람 발자국 {duel.stake}개를 걸고 겨뤄요.</p>
+    </BigCall>
+  );
   return (
     <div role="status" onPointerDown={(e) => e.stopPropagation()}
       className="fixed left-1/2 top-[152px] z-[100020] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full border-2 border-mocha bg-[#f6ecd2] py-1.5 pl-5 pr-1.5 text-sm font-bold text-ink shadow-lg">

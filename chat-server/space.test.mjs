@@ -422,6 +422,22 @@ test('whisper: only the one person hears it, never the room, and focus is respec
   } finally { await t.stop(); }
 });
 
+test('telepathy call: teammates in any zone hear it once per 10s, other teams and teamless people never do', async () => {
+  const t = await start();
+  try {
+    const a = await t.enter(actor('pa', { team: 'aaaaaaaaaaaaaaaa' })), b = await t.enter(actor('pb', { team: 'aaaaaaaaaaaaaaaa' }));
+    const c = await t.enter(actor('pc', { team: 'bbbbbbbbbbbbbbbb' })), d = await t.enter(actor('pd'));
+    [...t.server.space.rooms[0].people.values()].find((p) => p.pid === b.me).place = 'office';
+    const leaked = [], heard = [];
+    for (const p of [a, c, d]) p.s.on('telepathy:call', (m) => leaked.push(m));
+    b.s.on('telepathy:call', (m) => heard.push(m));
+    a.s.emit('telepathy:call'); a.s.emit('telepathy:call'); d.s.emit('telepathy:call');
+    await wait(300);
+    assert.deepEqual(heard, [{ pid: a.me, name: '학생pa' }]);
+    assert.deepEqual(leaked, []);
+  } finally { await t.stop(); }
+});
+
 test('team chat: only my team hears it, other teams and people without a team never get it', async () => {
   const t = await start();
   try {

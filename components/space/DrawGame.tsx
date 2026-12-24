@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { DOODLE_COLORS, DOODLE_WIDTHS, StrokeSvg, doodleBox, type Stroke } from "./Doodle";
+import BigCall from "./BigCall";
 import { useStandEyes } from "./DecoLayer";
 
 export interface DrawView {
@@ -17,8 +18,9 @@ interface Line { id: number; name: string; text: string; kind: "say" | "hit" | "
 
 const secondsOf = (v: DrawView | null, at: number, now: number) => (v ? Math.max(0, Math.ceil((v.left - (now - at)) / 1000)) : 0);
 
-export default function DrawGame({ getSocket, me, view, viewAt, standOf, tell }: {
+export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, tell }: {
   getSocket: () => Socket | null; me: string; view: DrawView | null; viewAt: number;
+  /** 집중하거나 다른 것을 겨루는 중: 모집을 큰 창 대신 위쪽 띠로 */ quiet?: boolean;
   /** 사람의 서 있는 그림(꼴등 얼굴 낙서 그림판에 쓴다) */
   standOf: (pid: string) => string | undefined; tell: (text: string) => void;
 }) {
@@ -115,18 +117,16 @@ export default function DrawGame({ getSocket, me, view, viewAt, standOf, tell }:
 
   // 모집 중: 안 한 사람에게는 가운데 카드, 한 사람에게는 위쪽 막대
   if (view.phase === "gather") {
-    if (!mine) return callOff ? (
+    if (!mine) return callOff || quiet ? (
       <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
         🎨 그림으로 말해요 모집 중 · {view.players.length}명 · {left}초 <button type="button" className="rounded-full bg-mocha px-3 py-1 text-xs text-white" onClick={() => act("draw:join")}>참가</button>
       </div>
     ) : (
-      <div className="fixed left-1/2 top-[42%] z-[45] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2.5 rounded-[28px] border-[3px] border-[#e4cf93] bg-[#fff3d4] px-11 pb-6 pt-7 text-center shadow-2xl" role="dialog" aria-label="그림으로 말해요 모집" onPointerDown={(e) => e.stopPropagation()}>
-        <button type="button" className="absolute right-3 top-2 h-8 w-8 rounded-full text-2xl leading-none text-mute" aria-label="닫기" onClick={() => setCallOff(true)}>×</button>
-        <b className="whitespace-nowrap text-[clamp(26px,6vw,40px)] font-black text-ink">🎨 그림으로 말해요 모집 중!</b>
-        <span className="text-lg font-bold text-ink-soft">{view.players.length}명 참가 · 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{left}초</em></span>
-        <span className="text-sm text-ink-soft">한 명씩 돌아가며 그리고 맞혀요 · 10문제 · 1~3등 발자국, 꼴등은 얼굴 낙서 6시간!</span>
-        <button type="button" className="mt-1 rounded-full bg-mocha px-11 py-3 text-[22px] font-black text-white shadow-[0_4px_0_#855e4c]" onClick={() => act("draw:join")}>참가하기</button>
-      </div>
+      <BigCall icon="🎨" tab="🎨 그림으로 말해요 모집 중" title="그림으로 말해요 모집 중!" onClose={() => setCallOff(true)}
+        actions={[{ label: "안 할래요", onClick: () => setCallOff(true) }, { label: "참가하기", main: true, onClick: () => act("draw:join") }]}>
+        <p className="text-lg font-bold">{view.players.length}명 참가 · 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{left}초</em></p>
+        <p>한 명씩 돌아가며 그리고 맞혀요 · 10문제 · 1~3등 발자국, 꼴등은 얼굴 낙서 6시간!</p>
+      </BigCall>
     );
     return (
       <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {NO_TEAM, lineTag, scopeOptions, scopePlaceholder, whisperCandidates} from '../lib/space/chatScope.ts';
+import {NO_TEAM, lineTag, scopeNote, scopeOptions, scopePlaceholder, whisperCandidates} from '../lib/space/chatScope.ts';
 
 // CLS-105 채팅 보낼 범위 드롭다운: 전체 · 팀 · 귓속말
 test('scope options: all, team, whisper in that order; team is off with a reason when I have no team', () => {
@@ -28,11 +28,22 @@ test('line tags: [팀], [귓속말 → 이름] for sent, [이름 → 나] for re
   assert.equal(lineTag({}), null);
 });
 
-test('placeholder says who sees it', () => {
-  assert.equal(scopePlaceholder('team', {allText: 'x'}), '우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요');
-  assert.equal(scopePlaceholder('whisper', {whisperName: '가람', allText: 'x'}), '가람님에게만 보여요');
-  assert.match(scopePlaceholder('whisper', {whisperName: null, allText: 'x'}), /먼저 골라/);
+test('admin gets 공지 in the same dropdown, students never see it', () => {
+  assert.deepEqual(scopeOptions({hasTeam: true, admin: true}).at(-1), {value: 'notice', label: '📢 공지', disabled: false});
+  assert.ok(!scopeOptions({hasTeam: true, admin: false}).some((o) => o.value === 'notice'));
+  assert.ok(!scopeOptions({hasTeam: true}).some((o) => o.value === 'notice'));
+});
+
+test('the input text is short enough not to be cut, the note under the log says who sees it', () => {
+  for (const s of ['team', 'whisper', 'notice']) assert.ok(scopePlaceholder(s, {whisperName: '가람', allText: 'x'}).length <= 14, s);
   assert.equal(scopePlaceholder('all', {allText: '여기에 말해 보세요'}), '여기에 말해 보세요');
+  assert.match(scopeNote('team', {}), /우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요/);
+  assert.match(scopeNote('whisper', {whisperName: '가람'}), /가람님에게만 보여요/);
+  assert.match(scopeNote('whisper', {whisperName: null}), /먼저 골라/);
+  assert.match(scopeNote('notice', {}), /모두의 화면/);
+  assert.match(scopeNote('all', {zone: '회의실'}), /회의실 사람에게만/);
+  assert.match(scopeNote('all', {zone: '대표 자리'}), /오피스 전체에 공지/);
+  assert.match(scopeNote('all', {}), /이곳에 있는 모두/);
 });
 
 test('the room wires the dropdown to the server events, not to hiding lines on screen', () => {
