@@ -19,7 +19,7 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
   // 열자마자 숫자 키로 넣을 수 있게 첫 칸에 초점을 둔다
   useEffect(() => { board.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }, []);
   const put = (v: number) => {
-    const [r, c] = at; if (puzzle[r][c]) return;
+    const [r, c] = at; if (puzzle[r][c]) { setMsg("처음부터 놓인 그림이에요. 빈칸을 먼저 골라 주세요."); return; }
     setBad([]); setMsg("");
     if (pen && v) { const k = `${r},${c}`, m = memo[k] ?? []; setMemo({ ...memo, [k]: m.includes(v) ? m.filter((x) => x !== v) : [...m, v] }); setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? 0 : x)))); return; }
     setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? (x === v ? 0 : v) : x))));
@@ -40,12 +40,15 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
   };
   return <div className={css.sudoku}>
     <div ref={board} className={css.grid} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} onKeyDown={key} role="group" aria-label="스도쿠 판">
-      {grid.map((row, r) => row.map((v, c) => { const k = `${r},${c}`, m = memo[k] ?? []; return <button key={k} type="button" data-c={k} data-fix={!!puzzle[r][c]} data-on={at[0] === r && at[1] === c} data-bad={bad.includes(k)} data-mark={mark.some(([a, b]) => a === r && b === c)} data-right={(c + 1) % boxW === 0 && c + 1 < n} data-down={(r + 1) % boxH === 0 && r + 1 < n}
-        aria-label={`${r + 1}줄 ${c + 1}칸 ${v ? names[v - 1] : m.length ? `메모 ${m.map((x) => names[x - 1]).join(", ")}` : "빈칸"}`} onClick={() => setAt([r, c])}>{v ? icons[v - 1] : m.length ? <small>{m.toSorted().map((x) => icons[x - 1]).join("")}</small> : ""}</button>; }))}
+      {grid.map((row, r) => row.map((v, c) => { const k = `${r},${c}`, m = memo[k] ?? []; return <button key={k} type="button" data-c={k} data-fix={!!puzzle[r][c]} data-on={at[0] === r && at[1] === c} data-bad={bad.includes(k)} data-mark={mark.some(([a, b]) => a === r && b === c)}
+        aria-label={`${r + 1}줄 ${c + 1}칸 ${v ? names[v - 1] : m.length ? `메모 ${m.map((x) => names[x - 1]).join(", ")}` : "빈칸"}`} onClick={() => setAt([r, c])}>{v ? icons[v - 1] : m.length ? <small>{icons.map((x, i) => <i key={x}>{m.includes(i + 1) ? x : ""}</i>)}</small> : ""}</button>; }))}
+      {/* 묶음마다 빨간 테두리(2026-12-24 사용자 「여섯칸 묶음을 더 선명하게 빨간색 테두리로」) */}
+      {Array.from({ length: n }, (_, i) => { const w = 100 / (n / boxW), h = 100 / (n / boxH); return <span key={`b${i}`} aria-hidden="true" className={css.box} style={{ width: `${w}%`, height: `${h}%`, left: `${(i % (n / boxW)) * w}%`, top: `${Math.floor(i / (n / boxW)) * h}%` }} />; })}
     </div>
     <div className={css.pick}>
       <div className={css.keys}>{icons.map((x, i) => <button key={x} type="button" aria-label={`${names[i]} 놓기`} onClick={() => put(i + 1)}>{x}<small>{i + 1}</small></button>)}</div>
-      <div className={css.row}><button type="button" aria-pressed={pen} onClick={() => setPen(!pen)}>✏️ 메모 {pen ? "켜짐" : "꺼짐"}</button><button type="button" onClick={() => put(0)}>지우기</button></div>
+      <div className={css.row}><button type="button" aria-pressed={pen} onClick={() => setPen(!pen)}>✏️ 메모 {pen ? "켜짐" : "꺼짐"}</button><button type="button" onClick={() => { setPen(false); put(0); const k = at.join(","); if (memo[k]) { const rest = { ...memo }; delete rest[k]; setMemo(rest); } }}>지우기</button></div>
+      <p className={css.tip}>{pen ? "메모 켜짐: 고른 빈칸에 들어갈 수 있는 그림을 작게 여러 개 적어요. 다시 누르면 지워져요." : "빈칸을 고르고 그림을 누르면 놓여요. 헷갈리면 메모를 켜고 후보를 작게 적어 두세요."}</p>
       <button type="button" className={css.go} disabled={!full} onClick={check}>다 채웠어요</button>
       <p role="status" className={css.msg}>{msg}</p>
     </div>

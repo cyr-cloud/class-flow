@@ -645,7 +645,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [nearCase, setNearCase] = useState<string | null>(null);
   const nearCaseRef = useRef<string | null>(null);
   // 사건 파일(GAME-292): 의뢰인 · 용의자 · 새 문은 내 진행대로 나만 보인다. 해결하면 서버가 자리를 보내지 않아 사라진다
-  const [cases, setCases] = useState<CaseCard[]>([]), [notebook, setNotebook] = useState(false);
+  const [cases, setCases] = useState<CaseCard[]>([]), [notebook, setNotebook] = useState(false), [caseWay, setCaseWay] = useState<string | null>(null);
   const seeCase = useCallback((v: CaseCard) => setCases((l) => l.map((c) => (c.id === v.id ? v : c))), []);
   const caseHere = useRef<CaseHere[]>([]);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
@@ -1880,6 +1880,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (Math.hypot(q.at.x - p.x, q.at.y - p.y) < 130) { keys.current.clear(); target.current = null; setCaseSpot(id); return; }
     target.current = { x: q.at.x, y: q.at.y + (q.at.npc ? 44 : q.at.img ? 14 : 0) };
   }
+  // 지도 핀: 맡기 전에는 의뢰인, 맡은 뒤에는 지금 할 일이 있는 자리
+  const casePins = useMemo(() => cases.flatMap((c) => c.spots.filter((p) => p.zone === where && (c.taken ? c.todo.some((t) => t.spot === p.id) : true)).map((p) => ({ id: `${c.id}:${p.id}`, x: p.x, y: p.y, label: p.name }))), [cases, where]);
+  // 사건 수첩의 「찾아가기」: 다른 존이면 옮긴 뒤 그 자리로 걷는다
+  const goCaseRef = useRef(goCase); useEffect(() => { goCaseRef.current = goCase; });
+  const caseWayHere = !!caseWay && spotsHere.some((q) => q.id === caseWay);
+  useEffect(() => { if (!caseWay) return; const t = setTimeout(() => { if (caseWayHere) goCaseRef.current(caseWay); setCaseWay(null); }, caseWayHere ? 700 : 15000); return () => clearTimeout(t); }, [caseWay, caseWayHere]); // 존을 못 옮기면 15초 뒤 잊는다
   function visit(npc: Npc) {
     if (whereRef.current === "golmok") holdCat(npc.id); // 돌아다니던 고양이가 내가 갈 때까지 기다린다
     const p = live.current.get(me.current);
@@ -3098,11 +3104,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
       {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
       {where === "office" && myTeam && <TeamShare actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
-      {mapOpen && !simple && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx}
+      {mapOpen && !simple && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx} pins={casePins}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && !roomHouse(where) && (
         <BigMap onClose={() => setBigMap(false)} pal={where === "fantasy" ? "숲 동물" : where === "medieval" ? "고양이" : "강아지"}>
-          <MiniMap big place={where} read={readMap} ctx={mapCtx}
+          <MiniMap big place={where} read={readMap} ctx={mapCtx} pins={casePins}
             onGo={(p) => { goal.current = null; target.current = p; setBigMap(false); }} />
         </BigMap>
       )}
@@ -3271,7 +3277,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
       {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
       {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
-      {notebook && <CaseNotebook cases={cases} onView={seeCase} onClose={() => setNotebook(false)} />}
+      {notebook && <CaseNotebook cases={cases} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) void move(zone as Where); }} onClose={() => setNotebook(false)} />}
       {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />

@@ -31,7 +31,7 @@ export interface CaseDoc {
   title: string; job: string; stars: number; intro: string; /** 해결하면 얻는 칭호(lib/space/titles.ts 와 같은 열쇠) */ badge?: { id: string; label: string; icon: string }; /** 해결하면 모으는 검은 명함 그림 */ card?: string; faces: Record<string, Faces>; evidence: Record<string, Evidence>; start: string[];
   /** 이 장면을 끝내면 맡은 것 · 해결한 것 */ taken: string; solved: string;
   counts: { think: string[]; game: string[]; learn: string[] };
-  todo: { if: Cond; text: string }[]; spots: SpotDoc[]; scenes: Record<string, SceneDoc>;
+  todo: { if: Cond; text: string; /** 그 일을 하는 자리. 지도에 찍고 찾아가게 한다 */ spot?: string }[]; spots: SpotDoc[]; scenes: Record<string, SceneDoc>;
 }
 export interface CaseState { done: string[]; ev: string[]; seen: string[]; miss: number; hint: number; skip: number; talk: Record<string, { stage: number; hit: string[]; lamps: number }>; claims: Record<string, { option: string; evidence: string[] }>; hints: Record<string, number> }
 export const LAMPS = 5;
@@ -46,7 +46,7 @@ export const starsOf = (doc: CaseDoc, s: CaseState) => { const r = Object.values
 export interface CaseSpot { id: string; zone: string; x: number; y: number; name: string; char?: number; img?: string; w?: number; label?: string; /** 지금 할 일이 있는 곳 */ hot: boolean }
 export interface CaseFileView {
   id: string; title: string; job: string; stars: number; intro: string; taken: boolean; solved: boolean; everSolved: boolean;
-  spots: CaseSpot[]; todo: string[]; evidence: Evidence[]; got: { ev: [number, number]; think: [number, number]; game: [number, number]; learn: [number, number] }; badge?: CaseDoc['badge']; card?: string; reward?: number; bonus: number; best?: number; score?: { stars: number; miss: number; hint: number; skip: number };
+  spots: CaseSpot[]; todo: { text: string; spot?: string }[]; evidence: Evidence[]; got: { ev: [number, number]; think: [number, number]; game: [number, number]; learn: [number, number] }; badge?: CaseDoc['badge']; card?: string; reward?: number; bonus: number; best?: number; score?: { stars: number; miss: number; hint: number; skip: number };
 }
 /** 해결한 사건은 자리를 하나도 보내지 않는다: 의뢰인 · 용의자 · 새로 단 문이 그 사람 화면에서만 사라진다(사용자 「해결하면 그 의뢰인은 안보이게」) */
 export function viewCase(id: string, doc: CaseDoc, s: CaseState, everSolved = false): CaseFileView {
@@ -54,7 +54,7 @@ export function viewCase(id: string, doc: CaseDoc, s: CaseState, everSolved = fa
   return {
     id, title: doc.title, job: doc.job, stars: doc.stars, intro: doc.intro, badge: doc.badge, card: doc.card, bonus: STAR_BONUS, taken, solved, everSolved: everSolved || solved,
     spots: solved ? [] : doc.spots.filter((p) => meets(s, p.when)).map((p) => ({ id: p.id, zone: p.zone, x: p.x, y: p.y, name: p.name, char: p.char, img: p.img, w: p.w, label: p.label, hot: p.go.some((g) => meets(s, g.if) && (g.hot || !s.done.includes(g.scene))) })),
-    todo: solved || !taken ? [] : doc.todo.filter((t) => meets(s, t.if)).map((t) => t.text),
+    todo: solved || !taken ? [] : doc.todo.filter((t) => meets(s, t.if)).map((t) => ({ text: t.text, spot: t.spot })),
     evidence: taken ? s.ev.map((x) => doc.evidence[x]).filter(Boolean) : [],
     got: { ev: [s.ev.length, Object.keys(doc.evidence).length], think: n(doc.counts.think), game: n(doc.counts.game), learn: n(doc.counts.learn) },
     ...(solved ? { score: { stars: starsOf(doc, s), miss: s.miss, hint: s.hint, skip: s.skip } } : {}),
@@ -184,7 +184,7 @@ export function checkDoc(doc: CaseDoc): string[] {
   const bad: string[] = [], ev = (x: string, at: string) => { if (!doc.evidence[x]) bad.push(`${at}: 없는 증거 ${x}`); }, sc = (x: string, at: string) => { if (!doc.scenes[x]) bad.push(`${at}: 없는 장면 ${x}`); };
   const flags = new Set([...Object.keys(doc.scenes), ...Object.values(doc.scenes).flatMap((c) => (c.kind === 'sql' ? c.asks.map((a) => a.ok) : c.kind === 'room' ? Object.values(c.looks).flatMap((t) => Object.values(t).flat().flatMap((r) => (r?.flag ? [r.flag] : []))) : []))]);
   const cond = (c: Cond | undefined, at: string) => (c ?? []).forEach((x) => { const k = x.replace('!', ''); if (k.startsWith('e:')) ev(k.slice(2), at); else if (!flags.has(k)) bad.push(`${at}: 없는 조건 ${k}`); });
-  doc.start.forEach((x) => ev(x, 'start')); sc(doc.taken, 'taken'); sc(doc.solved, 'solved'); doc.todo.forEach((t) => cond(t.if, 'todo'));
+  doc.start.forEach((x) => ev(x, 'start')); sc(doc.taken, 'taken'); sc(doc.solved, 'solved'); doc.todo.forEach((t) => { cond(t.if, 'todo'); if (t.spot && !doc.spots.some((p) => p.id === t.spot)) bad.push(`todo: 없는 자리 ${t.spot}`); });
   for (const p of doc.spots) { cond(p.when, p.id); p.go.forEach((g) => { cond(g.if, p.id); sc(g.scene, p.id); }); }
   for (const [k, c] of Object.entries(doc.scenes)) {
     cond(c.need, k); if (c.next) sc(c.next, k); c.give?.forEach((x) => ev(x, k));

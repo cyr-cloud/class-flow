@@ -6,7 +6,7 @@ const room = { id: 'r', name: '방', img: '/r.webp', width: 100, height: 100, fl
 const doc = {
   title: '시험', job: 'AX 컨설턴트', stars: 1, intro: '시험', faces: {}, start: ['a'], taken: 'in', solved: 'fin',
   evidence: { a: { id: 'a', icon: '1', name: '가', desc: '가' }, b: { id: 'b', icon: '2', name: '나', desc: '나' }, c: { id: 'c', icon: '3', name: '다', desc: '다' } },
-  counts: { think: ['kim', 'claim:q'], game: ['door'], learn: ['sql'] }, todo: [{ if: ['!door'], text: '문 열기' }, { if: ['door', '!room'], text: '방 보기' }],
+  counts: { think: ['kim', 'claim:q'], game: ['door'], learn: ['sql'] }, todo: [{ if: ['!door'], text: '문 열기', spot: 'door' }, { if: ['door', '!room'], text: '방 보기' }],
   spots: [{ id: 'kim', zone: 'office', x: 1, y: 1, name: '김', char: 1, idle: '바빠요', go: [{ if: ['!in'], scene: 'in' }, { if: ['room', '!kim'], scene: 'kim' }] }, { id: 'door', zone: 'office', x: 2, y: 2, name: '문', img: '/d.webp', when: ['in'], idle: '잠김', go: [{ if: ['!door'], scene: 'door' }, { scene: 'room' }] }],
   scenes: {
     in: { kind: 'story', bg: '', who: '김', role: '', beats: [{ who: '김', text: '도와줘요' }] },
@@ -27,7 +27,7 @@ test('처음부터 끝까지: 순서를 건너뛸 수 없고 정답은 화면에
   assert.deepEqual(viewCase('ax99', doc, s).evidence, []);
   for (const x of ['door', 'room', 'kim', 'sql', 'board', 'fin', 'rep']) assert.equal(canOpen(doc, s, x), false, x);
   assert.deepEqual(enterSpot(doc, s, 'kim'), { scene: 'in' }); act(s, 'in', { do: 'end' });
-  assert.deepEqual(viewCase('ax99', doc, s).spots.map((p) => p.id), ['kim', 'door']); assert.deepEqual(viewCase('ax99', doc, s).todo, ['문 열기']);
+  assert.deepEqual(viewCase('ax99', doc, s).spots.map((p) => p.id), ['kim', 'door']); assert.deepEqual(viewCase('ax99', doc, s).todo, [{ text: '문 열기', spot: 'door' }]);
   assert.deepEqual(enterSpot(doc, s, 'kim'), { idle: '바빠요', who: '김' });
   assert.equal(act(s, 'door', { do: 'skip' }).next, 'room'); assert.equal(s.skip, 1);
   assert.equal(act(s, 'room', { do: 'leave' }).text, '1개 남음');

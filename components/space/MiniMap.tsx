@@ -10,12 +10,14 @@ import type { Spot } from "@/lib/space/world";
 import { MINIMAPS, type MapCtx } from "./minimapLayers";
 import styles from "./MiniMap.module.css";
 
-export default function MiniMap({ place, read, onGo, ctx, big = false, onOpen }: {
+/** 지도에 찍는 핀(사건 파일에서 지금 갈 곳, 2026-12-24 사용자 「지도에 위치정돈 찍어줘야하지않을까」) */
+export interface MapPin { id: string; x: number; y: number; label: string }
+export default function MiniMap({ place, read, onGo, ctx, pins = [], big = false, onOpen }: {
   /** 지금 있는 존(MINIMAPS의 키). 없는 존이면 그리지 않는다 */
   place: string;
   read: () => { me: Spot | null; people: Spot[]; bot: Spot | null };
   onGo: (p: Spot) => void;
-  ctx: MapCtx;
+  ctx: MapCtx; pins?: MapPin[];
   /** 큰 지도로 그린다 */
   big?: boolean;
   /** 작은 지도를 누르면 */
@@ -53,6 +55,7 @@ export default function MiniMap({ place, read, onGo, ctx, big = false, onOpen }:
         <g ref={dots} className={styles.people} style={{ strokeWidth: 16 * s }} />
         <g ref={bot} className={styles.bot}><path d="M0 -110 L26 -34 L106 -34 L42 14 L66 90 L0 44 L-66 90 L-42 14 L-106 -34 L-26 -34 Z" /></g>
         <g ref={me} className={styles.me}><circle r="150" className={styles.ring} /><circle r="74" /></g>
+        {pins.map((p) => { const right = p.x > world.width * 0.8, left = p.x < world.width * 0.2; return <g key={p.id} className={styles.pin} transform={`translate(${p.x} ${p.y}) scale(${s * (big ? 0.8 : 1.15)})`}><g className={styles.hop}><path d="M0 0 C-30 -70 -105 -110 -105 -190 A105 105 0 0 1 105 -190 C105 -110 30 -70 0 0 Z" /><text className={styles.mark} y="-140">!</text></g>{big && <text y={p.y < 480 * s ? 130 : -340} x={right ? 110 : left ? -110 : 0} style={{ textAnchor: right ? "end" : left ? "start" : "middle" }}>{p.label}</text>}</g>; })}
       </svg>
     </div>
   );
