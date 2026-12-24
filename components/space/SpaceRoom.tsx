@@ -1795,7 +1795,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
   useEffect(() => {
     const NAMES: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right", ShiftLeft: "run", ShiftRight: "run" };
-    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !!document.querySelector("dialog[open]");
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !!document.querySelector("dialog[open]") || "casefile" in document.body.dataset /* 사건을 푸는 동안 방향키 · 숫자 · Z가 마을에 새지 않게 */;
     const down = (e: KeyboardEvent) => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const name = NAMES[e.code];

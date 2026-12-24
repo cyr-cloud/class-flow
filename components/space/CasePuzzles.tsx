@@ -16,6 +16,8 @@ export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, children }: 
 export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onDone }: { puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; /** 다 풀면 읽을 칸 */ mark?: [number, number][]; onDone: (grid: number[][]) => void }) {
   const n = puzzle.length, [grid, setGrid] = useState(puzzle), [memo, setMemo] = useState<Record<string, number[]>>({}), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [bad, setBad] = useState<string[]>([]), [msg, setMsg] = useState("");
   const board = useRef<HTMLDivElement>(null), full = grid.every((r) => r.every(Boolean));
+  // 열자마자 숫자 키로 넣을 수 있게 첫 칸에 초점을 둔다
+  useEffect(() => { board.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }, []);
   const put = (v: number) => {
     const [r, c] = at; if (puzzle[r][c]) return;
     setBad([]); setMsg("");

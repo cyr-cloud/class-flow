@@ -105,6 +105,8 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
   const seen = useCallback((v?: CaseCard) => { if (v) { setView(v); onView(v); } }, [onView]);
   useEffect(() => { let on = true; call({ do: "enter", case: caseId, spot: spotId }).then((r) => { if (!on) return; seen(r.view); if (r.scene) setScene(r.scene); else if (r.idle) setIdle(r.idle); else onClose(); }).catch((e: Error) => { if (on) setErr(e.message); }); return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caseId, spotId]);
+  // 열려 있는 동안 마을은 자판을 듣지 않는다(SpaceRoom 의 typing)
+  useEffect(() => { document.body.dataset.casefile = "1"; return () => { delete document.body.dataset.casefile; }; }, []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 3800); return () => clearTimeout(t); }, [toast]);
   const go = useCallback((r: Got) => { if (r.scene) { setScene(r.scene); setTurn((n) => n + 1); } else if (r.out?.end) onClose(r.out.say ?? (r.view?.todo[0] ? `🗂️ 다음: ${r.view.todo[0]}` : undefined)); }, [onClose]);
   /** 한 일을 서버에 보낸다. hold: 말풍선이 끝난 뒤에 다음 장면으로 간다 */
