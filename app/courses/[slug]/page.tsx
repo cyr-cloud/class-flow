@@ -94,7 +94,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
               </thead>
               <tbody className="divide-y divide-line">
                 {[...days].sort((a, b) => a.day.localeCompare(b.day)).map((d) => (
-                  <tr key={d.id} className={d.day === today ? 'bg-mocha-tint font-semibold' : d.kind === 'off' ? 'text-mute' : ''} aria-current={d.day === today ? 'date' : undefined}>
+                  <tr key={d.id} className={d.day === today ? 'bg-mocha-tint font-semibold' : d.kind === 'off' ? 'text-[#c0392b]' : ''} aria-current={d.day === today ? 'date' : undefined}>
                     <td className="whitespace-nowrap px-4 py-2 tabular-nums"><Link href={dayLink(d)} className="hover:text-mocha">{scheduleDate(d.day)}</Link>{d.day === today && <span className="ml-1.5 text-xs text-mocha">오늘</span>}</td>
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums text-ink-soft">{d.time_text}</td>
                     <td className="whitespace-nowrap px-3 py-2">{DAY_KINDS[d.kind]}</td>
