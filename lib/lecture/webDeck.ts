@@ -97,7 +97,7 @@ export function nextWebStep(deck: WebDeck | null | undefined, page: number | nul
 // quiz   = 그 장을 퀴즈 장으로 — 학생이 고르고 강사가 정답을 연다
 // lab    = 그 장을 실습 장으로 — 학생이 결과물을 올린다
 
-export type WebAfter = { type: "wordcloud"; prompt: string } | { type: "survey"; display: SurveyDisplay; prompt: string; options: string[]; multiple: boolean };
+export type WebAfter = { type: "wordcloud"; prompt: string } | { type: "survey"; display: SurveyDisplay; prompt: string; options: string[]; multiple: boolean; private?: boolean };
 /** p = 실습 진행 체크(CLS-58) — 정답 없이 「Step 몇까지 했는지」 하나를 고른다 */
 export interface WebQuiz { q: string; o: string[]; a: number[]; p?: boolean }
 export interface WebPart { after?: WebAfter[]; quiz?: WebQuiz[]; lab?: number }
@@ -123,8 +123,8 @@ export function cleanWebParts(raw: unknown, pages: number): WebParts {
         }
         if (a?.type === "survey") {
           const s = cleanSurvey({ id: `x${i}`, type: "survey", prompt: a.prompt as string, display: a.display as SurveyDisplay,
-            options: Array.isArray(a.options) ? a.options as string[] : [], multiple: a.multiple === true });
-          return { type: "survey" as const, display: s.display, prompt: s.prompt, options: s.options, multiple: s.multiple };
+            options: Array.isArray(a.options) ? a.options as string[] : [], multiple: a.multiple === true, private: a.private === true });
+          return { type: "survey" as const, display: s.display, prompt: s.prompt, options: s.options, multiple: s.multiple, ...(s.private ? { private: true } : {}) };
         }
         throw new Error(`${page}장 뒤 참여 장 종류를 확인해 주세요.`);
       });
@@ -180,7 +180,7 @@ export function buildWebSlides(steps: number[], titles: string[], parts: WebPart
     (part.after ?? []).forEach((a, n) => {
       const id = webAfterId(page, n);
       slides.push({ slideNo: slides.length + 1, title: a.prompt.slice(0, 80), kind: "normal", labNo: null, boardId: null, items: [],
-        content: a.type === "wordcloud" ? { id, type: "wordcloud", prompt: a.prompt } : { id, type: "survey", prompt: a.prompt, display: a.display, options: a.options, multiple: a.multiple } });
+        content: a.type === "wordcloud" ? { id, type: "wordcloud", prompt: a.prompt } : { id, type: "survey", prompt: a.prompt, display: a.display, options: a.options, multiple: a.multiple, ...(a.private ? { private: true } : {}) } });
     });
   });
   return slides;

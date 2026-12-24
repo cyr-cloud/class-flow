@@ -1077,3 +1077,12 @@
 - 주소 규칙(`lib/course/courseBoard.ts`): 링크 있는 사람만 과정은 열쇠 포함, 학생에게 준비 중 과정은 안 보임, 팀원의 준비 중 과정은 `/me/courses/<slug>`. 역할이 여럿이면 높은 쪽. 다음 수업이 가까운 과정부터.
 - 검사: `tests/courseBoard.test.mjs` 8개 통과. 앱 전체 629개 중 7개 실패는 origin/master와 같은 기존 실패. eslint(오류 0, 기존 경고만) · tsc 통과. DB 변경 없음.
 - 화면: 실제 게시판 · 창 컴포넌트에 예시 과정 넷을 넣은 임시 페이지(커밋 안 함). 캡처 `generated/worklog/2026-12-24/GAME-285/`. 로그인한 실제 계정으로 운영 데이터를 띄워 보지는 못했다.
+
+## CLS-108 일자 시작 설문 · 강사만 보는 서술형 카드 (2026-12-24)
+
+- 요청: 2일차부터 일자마다 맨 앞에 전날 수업 설문(난이도 · 속도 · 어려웠던 점 · 건의 · 오늘의 TMI)과 전날 퀴즈 3문항(아이스브레이킹). 어려웠던 점과 건의는 강사만 본다.
+- 코드: 서술형 카드 설문에 `private` 옵션(`lib/lecture/survey.ts` cleanSurvey · hidePrivateSurveys). 웹교안 `after` 의 `"private": true` 를 받는다(`lib/lecture/webDeck.ts`).
+- 가림은 화면이 아니라 서버에서: `lib/live/server.ts` publicState 가 학생에게는 강사만 보는 장의 남의 답을 빼고 본인 답만 내려준다. 강사 화면은 프로젝터에 비칠 수 있어 「답 펼쳐 보기」로 접어 둔다(`components/lecture/SurveySlide.tsx`).
+- 웹교안(저장소 밖 content/lectures, gitignore): 새싹 3주차 2~4일 맨 앞(표지 · 저작권 뒤)에 「지난 수업 퀴즈」 3장(전날 퀴즈 장 그대로, 한눈에 보기 그림만 뺌) + 그 뒤 설문 5장. 백업 `index.before-opener-20261224.html`.
+- 검사: tests/privateSurvey 2 · liveSecurity 15(새 시험 CLS-108 포함) · survey 3 · webDeck 9 · webDeckConnect 2 · renderSurveyPdf 2 통과, eslint 통과. 해석기로 세 날 85 · 88 · 85장 확인, 헤드리스 Edge 렌더 확인.
+- 순서 주의: 코드 배포를 먼저 해야 한다. 옛 코드는 `private` 를 버려서 건의 카드가 모두에게 보인다.

@@ -313,3 +313,22 @@ test('CLS-77: only the teacher can clear student records, and the lesson itself 
   assert.equal(s.session.currentSlide, slide);
   assert.ok(Object.keys(s.ink ?? {}).length > 0, '판서는 남는다');
 });
+
+test('CLS-108: teacher-only cards reach students only as their own answer; the teacher sees all', async () => {
+  const id = `lesson${++n}`;
+  await teacher(id, {action: 'patch', partial: {}});
+  await teacher(id, {action: 'deck', deck: {sessionId: id, classId: null, source: 'md', updatedAt: 1, slides: [
+    {slideNo: 1, title: 's1', kind: 'normal', labNo: null, boardId: null, items: [], content: {id: 'secret-01', type: 'survey', prompt: '건의할 점', display: 'cards', options: [], multiple: false, private: true}},
+    {slideNo: 2, title: 's2', kind: 'normal', labNo: null, boardId: null, items: [], content: {id: 'open-001', type: 'survey', prompt: 'TMI', display: 'cards', options: [], multiple: false}},
+  ]}});
+  await teacher(id, {action: 'patch', partial: {currentSlide: 1}});
+  await student(id, {action: 'surveyRespond', slideId: 'secret-01', responderId: A, text: '앨리스 건의'});
+  await student(id, {action: 'surveyRespond', slideId: 'secret-01', responderId: B, text: '밥 건의'});
+  await teacher(id, {action: 'patch', partial: {currentSlide: 2}});
+  await student(id, {action: 'surveyRespond', slideId: 'open-001', responderId: B, text: '밥 TMI'});
+  const texts = (s) => s.surveyResponses.map((r) => r.text).sort();
+  assert.equal(stored(id).deck.slides[0].content.private, true);
+  assert.deepEqual(texts(await view(id, A)), ['밥 TMI', '앨리스 건의']);
+  assert.deepEqual(texts(await view(id, '')), ['밥 TMI']);
+  assert.deepEqual(texts(await view(id, '', TOKEN)), ['밥 TMI', '밥 건의', '앨리스 건의']);
+});

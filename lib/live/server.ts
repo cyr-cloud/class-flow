@@ -14,7 +14,7 @@ import { SEED_OWNER, guideFor, seedDemoStudents, seedPostsFor } from "./sample";
 import type { DeckSlide } from "../types";
 import type { Stroke } from "../lecture/inkStore";
 import type { LiveState, LiveCommand } from "./types";
-import { cleanSurvey, cleanSurveyResponse } from "../lecture/survey";
+import { cleanSurvey, cleanSurveyResponse, hidePrivateSurveys } from "../lecture/survey";
 import { cleanJournalDraft } from "../lecture/studentStats";
 import { liveRanking } from "../lecture/ranking";
 import { REACTIONS } from "./reactions";
@@ -201,7 +201,9 @@ export function isTeacher(state: Stored, token: string) {
 }
 
 export function publicState(state: Stored, teacher: boolean, viewerId = ""): LiveState {
-  const safe = hideIds(state, state.teacherToken, teacher, viewerId);
+  // CLS-108 강사만 보는 서술형 카드(건의 · 어려웠던 점) — 학생에게는 본인 답만 내려준다(화면 숨김이 아니라 여기서 뺀다)
+  const privateIds = new Set((state.deck?.slides ?? []).flatMap(s => s.content?.type === "survey" && s.content.private ? [s.content.id] : []));
+  const safe = hideIds(teacher ? state : hidePrivateSurveys(state, privateIds, viewerId), state.teacherToken, teacher, viewerId);
   // 샘플 강의로 열린 수업이면 실습 안내문을 파일에서 붙여 준다.
   // 저장된 덱에 넣어두지 않기 때문에, 안내문을 고치면 이미 열려 있는 수업에도 바로 반영된다.
   const sample = state.session.pdfKey === SAMPLE.pdf;
