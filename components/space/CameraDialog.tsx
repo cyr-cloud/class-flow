@@ -56,7 +56,7 @@ export default function CameraDialog({ photo, place, onClose, studio = false }: 
             <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-xs leading-5 text-ink-soft">
               {studio ? <>화보에는 <b className="text-ink">내 캐릭터만</b> 나와요. 사진관에 올리면 마을 회원 모두가 볼 수 있어요.</>
                 : <>화면에 보이는 <b className="text-ink">다른 사람의 캐릭터·닉네임·말풍선도 그대로</b> 찍혀요. 마을 회원 모두가 보게 되니, 친구가 싫어할 만한 사진은 올리지 말아 주세요.</>}
-              올린 사진은 내가 언제든 지울 수 있고, 신고가 {PHOTO_HIDE_AT}번 쌓이면 저절로 숨겨져요.
+              {" "}올린 사진은 내가 언제든 지울 수 있고, 신고가 {PHOTO_HIDE_AT}번 쌓이면 저절로 숨겨져요.
             </p>
             <label className="block">
               <span className="text-xs font-bold text-mute">한 줄 설명 (선택, {CAPTION_MAX}자까지)</span>
