@@ -22,7 +22,7 @@ import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, at
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
-import { GOLMOK_SHOPS, golmokShopAt, type GolmokShopId, GOLMOK, GOLMOK_DOOR, GOLMOK_WORLD, golmokKind, gzoneOf, nearGolmokDoor, nearGolmokExit, nearNightStall, NIGHT_STALL, nightMarketOn } from "@/lib/space/golmok";
+import { GOLMOK_SHOPS, golmokShopAt, type GolmokShopId, GOLMOK, golmokArt, GOLMOK_DOOR, GOLMOK_WORLD, golmokKind, gzoneOf, nearGolmokDoor, nearGolmokExit, nearNightStall, NIGHT_STALL, nightMarketOn } from "@/lib/space/golmok";
 import { CREATOR_SONG, FANTASY_SONG, GOLMOK_NIGHT_SONG, GOLMOK_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
 import { QUIZ_TOPICS } from "@/lib/quiz/topics";
 import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
@@ -409,9 +409,12 @@ function leaveVillage() {
   window.location.assign(villageExitHref());
 }
 
-function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
+function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLeave }: {
   ticket: string; url: string; firstLooks: Record<string, Look>; village: Record<string, string>; done: string[] | null; onDone: (step: string) => void; onLeave: (why: string) => void;
 }) {
+  const [where, setWhere] = useState<Where>("village");
+  // 골목 그림은 존을 연 사람에게만 미리 보낸다. 초대받아 온 손님은 들어온 뒤에 더한다(GAME-281)
+  const village = useMemo(() => (where === "golmok" && !openArt.gmground ? { ...openArt, ...golmokArt() } : openArt), [where, openArt]);
   const [people, setPeople] = useState<Person[]>([]);
   const [looks, setLooks] = useState(firstLooks);
   const [meId, setMeId] = useState("");
@@ -423,6 +426,8 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 스튜디오 방마다 오늘 푼 수(이름표 위 「? 1/3」 · 할 거리). 들어올 때 · 방 창을 닫을 때만 읽는다 */
   const [studioToday, setStudioToday] = useState<TodayProgress | null>(null);
   const [todayVer, setTodayVer] = useState(0);
+  /** 초대 손님으로 문제가 열릴 때 올린다(GAME-281) → 남은 퀴즈 · 오늘 할 일을 다시 읽는다 */
+  const [guestVer, setGuestVer] = useState(0);
   /** 판타지 모험대(2026-12-14 학생 공개): 그림을 받았으면 문과 칩을 보여 준다. 들어갈 수 있는지는 다른 존처럼 마을 서버가 정한다 */
   const fantasyOn = !!village.fground;
   /** 스튜디오 그림이 왔는지(2026-12-22 학생 공개) */
@@ -475,7 +480,6 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     return done;
   }, [renaming]);
   // 지금 있는 장소와 들어가고 나갈 때 잠깐 어두워지는 화면
-  const [where, setWhere] = useState<Where>("village");
   const whereRef = useRef<Where>("village");
   /** 장소를 옮기는 중이면 가는 곳(귀여운 로딩 화면). 새 장소 그림이 자리 잡을 때까지 잠깐 더 덮어 둔다 */
   const [movingTo, setMovingTo] = useState<Where | null>(null);
@@ -859,7 +863,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     let alive = true;
     fetch("/api/space/today").then((r) => (r.ok ? r.json() : null)).then((d: { today?: TodayProgress } | null) => { if (alive && d?.today) setStudioToday(d.today); }).catch(() => undefined);
     return () => { alive = false; };
-  }, [where, todayVer, talkOpen, quizOpen]); // 말 걸기 창 · 퀴즈 창을 열고 닫을 때도 새로 읽는다(2026-12-22 「다 풀었는데 5/6이야」: 퀴즈 창은 말 걸기 창을 닫은 뒤에 열려서 마지막 문제가 안 셌다)
+  }, [where, todayVer, guestVer, talkOpen, quizOpen]); // 말 걸기 창 · 퀴즈 창을 열고 닫을 때도 새로 읽는다(2026-12-22 「다 풀었는데 5/6이야」: 퀴즈 창은 말 걸기 창을 닫은 뒤에 열려서 마지막 문제가 안 셌다)
   // 오늘 아직 안 푼 강아지 머리 위에 말풍선을 띄운다. 자정이 지나면 다시 뜬다
   const [quizLeft, setQuizLeft] = useState<string[]>([]);
   const talkNpcId = talk?.id;
@@ -885,7 +889,7 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
     scheduleMidnight();
     document.addEventListener("visibilitychange", ask);
     return () => { alive = false; clearInterval(t); clearTimeout(midnight); document.removeEventListener("visibilitychange", ask); };
-  }, [quizNpc, talkNpcId]);
+  }, [quizNpc, talkNpcId, guestVer]);
   const [mutter, setMutter] = useState<{ id: string; text: string } | null>(null);
   const [party, setParty] = useState(false);
   const [replay, setReplay] = useState<Step[] | null>(null);
@@ -894,6 +898,23 @@ function Village({ ticket, url, firstLooks, village, done, onDone, onLeave }: {
   /** 전광판 노래를 켜 두었는지(다시 붙을 때 서버에 다시 알린다) */
   const watchingRef = useRef(false);
   const getSocket = useCallback(() => socket.current, []);
+  // 초대 손님도 문제 풀기(GAME-281, 2026-12-24 사용자 「초대받은 사람이 열리지 않은 존 왔을때 문제도 풀수있게」):
+  // 마을 서버에서 손님 표를 받아 사이트에 내면 그 존의 문제가 15분 열린다. 존에 있는 동안 10분마다 다시 낸다. 손님이 아니면 표가 안 온다
+  useEffect(() => {
+    if (where !== "fantasy" && where !== "creator" && where !== "golmok") return;
+    let alive = true;
+    const open = async (first: boolean) => {
+      try {
+        const r = await socket.current?.timeout(6000).emitWithAck("guest:pass") as { ok: boolean; ticket?: string } | undefined;
+        if (!alive || !r?.ok || !r.ticket) return;
+        const res = await fetch("/api/space/guest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket: r.ticket }) });
+        if (alive && res.ok && first) setGuestVer((n) => n + 1);
+      } catch { /* 예전 마을 서버이거나 끊김: 문제만 안 열린다 */ }
+    };
+    void open(true);
+    const t = setInterval(() => void open(false), 600000);
+    return () => { alive = false; clearInterval(t); };
+  }, [where]);
   const live = useRef(new Map<string, Live>());
   const me = useRef("");
   const view = useRef<HTMLDivElement>(null);

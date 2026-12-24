@@ -1054,9 +1054,15 @@ test('guest summon: an opener can call someone without the zone in; once they le
     assert.equal((await b.s.emitWithAck('summon:answer', { from: a.me, yes: true })).ok, true);
     const v = await came;
     assert.equal(v.place, 'office');
+    // 손님 표(GAME-281): 손님에게만, 지금 와 있는 존으로 서명해 준다
+    const pass = await b.s.emitWithAck('guest:pass');
+    assert.equal(pass.ok, true); assert.equal(pass.zone, 'office');
+    assert.equal(JSON.parse(Buffer.from(pass.ticket.split('.')[0], 'base64url').toString()).zone, 'office');
+    assert.equal((await a.s.emitWithAck('guest:pass')).ok, false, '존을 연 사람은 손님이 아니다');
     // 오피스를 나가면 손님 자격이 끝난다
     await walkTo(b.s, v, OFFICE_EXIT);
     assert.equal((await b.s.emitWithAck('enter', 'village')).ok, true);
+    assert.equal((await b.s.emitWithAck('guest:pass')).ok, false, '나가면 표가 안 나온다');
     await walkTo(b.s, { x: OFFICE_OUTSIDE.x, y: OFFICE_OUTSIDE.y }, OFFICE_DOOR);
     assert.match((await b.s.emitWithAck('enter', 'office')).error ?? '', /갈 수 없어요/);
   } finally { await t.stop(); }

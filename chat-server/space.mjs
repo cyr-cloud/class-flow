@@ -1081,6 +1081,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.caveCallAt = t;
       ack({ ok: true, sent });
     });
+    // 손님 표(GAME-281, 2026-12-24 사용자 「초대받은 사람이 열리지 않은 존 왔을때 문제도 풀수있게」): 지금 손님으로 와 있는 존을 서명해 준다.
+    // 화면이 사이트(/api/space/guest)에 내면 그 존의 퀴즈 · 가게 · 미션이 잠깐 열린다
+    socket.on('guest:pass', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed() || me.guest === undefined || opened(me, me.guest)) return ack({ ok: false });
+      ack({ ok: true, zone: me.guest, ticket: oxSign('guest', { id: me.id, zone: me.guest, exp: now() + 60000 }) });
+    });
     socket.on('summon:answer', (m, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || !m || typeof m.from !== 'string' || typeof m.yes !== 'boolean') return ack({ ok: false, error: '답하지 못했어요.' });
