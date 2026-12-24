@@ -634,9 +634,28 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
           for (const p of room.people.values()) if (p.place === 'office') p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone: 'boss' });
           return ack({ ok: true });
         }
-        const zone = zoneOf(me);
+        // 팀 구역(1팀~11팀) 안에서 한 말도 이제 오피스 전체에 간다. 팀끼리만 할 말은 채팅창 드롭다운 「팀」(say:team)으로 보낸다
+        // (CLS-105, 2026-12-24 사용자 「팀구역마다 채팅할수있게 하면 너무 불편한거같아서」). 회의실 · 라운지는 그대로 그 구역 안에서만
+        const here = zoneOf(me), zone = TEAM_IDS.has(here) ? 'hall' : here;
         for (const p of room.people.values()) if (p.place === 'office' && (zone === 'hall' || zoneOf(p) === zone)) p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone });
       } else space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
+      ack({ ok: true });
+    });
+    // 팀 채팅(CLS-105, 채팅창 드롭다운 「팀」): 입장권에 든 내 팀(사이트 DB가 정한 값, 풀 수 없음)이 같은 사람에게만 보낸다.
+    // 이 마을(방) 안이면 어느 장소에 있든 받는다. 팀 구역에 들어가지 않아도 된다. 다른 사람에게는 아예 보내지 않는다(화면에서 숨기는 게 아니다).
+    // 귓속말처럼 소리 내지 않는 말이라 조용한 곳에서도 된다. 집중 중에는 안 된다. 보통 말과 같은 빠르기 제한
+    socket.on('say:team', (text, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed()) return ack({ ok: false, error: '잠시 뒤 다시 말해 주세요.' });
+      if (!me.team) return ack({ ok: false, error: '아직 팀이 없어요. 팀에 들어가면 팀 채팅을 쓸 수 있어요.' });
+      if (me.focus) return ack({ ok: false, error: '집중 중에는 말하지 않아요.' });
+      const clean = tidy(text);
+      if (!clean || clean.length > MAX_TEXT) return ack({ ok: false, error: `1~${MAX_TEXT}자로 말해 주세요.` });
+      const t = now();
+      me.says = me.says.filter((s) => t - s < 8000);
+      if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
+      me.says.push(t);
+      for (const p of room.people.values()) if (p.team === me.team) p.socket.emit('say:team', { pid: me.pid, name: me.name, text: clean, place: me.place });
       ack({ ok: true });
     });
     // 귓속말(2026-12-02 사용자 요청): 그 사람에게만 보낸다. 서버에 남기지 않고 말풍선도 띄우지 않는다.

@@ -61,6 +61,7 @@ import SpiritBlessingBadge from "./SpiritBlessingBadge";
 import { SpiritTraceFeedback, SpiritTraceMarker, type LiveTraceReaction, type TraceReaction } from "./SpiritTraceFeedback";
 import dynamic from "next/dynamic";
 import { useVillageTeam } from "@/lib/space/villageTeam";
+import { lineTag, scopeOptions, scopePlaceholder, whisperCandidates, NO_TEAM, type ChatScope } from "@/lib/space/chatScope";
 import { teamDuelRequest, teamDuelRival, type TeamDuelRival, type TeamStrikeLive } from "@/lib/space/teamDuel";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
 import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
@@ -300,7 +301,7 @@ interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTra
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
-interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장) */ whisper?: { pid: string; name: string }; /** 칸막이 구역 안에서만 간 말: 그 구역 이름(예: 3팀). 대화 기록 앞에 [3팀]으로 보인다(GAME-159) */ zone?: string }
+interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장). out = 내가 보낸 것 */ whisper?: { pid: string; name: string; out?: boolean }; /** 팀 채팅(CLS-105): 우리 팀원에게만 간 말. 대화 기록 앞에 [팀] */ team?: boolean; /** 칸막이 구역 안에서만 간 말: 그 구역 이름(예: 3팀). 대화 기록 앞에 [3팀]으로 보인다(GAME-159) */ zone?: string }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
 const BULBS: [number, number, string][] = [
@@ -754,6 +755,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
   // 귓속말 상대. 정해 두면 채팅칸에 쓴 말이 그 사람에게만 간다
   const [whisperTo, setWhisperTo] = useState<{ pid: string; name: string } | null>(null);
+  // 채팅 보낼 범위 드롭다운(CLS-105): 전체 · 팀 · 귓속말. 귓속말 상대를 고르면(이름 누르기 · 사람 메뉴 포함) 저절로 귓속말이 된다
+  const [chatScope, setChatScope] = useState<ChatScope>("all");
   const mailRef = useRef(false);
   const houseRef = useRef<House | null>(null);
   /** 팀 이름 배지 가까이 있으면 그 팀(E로 이름 바꾸기, 2026-12-02 사용자 「너무 티가 안 나」) */
@@ -1265,9 +1268,17 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (blocked(from) || typeof text !== "string") return;
       const id = ++counter.current;
       bubble(from, text, id, true);
-      setLines((l) => [...l.slice(-49), { id, pid: from, name: `🤫 ${name} → 나`, text, whisper: { pid: from, name } }]);
+      setLines((l) => [...l.slice(-49), { id, pid: from, name: `🤫 ${name}`, text, whisper: { pid: from, name } }]);
       setLogOpen(true);
       tell(`🤫 ${name}님의 귓속말`);
+    });
+    // 팀 채팅(CLS-105): 서버가 우리 팀원에게만 보낸다. 다른 장소에 있는 팀원 말도 대화창에 남기고, 같은 장소면 머리 위에도 띄운다
+    s.on("say:team", ({ pid, name, text, place }: { pid: string; name: string; text: string; place?: Where }) => {
+      if (blocked(pid) || typeof text !== "string") return;
+      const id = ++counter.current;
+      if ((place ?? "village") === whereRef.current) bubble(pid, text, id);
+      setLines((l) => [...l.slice(-49), { id, pid, name: typeof name === "string" ? name : live.current.get(pid)?.name ?? "팀원", text, team: true }]);
+      if (!mutedRef.current.has(name)) setLogOpen(true);
     });
     s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });
     s.on("punch", ({ from, to }: { from: string; to: string | null }) => {
@@ -2039,7 +2050,17 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         setDraft("");
         const id = ++counter.current;
         bubble(me.current, text, id, true);
-        setLines((l) => [...l.slice(-49), { id, pid: me.current, name: `🤫 나 → ${to.name}`, text, whisper: to }]);
+        setLines((l) => [...l.slice(-49), { id, pid: me.current, name: "🤫 나", text, whisper: { ...to, out: true } }]);
+      });
+      return;
+    }
+    if (chatMode === "whisper") { tell("귓속말 받을 사람을 먼저 골라 주세요."); return; }
+    if (chatMode === "team") {
+      if (!hasTeam) { tell(NO_TEAM); return; }
+      // 예전 마을 서버에는 say:team이 없어 답이 오지 않는다. 기다리지 않고 알려 준다
+      socket.current?.timeout(5000).emit("say:team", text, (err: Error | null, r?: { ok: boolean; error?: string }) => {
+        if (err || !r) { tell("팀 채팅을 보내지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+        if (r.ok) setDraft(""); else tell(r.error ?? "보내지 못했어요.");
       });
       return;
     }
@@ -2242,6 +2263,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     incoming: villageTeam.state.incoming.filter((invitation) => !muted.has(invitation.name)),
   };
   const teamInvites = teamView?.incoming.length ?? 0;
+  // 팀 채팅(CLS-105)은 팀에 들어가 있어야 고를 수 있다. 실제로 누가 받는지는 마을 서버가 입장권의 팀으로 정한다
+  const hasTeam = !!teamView?.team;
+  const chatMode: ChatScope = whisperTo ? "whisper" : chatScope === "team" && !hasTeam ? "all" : chatScope;
   const popInvites = teamView?.incoming.filter((invitation) => !laterInvites.has(invitation.id)) ?? [];
   // 프로필을 연 사람이 우리 팀이 아니면 어느 팀인지 물어본다 → 다른 팀이면 「팀 대결」 버튼을 띄운다
   const rivalName = chosen && teamView?.team && !teamView.team.members.some((m) => m.name === chosen.name) ? chosen.name : "";
@@ -2752,7 +2776,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
         <div className={styles.placeRow}>
-        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone} 사람에게만 말이 보여요`}</span>}
+        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : myTeam ? `💬 ${teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone}: 오피스 전체에 말이 보여요 · 팀끼리는 채팅창에서 「팀」을 골라요` : `💬 ${myZone} 사람에게만 말이 보여요`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
           {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
           {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : teamView?.team?.mineLeader ? "지금 안에 있는 사람과 우리 팀원만 드나들 수 있게 잠가요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
@@ -3067,7 +3091,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <ol ref={logList}>
               {lines.length === 0 && <li className={styles.quiet}>아직 오간 말이 없어요. 먼저 인사해 볼까요?</li>}
               {lines.filter((l) => !muted.has(l.name)).map((l) => (
-                <li key={l.id} className={l.whisper ? styles.whisper : undefined}>{l.zone && <span className={styles.logTag} title={`${l.zone} 사람에게만 간 말`}>[{l.zone}]</span>}{l.whisper && <span className={styles.logTag} title="두 사람에게만 간 귓속말">[귓속말]</span>}{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo(l.whisper!); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
+                <li key={l.id} className={l.whisper ? styles.whisper : l.team ? styles.teamLine : undefined}>{(() => { const tag = lineTag(l); return tag && <span className={styles.logTag} title={tag.title}>{tag.text}</span>; })()}{l.whisper ? <button type="button" className={styles.whisperName} title={`${l.whisper.name}님에게 귓속말`} onClick={() => { setShout(false); setWhisperTo({ pid: l.whisper!.pid, name: l.whisper!.name }); input.current?.focus(); }}>{l.name}</button> : <b>{l.name}</b>}{" "}
                   {/* 링크는 http·https만, 우리 사이트는 새 탭으로 바로, 바깥은 어디로 가는지 먼저 보여 준다 */}
                   {splitLinks(l.text, location.hostname).map((p, i) => "href" in p
                     ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} className={styles.link}
@@ -3084,10 +3108,21 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" disabled={shooting} aria-label="지금 화면 사진 찍기" title="지금 보이는 마을 화면을 찍어요" onClick={() => void shoot()}>{shooting ? "⏳" : "📷"}</button>
           {admin && <button type="button" aria-pressed={shout} aria-label="공지로 보내기" title="켜고 보내면 모두의 화면 가운데에 떠요" onClick={() => { setShout((v) => !v); input.current?.focus(); }}>📢</button>}
           {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
-          <form onSubmit={speak} className={whisperTo ? styles.whispering : undefined}>
-            {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => setWhisperTo(null)}>🤫 {whisperTo.name} ✕</button>}
-            <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && !whisperTo) || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={whisperTo ? `${whisperTo.name}님에게만 보여요` : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "복도" ? "오피스 전체에 보여요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+          <form onSubmit={speak} className={chatMode === "whisper" ? styles.whispering : chatMode === "team" ? styles.teamTalking : undefined}>
+            {/* 보낼 범위(CLS-105): 전체 · 팀 · 귓속말. 팀이 없으면 「팀」은 고를 수 없고 이유를 보여 준다 */}
+            <select className={styles.scopePick} value={chatMode} aria-label="보낼 범위" title={hasTeam ? "누구에게 보낼지 골라요" : `누구에게 보낼지 골라요 · ${NO_TEAM}`}
+              onChange={(e) => { const v = e.target.value as ChatScope; setShout(false); if (v !== "whisper") setWhisperTo(null); setChatScope(v); input.current?.focus(); }}>
+              {scopeOptions({ hasTeam }).map((o) => <option key={o.value} value={o.value} disabled={o.disabled} title={o.reason}>{o.label}</option>)}
+            </select>
+            {whisperTo && <button type="button" className={styles.whisperTag} aria-label={`${whisperTo.name}님에게 귓속말 그만하기`} title="귓속말 그만하기" onClick={() => { setWhisperTo(null); setChatScope("all"); }}>🤫 {whisperTo.name} ✕</button>}
+            {chatMode === "whisper" && !whisperTo && (
+              <select className={styles.whisperPick} value="" aria-label="귓속말 받을 사람" onChange={(e) => { const p = people.find((q) => q.pid === e.target.value); if (p) { setWhisperTo({ pid: p.pid, name: p.name }); input.current?.focus(); } }}>
+                <option value="" disabled>받는 사람 고르기</option>
+                {whisperCandidates(people, meId, muted).map((p) => <option key={p.pid} value={p.pid}>{p.name}</option>)}
+              </select>
+            )}
+            <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && chatMode === "all") || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
+              placeholder={chatMode !== "all" ? scopePlaceholder(chatMode, { whisperName: whisperTo?.name, allText: "" }) : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "복도" || myTeam ? "오피스 전체에 보여요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}
