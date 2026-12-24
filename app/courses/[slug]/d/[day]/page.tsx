@@ -13,6 +13,9 @@ import { loadCourse } from '../../../data';
 import { VisibilityNote } from '../../../ui';
 import { DeckEmbed, LiveJoin } from '../../deck';
 import PageContainer from '@/components/PageContainer';
+import ChatLogList from '@/components/course/ChatLogList';
+import { dayChatAccess, readDayLogs } from '@/lib/course/chatArchive';
+import { mergeLogs } from '@/lib/course/chatLog';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +60,10 @@ export default async function DayPage({ params, searchParams }: Props) {
   const webPdf = !day.deck_url && webFolder && await hasLecturePdf(webFolder.split('/')[2]).catch(() => false)
     ? lecturePassUrl(`${webFolder}lecture.pdf`, { course: course.slug, day: day.day, key })
     : null;
+  // CLS-106 강사가 「학생에게 채팅 기록 공개」를 켠 차시면 그 과정 학생에게 그날 채팅을 읽기 전용으로(결석한 학생용).
+  // 읽어도 되는지는 DB 함수 day_chat_access가 정한다. 강사 · 운영자는 내 수업 > 「수업 채팅 기록」에서 본다
+  const chatAccess = await dayChatAccess(client, day.id).catch(() => null);
+  const chat = chatAccess && !chatAccess.staff ? mergeLogs((await readDayLogs(chatAccess)).logs) : null;
 
   return (
     <PageContainer className="py-10 sm:py-14">
@@ -139,6 +146,14 @@ export default async function DayPage({ params, searchParams }: Props) {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {chat && (
+        <section aria-labelledby="day-chat" className="mt-6 rounded-2xl border border-line bg-paper px-5 py-4">
+          <h2 id="day-chat" className="text-sm font-bold text-ink">💬 그날 수업 채팅</h2>
+          <p className="mt-0.5 text-xs text-mute">실시간 수업에서 오간 채팅이에요. 읽기만 할 수 있어요.</p>
+          <ChatLogList lines={chat} className="mt-3" />
         </section>
       )}
 

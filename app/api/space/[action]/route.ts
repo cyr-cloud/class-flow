@@ -49,7 +49,7 @@ import { checkVideo, luckyTicket, videoTicket } from '@/lib/space/video';
 import { isOwnImagePath } from '@/lib/gallery/model';
 import { isQuizTopic } from '@/lib/quiz/topics';
 import { ALL_NPCS, FANTASY_NPC_IDS, GOLMOK_NPC_IDS, MEDIEVAL_NPC_IDS, OFFICE_NPC_IDS, isStep } from '@/lib/space/npcs';
-import { eggWaiting, finishStep, readCloset, readLooks, readStroll, myTeamTag, spaceCharacter, spaceTicket } from '@/lib/space/store';
+import { eggWaiting, finishStep, readCloset, readLooks, readStroll, myTeamTag, myCourseTags, spaceCharacter, spaceTicket } from '@/lib/space/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -904,7 +904,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
 
   const secret = process.env.CHAT_TOKEN_SECRET, url = process.env.CHAT_SERVER_URL;
   if (!secret || secret.length < 32 || !url) return Response.json({ message: '마을 연결을 준비 중이에요.' }, { status: 503 });
-  const [look, fp, wing, team, deco] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing(), myTeamTag().catch(() => null), wearingDeco()]);
+  const [look, fp, wing, team, deco, courses] = await Promise.all([spaceCharacter(), readFootprints(), wearingWing(), myTeamTag().catch(() => null), wearingDeco(), myCourseTags().catch(() => null)]);
   // 단 칭호(GAME-213): 얻은 것인지 여기서 다시 센다. DB 함수가 아직 없으면 관리자만 「태초의 설계자」
   const titles = await readTitles({ level: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin' });
   const title = titles ? wornTitle(titles.chosen, titles.stats) : me.access === 'admin' ? 'founder' : undefined;
@@ -919,6 +919,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const { fresh, mark } = newTitlesOf(titles.stats, titles.seen, LEVEL_STEPS.length + 1);
     if ((mark.length || titles.seen === null) && await markTitlesSeen(mark, titles.seen === null)) newTitles = fresh;
   }
-  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, deco, team, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title, home: titles?.home });
+  const ticket = spaceTicket(secret, { userId: me.userId, name: me.nickname, ...look, ...(testWithoutPet ? { pet: '' } : testPet ? { pet: testPet } : {}), wing, deco, team, courses, lv: fp ? levelOf(fp.earned).level : undefined, admin: me.access === 'admin', title, home: titles?.home });
   return Response.json({ ticket, url, ...(newTitles.length ? { newTitles } : {}) }, { headers });
 }

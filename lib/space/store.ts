@@ -174,17 +174,31 @@ export async function finishStep(step: string): Promise<boolean> {
   return !error && data === true;
 }
 
-/** 내 팀 번호와 팀장 여부(GAME-190 팀장이 잠근 팀 방에 팀원이 드나들기). 팀이 없거나 못 읽으면 null — 입장은 막지 않는다 */
-export async function myTeamTag(): Promise<{ id: string; lead: boolean } | null> {
-  const { data, error } = await (await createUserClient()).rpc('my_team_tag');
+/** 내 팀 번호와 팀장 여부(GAME-190 팀장이 잠근 팀 방에 팀원이 드나들기). 팀이 없거나 못 읽으면 null — 입장은 막지 않는다
+ *  name: 팀 이름(CLS-105b 강사 화면 팀 채팅 머리표). 못 읽으면 없다 */
+export async function myTeamTag(): Promise<{ id: string; lead: boolean; name?: string } | null> {
+  const client = await createUserClient();
+  const { data, error } = await client.rpc('my_team_tag');
   const t = data as { id?: unknown; lead?: unknown } | null;
-  return !error && t && typeof t.id === 'string' ? { id: t.id, lead: t.lead === true } : null;
+  if (error || !t || typeof t.id !== 'string') return null;
+  const state = await client.rpc('classflow_team', { p_action: 'state', p_target: null, p_invite: null }).then((r) => r, () => null);
+  const name = (state?.data as { team?: { name?: unknown } | null } | null)?.team?.name;
+  return { id: t.id, lead: t.lead === true, ...(typeof name === 'string' && name.trim() ? { name: name.trim().slice(0, 30) } : {}) };
 }
 
 /** 실시간 서버 입장권. 계정 번호는 풀 수 없는 값으로 바꿔 넣는다. 수업 채팅 입장권과 섞어 쓸 수 없다 */
 /** wing: 단 날개(2026-12-14 학생 공개). 날개를 달면 드래곤은 데리고 다니지 않는다(pet '') */
-export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; /** 얼굴 꾸미기(GAME-244) `id:x:y:s:r,…`. 없으면 '' */ deco?: string; team?: { id: string; lead: boolean } | null; /** 칭호 열쇠(GAME-213, lib/space/titles.ts) */ title?: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211 이름표 집 표시) */ home?: number }): string {
+/** 내가 수강생 · 운영진인 과정(CLS-105c 팀 채팅 운영진 열람). DB 함수 my_course_tags가 아직 없거나 못 읽으면 null — 입장은 막지 않는다 */
+export async function myCourseTags(): Promise<{ staff: string[]; student: string[] } | null> {
+  const { data, error } = await (await createUserClient()).rpc('my_course_tags');
+  const t = data as { staff?: unknown; student?: unknown } | null;
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 30) : []);
+  return !error && t ? { staff: ids(t.staff), student: ids(t.student) } : null;
+}
+
+export function spaceTicket(secret: string, p: { userId: string; name: string; char: number; costume: string; spaces: string[]; admin: boolean; lv?: number; n?: number; pet?: string; wing?: string; /** 얼굴 꾸미기(GAME-244) `id:x:y:s:r,…`. 없으면 '' */ deco?: string; team?: { id: string; lead: boolean; name?: string } | null; /** CLS-105c 내가 수강생 · 운영진인 과정 번호(my_course_tags) */ courses?: { staff: string[]; student: string[] } | null; /** 칭호 열쇠(GAME-213, lib/space/titles.ts) */ title?: string; /** 사는 집의 가장 높은 등급 1~5(GAME-211 이름표 집 표시) */ home?: number }): string {
   const id = createHash('sha256').update(`${secret}:space:${p.userId}`).digest('hex');
-  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), lv: p.lv, n: p.n, ...(p.deco ? { deco: p.deco } : {}), ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const courseTag = (c: string) => createHash('sha256').update(`${secret}:course:${c}`).digest('hex').slice(0, 16);
+  const data = Buffer.from(JSON.stringify({ id, name: p.name, char: p.char, costume: p.costume, spaces: p.spaces, admin: p.admin, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), lv: p.lv, n: p.n, ...(p.deco ? { deco: p.deco } : {}), ...(p.wing ? { wing: p.wing } : p.pet ? { pet: p.pet } : {}), ...(p.team ? { team: createHash('sha256').update(`${secret}:team:${p.team.id}`).digest('hex').slice(0, 16), lead: p.team.lead, ...(p.team.name ? { tname: p.team.name.replace(/[\u0000-\u001f\u007f]/g, ' ') } : {}) } : {}), ...(p.courses?.student.length ? { crs: p.courses.student.slice(0, 30).map(courseTag) } : {}), ...(p.courses?.staff.length ? { ops: p.courses.staff.slice(0, 30).map(courseTag) } : {}), exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
   return `${data}.${createHmac('sha256', secret).update(`space:${data}`).digest('base64url')}`;
 }

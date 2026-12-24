@@ -449,6 +449,15 @@
 .whispering { display: flex; align-items: center; gap: 6px; }
 .whisperTag { flex: none; padding: 7px 10px; border-radius: 12px; background: #efe8f8; color: #6b4fa0; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .whispering input { border-color: #b9a3dd !important; }
+/* 채팅 보낼 범위 드롭다운(CLS-105): 전체 · 팀 · 귓속말. 팀 말은 파란색, 귓속말은 보라색 */
+.tools form { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.scopePick, .whisperPick { flex: none; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--color-line-strong); background: var(--color-paper); font-size: 13px; font-weight: 700; color: inherit; cursor: pointer; }
+.whisperPick { max-width: 140px; border-color: #b9a3dd; color: #6b4fa0; }
+.whispering .scopePick { border-color: #b9a3dd; color: #6b4fa0; background: #efe8f8; }
+.teamTalking .scopePick { border-color: #8db3e2; color: #24589a; background: #e8f1fb; }
+.teamTalking input { border-color: #8db3e2 !important; }
+.log li.teamLine { color: #24589a; }
+.log li.teamLine .logTag { color: #24589a; }
 /* 건물 이름표 · 공간이동 */
 .village .doorLabel { padding: 5px 16px; font-size: 18px; border-width: 2px; border-color: #8a5a3c; color: #4d2e17; box-shadow: 0 3px 10px #0002; }
 .village .liveLabel { border-color: #e0392b; color: #b3261e; }

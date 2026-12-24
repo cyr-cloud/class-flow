@@ -422,6 +422,80 @@ test('whisper: only the one person hears it, never the room, and focus is respec
   } finally { await t.stop(); }
 });
 
+test('team chat: only my team hears it, other teams and people without a team never get it', async () => {
+  const t = await start();
+  try {
+    const mine = 'aaaaaaaaaaaaaaaa', other = 'bbbbbbbbbbbbbbbb';
+    const a = await t.enter(actor('ta', { team: mine })), b = await t.enter(actor('tb', { team: mine }));
+    const c = await t.enter(actor('tc', { team: other })), d = await t.enter(actor('td'));
+    const leaked = [];
+    for (const p of [c, d]) { p.s.on('say:team', (m) => leaked.push(m)); p.s.on('say', (m) => leaked.push(m)); }
+    const got = once(b.s, 'say:team'), echo = once(a.s, 'say:team');
+    assert.equal((await a.s.emitWithAck('say:team', '  우리 팀만 봐요 ')).ok, true);
+    assert.deepEqual(await got, { pid: a.me, name: '학생ta', text: '우리 팀만 봐요', place: 'village' });
+    assert.equal((await echo).text, '우리 팀만 봐요', 'the sender sees their own line');
+    // 팀이 없으면 보낼 수 없다(이유를 알려 준다). 이상한 글도 거절
+    assert.match((await d.s.emitWithAck('say:team', '나도')).error, /팀이 없/);
+    for (const bad of ['', '   ', 'x'.repeat(101), 3, null, { text: '객체' }]) assert.equal((await a.s.emitWithAck('say:team', bad)).ok, false);
+    // 집중 중에는 안 된다
+    const pa = [...t.server.space.rooms[0].people.values()].find((p) => p.pid === a.me);
+    pa.focus = { topic: '코딩', minutes: 25, at: Date.now() };
+    assert.match((await a.s.emitWithAck('say:team', '집중 중')).error, /집중/);
+    pa.focus = null;
+    await wait(300);
+    assert.deepEqual(leaked, [], 'another team and a teamless person hear nothing');
+  } finally { await t.stop(); }
+});
+
+test('team chat: the teacher hears every team with its name, other-team students still hear nothing (CLS-105b)', async () => {
+  const t = await start();
+  try {
+    const one = 'cccccccccccccccc', two = 'dddddddddddddddd';
+    const a = await t.enter(actor('ua', { team: one, tname: '1팀' })), b = await t.enter(actor('ub', { team: two, tname: '2팀' }));
+    const c = await t.enter(actor('uc', { team: two, tname: '2팀' }));
+    const teacher = await t.enter(actor('teacher', { admin: true }));
+    const aHeard = [];
+    a.s.on('say:team', (m) => aHeard.push(m));
+    const toTeacher = once(teacher.s, 'say:team'), toMate = once(c.s, 'say:team');
+    assert.equal((await b.s.emitWithAck('say:team', '2팀 회의')).ok, true);
+    assert.deepEqual(await toTeacher, { pid: b.me, name: '학생ub', text: '2팀 회의', place: 'village', team: '2팀' });
+    assert.deepEqual(await toMate, { pid: b.me, name: '학생ub', text: '2팀 회의', place: 'village' }, 'teammates get no team label');
+    const fromOne = once(teacher.s, 'say:team');
+    assert.equal((await a.s.emitWithAck('say:team', '1팀도')).ok, true);
+    assert.equal((await fromOne).team, '1팀');
+    await wait(300);
+    assert.deepEqual(aHeard.map((m) => m.text), ['1팀도'], 'team 1 never hears team 2');
+    // 팀 이름은 서명된 입장권 값만. 이상한 값은 입장 거절
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { team: one, tname: '가'.repeat(31) })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { team: one, tname: 'a\nb' })), secret));
+  } finally { await t.stop(); }
+});
+
+test('team chat: a course operator hears teams of their own course students only, never another course (CLS-105c)', async () => {
+  const t = await start();
+  try {
+    const C = '1111111111111111', C2 = '2222222222222222';
+    const a = await t.enter(actor('ua', { team: 'cccccccccccccccc', tname: '1팀', crs: [C] }));
+    const b = await t.enter(actor('ub', { team: 'dddddddddddddddd', tname: '2팀', crs: [C2] }));
+    const op = await t.enter(actor('op', { ops: [C] })), otherOp = await t.enter(actor('op2', { ops: [C2] }));
+    const stuOfC = await t.enter(actor('uc', { team: 'eeeeeeeeeeeeeeee', tname: '3팀', crs: [C] }));
+    const opHeard = [], otherOpHeard = [], peerHeard = [];
+    op.s.on('say:team', (m) => opHeard.push(m));
+    otherOp.s.on('say:team', (m) => otherOpHeard.push(m));
+    stuOfC.s.on('say:team', (m) => peerHeard.push(m));
+    assert.equal((await a.s.emitWithAck('say:team', 'C반 1팀')).ok, true);
+    assert.equal((await b.s.emitWithAck('say:team', 'C2반 2팀')).ok, true);
+    await wait(300);
+    assert.deepEqual(opHeard.map((m) => [m.text, m.team]), [['C반 1팀', '1팀']], 'the operator of C hears C students with the team name');
+    assert.deepEqual(otherOpHeard.map((m) => [m.text, m.team]), [['C2반 2팀', '2팀']], 'the operator of C2 never hears C students');
+    assert.deepEqual(peerHeard, [], 'a student of the same course in another team hears nothing (crs is not ops)');
+    // 과정 표시는 서명된 입장권 값만. 모양이 틀리면 입장 거절
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { ops: ['zz'] })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { crs: 'aaaaaaaaaaaaaaaa' })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { ops: Array(31).fill(C) })), secret));
+  } finally { await t.stop(); }
+});
+
 test('little AI countdown: arriving people learn how long until the next one', async () => {
   const t = await start();
   try {
@@ -890,7 +964,7 @@ test('office: only from its door, people see who went where, talk stays in each 
   } finally { await t.stop(); }
 });
 
-test('office zones: talk reaches only people in the same team zone (the hall talks to the whole office)', async () => {
+test('office zones: talk in a team zone or the hall reaches the whole office, never the village', async () => {
   const t = await start();
   try {
     const go = async (n, spot) => {
@@ -905,28 +979,17 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
     const c = await go('zc', { x: 1000, y: 1400 }), d = await go('zd', { x: 1300, y: 1400 }), e = await go('ze', { x: 1000, y: 1900 });
     const out = await t.enter(actor('zf'));
     const missed = [];
-    e.s.on('say', (m) => missed.push(m));
     out.s.on('say', (m) => missed.push(m));
-    const heard = once(d.s, 'say');
+    // 팀 구역 안에서 한 말도 이제 오피스 전체(다른 팀 구역 사람 포함)에 간다. 팀끼리 할 말은 드롭다운 「팀」(say:team)으로(CLS-105)
+    const heard = [once(d.s, 'say'), once(e.s, 'say')];
     assert.equal((await c.s.emitWithAck('say', '1팀 회의해요')).ok, true);
-    assert.deepEqual(await heard, { pid: c.me, text: '1팀 회의해요', place: 'office', zone: 'team1' });
+    for (const h of heard) assert.deepEqual(await h, { pid: c.me, text: '1팀 회의해요', place: 'office', zone: 'hall' });
     await wait(400);
-    assert.deepEqual(missed, [], 'other zone and the village hear nothing');
-    // 다른 팀으로 걸어가면 그 팀에 말이 간다(앉았던 팀에 남지 않는다, 2026-12-02 사용자 신고)
-    c.s.emit('sit', true); await wait(200);
-    await walkTo(c.s, { x: 1000, y: 1400 }, { x: 1000, y: 1900 });
-    for (let i = 0; i < 8; i++) { c.s.emit('move', { x: 1000, y: 1900, go: false, left: false }); await wait(200); }
-    const moved = once(e.s, 'say');
-    const oldTeam = [];
-    d.s.on('say', (m) => oldTeam.push(m));
-    assert.equal((await c.s.emitWithAck('say', '4팀으로 왔어요')).ok, true);
-    assert.equal((await moved).zone, (await import('./space.mjs')).zoneOf({ place: 'office', x: 1000, y: 1900 }));
-    await wait(400);
-    assert.deepEqual(oldTeam, [], 'the old team no longer hears');
+    assert.deepEqual(missed, [], 'the village hears nothing');
     // 복도에서 한 말은 오피스 전체(팀 구역 안 사람 포함)에 들린다. 마을에는 가지 않는다(2026-12-03 사용자)
     const villageHeard = [];
     out.s.on('say', (m) => villageHeard.push(m));
-    await walkTo(c.s, { x: 1000, y: 1900 }, OFFICE_START);
+    await walkTo(c.s, { x: 1000, y: 1400 }, OFFICE_START);
     for (let i = 0; i < 8; i++) { c.s.emit('move', { ...OFFICE_START, go: false, left: false }); await wait(200); }
     const inTeam = once(d.s, 'say'), inOther = once(e.s, 'say');
     assert.equal((await c.s.emitWithAck('say', '복도에서 인사해요')).ok, true);
@@ -934,8 +997,17 @@ test('office zones: talk reaches only people in the same team zone (the hall tal
     assert.equal((await inOther).text, '복도에서 인사해요');
     await wait(400);
     assert.deepEqual(villageHeard.filter((m) => m.text === '복도에서 인사해요'), [], 'the village hears nothing');
+    // 라운지에서 한 말도 오피스 전체에 간다. 회의실만 그 안에서만 들린다(2026-12-24 사용자 「라운지도 그냥 전체 채팅으로」)
+    const { zoneOf } = await import('./space.mjs');
+    assert.equal(zoneOf({ place: 'office', x: 4700, y: 2500 }), 'lounge');
+    await walkTo(c.s, OFFICE_START, { x: 4700, y: 2500 });
+    for (let i = 0; i < 8; i++) { c.s.emit('move', { x: 4700, y: 2500, go: false, left: false }); await wait(200); }
+    const loungeHeard = [once(d.s, 'say'), once(e.s, 'say')];
+    assert.equal((await c.s.emitWithAck('say', '라운지에서 커피')).ok, true);
+    for (const h of loungeHeard) assert.equal((await h).zone, 'hall');
+    await walkTo(c.s, { x: 4700, y: 2500 }, OFFICE_START);
     // 대표 자리에 앉아서 말하면 오피스 모두가 받는다(마을은 못 받는다). 서 있으면 공지가 아니다
-    await walkTo(c.s, { x: 1000, y: 1900 }, OFFICE_BOSS_SEAT);
+    await walkTo(c.s, OFFICE_START, OFFICE_BOSS_SEAT);
     for (let i = 0; i < 8; i++) { c.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
     c.s.emit('sit', true); await wait(300);
     const heardBy = [once(d.s, 'say'), once(e.s, 'say')];
