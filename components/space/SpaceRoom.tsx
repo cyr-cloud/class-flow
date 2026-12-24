@@ -1803,8 +1803,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const point = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
     target.current = whereRef.current === "fantasy" && !flying.current ? fantasyBridgeTarget(point) : point;
   }
-  // 사건 상태는 관리자만, 들어올 때 한 번 받는다
-  useEffect(() => { if (!admin) return; let on = true; loadCase().then((v) => { if (on) setCaseView(v); }).catch(() => {}); return () => { on = false; }; }, [admin]);
+  // 사건 상태는 골목 마을을 연 사람만(DB escape_open_for_me), 들어올 때 한 번 받는다. 관리자만 받던 것을 2026-12-24 야시장 점검에서 고침
+  useEffect(() => { if (!golmokOn) return; let on = true; loadCase().then((v) => { if (on) setCaseView(v); }).catch(() => {}); return () => { on = false; }; }, [golmokOn]);
   const spotsHere = useMemo(() => caseSpots(caseView, where), [caseView, where]);
   useEffect(() => {
     caseHere.current = spotsHere;
