@@ -1,7 +1,7 @@
 "use client";
 
 // 크리에이터 스튜디오 촬영 세트장(GAME-232, 2026-12-18 사용자 「이대로 만들어」).
-// 세트 배경(카페 · 뉴스 스튜디오 · 밤하늘 무대) 하나와 이미 있는 동작 그림 하나를 골라 화보 한 장을 만든다.
+// 테마별 세트 배경 하나와 이미 있는 동작 그림 하나를 골라 화보 한 장을 만든다.
 // 새 그림·새 저장 공간 없이: 배경은 public/media/photoset, 캐릭터는 마을에서 쓰는 모습 그림(Look)을 그대로 캔버스에 겹친다.
 // 다 찍으면 마을 사진 찍기와 같은 창(CameraDialog)으로 넘겨 「마을 사진관」에 올리거나 기기에 저장한다.
 
@@ -10,11 +10,13 @@ import { useEffect, useRef, useState } from "react";
 export interface PhotoLook { stand: string; walk?: string; sit?: string; dance?: string }
 export interface PhotoExtras { pet?: string; title?: string }
 
-const SETS = [
-  { id: "cafe", name: "☕ 카페", src: "/media/photoset/cafe.webp" },
-  { id: "news", name: "📺 뉴스 스튜디오", src: "/media/photoset/news.webp" },
-  { id: "stage", name: "🌙 밤하늘 무대", src: "/media/photoset/stage.webp" },
+/** 세트는 테마별로 나눈다(GAME-283, 2026-12-24 사용자 「테마별로 카테고리를 나눠줘」). 세트마다 배경 <id>.webp와 캐릭터 앞 소품 <id>-front.webp */
+const THEMES = [
+  { id: "basic", name: "🎬 기본", sets: [["cafe", "☕ 카페"], ["news", "📺 뉴스 스튜디오"], ["stage", "🌙 밤하늘 무대"]] },
+  { id: "christmas", name: "🎄 크리스마스", sets: [["fireplace", "🔥 벽난로 거실"], ["market", "🎠 크리스마스 마켓"], ["workshop", "🎁 산타의 선물 공방"], ["sleigh", "🦌 루돌프 썰매 밤하늘"]] },
+  { id: "winter", name: "❄️ 겨울", sets: [["forest", "⛄ 눈 내린 숲"], ["rink", "⛸️ 얼음 스케이트장"], ["palace", "🧊 오로라 얼음 궁전"], ["hanok", "🏯 눈 오는 한옥 마당"]] },
 ] as const;
+const srcOf = (id: string) => `/media/photoset/${id}.webp`;
 
 const POSES = [
   { id: "stand", name: "서기" },
@@ -57,11 +59,12 @@ export async function composePhoto(set: string, src: string, extras: PhotoExtras
   // 발밑 그림자
   g.fillStyle = "#0000002e"; g.beginPath(); g.ellipse(W / 2, H * FOOT_Y - 4, w * 0.32, h * 0.04, 0, 0, Math.PI * 2); g.fill();
   g.drawImage(body, sx, 0, sw, body.height, x, y, w, h);
+  if (fg) g.drawImage(fg, 0, 0, W, H);
+  // 펫은 앞 소품보다 앞에(GAME-283: 화로 · 선반이 펫 얼굴을 가렸다)
   if (pet) {
     const p = firstCell(pet), ph = h * 0.45, pw = (p.sw / pet.height) * ph;
     g.drawImage(pet, p.sx, 0, p.sw, pet.height, x + w * 0.86, H * FOOT_Y - ph, pw, ph);
   }
-  if (fg) g.drawImage(fg, 0, 0, W, H);
   if (extras.title) {
     g.font = "bold 30px 'Noto Sans KR', sans-serif";
     const tw = g.measureText(extras.title).width + 36, tx = W / 2 - tw / 2, ty = y - 54;
@@ -73,7 +76,8 @@ export async function composePhoto(set: string, src: string, extras: PhotoExtras
 }
 
 export default function PhotoSet({ look, extras, onShot }: { look: PhotoLook | null; extras: PhotoExtras; onShot: (photo: Blob) => void }) {
-  const [set, setSet] = useState<string>(SETS[0].src);
+  const [set, setSet] = useState<string>(srcOf("cafe"));
+  const [theme, setTheme] = useState<string>(THEMES[0].id);
   const [pose, setPose] = useState<Pose>("stand");
   const [withPet, setWithPet] = useState(true);
   const [withTitle, setWithTitle] = useState(true);
@@ -111,7 +115,8 @@ export default function PhotoSet({ look, extras, onShot }: { look: PhotoLook | n
       </div>
       <div>
         <p className="mb-1.5 text-xs font-bold text-mocha-deep">세트</p>
-        <div className="flex flex-wrap gap-2">{SETS.map((s) => <button key={s.id} type="button" className={chip(set === s.src)} aria-pressed={set === s.src} onClick={() => setSet(s.src)}>{s.name}</button>)}</div>
+        <div className="mb-3 flex gap-4 border-b border-line">{THEMES.map((t) => <button key={t.id} type="button" className={`-mb-px whitespace-nowrap border-b-2 pb-2 text-sm font-bold ${theme === t.id ? "border-mocha text-ink" : "border-transparent text-mute hover:text-ink-soft"}`} aria-pressed={theme === t.id} onClick={() => setTheme(t.id)}>{t.name}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{THEMES.find((t) => t.id === theme)?.sets.map(([id, name]) => <button key={id} type="button" className={chip(set === srcOf(id))} aria-pressed={set === srcOf(id)} onClick={() => setSet(srcOf(id))}>{name}</button>)}</div>
       </div>
       <div>
         <p className="mb-1.5 text-xs font-bold text-mocha-deep">자세</p>
