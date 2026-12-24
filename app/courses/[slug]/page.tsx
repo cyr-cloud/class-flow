@@ -9,7 +9,7 @@ import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
 import { createUserClient } from '@/lib/supabase/server';
 import { loadCourse } from '../data';
 import { VisibilityNote } from '../ui';
-import { FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
+import { FoldArrow, FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
 import ScheduleCalendar from './ScheduleCalendar';
 import { DeckEmbed, LiveJoin } from './deck';
 import PageContainer from '@/components/PageContainer';
@@ -76,16 +76,16 @@ export default async function CoursePage({ params, searchParams }: Props) {
       {/* CLS-104: 링크 모음 · 전체 수업 일정을 공지 바로 아래에 — 날짜 목록 밑까지 내려가지 않아도 보이게 */}
       <FoldedBlocks blocks={blocks.filter((b) => !TOP_BLOCK_KINDS.includes(b.kind))} className="mt-4" />
       {days.length > 0 && (
-        <details className="group mt-3">
-          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+        <details className="group mt-3 overflow-hidden rounded-2xl border border-line bg-paper">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+            <FoldArrow />
             📅 전체 수업 일정
             <span className="text-xs font-normal text-mute">{days.filter((d) => d.kind !== 'off').length}회</span>
             <FoldHint className="ml-auto" />
           </summary>
-          <div className="mt-2 rounded-2xl border border-line bg-paper p-3 sm:p-4">
+          <div className="border-t border-line p-3 sm:p-4">
             <ScheduleCalendar days={days} today={today} link={dayLink} />
-          </div>
-          <details className="group/table mt-2">
+          <details className="group/table mt-3">
             <summary className="cursor-pointer list-none px-1 text-xs font-semibold text-mute hover:text-ink">표로 보기 <span aria-hidden className="inline-block transition-transform group-open/table:rotate-180">▾</span></summary>
           <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-paper">
             <table className="w-full min-w-[30rem] text-left text-sm">
@@ -105,6 +105,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             </table>
           </div>
           </details>
+          </div>
         </details>
       )}
 
@@ -130,22 +131,24 @@ export default async function CoursePage({ params, searchParams }: Props) {
           {upcoming.length > 0 && <DayList days={upcoming.slice(0, 3)} link={dayLink} className="mt-3" />}
           {/* CLS-104: 다음 수업은 3개까지만 펼치고 나머지는 접는다 — 날짜가 길게 이어져 아래 칸이 묻히지 않게 */}
           {upcoming.length > 3 && (
-            <details className="group mt-3">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+            <details className="group mt-3 overflow-hidden rounded-2xl border border-line bg-paper">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+            <FoldArrow />
                 🗓️ 이후 수업 {upcoming.length - 3}개
                 <FoldHint className="ml-auto" />
               </summary>
-              <DayList days={upcoming.slice(3)} link={dayLink} className="mt-2" />
+              <div className="border-t border-line p-3"><DayList days={upcoming.slice(3)} link={dayLink} /></div>
             </details>
           )}
 
           {past.length > 0 && (
-            <details className="group mt-3">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+            <details className="group mt-3 overflow-hidden rounded-2xl border border-line bg-paper">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink hover:bg-cream">
+            <FoldArrow />
                 🗂️ 이전 수업자료 {past.length}개
                 <FoldHint className="ml-auto" />
               </summary>
-              <DayList days={past} link={dayLink} className="mt-2" />
+              <div className="border-t border-line p-3"><DayList days={past} link={dayLink} /></div>
             </details>
           )}
 

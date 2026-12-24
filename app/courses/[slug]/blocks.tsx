@@ -48,12 +48,19 @@ export function NoticeBlocks({ blocks }: { blocks: CourseBlock[] }) {
 /** 링크 묶음 · 커리큘럼 · 추가 학습자료 등: 누르면 펼쳐지는 칸.
  *  CLS-104 · 2026-12-24 사용자 「참고링크랑 수업일정이 너무 아래에 있어서 가독성 똥망」 — 공지 바로 아래로 올리고, 참고 링크 칸은 펼친 채로 보인다 */
 /** CLS-104c: 접힌 칸이 펼쳐진다는 것을 글자로 보여 준다 — 작은 › 만으로는 눌러지는 칸인지 티가 안 났다 */
+/** CLS-104f: 접는 칸 맨 앞 화살표(노션 토글처럼). 닫히면 ▸, 열리면 ▾ */
+export function FoldArrow() {
+  return (
+    <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-mocha-tint text-xs text-mocha transition-transform group-open:rotate-90">▶</span>
+  );
+}
+
+/** 오른쪽 끝 글자 표시 — 화살표는 FoldArrow 가 맨 앞에서 맡는다 */
 export function FoldHint({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-mocha-tint px-2.5 py-1 text-xs font-semibold text-mocha ${className}`}>
+    <span className={`shrink-0 text-xs font-semibold text-mocha ${className}`}>
       <span className="group-open:hidden">펼쳐 보기</span>
       <span className="hidden group-open:inline">접기</span>
-      <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
     </span>
   );
 }
@@ -65,6 +72,7 @@ export function FoldedBlocks({ blocks, className = 'mt-10' }: { blocks: CourseBl
       {blocks.map((b) => (
         <details key={b.id} open={b.kind === 'links'} className="group overflow-hidden rounded-2xl border border-line bg-paper">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-cream">
+            <FoldArrow />
             <span aria-hidden>{ICON(b)}</span>
             <span className="min-w-0 flex-1 font-semibold text-ink">{b.title}</span>
             {!b.visible && <span className="text-xs text-mute">숨김</span>}

@@ -8,6 +8,12 @@ export function calendarLabel(d: Pick<ClassDay, 'summary' | 'kind'>): string {
   return head || DAY_KINDS[d.kind];
 }
 
+/** 「3주차 1일 · AI 골든벨 출전」 → 「AI 골든벨 출전」(CLS-104f 달력 칸 두 번째 줄). 없으면 빈 글자 */
+export function calendarTopic(d: Pick<ClassDay, 'summary'>): string {
+  const parts = (d.summary ?? '').split(' · ');
+  return parts.slice(1).join(' · ').trim();
+}
+
 /** 일정이 걸친 달들(YYYY-MM)을 처음부터 끝까지 빠짐없이 */
 export function monthsBetween(days: string[]): string[] {
   if (days.length === 0) return [];

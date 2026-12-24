@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { DAY_KINDS, type ClassDay } from '@/lib/course/days';
-import { calendarLabel, monthsBetween } from '@/lib/course/calendar';
+import { calendarLabel, calendarTopic, monthsBetween } from '@/lib/course/calendar';
 
 // CLS-104e: 전체 수업 일정을 달력으로. 수업이 있는 달만 한 달씩 그린다(서버에서 그려 JS 없이 보인다).
 // 수업 날 칸은 그날 페이지로 가는 링크 · 「3주차 1일」처럼 짧은 이름 · 종류별 색 · 오늘은 테두리.
+// CLS-104f: 넓은 화면에선 이름 아래에 그날 주제를 세 줄까지 보여 준다(좁은 화면은 이름만).
 
 const TONE: Record<ClassDay['kind'], string> = {
   class: 'bg-mocha-tint text-mocha-deep hover:bg-mocha hover:text-white',
@@ -39,20 +40,21 @@ export default function ScheduleCalendar({ days, today, link }: { days: ClassDay
                 const isToday = key === today;
                 const ring = isToday ? 'ring-2 ring-mocha' : '';
                 if (!d) {
-                  return <div key={key} className={`min-h-12 rounded-lg p-1 text-left text-ink-soft ${ring}`}>{n}</div>;
+                  return <div key={key} className={`min-h-12 rounded-lg p-1 text-left text-ink-soft sm:min-h-20 ${ring}`}>{n}</div>;
                 }
                 const body = (
                   <>
                     <span className="block font-bold tabular-nums">{n}{isToday && <span className="ml-1 font-semibold">오늘</span>}</span>
-                    <span className="mt-0.5 block truncate leading-tight">{calendarLabel(d)}</span>
+                    <span className="mt-0.5 block truncate font-semibold leading-tight">{calendarLabel(d)}</span>
+                    {calendarTopic(d) && <span className="mt-0.5 hidden text-[11px] font-normal leading-snug opacity-90 [overflow-wrap:anywhere] sm:line-clamp-3">{calendarTopic(d)}</span>}
                   </>
                 );
                 return d.kind === 'off' ? (
-                  <div key={key} title={`${key} ${DAY_KINDS.off}`} className={`min-h-12 rounded-lg p-1 text-left ${TONE.off} ${ring}`}>{body}</div>
+                  <div key={key} title={`${key} ${DAY_KINDS.off}`} className={`min-h-12 rounded-lg p-1 text-left sm:min-h-20 ${TONE.off} ${ring}`}>{body}</div>
                 ) : (
                   <Link key={key} href={link(d)} title={`${key} ${d.summary || DAY_KINDS[d.kind]}`}
                     aria-current={isToday ? 'date' : undefined}
-                    className={`min-h-12 rounded-lg p-1 text-left transition-colors ${TONE[d.kind]} ${ring}`}>
+                    className={`min-h-12 rounded-lg p-1.5 text-left transition-colors sm:min-h-20 ${TONE[d.kind]} ${ring}`}>
                     {body}
                   </Link>
                 );
