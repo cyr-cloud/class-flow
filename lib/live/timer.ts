@@ -4,6 +4,7 @@
 // 남은 시간은 저장하지 않고 «끝나는 시각»만 저장한다 — 화면마다 지금 시각과 빼서 계산.
 // 일시정지하면 끝나는 시각 대신 «남은 시간»을 저장한다.
 // 음악(유튜브 플레이리스트 · 영상)은 강사 화면에서만 튼다.
+// 공지(TIMER-06): 타이머에 공지 문장을 붙이거나, 시간 없이 공지만 띄운다(「1층으로 내려오세요」).
 
 export interface TimerMusic {
   /** 유튜브 플레이리스트 id */
@@ -27,14 +28,19 @@ export interface LiveTimer {
   big?: boolean;
   /** 이번 타이머 구분값(시작할 때 새로). 학생이 「작게 보기」 한 것을 기억하는 데 쓴다 */
   id?: string;
+  /** 학생 화면에 크게 보일 공지 문장(TIMER-06) */
+  notice?: string | null;
+  /** 시간 없이 공지만 띄운다. 강사가 내릴 때까지 그대로 */
+  noticeOnly?: boolean;
 }
 
-export type TimerExtra = Pick<LiveTimer, "label" | "music" | "big">;
+export type TimerExtra = Pick<LiveTimer, "label" | "music" | "big" | "notice" | "noticeOnly">;
 
 export const TIMER_MAX_MS = 3 * 60 * 60 * 1000;
 export const TIMER_PRESETS_MIN = [5, 10, 15, 20, 30, 60] as const;
 export const TIMER_LABELS = ["쉬는 시간", "점심시간", "실습 시간"] as const;
 const LABEL_MAX = 12;
+export const NOTICE_MAX = 80;
 
 export function timerLeft(timer: LiveTimer, now: number): number {
   if (timer.endsAt === null) return Math.max(0, timer.pausedLeftMs ?? 0);
@@ -45,6 +51,13 @@ export function timerLeft(timer: LiveTimer, now: number): number {
 export function startTimer(ms: number, now: number, extra: TimerExtra = {}): LiveTimer {
   const total = clamp(ms);
   return { ...cleanExtra(extra), id: now.toString(36), totalMs: total, endsAt: now + total, pausedLeftMs: null };
+}
+
+/** 시간 없이 공지만 띄운다. 멈춘 타이머 모양으로 저장해 시간은 흐르지 않는다 */
+export function startNotice(now: number, extra: TimerExtra = {}): LiveTimer {
+  const clean = cleanExtra({ ...extra, noticeOnly: true });
+  if (!clean.notice) throw new Error("공지 문장을 적어 주세요.");
+  return { ...clean, id: now.toString(36), totalMs: 1000, endsAt: null, pausedLeftMs: 1000 };
 }
 
 /** 「몇 시까지」. "13:30" 처럼 받는다. 이미 지났거나 3시간보다 멀면 던진다 */
@@ -156,15 +169,24 @@ export function checkTimer(raw: unknown): LiveTimer {
   }
   if (t.big !== undefined && typeof t.big !== "boolean") throw new Error("타이머 값을 확인해 주세요.");
   if (t.id !== undefined && (typeof t.id !== "string" || !/^[a-z0-9]{1,16}$/.test(t.id))) throw new Error("타이머 값을 확인해 주세요.");
+  if (t.notice !== undefined && t.notice !== null && (typeof t.notice !== "string" || t.notice.trim().length > NOTICE_MAX))
+    throw new Error(`공지는 ${NOTICE_MAX}자까지 적을 수 있어요.`);
+  if (t.noticeOnly !== undefined && typeof t.noticeOnly !== "boolean") throw new Error("타이머 값을 확인해 주세요.");
+  if (t.noticeOnly && !(typeof t.notice === "string" && t.notice.trim())) throw new Error("공지 문장을 적어 주세요.");
   return {
-    ...cleanExtra({ label: t.label, music, big: t.big }), ...(t.id ? { id: t.id } : {}),
+    ...cleanExtra({ label: t.label, music, big: t.big, notice: t.notice, noticeOnly: t.noticeOnly }), ...(t.id ? { id: t.id } : {}),
     totalMs, endsAt, pausedLeftMs: paused,
   };
 }
 
 function cleanExtra(extra: TimerExtra): TimerExtra {
   const label = typeof extra.label === "string" ? extra.label.replace(/\s+/g, " ").trim().slice(0, LABEL_MAX) : "";
-  return { label: label || null, music: extra.music ?? null, big: extra.big ?? false };
+  const notice = typeof extra.notice === "string" ? extra.notice.replace(/\s+/g, " ").trim().slice(0, NOTICE_MAX) : "";
+  return {
+    label: label || null, music: extra.music ?? null, big: extra.big ?? false,
+    // 공지가 없으면 키를 넣지 않는다 — 예전 타이머 값과 모양이 같게
+    ...(notice ? { notice } : {}), ...(extra.noticeOnly ? { noticeOnly: true, music: null } : {}),
+  };
 }
 
 function clamp(ms: number) {

@@ -8,12 +8,13 @@
 // 학생: 강사가 켰을 때만 이름과 남은 시간이 보인다. 음악은 강사 화면에서만 나온다.
 // 「크게 띄우기」면 화면 앞에 큰 팝업(BigTimer)으로 뜬다. 「작게 보기」로 접으면 우측 상단 작은 타이머.
 // 마지막 1분은 색이 바뀌고, 10초 전부터 깜빡이고, 끝나면 「시간 종료」와 짧은 소리.
+// 공지(TIMER-06): 타이머에 공지 문장을 붙이거나, 「공지만 띄우기」로 시간 없이 공지만 띄운다.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSync } from "@/lib/sync/useSync";
 import {
-  LiveTimer as Timer, TIMER_LABELS, TIMER_PRESETS_MIN, TimerMusic, addToTimer, formatClock, formatLeft,
-  musicEmbedUrl, parseYoutube, pauseTimer, resumeTimer, startTimer, startUntil, timerLeft,
+  LiveTimer as Timer, NOTICE_MAX, TIMER_LABELS, TIMER_PRESETS_MIN, TimerMusic, addToTimer, formatClock, formatLeft,
+  musicEmbedUrl, parseYoutube, pauseTimer, resumeTimer, startNotice, startTimer, startUntil, timerLeft,
 } from "@/lib/live/timer";
 
 interface Props {
@@ -51,7 +52,9 @@ export default function LiveTimer({ sessionId, role, inside }: Props) {
   const showBig = !!timer?.big && smallId !== timerId;
   const pos = inside ? "absolute right-5 top-5" : "fixed right-4 top-[4.5rem]";
   const paused = !!timer && timer.endsAt === null;
-  const tone = done
+  const tone = timer?.noticeOnly
+    ? "bg-mocha text-white"
+    : done
     ? "bg-rosetan-deep text-white"
     : left <= 10_000 && !paused ? "bg-rosetan-deep text-white animate-pulse"
     : left <= 60_000 ? "bg-rosetan text-white"
@@ -76,12 +79,23 @@ export default function LiveTimer({ sessionId, role, inside }: Props) {
             className={`flex items-center gap-2 rounded-full px-4 py-2 font-bold tabular-nums shadow-lg ${tone} ${isTeacher || timer.big ? "cursor-pointer" : "cursor-default"}`}
             aria-label={isTeacher ? "타이머 조작 열기" : timer.big ? "크게 보기" : "남은 시간"}
           >
-            <span aria-hidden>{timer.music && !done ? "♪" : "⏱"}</span>
-            {timer.label && <span className="text-sm font-semibold opacity-90">{timer.label}</span>}
-            <span className="text-xl">{done ? "시간 종료" : formatLeft(left)}</span>
-            {paused && !done && <span className="text-xs font-medium opacity-80">일시정지</span>}
-            {!paused && !done && timer.endsAt !== null && (
-              <span className="text-xs font-medium opacity-70">~{formatClock(timer.endsAt)}</span>
+            {timer.noticeOnly ? (
+              <>
+                <span aria-hidden>📢</span>
+                <span className="text-sm font-semibold opacity-90">{timer.label ?? "공지"}</span>
+                <span className="max-w-[16rem] truncate text-base">{timer.notice}</span>
+              </>
+            ) : (
+              <>
+                <span aria-hidden>{timer.music && !done ? "♪" : "⏱"}</span>
+                {timer.label && <span className="text-sm font-semibold opacity-90">{timer.label}</span>}
+                <span className="text-xl">{done ? "시간 종료" : formatLeft(left)}</span>
+                {paused && !done && <span className="text-xs font-medium opacity-80">일시정지</span>}
+                {!paused && !done && timer.endsAt !== null && (
+                  <span className="text-xs font-medium opacity-70">~{formatClock(timer.endsAt)}</span>
+                )}
+                {timer.notice && <span className="hidden max-w-[12rem] truncate text-sm font-semibold opacity-90 sm:inline">📢 {timer.notice}</span>}
+              </>
             )}
           </button>
         ) : (
@@ -130,6 +144,22 @@ function BigTimer({ timer, left, done, paused, inside, isTeacher, videoSlot, onS
   const size = videoSlot
     ? "text-[clamp(3.5rem,9vw,9rem)]"
     : inside ? "text-[clamp(4rem,14vw,11rem)]" : "text-[clamp(5rem,18vw,15rem)]";
+  if (timer.noticeOnly) return (
+    <div
+      className={`${inside ? "absolute" : "fixed"} inset-0 z-[46] flex flex-col items-center justify-center overflow-auto bg-ink/95 px-6 py-6 text-center text-cream backdrop-blur-sm`}
+      role="dialog" aria-modal="false" aria-label={`${timer.label ?? "공지"}: ${timer.notice ?? ""}`}
+      data-testid="big-notice"
+    >
+      <span className="rounded-full bg-mocha px-5 py-1.5 text-lg font-bold text-white sm:text-2xl">📢 {timer.label ?? "공지"}</span>
+      <p className={`mt-6 max-w-[min(90vw,60rem)] break-keep font-black leading-tight ${inside ? "text-[clamp(2rem,6vw,4.5rem)]" : "text-[clamp(2.5rem,7vw,6rem)]"}`}>
+        {timer.notice}
+      </p>
+      <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+        {isTeacher && <BigBtn onClick={() => onSet(null)} strong>공지 내리기</BigBtn>}
+        <BigBtn onClick={onSmall}>작게 보기</BigBtn>
+      </div>
+    </div>
+  );
   return (
     <div
       className={`${inside ? "absolute" : "fixed"} inset-0 z-[46] flex flex-col items-center justify-center gap-8 overflow-auto bg-ink/95 px-6 py-6 text-center text-cream backdrop-blur-sm lg:flex-row lg:gap-12`}
@@ -143,6 +173,11 @@ function BigTimer({ timer, left, done, paused, inside, isTeacher, videoSlot, onS
         <p className={`mt-4 font-black leading-none tabular-nums ${digits} ${size}`}>
           {done ? "시간 종료" : formatLeft(left)}
         </p>
+        {timer.notice && (
+          <p className="mt-5 max-w-[min(86vw,44rem)] break-keep rounded-2xl bg-white/10 px-5 py-3 text-xl font-bold text-cream sm:text-3xl">
+            📢 {timer.notice}
+          </p>
+        )}
         <p className="mt-4 text-lg font-semibold text-cream/80 sm:text-2xl">
           {done ? "수업을 다시 시작해요"
             : paused ? "잠깐 멈췄어요"
@@ -199,6 +234,7 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
   onSet: (next: Timer | null) => void; onBig?: () => void; onClose: () => void;
 }) {
   const [label, setLabel] = useState<string>(timer?.label ?? "");
+  const [notice, setNotice] = useState<string>(timer?.notice ?? "");
   const [mode, setMode] = useState<"minutes" | "until">("minutes");
   const [minutes, setMinutes] = useState("");
   const [until, setUntil] = useState("");
@@ -208,11 +244,11 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
   const [error, setError] = useState("");
   const music = musicUrl.trim() ? parseYoutube(musicUrl) : null;
 
-  const extra = (): { label: string; music: TimerMusic | null; big: boolean } => {
-    if (!useMusic) return { label, music: null, big };
+  const extra = (): { label: string; music: TimerMusic | null; big: boolean; notice: string } => {
+    if (!useMusic) return { label, music: null, big, notice };
     if (!music) throw new Error("유튜브 플레이리스트나 영상 주소를 넣어 주세요.");
     saveMusicUrl(musicUrl.trim());
-    return { label, music, big };
+    return { label, music, big, notice };
   };
   const run = (make: () => Timer) => {
     try {
@@ -234,7 +270,19 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
         <button type="button" onClick={onClose} className="text-xs text-mute hover:text-ink" aria-label="닫기">닫기 ✕</button>
       </div>
 
-      {timer && (
+      {timer?.noticeOnly && (
+        <div className="mb-3 grid gap-1.5">
+          <p className="rounded-lg bg-mocha-tint px-2 py-1.5 text-xs text-mocha-deep">📢 지금 띄운 공지: {timer.notice}</p>
+          <Btn onClick={() => onSet(null)} danger>공지 내리기</Btn>
+          {onBig && (
+            <button type="button" onClick={onBig}
+              className="rounded-lg border border-mocha bg-mocha-tint px-2 py-1.5 text-xs font-bold text-mocha-deep hover:bg-mocha hover:text-white">
+              내 화면에 크게 다시 열기
+            </button>
+          )}
+        </div>
+      )}
+      {timer && !timer.noticeOnly && (
         <div className="mb-3 grid grid-cols-3 gap-1.5">
           {done ? (
             <span className="rounded-lg bg-cream px-2 py-2 text-center text-xs text-mute">끝남</span>
@@ -259,7 +307,7 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
           )}
         </div>
       )}
-      {timer && <p className="mb-1.5 border-t border-line pt-2 text-xs font-bold text-mute">새 타이머로 바꾸기</p>}
+      {timer && <p className="mb-1.5 border-t border-line pt-2 text-xs font-bold text-mute">새 타이머 · 공지로 바꾸기</p>}
 
       {/* 이름 */}
       <div className="mb-2 flex flex-wrap gap-1">
@@ -293,6 +341,25 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
             </p>
           </>
         )}
+      </div>
+
+      {/* 공지 (TIMER-06) */}
+      <div className="mb-2 rounded-lg border border-line p-2">
+        <label className="text-xs font-bold" htmlFor="timer-notice">📢 공지 <span className="font-normal text-mute">(선택 · 타이머와 같이 떠요)</span></label>
+        <textarea
+          id="timer-notice" value={notice} onChange={e => setNotice(e.target.value)} maxLength={NOTICE_MAX} rows={2}
+          placeholder="예: 내려오실 때 노트북 가지고 오세요"
+          className="mt-1 w-full resize-none rounded-lg border border-line-strong px-2 py-1.5 text-xs"
+        />
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <span className="text-[11px] text-mute">{notice.trim().length}/{NOTICE_MAX}</span>
+          <button type="button"
+            onClick={() => run(() => startNotice(clock(), { label: label || "공지", big, notice }))}
+            className="rounded-lg bg-mocha px-2.5 py-1 text-xs font-bold text-white hover:bg-mocha-deep disabled:opacity-40"
+            disabled={!notice.trim()}>
+            시간 없이 공지만 띄우기
+          </button>
+        </div>
       </div>
 
       {/* 정하는 방법 */}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {addToTimer, checkTimer, formatLeft, musicEmbedUrl, parseYoutube, pauseTimer, resumeTimer, startTimer, startUntil, timerLeft} from '../lib/live/timer.ts';
+import {addToTimer, checkTimer, formatLeft, musicEmbedUrl, parseYoutube, pauseTimer, resumeTimer, startNotice, startTimer, startUntil, timerLeft} from '../lib/live/timer.ts';
 
 test('start, pause, resume keep the remaining time', () => {
   const t = startTimer(5 * 60_000, 1000);
@@ -90,4 +90,23 @@ test('big popup flag and id are kept', () => {
   assert.equal(p.id, t.id);
   assert.equal(checkTimer({...t, endsAt: Date.now() + 1000}).big, true);
   assert.equal(startTimer(60_000, 0).big, false);
+});
+
+test('notice rides on a timer, or shows alone without time', () => {
+  const t = startTimer(300_000, 0, {label: '쉬는 시간', notice: '  내려오실 때   노트북 가지고 오세요 '});
+  assert.equal(t.notice, '내려오실 때 노트북 가지고 오세요');
+  assert.equal(addToTimer(pauseTimer(t, 1000), 60_000, 2000).notice, t.notice);
+  const n = startNotice(5000, {label: '공지', notice: '1층으로 내려오세요', big: true, music: {list: 'PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'}});
+  assert.equal(n.noticeOnly, true);
+  assert.equal(n.endsAt, null);
+  assert.equal(n.music, null);
+  assert.equal(timerLeft(n, 999_999_999), 1000);
+  assert.deepEqual(checkTimer(n), n);
+  assert.throws(() => startNotice(0, {notice: '   '}), /공지/);
+  assert.throws(() => checkTimer({...n, notice: 'ㄱ'.repeat(81)}), /80자/);
+  assert.throws(() => checkTimer({...n, notice: null}), /공지/);
+  assert.throws(() => checkTimer({...n, noticeOnly: 'yes'}));
+  const plain = startTimer(60_000, Date.now());
+  assert.equal('notice' in plain, false);
+  assert.equal('noticeOnly' in plain, false);
 });
