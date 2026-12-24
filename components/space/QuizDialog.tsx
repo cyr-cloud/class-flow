@@ -73,7 +73,7 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
   const cat = MEDIEVAL_NPC_IDS.includes(id);
   // 판타지 숲 동물(2026-12-06 사용자 「강아지가 아닐텐데」): 부르는 말과 2배 안내를 존에 맞춘다
   const forest = FANTASY_NPC_IDS.includes(id);
-  // 골목 길고양이(GAME-277): 데이터 분석 문제
+  // 골목 길고양이(GAME-277): 데이터 분석 · SQL 문제. SQL은 첫 줄이 질문, 나머지 줄이 표와 쿼리
   const alley = GOLMOK_NPC_IDS.includes(id);
   const pal = forest ? "숲 동물" : cat || alley ? "고양이" : "강아지";
   // 마을 강아지(GAME-130, 2026-12-08 사용자 「마을 존은 캐릭터의 직업 의상을 입고 퀴즈를 맞추면 2배」)
@@ -94,8 +94,8 @@ export default function QuizDialog({ id, npc, image, onClose, onAnswered }: { id
 
       {quiz?.state === "ask" && (
         <>
-          {cat && code.length ? <><p className={styles.question}>{ask}</p><pre className={styles.code}>{code.join(String.fromCharCode(10))}</pre></> : <p className={styles.question}>{quiz.question}</p>}
-          <ol className={styles.options}>
+          {(cat || alley) && code.length ? <><p className={styles.question}>{ask}</p>{alley ? <div className={styles.sql}>{code.join("\n").split("\n\n").map((b, i) => <pre key={i}>{b}</pre>)}</div> : <pre className={styles.code}>{code.join(String.fromCharCode(10))}</pre>}</> : <p className={styles.question}>{quiz.question}</p>}
+          <ol className={styles.options} data-short={alley && quiz.options.every((o) => o.length <= 5)}>
             {quiz.options.map((o, i) => {
               const gone = quiz.removed === i + 1 && !result;
               return (

@@ -397,7 +397,7 @@ export const GUIDE: Record<GuidePlace, GuideItem[]> = {
   ],
   // 골목 마을 가게 문제(GAME-275). 숫자는 yuco-store 202612240010 golmok_shop_reward · golmok_shop_days, 자리는 lib/space/golmok.ts GOLMOK_SHOPS
   golmok: [
-    { room: 'golmokCats', name: '🐾 길고양이 퀴즈', how: '골목을 돌아다니는 길고양이 여섯 마리에게 E로 말을 걸고 「퀴즈」를 눌러요. 데이터 분석 문제예요.', get: '맞히면 2개(골목 마을 캐릭터면 4개)',
+    { room: 'golmokCats', name: '🐾 길고양이 퀴즈', how: '골목을 돌아다니는 길고양이 여섯 마리에게 E로 말을 걸고 「퀴즈」를 눌러요. 데이터 분석과 SQL 문제 300개에서 무작위로 나와요.', get: '맞히면 2개(골목 마을 캐릭터면 4개)',
       more: [
         '호떡 · 방울 · 양말 · 등어 · 목화 · 깨비가 저마다 다니는 길이 있어요. 걷다가 앉아 쉬거나 낮잠을 자요.',
         '고양이를 누르면 내가 갈 때까지 기다려 줘요. 가까이 서서 E를 눌러도 돼요.',
