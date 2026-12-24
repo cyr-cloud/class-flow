@@ -1,0 +1,62 @@
+/* 오피스 조별 퀴즈(GAME-284). OX 퀴즈 카드(SpaceRoom.module.css .oxCard)와 같은 색 */
+.wrap { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 31; display: grid; justify-items: center; gap: 8px; width: min(600px, calc(100vw - 24px)); max-height: calc(100% - 96px); overflow-y: auto; }
+.card { width: 100%; padding: 14px 18px; border-radius: 20px; background: #fffaf0; border: 2px solid #e4cf93; box-shadow: 0 6px 20px rgba(60, 40, 30, 0.18); text-align: center; }
+.card[data-host] { background: #fff; border-color: #d6cabb; text-align: left; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; color: #855e4c; }
+.head button { padding: 3px 10px; border-radius: 99px; border: 1px solid #d6cabb; background: #fff; font-size: 12px; font-weight: 700; color: #554d47; }
+.q { margin-top: 8px; font-size: 19px; font-weight: 800; line-height: 1.4; color: #262626; }
+.choices { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice { padding: 12px 10px; border-radius: 14px; border: 2px solid #d6cabb; background: #fff; font-size: 15px; font-weight: 700; color: #262626; text-align: left; line-height: 1.35; }
+.choice:hover:not(:disabled) { border-color: #a47864; background: #f3ebe6; }
+.choice:disabled { cursor: default; }
+.choice[data-picked] { border-color: #a47864; background: #f3ebe6; }
+.choice[data-right] { border-color: #8ba475; background: #eef4e8; }
+.choice[data-wrong] { border-color: #d9a6a0; background: #fbefed; }
+.choice small { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; color: #8d837b; }
+.note { margin-top: 8px; font-size: 13px; color: #554d47; }
+.note b { color: #855e4c; }
+.teamPick { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 700; color: #554d47; }
+.teamPick select { padding: 6px 10px; border-radius: 10px; border: 1.5px solid #d6cabb; background: #fff; font-size: 14px; }
+.board { margin-top: 12px; display: grid; gap: 4px; text-align: left; }
+.row { display: grid; grid-template-columns: 52px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #faf7f3; font-size: 14px; }
+.row[data-top] { background: #fff3cf; }
+.rank { font-weight: 900; color: #855e4c; }
+.mark { font-size: 12px; color: #554d47; }
+.mark[data-ok] { color: #5e7a48; font-weight: 800; }
+.score { font-weight: 900; font-size: 16px; color: #262626; }
+.score small { font-size: 11px; font-weight: 700; color: #8ba475; }
+.actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.btn { padding: 8px 16px; border-radius: 99px; border: 1.5px solid #d6cabb; background: #fff; font-size: 13px; font-weight: 800; color: #262626; }
+.btn:hover:not(:disabled) { border-color: #a47864; background: #f3ebe6; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.primary { background: #a47864; border-color: #855e4c; color: #fff; }
+.primary:hover:not(:disabled) { background: #855e4c; }
+.open { padding: 10px 20px; border-radius: 99px; background: #ffd75e; border: 2px solid #c9a227; font-weight: 800; font-size: 15px; box-shadow: 0 4px 14px rgba(60, 40, 30, 0.2); }
+.open small { display: block; font-size: 11px; font-weight: 600; color: #554d47; }
+.field { margin-top: 8px; display: grid; gap: 6px; }
+.field label { font-size: 12px; font-weight: 800; color: #855e4c; }
+.field input[type="text"], .field textarea, .field select { width: 100%; padding: 7px 10px; border-radius: 10px; border: 1.5px solid #d6cabb; background: #fff; font-size: 14px; color: #262626; }
+.field textarea { resize: vertical; min-height: 52px; }
+.opt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+.opt input[type="radio"] { width: 18px; height: 18px; accent-color: #8ba475; }
+.list { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.list button { min-width: 34px; padding: 4px 10px; border-radius: 99px; border: 1.5px solid #d6cabb; background: #fff; font-size: 12px; font-weight: 800; }
+.list button[data-on] { border-color: #a47864; background: #f3ebe6; }
+.list button[data-done] { color: #8d837b; text-decoration: line-through; }
+.toggle { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #554d47; }
+.toggle input { width: 18px; height: 18px; accent-color: #a47864; }
+.error { margin-top: 8px; font-size: 13px; font-weight: 700; color: #c0392b; }
+.counts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: #554d47; }
+.counts span { padding: 3px 9px; border-radius: 99px; background: #faf7f3; border: 1px solid #e8e0d6; }
+.counts b { color: #855e4c; }
+/* 문항 배수(x2 · x4 찬스) */
+.call { margin: 6px auto 0; width: fit-content; padding: 3px 14px; border-radius: 99px; background: #ffd75e; color: #3b2f2a; font-size: 16px; font-weight: 900; animation: tqPulse 0.9s ease-in-out infinite; }
+.call[data-x="4"] { background: #ff7a59; color: #fff; font-size: 18px; }
+.mults { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #855e4c; }
+.mults button { padding: 4px 12px; border-radius: 99px; border: 1.5px solid #d6cabb; background: #fff; font-size: 13px; font-weight: 800; }
+.mults button[data-on] { border-color: #855e4c; background: #a47864; color: #fff; }
+.mults button[data-on][data-x="4"] { background: #ff7a59; border-color: #d65a3a; }
+.list button small { font-size: 10px; color: #d65a3a; }
+.xTag { font-size: 13px; color: #d65a3a; }
+@keyframes tqPulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .call { animation: none; } }

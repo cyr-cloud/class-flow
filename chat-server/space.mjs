@@ -10,6 +10,7 @@ import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } f
 import { createSpiritTraces, insideSpring, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
 import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
 import { newTeamStrike, openTeamStrikeGo, teamStrikeHit, teamStrikeOn, teamStrikeResult, teamStrikeSide } from './teamStrike.mjs';
+import { askQuestion, endTeamQuiz, newTeamQuiz, pickAnswer, revealQuestion, teamQuizView } from './teamQuiz.mjs';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 /** 내 옆으로 부르기(GAME-158): 다시 부를 수 있는 간격·답을 기다리는 시간(ms) */
 const SUMMON_GAP = 10000, SUMMON_TTL = 60000;
@@ -225,7 +226,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     player.traceQuota = quota;
     player.socket.emit('spirit:quota', quota);
   }
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), teamFights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map() }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), teamFights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map(), tquiz: null }));
   // 숨바꼭질(GAME-189): 마을 방마다 한 판. 시작하면 참가자의 집중·앉기·춤을 푼다
   for (const room of rooms) room.hide = createHide({
     now,
@@ -354,6 +355,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     return p && p.place === 'medieval' ? { pid: k.pid, left: k.until - t } : null;
   };
   const ghostView = (room) => { const t = now(); return [...room.ghosts].filter(([, u]) => u > t).map(([pid, u]) => ({ pid, left: u - t })); };
+  /** 조별 퀴즈(GAME-284): 사람마다 「내가 고른 것」이 달라 한 명씩 보낸다 */
+  const tellTeamQuiz = (room) => { for (const p of room.people.values()) p.socket.emit('tquiz', teamQuizView(room.tquiz, p.id)); };
   const oxView = (room) => (room.ox?.phase === 'play' ? { round: room.ox.round, category: room.ox.category, statement: room.ox.statement, left: Math.max(0, room.ox.endsAt - now()), king: room.ox.king } : null);
   function setKing(room, p) {
     p.crownedAt = p.satAt;
@@ -513,7 +516,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
     me.traceQuota = spiritTraces.quota(me.id, now());
-    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), hide: room.hide.view(), ghosts: ghostView(room), spiritTraces: spiritTraces.snapshot(room.key, now()) });
+    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), hide: room.hide.view(), ghosts: ghostView(room), tquiz: teamQuizView(room.tquiz, me.id), spiritTraces: spiritTraces.snapshot(room.key, now()) });
     socket.to(room.key).emit('join', view(me));
     // 얼굴 낙서(GAME-253): 들어온 사람의 낙서는 모두에게, 방에 있던 사람들의 낙서는 들어온 사람에게
     { const d = doodleOf(me); if (d) space.to(room.key).emit('doodle', { pid: me.pid, strokes: d.strokes, until: d.until }); }
@@ -1250,6 +1253,63 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const ox = room.ox;
       if (!allowed() || !m || !ox || ox.phase !== 'judge' || m.round !== ox.round || !['O', 'X'].includes(m.answer) || !oxOk(`space:oxa:${ox.round}:${m.answer}`, m.sig)) return;
       oxFinish(room, m.answer);
+    });
+    // 오피스 조별 퀴즈(GAME-284): 대표 자리에 앉은 관리자(강사)만 판을 열고 문항을 낸다. 정답은 서버만 들고 있다가 공개할 때 보낸다.
+    // 학생은 고른 번호만 보낸다. 조는 서 있는 팀 구역이 정하고(앱이 보낸 조보다 앞선다), 복도에 있으면 고른 조
+    const quizHost = () => me.admin && atBossSeat(me);
+    socket.on('tquiz:start', (m, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed() || !quizHost()) return done({ ok: false, error: '대표 자리에 앉은 강사만 열 수 있어요.' });
+      room.tquiz = Object.assign(newTeamQuiz({ host: me.id, teams: [...TEAM_IDS], bonus: m?.bonus !== false }), { hostPid: me.pid });
+      tellTeamQuiz(room);
+      done({ ok: true });
+    });
+    socket.on('tquiz:ask', (q, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      const g = room.tquiz;
+      if (!allowed() || !quizHost()) return done({ ok: false, error: '대표 자리에 앉은 강사만 낼 수 있어요.' });
+      if (!g) return done({ ok: false, error: '먼저 퀴즈를 시작해 주세요.' });
+      if ([q?.question, ...(Array.isArray(q?.choices) ? q.choices : [])].some((v) => typeof v === 'string' && hasBadWord(v))) return done({ ok: false, error: '쓸 수 없는 말이 들어 있어요.' });
+      Object.assign(g, { host: me.id, hostPid: me.pid });
+      const r = askQuestion(g, q, now());
+      if (r.ok) tellTeamQuiz(room);
+      done(r);
+    });
+    socket.on('tquiz:bonus', (on, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed() || !me.admin || !room.tquiz) return done({ ok: false });
+      room.tquiz.bonus = on === true;
+      tellTeamQuiz(room);
+      done({ ok: true });
+    });
+    socket.on('tquiz:reveal', (ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed() || !me.admin || me.place !== 'office' || !room.tquiz) return done({ ok: false, error: '공개할 수 없어요.' });
+      const r = revealQuestion(room.tquiz);
+      if (r.ok) tellTeamQuiz(room);
+      done(r.ok ? { ok: true } : r);
+    });
+    socket.on('tquiz:end', (ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed() || !me.admin || me.place !== 'office' || !room.tquiz) return done({ ok: false, error: '끝낼 판이 없어요.' });
+      endTeamQuiz(room.tquiz);
+      tellTeamQuiz(room);
+      done({ ok: true });
+    });
+    socket.on('tquiz:close', (ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed() || !me.admin) return done({ ok: false });
+      room.tquiz = null;
+      tellTeamQuiz(room);
+      done({ ok: true });
+    });
+    socket.on('tquiz:pick', (m, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!allowed() || !m || me.place !== 'office' || !room.tquiz) return done({ ok: false, error: '오피스 안에서만 고를 수 있어요.' });
+      const team = teamZone(me) ?? (typeof m.team === 'string' ? m.team : '');
+      const r = pickAnswer(room.tquiz, me.id, team, m.choice, now());
+      if (r.ok) tellTeamQuiz(room);
+      done(r.ok ? { ok: true, team } : r);
     });
     // 점심 룰렛: 룰렛 앞에서만, 한 사람이 10초에 한 번. 뽑힌 번호는 오피스 안 모두에게 보낸다
     socket.on('lunch', (ack) => {

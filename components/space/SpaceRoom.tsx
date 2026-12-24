@@ -15,7 +15,7 @@ import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
-import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearDesk, nearExit, nearGate, nearLunch, zoneOf } from "@/lib/space/office";
+import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearCourseBoard, nearDesk, nearExit, nearGate, nearLunch, OFFICE_COURSE_BOARD, zoneOf } from "@/lib/space/office";
 import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
 import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
@@ -54,6 +54,8 @@ import PhotoDialog from "./PhotoDialog";
 import CameraDialog from "./CameraDialog";
 import { captureVillage } from "@/lib/space/capture";
 import LunchDialog from "./LunchDialog";
+import CourseBoardDialog from "./CourseBoardDialog";
+import courseBoardStyles from "./CourseBoard.module.css";
 import ZoneIntroDialog, { hasIntro, shouldShowIntro } from "./ZoneIntroDialog";
 import VotePopup, { shouldShowVote } from "./VotePopup";
 import QuestDialog from "./QuestDialog";
@@ -98,6 +100,10 @@ import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
+import { TeamQuizHost, TeamQuizPopup, type TeamQuizCall } from "./TeamQuizPanel";
+import { TeamQuizBoard } from "./TeamQuizBoard";
+import type { TeamQuizWire } from "@/lib/space/teamQuiz";
+import teamQuizStyles from "./TeamQuiz.module.css";
 import { OX_ZONES } from "@/lib/space/ox";
 import type { QuizTopic } from "@/lib/quiz/topics";
 import TrainDialog from "./TrainDialog";
@@ -297,7 +303,7 @@ function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
 /** 숨바꼭질(GAME-189) 한 판의 상태. until은 이 단계가 끝나는 때(내 시계) */
 interface HideWire { phase: "gather" | "hiding" | "seek"; left: number; host: string; seeker: string | null; players: string[]; hiders: string[]; found: string[] }
 type HideView = HideWire & { until: number };
-interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[]; /** 오피스 조별 퀴즈(GAME-284) */ tquiz?: TeamQuizWire | null }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -635,6 +641,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
   const [ox, setOx] = useState<OxRound | null>(null);
+  // 오피스 조별 퀴즈(GAME-284): 마을 서버가 사람마다 보내는 모습(정답은 공개 뒤에만)
+  const [tquiz, setTquiz] = useState<TeamQuizWire | null>(null);
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [hide, setHide] = useState<HideView | null>(null);
@@ -752,6 +760,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   useEffect(() => { if (!shouldShowVote()) return; const t = window.setTimeout(() => setVoteOpen(true), 3000); return () => window.clearTimeout(t); }, []);
   const lunchRef = useRef(false);
   useEffect(() => { lunchRef.current = nearRoulette; }, [nearRoulette]);
+  // 오피스 「내 과정」 게시판(GAME-285)
+  const [nearCourseBoardOn, setNearCourseBoard] = useState(false);
+  const [courseBoardOpen, setCourseBoardOpen] = useState(false);
+  const courseBoardRef = useRef(false);
+  useEffect(() => { courseBoardRef.current = nearCourseBoardOn; }, [nearCourseBoardOn]);
   const [linkAsk, setLinkAsk] = useState<{ href: string; host: string; by: string } | null>(null);
   // 귓속말 상대. 정해 두면 채팅칸에 쓴 말이 그 사람에게만 간다
   const [whisperTo, setWhisperTo] = useState<{ pid: string; name: string } | null>(null);
@@ -1107,7 +1120,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       setBotOn(!!w.bot);
       if (w.screen) setScreen({ state: w.screen, at: performance.now() });
       setFights(Object.fromEntries((w.fights ?? []).flatMap((f) => [[f.a, "vs" as const], [f.b, "vs" as const]])));
-      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null);
+      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null); setTquiz(w.tquiz ?? null);
       need(w.people);
       sync();
     });
@@ -1123,6 +1136,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     // OX 퀴즈존(GAME-84)
     s.on("king", kingOf);
+    s.on("tquiz", (v: TeamQuizWire | null) => setTquiz(v ?? null));
     // 숨바꼭질(GAME-189)
     s.on("hide", hideOf);
     s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => {
@@ -1499,6 +1513,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             if (h && was !== "?" && was !== h.id) { keys.current.clear(); target.current = null; enterHouse.current(h); }
           }
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
+          setNearCourseBoard(whereRef.current === "office" && !mine.focus && nearCourseBoard(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
           setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? (gmNightRef.current && nearNightStall(mine) ? "night" : golmokShopAt(mine)) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
@@ -1765,6 +1780,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (e.code === "KeyE" && boxRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setBoxOpen(true); } return; }
       if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; openStand(standRef.current); } return; }
       if (e.code === "KeyE" && doorRef.current) { e.preventDefault(); if (!e.repeat) openDoor.current(doorRef.current); return; }
+      if (e.code === "KeyE" && courseBoardRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setCourseBoardOpen(true); } return; }
       if (e.code === "KeyE" && lunchRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setLunchOpen(true); } return; }
       if (e.code === "KeyE" && houseRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; openHouse.current(houseRef.current); } return; }
       if (e.code === "KeyE" && mailRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setMailOpen(true); } return; }
@@ -1904,6 +1920,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }
   /** 입장권을 새로 받아 마을 모습(데리고 다니는 드래곤·단계)을 바로 바꾼다 */
   // OX 퀴즈존(GAME-84): 왕이 분야를 고르면 마을 서버에서 라운드 표를 받고 → 사이트 DB가 문제를 뽑아 서명 → 마을 서버가 모두에게 낸다
+  // 조별 퀴즈(GAME-284): 마을 서버에 보내고 답을 기다린다
+  const callTeamQuiz: TeamQuizCall = async (event, payload) => {
+    const s = socket.current;
+    if (!s) return { ok: false, error: "연결이 끊겼어요." };
+    const r = await (payload === undefined ? s.timeout(5000).emitWithAck(event) : s.timeout(5000).emitWithAck(event, payload)).catch(() => null) as { ok: boolean; error?: string; team?: string } | null;
+    return r ?? { ok: false, error: "응답이 없어요. 잠시 뒤 다시 해 주세요." };
+  };
   async function askOx(topic: QuizTopic): Promise<string | null> {
     const s = socket.current;
     if (!s) return "연결이 끊겼어요.";
@@ -2428,6 +2451,15 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} data-locked={!!locks[z.id] || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
+          {/* 조별 퀴즈 벽 리더보드(GAME-284): 판이 열려 있는 동안 대표 자리 오른쪽 벽에 */}
+          {where === "office" && tquiz && <TeamQuizBoard quiz={tquiz} names={teams} />}
+          {/* 「내 과정」 게시판(GAME-285): 오른쪽 책장 위 벽 코르크판. 누르거나 가까이서 E */}
+          {where === "office" && (
+            <button type="button" className={courseBoardStyles.board} aria-label="내 과정 게시판 열기" style={{ left: OFFICE_COURSE_BOARD.x - OFFICE_COURSE_BOARD.width / 2, top: OFFICE_COURSE_BOARD.y - OFFICE_COURSE_BOARD.height, width: OFFICE_COURSE_BOARD.width, height: OFFICE_COURSE_BOARD.height, zIndex: OFFICE_COURSE_BOARD.y }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setCourseBoardOpen(true); }}>
+              <span className={courseBoardStyles.boardTitle}>📌 내 과정</span>
+              <span className={courseBoardStyles.notes} aria-hidden="true"><span className={courseBoardStyles.note} /><span className={courseBoardStyles.note} /><span className={courseBoardStyles.note} /></span>
+            </button>
+          )}
           {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}{shares[z.id] && <small> · 🖥️ 공유 중</small>}</span>)}
         {traces.filter((trace) => trace.place === where && trace.expiresAt > nowMs).map((trace) => (
           <SpiritTraceMarker key={trace.id} trace={trace} now={nowMs} selected={selectedTrace === trace.id}
@@ -2930,6 +2962,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
+      {nearCourseBoardOn && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setCourseBoardOpen(true); }}><kbd>E</kbd> 📌 내 과정 보기</button>}
       {nearRoulette && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setLunchOpen(true); }}><kbd>E</kbd> 🎡 점심 메뉴 돌리기</button>}
       {seat && !nearRoulette && !nearMail && !nearHouse && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
@@ -2946,6 +2979,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {shopOpen && <ShopDialog onClose={() => setShopOpen(false)} />}
       {boardOpen && <BoardDialog data={board} admin={admin} onChange={setBoard} onClose={() => setBoardOpen(false)} />}
       {libraryOpen && <LibraryDialog onClose={() => setLibraryOpen(false)} onOutside={(href, host) => setLinkAsk({ href, host, by: "도서관" })} />}
+      {courseBoardOpen && <CourseBoardDialog onClose={() => setCourseBoardOpen(false)} />}
       {lunchOpen && <LunchDialog onClose={() => setLunchOpen(false)} spin={() => new Promise((ok) => { const s = socket.current; if (!s) { ok({ ok: false, error: "연결이 끊겼어요." }); return; } s.timeout(5000).emit("lunch", (err: Error | null, r: { ok: boolean; n?: number; error?: string }) => ok(err ? { ok: false, error: "응답이 없어요. 잠시 뒤 다시 돌려 주세요." } : r)); })} />}
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
       {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
@@ -3181,6 +3215,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <OxPanel ox={ox} now={nowMs} mine={oxMine} king={people.find((p) => p.pid === (ox?.king ?? king?.pid))?.name ?? null}
           kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}
           onAsk={askOx} onClear={() => setOxMine(null)} />
+      )}
+      {/* 오피스 조별 퀴즈(GAME-284): 강사가 대표 자리에 앉으면 출제 패널, 오피스의 다른 사람에게는 문제 팝업 */}
+      {where === "office" && mine && ((admin && mine.sit && atBossSeat(mine)) || tquiz) && (
+        <div className={teamQuizStyles.wrap}>
+          {admin && mine.sit && atBossSeat(mine)
+            ? <TeamQuizHost quiz={tquiz} names={teams} call={callTeamQuiz} />
+            : tquiz && <TeamQuizPopup quiz={tquiz} zoneTeam={(() => { const z = zoneOf(mine); return z?.id.startsWith("team") ? z.id : null; })()} names={teams} call={callTeamQuiz} />}
+        </div>
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
       {caseSpot && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}

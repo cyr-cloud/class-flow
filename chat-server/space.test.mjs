@@ -1737,3 +1737,57 @@ test('summon:cave (GAME-228): calls teammates in any zone only from the cave ent
     void c;
   } finally { await t.stop(); }
 });
+
+test('office team quiz (GAME-284): only the teacher on the boss seat runs it, one right answer scores the team, first team bonus, answer hidden until reveal', async () => {
+  const t = await start();
+  try {
+    const into = async (n, more = {}) => {
+      const p = await t.enter(actor(n, { spaces: ['office'], ...more }));
+      await walkTo(p.s, p.people.find((q) => q.pid === p.me), OFFICE_DOOR);
+      assert.equal((await p.s.emitWithAck('enter', 'office')).ok, true);
+      return p;
+    };
+    const boss = await into('tq-boss', { admin: true }), a = await into('tq-a'), b = await into('tq-b'), c = await into('tq-c');
+    const Q = { question: '복습 문제', choices: ['가', '나', '다', '라'], answer: 1 };
+    // 대표 자리에 앉기 전에는 못 연다
+    assert.match((await boss.s.emitWithAck('tquiz:start', { bonus: true })).error, /대표 자리/);
+    // 학생은 대표 자리에 앉아도 못 연다
+    await walkTo(a.s, OFFICE_START, OFFICE_BOSS_SEAT);
+    for (let i = 0; i < 6; i++) { a.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
+    assert.equal((await a.s.emitWithAck('sit', true)).ok, true);
+    assert.match((await a.s.emitWithAck('tquiz:start', {})).error, /강사만/);
+    assert.equal((await a.s.emitWithAck('sit', false)).ok, true);
+    // a는 1팀 구역, b는 2팀 구역, c는 복도(조를 고른다)
+    await walkTo(a.s, OFFICE_BOSS_SEAT, { x: 1000, y: 1250 });
+    await walkTo(b.s, OFFICE_START, { x: 2000, y: 1300 });
+    await walkTo(boss.s, OFFICE_START, OFFICE_BOSS_SEAT);
+    for (let i = 0; i < 6; i++) { boss.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }
+    assert.equal((await boss.s.emitWithAck('sit', true)).ok, true);
+    const opened = once(c.s, 'tquiz', (v) => v?.phase === 'idle');
+    assert.equal((await boss.s.emitWithAck('tquiz:start', { bonus: true })).ok, true);
+    await opened;
+    const asked = once(c.s, 'tquiz', (v) => v?.phase === 'ask');
+    assert.equal((await boss.s.emitWithAck('tquiz:ask', Q)).ok, true);
+    const v = await asked;
+    assert.deepEqual(v.question.choices, Q.choices);
+    assert.equal(JSON.stringify(v).includes('"answer"'), false, '공개 전에는 정답이 안 간다');
+    // c는 조 없이 못 고르고, 조를 고르면 된다. 앱이 다른 조를 보내도 팀 구역이 이긴다
+    assert.match((await c.s.emitWithAck('tquiz:pick', { choice: 1 })).error, /조를/);
+    assert.deepEqual(await b.s.emitWithAck('tquiz:pick', { choice: 1, team: 'team9' }), { ok: true, team: 'team2' });
+    await wait(30);
+    assert.deepEqual(await a.s.emitWithAck('tquiz:pick', { choice: 0 }), { ok: true, team: 'team1' });
+    assert.deepEqual(await c.s.emitWithAck('tquiz:pick', { choice: 1, team: 'team3' }), { ok: true, team: 'team3' });
+    assert.match((await c.s.emitWithAck('tquiz:pick', { choice: 2, team: 'team3' })).error, /바꿀 수 없어요/);
+    assert.match((await boss.s.emitWithAck('tquiz:pick', { choice: 1, team: 'team1' })).error, /출제자/);
+    assert.equal((await a.s.emitWithAck('tquiz:reveal')).ok, false, '학생은 공개 못 함');
+    const shown = once(a.s, 'tquiz', (v) => v?.phase === 'reveal');
+    assert.equal((await boss.s.emitWithAck('tquiz:reveal')).ok, true);
+    const r = await shown;
+    assert.equal(r.last.answer, 1);
+    assert.deepEqual(r.scores, { team2: 2, team3: 1 }, '2팀 먼저 맞혀 +1 보너스');
+    assert.deepEqual(r.mine, { team: 'team1', choice: 0 }, '공개 뒤에도 내가 고른 것은 보인다');
+    const ended = once(b.s, 'tquiz', (v) => v?.phase === 'done');
+    assert.equal((await boss.s.emitWithAck('tquiz:end')).ok, true);
+    assert.deepEqual((await ended).final, [{ team: 'team2', score: 2, rank: 1 }, { team: 'team3', score: 1, rank: 2 }]);
+  } finally { await t.stop(); }
+});
