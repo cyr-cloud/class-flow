@@ -6,10 +6,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { boardRows, multCall, multOf, teamQuizName, type TeamQuizWire } from "@/lib/space/teamQuiz";
+import { TEAM_QUIZ_BOARD_SPOT } from "@/lib/space/office";
 import styles from "./TeamQuizBoard.module.css";
 
-/** 벽에 거는 자리(마을 좌표). 대표 책상(2230~2470) 오른쪽 · 화분(2645~) 위 벽 */
-export const TEAM_QUIZ_BOARD_SPOT = { left: 2478, top: 520, width: 380 };
 const ROW_H = 40;
 /** 공개 뒤 단계: 뜸 → 점수 오름 → 줄 이동 */
 const DRUM_MS = 1800, COUNT_MS = 1100;

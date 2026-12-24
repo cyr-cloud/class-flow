@@ -103,3 +103,9 @@ export const OFFICE_CLOCK: Spot & { r: number } = { x: k(309), y: k(354), r: k(6
 /** 팀 자리 모니터 책상(2026-12-07 「컴퓨터쪽에 가까이 가면 e눌러서」 화면 공유) */
 export const OFFICE_DESKS: Spot[] = PODS.flatMap((p) => [-305, 0, 305].map((d) => ({ x: p.x + d, y: p.y })));
 export const nearDesk = (p: Spot) => OFFICE_DESKS.some((d) => Math.abs(p.x - d.x) < 170 && p.y > d.y - 170 && p.y < d.y + 110);
+/** 조별 퀴즈 벽 리더보드 자리(GAME-284, 마을 좌표). 대표 책상(2230~2470) 오른쪽 · 화분(2645~) 위 벽 */
+export const TEAM_QUIZ_BOARD_SPOT = { left: 2478, top: 520, width: 380 };
+/** 「내 과정」 게시판(GAME-285, 2026-12-24 사용자 「오피스 쪽에 내가 참여하고 있는 과정 목록을 보여주는 게시판」): 오른쪽 책장 위 벽에 건 코르크판.
+ *  벽에 걸려 있어 길을 막지 않는다(서버 지도와 상관없음). 조별 퀴즈 리더보드(대표 책상 오른쪽 2478~2858)와 떨어진 자리 */
+export const OFFICE_COURSE_BOARD = { x: 3700, y: 940, width: 330, height: 230 };
+export const nearCourseBoard = (p: Spot) => Math.abs(p.x - OFFICE_COURSE_BOARD.x) < 230 && p.y < OFFICE_COURSE_BOARD.y + 330;
