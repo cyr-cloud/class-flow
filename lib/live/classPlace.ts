@@ -10,7 +10,7 @@ import type { ClassPlace } from './mine';
 // 참여한 사람(계정에 저장했거나 답·결과물을 남긴 사람)에게만 준다 — 참여 코드만 아는 사람에게는 주지 않는다.
 
 type Row = {
-  day: string; title: string; visible: boolean;
+  day: string; title: string; summary: string | null; visible: boolean;
   courses: { slug: string; title: string; visibility: string; access_key: string } | null;
 };
 
@@ -21,7 +21,7 @@ export async function classPlace(code: string, joined: boolean): Promise<ClassPl
   if (!url || !serviceKey) return null;
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.from('class_days')
-    .select('day, title, visible, courses(slug, title, visibility, access_key)')
+    .select('day, title, summary, visible, courses(slug, title, visibility, access_key)')
     .or(`live_code.eq.${code},past_live_codes.cs.{${code}}`)
     .order('day', { ascending: false })
     .limit(1)
@@ -37,6 +37,7 @@ export async function classPlace(code: string, joined: boolean): Promise<ClassPl
     courseHref: open ? coursePath(course.slug, key) : null,
     day: row.day,
     dayTitle: row.title,
+    dayLabel: (row.summary ?? '').split(' · ')[0].trim() || row.title,
     dayHref: open && row.visible ? dayPath(course.slug, key, row.day) : null,
   };
 }

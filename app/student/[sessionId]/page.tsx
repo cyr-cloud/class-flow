@@ -22,7 +22,7 @@ export default async function StudentPage({
   // CLS-104: 이 수업이 붙은 과정 홈 주소 — 수업 화면을 연 사람은 참여자로 본다(링크 있는 사람만 과정이면 열쇠까지 넣은 주소)
   const place = await classPlace(sessionId, true).catch(() => null);
   // CLS-91: 복습 화면에서는 채팅을 닫는다 — 강사님이 보고 있지 않은 화면에 글이 쌓인다
-  return <ChatRoom sessionId={sessionId} role="student" enabled={!reviewStart && !!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} courseHref={place?.courseHref ?? null} courseTitle={place?.courseTitle ?? null} /></ChatRoom>;
+  return <ChatRoom sessionId={sessionId} role="student" enabled={!reviewStart && !!process.env.CHAT_SERVER_URL && !!process.env.CHAT_TOKEN_SECRET}><StudentView sessionId={sessionId} reviewStart={reviewStart} reviewPage={reviewPage} reviewLab={reviewLab} courseHref={place?.courseHref ?? null} courseTitle={place?.courseTitle ?? null} dayHref={place?.dayHref ?? null} dayTitle={place?.dayLabel ?? place?.dayTitle ?? null} /></ChatRoom>;
 }
 
 export async function generateMetadata({params}:{params:Promise<{sessionId:string}>}) {

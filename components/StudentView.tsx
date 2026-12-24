@@ -40,7 +40,7 @@ function savedReviewPage(sessionId: string, deckId: string): number {
   } catch { return 0; }
 }
 
-export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false, courseHref = null, courseTitle = null }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean; courseHref?: string | null; courseTitle?: string | null }) {
+export default function StudentView({ sessionId, reviewStart = false, reviewPage, reviewLab = false, courseHref = null, courseTitle = null, dayHref = null, dayTitle = null }: { sessionId: string; reviewStart?: boolean; reviewPage?: number; reviewLab?: boolean; courseHref?: string | null; courseTitle?: string | null; dayHref?: string | null; dayTitle?: string | null }) {
   const { state } = useSync(sessionId);
   const { ref: railRef, style: railStyle, handle: railHandle } = useDragMove<HTMLDivElement>("cf-drag-student-rail");
   const chatInRail = useChatInRail();
@@ -205,6 +205,18 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       <header ref={headRef} className="sticky top-24 z-20 border-b border-line-strong bg-paper">
         <div className="page-x flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
           <div className="min-w-0">
+            {/* CLS-104b · 2026-12-24 사용자 「차라리 노션처럼 경로 표시하는건? 새싹 AX 2기 / 3주차 1일 이런식으로」 — 과정 이름을 누르면 과정 홈, 날짜를 누르면 그 차시 페이지 */}
+            {courseHref && courseTitle && (
+              <nav aria-label="수업 경로" className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-soft">
+                <a href={courseHref} target="_blank" rel="noopener" className="truncate font-semibold text-mocha underline-offset-2 hover:underline">📚 {courseTitle}</a>
+                {dayTitle && <>
+                  <span aria-hidden className="text-mute">/</span>
+                  {dayHref
+                    ? <a href={dayHref} target="_blank" rel="noopener" className="truncate tabular-nums underline-offset-2 hover:text-mocha hover:underline">{dayTitle}</a>
+                    : <span className="truncate tabular-nums">{dayTitle}</span>}
+                </>}
+              </nav>
+            )}
             <p className="flex items-center gap-2">
               <span className="rounded-full bg-mocha px-2.5 py-1 text-xs font-semibold text-white">
                 수업 참여
@@ -221,13 +233,6 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
             </h1>
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-            {/* CLS-104 · 2026-12-24 사용자 「학생들이 수업듣다가 해당 과정홈에 언제든 가서 확인할수있도록」 — 과정에 붙은 수업이면 과정 홈(공지 · 링크 모음)을 새 탭으로 연다 */}
-            {courseHref && (
-              <a href={courseHref} target="_blank" rel="noopener" title={courseTitle ? `${courseTitle} 과정 홈 — 공지와 링크 모음` : "과정 홈"}
-                className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink transition-colors hover:border-mocha hover:text-mocha">
-                🏠 과정 홈
-              </a>
-            )}
             <ChatToggle />
             <LabBoardButton sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} viewPage={alone ? page : 0} onGoTo={state.webDeck ? goToSlide : undefined} currentLabNo={slide?.labNo ?? null} startOpen={reviewLab ? reviewPage : undefined} />
             {/* 움직이는 교안만으로 연 수업은 교안 폴더의 PDF를 내려받는다(CLS-47) */}

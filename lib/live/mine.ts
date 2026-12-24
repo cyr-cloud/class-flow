@@ -25,6 +25,8 @@ export interface ClassPlace {
   courseHref: string | null;
   day: string; // YYYY-MM-DD
   dayTitle: string;
+  /** 경로 표시용 짧은 이름 — 차시 주제의 「 · 」 앞부분(예: 3주차 1일), 주제가 없으면 날짜 제목 (CLS-104b) */
+  dayLabel?: string;
   dayHref: string | null;
 }
 
