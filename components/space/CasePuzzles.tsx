@@ -3,6 +3,7 @@
 // 사건 파일(GAME-292) 힐링 퍼즐과 고르기 판. 2026-12-24 사용자 「중간중간 힐링할수있는 퍼즐이나 그냥 스도쿠 … 퍼즐맞추기 이런거도 넣어줘」.
 // 다른 사건도 자료만 바꿔 쓴다. 사건의 정답은 두지 않는다(카드 나누기는 onCheck 만 답을 안다).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDraft } from "./caseDraft";
 import css from "./CasePuzzles.module.css";
 
 /** 퍼즐 틀. 오래 막히면 넘어갈 수 있다(점수에는 안 들어간다) */
@@ -14,7 +15,7 @@ export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, children }: 
 
 /** 그림 스도쿠. boxW x boxH 가 한 묶음. 0은 빈칸 */
 export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onDone }: { puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; /** 다 풀면 읽을 칸 */ mark?: [number, number][]; onDone: (grid: number[][]) => void }) {
-  const n = puzzle.length, [grid, setGrid] = useState(puzzle), [memo, setMemo] = useState<Record<string, number[]>>({}), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [msg, setMsg] = useState("");
+  const n = puzzle.length, [grid, setGrid] = useDraft("grid", puzzle), [memo, setMemo] = useDraft<Record<string, number[]>>("memo", {}, puzzle), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [msg, setMsg] = useState("");
   const board = useRef<HTMLDivElement>(null), full = grid.every((r) => r.every(Boolean));
   // 열자마자 숫자 키로 넣을 수 있게 첫 칸에 초점을 둔다
   useEffect(() => { board.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }, []);
@@ -72,7 +73,7 @@ export function PicturePieces({ img, cols, rows, seed = 7, onDone }: { img: stri
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     return order.map((id) => ({ id, turn: 1 + Math.floor(rnd() * 3) }));
   }, [n, seed]);
-  const [p, setP] = useState(start), [on, setOn] = useState<number | null>(null), ok = p.every((x, i) => x.id === i && x.turn % 4 === 0);
+  const [p, setP] = useDraft("pieces", start), [on, setOn] = useState<number | null>(null), ok = p.every((x, i) => x.id === i && x.turn % 4 === 0);
   useDone(ok, onDone);
   const turn = (i: number) => setP(p.map((x, k) => (k === i ? { ...x, turn: x.turn + 1 } : x)));
   const tap = (i: number) => { if (ok) return; if (on === null) setOn(i); else { if (on !== i) setP(p.map((x, k) => (k === on ? p[i] : k === i ? p[on] : x))); setOn(null); } };
@@ -90,7 +91,7 @@ interface Push { me: [number, number]; box: string[]; steps: number }
 /** 상자 밀기. # 벽 · . 놓을 곳 · $ 상자 · @ 나 */
 export function PushBoxes({ map, onDone }: { map: string[]; onDone: (steps: number) => void }) {
   const first = useMemo<Push>(() => { const box: string[] = []; let me: [number, number] = [1, 1]; map.forEach((l, y) => [...l].forEach((c, x) => { if (c === "$" || c === "*") box.push(`${x},${y}`); if (c === "@") me = [x, y]; })); return { me, box, steps: 0 }; }, [map]);
-  const [log, setLog] = useState<Push[]>([first]), now = log[log.length - 1], cell = (x: number, y: number) => map[y]?.[x] ?? "#", goal = (x: number, y: number) => ".*".includes(cell(x, y)), ok = now.box.every((b) => { const [x, y] = b.split(",").map(Number); return goal(x, y); });
+  const [log, setLog] = useDraft<Push[]>("push", [first], map), now = log[log.length - 1], cell = (x: number, y: number) => map[y]?.[x] ?? "#", goal = (x: number, y: number) => ".*".includes(cell(x, y)), ok = now.box.every((b) => { const [x, y] = b.split(",").map(Number); return goal(x, y); });
   const go = useRef<(d: [number, number]) => void>(() => {});
   useEffect(() => { go.current = ([dx, dy]) => {
     if (ok) return;
@@ -116,7 +117,7 @@ export function PushBoxes({ map, onDone }: { map: string[]; onDone: (steps: numb
 export interface SortCard { id: string; text: string }
 /** 카드를 칸으로 나눈다. 몇 장이 맞았는지만 알려 준다 */
 export function SortBoard({ cards, bins, onCheck }: { cards: SortCard[]; bins: { id: string; name: string; desc: string }[]; onCheck: (where: Record<string, string>) => string | Promise<string> }) {
-  const [w, setW] = useState<Record<string, string>>({}), [msg, setMsg] = useState("");
+  const [w, setW] = useDraft<Record<string, string>>("sort", {}, cards.map((c) => c.id)), [msg, setMsg] = useState("");
   return <div>
     <div className={css.bins} style={{ ["--n" as string]: bins.length }}>{bins.map((b) => <div key={b.id}><b>{b.name}</b><small>{b.desc}</small></div>)}</div>
     <ul className={css.cards}>{cards.map((c) => <li key={c.id}><span>{c.text}</span><div role="group" aria-label={c.text}>{bins.map((b) => <button key={b.id} type="button" aria-pressed={w[c.id] === b.id} onClick={() => { setW({ ...w, [c.id]: b.id }); setMsg(""); }}>{b.name}</button>)}</div></li>)}</ul>

@@ -4,13 +4,14 @@
 // 맞는지는 onCheck(서버)만 안다. 틀리면 어느 쪽이 약한지만 알려 준다.
 import { useEffect, useRef, useState } from "react";
 import type { Evidence } from "@/lib/space/caseTalk";
+import { useDraft } from "./caseDraft";
 import css from "./CaseBoard.module.css";
 
 export interface CaseClaim { id: string; question: string; options: string[]; need: number; /** 이미 맞힌 답 */ solved?: { option: string; evidence: string[] } }
 export default function CaseBoard({ claims, evidence, onCheck, children }: {
   claims: CaseClaim[]; evidence: Evidence[]; onCheck: (claim: string, option: number, evidence: string[]) => { ok: boolean; text: string } | Promise<{ ok: boolean; text: string }>; children?: React.ReactNode;
 }) {
-  const root = useRef<HTMLDivElement>(null), [on, setOn] = useState(claims.find((c) => !c.solved)?.id ?? ""), [opt, setOpt] = useState<Record<string, number>>({}), [link, setLink] = useState<Record<string, string[]>>({}), [msg, setMsg] = useState<Record<string, string>>({}), [read, setRead] = useState<string | null>(null), [lines, setLines] = useState<{ k: string; d: string; ok: boolean }[]>([]);
+  const root = useRef<HTMLDivElement>(null), [on, setOn] = useState(claims.find((c) => !c.solved)?.id ?? ""), [opt, setOpt] = useDraft<Record<string, number>>("opt", {}), [link, setLink] = useDraft<Record<string, string[]>>("link", {}), [msg, setMsg] = useState<Record<string, string>>({}), [read, setRead] = useState<string | null>(null), [lines, setLines] = useState<{ k: string; d: string; ok: boolean }[]>([]);
   const cur = claims.find((c) => c.id === on && !c.solved) ?? claims.find((c) => !c.solved), of = (c: CaseClaim) => c.solved?.evidence ?? link[c.id] ?? [];
   const key = JSON.stringify([link, claims.map((c) => c.solved)]);
   useEffect(() => {
