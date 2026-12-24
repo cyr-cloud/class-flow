@@ -9,7 +9,9 @@ type Row = [name: string, count: number];
 interface Reply { if?: Cond; text: string; good?: boolean; img?: string; /** 돋보기 안에 크게 읽히는 글씨 */ note?: string; noteAt?: [number, number]; give?: string[]; flag?: string; more?: { rows?: Row[]; list?: string[]; open?: { name: string; scene: string }[] } }
 interface Base { bg: string; need?: Cond; /** 끝나면 갈 장면 */ next?: string; /** 끝나면 얻는 증거 */ give?: string[]; /** 끝났을 때 한마디 */ say?: string }
 export interface StageDoc { title: string; lines: (TalkLine & { press: Beat[]; ok?: string[]; hit?: Beat[] })[]; after: Beat[] }
-interface Ask { ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; title: string; hints: string[]; miss: string; give: string[] }
+/** 말로 물어보기: 칸마다 하나씩 골라 요청을 만들면 sql 의 {0} {1} …에 조각이 들어간다. no 는 그 말로는 답할 수 없는 까닭. 맞는 조합은 표시하지 않는다 */
+export interface AskTalk { slots: { before: string; options: [string, string][] }[]; tail: string; sql: string; no?: [number, number, string][] }
+interface Ask { talk?: AskTalk; ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; title: string; hints: string[]; miss: string; give: string[] }
 interface Claim { id: string; question: string; options: string[]; need: number; a: number; ev: string[] }
 export type SceneDoc = Base & (
   | { kind: 'story'; who: string; role: string; beats: Beat[] }
@@ -20,7 +22,7 @@ export type SceneDoc = Base & (
   | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string }
   | { kind: 'count'; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[]; real: number[]; almost?: { vals: number[]; text: string }; says: string[]; sayOk: number[] }
   | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give: string }[] }
-  | { kind: 'sql'; title: string; db: string; tables: [string, string][]; items: [string, string][]; asks: Ask[] }
+  | { kind: 'sql'; title: string; db: string; tables: [string, string][]; items: [string, string][]; /** 표 칸의 우리말 이름 */ cols?: Record<string, string>; help?: string; asks: Ask[] }
   | { kind: 'sort'; title: string; cards: { id: string; text: string; bin: string }[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: 'number'; title: string; text: string; question: string; unit: string; answer: number; miss: string }
   | { kind: 'board'; claims: Claim[] }
@@ -78,7 +80,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light') };
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
-    case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, ask: { id: a.ok, type: a.type, label: a.label, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
+    case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, cols: c.cols, help: c.help, ask: { talk: a.talk, id: a.ok, type: a.type, label: a.label, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
     case 'sort': return { ...b, kind: c.kind, title: c.title, cards: c.cards.map(({ id: k, text }) => ({ id: k, text })), bins: c.bins };
     case 'number': return { ...b, kind: c.kind, title: c.title, text: c.text, question: c.question, unit: c.unit };
     case 'board': return { ...b, kind: c.kind, claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };
