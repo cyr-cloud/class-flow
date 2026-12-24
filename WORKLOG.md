@@ -997,3 +997,14 @@
 - `lib/live/timer.ts`: `notice`(80자) · `noticeOnly` 필드, `startNotice`(멈춘 타이머 모양으로 저장해 시간이 흐르지 않음), `checkTimer` 가 공지 길이·형식 확인. 공지가 없으면 키를 넣지 않아 예전 타이머 값과 모양이 같다.
 - `components/lecture/LiveTimer.tsx`: 조작 칸에 「📢 공지」 입력 + 「시간 없이 공지만 띄우기」, 큰 화면에 공지 크게(공지만이면 시간 없이 문장만 · 「공지 내리기」), 작은 알약에 📢 표시.
 - 검사: `tests/liveTimer.test.mjs` 9개 통과(공지 테스트 추가), eslint · tsc(무관 기존 오류 제외) 통과. 화면은 운영 배포 뒤 강사·학생 화면으로 확인 예정.
+
+## 2026-12-24 GAME-284 오피스존 조별 퀴즈
+
+- 강사 요청: 수업 초반에 조별로 앞 내용 복습 겸 강사 퀴즈. 사장 자리(오피스 대표 자리)에 앉으면 낼 수 있게, 조원 한 명이라도 맞히면 그 조 점수.
+- 사장 자리 판정: 기존 `atBossSeat`(대표 자리 의자 12px 안 + 앉음) + 관리자. 앱은 `admin && mine.sit && atBossSeat(mine)`일 때 패널을 열고, 마을 서버도 `me.admin && atBossSeat(me)`를 다시 확인한다(시작 · 문항 내기).
+- `chat-server/teamQuiz.mjs`(새): 문항 검사 · 고르기(한 번만, 출제자 제외) · 채점 `scoreQuestion`(조당 최대 1 + 먼저 맞힌 조 보너스) · 순위(같은 점수 같은 등수) · 사람마다 보내는 모습(정답은 공개 뒤에만).
+- `chat-server/space.mjs`: `tquiz:start · ask · bonus · reveal · end · close · pick` 이벤트, 입장 때 `welcome.tquiz`. 조는 서 있는 팀 구역이 앱이 보낸 조보다 앞선다. `Dockerfile` COPY에 `teamQuiz.mjs` 추가.
+- 앱: `lib/space/teamQuiz.ts`(조 목록 · 처음 묶음 · 묶음 저장), `components/space/TeamQuizPanel.tsx`(강사 패널 · 학생 팝업 · 점수판), `SpaceRoom.tsx` 연결. DB 스키마 변경 없음(묶음은 강사 브라우저에만).
+- 검사: `tests/teamQuiz.test.mjs` 8개, 마을 서버 71개(조별 퀴즈 통합 시험 추가) 통과. 앱 전체 617개 중 7개 실패는 손대지 않은 origin/master에서도 똑같이 실패(notices · titles · vote · zones). eslint(기존 경고 1) · tsc(무관 기존 오류 제외) 통과.
+- 화면: 로그인 계정 셋이 필요해 마을 전체는 못 띄우고, 실제 패널 컴포넌트 + 로컬 마을 서버를 쓰는 임시 페이지(커밋 안 함)로 강사 1 · 학생 2 창 확인. 캡처 `generated/worklog/2026-12-24/GAME-284/`.
+- 남은 것: 앱 배포 + 마을 서버 다시 빌드(둘 다 강사 확인 뒤), 운영 오피스에서 대표 자리 앉기 → 문제 → 공개 → 끝내기 확인.

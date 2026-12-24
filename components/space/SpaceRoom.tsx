@@ -97,6 +97,9 @@ import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
+import { TeamQuizHost, TeamQuizPopup, type TeamQuizCall } from "./TeamQuizPanel";
+import type { TeamQuizWire } from "@/lib/space/teamQuiz";
+import teamQuizStyles from "./TeamQuiz.module.css";
 import { OX_ZONES } from "@/lib/space/ox";
 import type { QuizTopic } from "@/lib/quiz/topics";
 import TrainDialog from "./TrainDialog";
@@ -296,7 +299,7 @@ function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
 /** 숨바꼭질(GAME-189) 한 판의 상태. until은 이 단계가 끝나는 때(내 시계) */
 interface HideWire { phase: "gather" | "hiding" | "seek"; left: number; host: string; seeker: string | null; players: string[]; hiders: string[]; found: string[] }
 type HideView = HideWire & { until: number };
-interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[] }
+interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[]; /** 오피스 조별 퀴즈(GAME-284) */ tquiz?: TeamQuizWire | null }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -634,6 +637,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
   const [ox, setOx] = useState<OxRound | null>(null);
+  // 오피스 조별 퀴즈(GAME-284): 마을 서버가 사람마다 보내는 모습(정답은 공개 뒤에만)
+  const [tquiz, setTquiz] = useState<TeamQuizWire | null>(null);
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [hide, setHide] = useState<HideView | null>(null);
@@ -1104,7 +1109,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       setBotOn(!!w.bot);
       if (w.screen) setScreen({ state: w.screen, at: performance.now() });
       setFights(Object.fromEntries((w.fights ?? []).flatMap((f) => [[f.a, "vs" as const], [f.b, "vs" as const]])));
-      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null);
+      kingOf(w.king ?? null); oxOf(w.ox ?? null); ghostsOf(w.ghosts ?? []); hideOf(w.hide ?? null); setTquiz(w.tquiz ?? null);
       need(w.people);
       sync();
     });
@@ -1120,6 +1125,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("join", (p: Person) => { add(p); need([p]); sync(); });
     // OX 퀴즈존(GAME-84)
     s.on("king", kingOf);
+    s.on("tquiz", (v: TeamQuizWire | null) => setTquiz(v ?? null));
     // 숨바꼭질(GAME-189)
     s.on("hide", hideOf);
     s.on("hide:found", ({ pid, name }: { pid: string; name: string }) => {
@@ -1892,6 +1898,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }
   /** 입장권을 새로 받아 마을 모습(데리고 다니는 드래곤·단계)을 바로 바꾼다 */
   // OX 퀴즈존(GAME-84): 왕이 분야를 고르면 마을 서버에서 라운드 표를 받고 → 사이트 DB가 문제를 뽑아 서명 → 마을 서버가 모두에게 낸다
+  // 조별 퀴즈(GAME-284): 마을 서버에 보내고 답을 기다린다
+  const callTeamQuiz: TeamQuizCall = async (event, payload) => {
+    const s = socket.current;
+    if (!s) return { ok: false, error: "연결이 끊겼어요." };
+    const r = await (payload === undefined ? s.timeout(5000).emitWithAck(event) : s.timeout(5000).emitWithAck(event, payload)).catch(() => null) as { ok: boolean; error?: string; team?: string } | null;
+    return r ?? { ok: false, error: "응답이 없어요. 잠시 뒤 다시 해 주세요." };
+  };
   async function askOx(topic: QuizTopic): Promise<string | null> {
     const s = socket.current;
     if (!s) return "연결이 끊겼어요.";
@@ -3145,6 +3158,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <OxPanel ox={ox} now={nowMs} mine={oxMine} king={people.find((p) => p.pid === (ox?.king ?? king?.pid))?.name ?? null}
           kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}
           onAsk={askOx} onClear={() => setOxMine(null)} />
+      )}
+      {/* 오피스 조별 퀴즈(GAME-284): 강사가 대표 자리에 앉으면 출제 패널, 오피스의 다른 사람에게는 문제 팝업 */}
+      {where === "office" && mine && ((admin && mine.sit && atBossSeat(mine)) || tquiz) && (
+        <div className={teamQuizStyles.wrap}>
+          {admin && mine.sit && atBossSeat(mine)
+            ? <TeamQuizHost quiz={tquiz} names={teams} call={callTeamQuiz} />
+            : tquiz && <TeamQuizPopup quiz={tquiz} zoneTeam={(() => { const z = zoneOf(mine); return z?.id.startsWith("team") ? z.id : null; })()} names={teams} call={callTeamQuiz} />}
+        </div>
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
       {caseSpot && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
