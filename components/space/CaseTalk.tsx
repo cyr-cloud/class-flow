@@ -68,7 +68,7 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
           <b className={css.name}>{now?.who ?? view.who}</b>
           <p aria-live="polite" aria-label={text}>{text.slice(0, n)}</p>
           <div className={css.row}>
-            {now ? <button type="button" className={css.go} onClick={next}>{typed ? "다음 ▶" : "바로 보기"}</button> : <>
+            {now ? <><button type="button" onClick={onLeave}>나가기</button><button type="button" className={css.go} onClick={next}>{typed ? "다음 ▶" : "바로 보기"}</button></> : <>
               <button type="button" onClick={() => move(-1)}>◀ 앞 문장</button><span>{at + 1} / {view.lines!.list.length}</span><button type="button" onClick={() => move(1)}>뒤 문장 ▶</button>
               <button type="button" className={css.press} onClick={() => act({ do: "press", line: line!.id })}>🗣️ 캐묻기</button><button type="button" className={css.show} onClick={() => setBag(true)}>📒 증거 내밀기</button>
               <button type="button" onClick={onLeave}>나가기</button></>}

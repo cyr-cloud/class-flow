@@ -56,8 +56,8 @@
   .top small { font-size: 12px; }
   .top b { font-size: 18px; }
   .top p { flex: none; padding: 5px 8px; font-size: 16px; }
-  .person { height: 52%; bottom: 236px; }
-  .crowd { bottom: 238px; height: 20%; }
+  .person { height: 54%; bottom: 196px; }
+  .crowd { bottom: 198px; height: 20%; }
   .crowd img { width: 17%; }
   .box { min-height: 200px; padding: 28px 14px 12px; bottom: 10px; }
   .row { justify-content: center; }
