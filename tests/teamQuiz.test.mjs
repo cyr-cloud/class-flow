@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {askQuestion, cleanQuestion, endTeamQuiz, newTeamQuiz, pickAnswer, ranking, revealQuestion, scoreQuestion, teamQuizView} from '../chat-server/teamQuiz.mjs';
-import {DEFAULT_TEAM_QUIZ_SETS, TEAM_QUIZ_TEAMS} from '../lib/space/teamQuiz.ts';
+import {DEFAULT_TEAM_QUIZ_SETS, TEAM_QUIZ_TEAMS, boardRows, multCall, multOf} from '../lib/space/teamQuiz.ts';
 import {OFFICE_ZONES} from '../lib/space/office.ts';
 
 const Q = {question: '오늘 배운 것은?', choices: ['가', '나', '다', '라'], answer: 2};
@@ -84,7 +84,7 @@ test('문항 모양 검사: 보기 4개 · 정답 0~3', () => {
   assert.equal(cleanQuestion({question: 'q', choices: ['a', 'b', 'c'], answer: 0}), null);
   assert.equal(cleanQuestion({question: 'q', choices: ['a', 'b', 'c', ''], answer: 0}), null);
   assert.equal(cleanQuestion({question: 'q', choices: ['a', 'b', 'c', 'd'], answer: 4}), null);
-  assert.deepEqual(cleanQuestion({question: '  q  ', choices: ['a', 'b', 'c', 'd'], answer: '3'}), {question: 'q', choices: ['a', 'b', 'c', 'd'], answer: 3});
+  assert.deepEqual(cleanQuestion({question: '  q  ', choices: ['a', 'b', 'c', 'd'], answer: '3'}), {question: 'q', choices: ['a', 'b', 'c', 'd'], answer: 3, x: 1});
 });
 
 test('앱이 쓰는 조 목록 = 오피스 팀 구역, 기본 묶음은 문항 모양이 맞다', () => {
@@ -94,4 +94,46 @@ test('앱이 쓰는 조 목록 = 오피스 팀 구역, 기본 묶음은 문항 �
   assert.match(readFileSync(new URL('../chat-server/Dockerfile', import.meta.url), 'utf8'), /\bteamQuiz\.mjs\b/, '마을 서버 이미지에 채점 모듈이 들어간다');
   assert.ok(DEFAULT_TEAM_QUIZ_SETS.length >= 1);
   for (const set of DEFAULT_TEAM_QUIZ_SETS) for (const q of set.questions) assert.ok(cleanQuestion(q), q.question);
+});
+
+test('배수 x2 · x4: 맞힌 점수와 먼저 맞힌 보너스 모두에 곱한다', () => {
+  const picks = [{team: 'team1', choice: 2, at: 1}, {team: 'team2', choice: 2, at: 3}, {team: 'team3', choice: 0, at: 0}];
+  const by = (bonus, x) => Object.fromEntries(scoreQuestion(picks, 2, bonus, x).rows.map((r) => [r.team, r.gained]));
+  assert.deepEqual(by(true, 4), {team1: 8, team2: 4, team3: 0});
+  assert.deepEqual(by(false, 4), {team1: 4, team2: 4, team3: 0});
+  assert.deepEqual(by(true, 2), {team1: 4, team2: 2, team3: 0});
+  assert.deepEqual(by(true, 1), {team1: 2, team2: 1, team3: 0});
+});
+
+test('배수는 서버에 저장한 문항 값으로만 채점하고, x1 · x2 · x4 밖은 받지 않는다', () => {
+  assert.equal(cleanQuestion(Q).x, 1);
+  assert.equal(cleanQuestion({...Q, x: 4}).x, 4);
+  assert.equal(cleanQuestion({...Q, x: 3}), null);
+  assert.equal(cleanQuestion({...Q, x: 100}), null);
+  const g = game(true);
+  askQuestion(g, Q, 0); pickAnswer(g, 'a', 'team1', 2, 1); revealQuestion(g);
+  askQuestion(g, {...Q, x: 4}, 2);
+  assert.equal(teamQuizView(g, 'b').question.x, 4, '학생 화면에 배수가 보인다');
+  pickAnswer(g, 'b', 'team2', 2, 3); pickAnswer(g, 'c', 'team1', 0, 4);
+  revealQuestion(g);
+  assert.deepEqual(g.scores, {team1: 2, team2: 8}, 'x4 문항 하나로 역전');
+  assert.deepEqual(g.last.before, {team1: 2}, '리더보드가 쓰는 공개 직전 점수');
+  assert.equal(g.last.x, 4);
+  assert.deepEqual(teamQuizView(g).played, ['team1', 'team2']);
+});
+
+test('리더보드: 점수 순 · 같은 점수 같은 등수 · 공개 직전 등수로 순위 변동(▲)을 센다', () => {
+  const rows = boardRows({team1: 2, team2: 8, team3: 2}, ['team1', 'team2', 'team3', 'team4'], {team1: 2, team3: 1});
+  assert.deepEqual(rows.map((r) => [r.team, r.rank, r.prevRank, r.gained]), [
+    ['team2', 1, 3, 8], ['team1', 2, 1, 0], ['team3', 2, 2, 1], ['team4', 4, 3, 0],
+  ]);
+  assert.deepEqual(boardRows({team5: 3}).map((r) => r.team), ['team5'], '답한 적 없어도 점수 있는 조는 보인다');
+  assert.equal(boardRows({team1: 1}, ['team1'])[0].prevRank, null, '공개 전에는 순위 변동 없음');
+});
+
+test('배수 말: x2 찬스 · x4 역전 찬스, x1은 없음', () => {
+  assert.equal(multCall(4), 'x4 역전 찬스!');
+  assert.equal(multCall(2), 'x2 찬스!');
+  assert.equal(multCall(1), null);
+  assert.equal(multOf(3), 1);
 });

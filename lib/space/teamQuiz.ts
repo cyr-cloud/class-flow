@@ -7,7 +7,13 @@ import { OFFICE_ZONES } from "./office.ts";
 export const TEAM_QUIZ_TEAMS: string[] = OFFICE_ZONES.filter((z) => z.id.startsWith("team")).map((z) => z.id);
 export const teamQuizName = (id: string, names?: Record<string, string>) => names?.[id] || OFFICE_ZONES.find((z) => z.id === id)?.name || id;
 
-export interface TeamQuizQuestion { question: string; choices: [string, string, string, string]; answer: number }
+/** 문항 배수(2026-12-24 「x2배, x4배 문제도 있게 하면 역전도 가능」). 맞힌 점수와 먼저 맞힌 보너스 모두에 곱한다 */
+export type TeamQuizMult = 1 | 2 | 4;
+export const TEAM_QUIZ_MULTS: TeamQuizMult[] = [1, 2, 4];
+export const multOf = (x: unknown): TeamQuizMult => (x === 2 || x === 4 ? x : 1);
+/** 문제가 뜰 때 크게 보여 주는 말. x1은 없음 */
+export const multCall = (x: unknown): string | null => (multOf(x) === 4 ? "x4 역전 찬스!" : multOf(x) === 2 ? "x2 찬스!" : null);
+export interface TeamQuizQuestion { question: string; choices: [string, string, string, string]; answer: number; x?: TeamQuizMult }
 export interface TeamQuizSet { id: string; title: string; questions: TeamQuizQuestion[] }
 
 /** 아직 바꾸지 않은 자리표시. 이게 남아 있으면 내지 않는다 */
@@ -29,18 +35,36 @@ export const DEFAULT_TEAM_QUIZ_SETS: TeamQuizSet[] = [{
 /** 마을 서버가 보내는 모습(chat-server/teamQuiz.mjs teamQuizView) */
 export interface TeamQuizRow { team: string; picked: number; right: number; correct: boolean; first: boolean; gained: number }
 export interface TeamQuizWire {
-  phase: "idle" | "ask" | "reveal" | "done"; no: number; bonus: boolean; host: string | null; teams: string[]; scores: Record<string, number>;
-  question?: { no: number; question: string; choices: string[] }; answered?: Record<string, number>; total?: number;
+  phase: "idle" | "ask" | "reveal" | "done"; no: number; bonus: boolean; host: string | null; teams: string[]; scores: Record<string, number>; played?: string[];
+  question?: { no: number; x?: number; question: string; choices: string[] }; answered?: Record<string, number>; total?: number;
   mine?: { team: string; choice: number };
-  last?: { no: number; question: string; choices: string[]; answer: number; rows: TeamQuizRow[]; first: string | null; counts: number[] };
+  last?: { no: number; x?: number; question: string; choices: string[]; answer: number; rows: TeamQuizRow[]; first: string | null; before?: Record<string, number>; counts: number[] };
   final?: { team: string; score: number; rank: number }[];
+}
+
+/** 리더보드 한 줄 */
+export interface BoardRow { team: string; score: number; rank: number; prevScore: number; prevRank: number | null; gained: number }
+const ordered = (scores: Record<string, number>, teams: string[]) =>
+  [...teams].sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0) || a.localeCompare(b, "en", { numeric: true }));
+const ranks = (scores: Record<string, number>, order: string[]) => {
+  const out: Record<string, number> = {};
+  order.forEach((t, i) => { out[t] = i > 0 && (scores[t] ?? 0) === (scores[order[i - 1]] ?? 0) ? out[order[i - 1]] : i + 1; });
+  return out;
+};
+/** 리더보드 줄(점수 높은 순, 같은 점수는 같은 등수). 한 번이라도 답한 조와 점수 있는 조를 보인다.
+ *  before를 주면 공개 직전 등수(prevRank)와 오른 점수(gained)를 같이 센다 → 순위가 오른 줄에 ▲ */
+export function boardRows(scores: Record<string, number>, played: string[] = [], before?: Record<string, number>): BoardRow[] {
+  const teams = [...new Set([...played, ...Object.keys(scores).filter((t) => (scores[t] ?? 0) > 0)])];
+  const order = ordered(scores, teams), now = ranks(scores, order);
+  const prev = before ? ranks(before, ordered(before, teams)) : null;
+  return order.map((team) => ({ team, score: scores[team] ?? 0, rank: now[team], prevScore: before?.[team] ?? scores[team] ?? 0, prevRank: prev ? prev[team] : null, gained: before ? (scores[team] ?? 0) - (before[team] ?? 0) : 0 }));
 }
 
 // 강사가 만든 묶음은 이 브라우저에만 저장한다(서버 저장 없음 → DB를 바꾸지 않는다). 정답이 들어 있어 서버에 올리지 않는다
 const KEY = "classflow:team-quiz-sets";
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; sets: TeamQuizSet[] } = { raw: null, sets: [] };
-const isQuestion = (q: unknown): q is TeamQuizQuestion => !!q && typeof (q as TeamQuizQuestion).question === "string" && Array.isArray((q as TeamQuizQuestion).choices) && (q as TeamQuizQuestion).choices.length === 4 && Number.isInteger((q as TeamQuizQuestion).answer);
+const isQuestion = (q: unknown): q is TeamQuizQuestion => !!q && typeof (q as TeamQuizQuestion).question === "string" && Array.isArray((q as TeamQuizQuestion).choices) && (q as TeamQuizQuestion).choices.length === 4 && Number.isInteger((q as TeamQuizQuestion).answer) && [undefined, 1, 2, 4].includes((q as TeamQuizQuestion).x);
 function readSaved(): TeamQuizSet[] {
   let raw: string | null = null;
   try { raw = localStorage.getItem(KEY); } catch { /* 저장소를 못 쓰면 처음 묶음만 */ }

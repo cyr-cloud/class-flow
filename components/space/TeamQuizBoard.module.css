@@ -1,0 +1,39 @@
+/* 오피스 벽 리더보드(GAME-284). 마을 좌표(world px)로 그린다 — 글자 크기도 마을 크기(구역 이름표 26px)에 맞춘다.
+   색은 오피스 그림(크림 벽 · 나무 갈색)과 조별 퀴즈 카드 색을 따른다 */
+.board { position: absolute; pointer-events: none; padding: 16px 18px 18px; border-radius: 18px; background: #3b2f2a; border: 6px solid #a47864; box-shadow: 0 10px 0 #7a5a4b, 0 14px 30px rgba(40, 25, 15, 0.35); color: #fffaf0; text-align: center; }
+.board::before, .board::after { content: ""; position: absolute; top: -40px; width: 6px; height: 40px; background: #7a5a4b; }
+.board::before { left: 60px; }
+.board::after { right: 60px; }
+.title { font-size: 28px; font-weight: 900; letter-spacing: 0.02em; color: #ffd75e; }
+.sub { margin-top: 2px; font-size: 18px; font-weight: 700; color: #e8dccb; }
+.call { margin: 8px auto 0; width: fit-content; padding: 4px 16px; border-radius: 999px; background: #ffd75e; color: #3b2f2a; font-size: 24px; font-weight: 900; animation: pulse 0.9s ease-in-out infinite; }
+.call[data-x="4"] { background: #ff7a59; color: #fff; font-size: 28px; }
+.drum { margin-top: 8px; font-size: 26px; font-weight: 900; color: #ffd75e; animation: beat 0.45s ease-in-out infinite; }
+.rows { position: relative; margin-top: 12px; }
+.row { position: absolute; left: 0; right: 0; top: 0; height: 36px; display: grid; grid-template-columns: 58px 1fr auto auto auto; align-items: center; gap: 8px; padding: 0 12px; border-radius: 10px; background: rgba(255, 250, 240, 0.1); font-size: 20px; font-weight: 800; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s; }
+.row[data-top] { background: #ffd75e; color: #3b2f2a; }
+.row[data-up] { animation: lift 0.9s ease-out; }
+.row[data-big] { height: 38px; font-size: 24px; box-shadow: 0 0 0 3px #fff3cf, 0 0 18px rgba(255, 215, 94, 0.8); }
+.rank { text-align: left; font-weight: 900; }
+.name { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up { color: #7fd36b; font-size: 18px; font-weight: 900; }
+.row[data-top] .up { color: #3d7a2a; }
+.gain { color: #9be27f; font-size: 18px; font-weight: 900; animation: pop 0.6s ease-out; }
+.gain[data-x="2"] { font-size: 22px; color: #ffd75e; }
+.gain[data-x="4"] { font-size: 26px; color: #ff9a7a; }
+.row[data-top] .gain { color: #b0461f; }
+.score { min-width: 64px; text-align: right; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.empty { margin-top: 14px; font-size: 18px; color: #e8dccb; }
+.board[data-done] { border-color: #ffd75e; }
+.board[data-done] .title { font-size: 34px; }
+/* 끝내기: 1위를 크게 */
+.champ { margin-top: 8px; font-size: 48px; font-weight: 900; line-height: 1.1; color: #ffd75e; text-shadow: 0 3px 0 #7a5a4b; animation: pop 0.7s ease-out; }
+.champ small { display: block; font-size: 24px; color: #fffaf0; text-shadow: none; }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+@keyframes beat { 50% { transform: scale(1.15); } }
+@keyframes pop { 0% { transform: scale(0.4) translateY(10px); opacity: 0; } 60% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes lift { 0% { filter: brightness(1); } 40% { filter: brightness(1.5); } 100% { filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .row { transition: none; }
+  .call, .drum, .gain, .champ, .row[data-up] { animation: none; }
+}

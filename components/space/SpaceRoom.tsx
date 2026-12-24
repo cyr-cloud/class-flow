@@ -98,6 +98,7 @@ import { setRaceOpener } from "@/lib/space/raceNotice";
 import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { TeamQuizHost, TeamQuizPopup, type TeamQuizCall } from "./TeamQuizPanel";
+import { TeamQuizBoard } from "./TeamQuizBoard";
 import type { TeamQuizWire } from "@/lib/space/teamQuiz";
 import teamQuizStyles from "./TeamQuiz.module.css";
 import { OX_ZONES } from "@/lib/space/ox";
@@ -2416,6 +2417,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "office" && OFFICE_ZONES.map((z) => <div key={z.id} className={styles.zone} data-on={myZone === z.name || undefined} data-locked={!!locks[z.id] || undefined} style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top }} />)}
         {/* 팀 이름표는 가구·파티션보다 위에 그린다(2026-12-02 사용자 신고 「몇 팀인지 가려져서 안 보여」) */}
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
+          {/* 조별 퀴즈 벽 리더보드(GAME-284): 판이 열려 있는 동안 대표 자리 오른쪽 벽에 */}
+          {where === "office" && tquiz && <TeamQuizBoard quiz={tquiz} names={teams} />}
           {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}{shares[z.id] && <small> · 🖥️ 공유 중</small>}</span>)}
         {traces.filter((trace) => trace.place === where && trace.expiresAt > nowMs).map((trace) => (
           <SpiritTraceMarker key={trace.id} trace={trace} now={nowMs} selected={selectedTrace === trace.id}

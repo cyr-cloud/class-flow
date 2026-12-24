@@ -49,3 +49,14 @@
 .counts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: #554d47; }
 .counts span { padding: 3px 9px; border-radius: 99px; background: #faf7f3; border: 1px solid #e8e0d6; }
 .counts b { color: #855e4c; }
+/* 문항 배수(x2 · x4 찬스) */
+.call { margin: 6px auto 0; width: fit-content; padding: 3px 14px; border-radius: 99px; background: #ffd75e; color: #3b2f2a; font-size: 16px; font-weight: 900; animation: tqPulse 0.9s ease-in-out infinite; }
+.call[data-x="4"] { background: #ff7a59; color: #fff; font-size: 18px; }
+.mults { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #855e4c; }
+.mults button { padding: 4px 12px; border-radius: 99px; border: 1.5px solid #d6cabb; background: #fff; font-size: 13px; font-weight: 800; }
+.mults button[data-on] { border-color: #855e4c; background: #a47864; color: #fff; }
+.mults button[data-on][data-x="4"] { background: #ff7a59; border-color: #d65a3a; }
+.list button small { font-size: 10px; color: #d65a3a; }
+.xTag { font-size: 13px; color: #d65a3a; }
+@keyframes tqPulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .call { animation: none; } }

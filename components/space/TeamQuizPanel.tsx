@@ -5,7 +5,7 @@
 // 채점 · 점수는 마을 서버가 한다. 이 화면은 고른 번호를 보내고 서버가 보낸 결과를 보여 주기만 한다.
 
 import { useState, useSyncExternalStore } from "react";
-import { DEFAULT_TEAM_QUIZ_SETS, PLACEHOLDER, TEAM_QUIZ_TEAMS, hasPlaceholder, savedTeamQuizSets, teamQuizName, type TeamQuizQuestion, type TeamQuizSet, type TeamQuizWire } from "@/lib/space/teamQuiz";
+import { DEFAULT_TEAM_QUIZ_SETS, PLACEHOLDER, TEAM_QUIZ_MULTS, TEAM_QUIZ_TEAMS, hasPlaceholder, multCall, multOf, savedTeamQuizSets, teamQuizName, type TeamQuizQuestion, type TeamQuizSet, type TeamQuizWire } from "@/lib/space/teamQuiz";
 import styles from "./TeamQuiz.module.css";
 
 const NUMBERS = ["①", "②", "③", "④"];
@@ -79,6 +79,7 @@ export function TeamQuizPopup({ quiz, zoneTeam, names, call }: { quiz: TeamQuizW
       </p>
       {quiz.phase === "idle" && <p className={styles.q}>강사님이 곧 문제를 내요. 우리 조 자리에 앉아 기다려 주세요!</p>}
       {quiz.phase === "ask" && quiz.question && <>
+        {multCall(quiz.question.x) && <p className={styles.call} data-x={multOf(quiz.question.x)}>{multCall(quiz.question.x)}</p>}
         <p className={styles.q}>{quiz.question.question}</p>
         {!quiz.mine && !zoneTeam && (
           <label className={styles.teamPick}>우리 조
@@ -93,7 +94,7 @@ export function TeamQuizPopup({ quiz, zoneTeam, names, call }: { quiz: TeamQuizW
             <button key={i} type="button" className={styles.choice} disabled={busy || !!quiz.mine} data-picked={quiz.mine?.choice === i || undefined} onClick={() => void pick(i)}>{NUMBERS[i]} {c}</button>
           ))}
         </div>
-        <p className={styles.note}>{quiz.mine ? <>{teamQuizName(quiz.mine.team, names)}으로 <b>{NUMBERS[quiz.mine.choice]}</b>을 골랐어요. 정답 공개를 기다려요.</> : <>{myTeam ? <><b>{teamQuizName(myTeam, names)}</b> · </> : null}조원 중 한 명이라도 맞히면 조 점수 +1 · 한 번 고르면 바꿀 수 없어요</>}</p>
+        <p className={styles.note}>{quiz.mine ? <>{teamQuizName(quiz.mine.team, names)}으로 <b>{NUMBERS[quiz.mine.choice]}</b>을 골랐어요. 정답 공개를 기다려요.</> : <>{myTeam ? <><b>{teamQuizName(myTeam, names)}</b> · </> : null}조원 중 한 명이라도 맞히면 조 점수 +{multOf(quiz.question.x)} · 한 번 고르면 바꿀 수 없어요</>}</p>
         {error && <p role="alert" className={styles.error}>{error}</p>}
       </>}
       {last && <>
@@ -156,12 +157,12 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
 
       {!quiz && <>
         <p className={styles.note}>오피스에 있는 사람에게 문제가 떠요. 조는 지금 서 있는 팀 구역(1팀~11팀)으로 정해지고, 복도에 있으면 문제 화면에서 골라요.</p>
-        <label className={styles.toggle}><input type="checkbox" checked={bonus} onChange={(e) => setBonus(e.target.checked)} />가장 먼저 맞힌 조 +1 보너스</label>
+        <label className={styles.toggle}><input type="checkbox" checked={bonus} onChange={(e) => setBonus(e.target.checked)} />가장 먼저 맞힌 조 +1 보너스(배수도 곱함)</label>
         <div className={styles.actions}><button type="button" className={`${styles.btn} ${styles.primary}`} disabled={busy} onClick={() => void run("tquiz:start", { bonus })}>조별 퀴즈 시작</button></div>
       </>}
 
       {live && <>
-        <label className={styles.toggle}><input type="checkbox" checked={quiz.bonus} disabled={busy} onChange={(e) => void run("tquiz:bonus", e.target.checked)} />가장 먼저 맞힌 조 +1 보너스</label>
+        <label className={styles.toggle}><input type="checkbox" checked={quiz.bonus} disabled={busy} onChange={(e) => void run("tquiz:bonus", e.target.checked)} />가장 먼저 맞힌 조 +1 보너스(배수도 곱함)</label>
         <div className={styles.field}>
           <label htmlFor="tq-set">문항 묶음</label>
           <select id="tq-set" value={sets.some((s) => s.id === work.id) ? work.id : ""} onChange={(e) => choose(e.target.value)}>
@@ -170,12 +171,16 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
           </select>
         </div>
         <div className={styles.list} aria-label="문항 고르기">
-          {work.questions.map((_, i) => <button key={i} type="button" data-on={i === qi || undefined} data-done={asked.includes(i) || undefined} onClick={() => setQi(i)}>{i + 1}</button>)}
+          {work.questions.map((_, i) => <button key={i} type="button" data-on={i === qi || undefined} data-done={asked.includes(i) || undefined} onClick={() => setQi(i)}>{i + 1}{multOf(work.questions[i].x) > 1 && <small> x{multOf(work.questions[i].x)}</small>}</button>)}
           <button type="button" onClick={add} aria-label="문항 더하기">＋</button>
         </div>
         <div className={styles.field}>
           <label htmlFor="tq-q">{qi + 1}번 문제</label>
           <textarea id="tq-q" value={q.question} maxLength={200} onChange={(e) => edit({ question: e.target.value })} />
+          <span className={styles.mults} role="radiogroup" aria-label="점수 배수">
+            <b>점수 배수</b>
+            {TEAM_QUIZ_MULTS.map((m) => <button key={m} type="button" role="radio" aria-checked={multOf(q.x) === m} data-on={multOf(q.x) === m || undefined} data-x={m} onClick={() => edit({ x: m })}>x{m}{m === 4 ? " 역전" : ""}</button>)}
+          </span>
           <label>보기 · 정답에 ● 표시</label>
           {q.choices.map((c, i) => (
             <span key={i} className={styles.opt}>
@@ -191,7 +196,7 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
         </div>
 
         {quiz.phase === "ask" && quiz.question && <>
-          <p className={styles.q}>{quiz.question.no}번 · {quiz.question.question}</p>
+          <p className={styles.q}>{quiz.question.no}번 · {quiz.question.question}{multOf(quiz.question.x) > 1 && <small className={styles.xTag}> x{multOf(quiz.question.x)}</small>}</p>
           <p className={styles.note}>고른 사람 <b>{quiz.total ?? 0}명</b></p>
           <div className={styles.counts}>{Object.entries(quiz.answered ?? {}).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).map(([t, n]) => <span key={t}>{teamQuizName(t, names)} <b>{n}</b></span>)}</div>
         </>}
