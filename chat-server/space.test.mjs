@@ -471,6 +471,31 @@ test('team chat: the teacher hears every team with its name, other-team students
   } finally { await t.stop(); }
 });
 
+test('team chat: a course operator hears teams of their own course students only, never another course (CLS-105c)', async () => {
+  const t = await start();
+  try {
+    const C = '1111111111111111', C2 = '2222222222222222';
+    const a = await t.enter(actor('ua', { team: 'cccccccccccccccc', tname: '1팀', crs: [C] }));
+    const b = await t.enter(actor('ub', { team: 'dddddddddddddddd', tname: '2팀', crs: [C2] }));
+    const op = await t.enter(actor('op', { ops: [C] })), otherOp = await t.enter(actor('op2', { ops: [C2] }));
+    const stuOfC = await t.enter(actor('uc', { team: 'eeeeeeeeeeeeeeee', tname: '3팀', crs: [C] }));
+    const opHeard = [], otherOpHeard = [], peerHeard = [];
+    op.s.on('say:team', (m) => opHeard.push(m));
+    otherOp.s.on('say:team', (m) => otherOpHeard.push(m));
+    stuOfC.s.on('say:team', (m) => peerHeard.push(m));
+    assert.equal((await a.s.emitWithAck('say:team', 'C반 1팀')).ok, true);
+    assert.equal((await b.s.emitWithAck('say:team', 'C2반 2팀')).ok, true);
+    await wait(300);
+    assert.deepEqual(opHeard.map((m) => [m.text, m.team]), [['C반 1팀', '1팀']], 'the operator of C hears C students with the team name');
+    assert.deepEqual(otherOpHeard.map((m) => [m.text, m.team]), [['C2반 2팀', '2팀']], 'the operator of C2 never hears C students');
+    assert.deepEqual(peerHeard, [], 'a student of the same course in another team hears nothing (crs is not ops)');
+    // 과정 표시는 서명된 입장권 값만. 모양이 틀리면 입장 거절
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { ops: ['zz'] })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { crs: 'aaaaaaaaaaaaaaaa' })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { ops: Array(31).fill(C) })), secret));
+  } finally { await t.stop(); }
+});
+
 test('little AI countdown: arriving people learn how long until the next one', async () => {
   const t = await start();
   try {

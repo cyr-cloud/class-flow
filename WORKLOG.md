@@ -1029,3 +1029,14 @@
 - 강사 판단 기준: 입장권 `admin`(사이트 관리자 `access === 'admin'`). 과정 운영자(course_operators)가 관리자가 아니면 아직 못 본다 — 필요하면 후속.
 - 시험: `space.test.mjs` 「강사는 모든 팀 말을 팀 이름과 함께 받고, 다른 팀 학생은 못 받는다」 추가 → 63개 통과. `tests/chatScope.test.mjs` 5개 통과.
 - DB 스키마 변경 없음. 배포는 마을 서버 먼저 → 앱.
+
+## 2026-12-24 CLS-105c 팀 채팅을 과정 운영자도 보게
+
+- 처리한 날짜: 2026-12-24 (시작 · 완료)
+- 강사 결정 원문: 「운영자도 보게」
+- 마을 팀은 과정에 묶여 있지 않다(classflow_teams에 과정 열 없음). 그래서 **말한 학생이 수강하는 과정의 운영진**에게 보낸다.
+- DB 초안 `docs/sql/20261224_space_course_tags.sql`(+ rollback) `my_course_tags()` — staff = can_view_course(CLS-102 · CLS-106과 같은 판정)에서 관리자 갈래만 뺀 것(주강사 · 보조강사 · 운영매니저), student = class_joins 규칙(CLS-80 · CLS-106). 각 30개. **미적용.** 함수가 없으면 앱은 과정 표시 없이 입장권을 만든다(지금처럼 관리자만 받음).
+- 앱 `myCourseTags()` → 입장권 `crs`(수강) · `ops`(운영) — 과정 번호를 sha256(`비밀:course:번호`) 16자로 바꿔 서명. 마을 서버는 모양(16 hex, 30개 이하)이 틀리면 입장 거절.
+- 마을 서버 `say:team`: 같은 팀 → 그대로 / 관리자 또는 `p.ops ∩ me.crs` → 팀 이름 붙여서. 다른 과정 운영진 · 다른 팀 학생은 못 받는다.
+- 학생 안내: 「우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요」.
+- 시험: space.test.mjs 64개 통과(운영자 시험 추가), tests/dayChatAccess.test.mjs에 my_course_tags PGlite 시험 추가(통과), chatScope 통과. 앱 전체 시험의 실패 8건(notices · spirits · titles · vote · zones)은 바꾸기 전 커밋에서도 똑같이 실패 — 이번 변경과 무관.
