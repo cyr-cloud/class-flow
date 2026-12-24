@@ -2131,10 +2131,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     socket.current?.emit("bot:call", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "부르지 못했어요."); });
   }
   // 존 바로 가기: 서버가 컬렉션 권한을 보고 그 존 시작점으로 옮겨 준다(where 이벤트로 돌아온다)
-  function jumpTo(to: Where) {
+  function jumpTo(to: Where, onFail?: () => void) {
     setZonesOpen(false);
     keys.current.clear(); target.current = null;
-    socket.current?.emit("jump", to, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "가지 못했어요."); });
+    socket.current?.emit("jump", to, (r: { ok: boolean; error?: string }) => { if (!r.ok) { onFail?.(); tell(r.error ?? "가지 못했어요."); } });
   }
   // 「내 집으로 가기」(GAME-211, 2등급부터): 마을 서버가 집 문 앞으로 옮겨 준다(where 이벤트로 돌아온다). 서버가 아직 옛 판이면 답이 없어 안내만 띄운다
   function goHouse(id: string) {
@@ -3277,7 +3277,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
       {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
       {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
-      {notebook && <CaseNotebook cases={cases} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) void move(zone as Where); }} onClose={() => setNotebook(false)} />}
+      {notebook && <CaseNotebook cases={cases} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) jumpTo(zone as Where, () => setCaseWay(null)); }} onClose={() => setNotebook(false)} />}
       {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
