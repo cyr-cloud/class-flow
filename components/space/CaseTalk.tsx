@@ -22,6 +22,9 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
     const t = window.setInterval(() => setN((k) => (k < text.length ? k + 1 : k)), 26);
     return () => window.clearInterval(t);
   }, [text]);
+  // 표정이 바뀔 때 그림이 늦게 나오지 않게 미리 받아 둔다
+  const art = [...new Set([...Object.values(view.faces[view.who] ?? {}), ...queue.flatMap((b) => [b.img, view.faces[b.who]?.[b.mood ?? "calm"]])])].filter(Boolean).join("|");
+  useEffect(() => { for (const src of art.split("|")) if (src) { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); } }, [art]);
   const next = useCallback(() => {
     if (!now) return;
     if (!typed) { setN(text.length); return; }
@@ -47,19 +50,18 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
   };
   const move = (d: number) => { setN(0); setAt((k) => (k + d + view.lines!.list.length) % view.lines!.list.length); };
   const chosen = evidence.find((e) => e.id === pick) ?? evidence[0];
+  /* eslint-disable @next/next/no-img-element */
   return (
     <div className={css.stage} data-hit={now?.hit || undefined}>
       <div className={css.back} style={{ backgroundImage: `url("${view.bg}")` }} />
+      {view.crowd && <div className={css.crowd} aria-hidden>{view.crowd.map((src) => <img key={src} src={src} alt="" />)}</div>}
       <header className={css.top}>
         <div><small>{view.role}</small><b>{view.lines && !now ? view.lines.title : view.who}</b></div>
         {view.lamps && <p aria-label={`등불 ${view.lamps.left}개 남음`}>{Array.from({ length: view.lamps.max }, (_, i) => <span key={i} data-off={i >= view.lamps!.left || undefined}>🏮</span>)}</p>}
       </header>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={`${face.who}-${face.mood}-${now?.hit ? 1 : 0}`} className={css.person} data-mood={face.mood} src={view.faces[face.who][face.mood]} alt={face.who} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={`${face.who}-${face.mood}-${now?.hit ? 1 : 0}`} className={css.person} data-mood={face.mood} src={view.faces[face.who][face.mood] ?? view.faces[face.who].calm} alt={face.who} />
       {now?.img && <img key={now.img} className={css.memory} src={now.img} alt="" />}
       {now?.shout && <strong key={now.text} className={css.shout} data-hit={now.hit || undefined}>{now.shout}</strong>}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       {now?.hit && proof && <figure className={css.proof}>{proof.img ? <img src={proof.img} alt="" /> : <span>{proof.icon}</span>}<figcaption>{proof.name}</figcaption></figure>}
       {now || line ? (
         <section className={css.box} data-said={!now || undefined}>
@@ -83,7 +85,6 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
         <h2>증거 수첩 <button type="button" aria-label="닫기" onClick={() => setBag(false)}>✕</button></h2>
         {line && <p className={css.quote}>「{line.text}」</p>}
         <ul>{evidence.map((e) => <li key={e.id}><button type="button" aria-pressed={chosen?.id === e.id} onClick={() => setPick(e.id)}><span>{e.icon}</span>{e.name}</button></li>)}</ul>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         {chosen && <section>{chosen.img && <img src={chosen.img} alt="" />}<p><b>{chosen.name}</b><br />{chosen.desc}</p></section>}
         {chosen && <button type="button" className={css.show} onClick={() => act({ do: "show", evidence: chosen.id, line: line?.id })}>{line ? "이 증거 내밀기!" : "이 증거 보여 주기"}</button>}
       </div></div>}

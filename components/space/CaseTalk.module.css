@@ -9,15 +9,19 @@
 .top b { font-size: 21px; }
 .top p { padding: 6px 12px; border-radius: 99px; background: rgb(29 23 44 / 0.86); font-size: 24px; }
 .top span[data-off] { filter: grayscale(1) brightness(0.4); }
-.person { position: absolute; left: 50%; bottom: 150px; height: min(74%, 700px); max-width: 96%; object-fit: contain; object-position: bottom; translate: -50% 0; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.5)); animation: come 0.3s ease-out; }
+.crowd { position: absolute; left: 1%; right: 1%; bottom: 178px; display: flex; justify-content: space-between; align-items: flex-end; height: 34%; filter: brightness(0.62) saturate(0.85); }
+.crowd img { height: 100%; min-width: 0; object-fit: contain; object-position: bottom; }
+.crowd img:nth-child(4) { margin-left: 26%; }
+.person { position: absolute; left: 50%; bottom: 150px; height: min(74%, 700px); max-width: 96%; object-fit: contain; object-position: bottom; translate: -50% 0; animation: come 0.3s ease-out; }
 .person[data-mood="shock"] { animation: shake 0.45s ease-out; }
-@keyframes come { from { opacity: 0.4; transform: translateY(12px); } }
+/* 투명도는 움직이지 않는다: 그림이 늦게 풀리는 기기에서 반투명한 채로 멈춰 보였다(2026-12-24) */
+@keyframes come { from { transform: translateY(14px); } }
 @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-16px) rotate(-1.5deg); } 45% { transform: translateX(13px) rotate(1.5deg); } 70% { transform: translateX(-7px); } }
 .stage[data-hit]::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 42%, #ff8fc455 0 4deg, #0000 4deg 11deg); animation: flash 0.5s ease-out; }
-@keyframes flash { from { opacity: 0; transform: scale(1.4); } }
+@keyframes flash { from { transform: scale(1.4); } }
 .shout { position: absolute; left: 50%; top: 5%; z-index: 5; translate: -50% 0; rotate: -4deg; padding: 8px 36px; border: 6px solid #262626; border-radius: 18px; background: #fff; color: #7a3517; font-size: clamp(28px, 5vw, 48px); font-weight: 900; white-space: nowrap; animation: pop 0.3s cubic-bezier(0.2, 1.8, 0.5, 1); }
 .shout[data-hit] { background: #e0367f; color: #fff; }
-@keyframes pop { from { transform: scale(0.2); opacity: 0; } }
+@keyframes pop { from { transform: scale(0.6); } }
 .proof { position: absolute; right: 6%; top: 34%; z-index: 4; width: min(28vw, 300px); padding: 10px; border-radius: 12px; background: #fffdf5; color: #262626; rotate: 4deg; text-align: center; font-weight: 800; box-shadow: 0 14px 30px rgb(0 0 0 / 0.5); animation: pop 0.5s ease-out; }
 .proof img { width: 100%; border-radius: 6px; }
 .proof span { display: block; font-size: 72px; }
@@ -53,6 +57,8 @@
   .top b { font-size: 18px; }
   .top p { flex: none; padding: 5px 8px; font-size: 16px; }
   .person { height: 52%; bottom: 236px; }
+  .crowd { bottom: 238px; height: 20%; }
+  .crowd img { width: 17%; }
   .box { min-height: 200px; padding: 28px 14px 12px; bottom: 10px; }
   .row { justify-content: center; }
   .proof { width: 36vw; top: 20%; right: 3%; }

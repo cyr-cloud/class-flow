@@ -1,0 +1,28 @@
+/* 추리판(GAME-270) */
+.board { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; color: #262626; }
+.board button { cursor: pointer; }
+.strings { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.strings path { fill: none; stroke: #d8334a; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.5)); }
+.strings path[data-ok] { stroke: #f1b93c; }
+.cards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.cards li button { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 7px 7px 9px; border: 3px solid transparent; border-radius: 6px; background: #fffdf6; box-shadow: 0 6px 14px rgb(0 0 0 / 0.4); text-align: center; }
+.cards li button[data-on] { border-color: #d8334a; }
+.cards img, .cards li span { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; border-radius: 3px; background: #efe6d8; object-fit: cover; font-size: 34px; }
+.cards li b { margin-top: 6px; font-size: 14px; line-height: 1.3; }
+.board i { position: absolute; left: 50%; top: -7px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9aa5, #c0203a 60%); box-shadow: 0 2px 3px rgb(0 0 0 / 0.5); }
+.note { min-height: 62px; margin-top: 12px; padding: 10px 16px; border-radius: 14px; background: #fff3c4; font-size: 15px; line-height: 1.6; }
+.claims { display: flex; flex-direction: column; gap: 16px; }
+.claim { position: relative; padding: 16px 18px; border: 3px solid #d6cabb; border-radius: 16px; background: #faf7f3; box-shadow: 0 8px 18px rgb(0 0 0 / 0.4); }
+.claim i { left: 0; top: 24px; }
+.claim[data-on] { border-color: #a47864; box-shadow: 0 0 0 4px rgb(255 216 107 / 0.55), 0 8px 18px rgb(0 0 0 / 0.4); }
+.claim[data-ok] { border-color: #8ba475; background: #f1f7ec; }
+.claim h3 { font-size: 19px; font-weight: 800; }
+.answer { margin-top: 4px; font-size: 17px; font-weight: 700; color: #4f6b3a; }
+.opts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.opts button { min-height: 42px; padding: 7px 14px; border: 2px solid #d6cabb; border-radius: 12px; background: #fff; font-size: 15px; font-weight: 700; }
+.opts button[aria-pressed="true"] { border-color: #a47864; background: #a47864; color: #fff; }
+.go { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 15px; font-weight: 700; }
+.go button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; background: #d8334a; color: #fff; font-size: 15px; font-weight: 800; }
+.go button:disabled { opacity: 0.35; }
+.msg { margin-top: 10px; padding: 9px 13px; border-radius: 12px; background: #fbe9e6; font-size: 15px; font-weight: 700; }
+@media (max-width: 800px) { .board { grid-template-columns: 1fr; gap: 22px; } .cards ul { grid-template-columns: repeat(4, 1fr); gap: 7px; } .cards li button { padding: 4px 4px 6px; } .cards li b { font-size: 12px; } .claim { padding: 13px 15px; } .strings path { stroke-width: 2.5; opacity: 0.6; } }
