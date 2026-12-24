@@ -1,10 +1,12 @@
 // 배움 오솔길 문제마다 받을 발자국(PRAC-18, 2026-12-14 사용자 「각 문제마다 몇 발자국을 주는 건지 정확히 표시해주면 좋겠어」).
 // 표시 숫자는 이 파일 하나에서만 계산한다. 규칙은 DB 함수와 같다:
-//   고르기·빈칸 1개(고르기는 처음 한 번에 맞혔을 때만) · 코드 단계 2/4/8(train_reward, lib/space/trainRules.ts)
+//   고르기·순서·짝맞추기 1개(고르기는 처음 한 번에 맞혔을 때만) · 단답형 2개 · 코드 단계 2/4/8(train_reward, lib/space/trainRules.ts)
 //   중세 캐릭터 2배는 파이썬 훈련 문제만(PRAC-30, 2026-12-16 사용자 「파이썬 훈련장 외에는 두 배 안 되도록」) · 정답 본 단계 0 · 마을 회원이 아니면 0 · 하루 1000을 넘으면 남은 만큼만(docs/sql/20261214_practice_bank_footprints.sql)
 // 상태(earn)는 서버가 준다: 문제은행·자료실은 practice_bank_status의 earn, 훈련장은 train_progress(done·owed).
 
-export type RewardKind = 'single' | 'steps';
+/** write = 직접 쓰는 단답형(PRAC-45, 2026-12-24 사용자 「단답형이면 2발자국 주는게 나을듯」) */
+export type RewardKind = 'single' | 'write' | 'steps';
+export const rewardKind = (kind: string): RewardKind => (kind === 'steps' ? 'steps' : kind === 'fill' ? 'write' : 'single');
 export type EarnState = 'got' | 'revealed' | 'lost' | 'solved';
 export type StageEarn = Partial<Record<1 | 2 | 3, EarnState>>;
 export type Earn = Record<string, StageEarn>;
@@ -18,9 +20,10 @@ export const bonusFor = (fp: RewardFp | null | undefined, train: boolean) => !!f
 /** 단계마다 기본 발자국. DB train_reward(1·2·3단계 = 2·4·8)와 고르기·빈칸 1 */
 export const CODE_REWARD = { 1: 2, 2: 4, 3: 8 } as const;
 export const SINGLE_REWARD = 1;
+export const WRITE_REWARD = 2;
 
 export function baseStages(kind: RewardKind): { stage: 1 | 2 | 3; base: number }[] {
-  return kind === 'single' ? [{ stage: 1, base: SINGLE_REWARD }] : ([1, 2, 3] as const).map((s) => ({ stage: s, base: CODE_REWARD[s] }));
+  return kind !== 'steps' ? [{ stage: 1, base: kind === 'write' ? WRITE_REWARD : SINGLE_REWARD }] : ([1, 2, 3] as const).map((s) => ({ stage: s, base: CODE_REWARD[s] }));
 }
 
 export interface RewardStage { stage: 1 | 2 | 3; base: number; amount: number; state: EarnState | null; label: string }

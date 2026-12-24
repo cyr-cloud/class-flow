@@ -83,6 +83,10 @@ export type MatchMode = 'pair' | 'group' | 'ox';
 export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps', 'pick', 'fill', 'order', 'match', 'spot'];
 /** 한 번에 채점하는 과정 복습 문제(코드 3단계가 아닌 것) */
 export const isQuizKind = (kind: string): boolean => ['pick', 'fill', 'order', 'match', 'spot'].includes(kind);
+/** 문제 종류 이름(목차 · 제목 옆 스티커, PRAC-45) */
+export const kindName = (kind: BankKind, mode?: MatchMode): string | null =>
+  kind === 'pick' || kind === 'choice' ? '객관식' : kind === 'fill' ? '단답형' : kind === 'order' ? '순서형' : kind === 'spot' ? '오류형' : kind === 'steps' ? '코드형'
+  : kind === 'match' ? (mode === 'ox' ? 'OX형' : mode === 'group' ? '분류형' : '연결형') : null;
 export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as readonly string[]).includes(kind);
 
 /** 3단계 문제가 화면에 받는 것(빈칸 답·한 줄 답·정답 코드는 빠진다) */
@@ -92,7 +96,7 @@ export interface BankItem { id: string; origin: string; subject: string; unit: s
   cards?: string[]; mode?: MatchMode; left?: string[]; right?: string[]; lines?: string[] }
 /** 문제 본문 구역(과정 복습 문제만). image는 이야기 삽화(로그인 회원 전용 경로) */
 export interface ProblemSections { story: string; concept: string; question: string; task?: string; howto?: string; help?: string; image?: { src: string; alt: string } }
-export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title'>;
+export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title' | 'mode'>;
 /** 단원 이론 쪽(PRAC-19). 문제가 아니라 채점·발자국·진도 숫자에 들어가지 않는다. n = 단원 순서(1부터) */
 export interface BankTheoryRef { n: number; unit: string; title: string }
 /** 단원별로 묶기(목록 순서 유지) — 오솔길 진도(PRAC-21) */

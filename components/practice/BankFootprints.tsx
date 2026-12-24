@@ -70,7 +70,7 @@ export function RewardBox({ kind, earn, fp, firstTry = false, train = false }: {
       </section>
     );
   }
-  const single = kind === "single";
+  const single = kind !== "steps";
   const s1 = r.stages[0];
   return (
     <section aria-label="이 문제 발자국" className={`${box} border-mocha/40 bg-mocha-tint`}>

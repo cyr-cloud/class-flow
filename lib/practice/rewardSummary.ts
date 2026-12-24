@@ -2,7 +2,7 @@ import 'server-only';
 import { listBank } from './bank';
 import type { BankStatus } from './bankAward';
 import type { PracticeItem, StageDone } from './categories';
-import { bankEarn, leftOf, trainEarn, type Earn, type RewardFp } from './reward';
+import { bankEarn, leftOf, rewardKind, trainEarn, type Earn, type RewardFp } from './reward';
 import { PRACTICE_SUBJECTS } from './tree';
 
 // 목록용 발자국 합계(PRAC-18): 과목·카테고리마다 남은 발자국 / 전체. 숫자는 lib/practice/reward.ts가 계산한다.
@@ -34,7 +34,7 @@ export function rewardSummary(items: Pick<PracticeItem, 'id' | 'category' | 'loc
   for (const s of PRACTICE_SUBJECTS) {
     if (s.kind !== 'bank') continue;
     let v: Left | undefined;
-    for (const b of listBank(s.id)) v = add(v, leftOf(b.kind === 'steps' ? 'steps' : 'single', earn[b.id], fp));
+    for (const b of listBank(s.id)) v = add(v, leftOf(rewardKind(b.kind), earn[b.id], fp));
     if (v) out[s.id] = v;
   }
   return out;

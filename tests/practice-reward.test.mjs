@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rewardOf, leftOf, earnAfter, trainEarn, bankEarn, CODE_REWARD } from '../lib/practice/reward.ts';
+import { rewardOf, rewardKind, leftOf, earnAfter, trainEarn, bankEarn, CODE_REWARD } from '../lib/practice/reward.ts';
 import { TRAIN_STAGES } from '../lib/space/trainRules.ts';
 
 // PRAC-18: 문제마다 받을 발자국 표시는 DB 규칙과 같은 숫자여야 한다
@@ -12,6 +12,9 @@ test('기본 숫자가 DB 규칙과 같다: 고르기·빈칸 1, 코드 2·4·8(
   const sql = readFileSync(new URL('../docs/sql/20261214_practice_bank_footprints.sql', import.meta.url), 'utf8');
   assert.match(sql, /when k\.kind in \('pick', 'fill'\) then 1 else public\.train_reward\(p_stage\) end \* \(case when bonus then 2 else 1 end\)/);
   assert.equal(rewardOf('single', {}, member).total, 1);
+  // 직접 쓰는 단답형은 2개(PRAC-45). 순서 · 짝맞추기 · 고르기는 1개
+  assert.equal(rewardOf('write', {}, member).total, 2);
+  assert.deepEqual(['pick', 'fill', 'order', 'match', 'spot', 'steps'].map(rewardKind), ['single', 'write', 'single', 'single', 'single', 'steps']);
   const code = rewardOf('steps', {}, member);
   assert.deepEqual(code.stages.map((s) => s.label), ['2', '4', '8']);
   assert.equal(code.total, 14);

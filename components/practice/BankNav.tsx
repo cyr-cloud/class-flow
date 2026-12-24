@@ -8,6 +8,7 @@ import { bankPath, theoryPath, type BankListItem, type BankTheoryRef } from "@/l
 import { theoryKey, useTheoryRead } from "@/lib/practice/theoryRead";
 import { useBankProgress } from "@/lib/practice/bankProgress";
 import { RewardLeft } from "./BankFootprints";
+import KindSticker from "./KindSticker";
 import { setPath, setQuery } from "@/lib/practice/setsModel";
 
 /** 강의별 묶음(PRAC-40)으로 들어왔을 때: 묶음 이름, 과목 전체로 나가는 링크, 같은 묶음의 다른 과목 */
@@ -103,7 +104,7 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
               <li key={x.id}>
                 <Link ref={x.id === current && !onPick ? active : undefined} href={bankPath(subject, x.id) + q} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
-                  <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title.replace(/`/g, "")}</span>
+                  <span className="flex min-w-0 items-center gap-1.5"><KindSticker kind={x.kind} mode={x.mode} /><span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title.replace(/`/g, "")}</span></span>
                   <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><BankDot state={done[x.id]} /></span>
                 </Link>
               </li>

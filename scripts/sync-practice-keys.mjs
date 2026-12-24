@@ -31,7 +31,7 @@ export function practiceKeys() {
   const course = read('course.json').items.filter((i) => !SKIP.has(i.subject));
   for (const it of course) {
     if (it.kind === 'pick') rows.push([it.id, 1, 'pick', it.correct]);
-    else if (it.kind === 'fill') rows.push([it.id, 1, 'fill', it.blanks]);
+    else if (it.kind === 'fill') rows.push([it.id, 1, 'write', it.blanks]); // write = 단답형, 발자국 2개(PRAC-45). 채점은 fill과 같다
     // PRAC-42: DB 함수를 바꾸지 않으려고 있는 채점을 그대로 쓴다. 줄 찾기 = 고르기, 순서·짝맞추기 = 자리마다 번호 글자 하나인 빈칸
     else if (it.kind === 'spot') rows.push([it.id, 1, 'pick', it.correct]);
     else if (it.kind === 'order' || it.kind === 'match') rows.push([it.id, 1, 'fill', it.correct.map((c) => [String(c)])]);

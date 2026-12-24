@@ -51,7 +51,7 @@ export function bankIdsBySubject(): Record<string, string[]> {
 }
 
 export const listBank = (subject: string): BankListItem[] =>
-  ROWS.filter((r) => r.subject === subject).map(({ id, unit, kind, title }) => ({ id, unit, kind, title }));
+  ROWS.filter((r) => r.subject === subject).map(({ id, unit, kind, title, mode }) => ({ id, unit, kind, title, ...(mode ? { mode } : {}) }));
 
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);

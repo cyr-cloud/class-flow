@@ -12,7 +12,7 @@ import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
 import { isQuizKind, bankPath, bankSubject, groupName, isBankId, MOVED_SUBJECTS, unitsOf } from '@/lib/practice/tree';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
-import { bankEarn, leftOf } from '@/lib/practice/reward';
+import { bankEarn, leftOf, rewardKind } from '@/lib/practice/reward';
 import { loadSet, setPart } from '@/lib/practice/sets';
 import { setQuery } from '@/lib/practice/setsModel';
 
@@ -43,7 +43,7 @@ export default async function BankProblemPage({ params, searchParams }: Props) {
   const index = list.findIndex((x) => x.id === id);
   // 문제마다 받을 발자국(PRAC-18): 상태는 DB, 숫자는 lib/practice/reward.ts
   const earn = bankEarn(status?.earn);
-  const rewards = Object.fromEntries(list.map((x) => [x.id, leftOf(x.kind === 'steps' ? 'steps' : 'single', earn[x.id], fp)]));
+  const rewards = Object.fromEntries(list.map((x) => [x.id, leftOf(rewardKind(x.kind), earn[x.id], fp)]));
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id + q, title: x.title } : undefined);
   // 단원이 바뀌는 곳에서는 앞뒤 링크가 그 단원의 이론 쪽으로 이어진다(PRAC-19)
   const theory = inSet ? part!.theory : listTheory(subject);
