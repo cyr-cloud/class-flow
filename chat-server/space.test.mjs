@@ -948,6 +948,15 @@ test('office zones: talk in a team zone or the hall reaches the whole office, ne
     assert.equal((await inOther).text, '복도에서 인사해요');
     await wait(400);
     assert.deepEqual(villageHeard.filter((m) => m.text === '복도에서 인사해요'), [], 'the village hears nothing');
+    // 라운지에서 한 말도 오피스 전체에 간다. 회의실만 그 안에서만 들린다(2026-12-24 사용자 「라운지도 그냥 전체 채팅으로」)
+    const { zoneOf } = await import('./space.mjs');
+    assert.equal(zoneOf({ place: 'office', x: 4700, y: 2500 }), 'lounge');
+    await walkTo(c.s, OFFICE_START, { x: 4700, y: 2500 });
+    for (let i = 0; i < 8; i++) { c.s.emit('move', { x: 4700, y: 2500, go: false, left: false }); await wait(200); }
+    const loungeHeard = [once(d.s, 'say'), once(e.s, 'say')];
+    assert.equal((await c.s.emitWithAck('say', '라운지에서 커피')).ok, true);
+    for (const h of loungeHeard) assert.equal((await h).zone, 'hall');
+    await walkTo(c.s, { x: 4700, y: 2500 }, OFFICE_START);
     // 대표 자리에 앉아서 말하면 오피스 모두가 받는다(마을은 못 받는다). 서 있으면 공지가 아니다
     await walkTo(c.s, OFFICE_START, OFFICE_BOSS_SEAT);
     for (let i = 0; i < 8; i++) { c.s.emit('move', { ...OFFICE_BOSS_SEAT, go: false, left: false }); await wait(200); }

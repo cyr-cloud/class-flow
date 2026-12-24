@@ -635,8 +635,9 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
           return ack({ ok: true });
         }
         // 팀 구역(1팀~11팀) 안에서 한 말도 이제 오피스 전체에 간다. 팀끼리만 할 말은 채팅창 드롭다운 「팀」(say:team)으로 보낸다
-        // (CLS-105, 2026-12-24 사용자 「팀구역마다 채팅할수있게 하면 너무 불편한거같아서」). 회의실 · 라운지는 그대로 그 구역 안에서만
-        const here = zoneOf(me), zone = TEAM_IDS.has(here) ? 'hall' : here;
+        // (CLS-105, 2026-12-24 사용자 「팀구역마다 채팅할수있게 하면 너무 불편한거같아서」). 라운지도 전체로, 회의실만 그 안에서만 들린다
+        // (2026-12-24 사용자 「라운지도 그냥 전체 채팅으로 돌려줘, 회의실만 안에서만 들리게」)
+        const zone = zoneOf(me) === 'meet' ? 'meet' : 'hall';
         for (const p of room.people.values()) if (p.place === 'office' && (zone === 'hall' || zoneOf(p) === zone)) p.socket.emit('say', { pid: me.pid, text: clean, place: me.place, zone });
       } else space.to(room.key).emit('say', { pid: me.pid, text: clean, place: me.place });
       ack({ ok: true });

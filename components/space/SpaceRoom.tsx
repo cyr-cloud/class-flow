@@ -1256,7 +1256,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("say", ({ pid, text, place, zone }: { pid: string; text: string; place?: Where; zone?: string }) => {
       if (blocked(pid) || (place ?? "village") !== whereRef.current) return;
       if (!mutedRef.current.has(all.get(pid)?.name ?? "")) setLogOpen(true);
-      // 팀 구역·회의실·라운지 안에서 한 말은 그 구역 사람에게만 갔으니 대화 기록에 [3팀]처럼 구역 이름을 붙인다(GAME-159, 보낸 사람 화면 포함).
+      // 회의실 안에서 한 말은 그 구역 사람에게만 갔으니(CLS-105부터 팀 구역 · 라운지는 오피스 전체) 대화 기록에 [3팀]처럼 구역 이름을 붙인다(GAME-159, 보낸 사람 화면 포함).
       // 복도(hall)는 오피스 전체라 붙이지 않는다. 머리 위 말풍선은 같은 구역 사람에게만 뜨니 그대로 둔다
       if (zone !== "boss") { say(pid, text, zone && zone !== "hall" ? OFFICE_ZONES.find((z) => z.id === zone)?.name : undefined); return; }
       // 대표 자리 공지: 말풍선에 더해 화면 가운데 공지로도 띄운다(말한 사람 화면 포함, 2026-12-03 사용자 「한가운데 공지는 안 돼」)
@@ -2776,7 +2776,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
         <div className={styles.placeRow}>
-        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : myTeam ? `💬 ${teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone}: 오피스 전체에 말이 보여요 · 팀끼리는 채팅창에서 「팀」을 골라요` : `💬 ${myZone} 사람에게만 말이 보여요`}</span>}
+        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : myZone === "회의실" ? "💬 회의실 사람에게만 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone}: 오피스 전체에 말이 보여요${myTeam ? " · 팀끼리는 채팅창에서 「팀」을 골라요" : ""}`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
           {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
           {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : teamView?.team?.mineLeader ? "지금 안에 있는 사람과 우리 팀원만 드나들 수 있게 잠가요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
@@ -3122,7 +3122,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               </select>
             )}
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && chatMode === "all") || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
-              placeholder={chatMode !== "all" ? scopePlaceholder(chatMode, { whisperName: whisperTo?.name, allText: "" }) : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "복도" || myTeam ? "오피스 전체에 보여요" : myZone ? `${myZone} 사람에게만 보여요` : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
+              placeholder={chatMode !== "all" ? scopePlaceholder(chatMode, { whisperName: whisperTo?.name, allText: "" }) : admin && shout ? touch ? "모두에게 띄울 공지" : "모두에게 띄울 공지를 쓰고 Enter" : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "회의실" ? "회의실 사람에게만 보여요" : myZone ? "오피스 전체에 보여요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
           </form>
           <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}
