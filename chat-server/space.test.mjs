@@ -447,6 +447,30 @@ test('team chat: only my team hears it, other teams and people without a team ne
   } finally { await t.stop(); }
 });
 
+test('team chat: the teacher hears every team with its name, other-team students still hear nothing (CLS-105b)', async () => {
+  const t = await start();
+  try {
+    const one = 'cccccccccccccccc', two = 'dddddddddddddddd';
+    const a = await t.enter(actor('ua', { team: one, tname: '1팀' })), b = await t.enter(actor('ub', { team: two, tname: '2팀' }));
+    const c = await t.enter(actor('uc', { team: two, tname: '2팀' }));
+    const teacher = await t.enter(actor('teacher', { admin: true }));
+    const aHeard = [];
+    a.s.on('say:team', (m) => aHeard.push(m));
+    const toTeacher = once(teacher.s, 'say:team'), toMate = once(c.s, 'say:team');
+    assert.equal((await b.s.emitWithAck('say:team', '2팀 회의')).ok, true);
+    assert.deepEqual(await toTeacher, { pid: b.me, name: '학생ub', text: '2팀 회의', place: 'village', team: '2팀' });
+    assert.deepEqual(await toMate, { pid: b.me, name: '학생ub', text: '2팀 회의', place: 'village' }, 'teammates get no team label');
+    const fromOne = once(teacher.s, 'say:team');
+    assert.equal((await a.s.emitWithAck('say:team', '1팀도')).ok, true);
+    assert.equal((await fromOne).team, '1팀');
+    await wait(300);
+    assert.deepEqual(aHeard.map((m) => m.text), ['1팀도'], 'team 1 never hears team 2');
+    // 팀 이름은 서명된 입장권 값만. 이상한 값은 입장 거절
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { team: one, tname: '가'.repeat(31) })), secret));
+    assert.throws(() => verifySpaceTicket(sign(actor('x', { team: one, tname: 'a\nb' })), secret));
+  } finally { await t.stop(); }
+});
+
 test('little AI countdown: arriving people learn how long until the next one', async () => {
   const t = await start();
   try {

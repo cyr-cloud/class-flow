@@ -301,7 +301,7 @@ interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTra
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
-interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장). out = 내가 보낸 것 */ whisper?: { pid: string; name: string; out?: boolean }; /** 팀 채팅(CLS-105): 우리 팀원에게만 간 말. 대화 기록 앞에 [팀] */ team?: boolean; /** 칸막이 구역 안에서만 간 말: 그 구역 이름(예: 3팀). 대화 기록 앞에 [3팀]으로 보인다(GAME-159) */ zone?: string }
+interface Line { id: number; pid: string; name: string; text: string; /** 귓속말: 주고받은 상대(누르면 답장). out = 내가 보낸 것 */ whisper?: { pid: string; name: string; out?: boolean }; /** 팀 채팅(CLS-105): 우리 팀원에게만 간 말. 대화 기록 앞에 [팀] */ team?: boolean; /** 강사 화면: 어느 팀 말인지(CLS-105b). 머리표가 [2팀]처럼 된다 */ teamName?: string; /** 칸막이 구역 안에서만 간 말: 그 구역 이름(예: 3팀). 대화 기록 앞에 [3팀]으로 보인다(GAME-159) */ zone?: string }
 
 /** 트리 불빛 자리(그림 기준 %)와 색 */
 const BULBS: [number, number, string][] = [
@@ -1273,11 +1273,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       tell(`🤫 ${name}님의 귓속말`);
     });
     // 팀 채팅(CLS-105): 서버가 우리 팀원에게만 보낸다. 다른 장소에 있는 팀원 말도 대화창에 남기고, 같은 장소면 머리 위에도 띄운다
-    s.on("say:team", ({ pid, name, text, place }: { pid: string; name: string; text: string; place?: Where }) => {
+    // 강사(관리자)는 모든 팀의 팀 말을 받는다. 서버가 어느 팀인지(team)를 붙여 준다(CLS-105b)
+    s.on("say:team", ({ pid, name, text, place, team }: { pid: string; name: string; text: string; place?: Where; team?: string }) => {
       if (blocked(pid) || typeof text !== "string") return;
       const id = ++counter.current;
       if ((place ?? "village") === whereRef.current) bubble(pid, text, id);
-      setLines((l) => [...l.slice(-49), { id, pid, name: typeof name === "string" ? name : live.current.get(pid)?.name ?? "팀원", text, team: true }]);
+      setLines((l) => [...l.slice(-49), { id, pid, name: typeof name === "string" ? name : live.current.get(pid)?.name ?? "팀원", text, team: true, ...(typeof team === "string" && team ? { teamName: team.slice(0, 30) } : {}) }]);
       if (!mutedRef.current.has(name)) setLogOpen(true);
     });
     s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });

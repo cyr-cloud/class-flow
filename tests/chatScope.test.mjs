@@ -21,6 +21,7 @@ test('whisper candidates: everyone online except me and people I blocked, sorted
 test('line tags: [팀], [귓속말 → 이름] for sent, [이름 → 나] for received, zone names stay', () => {
   assert.equal(lineTag({team: true}).text, '[팀]');
   assert.equal(lineTag({team: true}).kind, 'team');
+  assert.equal(lineTag({team: true, teamName: '2팀'}).text, '[2팀]', 'the teacher sees which team');
   assert.equal(lineTag({whisper: {name: '가람', out: true}}).text, '[귓속말 → 가람]');
   assert.equal(lineTag({whisper: {name: '가람'}}).text, '[가람 → 나]');
   assert.equal(lineTag({zone: '회의실'}).text, '[회의실]');
@@ -28,7 +29,7 @@ test('line tags: [팀], [귓속말 → 이름] for sent, [이름 → 나] for re
 });
 
 test('placeholder says who sees it', () => {
-  assert.equal(scopePlaceholder('team', {allText: 'x'}), '우리 팀원에게만 보여요');
+  assert.equal(scopePlaceholder('team', {allText: 'x'}), '우리 팀원에게만 보여요 · 강사님도 볼 수 있어요');
   assert.equal(scopePlaceholder('whisper', {whisperName: '가람', allText: 'x'}), '가람님에게만 보여요');
   assert.match(scopePlaceholder('whisper', {whisperName: null, allText: 'x'}), /먼저 골라/);
   assert.equal(scopePlaceholder('all', {allText: '여기에 말해 보세요'}), '여기에 말해 보세요');
@@ -42,6 +43,7 @@ test('the room wires the dropdown to the server events, not to hiding lines on s
   assert.match(room, /aria-label="귓속말 받을 사람"/);
   const server = readFileSync(new URL('../chat-server/space.mjs', import.meta.url), 'utf8');
   // 팀 말은 같은 팀에게만, 귓속말은 받는 사람 소켓 하나에만 보낸다
-  assert.match(server, /if \(p\.team === me\.team\) p\.socket\.emit\('say:team'/);
+  assert.match(server, /if \(p\.team === me\.team\) p\.socket\.emit\('say:team', line\)/);
+  assert.match(server, /else if \(p\.admin === true\) p\.socket\.emit\('say:team'/);
   assert.match(server, /you\.socket\.emit\('whisper'/);
 });

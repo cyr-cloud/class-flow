@@ -1018,3 +1018,14 @@
 - 검증: `tests/chatArchive.test.mjs` 7개 · `tests/dayChatAccess.test.mjs`(PGlite에서 SQL 실제 실행: 주강사 · 운영자 O, 공개 끔 학생 X, 공개 켬 그 과정 학생 O, 다른 과정 학생 · 낯선 사람 · 비로그인 · 숨긴 차시 X) · 마을 서버 `transcript.test.mjs` 3개 통과 · eslint 통과 · tsc(기존 무관 오류만)
 - 배포 순서: ① 개발 DB에 SQL 적용 · 확인 → 운영 DB(강사 확인) ② 마을 서버 transcript.mjs 교체(CLS-105 space.mjs와 같이) ③ 앱(master → Vercel)
 - 남은 것: 브라우저 화면 확인 안 함 · 운영자 실시간 칸은 소켓이 아니라 5초 읽기 · 보관은 1년(마을 서버 prune) · 노션 기록
+
+## 2026-12-24 CLS-105b 팀 채팅을 강사도 보게
+
+- 처리한 날짜: 2026-12-24 (시작 · 완료)
+- 강사 결정 원문: 「강사도 보게」
+- 막는 자리: 마을 서버 `chat-server/space.mjs` `say:team` — 같은 팀(서명된 입장권 `team`) 소켓 + 강사(서명된 입장권 `admin`) 소켓에만 보낸다. 다른 팀 학생 · 팀 없는 사람에게는 가지 않는다.
+- 강사에게 갈 때만 `team`(팀 이름)을 붙인다. 팀 이름은 사이트가 DB(`classflow_team` state)에서 읽어 입장권 `tname`에 서명해 넣는다(30자 · 제어 문자 거절). 강사 화면 머리표 `[2팀]`.
+- 학생 화면: 팀 채팅 안내 「우리 팀원에게만 보여요 · 강사님도 볼 수 있어요」.
+- 강사 판단 기준: 입장권 `admin`(사이트 관리자 `access === 'admin'`). 과정 운영자(course_operators)가 관리자가 아니면 아직 못 본다 — 필요하면 후속.
+- 시험: `space.test.mjs` 「강사는 모든 팀 말을 팀 이름과 함께 받고, 다른 팀 학생은 못 받는다」 추가 → 63개 통과. `tests/chatScope.test.mjs` 5개 통과.
+- DB 스키마 변경 없음. 배포는 마을 서버 먼저 → 앱.

@@ -184,6 +184,8 @@ export function verifySpaceTicket(ticket, secret) {
   a.pet ??= ''; // 데리고 다니는 드래곤(GAME-82)과 단계(GAME-83, 'mars3' 성인). 예전 입장권에는 없다
   // 내 팀(풀 수 없는 값)과 팀장 여부(GAME-190). 예전 입장권에는 없다
   if ((a.team !== undefined && !/^[a-f0-9]{16}$/.test(a.team)) || (a.lead !== undefined && typeof a.lead !== 'boolean')) throw Error('입장 인증이 올바르지 않아요.');
+  // 내 팀 이름(CLS-105b, 강사 화면 팀 채팅 머리표 [2팀]). 사이트가 DB에서 읽어 서명해 넣는다. 예전 입장권에는 없다
+  if (a.tname !== undefined && (typeof a.tname !== 'string' || a.tname.length > 30 || /[\u0000-\u001f\u007f]/.test(a.tname))) throw Error('입장 인증이 올바르지 않아요.');
   a.wing ??= ''; // 단 날개(2026-12-14 학생 공개). 예전 입장권에는 없다
   // 얼굴 꾸미기(GAME-244, lib/space/decoList.ts encodeDeco): `id:x:y:s:r`를 쉼표로 8개까지. 예전 입장권에는 없다
   if (a.deco !== undefined && (typeof a.deco !== 'string' || a.deco.length > 400 || (a.deco !== '' && !DECO_RE.test(a.deco)))) throw Error('입장 인증이 올바르지 않아요.');
@@ -492,7 +494,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const room = rejoin ? rejoin.room : free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
-      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, deco: a.deco, spaces: a.spaces, admin: a.admin, title: a.title, home: a.home, lv: a.lv, n: a.n, team: a.team, lead: a.lead === true,
+      socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, deco: a.deco, spaces: a.spaces, admin: a.admin, title: a.title, home: a.home, lv: a.lv, n: a.n, team: a.team, tname: a.tname, lead: a.lead === true,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
@@ -643,6 +645,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true });
     });
     // 팀 채팅(CLS-105, 채팅창 드롭다운 「팀」): 입장권에 든 내 팀(사이트 DB가 정한 값, 풀 수 없음)이 같은 사람에게만 보낸다.
+    // 강사(입장권 admin, 서명된 값)는 모든 팀의 팀 말을 받고, 어느 팀 말인지 team(팀 이름)이 붙는다(CLS-105b, 2026-12-24 사용자 「강사도 보게」).
     // 이 마을(방) 안이면 어느 장소에 있든 받는다. 팀 구역에 들어가지 않아도 된다. 다른 사람에게는 아예 보내지 않는다(화면에서 숨기는 게 아니다).
     // 귓속말처럼 소리 내지 않는 말이라 조용한 곳에서도 된다. 집중 중에는 안 된다. 보통 말과 같은 빠르기 제한
     socket.on('say:team', (text, ack) => {
@@ -656,7 +659,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       me.says = me.says.filter((s) => t - s < 8000);
       if (me.says.length >= 5) return ack({ ok: false, error: '조금 천천히 말해 주세요.' });
       me.says.push(t);
-      for (const p of room.people.values()) if (p.team === me.team) p.socket.emit('say:team', { pid: me.pid, name: me.name, text: clean, place: me.place });
+      const line = { pid: me.pid, name: me.name, text: clean, place: me.place };
+      for (const p of room.people.values()) {
+        if (p.team === me.team) p.socket.emit('say:team', line);
+        else if (p.admin === true) p.socket.emit('say:team', { ...line, team: me.tname || '팀' });
+      }
       ack({ ok: true });
     });
     // 귓속말(2026-12-02 사용자 요청): 그 사람에게만 보낸다. 서버에 남기지 않고 말풍선도 띄우지 않는다.
@@ -1366,7 +1373,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (n.id !== a.id || n.exp < fresh) return ack({ ok: false, error: '입장 인증이 올바르지 않아요.' });
       me.changes.push(t);
       fresh = n.exp;
-      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, wing: n.wing, deco: n.deco, title: n.title, home: n.home, spaces: n.spaces, lv: n.lv, n: n.n, team: n.team, lead: n.lead === true });
+      Object.assign(me, { name: n.name.trim(), char: n.char, costume: n.costume, pet: n.pet, wing: n.wing, deco: n.deco, title: n.title, home: n.home, spaces: n.spaces, lv: n.lv, n: n.n, team: n.team, tname: n.tname, lead: n.lead === true });
       admitAll(room, me);
       if (me.fly && !canFly(me)) { me.fly = false; space.to(room.key).emit('fly', { pid: me.pid, fly: false }); } // 다른 드래곤으로 바꾸거나 날개를 벗으면 내려앉는다
       space.to(room.key).emit('profile', { pid: me.pid, name: me.name, ...(me.title ? { title: me.title } : {}), ...(me.home ? { home: me.home } : {}), char: me.char, costume: me.costume, pet: me.pet, ...(me.wing ? { wing: me.wing } : {}), ...(me.deco ? { deco: me.deco } : {}), lv: me.lv, n: me.n });

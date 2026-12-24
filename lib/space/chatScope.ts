@@ -22,14 +22,15 @@ export function whisperCandidates<T extends { pid: string; name: string }>(peopl
   return people.filter((p) => p.pid !== me && !muted.has(p.name)).sort((a, b) => a.name.localeCompare(b.name, "ko"));
 }
 
-export interface TaggedLine { zone?: string; team?: boolean; whisper?: { name: string; out?: boolean } }
+export interface TaggedLine { zone?: string; team?: boolean; teamName?: string; whisper?: { name: string; out?: boolean } }
 
 /** 대화 기록 앞 머리표: [팀] · [귓속말 → 이름](내가 보낸 것) · [이름 → 나](받은 것) · [회의실](칸막이 구역) */
 export function lineTag(l: TaggedLine): { text: string; kind: "team" | "whisper" | "zone"; title: string } | null {
   if (l.whisper) return l.whisper.out
     ? { text: `[귓속말 → ${l.whisper.name}]`, kind: "whisper", title: "두 사람에게만 간 귓속말" }
     : { text: `[${l.whisper.name} → 나]`, kind: "whisper", title: "두 사람에게만 간 귓속말" };
-  if (l.team) return { text: "[팀]", kind: "team", title: "우리 팀원에게만 간 말" };
+  // 강사 화면에는 어느 팀 말인지 [2팀]처럼(CLS-105b)
+  if (l.team) return l.teamName ? { text: `[${l.teamName}]`, kind: "team", title: `${l.teamName} 팀 채팅` } : { text: "[팀]", kind: "team", title: "우리 팀원과 강사님에게만 간 말" };
   if (l.zone) return { text: `[${l.zone}]`, kind: "zone", title: `${l.zone} 사람에게만 간 말` };
   return null;
 }
@@ -37,6 +38,6 @@ export function lineTag(l: TaggedLine): { text: string; kind: "team" | "whisper"
 /** 입력창 안내 글자: 고른 범위에 따라 누가 보는지 말해 준다. 전체는 장소마다 다르니 그대로 받는다 */
 export function scopePlaceholder(scope: ChatScope, p: { whisperName?: string | null; allText: string }): string {
   if (scope === "whisper") return p.whisperName ? `${p.whisperName}님에게만 보여요` : "귓속말 받을 사람을 먼저 골라 주세요";
-  if (scope === "team") return "우리 팀원에게만 보여요";
+  if (scope === "team") return "우리 팀원에게만 보여요 · 강사님도 볼 수 있어요";
   return p.allText;
 }
