@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, viewCase } from '../lib/space/caseEngine.ts';
+// 진짜 사건이 아니라 시험용 가짜 이야기
+const room = { id: 'r', name: '방', img: '/r.webp', width: 100, height: 100, floor: [[0, 0], [100, 0], [100, 100], [0, 100]], blocks: [], fronts: [], start: { x: 50, y: 50 }, exits: [{ id: 'out', name: '나가기', at: { x: 50, y: 90 } }], stations: [{ id: 'a', name: '책상', at: { x: 50, y: 50 }, crop: [0, 0, 50, 50], things: [{ id: 'box', name: '상자', box: [0, 0, 9, 9] }, { id: 'lamp', name: '서랍', box: [10, 0, 9, 9] }] }] };
+const doc = {
+  title: '시험', job: 'AX 컨설턴트', stars: 1, intro: '시험', faces: {}, start: ['a'], taken: 'in', solved: 'fin',
+  evidence: { a: { id: 'a', icon: '1', name: '가', desc: '가' }, b: { id: 'b', icon: '2', name: '나', desc: '나' }, c: { id: 'c', icon: '3', name: '다', desc: '다' } },
+  counts: { think: ['kim', 'claim:q'], game: ['door'], learn: ['sql'] }, todo: [{ if: ['!door'], text: '문 열기' }, { if: ['door', '!room'], text: '방 보기' }],
+  spots: [{ id: 'kim', zone: 'office', x: 1, y: 1, name: '김', char: 1, idle: '바빠요', go: [{ if: ['!in'], scene: 'in' }, { if: ['room', '!kim'], scene: 'kim' }] }, { id: 'door', zone: 'office', x: 2, y: 2, name: '문', img: '/d.webp', when: ['in'], idle: '잠김', go: [{ if: ['!door'], scene: 'door' }, { scene: 'room' }] }],
+  scenes: {
+    in: { kind: 'story', bg: '', who: '김', role: '', beats: [{ who: '김', text: '도와줘요' }] },
+    door: { kind: 'sudoku', bg: '', title: '', help: '', puzzle: [[0]], icons: ['1'], names: ['1'], boxW: 1, boxH: 1, mark: [], next: 'room' },
+    room: { kind: 'room', bg: '', need: ['door'], map: room, leave: { need: ['b'], text: '{n}개 남음' }, plain: '{name} 평범', looks: { lamp: { look: [{ if: ['!light'], text: '손전등', flag: 'light' }, { text: '빈 서랍' }] }, box: { light: [{ text: '찾았다', give: ['b'] }] } } },
+    kim: { kind: 'talk', bg: '', need: ['room', '!kim'], who: '김', role: '', intro: [{ who: '김', text: '왔어요?' }], wrong: '아닌데요', next: 'sql', stages: [{ title: '증언', lines: [{ id: 'x', text: '안 갔어요', press: [], ok: ['b'], hit: [{ who: '나', text: '갔잖아요' }] }, { id: 'y', text: '참말', press: [{ who: '김', text: '네' }] }], after: [{ who: '김', text: '비밀끝말' }] }] },
+    sql: { kind: 'sql', bg: '', need: ['kim'], title: '', db: '', tables: [], items: [], next: 'board', asks: [{ ok: 's1', type: 'nums', answer: '10,9', label: '', title: '', hints: ['비밀힌트'], miss: '아니', give: ['c'] }] },
+    board: { kind: 'board', bg: '', need: ['sql'], next: 'fin', claims: [{ id: 'q', question: '?', options: ['ㄱ', 'ㄴ'], need: 2, a: 1, ev: ['b', 'c'] }] },
+    fin: { kind: 'story', bg: '', need: ['board'], who: '김', role: '', beats: [], next: 'rep' }, rep: { kind: 'report', bg: '', need: ['fin'], stars: [0, 2], recap: [], tail: '' },
+  },
+};
+const act = (s, id, a) => { assert.ok(canOpen(doc, s, id), `${id} 열 수 있어야 함`); return actScene(id, doc, s, a); };
+test('자료 점검이 틀린 이름을 찾는다', () => { assert.deepEqual(checkDoc(doc), []); assert.ok(checkDoc({ ...doc, start: ['zz'] }).length); });
+test('조건', () => { const s = newState(doc); assert.ok(meets(s, ['e:a', '!e:b', '!in'])); assert.ok(!meets(s, ['in'])); });
+test('처음부터 끝까지: 순서를 건너뛸 수 없고 정답은 화면에 가지 않는다', () => {
+  const s = newState(doc);
+  assert.deepEqual(viewCase('ax99', doc, s).spots.map((p) => p.id), ['kim']);
+  assert.deepEqual(viewCase('ax99', doc, s).evidence, []);
+  for (const x of ['door', 'room', 'kim', 'sql', 'board', 'fin', 'rep']) assert.equal(canOpen(doc, s, x), false, x);
+  assert.deepEqual(enterSpot(doc, s, 'kim'), { scene: 'in' }); act(s, 'in', { do: 'end' });
+  assert.deepEqual(viewCase('ax99', doc, s).spots.map((p) => p.id), ['kim', 'door']); assert.deepEqual(viewCase('ax99', doc, s).todo, ['문 열기']);
+  assert.deepEqual(enterSpot(doc, s, 'kim'), { idle: '바빠요', who: '김' });
+  assert.equal(act(s, 'door', { do: 'skip' }).next, 'room'); assert.equal(s.skip, 1);
+  assert.equal(act(s, 'room', { do: 'leave' }).text, '1개 남음');
+  assert.equal(act(s, 'room', { do: 'look', thing: 'box', tool: 'light' }), null, '손전등이 없으면 비출 수 없다');
+  act(s, 'room', { do: 'look', thing: 'lamp', tool: 'look' }); assert.equal(act(s, 'room', { do: 'look', thing: 'lamp', tool: 'look' }).look.text, '빈 서랍');
+  assert.deepEqual(act(s, 'room', { do: 'look', thing: 'box', tool: 'light' }).got, ['b']); assert.ok(act(s, 'room', { do: 'leave' }).end);
+  const v = JSON.stringify(sceneView('kim', doc, s)); assert.ok(!v.includes('비밀끝말') && !v.includes('갔잖아요') && !v.includes('"ok"'));
+  assert.equal(act(s, 'kim', { do: 'next' }), null, '거짓을 못 찾으면 넘어갈 수 없다');
+  assert.equal(act(s, 'kim', { do: 'show', line: 'x', evidence: 'c' }), null, '없는 증거는 못 낸다');
+  for (let i = 0; i < 5; i++) act(s, 'kim', { do: 'show', line: 'y', evidence: 'a' }); assert.equal(s.miss, 5); assert.equal(s.talk.kim.lamps, 5);
+  assert.ok(act(s, 'kim', { do: 'show', line: 'x', evidence: 'b' }).ok); assert.equal(act(s, 'kim', { do: 'next' }).next, 'sql');
+  assert.ok(!JSON.stringify(sceneView('sql', doc, s)).includes('비밀힌트')); act(s, 'sql', { do: 'hint' }); assert.ok(JSON.stringify(sceneView('sql', doc, s)).includes('비밀힌트')); assert.equal(s.hint, 1);
+  assert.equal(act(s, 'sql', { do: 'answer', answer: '9' }).ok, false); assert.ok(act(s, 'sql', { do: 'answer', answer: '9, 10' }).end);
+  assert.ok(!('a' in sceneView('board', doc, s).claims[0]) && !('ev' in sceneView('board', doc, s).claims[0]));
+  assert.equal(act(s, 'board', { do: 'done' }), null); assert.equal(act(s, 'board', { claim: 'q', option: 1, evidence: ['a', 'b'] }).ok, false); assert.ok(act(s, 'board', { claim: 'q', option: 1, evidence: ['c', 'b'] }).ok);
+  act(s, 'board', { do: 'done' }); act(s, 'fin', { do: 'end' });
+  const end = viewCase('ax99', doc, s); assert.deepEqual(end.spots, [], '해결하면 의뢰인과 문이 사라진다'); assert.ok(end.solved); assert.equal(end.score.stars, 1); assert.equal(end.got.think[0], 2);
+  assert.ok(canOpen(doc, s, 'rep')); assert.equal(enterSpot(doc, s, 'kim'), null);
+});

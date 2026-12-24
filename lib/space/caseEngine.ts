@@ -1,0 +1,196 @@
+// 사건 파일 엔진(GAME-292). 서버에서만 돈다. 사건 자료(CaseDoc)는 DB case_files.doc 에 통째로 있고 정답이 들어 있으므로,
+// 화면에는 viewCase · enterScene · actScene 이 골라낸 것만 보낸다. 새 사건은 자료만 넣으면 되고 이 파일은 고치지 않는다.
+import type { Beat, Evidence, Faces, TalkLine } from './caseTalk';
+import type { CaseRoomMap } from './caseRoom';
+
+/** 조건: 모두 맞아야 한다. 'door' 끝낸 장면 · 'e:key' 가진 증거 · 앞에 ! 를 붙이면 반대 */
+export type Cond = string[];
+type Row = [name: string, count: number];
+interface Reply { if?: Cond; text: string; good?: boolean; img?: string; give?: string[]; flag?: string; more?: { rows?: Row[]; list?: string[]; open?: { name: string; scene: string }[] } }
+interface Base { bg: string; need?: Cond; /** 끝나면 갈 장면 */ next?: string; /** 끝나면 얻는 증거 */ give?: string[]; /** 끝났을 때 한마디 */ say?: string }
+export interface StageDoc { title: string; lines: (TalkLine & { press: Beat[]; ok?: string[]; hit?: Beat[] })[]; after: Beat[] }
+interface Ask { ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; title: string; hints: string[]; miss: string; give: string[] }
+interface Claim { id: string; question: string; options: string[]; need: number; a: number; ev: string[] }
+export type SceneDoc = Base & (
+  | { kind: 'story'; who: string; role: string; beats: Beat[] }
+  | { kind: 'talk'; who: string; role: string; intro: Beat[]; wrong: string; stages: StageDoc[] }
+  | { kind: 'sudoku'; title: string; help: string; puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; mark: [number, number][] }
+  | { kind: 'push'; title: string; help: string; map: string[] }
+  | { kind: 'pieces'; title: string; help: string; img: string; cols: number; rows: number; seed: number }
+  | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string }
+  | { kind: 'count'; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[]; real: number[]; almost?: { vals: number[]; text: string }; says: string[]; sayOk: number[] }
+  | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give: string }[] }
+  | { kind: 'sql'; title: string; db: string; tables: [string, string][]; items: [string, string][]; asks: Ask[] }
+  | { kind: 'sort'; title: string; cards: { id: string; text: string; bin: string }[]; bins: { id: string; name: string; desc: string }[] }
+  | { kind: 'number'; title: string; text: string; question: string; unit: string; answer: number; miss: string }
+  | { kind: 'board'; claims: Claim[] }
+  | { kind: 'form'; title: string; help: string; rows: { name: string; a: number; list: string[] }[]; miss: string }
+  | { kind: 'report'; recap: string[]; tail: string; stars: [number, number] });
+export interface SpotDoc { id: string; zone: string; x: number; y: number; name: string; /** 캐릭터 번호 */ char?: number; /** 문 · 물건 그림 */ img?: string; w?: number; label?: string; when?: Cond; go: { if?: Cond; scene: string; /** 끝낸 장면이어도 할 일이 있다고 알린다 */ hot?: boolean }[]; /** 갈 곳이 없을 때의 말 */ idle: string }
+export interface CaseDoc {
+  title: string; job: string; stars: number; intro: string; faces: Record<string, Faces>; evidence: Record<string, Evidence>; start: string[];
+  /** 이 장면을 끝내면 맡은 것 · 해결한 것 */ taken: string; solved: string;
+  counts: { think: string[]; game: string[]; learn: string[] };
+  todo: { if: Cond; text: string }[]; spots: SpotDoc[]; scenes: Record<string, SceneDoc>;
+}
+export interface CaseState { done: string[]; ev: string[]; seen: string[]; miss: number; hint: number; skip: number; talk: Record<string, { stage: number; hit: string[]; lamps: number }>; claims: Record<string, { option: string; evidence: string[] }>; hints: Record<string, number> }
+export const LAMPS = 5;
+export const newState = (doc: CaseDoc): CaseState => ({ done: [], ev: [...doc.start], seen: [], miss: 0, hint: 0, skip: 0, talk: {}, claims: {}, hints: {} });
+
+export const meets = (s: CaseState, c?: Cond) => (c ?? []).every((x) => { const not = x[0] === '!', k = not ? x.slice(1) : x; return (k.startsWith('e:') ? s.ev.includes(k.slice(2)) : s.done.includes(k)) !== not; });
+const add = (list: string[], x: string) => { if (!list.includes(x)) list.push(x); };
+const starsOf = (doc: CaseDoc, s: CaseState) => { const r = Object.values(doc.scenes).find((x) => x.kind === 'report'); const [a, b] = r?.kind === 'report' ? r.stars : [4, 12], bad = s.miss + s.hint; return bad <= a ? 3 : bad <= b ? 2 : 1; };
+
+export interface CaseSpot { id: string; zone: string; x: number; y: number; name: string; char?: number; img?: string; w?: number; label?: string; /** 지금 할 일이 있는 곳 */ hot: boolean }
+export interface CaseFileView {
+  id: string; title: string; job: string; stars: number; intro: string; taken: boolean; solved: boolean; everSolved: boolean;
+  spots: CaseSpot[]; todo: string[]; evidence: Evidence[]; got: { ev: [number, number]; think: [number, number]; game: [number, number]; learn: [number, number] }; score?: { stars: number; miss: number; hint: number; skip: number };
+}
+/** 해결한 사건은 자리를 하나도 보내지 않는다: 의뢰인 · 용의자 · 새로 단 문이 그 사람 화면에서만 사라진다(사용자 「해결하면 그 의뢰인은 안보이게」) */
+export function viewCase(id: string, doc: CaseDoc, s: CaseState, everSolved = false): CaseFileView {
+  const n = (l: string[]): [number, number] => [l.filter((x) => (x.startsWith('claim:') ? !!s.claims[x.slice(6)] : s.done.includes(x))).length, l.length], solved = s.done.includes(doc.solved), taken = s.done.includes(doc.taken);
+  return {
+    id, title: doc.title, job: doc.job, stars: doc.stars, intro: doc.intro, taken, solved, everSolved: everSolved || solved,
+    spots: solved ? [] : doc.spots.filter((p) => meets(s, p.when)).map((p) => ({ id: p.id, zone: p.zone, x: p.x, y: p.y, name: p.name, char: p.char, img: p.img, w: p.w, label: p.label, hot: p.go.some((g) => meets(s, g.if) && (g.hot || !s.done.includes(g.scene))) })),
+    todo: solved || !taken ? [] : doc.todo.filter((t) => meets(s, t.if)).map((t) => t.text),
+    evidence: taken ? s.ev.map((x) => doc.evidence[x]).filter(Boolean) : [],
+    got: { ev: [s.ev.length, Object.keys(doc.evidence).length], think: n(doc.counts.think), game: n(doc.counts.game), learn: n(doc.counts.learn) },
+    ...(solved ? { score: { stars: starsOf(doc, s), miss: s.miss, hint: s.hint, skip: s.skip } } : {}),
+  };
+}
+
+export type SceneView = { id: string; bg: string; faces?: Record<string, Faces> } & Record<string, unknown> & { kind: SceneDoc['kind'] };
+const facesFor = (doc: CaseDoc, who: string, beats: Beat[]) => Object.fromEntries([...new Set([who, ...beats.map((b) => b.who)])].filter((w) => doc.faces[w]).map((w) => [w, doc.faces[w]]));
+/** 장면을 열 때 보낼 것. 정답 · 다음 대답 · 아직 안 연 힌트는 빠진다 */
+export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
+  const c = doc.scenes[id], b = { id, bg: c.bg };
+  switch (c.kind) {
+    case 'story': return { ...b, kind: c.kind, who: c.who, role: c.role, beats: c.beats, faces: facesFor(doc, c.who, c.beats) };
+    case 'talk': {
+      const t = s.talk[id] ?? { stage: 0, hit: [], lamps: LAMPS }, st = c.stages[t.stage];
+      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: LAMPS }, intro: t.stage || t.hit.length ? [] : c.intro, faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
+    }
+    case 'sudoku': return { ...b, kind: c.kind, title: c.title, help: c.help, puzzle: c.puzzle, icons: c.icons, names: c.names, boxW: c.boxW, boxH: c.boxH, mark: c.mark };
+    case 'push': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map };
+    case 'pieces': return { ...b, kind: c.kind, title: c.title, help: c.help, img: c.img, cols: c.cols, rows: c.rows, seed: c.seed };
+    case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light') };
+    case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
+    case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
+    case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, ask: { id: a.ok, type: a.type, label: a.label, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
+    case 'sort': return { ...b, kind: c.kind, title: c.title, cards: c.cards.map(({ id: k, text }) => ({ id: k, text })), bins: c.bins };
+    case 'number': return { ...b, kind: c.kind, title: c.title, text: c.text, question: c.question, unit: c.unit };
+    case 'board': return { ...b, kind: c.kind, claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };
+    case 'form': return { ...b, kind: c.kind, title: c.title, help: c.help, rows: c.rows.map(({ name, list }) => ({ name, list })) };
+    case 'report': return { ...b, kind: c.kind, recap: c.recap, tail: c.tail };
+  }
+}
+/** 자리 앞에서 E: 갈 장면이 있으면 장면 이름, 없으면 그 사람의 한마디 */
+export function enterSpot(doc: CaseDoc, s: CaseState, spot: string): { scene: string } | { idle: string; who: string } | null {
+  const p = s.done.includes(doc.solved) ? undefined : doc.spots.find((x) => x.id === spot && meets(s, x.when));
+  if (!p) return null;
+  const g = p.go.find((x) => meets(s, x.if) && meets(s, doc.scenes[x.scene]?.need));
+  return g ? { scene: g.scene } : { idle: p.idle, who: p.name };
+}
+/** 지금 열 수 있는 장면인가: 자리에서 갈 수 있거나, 방 안에서 열 수 있거나, 앞 장면을 끝냈다 */
+export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
+  const c = doc.scenes[id];
+  if (!c || !meets(s, c.need)) return false;
+  if (doc.spots.some((p) => meets(s, p.when) && p.go.find((g) => meets(s, g.if))?.scene === id)) return true;
+  if (Object.entries(doc.scenes).some(([k, x]) => x.next === id && s.done.includes(k))) return true;
+  return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
+}
+
+export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean }
+const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
+const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
+/** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
+export function actScene(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown>): ActOut | null {
+  const c = doc.scenes[id], got: string[] = [];
+  const give = (l?: string[]) => (l ?? []).forEach((x) => { if (!s.ev.includes(x)) { s.ev.push(x); got.push(x); } });
+  const end = (more: ActOut = {}): ActOut => { add(s.done, id); give(c.give); return { ...more, ok: true, end: true, got, next: c.next, say: c.say }; };
+  const bad = (text: string): ActOut => { s.miss++; return { ok: false, text }; };
+  switch (c.kind) {
+    case 'story': return a.do === 'end' ? end() : null;
+    // 쉬어 가는 퍼즐은 점수에 들지 않아 화면의 완성을 그대로 믿는다. 건너뛰면 표시만 남는다
+    case 'sudoku': case 'push': case 'pieces': if (a.do !== 'end' && a.do !== 'skip') return null; if (a.do === 'skip' && !s.done.includes(id)) s.skip++; return end();
+    case 'talk': {
+      const t = (s.talk[id] ??= { stage: 0, hit: [], lamps: LAMPS }), st = c.stages[t.stage], left = st.lines.filter((l) => l.ok && !t.hit.includes(l.id));
+      if (a.do === 'next') { if (left.length) return null; if (t.stage + 1 >= c.stages.length) return end(); s.talk[id] = { stage: t.stage + 1, hit: [], lamps: LAMPS }; return { redo: true }; }
+      const l = st.lines.find((x) => x.id === a.line);
+      if (!l) return null;
+      if (a.do === 'press') return { beats: l.press };
+      if (a.do !== 'show' || !s.ev.includes(str(a.evidence))) return null;
+      if (l.ok?.includes(str(a.evidence))) {
+        if (t.hit.includes(l.id)) return { beats: [{ who: c.who, text: '그건 이미 인정했잖아요….' }] };
+        t.hit.push(l.id);
+        const [f, ...rest] = l.hit!, last = left.length === 1;
+        return { ok: last, beats: [{ ...f, shout: '그 말, 이상해요!', hit: true }, ...rest, ...(last ? st.after : [{ who: '나', text: '(아직 이상한 말이 더 있는 것 같다. 계속 들어 보자.)' }])] };
+      }
+      s.miss++; t.lamps--;
+      const out = t.lamps <= 0; if (out) { t.lamps = LAMPS; t.hit = []; }
+      return { text: String(t.lamps), beats: [{ who: c.who, text: c.wrong }, { who: '나', text: out ? '(등불이 다 꺼졌다… 처음부터 다시 차근차근 들어 보자.)' : '(아니야. 이 말과 부딪히는 증거여야 해.)' }] };
+    }
+    case 'room': {
+      if (a.do === 'leave') { const n = c.leave.need.filter((x) => !s.ev.includes(x)).length; return n ? { ok: false, text: c.leave.text.replace('{n}', String(n)) } : end(); }
+      if (a.do !== 'look') return null;
+      const thing = c.map.stations.flatMap((x) => x.things).find((x) => x.id === a.thing), tool = str(a.tool);
+      if (!thing || (tool === 'light' && !s.done.includes('light'))) return null;
+      add(s.seen, thing.id);
+      const r = c.looks[thing.id]?.[tool]?.find((x) => meets(s, x.if));
+      if (!r) return { look: { good: false, text: c.plain.replace('{name}', thing.name) } };
+      const fresh = (r.give ?? []).some((x) => !s.ev.includes(x)) || (!!r.flag && !s.done.includes(r.flag));
+      give(r.give); if (r.flag) add(s.done, r.flag);
+      return { look: { text: r.text, good: !!r.good || fresh, img: r.img, more: r.more }, got, light: s.done.includes('light') };
+    }
+    case 'count': {
+      const v = nums(a.vals);
+      if (v.length !== c.real.length) return null;
+      const n = v.filter((x, i) => x === c.real[i]).length;
+      if (n < v.length) return bad(c.almost && v.every((x, i) => x === c.almost!.vals[i]) ? c.almost.text : `맞게 센 것은 ${v.length}가지 중 ${n}가지예요.`);
+      if (a.do === 'vals') return { ok: true, says: c.says };
+      return [...new Set(nums(a.says))].sort().join() === c.sayOk.join() ? end() : bad('고른 것 가운데 표와 안 맞거나 빠진 것이 있어요.');
+    }
+    case 'tape': { const f = c.frames[Number(a.frame)]; if (a.do !== 'keep' || !f) return null; give([f.give]); if (c.frames.every((x) => s.ev.includes(x.give))) add(s.done, id); return { ok: true, got, redo: true }; }
+    case 'sql': {
+      const q = c.asks.find((x) => !s.done.includes(x.ok));
+      if (!q) return null;
+      if (a.do === 'hint') { const n = s.hints[q.ok] ?? 0; if (n < q.hints.length) { s.hints[q.ok] = n + 1; s.hint++; } return { redo: true }; }
+      if (a.do !== 'answer') return null;
+      const v = q.type === 'nums' ? [...new Set(str(a.answer).match(/\d+/g) ?? [])].sort().join() : strs(a.answer).map((x) => x.trim()).sort().join('|');
+      if (v !== answerOf(q)) return bad(q.miss);
+      add(s.done, q.ok); give(q.give);
+      return c.asks.every((x) => s.done.includes(x.ok)) ? end() : { ok: true, got, redo: true };
+    }
+    case 'sort': { const w = (a.where && typeof a.where === 'object' ? a.where : {}) as Record<string, unknown>, n = c.cards.filter((x) => w[x.id] === x.bin).length; return n === c.cards.length ? end() : bad(`${c.cards.length}장 가운데 ${n}장이 맞아요.`); }
+    case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(c.miss);
+    case 'board': {
+      if (a.do === 'done') return c.claims.every((q) => s.claims[q.id]) ? end() : null;
+      const q = c.claims.find((x) => x.id === a.claim), l = [...new Set(strs(a.evidence))], o = Number(a.option);
+      if (!q || s.claims[q.id] || !q.options[o] || l.length !== q.need || l.some((x) => !s.ev.includes(x))) return null;
+      const good = l.every((x) => q.ev.includes(x));
+      if (o === q.a && good) { s.claims[q.id] = { option: q.options[o], evidence: l }; return { ok: true, text: '' }; }
+      return bad(o === q.a ? '답은 그럴듯한데, 이은 증거가 그 답을 받쳐 주지 못해요.' : good ? '증거는 좋아요. 그 증거가 정말 그 답을 가리키나요?' : '답도 증거도 아직 약해요.');
+    }
+    case 'form': { const v = nums(a.pick), n = c.rows.filter((r, i) => v[i] === r.a).length; return n === c.rows.length ? end() : bad(c.miss.replace('{n}', String(n))); }
+    case 'report': return a.do === 'end' ? { ok: true, end: true } : null;
+  }
+}
+const answerOf = (q: Ask) => q.answer;
+
+/** 자료 점검: 없는 장면 · 없는 증거를 가리키는 곳을 모은다. 새 사건을 넣기 전에 돌린다 */
+export function checkDoc(doc: CaseDoc): string[] {
+  const bad: string[] = [], ev = (x: string, at: string) => { if (!doc.evidence[x]) bad.push(`${at}: 없는 증거 ${x}`); }, sc = (x: string, at: string) => { if (!doc.scenes[x]) bad.push(`${at}: 없는 장면 ${x}`); };
+  const flags = new Set([...Object.keys(doc.scenes), ...Object.values(doc.scenes).flatMap((c) => (c.kind === 'sql' ? c.asks.map((a) => a.ok) : c.kind === 'room' ? Object.values(c.looks).flatMap((t) => Object.values(t).flat().flatMap((r) => (r?.flag ? [r.flag] : []))) : []))]);
+  const cond = (c: Cond | undefined, at: string) => (c ?? []).forEach((x) => { const k = x.replace('!', ''); if (k.startsWith('e:')) ev(k.slice(2), at); else if (!flags.has(k)) bad.push(`${at}: 없는 조건 ${k}`); });
+  doc.start.forEach((x) => ev(x, 'start')); sc(doc.taken, 'taken'); sc(doc.solved, 'solved'); doc.todo.forEach((t) => cond(t.if, 'todo'));
+  for (const p of doc.spots) { cond(p.when, p.id); p.go.forEach((g) => { cond(g.if, p.id); sc(g.scene, p.id); }); }
+  for (const [k, c] of Object.entries(doc.scenes)) {
+    cond(c.need, k); if (c.next) sc(c.next, k); c.give?.forEach((x) => ev(x, k));
+    if (c.kind === 'talk') c.stages.forEach((st) => { if (!st.lines.some((l) => l.ok)) bad.push(`${k}: 거짓말이 없는 증언`); st.lines.forEach((l) => { l.ok?.forEach((x) => ev(x, k)); if (l.ok && !l.hit?.length) bad.push(`${k}: ${l.id} 대답 없음`); }); });
+    if (c.kind === 'room') { c.leave.need.forEach((x) => ev(x, k)); const ids = new Set(c.map.stations.flatMap((x) => x.things.map((t) => t.id))); for (const [t, tools] of Object.entries(c.looks)) { if (!ids.has(t)) bad.push(`${k}: 없는 물건 ${t}`); Object.values(tools).flat().forEach((r) => { cond(r?.if, t); r?.give?.forEach((x) => ev(x, t)); r?.more?.open?.forEach((o) => sc(o.scene, t)); }); } }
+    if (c.kind === 'tape') c.frames.forEach((f) => ev(f.give, k));
+    if (c.kind === 'sql') c.asks.forEach((q) => { q.give.forEach((x) => ev(x, k)); if (!answerOf(q)) bad.push(`${k}: ${q.ok} 정답 없음`); });
+    if (c.kind === 'board') c.claims.forEach((q) => { q.ev.forEach((x) => ev(x, k)); if (q.ev.length < q.need) bad.push(`${k}: ${q.id} 증거가 모자람`); });
+  }
+  return bad;
+}

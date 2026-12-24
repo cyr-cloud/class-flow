@@ -1,0 +1,184 @@
+"use client";
+
+// 사건 파일(GAME-292, 2026-12-24). 마을에 선 의뢰인 · 용의자 · 문에서 E를 누르면 그 자리의 장면이 전체 화면으로 열린다.
+// 이 파일은 화면만 안다. 이야기 · 정답 · 다음 장면은 서버(/api/space/case)가 하나씩 보낸다. 새 사건을 넣어도 이 파일은 고치지 않는다.
+/* eslint-disable @next/next/no-img-element */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { footprintsChanged } from "@/lib/footprints/changed";
+import type { ActOut, CaseFileView } from "@/lib/space/caseEngine";
+import type { CaseRoomMap, CaseThing, Pt } from "@/lib/space/caseRoom";
+import type { Beat, Evidence, Faces, TalkAct, TalkReply } from "@/lib/space/caseTalk";
+import CaseBoard, { type CaseClaim } from "./CaseBoard";
+import { PicturePieces, PictureSudoku, PushBoxes, PuzzleFrame, SortBoard, type SortCard } from "./CasePuzzles";
+import CaseRoom, { type CaseReply, type CaseTool } from "./CaseRoom";
+import CaseTalk from "./CaseTalk";
+import { loadSqlJs, runSql, type SqlOut } from "./sqlJs";
+
+export type CaseCard = CaseFileView & { zones: string[]; locked: string[] };
+export interface CaseLook { stand: string; walk: string; front: string; back: string }
+const BTN = "rounded-xl bg-[#855e4c] px-5 py-2.5 text-base font-bold text-white disabled:bg-[#cfc4b9] disabled:text-[#5e554d]", GHOST = "rounded-xl border-2 border-[#a47864] px-4 py-2 font-bold text-[#6b4636]", SHEET = "mx-auto break-keep rounded-3xl bg-[#fffdf8] p-6 text-ink max-sm:p-4", BAD = "mt-2 min-h-6 font-bold text-[#a2382c]";
+const FULL = { position: "fixed", inset: 0, zIndex: 99999 } as const;
+const ZONE: Record<string, string> = { village: "마을", office: "오피스", medieval: "중세 왕국", fantasy: "판타지 모험대", creator: "크리에이터 스튜디오", golmok: "골목 마을" };
+
+type Common = { id: string; bg: string; faces?: Record<string, Faces> };
+type Scene = Common & (
+  | { kind: "story"; who: string; role: string; beats: Beat[] }
+  | { kind: "talk"; who: string; role: string; stage: number; title: string; lines: { id: string; text: string }[]; lamps: { left: number; max: number }; intro: Beat[] }
+  | { kind: "sudoku"; title: string; help: string; puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; mark: [number, number][] }
+  | { kind: "push"; title: string; help: string; map: string[] }
+  | { kind: "pieces"; title: string; help: string; img: string; cols: number; rows: number; seed: number }
+  | { kind: "room"; map: CaseRoomMap; seen: string[]; light: boolean }
+  | { kind: "count"; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[] }
+  | { kind: "tape"; title: string; help: string; from: number; to: number; frames: { i: number; at: number; img: string; got: boolean }[] }
+  | { kind: "sql"; title: string; db: string; tables: [string, string][]; items: [string, string][]; ask: { id: string; type: "nums" | "pairs"; label: string; title: string; hints: string[]; max: number } }
+  | { kind: "sort"; title: string; cards: SortCard[]; bins: { id: string; name: string; desc: string }[] }
+  | { kind: "number"; title: string; text: string; question: string; unit: string }
+  | { kind: "board"; claims: CaseClaim[] }
+  | { kind: "form"; title: string; help: string; rows: { name: string; list: string[] }[] }
+  | { kind: "report"; recap: string[]; tail: string });
+type Of<K extends Scene["kind"]> = Extract<Scene, { kind: K }>;
+interface Got { view?: CaseCard; scene?: Scene; idle?: { idle: string; who: string }; out?: ActOut; won?: number; cases?: CaseCard[] }
+type Act = (act: Record<string, unknown>) => Promise<Got | null>;
+
+async function call(body: Record<string, unknown>): Promise<Got> {
+  const r = await fetch("/api/space/case", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null), j = r ? await r.json().catch(() => null) : null;
+  if (!r?.ok) throw new Error(j?.message ?? "연결이 잠시 끊겼어요. 다시 해 주세요.");
+  return j as Got;
+}
+export const loadCases = async () => (await call({ do: "list" })).cases ?? [];
+
+function Pop({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} onClose={onClose} aria-label={title} className={`m-auto max-h-[94dvh] ${wide ? "w-[min(980px,calc(100vw-20px))]" : "w-[min(680px,calc(100vw-20px))]"} overflow-auto break-keep rounded-3xl border-0 bg-[#fffdf8] p-6 text-ink shadow-2xl backdrop:bg-black/60 max-sm:p-4`}><div className="flex items-start justify-between gap-3"><h2 className="text-2xl font-extrabold">{title}</h2><button type="button" onClick={() => ref.current?.close()} className={GHOST}>덮기</button></div>{children}</dialog>;
+}
+const Bag = ({ list }: { list: Evidence[] }) => <ul className="mt-3 grid gap-3 sm:grid-cols-2">{list.map((x) => <li key={x.id} className="flex gap-3 rounded-2xl border border-line bg-white p-3">{x.img ? <img src={x.img} alt="" className="h-20 w-24 shrink-0 rounded-lg object-cover" /> : <span className="grid h-20 w-24 shrink-0 place-items-center rounded-lg bg-[#f3ebe6] text-4xl">{x.icon}</span>}<p className="text-[15px]"><b>{x.name}</b><br />{x.desc}</p></li>)}</ul>;
+const Counts = ({ v }: { v: CaseFileView }) => <>증거 {v.got.ev.join("/")} · 추리 {v.got.think.join("/")} · 게임 {v.got.game.join("/")} · 학습 {v.got.learn.join("/")}</>;
+
+function CountSheet({ s, act, onBack }: { s: Of<"count">; act: Act; onBack: () => void }) {
+  const [v, setV] = useState<string[]>(s.rows.map(() => "")), [ok, setOk] = useState(false), [msg, setMsg] = useState(""), [pick, setPick] = useState<number[]>([]), [says, setSays] = useState<string[]>([]);
+  const check = async () => { const r = await act({ do: ok ? "says" : "vals", vals: v.map(Number), says: pick }); if (!r?.out) return; setMsg(r.out.ok ? "" : r.out.text ?? ""); if (r.out.ok && !ok) { setOk(true); setSays(r.out.says ?? []); } };
+  return <section className={`${SHEET} w-[min(980px,100%)]`}><div className="flex items-start justify-between gap-3"><h2 className="text-2xl font-extrabold">{s.title}</h2><button type="button" className={GHOST} onClick={onBack}>돌아가기</button></div><p className="mt-2">{s.help}</p>
+    <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[480px] text-left text-[15px]"><thead className="bg-[#f0e9e0]"><tr>{s.heads.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead><tbody>{s.rows.map((r, i) => <tr key={r.id} className="border-t border-line"><td className="px-3 py-2 font-bold">{r.name}</td>{r.seen.map((n, k) => <td key={k} className="px-3">{n}</td>)}<td className="px-3 py-1.5"><input value={v[i]} readOnly={ok} onChange={(e) => { setV(v.map((x, k) => (k === i ? e.target.value.replace(/\D/g, "").slice(0, 4) : x))); setMsg(""); }} inputMode="numeric" aria-label={`${r.name} 센 수`} className="w-24 rounded-lg border-2 border-line-strong bg-white px-3 py-1.5 text-lg font-bold" /></td></tr>)}</tbody></table></div>
+    {ok && <><h3 className="mt-4 text-lg font-extrabold">표를 보고 맞는 말을 모두 고르세요</h3><div className="mt-2 grid gap-2">{says.map((t, i) => <button key={t} type="button" aria-pressed={pick.includes(i)} onClick={() => { setPick(pick.includes(i) ? pick.filter((x) => x !== i) : [...pick, i]); setMsg(""); }} className={`rounded-xl border-2 px-4 py-2.5 text-left ${pick.includes(i) ? "border-[#855e4c] bg-[#f3ebe6] font-bold" : "border-line bg-white"}`}>{t}</button>)}</div></>}
+    <button type="button" onClick={check} disabled={ok ? !pick.length : v.some((x) => !x)} className={`${BTN} mt-3`}>{ok ? "이렇게 읽었어요" : "다 셌어요"}</button><p role="status" className={BAD}>{msg}</p></section>;
+}
+const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+function Tape({ s, act, onBack }: { s: Of<"tape">; act: Act; onBack: () => void }) {
+  const [t, setT] = useState(s.from), hit = s.frames.find((f) => Math.abs(f.at - t) <= 1);
+  return <section className={`${SHEET} w-[min(680px,100%)]`}><div className="flex items-start justify-between gap-3"><h2 className="text-2xl font-extrabold">{s.title}</h2><button type="button" className={GHOST} onClick={onBack}>돌아가기</button></div><p className="mt-2">{s.help}</p>
+    <div className="relative mt-3 aspect-[3/2] overflow-hidden rounded-2xl bg-[#0d1a1a]">{hit ? <img src={hit.img} alt="카메라 장면" className="h-full w-full object-cover" /> : <p className="grid h-full place-items-center text-[#8fc7b5]">지지직… 아무도 없어요</p>}<b className="absolute left-3 top-3 rounded bg-black/70 px-3 py-1 font-mono text-white">{hm(t)}</b></div>
+    <div className="mt-3 flex items-center gap-2"><button type="button" aria-label="1분 앞으로" className={GHOST} onClick={() => setT(Math.max(s.from, t - 1))}>◀</button><input type="range" min={s.from} max={s.to} value={t} onChange={(e) => setT(+e.target.value)} aria-label="시각" className="min-w-0 flex-1 accent-[#855e4c]" /><button type="button" aria-label="1분 뒤로" className={GHOST} onClick={() => setT(Math.min(s.to, t + 1))}>▶</button></div>
+    <button type="button" disabled={!hit || hit.got} onClick={() => act({ do: "keep", frame: hit!.i })} className={`${BTN} mt-3`}>{hit?.got ? "이미 남겼어요" : "이 장면을 증거로 남기기"}</button></section>;
+}
+function SqlDesk({ s, act, onBack }: { s: Of<"sql">; act: Act; onBack: () => void }) {
+  const db = useRef<import("sql.js").Database | null>(null), first = `SELECT * FROM ${s.tables[1]?.[0] ?? s.tables[0][0]}`, [q, setQ] = useState(first), [out, setOut] = useState<SqlOut | null>(null), [msg, setMsg] = useState(""), [ans, setAns] = useState(""), [two, setTwo] = useState([["", ""], ["", ""]]);
+  const go = (x: string) => { if (!db.current) return; setQ(x); setOut(runSql(db.current, x)); }, nums = s.ask.type === "nums", empty = nums ? !ans.trim() : two.some((x) => !x[0] || !x[1]);
+  useEffect(() => { let on = true; loadSqlJs().then((S) => { if (!on) return; const d = new S.Database(); d.run(s.db); db.current = d; setOut(runSql(d, first)); }).catch(() => setMsg("기록을 열지 못했어요. 다시 들어와 주세요.")); return () => { on = false; db.current?.close(); db.current = null; }; }, [s.db, first]);
+  const send = async () => { const r = await act({ do: "answer", answer: nums ? ans : two.map((x) => x.join()) }); if (r?.out) { setMsg(r.out.ok ? "" : r.out.text ?? ""); if (r.out.ok) setAns(""); } };
+  return <section className={`${SHEET} w-[min(1000px,100%)]`}><div className="flex items-start justify-between gap-3"><h2 className="text-2xl font-extrabold">{s.title}</h2><button type="button" onClick={onBack} className={GHOST}>나가기</button></div>
+    <p className="mt-2 text-lg font-bold text-[#855e4c]">{s.ask.title}</p>
+    <div className="mt-3 flex flex-wrap gap-2">{s.tables.map(([t, n]) => <button key={t} type="button" onClick={() => go(`SELECT * FROM ${t}`)} className="rounded-lg bg-[#f3ebe6] px-3 py-1.5 text-sm font-bold"><code>{t}</code> {n}</button>)}</div>
+    <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={4} spellCheck={false} aria-label="SQL" className="mt-2 w-full rounded-xl border-2 border-line-strong bg-white p-3 font-mono text-[15px]" />
+    <div className="mt-1 flex flex-wrap items-center gap-2"><button type="button" onClick={() => go(q)} className={BTN}>실행</button><button type="button" disabled={s.ask.hints.length >= s.ask.max} onClick={() => act({ do: "hint" })} className={GHOST}>힌트 {s.ask.hints.length}/{s.ask.max}</button></div>
+    {s.ask.hints.length > 0 && <ol className="mt-2 list-decimal space-y-1 rounded-xl bg-[#fff4cf] py-2 pl-8 pr-4 text-[15px]">{s.ask.hints.map((h) => <li key={h}>{h}</li>)}</ol>}
+    {out?.err ? <p role="status" className="mt-2 font-bold text-[#a2382c]">{out.err}</p> : out && <div tabIndex={0} aria-label="결과 표" className="mt-2 max-h-[34dvh] overflow-auto rounded-xl border border-line bg-white"><table className="w-full text-left text-[15px]"><thead className="sticky top-0 bg-[#f0e9e0]"><tr>{out.cols.map((c, i) => <th key={i} className="px-3 py-1.5">{c}</th>)}</tr></thead><tbody>{out.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-3 py-1">{c === null ? <i className="text-[#8a4a3a]">NULL</i> : String(c)}</td>)}</tr>)}</tbody></table></div>}
+    <div className="mt-3 flex flex-wrap items-end gap-3 rounded-2xl bg-[#f3ebe6] p-4">{nums ? <label className="min-w-0 flex-1 font-bold">{s.ask.label}<input value={ans} onChange={(e) => { setAns(e.target.value); setMsg(""); }} placeholder="쉼표로 나눠 모두 적기" className="mt-1 block w-full rounded-lg border-2 border-line-strong bg-white px-3 py-2 font-normal" /></label>
+      : two.map((x, i) => <div key={i} className="flex gap-2"><select aria-label={`${i + 1}번째 상품`} value={x[0]} onChange={(e) => { setTwo(two.map((y, k) => (k === i ? [e.target.value, y[1]] : y))); setMsg(""); }} className="rounded-lg border-2 border-line-strong bg-white px-3 py-2"><option value="">고르기</option>{s.items.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select><input aria-label={`${i + 1}번째 개수`} inputMode="numeric" value={x[1]} onChange={(e) => { setTwo(two.map((y, k) => (k === i ? [y[0], e.target.value.replace(/\D/g, "")] : y))); setMsg(""); }} placeholder="개수" className="w-20 rounded-lg border-2 border-line-strong bg-white px-3 py-2" /></div>)}
+      <button type="button" onClick={send} disabled={empty} className={BTN}>답 내기</button></div>
+    <p role="status" className={BAD}>{msg}</p></section>;
+}
+function NumberSheet({ s, act }: { s: Of<"number">; act: Act }) {
+  const [v, setV] = useState(""), [msg, setMsg] = useState("");
+  return <section className={`${SHEET} w-[min(760px,100%)]`}><h2 className="text-2xl font-extrabold">{s.title}</h2><p className="mt-3 rounded-2xl bg-[#f3ebe6] p-4 text-base leading-7">{s.text}</p><p className="mt-3 text-lg font-bold">{s.question}</p><form className="mt-3 flex items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const r = await act({ do: "answer", answer: v }); if (r?.out && !r.out.ok) setMsg(r.out.text ?? ""); }}><input value={v} onChange={(e) => { setV(e.target.value.replace(/[^\d.]/g, "")); setMsg(""); }} inputMode="decimal" aria-label={s.question} className="w-28 rounded-xl border-2 border-line-strong bg-white px-3 py-2 text-xl" /><b>{s.unit}</b><button disabled={!v} className={BTN}>답 내기</button></form><p role="status" className={BAD}>{msg}</p></section>;
+}
+function FormSheet({ s, act }: { s: Of<"form">; act: Act }) {
+  const [p, setP] = useState<number[]>(s.rows.map(() => -1)), [msg, setMsg] = useState("");
+  return <section className={`${SHEET} w-[min(900px,100%)]`}><h2 className="text-2xl font-extrabold">{s.title}</h2><p className="mt-1">{s.help}</p>{s.rows.map((r, i) => <fieldset key={r.name} className="mt-4"><legend className="text-lg font-extrabold text-[#855e4c]">{r.name}</legend><div className="mt-1 grid gap-1.5">{r.list.map((t, j) => <button key={t} type="button" aria-pressed={p[i] === j} onClick={() => { setP(p.map((x, k) => (k === i ? j : x))); setMsg(""); }} className={`rounded-xl border-2 px-4 py-2 text-left ${p[i] === j ? "border-[#855e4c] bg-[#f3ebe6] font-bold" : "border-line bg-white"}`}>{t}</button>)}</div></fieldset>)}<button type="button" disabled={p.includes(-1)} onClick={async () => { const r = await act({ do: "pick", pick: p }); if (r?.out && !r.out.ok) setMsg(r.out.text ?? ""); }} className={`${BTN} mt-4`}>제안하기</button><p role="status" className={BAD}>{msg}</p></section>;
+}
+
+/** 한 자리에서 시작해 이어지는 장면들. spot 은 "사건:자리" */
+export default function CaseFiles({ spot, look, onView, onClose }: { spot: string; look: CaseLook; onView: (v: CaseCard) => void; onClose: (say?: string) => void }) {
+  const [caseId, spotId] = spot.split(":"), [scene, setScene] = useState<Scene | null>(null), [view, setView] = useState<CaseCard | null>(null), [idle, setIdle] = useState<{ idle: string; who: string } | null>(null), [err, setErr] = useState(""), [toast, setToast] = useState(""), [bag, setBag] = useState(false), [turn, setTurn] = useState(0);
+  const [from, setFrom] = useState<Pt | undefined>(undefined), busy = useRef(false), [last, setLast] = useState(false);
+  const seen = useCallback((v?: CaseCard) => { if (v) { setView(v); onView(v); } }, [onView]);
+  useEffect(() => { let on = true; call({ do: "enter", case: caseId, spot: spotId }).then((r) => { if (!on) return; seen(r.view); if (r.scene) setScene(r.scene); else if (r.idle) setIdle(r.idle); else onClose(); }).catch((e: Error) => { if (on) setErr(e.message); }); return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caseId, spotId]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 3800); return () => clearTimeout(t); }, [toast]);
+  const go = useCallback((r: Got) => { if (r.scene) { setScene(r.scene); setTurn((n) => n + 1); } else if (r.out?.end) onClose(r.out.say ?? (r.view?.todo[0] ? `🗂️ 다음: ${r.view.todo[0]}` : undefined)); }, [onClose]);
+  /** 한 일을 서버에 보낸다. hold: 말풍선이 끝난 뒤에 다음 장면으로 간다 */
+  const send = useCallback(async (id: string, act: Record<string, unknown>, hold = false): Promise<Got | null> => {
+    if (busy.current) return null;
+    busy.current = true;
+    try {
+      const r = await call({ do: "act", case: caseId, scene: id, act });
+      const names = (r.out?.got ?? []).map((x) => r.view?.evidence.find((e) => e.id === x)?.name).filter(Boolean);
+      seen(r.view); if (names.length) setToast(`📒 증거를 얻었어요: ${names.join(", ")}`); else if (r.out?.say) setToast(r.out.say);
+      if (r.won) { footprintsChanged(); setToast(`👣 사건 해결! 발자국 ${r.won}개를 받았어요`); }
+      if (!hold) go(r);
+      return r;
+    } catch (e) { setToast((e as Error).message); return null; } finally { busy.current = false; }
+  }, [caseId, go, seen]);
+  const open = async (id: string) => { try { const r = await call({ do: "scene", case: caseId, scene: id }); seen(r.view); go(r); } catch (e) { setToast((e as Error).message); } };
+
+  const bar = view && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[#241a2e] px-4 py-2.5 text-white"><b className="text-lg">🗂️ {view.title}</b><span role="status" className="text-[15px] text-[#ffe9a8] max-sm:order-last max-sm:w-full"><Counts v={view} /></span><span className="ml-auto flex gap-2"><button type="button" onClick={() => setBag(true)} className="rounded-xl bg-white px-4 py-2 font-bold text-ink">📒 증거</button><button type="button" onClick={() => onClose()} className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold">나가기</button></span></div>;
+  const tail = <>{toast && <p role="status" style={{ zIndex: 100001 }} className="fixed bottom-14 left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-2xl bg-white px-5 py-3 text-[15px] font-bold text-ink shadow-2xl ring-2 ring-[#a47864]">{toast}</p>}{bag && view && <Pop title="📒 모은 증거" wide onClose={() => setBag(false)}><Bag list={view.evidence} /></Pop>}</>;
+  const wrap = (bg: string, body: ReactNode) => <main style={{ ...FULL, backgroundImage: `linear-gradient(#0007,#0007), url(${bg})`, backgroundSize: "cover", backgroundPosition: "center" }} className="overflow-auto">{bar}<div className="p-4 py-6">{body}</div>{tail}</main>;
+  const note = (who: string, text: string) => <main style={FULL} className="grid place-items-center bg-black/55 p-4" onClick={() => onClose()}><section className={`${SHEET} w-[min(520px,100%)]`} onClick={(e) => e.stopPropagation()}><b className="text-lg text-[#855e4c]">{who}</b><p className="mt-2 text-lg">{text}</p><button type="button" autoFocus onClick={() => onClose()} className={`${BTN} mt-4`}>알겠어요</button></section></main>;
+
+  const body = (): ReactNode => {
+    if (err) return note("사건 파일", err);
+    if (idle) return note(idle.who, idle.idle);
+    if (!scene || !view) return <main style={FULL} className="grid place-items-center bg-[#120f26] text-lg font-bold text-white">사건 파일을 펼치는 중…</main>;
+    const s = scene, act: Act = (a) => send(s.id, a), end = () => void act({ do: "end" }), skip = () => void act({ do: "skip" }), key = `${s.id}${turn}`;
+    switch (s.kind) {
+      case "story": return <main style={FULL} key={key}><CaseTalk view={{ id: s.who, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [] }} evidence={[]} intro={s.beats} panel={<span />} onAct={() => ({ beats: [] })} onIdle={end} onLeave={() => onClose()} />{tail}</main>;
+      case "talk": return <main style={FULL} key={key}><CaseTalk view={{ id: s.id, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [], lines: { title: s.title, list: s.lines }, lamps: s.lamps }} evidence={view.evidence} intro={s.intro} onLeave={() => onClose()}
+        onAct={async (a: TalkAct): Promise<TalkReply> => { const r = await send(s.id, a as unknown as Record<string, unknown>, true); setLast(!!r?.out?.ok); if (r?.out?.text) setScene({ ...s, intro: [], lamps: { ...s.lamps, left: Number(r.out.text) } }); return { beats: r?.out?.beats ?? [] }; }} onIdle={() => { if (last) { setLast(false); void act({ do: "next" }); } }} />{tail}</main>;
+      case "sudoku": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PictureSudoku puzzle={s.puzzle} icons={s.icons} names={s.names} boxW={s.boxW} boxH={s.boxH} mark={s.mark} onDone={end} /></PuzzleFrame>);
+      case "push": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PushBoxes map={s.map} onDone={end} /></PuzzleFrame>);
+      case "pieces": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PicturePieces img={s.img} cols={s.cols} rows={s.rows} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "room": return <main style={FULL} className="flex flex-col bg-[#120f26] text-white">{bar}<div className="relative min-h-0 flex-1"><CaseRoom key={key} room={s.map} look={look} from={from} seen={new Set(s.seen)} busy={bag} tools={["look", "loupe", ...(s.light ? ["light" as const] : [])]} onExit={() => { void act({ do: "leave" }).then((r) => { if (r?.out && !r.out.ok) setToast(r.out.text ?? ""); }); }}
+        onUse={async (t: CaseThing, tool: CaseTool): Promise<CaseReply> => {
+          const st = s.map.stations.find((x) => x.things.some((y) => y.id === t.id)); if (st) setFrom(st.at);
+          const r = await send(s.id, { do: "look", thing: t.id, tool }, true), l = r?.out?.look;
+          if (!l) return { text: "잠깐 놓쳤어요. 다시 살펴봐요." };
+          setScene((x) => (x?.kind === "room" ? { ...x, seen: [...new Set([...x.seen, t.id])], light: x.light || !!r?.out?.light } : x));
+          const m = l.more;
+          return { text: l.text, good: l.good, img: l.img, more: m && <>
+            {m.rows && <ul className="mt-3 space-y-2">{m.rows.map(([n, k]) => <li key={n} className="flex items-center gap-3 rounded-xl bg-white/90 px-3 py-2 text-ink"><b className="w-32 shrink-0 text-sm">{n}</b><span className="flex flex-wrap gap-1" role="img" aria-label={`${k}덩이`}>{Array.from({ length: k }, (_, i) => <i key={i} className="h-5 w-5 rounded border border-[#8a6a4e] bg-[#e2bd8a]" />)}</span></li>)}</ul>}
+            {m.list && <ul className="mt-3 space-y-1.5">{m.list.map((x, i) => <li key={i} className="rounded-lg bg-white/90 px-3 py-1.5 text-ink">{x}</li>)}</ul>}
+            {m.open?.map((o) => <button key={o.scene} type="button" onClick={() => open(o.scene)} className={`${BTN} mt-3 block`}>{o.name}</button>)}</> };
+        }} /></div><p className="px-4 py-2 text-center text-sm text-white/80">방향키 · 바닥 누르기로 걷기 · Shift 달리기 · E 살펴보기 · 자리마다 도구를 바꿔 보세요</p>{tail}</main>;
+      case "count": return wrap(s.bg, <CountSheet key={key} s={s} act={act} onBack={() => open("room")} />);
+      case "tape": return wrap(s.bg, <Tape key={s.id} s={s} act={act} onBack={() => open("room")} />);
+      case "sql": return wrap(s.bg, <SqlDesk key={s.ask.id} s={s} act={act} onBack={() => onClose()} />);
+      case "sort": return wrap(s.bg, <section className={`${SHEET} w-[min(920px,100%)]`}><h2 className="mb-3 text-2xl font-extrabold">{s.title}</h2><SortBoard key={key} cards={s.cards} bins={s.bins} onCheck={async (where) => { const r = await act({ do: "sort", where }); return r?.out?.ok ? "" : r?.out?.text ?? ""; }} /></section>);
+      case "number": return wrap(s.bg, <NumberSheet key={key} s={s} act={act} />);
+      case "form": return wrap(s.bg, <FormSheet key={key} s={s} act={act} />);
+      case "board": return wrap(s.bg, <div className="mx-auto max-w-6xl"><CaseBoard claims={s.claims} evidence={view.evidence} onCheck={async (claim, option, evidence) => { const r = await send(s.id, { do: "claim", claim, option, evidence }, true); if (r?.out?.ok) setScene({ ...s, claims: s.claims.map((c) => (c.id === claim ? { ...c, solved: { option: c.options[option], evidence } } : c)) }); return { ok: !!r?.out?.ok, text: r?.out?.text ?? "" }; }}>{s.claims.every((c) => c.solved) && <button type="button" onClick={() => void act({ do: "done" })} className="w-full rounded-2xl bg-[#c2336b] px-6 py-4 text-xl font-extrabold text-white">추리를 들고 이야기하러 가기</button>}</CaseBoard></div>);
+      case "report": return wrap(s.bg, <Report v={view} recap={s.recap} tail={s.tail} onDone={() => onClose(`🗂️ 「${view.title}」 해결! 사건 수첩에서 다시 볼 수 있어요.`)} />);
+    }
+  };
+  return createPortal(body(), document.body);
+}
+function Report({ v, recap, tail, onDone }: { v: CaseFileView; recap: string[]; tail: string; onDone: () => void }) {
+  const n = v.score?.stars ?? 1;
+  return <section className={`${SHEET} w-[min(760px,100%)]`}><p className="font-bold text-[#855e4c]">사건 해결</p><h2 className="text-3xl font-extrabold">{v.title}</h2><p className="mt-2 text-3xl" role="img" aria-label={`별 ${n}개`}>{"⭐".repeat(n)}</p><p className="mt-1">틀린 답 {v.score?.miss ?? 0}번 · 힌트 {v.score?.hint ?? 0}번{v.score?.skip ? ` · 넘어간 퍼즐 ${v.score.skip}개` : ""}</p><h3 className="mt-5 text-xl font-extrabold">돌아보기</h3><ol className="mt-2 list-decimal space-y-2 pl-6 text-base">{recap.map((x) => <li key={x}>{x}</li>)}</ol><p className="mt-5 rounded-2xl bg-[#241a2e] p-4 text-white">{tail}</p><button type="button" onClick={onDone} className={`${BTN} mt-4`}>사건 마치기</button></section>;
+}
+
+/** 사건 수첩: 난이도 · 직무 · 갈 존 · 모은 수 · 지금 할 일 · 증거. 해결한 사건은 여기서 다시 푼다 */
+export function CaseNotebook({ cases, onView, onClose }: { cases: CaseCard[]; onView: (v: CaseCard) => void; onClose: () => void }) {
+  const [bag, setBag] = useState<string | null>(null), [sure, setSure] = useState<string | null>(null), [msg, setMsg] = useState("");
+  const again = async (id: string) => { if (sure !== id) return setSure(id); setSure(null); try { const r = await call({ do: "again", case: id }); if (r.view) onView(r.view); } catch (e) { setMsg((e as Error).message); } };
+  return createPortal(<Pop title="🗂️ 사건 수첩" wide onClose={onClose}><p className="mt-1">의뢰인을 찾아가 말을 걸면 사건이 시작돼요. 하고 싶은 사건만 골라 풀어도 돼요.</p><ul className="mt-4 grid gap-4">{cases.map((c) => <li key={c.id} className="rounded-2xl border-2 border-line bg-white p-4">
+    <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : c.solved ? "✅ " : ""}{c.title}</b><span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="text-sm font-bold" aria-label={`난이도 ${c.stars}`}>난이도 {"★".repeat(c.stars)}{"☆".repeat(Math.max(0, 4 - c.stars))}</span></div>
+    <p className="mt-1 text-[15px]">{c.intro}</p><p className="mt-1 text-sm">📍 {c.zones.map((z) => ZONE[z] ?? z).join(" → ")}</p><p className="mt-1 text-sm font-bold text-[#855e4c]"><Counts v={c} /></p>
+    {c.locked.length > 0 && <p className="mt-2 rounded-xl bg-[#f0e9e0] px-3 py-2 text-[15px]">{c.locked.map((z) => ZONE[z] ?? z).join(", ")}을 열면 의뢰인이 찾아와요.</p>}
+    {!c.locked.length && !c.taken && <p className="mt-2 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]">❗ {ZONE[c.spots[0]?.zone] ?? "마을"}에서 <b>{c.spots[0]?.name}</b>에게 말을 걸어 보세요.</p>}
+    {c.todo.length > 0 && <ul className="mt-2 space-y-1 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]">{c.todo.map((t) => <li key={t}>▸ {t}</li>)}</ul>}
+    {c.score && <p className="mt-2 text-[15px]">{"⭐".repeat(c.score.stars)} 틀린 답 {c.score.miss}번 · 힌트 {c.score.hint}번</p>}
+    <div className="mt-3 flex flex-wrap gap-2">{c.evidence.length > 0 && <button type="button" onClick={() => setBag(bag === c.id ? null : c.id)} aria-expanded={bag === c.id} className={GHOST}>📒 증거 {bag === c.id ? "접기" : "보기"}</button>}{c.solved && <button type="button" onClick={() => again(c.id)} className={GHOST}>{sure === c.id ? "정말 처음부터 다시?" : "다시 풀기"}</button>}</div>
+    {bag === c.id && <Bag list={c.evidence} />}</li>)}</ul><p role="status" className={BAD}>{msg}</p></Pop>, document.body);
+}

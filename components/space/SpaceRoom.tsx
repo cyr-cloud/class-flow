@@ -97,6 +97,7 @@ import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
 import EscapeCase, { caseSpots, loadCase, type CaseView } from "./EscapeCase";
+import CaseFiles, { CaseNotebook, loadCases, type CaseCard } from "./CaseFiles";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
@@ -244,6 +245,9 @@ const TAG_NEAR = 260;
 const WHERE_KEY = "classflow-village-where";
 const readWhere = () => { try { return sessionStorage.getItem(WHERE_KEY) ?? "village"; } catch { return "village"; } };
 /** 새로 고치면 집 안이 아니라 그 집이 있는 존에서 시작한다(서버도 집 안으로는 다시 넣지 않는다) */
+/** 마을에 선 사건 자리(골목 방탈출 · 사건 파일). 사람은 npc, 새로 단 문은 img */
+type CaseHere = { id: string; name: string; left: number; label?: string; at: { zone: string; x: number; y: number; npc?: number; glow?: boolean; hide?: string; img?: string; w?: number } };
+const caseLook = (l?: Look) => { const s = l?.stand ?? "", w = l?.walk ?? s; return { stand: s, walk: w, front: l?.front ?? w, back: l?.back ?? w }; };
 const parentOfRoom = (w: string): string => roomHouse(w)?.zone ?? w;
 /** 집 안이면 그 집이 있는 존(사진 · 안내처럼 존 단위로만 아는 곳에 넘긴다) */
 const zoneOfWhere = (w: Where): Exclude<Where, RoomPlace> => roomHouse(w)?.zone ?? (w as Exclude<Where, RoomPlace>);
@@ -640,7 +644,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [caseSpot, setCaseSpot] = useState<string | null>(null);
   const [nearCase, setNearCase] = useState<string | null>(null);
   const nearCaseRef = useRef<string | null>(null);
-  const caseHere = useRef<ReturnType<typeof caseSpots>>([]);
+  // 사건 파일(GAME-292): 의뢰인 · 용의자 · 새 문은 내 진행대로 나만 보인다. 해결하면 서버가 자리를 보내지 않아 사라진다
+  const [cases, setCases] = useState<CaseCard[]>([]), [notebook, setNotebook] = useState(false);
+  const seeCase = useCallback((v: CaseCard) => setCases((l) => l.map((c) => (c.id === v.id ? v : c))), []);
+  const caseHere = useRef<CaseHere[]>([]);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
   const [ox, setOx] = useState<OxRound | null>(null);
@@ -1522,7 +1529,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           setPlace(inVillage ? placeOf(mine) : roomHouse(whereRef.current) ? roomName(whereRef.current) : whereRef.current === "golmok" ? `골목 마을 ${gzoneOf(mine)?.name ?? "골목길"}` : whereRef.current === "creator" ? `크리에이터 스튜디오 ${czoneOf(mine)?.name ?? "마당"}` : whereRef.current === "fantasy" ? `판타지 모험대 ${forestName(mine)}` : whereRef.current === "medieval" ? `중세 왕국 ${mine.sit && atThrone(mine) ? "왕좌" : mzoneOf(mine)?.name ?? "왕국 길"}` : mine.sit && atBossSeat(mine) ? "오피스 대표 자리" : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
-          { const c = mine.focus ? null : caseHere.current.find((q) => Math.hypot(mine.x - q.at.x, mine.y - q.at.y) < (q.at.npc ? 130 : 105))?.id ?? null;
+          { const c = mine.focus ? null : caseHere.current.find((q) => Math.hypot(mine.x - q.at.x, mine.y - q.at.y) < (q.at.npc || q.at.img ? 130 : 105))?.id ?? null;
             if (c !== nearCaseRef.current) { nearCaseRef.current = c; setNearCase(c); } }
           setNearHouse(mine.focus ? null : nearHouseOf(whereRef.current, mine));
           {
@@ -1853,7 +1860,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }
   // 사건 상태는 골목 마을을 연 사람만(DB escape_open_for_me), 들어올 때 한 번 받는다. 관리자만 받던 것을 2026-12-24 야시장 점검에서 고침
   useEffect(() => { if (!golmokOn) return; let on = true; loadCase().then((v) => { if (on) setCaseView(v); }).catch(() => {}); return () => { on = false; }; }, [golmokOn]);
-  const spotsHere = useMemo(() => caseSpots(caseView, where), [caseView, where]);
+  const caseTick = `${creatorOn}${fantasyOn}${golmokOn}`; // 존이 새로 열리면 사건 목록도 다시 받는다
+  useEffect(() => { let on = true; loadCases().then((l) => { if (on) setCases(l); }).catch(() => {}); return () => { on = false; }; }, [caseTick]);
+  const spotsHere = useMemo<CaseHere[]>(() => [...caseSpots(caseView, where), ...cases.flatMap((c) => c.spots.filter((p) => p.zone === where).map((p) => ({ id: `${c.id}:${p.id}`, name: p.name, left: p.hot ? 1 : 0, label: p.label, at: { zone: p.zone, x: p.x, y: p.y, npc: p.char, img: p.img, w: p.w } })))], [caseView, cases, where]);
+  // 새로 단 문은 지나갈 수 없게 막는다(오피스에는 집이 없어 다른 막힌 칸과 겹치지 않는다)
+  useEffect(() => { const m = mapOf(where), d = where === "office" ? spotsHere.filter((q) => q.at.img) : []; if (!d.length) return; m.setExtraBlocks(d.map((q) => ({ left: q.at.x - (q.at.w ?? 190) / 2, right: q.at.x + (q.at.w ?? 190) / 2, top: q.at.y - 50, bottom: q.at.y }))); return () => m.setExtraBlocks([]); }, [spotsHere, where]);
   useEffect(() => {
     caseHere.current = spotsHere;
     const keys = spotsHere.flatMap((q) => (q.at.npc ? [`${q.at.npc}j`, String(q.at.npc)] : [])).filter((k) => !asked.current.has(k));
@@ -1867,7 +1878,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const p = live.current.get(me.current), q = spotsHere.find((x) => x.id === id);
     if (!p || !q) return;
     if (Math.hypot(q.at.x - p.x, q.at.y - p.y) < 130) { keys.current.clear(); target.current = null; setCaseSpot(id); return; }
-    target.current = { x: q.at.x, y: q.at.y + (q.at.npc ? 44 : 0) };
+    target.current = { x: q.at.x, y: q.at.y + (q.at.npc ? 44 : q.at.img ? 14 : 0) };
   }
   function visit(npc: Npc) {
     if (whereRef.current === "golmok") holdCat(npc.id); // 돌아다니던 고양이가 내가 갈 때까지 기다린다
@@ -2690,13 +2701,18 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {(looks[`${q.at.npc}j`] ?? looks[String(q.at.npc)]) && <img src={(looks[`${q.at.npc}j`] ?? looks[String(q.at.npc)]).stand} alt="" draggable={false} />}
           </button>
+        ) : q.at.img ? (
+          <button key={q.id} type="button" className={styles.caseDoor} tabIndex={-1} aria-label={`${q.name} 열기`} onClick={() => goCase(q.id)} style={{ left: q.at.x, top: q.at.y, zIndex: q.at.y, width: q.at.w }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={q.at.img} alt="" draggable={false} />
+          </button>
         ) : (
           <button key={q.id} type="button" className={styles.caseGlow} tabIndex={-1} aria-label="빛나는 것 살펴보기" onClick={() => goCase(q.id)} style={{ left: q.at.x, top: q.at.y, zIndex: q.at.y + 320 }}><i /><i /><i /></button>
         ))}
-        {spotsHere.filter((q) => q.at.npc).map((q) => (
+        {spotsHere.filter((q) => q.at.npc || q.at.img).map((q) => (
           <div key={q.id} className={styles.tag} style={{ left: q.at.x, top: q.at.y }}>
-            <span className={styles.name} data-npc="true">{q.name}</span>
-            {q.left > 0 && caseSpot !== q.id && <span className={styles.caseMark} style={{ bottom: 150 }} aria-hidden="true">!</span>}
+            <span className={styles.name} data-npc="true">{q.label ?? q.name}</span>
+            {q.left > 0 && caseSpot !== q.id && <span className={styles.caseMark} style={{ bottom: q.at.img ? 265 : 150 }} aria-hidden="true">!</span>}
           </div>
         ))}
         {where === "fantasy" && <div className={styles.fireflies} aria-hidden="true">{FIREFLIES.map((f, i) => <span key={i} style={{ left: f.x, top: f.y, animationDuration: `${f.drift}s, ${f.blink}s`, animationDelay: `-${f.delay}s, -${f.delay / 2}s`, ["--dx" as string]: `${f.dx}px`, ["--dy" as string]: `${f.dy}px`, ["--s" as string]: f.size }} />)}</div>}
@@ -2831,6 +2847,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
         <button type="button" className={styles.chip} title={todayLeftCount ? `오늘 남은 미션 ${todayLeftCount}개 (마을 · 지금 있는 존)` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
+        {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도 · 지금 할 일 · 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
 
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
@@ -2980,7 +2997,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         </div>
       )}
-      {nearCase && !closeNpc && !talk && !focusOpen && !caseSpot && (() => { const q = spotsHere.find((x) => x.id === nearCase); return q ? <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setCaseSpot(q.id); }}><kbd>E</kbd> {q.at.npc ? `🔍 ${q.name}에게 말 걸기` : `✨ ${q.at.hide ?? ""} 뒤 빛나는 것 살펴보기`}</button> : null; })()}
+      {nearCase && !closeNpc && !talk && !focusOpen && !caseSpot && (() => { const q = spotsHere.find((x) => x.id === nearCase); return q ? <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setCaseSpot(q.id); }}><kbd>E</kbd> {q.at.npc ? `🔍 ${q.name}에게 말 걸기` : q.at.img ? `🚪 ${q.name} 문 열기` : `✨ ${q.at.hide ?? ""} 뒤 빛나는 것 살펴보기`}</button> : null; })()}
       {closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => meet(closeNpc)}><kbd>E</kbd> {closeNpc.name}에게 말 걸기</button>}
       {botOn && nearBot && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); void grab(); }}><kbd>E</kbd> 꼬마 AI 잡기!</button>}
       {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
@@ -3252,7 +3269,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </div>
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
-      {caseSpot && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
+      {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
+      {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
+      {notebook && <CaseNotebook cases={cases} onView={seeCase} onClose={() => setNotebook(false)} />}
       {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
