@@ -34,7 +34,7 @@ export function UnitSummary({ name, solved, total }: { name: string; solved: num
   return (
     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-2 text-sm font-bold text-ink hover:bg-cream [&::-webkit-details-marker]:hidden">
       <span aria-hidden className="inline-block w-3 shrink-0 text-center text-mute transition-transform group-open/unit:rotate-90">›</span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
       <span className="shrink-0 text-xs font-normal tabular-nums text-mute">{solved}/{total}</span>
     </summary>
   );
@@ -103,6 +103,7 @@ export default function BankNav({ subject, subjectName, groupName, items, curren
             {g.items.map((x, i) => (
               <li key={x.id}>
                 <Link ref={x.id === current && !onPick ? active : undefined} href={bankPath(subject, x.id) + q} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
+                  title={`${i + 1}. ${x.title.replace(/`/g, "")}`}
                   className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
                   <span className="flex min-w-0 items-center gap-1.5"><KindSticker kind={x.kind} mode={x.mode} /><span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title.replace(/`/g, "")}</span></span>
                   <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><BankDot state={done[x.id]} /></span>

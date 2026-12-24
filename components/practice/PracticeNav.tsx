@@ -72,9 +72,10 @@ export default function PracticeNav({ category, items, current, userId, trainDon
             {g.items.map((x, i) => (
               <li key={x.id}>
                 {x.locked ? (
-                  <span className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-mute"><span className="truncate">{i + 1}. {x.title} (잠김)</span></span>
+                  <span title={`${i + 1}. ${x.title} (잠김)`} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-mute"><span className="truncate">{i + 1}. {x.title} (잠김)</span></span>
                 ) : (
                   <Link ref={x.id === current && !onPick ? active : undefined} href={practicePath(category, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
+                    title={`${i + 1}. ${x.title}`}
                     className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
                     <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title}</span>
                     <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><StageDots done={doneOf(x)} /></span>
