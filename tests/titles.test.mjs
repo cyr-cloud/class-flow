@@ -5,7 +5,7 @@ import { NOT_READY, TITLE_LIST, hasTitle, howGot, newTitlesOf, shelfOf, shownTit
 
 // 마을 칭호(GAME-213)
 
-test('목록: 352개(지금 보이는 것은 346개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
+test('목록: 352개(사건 칭호 포함, 지금 보이는 것은 346개), 열쇠는 겹치지 않고 입장권에 실을 수 있는 모양', () => {
   assert.equal(TITLE_LIST.length, 352);
   assert.equal(new Set(TITLE_LIST.map((t) => t.id)).size, 352);
   for (const t of TITLE_LIST) {
@@ -29,7 +29,7 @@ test('DB가 세는 열쇠와 목록의 조건이 맞는다', () => {
   for (const t of TITLE_LIST) if (!NOT_READY.has(t.metric) && !app.has(t.metric)) assert.ok(DB_KEYS.has(t.metric), `${t.id}: DB가 ${t.metric}을 세지 않는다`);
 });
 // 집(GAME-211) 다섯은 docs/sql/20261217_house_rent.sql my_house_titles, AI 갤러리(GAME-233) 둘은 my_gallery_titles가 센다
-const DB_KEYS = new Set(['setw', 'setp', 'setc', 'setf', 'setm', 'sets', 'setk', 'setj', 'setr', 'setall', 'aientry', 'aiwin', 'subs', 'house', 'houses', 'rent', 'lord', 'keeper', 'quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
+const DB_KEYS = new Set(['caseax01', 'setw', 'setp', 'setc', 'setf', 'setm', 'sets', 'setk', 'setj', 'setr', 'setall', 'aientry', 'aiwin', 'subs', 'house', 'houses', 'rent', 'lord', 'keeper', 'quiz', 'duel', 'teamduel', 'post', 'visit', 'month', 'quest', 'focus', 'chars', 'egg', 'adult', 'guardian', 'catch', 'race', 'cave', 'gift', 'xmas', 'mvp', 'path', 'quizday', 'train', 'strike', 'duelplay', 'streak7', 'focus50', 'focusday', 'owl', 'lark', 'costume', 'wing', 'ox', 'oxking', 'bet', 'jackpot', 'photo', 'spirit', 'share', 'feed', 'earned', 'spent', 'giftgot', 'voted', 'feedback', 'kinds', 'classjoin', 'comment', 'liked', 'team', 'guide']);
 
 test('얻기: 수치에 닿아야 하고, 준비 안 된 조건은 누구도 못 얻는다', () => {
   const quiz100 = titleOf('quiz100'), lord = titleOf('lord'), hand = titleOf('class10');
@@ -87,7 +87,7 @@ test('화면: 그릴 사람 목록에 칭호가 빠지지 않는다(운영에서
 
 test('칭호 탭(GAME-219): 못 모은 칭호는 이름을 내려주지 않고 조건 · 진행도만, 모은 칭호는 얻은 방법 한 줄', () => {
   const list = shelfOf({ quiz: 120, lv: 30, lord: 1 }, 147);
-  assert.equal(list.length, 345, '관리자 칭호는 가진 사람에게만');
+  assert.equal(list.length, 344, '관리자 칭호는 가진 사람에게만');
   const locked = list.filter((t) => !t.got);
   for (const t of locked) assert.deepEqual(Object.keys(t).sort(), ['got', 'group', 'how'], '이름 · 그림 · 등급 · 열쇠는 싣지 않는다');
   assert.ok(!JSON.stringify(locked).includes('퀴즈 고수'));

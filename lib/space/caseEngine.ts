@@ -28,7 +28,7 @@ export type SceneDoc = Base & (
   | { kind: 'report'; recap: string[]; tail: string; stars: [number, number] });
 export interface SpotDoc { id: string; zone: string; x: number; y: number; name: string; /** 캐릭터 번호 */ char?: number; /** 문 · 물건 그림 */ img?: string; w?: number; label?: string; when?: Cond; go: { if?: Cond; scene: string; /** 끝낸 장면이어도 할 일이 있다고 알린다 */ hot?: boolean }[]; /** 갈 곳이 없을 때의 말 */ idle: string }
 export interface CaseDoc {
-  title: string; job: string; stars: number; intro: string; faces: Record<string, Faces>; evidence: Record<string, Evidence>; start: string[];
+  title: string; job: string; stars: number; intro: string; /** 해결하면 얻는 칭호(lib/space/titles.ts 와 같은 열쇠) */ badge?: { id: string; label: string; icon: string }; /** 해결하면 모으는 검은 명함 그림 */ card?: string; faces: Record<string, Faces>; evidence: Record<string, Evidence>; start: string[];
   /** 이 장면을 끝내면 맡은 것 · 해결한 것 */ taken: string; solved: string;
   counts: { think: string[]; game: string[]; learn: string[] };
   todo: { if: Cond; text: string }[]; spots: SpotDoc[]; scenes: Record<string, SceneDoc>;
@@ -39,18 +39,20 @@ export const newState = (doc: CaseDoc): CaseState => ({ done: [], ev: [...doc.st
 
 export const meets = (s: CaseState, c?: Cond) => (c ?? []).every((x) => { const not = x[0] === '!', k = not ? x.slice(1) : x; return (k.startsWith('e:') ? s.ev.includes(k.slice(2)) : s.done.includes(k)) !== not; });
 const add = (list: string[], x: string) => { if (!list.includes(x)) list.push(x); };
-const starsOf = (doc: CaseDoc, s: CaseState) => { const r = Object.values(doc.scenes).find((x) => x.kind === 'report'); const [a, b] = r?.kind === 'report' ? r.stars : [4, 12], bad = s.miss + s.hint; return bad <= a ? 3 : bad <= b ? 2 : 1; };
+/** 금메달(stars 3)로 풀면 한 번 더 주는 발자국. DB case_file_save 와 같은 값 */
+export const STAR_BONUS = 30;
+export const starsOf = (doc: CaseDoc, s: CaseState) => { const r = Object.values(doc.scenes).find((x) => x.kind === 'report'); const [a, b] = r?.kind === 'report' ? r.stars : [4, 12], bad = s.miss + s.hint; return bad <= a ? 3 : bad <= b ? 2 : 1; };
 
 export interface CaseSpot { id: string; zone: string; x: number; y: number; name: string; char?: number; img?: string; w?: number; label?: string; /** 지금 할 일이 있는 곳 */ hot: boolean }
 export interface CaseFileView {
   id: string; title: string; job: string; stars: number; intro: string; taken: boolean; solved: boolean; everSolved: boolean;
-  spots: CaseSpot[]; todo: string[]; evidence: Evidence[]; got: { ev: [number, number]; think: [number, number]; game: [number, number]; learn: [number, number] }; score?: { stars: number; miss: number; hint: number; skip: number };
+  spots: CaseSpot[]; todo: string[]; evidence: Evidence[]; got: { ev: [number, number]; think: [number, number]; game: [number, number]; learn: [number, number] }; badge?: CaseDoc['badge']; card?: string; reward?: number; bonus: number; best?: number; score?: { stars: number; miss: number; hint: number; skip: number };
 }
 /** 해결한 사건은 자리를 하나도 보내지 않는다: 의뢰인 · 용의자 · 새로 단 문이 그 사람 화면에서만 사라진다(사용자 「해결하면 그 의뢰인은 안보이게」) */
 export function viewCase(id: string, doc: CaseDoc, s: CaseState, everSolved = false): CaseFileView {
   const n = (l: string[]): [number, number] => [l.filter((x) => (x.startsWith('claim:') ? !!s.claims[x.slice(6)] : s.done.includes(x))).length, l.length], solved = s.done.includes(doc.solved), taken = s.done.includes(doc.taken);
   return {
-    id, title: doc.title, job: doc.job, stars: doc.stars, intro: doc.intro, taken, solved, everSolved: everSolved || solved,
+    id, title: doc.title, job: doc.job, stars: doc.stars, intro: doc.intro, badge: doc.badge, card: doc.card, bonus: STAR_BONUS, taken, solved, everSolved: everSolved || solved,
     spots: solved ? [] : doc.spots.filter((p) => meets(s, p.when)).map((p) => ({ id: p.id, zone: p.zone, x: p.x, y: p.y, name: p.name, char: p.char, img: p.img, w: p.w, label: p.label, hot: p.go.some((g) => meets(s, g.if) && (g.hot || !s.done.includes(g.scene))) })),
     todo: solved || !taken ? [] : doc.todo.filter((t) => meets(s, t.if)).map((t) => t.text),
     evidence: taken ? s.ev.map((x) => doc.evidence[x]).filter(Boolean) : [],

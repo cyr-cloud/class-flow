@@ -38,7 +38,7 @@ type Scene = Common & (
   | { kind: "form"; title: string; help: string; rows: { name: string; list: string[] }[] }
   | { kind: "report"; recap: string[]; tail: string });
 type Of<K extends Scene["kind"]> = Extract<Scene, { kind: K }>;
-interface Got { view?: CaseCard; scene?: Scene; idle?: { idle: string; who: string }; out?: ActOut; won?: number; cases?: CaseCard[] }
+interface Got { view?: CaseCard; scene?: Scene; idle?: { idle: string; who: string }; out?: ActOut; won?: number; bonus?: number; cases?: CaseCard[] }
 type Act = (act: Record<string, unknown>) => Promise<Got | null>;
 
 async function call(body: Record<string, unknown>): Promise<Got> {
@@ -100,7 +100,7 @@ function FormSheet({ s, act }: { s: Of<"form">; act: Act }) {
 
 /** 한 자리에서 시작해 이어지는 장면들. spot 은 "사건:자리" */
 export default function CaseFiles({ spot, look, onView, onClose }: { spot: string; look: CaseLook; onView: (v: CaseCard) => void; onClose: (say?: string) => void }) {
-  const [caseId, spotId] = spot.split(":"), [scene, setScene] = useState<Scene | null>(null), [view, setView] = useState<CaseCard | null>(null), [idle, setIdle] = useState<{ idle: string; who: string } | null>(null), [err, setErr] = useState(""), [toast, setToast] = useState(""), [bag, setBag] = useState(false), [turn, setTurn] = useState(0);
+  const [caseId, spotId] = spot.split(":"), [scene, setScene] = useState<Scene | null>(null), [view, setView] = useState<CaseCard | null>(null), [idle, setIdle] = useState<{ idle: string; who: string } | null>(null), [err, setErr] = useState(""), [toast, setToast] = useState(""), [bag, setBag] = useState(false), [turn, setTurn] = useState(0), [prize, setPrize] = useState<Prize>({ won: 0, bonus: 0 });
   const [from, setFrom] = useState<Pt | undefined>(undefined), busy = useRef(false), [last, setLast] = useState(false);
   const seen = useCallback((v?: CaseCard) => { if (v) { setView(v); onView(v); } }, [onView]);
   useEffect(() => { let on = true; call({ do: "enter", case: caseId, spot: spotId }).then((r) => { if (!on) return; seen(r.view); if (r.scene) setScene(r.scene); else if (r.idle) setIdle(r.idle); else onClose(); }).catch((e: Error) => { if (on) setErr(e.message); }); return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +117,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       const r = await call({ do: "act", case: caseId, scene: id, act });
       const names = (r.out?.got ?? []).map((x) => r.view?.evidence.find((e) => e.id === x)?.name).filter(Boolean);
       seen(r.view); if (names.length) setToast(`📒 증거를 얻었어요: ${names.join(", ")}`); else if (r.out?.say) setToast(r.out.say);
-      if (r.won) { footprintsChanged(); setToast(`👣 사건 해결! 발자국 ${r.won}개를 받았어요`); }
+      if (r.won || r.bonus) { footprintsChanged(); setPrize({ won: r.won ?? 0, bonus: r.bonus ?? 0 }); }
       if (!hold) go(r);
       return r;
     } catch (e) { setToast((e as Error).message); return null; } finally { busy.current = false; }
@@ -160,27 +160,35 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       case "number": return wrap(s.bg, <NumberSheet key={key} s={s} act={act} />);
       case "form": return wrap(s.bg, <FormSheet key={key} s={s} act={act} />);
       case "board": return wrap(s.bg, <div className="mx-auto max-w-6xl"><CaseBoard claims={s.claims} evidence={view.evidence} onCheck={async (claim, option, evidence) => { const r = await send(s.id, { do: "claim", claim, option, evidence }, true); if (r?.out?.ok) setScene({ ...s, claims: s.claims.map((c) => (c.id === claim ? { ...c, solved: { option: c.options[option], evidence } } : c)) }); return { ok: !!r?.out?.ok, text: r?.out?.text ?? "" }; }}>{s.claims.every((c) => c.solved) && <button type="button" onClick={() => void act({ do: "done" })} className="w-full rounded-2xl bg-[#c2336b] px-6 py-4 text-xl font-extrabold text-white">추리를 들고 이야기하러 가기</button>}</CaseBoard></div>);
-      case "report": return wrap(s.bg, <Report v={view} recap={s.recap} tail={s.tail} onDone={() => onClose(`🗂️ 「${view.title}」 해결! 사건 수첩에서 다시 볼 수 있어요.`)} />);
+      case "report": return wrap(s.bg, <Report v={view} prize={prize} recap={s.recap} tail={s.tail} onDone={() => onClose(`🗂️ 「${view.title}」 해결! 사건 수첩에서 다시 볼 수 있어요.`)} />);
     }
   };
   return createPortal(body(), document.body);
 }
-function Report({ v, recap, tail, onDone }: { v: CaseFileView; recap: string[]; tail: string; onDone: () => void }) {
+interface Prize { won: number; bonus: number }
+function Report({ v, prize, recap, tail, onDone }: { v: CaseCard; prize: Prize; recap: string[]; tail: string; onDone: () => void }) {
   const n = v.score?.stars ?? 1;
-  return <section className={`${SHEET} w-[min(760px,100%)]`}><p className="font-bold text-[#855e4c]">사건 해결</p><h2 className="text-3xl font-extrabold">{v.title}</h2><p className="mt-2 text-3xl" role="img" aria-label={`별 ${n}개`}>{"⭐".repeat(n)}</p><p className="mt-1">틀린 답 {v.score?.miss ?? 0}번 · 힌트 {v.score?.hint ?? 0}번{v.score?.skip ? ` · 넘어간 퍼즐 ${v.score.skip}개` : ""}</p><h3 className="mt-5 text-xl font-extrabold">돌아보기</h3><ol className="mt-2 list-decimal space-y-2 pl-6 text-base">{recap.map((x) => <li key={x}>{x}</li>)}</ol><p className="mt-5 rounded-2xl bg-[#241a2e] p-4 text-white">{tail}</p><button type="button" onClick={onDone} className={`${BTN} mt-4`}>사건 마치기</button></section>;
+  return <section className={`${SHEET} w-[min(760px,100%)]`}><p className="font-bold text-[#855e4c]">사건 해결</p><h2 className="text-3xl font-extrabold">{v.title}</h2><p className="mt-2 text-2xl font-extrabold">{MEDAL[n]}로 해결했어요</p><p className="mt-1">틀린 답 {v.score?.miss ?? 0}번 · 힌트 {v.score?.hint ?? 0}번{v.score?.skip ? ` · 넘어간 퍼즐 ${v.score.skip}개` : ""}</p>
+    <h3 className="mt-5 text-xl font-extrabold">받은 것</h3>{prize.won > 0 ? <ul className="mt-2 grid gap-2 sm:grid-cols-3"><li className="rounded-2xl bg-[#fff4cf] p-3 text-center"><span className="block text-3xl">👣</span><b>발자국 {prize.won + prize.bonus}개</b>{prize.bonus > 0 && <span className="block text-sm">해결 {prize.won} + 금메달 {prize.bonus}</span>}</li>{v.badge && <li className="rounded-2xl bg-[#ece2f3] p-3 text-center"><span className="block text-3xl">{v.badge.icon}</span><b>칭호 「{v.badge.label}」</b><span className="block text-sm">「내 모습」에서 달 수 있어요</span></li>}{v.card && <li className="rounded-2xl bg-[#241a2e] p-3 text-center text-white"><img src={v.card} alt="" className="mx-auto h-9 w-14 rounded object-cover" /><b>검은 명함 한 장</b><span className="block text-sm text-white/85">사건 수첩에 모여요</span></li>}</ul> : <p className="mt-2 rounded-2xl bg-[#fff4cf] p-3">{prize.bonus > 0 ? <>🥇 금메달 보너스로 <b>발자국 {prize.bonus}개</b>를 받았어요!</> : "이미 해결했던 사건이라 보상은 다시 받지 않아요."}</p>}
+    {n < 3 && <p className="mt-2 text-[15px]">다시 풀어서 금메달을 따면 발자국 {v.bonus}개를 한 번 더 받을 수 있어요.</p>}<h3 className="mt-5 text-xl font-extrabold">돌아보기</h3><ol className="mt-2 list-decimal space-y-2 pl-6 text-base">{recap.map((x) => <li key={x}>{x}</li>)}</ol><p className="mt-5 rounded-2xl bg-[#241a2e] p-4 text-white">{tail}</p><button type="button" onClick={onDone} className={`${BTN} mt-4`}>사건 마치기</button></section>;
 }
 
+/** 얼마나 잘 풀었나는 메달로, 난이도는 점으로 나눠 보인다(2026-12-24 사용자 「난이도도 별이고, 안틀린것도 별이야?」) */
+const MEDAL: Record<number, string> = { 1: "🥉 동메달", 2: "🥈 은메달", 3: "🥇 금메달" }, LEVEL: Record<number, string> = { 1: "쉬움", 2: "보통", 3: "어려움", 4: "아주 어려움" };
+/** 마지막 사건을 여는 명함 수 */
+const CARDS = 7;
 /** 사건 수첩: 난이도 · 직무 · 갈 존 · 모은 수 · 지금 할 일 · 증거. 해결한 사건은 여기서 다시 푼다 */
 export function CaseNotebook({ cases, onView, onClose }: { cases: CaseCard[]; onView: (v: CaseCard) => void; onClose: () => void }) {
   const [bag, setBag] = useState<string | null>(null), [sure, setSure] = useState<string | null>(null), [msg, setMsg] = useState("");
+  const got = cases.filter((c) => c.everSolved && c.card);
   const again = async (id: string) => { if (sure !== id) return setSure(id); setSure(null); try { const r = await call({ do: "again", case: id }); if (r.view) onView(r.view); } catch (e) { setMsg((e as Error).message); } };
-  return createPortal(<Pop title="🗂️ 사건 수첩" wide onClose={onClose}><p className="mt-1">의뢰인을 찾아가 말을 걸면 사건이 시작돼요. 하고 싶은 사건만 골라 풀어도 돼요.</p><ul className="mt-4 grid gap-4">{cases.map((c) => <li key={c.id} className="rounded-2xl border-2 border-line bg-white p-4">
-    <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : c.solved ? "✅ " : ""}{c.title}</b><span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="text-sm font-bold" aria-label={`난이도 ${c.stars}`}>난이도 {"★".repeat(c.stars)}{"☆".repeat(Math.max(0, 4 - c.stars))}</span></div>
-    <p className="mt-1 text-[15px]">{c.intro}</p><p className="mt-1 text-sm">📍 {c.zones.map((z) => ZONE[z] ?? z).join(" → ")}</p><p className="mt-1 text-sm font-bold text-[#855e4c]"><Counts v={c} /></p>
+  return createPortal(<Pop title="🗂️ 사건 수첩" wide onClose={onClose}><p className="mt-1">의뢰인을 찾아가 말을 걸면 사건이 시작돼요. 하고 싶은 사건만 골라 풀어도 돼요.</p><section aria-label="모은 검은 명함" className="mt-3 rounded-2xl bg-[#241a2e] px-4 py-3 text-white"><p className="font-bold">🃏 검은 명함 {got.length}/{CARDS} <span className="ml-1 text-sm font-normal text-white/85">일곱 장을 모으면 마지막 사건이 열려요</span></p><ul className="mt-2 flex flex-wrap gap-2">{Array.from({ length: CARDS }, (_, i) => <li key={i} title={got[i]?.title}>{got[i]?.card ? <img src={got[i].card} alt={`${got[i].title}에서 얻은 명함`} className="h-10 w-16 rounded object-cover ring-2 ring-[#ffd76a]" /> : <span role="img" aria-label="빈 명함 자리" className="grid h-10 w-16 place-items-center rounded border-2 border-dashed border-white/40 text-white/60">?</span>}</li>)}</ul></section><ul className="mt-4 grid gap-4">{cases.map((c) => <li key={c.id} className="rounded-2xl border-2 border-line bg-white p-4">
+    <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : c.solved ? "✅ " : ""}{c.title}</b><span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="text-sm font-bold">난이도 <span aria-hidden="true" className="tracking-wider text-[#a2382c]">{"●".repeat(c.stars)}{"○".repeat(Math.max(0, 4 - c.stars))}</span> {LEVEL[c.stars]}</span></div>
+    <p className="mt-1 text-[15px]">{c.intro}</p><p className="mt-1 text-sm">📍 {c.zones.map((z) => ZONE[z] ?? z).join(" → ")}</p><p className="mt-1 text-sm font-bold text-[#855e4c]"><Counts v={c} /></p><p className="mt-1 text-sm">🎁 발자국 {c.reward ?? 0}개{c.badge ? ` · 칭호 「${c.badge.label}」` : ""} · 검은 명함 · 🥇 금메달이면 발자국 {c.bonus}개 더{c.everSolved ? ((c.best ?? 0) >= 3 ? " (모두 받았어요)" : " (금메달 보너스가 남았어요)") : ""}</p>
     {c.locked.length > 0 && <p className="mt-2 rounded-xl bg-[#f0e9e0] px-3 py-2 text-[15px]">{c.locked.map((z) => ZONE[z] ?? z).join(", ")}을 열면 의뢰인이 찾아와요.</p>}
     {!c.locked.length && !c.taken && <p className="mt-2 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]">❗ {ZONE[c.spots[0]?.zone] ?? "마을"}에서 <b>{c.spots[0]?.name}</b>에게 말을 걸어 보세요.</p>}
     {c.todo.length > 0 && <ul className="mt-2 space-y-1 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]">{c.todo.map((t) => <li key={t}>▸ {t}</li>)}</ul>}
-    {c.score && <p className="mt-2 text-[15px]">{"⭐".repeat(c.score.stars)} 틀린 답 {c.score.miss}번 · 힌트 {c.score.hint}번</p>}
+    {c.score && <p className="mt-2 text-[15px]"><b>{MEDAL[c.score.stars]}</b> · 틀린 답 {c.score.miss}번 · 힌트 {c.score.hint}번</p>}
     <div className="mt-3 flex flex-wrap gap-2">{c.evidence.length > 0 && <button type="button" onClick={() => setBag(bag === c.id ? null : c.id)} aria-expanded={bag === c.id} className={GHOST}>📒 증거 {bag === c.id ? "접기" : "보기"}</button>}{c.solved && <button type="button" onClick={() => again(c.id)} className={GHOST}>{sure === c.id ? "정말 처음부터 다시?" : "다시 풀기"}</button>}</div>
     {bag === c.id && <Bag list={c.evidence} />}</li>)}</ul><p role="status" className={BAD}>{msg}</p></Pop>, document.body);
 }

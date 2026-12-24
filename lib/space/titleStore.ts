@@ -20,6 +20,9 @@ export async function readTitles(more: { level?: number; admin: boolean }): Prom
     // AI 갤러리 기록(GAME-233, yuco-store 202612190010 my_gallery_titles): 출품 주 수 · 1등 수. 함수가 아직 없으면 0
     const gallery = await (await createUserClient({ readOnly: true })).rpc('my_gallery_titles');
     if (!gallery.error && gallery.data && typeof gallery.data === 'object') for (const k of ['aientry', 'aiwin', 'subs'] as const) { const v = Number((gallery.data as Record<string, unknown>)[k]); if (Number.isFinite(v)) stats[k] = v; }
+    // 해결한 사건(GAME-292, yuco-store 202612250110 my_case_titles). 함수가 아직 없으면 0
+    const solved = await (await createUserClient({ readOnly: true })).rpc('my_case_titles');
+    if (!solved.error && solved.data && typeof solved.data === 'object') for (const [k, v] of Object.entries(solved.data as Record<string, unknown>)) if (/^case[a-z]{2}\d{2}$/.test(k) && Number(v) > 0) stats[k as TitleMetric] = 1;
     return { stats: { ...stats, lv: more.level ?? 0, admin: more.admin ? 1 : 0 }, chosen: typeof data.chosen === 'string' ? data.chosen : null, home,
       ...('seen' in data ? { seen: Array.isArray(data.seen) ? (data.seen as unknown[]).filter((x): x is string => typeof x === 'string') : null } : {}) };
   } catch {
