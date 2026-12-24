@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { canStand, caseStep, checkRoom, nearStation } from '../lib/space/caseRoom.ts';
+import { existsSync } from 'node:fs';
+import { ANTIQUE_CELLAR, ANTIQUE_SHOP, CASE_FINE } from '../lib/space/caseRooms.ts';
+const rooms = { ANTIQUE_SHOP, ANTIQUE_CELLAR };
+for (const r of Object.values(rooms)) test(`${r.name}: 모든 자리에 걸어갈 수 있고 소품이 그림 안에 있다`, () => assert.deepEqual(checkRoom(r), []));
+test('소품 번호가 겹치지 않는다', () => { const ids = Object.values(rooms).flatMap((r) => r.stations.flatMap((s) => s.things.map((t) => t.id))); assert.equal(new Set(ids).size, ids.length); });
+test('막힌 곳은 지나가지 못하고 옆으로 미끄러진다', () => { const r = rooms.ANTIQUE_SHOP; assert.equal(canStand(r, { x: 200, y: 600 }), false); const p = caseStep(r, { x: 356, y: 600 }, -10, 5); assert.deepEqual(p, { x: 356, y: 605 }); });
+test('각 자리에 서면 그 자리가 열린다', () => { for (const r of Object.values(rooms)) for (const s of r.stations) assert.equal(nearStation(r, s.at)?.id, s.id); });
+test('방 그림과 자리별 그림 파일이 있다', () => { for (const r of Object.values(rooms)) { assert.ok(existsSync(`public${r.img}`), r.img); for (const [k, f] of Object.entries(CASE_FINE[r.id])) { assert.ok(r.stations.some((s) => s.id === k), k); assert.ok(existsSync(`public${f}`), f); } } });
