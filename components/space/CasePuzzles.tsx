@@ -1,0 +1,116 @@
+"use client";
+
+// 사건 파일(GAME-292) 힐링 퍼즐과 고르기 판. 2026-12-24 사용자 「중간중간 힐링할수있는 퍼즐이나 그냥 스도쿠 … 퍼즐맞추기 이런거도 넣어줘」.
+// 다른 사건도 자료만 바꿔 쓴다. 사건의 정답은 두지 않는다(카드 나누기는 onCheck 만 답을 안다).
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import css from "./CasePuzzles.module.css";
+
+/** 퍼즐 틀. 오래 막히면 넘어갈 수 있다(점수에는 안 들어간다) */
+export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, children }: { title: string; help: ReactNode; /** 초 */ skipAfter?: number; onSkip?: () => void; children: ReactNode }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), skipAfter * 1000); return () => clearTimeout(t); }, [skipAfter]);
+  return <section className={css.frame} aria-label={title}><h2>{title}</h2><p className={css.help}>{help}</p>{children}{late && onSkip && <button type="button" className={css.skip} onClick={onSkip}>많이 막혔나요? 이 퍼즐 넘어가기</button>}</section>;
+}
+
+/** 그림 스도쿠. boxW x boxH 가 한 묶음. 0은 빈칸 */
+export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onDone }: { puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; /** 다 풀면 읽을 칸 */ mark?: [number, number][]; onDone: (grid: number[][]) => void }) {
+  const n = puzzle.length, [grid, setGrid] = useState(puzzle), [memo, setMemo] = useState<Record<string, number[]>>({}), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [bad, setBad] = useState<string[]>([]), [msg, setMsg] = useState("");
+  const board = useRef<HTMLDivElement>(null), full = grid.every((r) => r.every(Boolean));
+  const put = (v: number) => {
+    const [r, c] = at; if (puzzle[r][c]) return;
+    setBad([]); setMsg("");
+    if (pen && v) { const k = `${r},${c}`, m = memo[k] ?? []; setMemo({ ...memo, [k]: m.includes(v) ? m.filter((x) => x !== v) : [...m, v] }); setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? 0 : x)))); return; }
+    setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? (x === v ? 0 : v) : x))));
+  };
+  const check = () => {
+    const wrong = new Set<string>();
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      if ((i === r && j === c) || grid[i][j] !== grid[r][c]) continue;
+      if (i === r || j === c || (Math.floor(i / boxH) === Math.floor(r / boxH) && Math.floor(j / boxW) === Math.floor(c / boxW))) wrong.add(`${r},${c}`);
+    }
+    if (!wrong.size) return onDone(grid);
+    setBad([...wrong]); setMsg("같은 그림이 겹친 칸이 있어요. 붉은 칸을 다시 보세요.");
+  };
+  const key = (e: React.KeyboardEvent) => {
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (d) { e.preventDefault(); const r = (at[0] + d[0] + n) % n, c = (at[1] + d[1] + n) % n; setAt([r, c]); board.current?.querySelector<HTMLButtonElement>(`[data-c="${r},${c}"]`)?.focus(); }
+    else if (/^[1-9]$/.test(e.key) && +e.key <= n) put(+e.key); else if (e.key === "Backspace" || e.key === "Delete") put(0);
+  };
+  return <div className={css.sudoku}>
+    <div ref={board} className={css.grid} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} onKeyDown={key} role="group" aria-label="스도쿠 판">
+      {grid.map((row, r) => row.map((v, c) => { const k = `${r},${c}`, m = memo[k] ?? []; return <button key={k} type="button" data-c={k} data-fix={!!puzzle[r][c]} data-on={at[0] === r && at[1] === c} data-bad={bad.includes(k)} data-mark={mark.some(([a, b]) => a === r && b === c)} data-right={(c + 1) % boxW === 0 && c + 1 < n} data-down={(r + 1) % boxH === 0 && r + 1 < n}
+        aria-label={`${r + 1}줄 ${c + 1}칸 ${v ? names[v - 1] : m.length ? `메모 ${m.map((x) => names[x - 1]).join(", ")}` : "빈칸"}`} onClick={() => setAt([r, c])}>{v ? icons[v - 1] : m.length ? <small>{m.toSorted().map((x) => icons[x - 1]).join("")}</small> : ""}</button>; }))}
+    </div>
+    <div className={css.pick}>
+      <div className={css.keys}>{icons.map((x, i) => <button key={x} type="button" aria-label={`${names[i]} 놓기`} onClick={() => put(i + 1)}>{x}<small>{i + 1}</small></button>)}</div>
+      <div className={css.row}><button type="button" aria-pressed={pen} onClick={() => setPen(!pen)}>✏️ 메모 {pen ? "켜짐" : "꺼짐"}</button><button type="button" onClick={() => put(0)}>지우기</button></div>
+      <button type="button" className={css.go} disabled={!full} onClick={check}>다 채웠어요</button>
+      <p role="status" className={css.msg}>{msg}</p>
+    </div>
+  </div>;
+}
+
+/** 다 맞춘 모습을 잠깐 보여 준 뒤 한 번만 알린다(화면이 다시 그려져도 놓치지 않게) */
+function useDone(ok: boolean, onDone: () => void) {
+  const call = useRef(onDone);
+  useEffect(() => { call.current = onDone; });
+  useEffect(() => { if (!ok) return; const t = setTimeout(() => call.current(), 900); return () => clearTimeout(t); }, [ok]);
+}
+/** 찢어진 그림 맞추기. 두 조각을 차례로 누르면 자리가 바뀌고, 돌리기로 방향을 맞춘다 */
+export function PicturePieces({ img, cols, rows, seed = 7, onDone }: { img: string; cols: number; rows: number; seed?: number; onDone: () => void }) {
+  const n = cols * rows, start = useMemo(() => {
+    let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, order = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    return order.map((id) => ({ id, turn: 1 + Math.floor(rnd() * 3) }));
+  }, [n, seed]);
+  const [p, setP] = useState(start), [on, setOn] = useState<number | null>(null), ok = p.every((x, i) => x.id === i && x.turn % 4 === 0);
+  useDone(ok, onDone);
+  const turn = (i: number) => setP(p.map((x, k) => (k === i ? { ...x, turn: x.turn + 1 } : x)));
+  const tap = (i: number) => { if (ok) return; if (on === null) setOn(i); else { if (on !== i) setP(p.map((x, k) => (k === on ? p[i] : k === i ? p[on] : x))); setOn(null); } };
+  return <div className={css.pieces}>
+    <div className={css.sheet} data-ok={ok} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, aspectRatio: `${cols} / ${rows}` }}>
+      {p.map((x, i) => <button key={x.id} type="button" data-on={on === i} aria-label={`${i + 1}번 자리 조각${on === i ? ", 고름" : ""}`} onClick={() => tap(i)} onDoubleClick={() => { setOn(null); turn(i); }}>
+        <span style={{ backgroundImage: `url("${img}")`, backgroundSize: `${cols * 100}% ${rows * 100}%`, backgroundPosition: `${((x.id % cols) / (cols - 1)) * 100}% ${(Math.floor(x.id / cols) / (rows - 1)) * 100}%`, transform: `rotate(${x.turn * 90}deg)` }} /></button>)}
+    </div>
+    <div className={css.row}><button type="button" className={css.go} disabled={on === null} onClick={() => { if (on !== null) turn(on); }}>↻ 고른 조각 돌리기</button><p role="status" className={css.msg}>{ok ? "다 맞췄어요!" : on === null ? "옮길 조각을 누르세요." : "바꿀 자리를 누르거나, 조각을 돌리세요."}</p></div>
+  </div>;
+}
+
+const DIR: Record<string, [number, number]> = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+interface Push { me: [number, number]; box: string[]; steps: number }
+/** 상자 밀기. # 벽 · . 놓을 곳 · $ 상자 · @ 나 */
+export function PushBoxes({ map, onDone }: { map: string[]; onDone: (steps: number) => void }) {
+  const first = useMemo<Push>(() => { const box: string[] = []; let me: [number, number] = [1, 1]; map.forEach((l, y) => [...l].forEach((c, x) => { if (c === "$" || c === "*") box.push(`${x},${y}`); if (c === "@") me = [x, y]; })); return { me, box, steps: 0 }; }, [map]);
+  const [log, setLog] = useState<Push[]>([first]), now = log[log.length - 1], cell = (x: number, y: number) => map[y]?.[x] ?? "#", goal = (x: number, y: number) => ".*".includes(cell(x, y)), ok = now.box.every((b) => { const [x, y] = b.split(",").map(Number); return goal(x, y); });
+  const go = useRef<(d: [number, number]) => void>(() => {});
+  useEffect(() => { go.current = ([dx, dy]) => {
+    if (ok) return;
+    const x = now.me[0] + dx, y = now.me[1] + dy, k = `${x},${y}`; if (cell(x, y) === "#") return;
+    let box = now.box;
+    if (box.includes(k)) { const X = x + dx, Y = y + dy; if (cell(X, Y) === "#" || box.includes(`${X},${Y}`)) return; box = box.map((b) => (b === k ? `${X},${Y}` : b)); }
+    setLog((l) => [...l, { me: [x, y], box, steps: now.steps + 1 }]);
+  }; });
+  useEffect(() => { const down = (e: KeyboardEvent) => { const d = DIR[e.code]; if (d) { e.preventDefault(); go.current(d); } else if (e.code === "KeyZ") setLog((l) => (l.length > 1 ? l.slice(0, -1) : l)); }; window.addEventListener("keydown", down); return () => window.removeEventListener("keydown", down); }, []);
+  useDone(ok, () => onDone(now.steps));
+  return <div className={css.push}>
+    <div className={css.yard} data-ok={ok} style={{ gridTemplateColumns: `repeat(${map[0].length}, minmax(0, 1fr))`, aspectRatio: `${map[0].length} / ${map.length}` }} role="img" aria-label={`창고 바닥. ${now.steps}걸음, 자리에 놓은 상자 ${now.box.filter((b) => { const [x, y] = b.split(",").map(Number); return goal(x, y); }).length}개`}>
+      {map.flatMap((l, y) => [...l].map((c, x) => { const k = `${x},${y}`, b = now.box.includes(k), me = now.me[0] === x && now.me[1] === y; return <span key={k} data-wall={c === "#"} data-goal={goal(x, y)} data-in={b && goal(x, y)}>{b ? "📦" : me ? "🧍" : ""}</span>; }))}
+    </div>
+    <div className={css.pad}>
+      <div className={css.cross}>{([["↑", 0, -1], ["←", -1, 0], ["↓", 0, 1], ["→", 1, 0]] as const).map(([t, x, y]) => <button key={t} type="button" aria-label={{ "↑": "위로", "←": "왼쪽으로", "↓": "아래로", "→": "오른쪽으로" }[t]} onClick={() => go.current([x, y])}>{t}</button>)}</div>
+      <div className={css.row}><button type="button" onClick={() => setLog((l) => (l.length > 1 ? l.slice(0, -1) : l))}>↩ 한 걸음 되돌리기 (Z)</button><button type="button" onClick={() => setLog([first])}>처음부터</button></div>
+      <p role="status" className={css.msg}>{ok ? "길이 열렸어요!" : `${now.steps}걸음`}</p>
+    </div>
+  </div>;
+}
+
+export interface SortCard { id: string; text: string }
+/** 카드를 칸으로 나눈다. 몇 장이 맞았는지만 알려 준다 */
+export function SortBoard({ cards, bins, onCheck }: { cards: SortCard[]; bins: { id: string; name: string; desc: string }[]; onCheck: (where: Record<string, string>) => string | Promise<string> }) {
+  const [w, setW] = useState<Record<string, string>>({}), [msg, setMsg] = useState("");
+  return <div>
+    <div className={css.bins} style={{ ["--n" as string]: bins.length }}>{bins.map((b) => <div key={b.id}><b>{b.name}</b><small>{b.desc}</small></div>)}</div>
+    <ul className={css.cards}>{cards.map((c) => <li key={c.id}><span>{c.text}</span><div role="group" aria-label={c.text}>{bins.map((b) => <button key={b.id} type="button" aria-pressed={w[c.id] === b.id} onClick={() => { setW({ ...w, [c.id]: b.id }); setMsg(""); }}>{b.name}</button>)}</div></li>)}</ul>
+    <div className={css.row}><button type="button" className={css.go} disabled={cards.some((c) => !w[c.id])} onClick={async () => setMsg(await onCheck(w))}>이렇게 나눌게요</button><p role="status" className={css.msg}>{msg}</p></div>
+  </div>;
+}
