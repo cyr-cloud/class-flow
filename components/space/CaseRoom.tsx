@@ -12,9 +12,11 @@ export type CaseTool = "look" | "loupe" | "brush" | "light" | "compare";
 export const CASE_TOOLS: Record<CaseTool, string> = { look: "👁️ 눈으로", loupe: "🔍 돋보기", brush: "🖌️ 가루 붓", light: "🔦 손전등", compare: "📷 어제 사진" };
 /** 도구를 고르면 무엇에 쓰는지 알려 준다(2026-12-24 사용자 「눈으로랑 돋보기의 차이는 뭐야?」) */
 const TOOL_HINT: Record<CaseTool, string> = { look: "눈으로: 물건이 무엇인지 전체를 살펴봐요. 궁금한 물건을 눌러 보세요.", loupe: "돋보기: 작은 글씨나 긁힌 자국처럼 눈으로 안 보이는 것을 찾아요. 수상한 물건을 눌러 보세요.", brush: "가루 붓: 가루를 뿌려 지문과 발자국을 드러내요. 만졌을 만한 곳을 눌러 보세요.", light: "손전등: 어두운 틈을 비춰요. 잘 안 보이는 곳을 눌러 보세요.", compare: "어제 사진과 달라진 곳을 오늘 모습에서 짚어 보세요." };
-export interface CaseReply { text: string; who?: string; good?: boolean; /** 단서를 찾은 순간의 그림 */ img?: string; more?: ReactNode }
+export interface CaseReply { text: string; who?: string; good?: boolean; /** 단서를 찾은 순간의 그림 */ img?: string; /** 돋보기 안에 읽히는 작은 글씨 */ note?: string; /** 그 글씨가 적힌 자리(방 그림의 픽셀) */ noteAt?: [number, number]; more?: ReactNode }
 const KEY: Record<string, string> = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ShiftLeft: "run", ShiftRight: "run" };
 const WALK = 250, DASH = 430;
+/** 돋보기 배율 */
+const ZOOM = 2;
 
 function Shot({ room, img, fine, st, w, h, old, children, ...rest }: { room: CaseRoomMap; img: string; fine?: string; st: CaseStation; w: number; h: number; old?: boolean; children?: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   const [x, y, cw, ch] = st.crop, k = Math.min(w / cw, h / ch, 3.4);
@@ -26,7 +28,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
   tools: CaseTool[]; seen: ReadonlySet<string>; from?: Pt; busy?: boolean;
   onUse: (thing: CaseThing, tool: CaseTool, close: () => void) => CaseReply | Promise<CaseReply>; onExit: (id: string) => void;
 }) {
-  const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), dark = useRef<HTMLDivElement>(null), beam = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), dark = useRef<HTMLDivElement>(null), beam = useRef<HTMLDivElement>(null), lens = useRef<HTMLDivElement>(null);
   const pos = useRef({ ...(from ?? room.start), face: "back" }), keys = useRef(new Set<string>()), goal = useRef<Pt | null>(null), stop = useRef(false), act = useRef(() => {}), cam = useRef({ x: 0, y: 0, s: 1 });
   const [near, setNear] = useState<{ st?: CaseStation; exit?: { id: string; name: string } }>({});
   const [open, setOpen] = useState<CaseStation | null>(null), [tool, setTool] = useState<CaseTool>("look"), [on, setOn] = useState<string | null>(null), [reply, setReply] = useState<CaseReply | null>(null), [show, setShow] = useState(false), [big, setBig] = useState(false), [box, setBox] = useState({ w: 800, h: 600 });
@@ -72,9 +74,13 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
     return () => { cancelAnimationFrame(id); size.disconnect(); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
   }, [room]);
 
-  const use = async (t: CaseThing) => { setOn(t.id); const a = await onUse(t, tool, close); setReply(a); setBig(!!a.img); };
-  const shine = (x: number, y: number) => { beam.current?.style.setProperty("--bx", `${x}px`); beam.current?.style.setProperty("--by", `${y}px`); };
   const two = tool === "compare" && before, k = open ? Math.min((two && box.w > box.h ? box.w / 2 - 20 : two ? box.w / 2 - 12 : box.w) / open.crop[2], (two ? box.h - 40 : box.h) / open.crop[3], 3.4) : 1;
+  // 돋보기: 가리킨 곳을 렌즈 안에 크게 보인다(2026-12-24 사용자 「돋보기를 눌렀을때 확대되어야하는거아닌가?」). 작은 글씨를 찾으면 그 자리에 멈춘다
+  const aimLens = (x: number, y: number) => { const l = lens.current; if (!l || !open) return; const r = l.offsetWidth / 2; l.style.left = `${x}px`; l.style.top = `${y}px`; l.style.backgroundPosition = `${r - (open.crop[0] * k + x) * ZOOM}px ${r - (open.crop[1] * k + y) * ZOOM}px`; };
+  const middle = (t: CaseThing): [number, number] => [(t.box[0] + t.box[2] / 2 - open!.crop[0]) * k, (t.box[1] + t.box[3] / 2 - open!.crop[1]) * k];
+  useEffect(() => { if (open && tool === "loupe" && !on) aimLens((open.crop[2] * k) / 2, (open.crop[3] * k) / 2); }); // 처음에는 그림 가운데
+  const use = async (t: CaseThing) => { setOn(t.id); if (tool === "loupe") aimLens(...middle(t)); const a = await onUse(t, tool, close); setReply(a); setBig(!!a.img); if (a.noteAt) aimLens((a.noteAt[0] - open!.crop[0]) * k, (a.noteAt[1] - open!.crop[1]) * k); };
+  const shine = (x: number, y: number) => { beam.current?.style.setProperty("--bx", `${x}px`); beam.current?.style.setProperty("--by", `${y}px`); if (!reply?.note) aimLens(x, y); };
   const left = (s: CaseStation) => s.things.filter((t) => !seen.has(t.id)).length;
   return (
     <div ref={stage} className={css.stage} onPointerDown={(e) => { if (open || busy || (e.target as HTMLElement).closest("button")) return; const r = stage.current!.getBoundingClientRect(), c = cam.current; goal.current = { x: c.x + (e.clientX - r.left) / c.s, y: c.y + (e.clientY - r.top) / c.s }; }}>
@@ -96,13 +102,14 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
           <div className={css.shots}>
             {two && <Shot room={room} img={before} st={open} w={open.crop[2] * k} h={open.crop[3] * k} old><em>어제</em></Shot>}
             <Shot room={room} img={room.img} fine={two ? undefined : fine?.[open.id]} st={open} w={open.crop[2] * k} h={open.crop[3] * k} data-show={show}
-              onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); shine(e.clientX - r.left, e.clientY - r.top); }}
+              data-tool={reply?.note ? "read" : tool} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); shine(e.clientX - r.left, e.clientY - r.top); }}
               onClick={(e) => { if (e.target === e.currentTarget) { setOn(null); setReply({ text: "특별한 것은 없어 보여요." }); } }}>
               {room.dark && <span ref={beam} className={css.beam} data-off={tool !== "light"} />}
               {two && <em>오늘</em>}
               {open.things.map((t, i) => <button key={t.id} type="button" className={css.thing} data-on={on === t.id} aria-label={seen.has(t.id) ? t.name : `살펴볼 곳 ${i + 1}`}
                 style={{ left: (t.box[0] - open.crop[0]) * k, top: (t.box[1] - open.crop[1]) * k, width: t.box[2] * k, height: t.box[3] * k }}
-                onFocus={() => shine((t.box[0] + t.box[2] / 2 - open.crop[0]) * k, (t.box[1] + t.box[3] / 2 - open.crop[1]) * k)} onClick={() => use(t)}>{seen.has(t.id) && <i>✓</i>}</button>)}
+                onFocus={() => shine(...middle(t))} onClick={() => use(t)}>{seen.has(t.id) && <i>✓</i>}</button>)}
+              {tool === "loupe" && <span ref={lens} aria-hidden="true" className={css.lens} style={{ backgroundImage: `url("${room.img}")`, backgroundSize: `${room.width * k * ZOOM}px ${room.height * k * ZOOM}px` }}>{reply?.note && <b>{reply.note}</b>}</span>}
             </Shot>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {big && reply?.img && <button type="button" className={css.big} onClick={() => setBig(false)} aria-label="그림 닫기"><img src={reply.img} alt="" /></button>}

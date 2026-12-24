@@ -6,7 +6,7 @@ import type { CaseRoomMap } from './caseRoom';
 /** 조건: 모두 맞아야 한다. 'door' 끝낸 장면 · 'e:key' 가진 증거 · 앞에 ! 를 붙이면 반대 */
 export type Cond = string[];
 type Row = [name: string, count: number];
-interface Reply { if?: Cond; text: string; good?: boolean; img?: string; give?: string[]; flag?: string; more?: { rows?: Row[]; list?: string[]; open?: { name: string; scene: string }[] } }
+interface Reply { if?: Cond; text: string; good?: boolean; img?: string; /** 돋보기 안에 크게 읽히는 글씨 */ note?: string; noteAt?: [number, number]; give?: string[]; flag?: string; more?: { rows?: Row[]; list?: string[]; open?: { name: string; scene: string }[] } }
 interface Base { bg: string; need?: Cond; /** 끝나면 갈 장면 */ next?: string; /** 끝나면 얻는 증거 */ give?: string[]; /** 끝났을 때 한마디 */ say?: string }
 export interface StageDoc { title: string; lines: (TalkLine & { press: Beat[]; ok?: string[]; hit?: Beat[] })[]; after: Beat[] }
 interface Ask { ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; title: string; hints: string[]; miss: string; give: string[] }
@@ -102,7 +102,7 @@ export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
   return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
 }
 
-export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean }
+export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean }
 const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
 const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
 /** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
@@ -142,7 +142,7 @@ export function actScene(id: string, doc: CaseDoc, s: CaseState, a: Record<strin
       if (!r) return { look: { good: false, text: c.plain.replace('{name}', thing.name) } };
       const fresh = (r.give ?? []).some((x) => !s.ev.includes(x)) || (!!r.flag && !s.done.includes(r.flag));
       give(r.give); if (r.flag) add(s.done, r.flag);
-      return { look: { text: r.text, good: !!r.good || fresh, img: r.img, more: r.more }, got, light: s.done.includes('light') };
+      return { look: { text: r.text, good: !!r.good || fresh, img: r.img, note: r.note, noteAt: r.noteAt, more: r.more }, got, light: s.done.includes('light') };
     }
     case 'count': {
       const v = nums(a.vals);

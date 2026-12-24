@@ -148,7 +148,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
           if (!l) return { text: "잠깐 놓쳤어요. 다시 살펴봐요." };
           setScene((x) => (x?.kind === "room" ? { ...x, seen: [...new Set([...x.seen, t.id])], light: x.light || !!r?.out?.light } : x));
           const m = l.more;
-          return { text: l.text, good: l.good, img: l.img, more: m && <>
+          return { text: l.text, good: l.good, img: l.img, note: l.note, noteAt: l.noteAt, more: m && <>
             {m.rows && <ul className="mt-3 space-y-2">{m.rows.map(([n, k]) => <li key={n} className="flex items-center gap-3 rounded-xl bg-white/90 px-3 py-2 text-ink"><b className="w-32 shrink-0 text-sm">{n}</b><span className="flex flex-wrap gap-1" role="img" aria-label={`${k}덩이`}>{Array.from({ length: k }, (_, i) => <i key={i} className="h-5 w-5 rounded border border-[#8a6a4e] bg-[#e2bd8a]" />)}</span></li>)}</ul>}
             {m.list && <ul className="mt-3 space-y-1.5">{m.list.map((x, i) => <li key={i} className="rounded-lg bg-white/90 px-3 py-1.5 text-ink">{x}</li>)}</ul>}
             {m.open?.map((o) => <button key={o.scene} type="button" onClick={() => open(o.scene)} className={`${BTN} mt-3 block`}>{o.name}</button>)}</> };
