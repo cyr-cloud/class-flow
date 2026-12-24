@@ -10,6 +10,8 @@ import css from "./CaseRoom.module.css";
 
 export type CaseTool = "look" | "loupe" | "brush" | "light" | "compare";
 export const CASE_TOOLS: Record<CaseTool, string> = { look: "👁️ 눈으로", loupe: "🔍 돋보기", brush: "🖌️ 가루 붓", light: "🔦 손전등", compare: "📷 어제 사진" };
+/** 도구를 고르면 무엇에 쓰는지 알려 준다(2026-12-24 사용자 「눈으로랑 돋보기의 차이는 뭐야?」) */
+const TOOL_HINT: Record<CaseTool, string> = { look: "눈으로: 물건이 무엇인지 전체를 살펴봐요. 궁금한 물건을 눌러 보세요.", loupe: "돋보기: 작은 글씨나 긁힌 자국처럼 눈으로 안 보이는 것을 찾아요. 수상한 물건을 눌러 보세요.", brush: "가루 붓: 가루를 뿌려 지문과 발자국을 드러내요. 만졌을 만한 곳을 눌러 보세요.", light: "손전등: 어두운 틈을 비춰요. 잘 안 보이는 곳을 눌러 보세요.", compare: "어제 사진과 달라진 곳을 오늘 모습에서 짚어 보세요." };
 export interface CaseReply { text: string; who?: string; good?: boolean; /** 단서를 찾은 순간의 그림 */ img?: string; more?: ReactNode }
 const KEY: Record<string, string> = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ShiftLeft: "run", ShiftRight: "run" };
 const WALK = 250, DASH = 430;
@@ -109,7 +111,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
             <h2>{open.name}<small>살펴본 것 {open.things.length - left(open)} / {open.things.length}</small></h2>
             <div className={css.tools} role="group" aria-label="도구">{tools.filter((t) => t !== "compare" || before).map((t) => <button key={t} type="button" aria-pressed={tool === t} onClick={() => { setTool(t); setReply(null); setOn(null); setBig(false); }}>{CASE_TOOLS[t]}</button>)}</div>
             <div aria-live="polite">{reply ? <div className={css.say} data-good={reply.good}>{reply.who && <b>{reply.who}</b>}{reply.text}{reply.more}{reply.img && !big && <button type="button" onClick={() => setBig(true)} className="mt-2 block font-bold underline">🖼️ 발견한 장면 다시 보기</button>}</div>
-              : <div className={css.say}>{tool === "compare" ? "어제 사진과 달라진 곳을 오늘 모습에서 짚어 보세요." : "도구를 고르고, 궁금한 물건을 눌러 보세요."}</div>}</div>
+              : <div className={css.say}>{TOOL_HINT[tool]}</div>}</div>
             <div className={css.foot}><button type="button" aria-pressed={show} onClick={() => setShow(!show)}>💡 살펴볼 곳 {show ? "숨기기" : "보기"}</button><button type="button" onClick={close}>돌아가기</button></div>
           </div>
         </div>
