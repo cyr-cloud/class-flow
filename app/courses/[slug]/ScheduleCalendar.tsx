@@ -70,6 +70,7 @@ export default function ScheduleCalendar({ days, today, link }: { days: ClassDay
         ))}
         {days.some(isSelfStudy) && <span className="inline-flex items-center gap-1">{SELF_STUDY_ICON} 자기주도학습일(TA)</span>}
         <span>· 날짜를 누르면 그날 수업자료로 가요</span>
+        <span className="basis-full text-ink-soft">※ 일정과 주제는 운영 사정에 따라 바뀔 수 있어요. 바뀌면 공지와 이 달력에 먼저 반영할게요.</span>
       </p>
     </div>
   );

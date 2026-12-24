@@ -81,6 +81,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <FoldArrow />
             📅 전체 수업 일정
             <span className="text-xs font-normal text-mute">{days.filter((d) => d.kind !== 'off').length}회</span>
+            <span className="hidden text-xs font-normal text-mute sm:inline">· 바뀔 수 있어요</span>
             <FoldHint className="ml-auto" />
           </summary>
           <div className="border-t border-line p-3 sm:p-4">
