@@ -332,3 +332,27 @@ test('CLS-108: teacher-only cards reach students only as their own answer; the t
   assert.deepEqual(texts(await view(id, '')), ['밥 TMI']);
   assert.deepEqual(texts(await view(id, '', TOKEN)), ['밥 TMI', '밥 건의', '앨리스 건의']);
 });
+
+test('CLS-109: review form — own answers only for students, answer key hidden until reveal, closed after reveal', async () => {
+  const id = `lesson${++n}`;
+  await teacher(id, {action: 'patch', partial: {}});
+  const form = {id: 'form-0001', type: 'form', prompt: '돌아보기', items: [
+    {kind: 'choice', q: '정답은?', o: ['가', '나', '다', '라'], a: 2},
+    {kind: 'text', q: '건의', private: true},
+  ]};
+  await teacher(id, {action: 'deck', deck: {sessionId: id, classId: null, source: 'md', updatedAt: 1, slides: [
+    {slideNo: 1, title: 's1', kind: 'normal', labNo: null, boardId: null, items: [], content: form},
+  ]}});
+  await teacher(id, {action: 'patch', partial: {currentSlide: 1}});
+  await student(id, {action: 'surveyRespond', slideId: 'form-0001', responderId: A, answers: [2, '앨리스 건의']});
+  await student(id, {action: 'surveyRespond', slideId: 'form-0001', responderId: B, answers: [0, null]});
+  const mineA = await view(id, A);
+  assert.equal(mineA.surveyResponses.length, 1);
+  assert.equal('a' in mineA.deck.slides[0].content.items[0], false);
+  const t = await view(id, '', TOKEN);
+  assert.equal(t.surveyResponses.length, 2);
+  assert.equal(t.deck.slides[0].content.items[0].a, 2);
+  await teacher(id, {action: 'patch', partial: {revealAnswer: true}});
+  assert.equal((await view(id, A)).deck.slides[0].content.items[0].a, 2);
+  await assert.rejects(student(id, {action: 'surveyRespond', slideId: 'form-0001', responderId: A, answers: [1, null]}));
+});

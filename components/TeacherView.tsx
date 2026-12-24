@@ -591,7 +591,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               <p className="eyebrow">강의 구성</p>
               <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
                 <span className="rounded-full bg-mocha-tint px-3 py-1 text-mocha-deep">슬라이드 {deck.slides.length}장</span>{" "}<span className="rounded-full bg-tendril-tint px-3 py-1 text-tendril-deep">실습 {labSlides.length}개</span>{" "}<span className="rounded-full bg-viola-tint px-3 py-1 text-viola-deep">참여요소{" "}
-                {deck.slides.reduce((n, s) => n + s.items.length + (s.content?.type === "wordcloud" || s.content?.type === "survey" ? 1 : 0), 0)}문항</span>
+                {deck.slides.reduce((n, s) => n + s.items.length + (s.content?.type === "wordcloud" || s.content?.type === "survey" ? 1 : s.content?.type === "form" ? s.content.items.length : 0), 0)}문항</span>
                 {deck.source === "pdf" && " (PDF 제목으로 감지)"}
               </p>
               <span className="sm:ml-auto"><StudentReport sessionId={sessionId} /></span>

@@ -5,7 +5,9 @@ export type SurveyContent = {
   /** CLS-108 서술형 카드만: 강사만 보는 답(건의 · 어려웠던 점). 학생에게는 서버가 본인 답만 내려준다 */
   private?: boolean;
 };
-export type SurveyResponse = { slideId: string; responderId: string; text?: string; choices?: number[] };
+export type SurveyResponse = { slideId: string; responderId: string; text?: string; choices?: number[];
+  /** CLS-109 복습폼 답(문항 순서대로, 안 고른 문항은 null) */
+  answers?: (number | string | null)[] };
 export const SURVEY_COLORS = ["#795442", "#456276", "#667a45", "#a44747", "#765a8c", "#ad782e", "#327d79", "#9b5284", "#6669ad", "#6e7277"];
 export function cleanSurvey(content: SurveyContent): SurveyContent {
   if (!["cards", "bar", "pie", "donut"].includes(content.display)) throw new Error("결과 표시 방식을 선택해 주세요.");

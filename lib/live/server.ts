@@ -15,6 +15,7 @@ import type { DeckSlide } from "../types";
 import type { Stroke } from "../lecture/inkStore";
 import type { LiveState, LiveCommand } from "./types";
 import { cleanSurvey, cleanSurveyResponse, hidePrivateSurveys } from "../lecture/survey";
+import { cleanForm, cleanFormResponse, formForStudent } from "../lecture/reviewForm";
 import { cleanJournalDraft } from "../lecture/studentStats";
 import { liveRanking } from "../lecture/ranking";
 import { REACTIONS } from "./reactions";
@@ -202,7 +203,8 @@ export function isTeacher(state: Stored, token: string) {
 
 export function publicState(state: Stored, teacher: boolean, viewerId = ""): LiveState {
   // CLS-108 강사만 보는 서술형 카드(건의 · 어려웠던 점) — 학생에게는 본인 답만 내려준다(화면 숨김이 아니라 여기서 뺀다)
-  const privateIds = new Set((state.deck?.slides ?? []).flatMap(s => s.content?.type === "survey" && s.content.private ? [s.content.id] : []));
+  // CLS-109 복습폼도 학생에게는 본인 답만(의견 · 점수가 남에게 보이지 않게)
+  const privateIds = new Set((state.deck?.slides ?? []).flatMap(s => (s.content?.type === "survey" && s.content.private) || s.content?.type === "form" ? [s.content.id] : []));
   const safe = hideIds(teacher ? state : hidePrivateSurveys(state, privateIds, viewerId), state.teacherToken, teacher, viewerId);
   // 샘플 강의로 열린 수업이면 실습 안내문을 파일에서 붙여 준다.
   // 저장된 덱에 넣어두지 않기 때문에, 안내문을 고치면 이미 열려 있는 수업에도 바로 반영된다.
@@ -226,7 +228,10 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
     deck: state.deck && { ...state.deck, slides: state.deck.slides.map(slide => ({
       guide: sample && slide.kind === "lab" && slide.labNo !== null ? guideFor(slide.labNo) : slide.guide ?? null,
       // 파서를 고치기 전에 저장된 수업에는 퀴즈가 아닌 슬라이드에도 문항이 남아 있다.
-      ...slide, items: slide.items.filter(item => slide.kind === "quiz" || item.progress).map(item => ({ ...item,
+      ...slide,
+      // CLS-109 복습폼 퀴즈 정답은 강사가 그 장에서 정답 공개를 누르기 전까지 학생에게 보내지 않는다
+      ...(slide.content?.type === "form" && !teacher && !(state.session.revealAnswer && slide.slideNo === state.session.currentSlide) ? { content: formForStudent(slide.content) } : {}),
+      items: slide.items.filter(item => slide.kind === "quiz" || item.progress).map(item => ({ ...item,
         hasAnswer: item.answers.length > 0,
         multiple: item.answers.length > 1,
         answers: teacher || (state.session.revealAnswer && slide.slideNo === state.session.currentSlide)
@@ -301,7 +306,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         throw new Error("추가할 위치를 확인해 주세요.");
       if (!content || !/^[a-zA-Z0-9_-]{8,100}$/.test(content.id) || state.deck.slides.some(s => s.content?.id === content.id))
         throw new Error("페이지 정보를 확인해 주세요.");
-      if (content.type !== "image" && content.type !== "wordcloud" && content.type !== "survey") throw new Error("지원하지 않는 페이지입니다.");
+      if (content.type !== "image" && content.type !== "wordcloud" && content.type !== "survey" && content.type !== "form") throw new Error("지원하지 않는 페이지입니다.");
       if (content.type === "image" && (typeof content.imageUrl !== "string" || !/^\/api\/image\/[a-z0-9]{8,64}$/.test(content.imageUrl)))
         throw new Error("이미지를 먼저 첨부해 주세요.");
       if (content.type === "wordcloud" && (typeof content.prompt !== "string" || !content.prompt.trim() || content.prompt.length > 160))
@@ -313,7 +318,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       const slides = state.deck.slides.map(s => ({ ...s, ...(!s.content ? { pdfPage: s.pdfPage ?? s.slideNo } : {}) }));
       const cleanContent = content.type === "image"
         ? { id: content.id, type: "image" as const, imageUrl: content.imageUrl }
-        : content.type === "survey" ? cleanSurvey(content) : { id: content.id, type: "wordcloud" as const, prompt: content.prompt.trim() };
+        : content.type === "survey" ? cleanSurvey(content) : content.type === "form" ? cleanForm(content) : { id: content.id, type: "wordcloud" as const, prompt: content.prompt.trim() };
       slides.splice(at - 1, 0, { slideNo: at, title: command.title.trim(), kind: "normal", labNo: null, boardId: null, items: [], content: cleanContent });
       state.deck.slides = slides.map((s, i) => ({ ...s, slideNo: i + 1, items: s.items.map(q => ({ ...q, slideNo: i + 1 })) }));
       state.posts = state.posts.map(p => ({ ...p, slideNo: p.slideNo >= at ? p.slideNo + 1 : p.slideNo }));
@@ -327,8 +332,9 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
     }
     case "surveyRespond": {
       const content = state.deck?.slides.find(s => s.slideNo === state.session.currentSlide)?.content;
-      if (content?.type !== "survey" || content.id !== command.slideId) throw new Error("현재 질문에만 참여할 수 있어요.");
-      const response = cleanSurveyResponse(content, command);
+      if ((content?.type !== "survey" && content?.type !== "form") || content.id !== command.slideId) throw new Error("현재 질문에만 참여할 수 있어요.");
+      if (content.type === "form" && state.session.revealAnswer) throw new Error("정답이 공개되어 제출이 닫혔어요.");
+      const response = content.type === "form" ? cleanFormResponse(content, command) : cleanSurveyResponse(content, command);
       const others = (state.surveyResponses ?? []).filter(r => !(r.slideId === content.id && r.responderId === command.responderId));
       if (others.filter(r => r.slideId === content.id).length >= 200) throw new Error("이 페이지에는 200명까지 참여할 수 있어요.");
       state.surveyResponses = [...others, response];

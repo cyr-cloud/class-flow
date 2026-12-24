@@ -3,6 +3,7 @@
 // 장마다 「클릭하면 하나씩」 단계 수(data-steps)가 있어, 강사 화살표가 단계를 먼저 넘기고 다 보이면 다음 장으로 간다.
 
 import type { SurveyContent, SurveyDisplay } from "./survey.ts";
+import { cleanForm, type FormContent, type FormItem } from "./reviewForm.ts";
 import { cleanSurvey } from "./survey.ts";
 
 export interface WebDeck {
@@ -97,7 +98,9 @@ export function nextWebStep(deck: WebDeck | null | undefined, page: number | nul
 // quiz   = 그 장을 퀴즈 장으로 — 학생이 고르고 강사가 정답을 연다
 // lab    = 그 장을 실습 장으로 — 학생이 결과물을 올린다
 
-export type WebAfter = { type: "wordcloud"; prompt: string } | { type: "survey"; display: SurveyDisplay; prompt: string; options: string[]; multiple: boolean; private?: boolean };
+export type WebAfter = { type: "wordcloud"; prompt: string } | { type: "survey"; display: SurveyDisplay; prompt: string; options: string[]; multiple: boolean; private?: boolean }
+  /** CLS-109 복습폼 — 한 장에 여러 문항, 학생이 혼자 풀어 제출 */
+  | { type: "form"; prompt: string; items: FormItem[] };
 /** p = 실습 진행 체크(CLS-58) — 정답 없이 「Step 몇까지 했는지」 하나를 고른다 */
 export interface WebQuiz { q: string; o: string[]; a: number[]; p?: boolean }
 export interface WebPart { after?: WebAfter[]; quiz?: WebQuiz[]; lab?: number }
@@ -125,6 +128,10 @@ export function cleanWebParts(raw: unknown, pages: number): WebParts {
           const s = cleanSurvey({ id: `x${i}`, type: "survey", prompt: a.prompt as string, display: a.display as SurveyDisplay,
             options: Array.isArray(a.options) ? a.options as string[] : [], multiple: a.multiple === true, private: a.private === true });
           return { type: "survey" as const, display: s.display, prompt: s.prompt, options: s.options, multiple: s.multiple, ...(s.private ? { private: true } : {}) };
+        }
+        if (a?.type === "form") {
+          const f = cleanForm({ id: `x${i}`, type: "form", prompt: a.prompt as string, items: a.items as FormItem[] });
+          return { type: "form" as const, prompt: f.prompt, items: f.items };
         }
         throw new Error(`${page}장 뒤 참여 장 종류를 확인해 주세요.`);
       });
@@ -166,7 +173,7 @@ export function buildWebSlides(steps: number[], titles: string[], parts: WebPart
   const slides: {
     slideNo: number; pdfPage?: number; title: string; kind: "normal" | "quiz" | "lab"; labNo: number | null; boardId: null;
     items: { id: string; slideNo: number; no: number; question: string; options: string[]; answers: number[]; progress?: boolean }[];
-    content?: SurveyContent | { id: string; type: "wordcloud"; prompt: string };
+    content?: SurveyContent | FormContent | { id: string; type: "wordcloud"; prompt: string };
   }[] = [];
   steps.forEach((_, i) => {
     const page = i + 1;
@@ -180,7 +187,7 @@ export function buildWebSlides(steps: number[], titles: string[], parts: WebPart
     (part.after ?? []).forEach((a, n) => {
       const id = webAfterId(page, n);
       slides.push({ slideNo: slides.length + 1, title: a.prompt.slice(0, 80), kind: "normal", labNo: null, boardId: null, items: [],
-        content: a.type === "wordcloud" ? { id, type: "wordcloud", prompt: a.prompt } : { id, type: "survey", prompt: a.prompt, display: a.display, options: a.options, multiple: a.multiple, ...(a.private ? { private: true } : {}) } });
+        content: a.type === "wordcloud" ? { id, type: "wordcloud", prompt: a.prompt } : a.type === "form" ? { id, type: "form", prompt: a.prompt, items: a.items } : { id, type: "survey", prompt: a.prompt, display: a.display, options: a.options, multiple: a.multiple, ...(a.private ? { private: true } : {}) } });
     });
   });
   return slides;

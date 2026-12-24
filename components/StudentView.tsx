@@ -113,7 +113,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   }, [sessionId, reviewStart]);
   const slide = useCurrentSlide(sessionId, page);
   // 이 장에 퀴즈·설문·워드클라우드가 있는가(교안 안 퀴즈 포함) — 답할 수 없을 때 안내를 띄운다
-  const hasPoll = slide?.content?.type === "survey" || slide?.content?.type === "wordcloud";
+  const hasPoll = slide?.content?.type === "survey" || slide?.content?.type === "wordcloud" || slide?.content?.type === "form";
   const hasQuestion = !!slide && (slide.items.length > 0 || hasPoll);
   const hasQuiz = !!slide && slide.items.some((i) => !i.progress);
   const move = useCallback((dir: number) => {

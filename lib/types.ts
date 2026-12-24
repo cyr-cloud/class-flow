@@ -104,7 +104,7 @@ export interface QuizItem {
 export interface DeckSlide {
   /** 표시 순서와 원본 PDF 페이지는 삽입 이후 달라진다. */
   pdfPage?: number;
-  content?: import("./lecture/survey").SurveyContent | { id: string; type: "wordcloud"; prompt: string } | { id: string; type: "image"; imageUrl: string };
+  content?: import("./lecture/survey").SurveyContent | import("./lecture/reviewForm").FormContent | { id: string; type: "wordcloud"; prompt: string } | { id: string; type: "image"; imageUrl: string };
   slideNo: number; // 1-based
   title: string;
   kind: SlideKind;
