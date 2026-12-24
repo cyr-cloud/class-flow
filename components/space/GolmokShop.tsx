@@ -14,7 +14,23 @@ import { Detective, Puzzle } from "./GolmokSql";
 import { Join, Tidy } from "./GolmokTidy";
 import { call, go, label, pill, Table, type Cell, type Filter, type Item, type Shop } from "./golmokShopKit";
 
-/** 빵집: 5개씩 늘리고 줄여 구울 양을 정한다 */
+/** 빵집: 표와 조건을 보고 답을 숫자로 쓴다(2026-12-24 열 가지 패턴). 예전 문제는 5개씩 늘리고 줄인다 */
+function Bakery(props: { item: Item; busy: boolean; answer: (n: number) => void }) {
+  return props.item.data.goal ? <Count {...props} /> : <Bake {...props} />;
+}
+function Count({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: number) => void }) {
+  const d = item.data, done = item.pick !== undefined;
+  const [text, setText] = useState("");
+  const n = /^\d{1,3}$/.test(text.trim()) ? Number(text) : null;
+  return <>
+    <p className="mt-3 rounded-xl bg-gardenia px-3 py-2 text-sm text-ink-soft">{d.rule}</p>
+    <Table data={d} rows={d.rows.map((cells, i) => ({ cells, no: i + 1 }))} mark={item.mark} />
+    {done ? <p className="mt-4 font-bold">내 답 {item.pick}{d.unit}</p> : <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (n !== null && !busy) answer(n); }}>
+      <label className="flex items-center gap-2 font-bold">내 답<input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={3} className="w-24 rounded-xl border border-line-strong bg-paper px-3 py-2 text-center text-xl font-bold" /></label><b>{d.unit}</b>
+      <button type="submit" className="ml-auto rounded-full bg-ink px-6 py-2.5 font-bold text-paper disabled:opacity-40" disabled={busy || n === null}>답하기</button>
+    </form>}
+  </>;
+}
 function Bake({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: number) => void }) {
   const d = item.data, done = item.pick !== undefined, step = d.step ?? 5, max = d.max ?? 100;
   const [n, setN] = useState(item.pick ?? Number(d.start ?? 0));
@@ -75,12 +91,13 @@ function verdict(shop: GolmokShopId, it: Item): string {
   if (shop === "garage") return it.correct ? "소리만큼 정확하네요!" : "기록을 다시 볼까요?";
   if (shop === "food" && it.data.goal) return it.correct ? "바로 그거예요!" : `아쉬워요. 답은 ${it.lo}${it.data.unit}${it.data.unit === "번" ? "이에요" : "예요"}`.replace("그릇예요", "그릇이에요");
   if (shop === "food") { const gap = (it.pick ?? 0) - (it.lo ?? 0), u = it.data.unit; return it.correct ? "딱 맞게 준비했어요!" : gap < 0 ? `${it.data.ing} ${-gap}${u} 모자라요` : `${it.data.ing} ${gap}${u} 남아요`; }
+  if (shop === "bakery" && it.data.goal) return it.correct ? "딱 맞았어요!" : `아쉬워요. 답은 ${it.lo}${it.data.unit}${it.data.unit === "번" || it.data.unit === "판" ? "이에요" : "예요"}`;
   if (shop !== "bakery") return it.correct ? (shop === "cafe" ? "찾았어요!" : "한눈에 보여요!") : shop === "cafe" ? "조건을 다시 볼까요?" : "보고 싶은 게 잘 안 보여요";
   const gap = (it.pick ?? 0) - (it.data.come ?? 0);
   return it.correct ? "딱 좋아요!" : gap < 0 ? `손님 ${-gap}명이 빈손으로 돌아갔어요` : `${gap}개가 남았어요`;
 }
 
-const PLAY = { bakery: Bake, cafe: Order, flower: Draw, book: Tidy, garage: Tidy, food: Join, detective: Detective, puzzle: Puzzle };
+const PLAY = { bakery: Bakery, cafe: Order, flower: Draw, book: Tidy, garage: Tidy, food: Join, detective: Detective, puzzle: Puzzle };
 
 export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
