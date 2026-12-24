@@ -21,5 +21,5 @@ export default async function SpacePage() {
   const [me, steps] = await Promise.all([spaceCharacter(), readSteps()]);
   const village = await readVillage(admin || !!me?.spaces.includes('golmok'));
   if (!village) return <main className="page-shell page-narrow py-20 text-sm text-mocha-deep" role="alert">마을 그림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</main>;
-  return <SpaceRoom firstLooks={me ? await readLooks([lookKey(me.char, me.costume)]) : {}} village={village} steps={steps} />;
+  return <SpaceRoom firstLooks={me ? await readLooks([lookKey(me.char, me.costume)], admin) : {}} village={village} steps={steps} />;
 }

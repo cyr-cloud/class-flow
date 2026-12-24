@@ -1,8 +1,9 @@
+import { createClient } from '@supabase/supabase-js';
 import { golmokArt } from './golmok';
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { CREATOR_FILES, FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
+import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, liveSeasons, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { GUARDIAN_FILES, awakeOf, isGuardian } from '@/lib/space/guardians';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
@@ -12,12 +13,36 @@ import { createUserClient } from '@/lib/supabase/server';
 export interface Look { stand: string; walk: string; front?: string; back?: string; /** 멈춘 뒷모습(GAME-163). 없으면 멈추면 정면(stand) */ backStand?: string; sit?: string; floor?: string; dance?: string; grade?: '희귀' | '전설' | '유니크' | '마스터' }
 
 /** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다.
- *  공개 전 계절 의상(관리자가 미리 입은 붉은 양 등)은 학생에게 기본 모습으로 보낸다 */
+ *  공개 전 계절 의상은 관리자가 지금 입고 다니는 것만 학생에게도 보내고(GAME-282), 나머지는 기본 모습으로 보낸다 */
+/** 아직 공개하지 않은 계절 의상을 입은 모습인가 */
+const unreleasedKey = (key: string) => { const c = seasonOfKey(key); return !!c && !liveSeasons().some((s) => s.costume === c); };
+
+/** 관리자가 대표 캐릭터에 지금 입고 있는 공개 전 의상(GAME-282, 2026-12-24 사용자 「아직 공개 안된 옷이어도 내가 입고 다니면 다른 사람들한테도 보이게 해줘, 그래야 홍보가 되지」).
+ *  입고 있지 않은 옷은 주소를 주지 않는다. 못 읽으면 아무것도 보이지 않는다(기본 옷으로 보임) */
+async function adminWorn(keys: string[]): Promise<Set<string>> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !secret) return new Set();
+  const db = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: staff } = await db.from('profiles').select('id').contains('roles', ['admin']);
+  const ids = (staff ?? []).map((p) => p.id as string);
+  if (!ids.length) return new Set();
+  const [avatars, worn] = await Promise.all([
+    db.from('user_avatars').select('user_id, character_id').in('user_id', ids),
+    db.from('user_costumes').select('user_id, character_id, costume').in('user_id', ids).eq('wearing', true),
+  ]);
+  const at = new Map((avatars.data ?? []).map((a) => [a.user_id as string, a.character_id as number]));
+  const shown = new Set((worn.data ?? []).filter((w) => at.get(w.user_id as string) === w.character_id).map((w) => lookKey(w.character_id as number, w.costume as string)));
+  return new Set(keys.filter((k) => shown.has(k)));
+}
+
 export async function readLooks(keys: string[], admin = false): Promise<Record<string, Look>> {
-  const files = await characterFiles(admin), url = files?.url;
-  if (!url) return {};
+  const files = await characterFiles(admin), openUrl = files?.url;
+  if (!openUrl) return {};
+  // 공개 전 의상(GAME-282): 관리자가 지금 입고 다니는 것만 남에게도 보인다
+  const soon = admin ? [] : keys.filter(unreleasedKey), promo = soon.length ? await adminWorn(soon) : new Set<string>();
+  const allUrl = promo.size ? (await characterFiles(true))?.url ?? openUrl : openUrl;
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
-    const id = Number.parseInt(key, 10), job = key.endsWith('j');
+    const id = Number.parseInt(key, 10), job = key.endsWith('j'), url = promo.has(key) ? allUrl : openUrl;
     const worn = seasonOfKey(key), season = worn && url.has(seasonPath(worn, id, 'stand')) ? worn : null;
     const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'backstand' | 'sit' | 'floor' | 'dance', base: (n: number) => string) => url.get(season ? seasonPath(season, id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
