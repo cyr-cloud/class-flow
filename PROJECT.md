@@ -65,3 +65,4 @@ $env:CLASSFLOW_LOCAL_ONLY='1'; npx next dev --hostname 127.0.0.1 --port 3311
   - GAME-118 훈련장 낸 답안 유지 (2026-12-07): https://app.notion.com/p/42fabd06af5381f79829c2db4b2a9d1d
 - 노션 기록 이름 규칙(2026-12-06): `~/.claude/skills/project-workflow-log/references/naming-rules.md` — 기능 페이지는 분류 페이지 아래에만, 제목 `작업ID 기능 이름 (YYYY-MM-DD)`, 아이콘은 분류 페이지에만
 - 분류 「과정 · 일자별 수업자료」(CLS): https://www.notion.so/42eabd06af5381c5a7ffebd40bef5453
+  - CLS-108·109 복습폼 혼자 풀고 제출 · 응답 요약 (2026-12-24): https://app.notion.com/p/440abd06af53812e90c2f8f5fa5eb937
