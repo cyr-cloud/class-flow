@@ -3,6 +3,11 @@
 .sign { opacity: 0.85; animation: neonSign 9s linear infinite; }
 .off { filter: brightness(0); opacity: 0; animation: neonOff 9s linear infinite; }
 .tube { opacity: 0.6; animation: neonTube 4.5s ease-in-out infinite; }
+/* 노점 천막 테두리: 2.1초에 한 번 번쩍. 어두운 층이 반대로 움직여 꺼졌다 켜지는 느낌을 준다 */
+.flash { opacity: 0.7; animation: neonFlash 2.1s ease-in-out infinite; }
+.dim { filter: brightness(0); opacity: 0; animation: neonDim 2.1s ease-in-out infinite; }
+@keyframes neonFlash { 0%, 45%, 100% { opacity: 0; } 60%, 82% { opacity: 1; } }
+@keyframes neonDim { 0%, 45%, 100% { opacity: 0.55; } 58%, 84% { opacity: 0; } }
 .lamp { opacity: 0.55; animation: neonLamp 5.5s ease-in-out infinite; }
 /* 9초에 한 번 지지직: 두 번 꺼졌다 켜진다(1초에 두 번을 넘지 않는다) */
 @keyframes neonSign {

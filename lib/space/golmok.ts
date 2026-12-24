@@ -60,6 +60,9 @@ export function nightMarketOn(now: Date = new Date()): boolean {
 
 /** 야시장 옷 노점(GAME-279): 분홍 천막 앞. 밤 모드일 때만 열 수 있다 */
 export const NIGHT_STALL = { x: 1444, y: 3235, label: '🏮 네온 옷 노점' };
+/** 노점에 걸어 둔 옷(2026-12-24 「옷 걸어 줘」 → 「진열은 2안이 낫다」). 파는 날(12/25~27)이 지나면 걷는다. 다음 옷은 그림과 날짜만 바꾼다 */
+export const NIGHT_RACK = { src: '/space/golmok/night/rack-nightmarket2026.webp', until: '2026-12-28T00:00:00+09:00' };
+export const nightRackOn = (now: number = Date.now()): boolean => now < Date.parse(NIGHT_RACK.until);
 export const nearNightStall = (p: Spot): boolean => Math.hypot(p.x - NIGHT_STALL.x, p.y - NIGHT_STALL.y) < 110;
 
 /** 그림 파일(public/space/golmok/day · night 아래). gm-bigtree는 gm-tree 그림을 크게 쓴다 */
@@ -79,7 +82,8 @@ export function golmokArt(): Record<string, string> {
 export const GLOW_PAD = 0.12;
 const GLOW_SIGN = ['gm-bakery', 'gm-cafe', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-archl', 'gm-wall', 'gm-lamp', 'gm-cart',
   'gm-stall-red', 'gm-stall-yellow', 'gm-stall-green', 'gm-stall-pink', 'gm-stall-blue', 'gm-stall-purple'];
-const GLOW_TUBE = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-archl', 'gm-wall'];
+const GLOW_TUBE = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-archl', 'gm-wall',
+  'gm-stall-red', 'gm-stall-yellow', 'gm-stall-green', 'gm-stall-pink', 'gm-stall-blue', 'gm-stall-purple'];
 export const glowOf = (kind: string): ('tube' | 'sign')[] => [...(GLOW_TUBE.includes(kind) ? ['tube' as const] : []), ...(GLOW_SIGN.includes(kind) ? ['sign' as const] : [])];
 /** 밤이면 밤 그림 이름 */
 export const golmokKind = (kind: string, night: boolean) => (night && kind.startsWith('gm-') ? `gmn-${kind.slice(3)}` : kind);
