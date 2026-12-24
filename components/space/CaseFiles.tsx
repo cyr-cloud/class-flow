@@ -16,7 +16,7 @@ import CaseTalk from "./CaseTalk";
 import { CaseDraft, clearDrafts, draftKey, useDraft } from "./caseDraft";
 import { loadSqlJs, runSql, type SqlOut } from "./sqlJs";
 
-export type CaseCard = CaseFileView & { zones: string[]; locked: string[] };
+export type CaseCard = CaseFileView & { /** 계정마다 고정된 표시(적다 만 답을 따로 두려고) */ who?: string; zones: string[]; locked: string[] };
 export interface CaseLook { stand: string; walk: string; front: string; back: string }
 const BTN = "rounded-xl bg-[#855e4c] px-5 py-2.5 text-base font-bold text-white disabled:bg-[#cfc4b9] disabled:text-[#5e554d]", GHOST = "rounded-xl border-2 border-[#a47864] px-4 py-2 font-bold text-[#6b4636]", SHEET = "mx-auto break-keep rounded-3xl bg-[#fffdf8] p-6 text-ink max-sm:p-4", BAD = "mt-2 min-h-6 font-bold text-[#a2382c]";
 const FULL = { position: "fixed", inset: 0, zIndex: 99999 } as const;
@@ -100,7 +100,7 @@ function FormSheet({ s, act }: { s: Of<"form">; act: Act }) {
 }
 
 /** 한 자리에서 시작해 이어지는 장면들. spot 은 "사건:자리" */
-export default function CaseFiles({ me, spot, look, onView, onClose }: { /** 적다 만 답을 계정마다 따로 둔다 */ me: string; spot: string; look: CaseLook; onView: (v: CaseCard) => void; onClose: (say?: string) => void }) {
+export default function CaseFiles({ spot, look, onView, onClose }: { spot: string; look: CaseLook; onView: (v: CaseCard) => void; onClose: (say?: string) => void }) {
   const [caseId, spotId] = spot.split(":"), [scene, setScene] = useState<Scene | null>(null), [view, setView] = useState<CaseCard | null>(null), [idle, setIdle] = useState<{ idle: string; who: string } | null>(null), [err, setErr] = useState(""), [toast, setToast] = useState(""), [bag, setBag] = useState(false), [turn, setTurn] = useState(0), [prize, setPrize] = useState<Prize>({ won: 0, bonus: 0 });
   const [from, setFrom] = useState<Pt | undefined>(undefined), busy = useRef(false), [last, setLast] = useState(false);
   const seen = useCallback((v?: CaseCard) => { if (v) { setView(v); onView(v); } }, [onView]);
@@ -119,11 +119,11 @@ export default function CaseFiles({ me, spot, look, onView, onClose }: { /** 적
       const names = (r.out?.got ?? []).map((x) => r.view?.evidence.find((e) => e.id === x)?.name).filter(Boolean);
       seen(r.view); if (names.length) setToast(`📒 증거를 얻었어요: ${names.join(", ")}`); else if (r.out?.say) setToast(r.out.say);
       if (r.won || r.bonus) { footprintsChanged(); setPrize({ won: r.won ?? 0, bonus: r.bonus ?? 0 }); }
-      if (r.out?.end || (r.scene && r.scene.id !== id)) clearDrafts(`${draftKey(me, caseId, id)}:`); // 끝낸 장면의 메모는 지운다
+      if (r.out?.end || (r.scene && r.scene.id !== id)) clearDrafts(`${draftKey(r.view?.who ?? "", caseId, id)}:`); // 끝낸 장면의 메모는 지운다
       if (!hold) go(r);
       return r;
     } catch (e) { setToast((e as Error).message); return null; } finally { busy.current = false; }
-  }, [caseId, go, me, seen]);
+  }, [caseId, go, seen]);
   const open = async (id: string) => { try { const r = await call({ do: "scene", case: caseId, scene: id }); seen(r.view); go(r); } catch (e) { setToast((e as Error).message); } };
 
   const bar = view && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[#241a2e] px-4 py-2.5 text-white"><b className="text-lg">🗂️ {view.title}</b><span role="status" className="text-[15px] text-[#ffe9a8] max-sm:order-last max-sm:w-full"><Counts v={view} /></span><span className="ml-auto flex gap-2"><button type="button" onClick={() => setBag(true)} className="rounded-xl bg-white px-4 py-2 font-bold text-ink">📒 증거</button><button type="button" onClick={() => onClose()} className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold">나가기</button></span></div>;
@@ -165,7 +165,7 @@ export default function CaseFiles({ me, spot, look, onView, onClose }: { /** 적
       case "report": return wrap(s.bg, <Report v={view} prize={prize} recap={s.recap} tail={s.tail} onDone={() => onClose(`🗂️ 「${view.title}」 해결! 사건 수첩에서 다시 볼 수 있어요.`)} />);
     }
   };
-  return createPortal(<CaseDraft.Provider value={scene ? draftKey(me, caseId, scene.id) : ""}>{body()}</CaseDraft.Provider>, document.body);
+  return createPortal(<CaseDraft.Provider value={scene && view?.who ? draftKey(view.who, caseId, scene.id) : ""}>{body()}</CaseDraft.Provider>, document.body);
 }
 interface Prize { won: number; bonus: number }
 function Report({ v, prize, recap, tail, onDone }: { v: CaseCard; prize: Prize; recap: string[]; tail: string; onDone: () => void }) {
@@ -180,11 +180,11 @@ const MEDAL: Record<number, string> = { 1: "🥉 동메달", 2: "🥈 은메달"
 /** 마지막 사건을 여는 명함 수 */
 const CARDS = 7;
 /** 사건 수첩: 난이도 · 직무 · 갈 존 · 모은 수 · 지금 할 일 · 증거. 해결한 사건은 여기서 다시 푼다 */
-export function CaseNotebook({ me, cases, where, onView, onMap, onGo, onClose }: { me: string; cases: CaseCard[]; /** 지금 있는 존 */ where: string; onView: (v: CaseCard) => void; onMap: () => void; /** 그 자리로 간다. 다른 존이면 옮긴 뒤에 걷는다 */ onGo: (id: string, zone: string) => void; onClose: () => void }) {
+export function CaseNotebook({ cases, where, onView, onMap, onGo, onClose }: { cases: CaseCard[]; /** 지금 있는 존 */ where: string; onView: (v: CaseCard) => void; onMap: () => void; /** 그 자리로 간다. 다른 존이면 옮긴 뒤에 걷는다 */ onGo: (id: string, zone: string) => void; onClose: () => void }) {
   const way = (c: CaseCard, spot?: string) => { const p = c.spots.find((x) => x.id === spot); if (!p) return null; const here = p.zone === where; return <span className="flex shrink-0 gap-2">{here && <button type="button" onClick={onMap} className="rounded-lg border-2 border-[#a47864] bg-white px-3 py-1 text-sm font-bold text-[#6b4636]">🗺️ 지도</button>}<button type="button" onClick={() => onGo(`${c.id}:${p.id}`, p.zone)} className="rounded-lg bg-[#855e4c] px-3 py-1 text-sm font-bold text-white">{here ? "👣 찾아가기" : `🚪 ${ZONE[p.zone] ?? p.zone}(으)로 가기`}</button></span>; };
   const [bag, setBag] = useState<string | null>(null), [sure, setSure] = useState<string | null>(null), [msg, setMsg] = useState("");
   const got = cases.filter((c) => c.everSolved && c.card);
-  const again = async (id: string) => { if (sure !== id) return setSure(id); setSure(null); try { const r = await call({ do: "again", case: id }); clearDrafts(draftKey(me, id)); if (r.view) onView(r.view); } catch (e) { setMsg((e as Error).message); } };
+  const again = async (id: string) => { if (sure !== id) return setSure(id); setSure(null); try { const r = await call({ do: "again", case: id }); if (r.view?.who) clearDrafts(draftKey(r.view.who, id)); if (r.view) onView(r.view); } catch (e) { setMsg((e as Error).message); } };
   return createPortal(<Pop title="🗂️ 사건 수첩" wide onClose={onClose}><p className="mt-1">의뢰인을 찾아가 말을 걸면 사건이 시작돼요. 하고 싶은 사건만 골라 풀어도 돼요.</p><section aria-label="모은 검은 명함" className="mt-3 rounded-2xl bg-[#241a2e] px-4 py-3 text-white"><p className="font-bold">🃏 검은 명함 {got.length}/{CARDS} <span className="ml-1 text-sm font-normal text-white/85">일곱 장을 모으면 마지막 사건이 열려요</span></p><p className="mt-1 text-sm text-white/85">사건마다 발견되는 「만능 AI 상회」의 명함이에요. 모두 모아 이 회사의 정체를 밝혀 보세요.</p><ul className="mt-2 flex flex-wrap gap-2">{Array.from({ length: CARDS }, (_, i) => <li key={i} title={got[i]?.title}>{got[i]?.card ? <img src={got[i].card} alt={`${got[i].title}에서 얻은 명함`} className="h-10 w-16 rounded object-cover ring-2 ring-[#ffd76a]" /> : <span role="img" aria-label="빈 명함 자리" className="grid h-10 w-16 place-items-center rounded border-2 border-dashed border-white/40 text-white/60">?</span>}</li>)}</ul></section><ul className="mt-4 grid gap-4">{cases.map((c) => <li key={c.id} className="rounded-2xl border-2 border-line bg-white p-4">
     <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : c.solved ? "✅ " : ""}{c.title}</b><span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="text-sm font-bold">난이도 <span aria-hidden="true" className="tracking-wider text-[#a2382c]">{"●".repeat(c.stars)}{"○".repeat(Math.max(0, 4 - c.stars))}</span> {LEVEL[c.stars]}</span></div>
     <p className="mt-1 text-[15px]">{c.intro}</p><p className="mt-1 text-sm">📍 {c.zones.map((z) => ZONE[z] ?? z).join(" → ")}</p><p className="mt-1 text-sm font-bold text-[#855e4c]"><Counts v={c} /></p><p className="mt-1 text-sm">🎁 발자국 {c.reward ?? 0}개{c.badge ? ` · 칭호 「${c.badge.label}」` : ""}{c.card ? " · 검은 명함" : ""} · 🥇 금메달이면 발자국 {c.bonus}개 더{c.everSolved ? ((c.best ?? 0) >= 3 ? " (모두 받았어요)" : " (금메달 보너스가 남았어요)") : ""}</p>

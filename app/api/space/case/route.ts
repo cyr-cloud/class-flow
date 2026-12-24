@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { checkGame } from '@/lib/auth/game';
 import { createUserClient } from '@/lib/supabase/server';
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
   if (!url || !key) return no('사건 파일을 준비 중이에요.', 503);
   const body = await req.json().catch(() => null) as Record<string, unknown> | null, user = me.userId;
   if (!body) return no('잘못된 요청입니다.');
+  // 적다 만 답을 브라우저에 계정마다 따로 두는 데 쓰는 값. 마을의 pid 는 접속할 때마다 바뀌어서 쓸 수 없다
+  const who = createHash('sha256').update(`casefile:${user}`).digest('hex').slice(0, 12);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const can = me.access === 'admin' ? ['admin', 'on'] : ['on'];
   const lockedOf = async (files: { zones: string[] }[]) => {
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
     const files = f.data as FileRow[], prog = new Map((p.data as ProgressRow[]).map((r) => [r.case_id, r])), locked = await lockedOf(files);
     return Response.json({ cases: files.map((x) => {
       const r = prog.get(x.id), lock = x.zones.filter((z) => locked.includes(z)), v = viewCase(x.id, x.doc, r?.state ?? newState(x.doc), !!r?.solved_at);
-      return { ...v, reward: x.reward, best: r?.best ?? 0, zones: x.zones, locked: lock, ...(lock.length ? { spots: [], todo: [] } : {}) };
+      return { ...v, who, reward: x.reward, best: r?.best ?? 0, zones: x.zones, locked: lock, ...(lock.length ? { spots: [], todo: [] } : {}) };
     }) }, { headers });
   }
 
@@ -48,7 +51,7 @@ export async function POST(req: Request) {
   const locked = await lockedOf([file]);
   if (locked.length) return no('아직 열리지 않은 사건이에요.', 403);
   const doc = file.doc, s: CaseState = structuredClone(row?.state ?? newState(doc));
-  const view = (st: CaseState, solved = false) => ({ ...viewCase(id, doc, st, !!row?.solved_at || solved), reward: file.reward, best: Math.max(row?.best ?? 0, solved ? starsOf(doc, st) : 0), zones: file.zones, locked: [] });
+  const view = (st: CaseState, solved = false) => ({ ...viewCase(id, doc, st, !!row?.solved_at || solved), who, reward: file.reward, best: Math.max(row?.best ?? 0, solved ? starsOf(doc, st) : 0), zones: file.zones, locked: [] });
   const save = async (st: CaseState, solved: boolean) => {
     const { data, error } = await db.rpc('case_file_save', { p_user: user, p_case: id, p_rev: row?.rev ?? 0, p_state: st, p_solved: solved, p_stars: solved ? starsOf(doc, st) : 0 });
     const r = data as { ok?: boolean; won?: number; bonus?: number } | null;
