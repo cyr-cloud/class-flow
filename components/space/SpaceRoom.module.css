@@ -1215,3 +1215,12 @@
 @keyframes caseGlow { from { opacity: 0.55; scale: 0.9; } to { opacity: 1; scale: 1.12; } }
 @keyframes caseTwinkle { 0%, 100% { opacity: 0.15; scale: 0.6; } 50% { opacity: 1; scale: 1.15; } }
 @media (prefers-reduced-motion: reduce) { .caseGlow::before, .caseGlow i, .caseMark { animation: none; } }
+
+/* 휴대폰은 가볍게(GAME-293, 2026-12-28 사용자 「모바일에선 계속 튕기더라 새로고침되더니」): 움직이는 그림마다, 또 그 위에 겹친 것마다 화면 겹이 따로 생겨
+   마을 하나에 179장 · 약 460MB가 됐다. 손가락으로 쓰는 기기에서는 소품을 가만히 두고, 밤 덧칠도 섞기(blend) 없이 그린다. 눈 · 사람 · 네온은 그대로 */
+@media (pointer: coarse), (max-width: 700px) {
+  .world .prop, .world .prop:nth-of-type(3n), .world .npc, .world .npc img, .world .lights b, .world .lights i, .world .fireflies span { animation: none !important; }
+  .world .lights i { opacity: 0.6; }
+  .world .fireflies span { opacity: 0.75; }
+  .world .dusk, .world[data-time="night"] .lights, .world .glow, .world[data-time="night"] .glow { mix-blend-mode: normal; }
+}

@@ -9,6 +9,9 @@ import styles from "./SpaceRoom.module.css";
 // (2026-12-23 사용자 「빛을 덧칠하지말고 차라리 캄캄한 필터를 지우는건 어때」). 지운 자리는 원래 그림 색 그대로 보인다.
 // 부드러운 얼룩뿐이라 1/8 크기로 한 번만 그리고 늘려 쓴다.
 const COLOR: Partial<Record<Daytime, string>> = { morning: "#fff1e6", evening: "#ffcfa8", night: "#5d6b8f" };
+// 휴대폰(GAME-293)은 섞기(multiply) 없이 비슷한 색을 옅게 덮는다. 섞기는 마을 전체를 한 번 더 그려야 해서 메모리를 많이 쓴다
+const LIGHT: Partial<Record<Daytime, string>> = { morning: "rgba(255,214,180,0.08)", evening: "rgba(214,120,52,0.2)", night: "rgba(16,24,58,0.56)" };
+const PHONE = "(pointer: coarse), (max-width: 700px)"; // SpaceRoom.module.css 맨 아래 규칙과 같은 조건
 const STEP = 8;
 /** 마을 밖으로 삐져나온 나무까지 덮는 여유 */
 const DUSK_PAD = 160;
@@ -23,7 +26,8 @@ function Dusk({ phase }: { phase: Daytime }) {
     g.globalCompositeOperation = "source-over";
     g.clearRect(-DUSK_PAD, -DUSK_PAD, w, h);
     if (!color) return;
-    g.fillStyle = color;
+    const fill = matchMedia(PHONE).matches ? LIGHT[phase] ?? color : color;
+    g.fillStyle = fill;
     g.fillRect(-DUSK_PAD, -DUSK_PAD, w, h);
     if (phase === "morning") return;
     g.globalCompositeOperation = "destination-out";
