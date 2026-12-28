@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { settleAiGallery } from '@/lib/space/aiGallerySettle';
 import { runGalleryCleanup } from '@/lib/gallery/cleanup';
 import { cronAuthorized } from '@/lib/gallery/cron';
 
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: '권한이 없어요.' }, { status: 401 });
   }
   try {
-    return NextResponse.json({ ok: true, ...(await runGalleryCleanup()) });
+    return NextResponse.json({ ok: true, contest: await settleAiGallery(), ...(await runGalleryCleanup()) });
   } catch (error) {
     console.error('[gallery-cleanup]', error);
     return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : '정리 실패' }, { status: 500 });

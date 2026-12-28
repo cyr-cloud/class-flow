@@ -50,6 +50,15 @@ export default function AiGallery() {
     return () => { live = false; };
   }, []);
 
+  // 아지트에 올리고 돌아오면 새 작품이 보이게 다시 읽는다(GAL-11)
+  const linked = !!g?.theme?.code;
+  useEffect(() => {
+    if (!linked) return;
+    const again = () => { void call({ do: "state" }).then((d) => { if (d.gallery) setG(d.gallery); }); };
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, [linked]);
+
   if (!g) return <p className="px-6 py-5 text-sm text-ink-soft">{message || "갤러리를 불러오는 중이에요…"}</p>;
   const mine = g.entries.find((e) => e.mine);
   const copy = async () => { if (!g.theme) return; await navigator.clipboard.writeText(g.theme.prompt).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1600); };
@@ -75,9 +84,17 @@ export default function AiGallery() {
         <p className="rounded-2xl bg-gardenia px-4 py-3 text-ink-soft">이번 달 주제를 준비하고 있어요. 곧 새 프롬프트와 함께 열려요.</p>
       )}
 
-      {g.theme && g.phase === "entry" && !mine && <EntryForm face={g.theme.face} onDone={async () => { await load(); footprintsChanged(); }} />}
-      {g.theme && g.phase === "entry" && mine && <p className="rounded-2xl bg-[#eef6e8] px-4 py-2.5 text-xs text-[#4e6b3a]">이번 달 작품을 냈어요! 바꾸려면 내 작품을 열어 지우고 다시 올려 주세요. 다른 사람 작품에는 지금 바로 투표할 수 있어요.</p>}
-      {g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 투표해요 · 남은 표 {g.votesLeft} / {AI_VOTES} · 누가 올렸는지는 발표 때 공개돼요</p>}
+      {g.theme?.code && (
+        <section className="space-y-2.5 rounded-2xl border border-line p-4">
+          <h3 className="font-bold">✨ 내 작품 출품하기</h3>
+          <p className="text-xs leading-5 text-ink-soft">이번 달은 유코의 아지트와 함께해요. 결과를 한 번 올리면 여기 벽에도 걸리고, 받은 좋아요가 곧 투표예요.</p>
+          <a href={`/p/${g.theme.code}?up=1`} target="_blank" rel="noopener" className="block w-full rounded-full bg-ink py-2.5 text-center font-bold text-paper">🖼️ 작품 올리러 가기</a>
+        </section>
+      )}
+      {g.theme && !linked && g.phase === "entry" && !mine && <EntryForm face={g.theme.face} onDone={async () => { await load(); footprintsChanged(); }} />}
+      {g.theme && !linked && g.phase === "entry" && mine && <p className="rounded-2xl bg-[#eef6e8] px-4 py-2.5 text-xs text-[#4e6b3a]">이번 달 작품을 냈어요! 바꾸려면 내 작품을 열어 지우고 다시 올려 주세요. 다른 사람 작품에는 지금 바로 투표할 수 있어요.</p>}
+      {linked && g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 좋아요를 눌러 주세요 · 여러 작품에 누를 수 있어요</p>}
+      {!linked && g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 투표해요 · 남은 표 {g.votesLeft} / {AI_VOTES} · 누가 올렸는지는 발표 때 공개돼요</p>}
       {message && <p role="status" className="text-xs text-mocha-deep">{message}</p>}
 
       {g.entries.length > 0 ? (
@@ -91,10 +108,10 @@ export default function AiGallery() {
               <div className="space-y-1 px-2.5 py-2">
                 <p className="truncate text-xs text-ink-soft">{e.mine && <b className="mr-1 text-mocha-deep">내 작품</b>}{e.status === "hidden" && <b className="mr-1 text-rosetan">숨김</b>}{e.caption}</p>
                 {!e.mine && e.status === "visible" && (
-                  <button type="button" disabled={busy || (!e.voted && g.votesLeft <= 0)} onClick={() => load({ do: "vote", id: e.id })}
-                    className={`w-full rounded-full py-1 text-xs font-bold disabled:opacity-40 ${e.voted ? "bg-mocha text-paper" : "border border-line-strong text-ink-soft"}`}>{e.voted ? "❤️ 투표함 (다시 누르면 취소)" : "🤍 투표"}</button>
+                  <button type="button" disabled={busy || (!e.post && !e.voted && g.votesLeft <= 0)} aria-pressed={e.voted} onClick={() => load({ do: "vote", id: e.id })}
+                    className={`w-full rounded-full py-1 text-xs font-bold disabled:opacity-40 ${e.voted ? "bg-mocha text-paper" : "border border-line-strong text-ink-soft"}`}>{e.post ? (e.voted ? "❤️ 좋아요 누름" : "🤍 좋아요") : e.voted ? "❤️ 투표함 (다시 누르면 취소)" : "🤍 투표"}</button>
                 )}
-                {e.votes !== null && <p className="text-[11px] text-mute">받은 표 {e.votes}{e.reports ? ` · 신고 ${e.reports}` : ""}</p>}
+                {e.votes !== null && <p className="text-[11px] text-mute">{e.post ? `${e.post.author} · ♥ ${e.votes} · 댓글 ${e.post.comments}` : `받은 표 ${e.votes}`}{e.reports ? ` · 신고 ${e.reports}` : ""}</p>}
               </div>
             </li>
           ))}
@@ -123,6 +140,7 @@ export default function AiGallery() {
           <img src={open.url} alt={open.caption || "AI 갤러리 작품"} className="max-h-[80dvh] max-w-full rounded-xl object-contain shadow-2xl" />
           <div className="w-full space-y-2 rounded-2xl bg-cream p-3">
           {open.caption && <p className="text-ink-soft">{open.caption}</p>}
+          {open.post && <a href={open.post.path} target="_blank" rel="noopener" className="inline-block text-xs font-bold text-mocha-deep underline underline-offset-2">💬 댓글 보고 남기기</a>}
           <div className="flex flex-wrap gap-1.5">
             {(open.mine || g.admin) && <button type="button" disabled={busy} onClick={async () => { if (!confirm("이 작품을 지울까요? 지우면 되돌릴 수 없어요.")) return; await load({ do: "delete", id: open.id }); setOpen(null); }} className="rounded-full bg-[#e5342a] px-3 py-1.5 text-xs font-bold text-paper hover:bg-[#c92a21] disabled:opacity-50">🗑 지우기</button>}
             {g.admin && <button type="button" disabled={busy} onClick={async () => { await load({ do: open.status === "hidden" ? "show" : "hide", id: open.id }); setOpen(null); }} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold">{open.status === "hidden" ? "다시 보이기" : "숨기기"}</button>}

@@ -9,8 +9,9 @@ export const AI_VOTES = 3;
 export const AI_PRIZES = [300, 150, 100] as const;
 export const AI_ENTRY_PAWS = 5;
 
-export interface AiTheme { title: string; prompt: string; tip: string; face: boolean }
-export interface AiEntry { id: number; url: string; caption: string; mine: boolean; status: 'visible' | 'hidden'; voted: boolean; reported: boolean; votes: number | null; reports: number | null }
+export interface AiTheme { title: string; prompt: string; tip: string; face: boolean; /** 유코의 아지트와 연동하는 달의 프롬프트 코드(GAL-11). 있으면 올리는 곳은 아지트, 표는 결과물 좋아요 */ code: string | null }
+export interface AiEntry { id: number; url: string; caption: string; mine: boolean; status: 'visible' | 'hidden'; voted: boolean; reported: boolean; votes: number | null; reports: number | null;
+  /** 아지트에서 온 결과물(GAL-11). 스튜디오에서 바로 낸 작품은 null */ post: { path: string; author: string; comments: number } | null }
 export interface AiRank { rank: number; votes: number; nickname: string | null; url: string | null; caption: string; mine: boolean }
 export interface AiGalleryState {
   week: string; phase: 'entry' | 'vote'; admin: boolean; theme: AiTheme | null; votesLeft: number;

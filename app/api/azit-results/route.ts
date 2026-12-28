@@ -8,7 +8,7 @@ import { galleryImageUrl } from '@/lib/gallery/model';
 // 로그인 정보를 쓰지 않고(누가 불러도 같은 값) 5초만 저장해 둔다 → 올리거나 지운 것이 새로고침하면 거의 바로 보인다(아지트 쪽에서도 5초 더 저장될 수 있다).
 export const dynamic = 'force-dynamic';
 
-interface Row { code: string; lesson: number; id: string; title: string; body: string; image: string | null; likes: number; author: string }
+interface Row { code: string; lesson: number; id: string; title: string; body: string; image: string | null; likes: number; comments?: number; author: string; prize?: number | null }
 
 export async function GET() {
   const env = authConfig();
@@ -20,9 +20,10 @@ export async function GET() {
     ({ data, error } = await client.rpc('azit_showcase_public'));
   }
   if (error || !data) return Response.json({ open: [], items: [] }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
-  const { open, items } = data as { open: string[]; items: Row[] };
+  const { open, items, contest } = data as { open: string[]; items: Row[]; contest?: { code: string; month: string } | null };
   return Response.json({
     open,
+    contest: contest ?? null, // 이번 달 스튜디오 공모전 주제(GAL-11)
     items: items.map(({ lesson, id, image, ...r }) => ({
       ...r,
       image: image ? galleryImageUrl(env.NEXT_PUBLIC_SUPABASE_URL, image) : null,
