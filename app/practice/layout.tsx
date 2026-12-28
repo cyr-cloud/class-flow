@@ -1,8 +1,12 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { tabMetadata } from '@/lib/share/tabs';
 import PracticeFocus from '@/components/practice/PracticeFocus';
 import PracticeCheerProvider from '@/components/practice/PracticeCheer';
 import { checkGame } from '@/lib/auth/game';
 import { characterFiles } from '@/lib/characters/files';
+
+export const metadata: Metadata = tabMetadata('practice', '배움 오솔길 — ClassFlow');
 
 // 배움 오솔길 전체에 한 번 붙는 것들.
 //  - 집중 타이머(PRAC-25): 여기 두어야 문제를 넘겨도 끊기지 않는다. 마을 회원(checkGame().open)만 집중왕에 기록, 아니면 타이머만

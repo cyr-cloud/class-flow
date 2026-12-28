@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { shareTabOf, tabMetadata } from '@/lib/share/tabs';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -14,7 +15,11 @@ import LoginView from '@/components/auth/LoginView';
 import { APP_LABEL, detectInApp, externalOpenUrl } from '@/lib/auth/inApp';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '로그인 — ClassFlow', robots: { index: false } };
+// 카카오톡이 로그인이 필요한 탭의 주소를 읽으면 여기로 온다. 가려던 탭의 미리보기를 보여 준다(SHARE-05)
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }): Promise<Metadata> {
+  const next = (await searchParams).next, raw = Array.isArray(next) ? next[0] : next, tab = raw ? shareTabOf(safeReturnPath(raw)) : null;
+  return tab ? tabMetadata(tab, '로그인 — ClassFlow') : { title: '로그인 — ClassFlow', robots: { index: false } };
+}
 
 const OAUTH_MESSAGES: Record<string, string> = {
   cancelled: '로그인을 취소했어요. 다시 시도하거나 다른 방법으로 로그인해주세요.',

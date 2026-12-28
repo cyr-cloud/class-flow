@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { tabMetadata } from '@/lib/share/tabs';
 import Link from 'next/link';
 import { requireTeacherPage } from '../guard';
 import NotTeacher from '../NotTeacher';
@@ -6,7 +7,7 @@ import { MyCourseForm } from '../ui';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '새 수업 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = tabMetadata('courses', '새 수업 — ClassFlow');
 
 export default async function NewMyCourse() {
   if (!(await requireTeacherPage('/me/courses/new'))) return <NotTeacher />;

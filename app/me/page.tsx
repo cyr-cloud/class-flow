@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { tabMetadata } from '@/lib/share/tabs';
 import Link from 'next/link';
 import LevelBar from '@/components/LevelBar';
 import { redirect } from 'next/navigation';
@@ -23,7 +24,7 @@ import { ROLE_LABEL, listTeamCourses } from '@/lib/course/team';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '마이페이지 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = tabMetadata('room', '마이페이지 — ClassFlow');
 
 // 마이페이지. 학생이 참여한 수업·내 결과물은 「내 강의실」(CLS-43)에서 보인다.
 const SHORT_VISIBILITY = { draft: '준비 중', unlisted: '링크 공개', public: '공개' } as const;
