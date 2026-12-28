@@ -90,12 +90,16 @@ export interface CaseFileView {
   id: string; title: string; job: string; stars: number; intro: string; taken: boolean; solved: boolean; everSolved: boolean;
   spots: CaseSpot[]; todo: { text: string; spot?: string }[]; evidence: Evidence[]; got: { ev: [number, number]; think: [number, number]; game: [number, number]; learn: [number, number] }; badge?: CaseDoc['badge']; card?: string; reward?: number; bonus: number; best?: number; score?: { stars: number; miss: number; hint: number; skip: number };
 }
-/** 해결한 사건은 자리를 하나도 보내지 않는다: 의뢰인 · 용의자 · 새로 단 문이 그 사람 화면에서만 사라진다(사용자 「해결하면 그 의뢰인은 안보이게」) */
+/** 의뢰인: 사건을 맡기는 장면이 있는 자리 */
+export const hostOf = (doc: CaseDoc) => doc.spots.find((p) => p.go.some((g) => g.scene === doc.taken))?.id;
+/** 의뢰인이 아닌 사람은 지금 만날 차례일 때만 보인다(2026-12-28 사용자 「당장 의뢰를 주는애가 아닌데도 마을에 보이는게 맞아?」). 가게와 문은 맡은 동안 그대로.
+ *  해결한 사건은 자리를 하나도 보내지 않는다: 의뢰인 · 용의자 · 새로 단 문이 그 사람 화면에서만 사라진다(사용자 「해결하면 그 의뢰인은 안보이게」) */
 export function viewCase(id: string, doc: CaseDoc, s: CaseState, everSolved = false): CaseFileView {
   const n = (l: string[]): [number, number] => [l.filter((x) => (x.startsWith('claim:') ? !!s.claims[x.slice(6)] : s.done.includes(x))).length, l.length], solved = s.done.includes(doc.solved), taken = s.done.includes(doc.taken);
   return {
     id, title: doc.title, job: doc.job, stars: doc.stars, intro: doc.intro, badge: doc.badge, card: doc.card, bonus: STAR_BONUS, taken, solved, everSolved: everSolved || solved,
-    spots: solved ? [] : doc.spots.filter((p) => meets(s, p.when)).map((p) => ({ id: p.id, zone: p.zone, x: p.x, y: p.y, name: p.name, char: p.char, img: p.img, w: p.w, label: p.label, hot: p.go.some((g) => meets(s, g.if) && (g.hot || !s.done.includes(g.scene))) })),
+    spots: solved ? [] : doc.spots.filter((p) => meets(s, p.when)).map((p) => ({ id: p.id, zone: p.zone, x: p.x, y: p.y, name: p.name, char: p.char, img: p.img, w: p.w, label: p.label, hot: p.go.some((g) => meets(s, g.if) && (g.hot || !s.done.includes(g.scene))) }))
+      .filter((p, _, l) => !p.char || p.hot || hostOf(doc) === p.id),
     todo: solved || !taken ? [] : doc.todo.filter((t) => meets(s, t.if)).map((t) => ({ text: t.text, spot: t.spot })),
     evidence: taken ? s.ev.map((x) => doc.evidence[x]).filter(Boolean) : [],
     got: { ev: [s.ev.length, Object.keys(doc.evidence).length], think: n(doc.counts.think), game: n(doc.counts.game), learn: n(doc.counts.learn) },
