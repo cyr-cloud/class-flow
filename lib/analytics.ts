@@ -20,6 +20,9 @@ export const STAT_EVENTS = [
   "login_click", // 로그인 방법을 눌렀다(method google|naver|email)
   "login_escape", // 앱 안 브라우저에서 크롬·사파리로 넘기기를 눌렀다(how open|copy|auto)
   "login_email_sent", // 로그인 메일을 받았다
+  // APP-01 홈 화면 앱: 몇 명이나 추가해 쓰는지
+  "app_add", // 홈 화면에 추가를 눌렀다(how prompt|guide, ok 추가했는지)
+  "app_open", // 홈 화면에 추가한 앱으로 열었다(os)
   "login_done", // 로그인을 마치고 다음 화면에 왔다(method google|naver|email, 다시 로그인 포함)
 ] as const;
 export type StatEvent = (typeof STAT_EVENTS)[number];
