@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   // 적다 만 답을 브라우저에 계정마다 따로 두는 데 쓰는 값. 마을의 pid 는 접속할 때마다 바뀌어서 쓸 수 없다
   const who = createHash('sha256').update(`casefile:${user}`).digest('hex').slice(0, 12);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const can = me.access === 'admin' ? ['admin', 'on'] : ['on'];
+  const boss = me.access === 'admin', can = boss ? ['admin', 'on'] : ['on'];
   const lockedOf = async (files: { zones: string[] }[]) => {
     const need = ZONES.filter((z) => files.some((f) => f.zones.includes(z)));
     if (!need.length) return [];
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const later = files.filter((x) => !shown.has(x.id)).map((x) => ({ job: x.doc.job, card: !!x.doc.card }));
     return Response.json({ later, cases: files.filter((x) => shown.has(x.id)).map((x) => {
       const r = prog.get(x.id), lock = x.zones.filter((z) => locked.includes(z)), v = viewCase(x.id, x.doc, r?.state ?? newState(x.doc), !!r?.solved_at);
-      return { ...v, who, reward: x.reward, best: r?.best ?? 0, zones: x.zones, locked: lock, ...(lock.length ? { spots: [], todo: [] } : {}) };
+      return { ...v, who, boss, reward: x.reward, best: r?.best ?? 0, zones: x.zones, locked: lock, ...(lock.length ? { spots: [], todo: [] } : {}) };
     }) }, { headers });
   }
 
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   if (!shownCases(list.map((x) => ({ id: x.id, job: x.job, solved: solvedIds.has(x.id), locked: x.zones.some((z) => locks.includes(z)) }))).has(id)) return no('앞 사건을 먼저 풀어야 열려요.', 403);
   if (locked.length) return no('아직 열리지 않은 사건이에요.', 403);
   const doc = file.doc, s: CaseState = structuredClone(row?.state ?? newState(doc));
-  const view = (st: CaseState, solved = false) => ({ ...viewCase(id, doc, st, !!row?.solved_at || solved), who, reward: file.reward, best: Math.max(row?.best ?? 0, solved ? starsOf(doc, st) : 0), zones: file.zones, locked: [] });
+  const view = (st: CaseState, solved = false) => ({ ...viewCase(id, doc, st, !!row?.solved_at || solved), who, boss, reward: file.reward, best: Math.max(row?.best ?? 0, solved ? starsOf(doc, st) : 0), zones: file.zones, locked: [] });
   const save = async (st: CaseState, solved: boolean) => {
     const { data, error } = await db.rpc('case_file_save', { p_user: user, p_case: id, p_rev: row?.rev ?? 0, p_state: st, p_solved: solved, p_stars: solved ? starsOf(doc, st) : 0 });
     const r = data as { ok?: boolean; won?: number; bonus?: number } | null;
@@ -69,6 +69,14 @@ export async function POST(req: Request) {
     const r = enterSpot(doc, s, typeof body.spot === 'string' ? body.spot : '');
     if (!r) return Response.json({ view: view(s) }, { headers });
     return Response.json('scene' in r ? { scene: sceneView(r.scene, doc, s), view: view(s) } : { idle: r, view: view(s) }, { headers });
+  }
+  // 관리자만: 풀지 않고 완료로 표시해 다음 사건을 연다(2026-12-28 사용자 「관리자한테만 완료하기 버튼」). 발자국은 주지 않고 메달(best)도 남기지 않는다
+  if (body.do === 'finish') {
+    if (!boss) return no('관리자만 할 수 있어요.', 403);
+    s.done = [...new Set([...s.done, doc.taken, doc.solved])];
+    const now = new Date().toISOString(), rev = row?.rev ?? 0, table = db.from('case_file_progress');
+    const { data, error } = row ? await table.update({ state: s, rev: rev + 1, solved_at: row.solved_at ?? now, updated_at: now }).eq('user_id', user).eq('case_id', id).eq('rev', rev).select('rev') : await table.insert({ user_id: user, case_id: id, state: s, rev: 1, solved_at: now }).select('rev');
+    return error || !data?.length ? no('잠시 뒤 다시 해 주세요.', 409) : Response.json({ view: view(s) }, { headers });
   }
   if (body.do === 'again') {
     if (!s.done.includes(doc.solved)) return no('해결한 사건만 다시 풀 수 있어요.');
