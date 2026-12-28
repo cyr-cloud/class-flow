@@ -697,6 +697,9 @@
 .person[data-ride="true"]:not([data-rest="true"]) .body { z-index: 1; }
 .person[data-ride="true"]:not([data-rest="true"]) .body img { display: none !important; }
 .person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
+/* 탄 그림에 붙은 꾸미기 · 얼굴 낙서(2026-12-28). 서기 · 걷기 층은 탈 때 숨긴다 */
+.person[data-ride="true"]:not([data-rest="true"]) .body .rider img { display: block !important; }
+.person[data-ride="true"]:not([data-rest="true"]) .body > span:is(.stand, .front, .sitting, .onFloor) { display: none; }
 .person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--rx, 0px) * -1), var(--ry, calc(var(--rw, var(--pw)) * -0.34))) scaleX(-1); }
 /* 안장 단 사선 그림(2026-12-04): 탈 때는 위·아래로 가도 이 그림만. 서 있으면 ridestand, 걸으면 ride. 왼쪽이면 뒤집는다 */
 .pet img[data-m="ride"], .pet img[data-m="rides"] { display: none; }

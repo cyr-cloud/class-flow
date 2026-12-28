@@ -150,7 +150,7 @@ const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
-const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor };
+const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor, ride: styles.rider };
 /** 날개로 날 때(wingFlightPose)의 꾸미기 층. 서기 층만 쓴다 */
 const WING_DECO_CLASSES = { stand: styles.wingFlightDeco, front: styles.wingFlightDeco, sit: styles.wingFlightDeco, floor: styles.wingFlightDeco };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
@@ -2599,7 +2599,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               </>}
               {!wingFlying(p) && looks[lookOf(p)] && <>
                 {/* 얼굴 꾸미기(GAME-244): 솟은 동물 귀는 그림 뒤, 나머지는 앞. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보인다 */}
-                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} sit={looks[lookOf(p)].sit} floor={looks[lookOf(p)].floor} layer="back" classes={DECO_CLASSES} />
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} hasRide={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)].sit} sit={looks[lookOf(p)].sit} floor={looks[lookOf(p)].floor} layer="back" classes={DECO_CLASSES} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.stand} src={looks[lookOf(p)].stand} alt="" draggable={false} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2620,11 +2620,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
                 {/* 의자가 없는 곳(돗자리·바닥)에서는 바닥에 앉는다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(p.focus || p.sit) && looks[lookOf(p)].floor && <img className={styles.onFloor} src={looks[lookOf(p)].floor} alt="" draggable={false} />}
-                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} sit={looks[lookOf(p)].sit} floor={looks[lookOf(p)].floor} layer="front" classes={DECO_CLASSES} />
-                <PersonDoodle strokes={doodles[p.pid]?.until > Date.now() ? doodles[p.pid].strokes : undefined} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} classes={DECO_CLASSES} />
                 {/* 다 자란 드래곤(GAME-83)을 타면 앉은 그림을 드래곤 등에 올린다 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && looks[lookOf(p)].sit && <img className={styles.rider} src={looks[lookOf(p)].sit} alt="" draggable={false} />}
+                <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} hasRide={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)].sit} sit={looks[lookOf(p)].sit} floor={looks[lookOf(p)].floor} layer="front" classes={DECO_CLASSES} />
+                <PersonDoodle strokes={doodles[p.pid]?.until > Date.now() ? doodles[p.pid].strokes : undefined} stand={looks[lookOf(p)].stand} hasFront={!!looks[lookOf(p)].front} hasSit={!!((p.focus || p.sit) && looks[lookOf(p)].sit)} hasFloor={!!((p.focus || p.sit) && looks[lookOf(p)].floor)} hasRide={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)].sit} classes={DECO_CLASSES} />
               </>}
             </button>
             {(() => {

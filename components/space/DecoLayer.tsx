@@ -58,16 +58,18 @@ export default function DecoLayer({ list, eyes, motion, layer, className, exact 
   );
 }
 
-/** 마을의 한 사람: 서기 · 앞으로 걷기 · 앉기 · 바닥에 앉기 그림마다 같은 동작 클래스로 꾸미기 층을 하나씩 둔다 */
-export function PersonDeco({ deco, stand, hasFront, hasSit, hasFloor, layer, classes, sit, floor }: { sit?: string; floor?: string; deco: string | undefined; stand: string | undefined; hasFront: boolean; hasSit: boolean; hasFloor: boolean; layer: "back" | "front"; classes: { stand: string; front: string; sit: string; floor: string } }) {
+/** 마을의 한 사람: 서기 · 앞으로 걷기 · 앉기 · 바닥에 앉기 그림마다 같은 동작 클래스로 꾸미기 층을 하나씩 둔다.
+ * hasRide: 다 자란 펫 등에 앉은 그림(rider)에도 앉기 층을 하나 더 둔다(2026-12-28 사용자 「이상태에서는 꾸미기가 안보이네?」) */
+export function PersonDeco({ deco, stand, hasFront, hasSit, hasFloor, hasRide = false, layer, classes, sit, floor }: { hasRide?: boolean; sit?: string; floor?: string; deco: string | undefined; stand: string | undefined; hasFront: boolean; hasSit: boolean; hasFloor: boolean; layer: "back" | "front"; classes: { stand: string; front: string; sit: string; floor: string; ride?: string } }) {
   const list = decodeDeco(deco);
   const eyes = useStandEyes(list.length ? stand : undefined);
-  const sitEyes = useFoundEyes(list.length && hasSit ? sit : undefined), floorEyes = useFoundEyes(list.length && hasFloor ? floor : undefined);
+  const sitEyes = useFoundEyes(list.length && (hasSit || hasRide) ? sit : undefined), floorEyes = useFoundEyes(list.length && hasFloor ? floor : undefined);
   if (!list.length || !stand) return null;
   return <>
     <DecoLayer list={list} eyes={eyes} motion="stand" layer={layer} className={classes.stand} />
     {hasFront && <DecoLayer list={list} eyes={eyes} motion="front" layer={layer} className={classes.front} />}
     {hasSit && <DecoLayer list={list} eyes={sitEyes ?? eyes} exact={!!sitEyes} motion="sit" layer={layer} className={classes.sit} />}
+    {hasRide && <DecoLayer list={list} eyes={sitEyes ?? eyes} exact={!!sitEyes} motion="sit" layer={layer} className={classes.ride} />}
     {hasFloor && <DecoLayer list={list} eyes={floorEyes ?? eyes} exact={!!floorEyes} motion="floor" layer={layer} className={classes.floor} />}
   </>;
 }

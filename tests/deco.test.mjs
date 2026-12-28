@@ -57,6 +57,10 @@ test('앞모습에서만 보인다: 마을은 서기 · 앞으로 걷기 · 앉�
   const motions = [...deco.matchAll(/motion="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(motions)].sort(), ['floor', 'front', 'sit', 'stand']);
   const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
-  assert.match(room, /DECO_CLASSES = \{ stand: styles\.stand, front: styles\.front, sit: styles\.sitting, floor: styles\.onFloor \}/);
+  assert.match(room, /DECO_CLASSES = \{ stand: styles\.stand, front: styles\.front, sit: styles\.sitting, floor: styles\.onFloor, ride: styles\.rider \}/);
+  // 다 자란 펫을 탄 그림에도 꾸미기가 붙는다(2026-12-28)
+  assert.equal((room.match(/hasRide=\{/g) ?? []).length, 3, '뒤 · 앞 꾸미기와 얼굴 낙서');
+  const css = readFileSync(new URL('../components/space/SpaceRoom.module.css', import.meta.url), 'utf8');
+  assert.match(css, /\.body \.rider img \{ display: block !important; \}/);
   assert.match(room, /spirit, title, deco \}\) => \(\{[^}]*\bdeco \}/, 'sync가 deco를 넘긴다');
 });

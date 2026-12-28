@@ -39,13 +39,14 @@ function DoodleOn({ strokes, eyes, motion, className }: { strokes: readonly Stro
 }
 
 /** 마을의 한 사람 얼굴 낙서(꼴등 벌칙, 6시간). PersonDeco와 같은 동작 클래스를 쓴다 */
-export function PersonDoodle({ strokes, stand, hasFront, hasSit, hasFloor, classes }: { strokes: readonly Stroke[] | undefined; stand: string | undefined; hasFront: boolean; hasSit: boolean; hasFloor: boolean; classes: { stand: string; front: string; sit: string; floor: string } }) {
+export function PersonDoodle({ strokes, stand, hasFront, hasSit, hasFloor, hasRide = false, classes }: { hasRide?: boolean; strokes: readonly Stroke[] | undefined; stand: string | undefined; hasFront: boolean; hasSit: boolean; hasFloor: boolean; classes: { stand: string; front: string; sit: string; floor: string; ride?: string } }) {
   const eyes = useStandEyes(strokes?.length ? stand : undefined);
   if (!strokes?.length || !stand) return null;
   return <>
     <DoodleOn strokes={strokes} eyes={eyes} motion="stand" className={classes.stand} />
     {hasFront && <DoodleOn strokes={strokes} eyes={eyes} motion="front" className={classes.front} />}
     {hasSit && <DoodleOn strokes={strokes} eyes={eyes} motion="sit" className={classes.sit} />}
+    {hasRide && <DoodleOn strokes={strokes} eyes={eyes} motion="sit" className={classes.ride} />}
     {hasFloor && <DoodleOn strokes={strokes} eyes={eyes} motion="floor" className={classes.floor} />}
   </>;
 }
