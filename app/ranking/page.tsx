@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { tabMetadata } from '@/lib/share/tabs';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { checkGame } from '@/lib/auth/game';
@@ -9,7 +10,7 @@ import { currentUser } from '@/lib/supabase/server';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '레벨 랭킹 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = tabMetadata('ranking', '레벨 랭킹 — ClassFlow');
 
 // 레벨 랭킹 (GAME-144, 2026-12-10 사용자 「사이트에 … 전체 레벨 랭킹 보여주면 좋을거같우」).
 // 로그인한 회원만 · 상위 50명 + 내 순위 · 대표 캐릭터 얼굴·닉네임·레벨·경험치 · 동점은 같은 등수 · 마이페이지에서 숨기기

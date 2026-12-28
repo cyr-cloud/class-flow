@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { tabMetadata } from '@/lib/share/tabs';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CharacterRoom from '@/components/characters/CharacterRoom';
@@ -15,7 +16,7 @@ import { PET_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '내 캐릭터 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = tabMetadata('characters', '내 캐릭터 — ClassFlow');
 
 // 내 캐릭터 (GAME-25). 열어 둔 사람만(GAME-46).
 // 기본은 모은 모습 미리보기(100명과 의상 모두), ?view=start는 실제 기록으로 가입 첫날부터 해 보기(GAME-29).

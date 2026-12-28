@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
+import { tabMetadata } from "@/lib/share/tabs";
 import PageContainer from "@/components/PageContainer";
 import DocSidebar from "./_docs/Sidebar";
 import OnThisPage from "./_docs/OnThisPage";
+
+export const metadata: Metadata = tabMetadata("about", "클래스플로우란? — ClassFlow 가이드", true);
 
 // 「클래스플로우란?」 사용 가이드. 왼쪽 목차 + 본문 + 오른쪽 이 페이지 목차(공식 문서 방식, 2026-12-23).
 export default function AboutLayout({ children }: { children: React.ReactNode }) {

@@ -51,6 +51,9 @@ export const caseSound = {
   wrong() { note(233, 0, 0.16, 0.26, "square", 208); note(174, 0.17, 0.36, 0.26, "square", 124); },
   evidence() { [784, 988, 1319, 1568].forEach((f, i) => note(f, i * 0.07, 0.3, 0.2, "sine")); },
   right() { [523, 659, 784].forEach((f, i) => note(f, i * 0.08, 0.34, 0.2, "triangle")); },
+  /** 게임 소리: 맑은 종 하나 · 터지는 소리(이어 터질수록 높다) */
+  bell(f: number) { note(f, 0, 0.5, 0.26, "sine"); note(f * 2, 0, 0.3, 0.07, "sine"); },
+  pop(n = 0) { const f = 420 * 1.12 ** Math.min(n, 8); note(f, 0, 0.12, 0.2, "triangle", f * 1.7); },
   page() { wind(0, 0.09, 0.14, 2600, 5200); },
   solve() { [523, 523, 523, 698, 880, 1047].forEach((f, i) => note(f, [0, 0.12, 0.24, 0.38, 0.52, 0.68][i], i === 5 ? 1.1 : 0.24, 0.22, "square")); [262, 349, 440].forEach((f) => note(f, 0.68, 1.2, 0.16, "triangle")); },
 };

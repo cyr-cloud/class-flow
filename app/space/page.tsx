@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { tabMetadata } from '@/lib/share/tabs';
 import { notFound } from 'next/navigation';
 import SpaceRoom from '@/components/space/SpaceRoom';
 import GameClosed from '@/components/characters/GameClosed';
@@ -7,7 +8,7 @@ import { lookKey } from "@/lib/characters/model";
 import { readLooks, readSteps, readVillage, spaceCharacter } from '@/lib/space/store';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '같이 공부하기 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = tabMetadata('village', '같이 공부하기 — ClassFlow');
 // 마을은 지도 확대(+/−·두 손가락)만 쓴다. 페이지 자체가 확대되면 버튼이 화면 밖으로 밀린다(2026-12-09 사용자 휴대폰 캡처)
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 1 };
 

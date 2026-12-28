@@ -11,6 +11,7 @@ import type { CaseRoomMap, CaseThing, Pt } from "@/lib/space/caseRoom";
 import type { Beat, Evidence, Faces, TalkAct, TalkReply } from "@/lib/space/caseTalk";
 import CaseBoard, { type CaseClaim } from "./CaseBoard";
 import { CardPairs, PicturePieces, PictureSudoku, PushBoxes, PuzzleFrame, SortBoard, type SortCard } from "./CasePuzzles";
+import { CodeLock, CodeWheel, CrossWords, FindDiff, FourGroups, FruitPop, PipeTurn, RobotSteps, type WheelItem, type WordGroup, LightsOut, OneStroke, PictureQuiz, SoundEcho, type CrossWord, type PicItem } from "./CaseGames";
 import CaseDesk, { type DeskScene } from "./CaseDesk";
 import CaseRoom, { type CaseReply, type CaseTool } from "./CaseRoom";
 import CaseTalk from "./CaseTalk";
@@ -32,6 +33,18 @@ type Scene = Common & (
   | { kind: "push"; title: string; help: string; map: string[] }
   | { kind: "pieces"; title: string; help: string; img: string; cols: number; rows: number; seed: number }
   | { kind: "pairs"; title: string; help: string; cards: [string, string][]; seed: number }
+  | { kind: "fruit"; title: string; help: string; icons: string[]; names: string[]; w: number; h: number; goal: [number, number][]; seed: number }
+  | { kind: "stroke"; title: string; help: string; dots: [number, number][]; lines: [number, number][] }
+  | { kind: "lights"; title: string; help: string; n: number; lit: number[]; on: string; off: string }
+  | { kind: "echo"; title: string; help: string; pads: [string, string, number][]; rounds: number[]; seed: number }
+  | { kind: "cross"; title: string; help: string; w: number; h: number; words: CrossWord[] }
+  | { kind: "rebus"; title: string; help: string; items: PicItem[] }
+  | { kind: "pipe"; title: string; help: string; w: number; h: number; seed: number; source: string; ends: string[] }
+  | { kind: "robot"; title: string; help: string; map: string[]; bot: string; item: string; main: number; pack: number }
+  | { kind: "lock"; title: string; help: string; len: number; max: number; seed: number }
+  | { kind: "diff"; title: string; help: string; names: [string, string]; cols: number; cells: [string, string][] }
+  | { kind: "links"; title: string; help: string; words: string[]; got: WordGroup[] }
+  | { kind: "cipher"; title: string; help: string; items: WheelItem[] }
   | { kind: "room"; map: CaseRoomMap; seen: string[]; light: boolean }
   | { kind: "count"; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[] }
   | { kind: "tape"; title: string; help: string; from: number; to: number; frames: { i: number; at: number; img: string; got: boolean }[] }
@@ -164,6 +177,18 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       case "push": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PushBoxes map={s.map} onDone={end} /></PuzzleFrame>);
       case "pairs": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CardPairs cards={s.cards} seed={s.seed} onDone={end} /></PuzzleFrame>);
       case "pieces": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PicturePieces img={s.img} cols={s.cols} rows={s.rows} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "fruit": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><FruitPop icons={s.icons} names={s.names} w={s.w} h={s.h} goal={s.goal} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "stroke": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><OneStroke dots={s.dots} lines={s.lines} onDone={end} /></PuzzleFrame>);
+      case "lights": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><LightsOut n={s.n} lit={s.lit} on={s.on} off={s.off} onDone={end} /></PuzzleFrame>);
+      case "echo": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><SoundEcho pads={s.pads} rounds={s.rounds} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "cross": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CrossWords w={s.w} h={s.h} words={s.words} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "rebus": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PictureQuiz items={s.items} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "pipe": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PipeTurn w={s.w} h={s.h} seed={s.seed} source={s.source} ends={s.ends} onDone={end} /></PuzzleFrame>);
+      case "robot": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><RobotSteps map={s.map} bot={s.bot} item={s.item} main={s.main} pack={s.pack} onDone={end} /></PuzzleFrame>);
+      case "lock": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CodeLock len={s.len} max={s.max} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "diff": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><FindDiff names={s.names} cols={s.cols} cells={s.cells} onDone={end} /></PuzzleFrame>);
+      case "links": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><FourGroups words={s.words} start={s.got} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "cipher": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CodeWheel items={s.items} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
       case "room": return <main style={FULL} className="flex flex-col bg-[#120f26] text-white">{bar}<div className="relative min-h-0 flex-1"><CaseRoom key={key} room={s.map} look={look} from={from} seen={new Set(s.seen)} busy={bag} tools={["look", "loupe", ...(s.light ? ["light" as const] : [])]} onExit={() => { void act({ do: "leave" }).then((r) => { if (r?.out && !r.out.ok) setToast(r.out.text ?? ""); }); }}
         onUse={async (t: CaseThing, tool: CaseTool): Promise<CaseReply> => {
           const st = s.map.stations.find((x) => x.things.some((y) => y.id === t.id)); if (st) setFrom(st.at);

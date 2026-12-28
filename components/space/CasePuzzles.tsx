@@ -61,7 +61,7 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
 }
 
 /** 다 맞춘 모습을 잠깐 보여 준 뒤 한 번만 알린다(화면이 다시 그려져도 놓치지 않게) */
-function useDone(ok: boolean, onDone: () => void) {
+export function useDone(ok: boolean, onDone: () => void) {
   const call = useRef(onDone);
   useEffect(() => { call.current = onDone; });
   useEffect(() => { if (!ok) return; const t = setTimeout(() => call.current(), 900); return () => clearTimeout(t); }, [ok]);
