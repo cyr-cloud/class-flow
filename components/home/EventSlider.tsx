@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 사건 파일 공개(GAME-292, 2026-12-28 사용자 「세 개 먼저 공개」). 발자국은 DB case_files.reward(30 · 60 · 100), 메달은 lib/space/caseEngine.ts 그대로
+    id: "case-files", posted: "2026-12-28", tag: "NEW · 사건 파일", title: "AX 컨설턴트가 되어 사건을 풀어요", village: true, tone: "bg-[#f6efe4]",
+    text: "마을 위쪽 「🗂️ 사건」을 누르면 도움이 필요한 의뢰인이 기다려요. 현장에서 증거를 찾고, 사람들 말의 앞뒤를 맞춰 진짜 문제를 밝혀요. 쉬운 맛보기 사건부터 시작해서, 하나를 풀면 다음 사건이 열려요.",
+    chips: ["🔍 증거 찾기 · 심문 · 추리", "🧩 스도쿠 같은 쉬어 가는 퍼즐", "👣 사건마다 발자국 30~100개", "🏷️ 사건 칭호"],
+    art: <div className="flex h-full items-center justify-center gap-3 px-4">{[["ax00/bg", "-rotate-3"], ["wk01/bg", "rotate-2"], ["ax01/bg-stock", "-rotate-2"]].map(([id, turn]) => <Image key={id} src={`/space/case/${id}.webp`} alt="사건 현장" width={480} height={320} unoptimized className={`h-auto w-[30%] rounded-xl border-4 border-white object-cover shadow-md ${turn}`} />)}</div>,
+  },
+  {
     // 그림으로 말해요(GAME-253, 2026-12-22 사용자 「그림으로 말해요 게임 개발해보자 … 어느 존에서든 가능하게」). 숫자는 chat-server/draw.mjs · DB draw_reward 그대로
     id: "draw-game", posted: "2026-12-22", tag: "NEW · 그림으로 말해요", title: "그림 그리고 맞히는 게임이 생겼어요", village: true, tone: "bg-[#eef3fb]",
     text: "위쪽 「🎮 게임」에서 어느 존에서든 열어요. 한 명씩 돌아가며 제시어를 그리고 나머지는 채팅으로 맞혀요. 10문제가 끝나면 1~3등은 발자국을 받고, 꼴등은 모두가 얼굴에 낙서해서 6시간 동안 그대로 다녀요. 숨바꼭질도 이제 어느 존에서든 참가해요.",
