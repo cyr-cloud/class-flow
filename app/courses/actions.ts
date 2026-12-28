@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { cleanAccessKey, coursePath, parseLessonNumber, SLUG_PATTERN } from '@/lib/course/model';
 import { isPostId, parseComment, parseHtmlFile, parsePostInput, parseReport, postPath } from '@/lib/gallery/model';
 import { BANNED_MESSAGE, CONSENT_MESSAGE, createHtmlPost, createPost, deletePost as deletePostRow, postForViewer, updatePost } from '@/lib/gallery/store';
-import { PROMPT_COURSE, type ShowcaseState } from '@/lib/azit/model';
+import { azitPromptUrl, PROMPT_COURSE, type ShowcaseState } from '@/lib/azit/model';
 import { setShowcase } from '@/lib/azit/store';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -51,8 +51,11 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };
   if (promptShare) {
     // 올리기 화면에서 공개된다고 알린 뒤라 승인 없이 바로 아지트에 보인다(2026-12-28 사용자 결정). 저장에 실패해도 결과물은 올라가 있고 상세에서 다시 누를 수 있다.
-    await setShowcase(client, result.id, true);
-    redirect(postPath(coursePath(slug, key, lesson), result.id));
+    const shown = await setShowcase(client, result.id, true);
+    // 아지트에서 「내 결과 올리기」로 온 사람이라 그 프롬프트로 돌려보낸다. 아지트에 못 보이면 여기 상세에서 상태를 보여 준다.
+    const { data: row } = await client.from('lessons').select('short_code, courses!inner(slug)').eq('courses.slug', slug).eq('number', lesson).maybeSingle();
+    const back = shown === 'shown' ? azitPromptUrl(row?.short_code, true) : null;
+    redirect(back ?? postPath(coursePath(slug, key, lesson), result.id));
   }
   redirect(coursePath(slug, key, lesson) + (key ? '&' : '?') + 'posted=1');
 }

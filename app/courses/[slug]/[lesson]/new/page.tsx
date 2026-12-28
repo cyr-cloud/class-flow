@@ -10,6 +10,7 @@ import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { loadCourse } from '../../../data';
 import NewPostForm from './NewPostForm';
 import PageContainer from '@/components/PageContainer';
+import { azitPromptUrl, PROMPT_COURSE } from '@/lib/azit/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '결과물 올리기 — ClassFlow', robots: { index: false } };
@@ -35,10 +36,16 @@ export default async function NewPostPage({ params, searchParams }: Props) {
   const [posted, banned] = await Promise.all([myPostsToday(client, course.slug, key, lesson.number), isUploadBanned(client)]);
   const left = posted === null ? null : postsLeftToday(posted);
 
+  const azitUrl = course.slug === PROMPT_COURSE ? azitPromptUrl(lesson.short_code) : null;
+
   return (
     <PageContainer width="read" className="py-8 sm:py-14">
-      <Link href={coursePath(course.slug, key, lesson.number)} className="text-sm text-mute hover:text-mocha">← {lesson.number}차시 {lesson.title}</Link>
-      <p className="eyebrow mt-4">{course.title}</p>
+      {azitUrl ? (
+        <a href={azitUrl} className="text-sm text-mute hover:text-mocha">← 유코의 아지트로 돌아가기</a>
+      ) : (
+        <Link href={coursePath(course.slug, key, lesson.number)} className="text-sm text-mute hover:text-mocha">← {lesson.number}차시 {lesson.title}</Link>
+      )}
+      <p className="eyebrow mt-4">{azitUrl ? lesson.title : course.title}</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">내 결과물 올리기</h1>
       {/* GAL-07: 남은 개수를 미리 알려 주고, 다 쓰면 폼 대신 안내만 보여 준다 */}
       <p className="mt-2 text-sm text-mute">

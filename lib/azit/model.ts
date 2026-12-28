@@ -27,6 +27,12 @@ export function parseAzitPrompts(raw: unknown): AzitPrompt[] {
   });
 }
 
+// 차시 코드(p2612281)로 아지트의 그 프롬프트 주소를 만든다. posted면 아지트가 새 결과를 바로 다시 읽고 안내를 띄운다.
+export function azitPromptUrl(code: string | null | undefined, posted = false): string | null {
+  const m = /^p(\d{2})(\d{2})(\d{2})([1-9]\d?)$/.exec(code ?? '');
+  return m ? `${AZIT_URL}/prompts/20${m[1]}-${m[2]}-${m[3]}/${posted ? '?posted=1' : ''}#p${m[4]}` : null;
+}
+
 // 차시 안내글. 프롬프트 안에 ```가 있어도 코드 칸이 깨지지 않게 울타리를 더 길게 둔다.
 export function promptGuide(p: AzitPrompt): string {
   const longest = Math.max(2, ...[...p.prompt.matchAll(/`+/g)].map((m) => m[0].length));
