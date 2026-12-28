@@ -2423,11 +2423,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (event !== "hide:leave") { keys.current.clear(); target.current = null; setHideHome(null); }
     socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
   };
-  /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 마을과 지금 있는 존에서 오늘 다 못 한 미션 수 */
+  /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 지금 있는 존에서 오늘 다 못 한 미션 수
+   *  (GAME-300, 2026-12-28 「지금 존만 세기」: 오늘 할 일 판과 같게 마을 미션은 섞지 않는다) */
   const todayLeftCount = (() => {
     if (!studioToday) return 0;
     const z: GuidePlace = zoneOfWhere(where);
-    const items = [...ZONE_GUIDE.village, ...(z !== "village" && ZONE_GUIDE[z] ? ZONE_GUIDE[z] : [])];
+    const items = ZONE_GUIDE[z] ?? [];
     return items.filter((it) => { const v = it.room ? studioToday[it.room as TodayKey] : undefined; return v && v.done < v.total; }).length;
   })();
   const hideBack = () => { setHideHome(null); keys.current.clear(); target.current = null; socket.current?.timeout(5000).emit("hide:back", (err: Error | null, r?: { ok: boolean; error?: string }) => { if (err || !r?.ok) tell(r?.error ?? "돌아가지 못했어요."); }); };
@@ -2863,7 +2864,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           )}
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
-        <button type="button" className={styles.chip} title={todayLeftCount ? `오늘 남은 미션 ${todayLeftCount}개 (마을 · 지금 있는 존)` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
+        <button type="button" className={styles.chip} title={todayLeftCount ? `이 존에서 오늘 남은 미션 ${todayLeftCount}개` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
         {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도 · 지금 할 일 · 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
 
