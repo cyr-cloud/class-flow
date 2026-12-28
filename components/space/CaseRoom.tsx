@@ -5,6 +5,7 @@
 // 이 파일은 화면만 안다. 무엇이 단서인지는 onUse 가 돌려주는 대답으로만 알 수 있다(정답을 화면 코드에 두지 않는다).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { caseStep, nearExit, nearStation, type CaseRoomMap, type CaseStation, type CaseThing, type Pt } from "@/lib/space/caseRoom";
+import { caseSound } from "./caseSound";
 import person from "./SpaceRoom.module.css";
 import css from "./CaseRoom.module.css";
 
@@ -32,6 +33,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
   const pos = useRef({ ...(from ?? room.start), face: "back" }), keys = useRef(new Set<string>()), goal = useRef<Pt | null>(null), stop = useRef(false), act = useRef(() => {}), cam = useRef({ x: 0, y: 0, s: 1 });
   const [near, setNear] = useState<{ st?: CaseStation; exit?: { id: string; name: string } }>({});
   const [open, setOpen] = useState<CaseStation | null>(null), [tool, setTool] = useState<CaseTool>("look"), [on, setOn] = useState<string | null>(null), [reply, setReply] = useState<CaseReply | null>(null), [show, setShow] = useState(false), [big, setBig] = useState(false), [box, setBox] = useState({ w: 800, h: 600 });
+  const popped = useRef(false); useEffect(() => { popped.current = big; }, [big]);
   const close = () => { setBig(false); setOpen(null); setReply(null); setOn(null); setShow(false); };
 
   useEffect(() => { stop.current = !!open || busy; if (stop.current) { keys.current.clear(); goal.current = null; } }, [open, busy]);
@@ -39,7 +41,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.("input,textarea,dialog")) return;
-      if (stop.current) { if (e.code === "Escape") close(); return; }
+      if (stop.current) { if (e.code === "Escape") { if (popped.current) setBig(false); else close(); } return; }
       const k = KEY[e.code];
       if (k) { keys.current.add(k); if (k !== "run") { goal.current = null; e.preventDefault(); } } else if (e.code === "KeyE" && !e.repeat) { e.preventDefault(); act.current(); }
     };
@@ -79,7 +81,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
   const aimLens = (x: number, y: number) => { const l = lens.current; if (!l || !open) return; const r = l.offsetWidth / 2; l.style.left = `${x}px`; l.style.top = `${y}px`; l.style.backgroundPosition = `${r - (open.crop[0] * k + x) * ZOOM}px ${r - (open.crop[1] * k + y) * ZOOM}px`; };
   const middle = (t: CaseThing): [number, number] => [(t.box[0] + t.box[2] / 2 - open!.crop[0]) * k, (t.box[1] + t.box[3] / 2 - open!.crop[1]) * k];
   useEffect(() => { if (open && tool === "loupe" && !on) aimLens((open.crop[2] * k) / 2, (open.crop[3] * k) / 2); }); // 처음에는 그림 가운데
-  const use = async (t: CaseThing) => { setOn(t.id); if (tool === "loupe") aimLens(...middle(t)); const a = await onUse(t, tool, close); setReply(a); setBig(!!a.img); if (a.noteAt) aimLens((a.noteAt[0] - open!.crop[0]) * k, (a.noteAt[1] - open!.crop[1]) * k); };
+  const use = async (t: CaseThing) => { setOn(t.id); if (tool === "loupe") aimLens(...middle(t)); const a = await onUse(t, tool, close); setReply(a); setBig(!!a.img || !!a.note); if (a.note) caseSound.page(); if (a.noteAt) aimLens((a.noteAt[0] - open!.crop[0]) * k, (a.noteAt[1] - open!.crop[1]) * k); };
   const shine = (x: number, y: number) => { beam.current?.style.setProperty("--bx", `${x}px`); beam.current?.style.setProperty("--by", `${y}px`); if (!reply?.note) aimLens(x, y); };
   const left = (s: CaseStation) => s.things.filter((t) => !seen.has(t.id)).length;
   return (
@@ -102,25 +104,28 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
           <div className={css.shots}>
             {two && <Shot room={room} img={before} st={open} w={open.crop[2] * k} h={open.crop[3] * k} old><em>어제</em></Shot>}
             <Shot room={room} img={room.img} fine={two ? undefined : fine?.[open.id]} st={open} w={open.crop[2] * k} h={open.crop[3] * k} data-show={show}
-              data-tool={reply?.note ? "read" : tool} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); shine(e.clientX - r.left, e.clientY - r.top); }}
+              data-tool={tool} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); shine(e.clientX - r.left, e.clientY - r.top); }}
               onClick={(e) => { if (e.target === e.currentTarget) { setOn(null); setReply({ text: "특별한 것은 없어 보여요." }); } }}>
               {room.dark && <span ref={beam} className={css.beam} data-off={tool !== "light"} />}
               {two && <em>오늘</em>}
               {open.things.map((t, i) => <button key={t.id} type="button" className={css.thing} data-on={on === t.id} aria-label={seen.has(t.id) ? t.name : `살펴볼 곳 ${i + 1}`}
                 style={{ left: (t.box[0] - open.crop[0]) * k, top: (t.box[1] - open.crop[1]) * k, width: t.box[2] * k, height: t.box[3] * k }}
                 onFocus={() => shine(...middle(t))} onClick={() => use(t)}>{seen.has(t.id) && <i>✓</i>}</button>)}
-              {tool === "loupe" && <span ref={lens} aria-hidden="true" className={css.lens} style={{ backgroundImage: `url("${room.img}")`, backgroundSize: `${room.width * k * ZOOM}px ${room.height * k * ZOOM}px` }}>{reply?.note && <b>{reply.note}</b>}</span>}
+              {tool === "loupe" && <span ref={lens} aria-hidden="true" className={css.lens} style={{ backgroundImage: `url("${room.img}")`, backgroundSize: `${room.width * k * ZOOM}px ${room.height * k * ZOOM}px` }} />}
             </Shot>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {big && reply?.img && <button type="button" className={css.big} onClick={() => setBig(false)} aria-label="그림 닫기"><img src={reply.img} alt="" /></button>}
           </div>
           <div className={css.panel}>
             <h2>{open.name}<small>살펴본 것 {open.things.length - left(open)} / {open.things.length}</small></h2>
             <div className={css.tools} role="group" aria-label="도구">{tools.filter((t) => t !== "compare" || before).map((t) => <button key={t} type="button" aria-pressed={tool === t} onClick={() => { setTool(t); setReply(null); setOn(null); setBig(false); }}>{CASE_TOOLS[t]}</button>)}</div>
-            <div aria-live="polite">{reply ? <div className={css.say} data-good={reply.good}>{reply.who && <b>{reply.who}</b>}{reply.text}{reply.more}{reply.img && !big && <button type="button" onClick={() => setBig(true)} className="mt-2 block font-bold underline">🖼️ 발견한 장면 다시 보기</button>}</div>
+            <div aria-live="polite">{reply ? <div className={css.say} data-good={reply.good}>{reply.who && <b>{reply.who}</b>}{reply.text}{reply.more}{(reply.img || reply.note) && !big && <button type="button" onClick={() => setBig(true)} className="mt-2 block font-bold underline">🖼️ 찾은 단서 다시 보기</button>}</div>
               : <div className={css.say}>{TOOL_HINT[tool]}</div>}</div>
             <div className={css.foot}><button type="button" aria-pressed={show} onClick={() => setShow(!show)}>💡 살펴볼 곳 {show ? "숨기기" : "보기"}</button><button type="button" onClick={close}>돌아가기</button></div>
           </div>
+          {big && reply && (reply.img || reply.note) && <div className={css.found} role="dialog" aria-modal="true" aria-label="찾은 단서" onClick={() => setBig(false)}><section onClick={(e) => e.stopPropagation()}>
+            <h3>🔎 단서를 찾았어요!</h3>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {reply.img && <img src={reply.img} alt="" />}{reply.note && <blockquote>{reply.note}</blockquote>}<p>{reply.text}</p>
+            <button type="button" autoFocus onClick={() => setBig(false)}>알겠어요</button></section></div>}
         </div>
       )}
     </div>

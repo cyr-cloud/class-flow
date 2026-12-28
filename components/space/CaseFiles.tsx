@@ -14,6 +14,7 @@ import { CardPairs, PicturePieces, PictureSudoku, PushBoxes, PuzzleFrame, SortBo
 import CaseDesk, { type DeskScene } from "./CaseDesk";
 import CaseRoom, { type CaseReply, type CaseTool } from "./CaseRoom";
 import CaseTalk from "./CaseTalk";
+import { caseSound, SoundButton } from "./caseSound";
 import { CaseDraft, clearDrafts, draftKey, useDraft } from "./caseDraft";
 import { loadSqlJs, runSql, type SqlOut } from "./sqlJs";
 
@@ -26,7 +27,7 @@ const ZONE: Record<string, string> = { village: "마을", office: "오피스", m
 type Common = { id: string; bg: string; faces?: Record<string, Faces> };
 type Scene = Common & (
   | { kind: "story"; who: string; role: string; beats: Beat[] }
-  | { kind: "talk"; who: string; role: string; stage: number; title: string; lines: { id: string; text: string }[]; lamps: { left: number; max: number }; intro: Beat[] }
+  | { kind: "talk"; who: string; role: string; stage: number; coach?: boolean; title: string; lines: { id: string; text: string }[]; lamps: { left: number; max: number }; intro: Beat[] }
   | { kind: "sudoku"; title: string; help: string; puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; mark: [number, number][] }
   | { kind: "push"; title: string; help: string; map: string[] }
   | { kind: "pieces"; title: string; help: string; img: string; cols: number; rows: number; seed: number }
@@ -123,6 +124,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
   useEffect(() => { document.body.dataset.casefile = "1"; return () => { delete document.body.dataset.casefile; }; }, []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 3800); return () => clearTimeout(t); }, [toast]);
   const go = useCallback((r: Got) => { if (r.scene) { setScene(r.scene); setTurn((n) => n + 1); } else if (r.out?.end) onClose(r.out.say ?? (r.view?.todo[0] ? `🗂️ 다음: ${r.view.todo[0].text}` : undefined)); }, [onClose]);
+  const was = !!view?.solved;
   /** 한 일을 서버에 보낸다. hold: 말풍선이 끝난 뒤에 다음 장면으로 간다 */
   const send = useCallback(async (id: string, act: Record<string, unknown>, hold = false): Promise<Got | null> => {
     if (busy.current) return null;
@@ -130,16 +132,18 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
     try {
       const r = await call({ do: "act", case: caseId, scene: id, act });
       const names = (r.out?.got ?? []).map((x) => r.view?.evidence.find((e) => e.id === x)?.name).filter(Boolean);
+      const talk = act.do === "show" || act.do === "press";
+      if (r.view?.solved && !was && r.out?.end) caseSound.solve(); else if (names.length) caseSound.evidence(); else if (r.out?.ok === false && !talk) caseSound.wrong(); else if (r.out?.ok && !talk) caseSound.right();
       seen(r.view); if (names.length) setToast(`📒 증거를 얻었어요: ${names.join(", ")}`); else if (r.out?.say) setToast(r.out.say);
       if (r.won || r.bonus) { footprintsChanged(); setPrize({ won: r.won ?? 0, bonus: r.bonus ?? 0 }); }
       if (r.out?.end || (r.scene && r.scene.id !== id)) clearDrafts(`${draftKey(r.view?.who ?? "", caseId, id)}:`); // 끝낸 장면의 메모는 지운다
       if (!hold) go(r);
       return r;
     } catch (e) { setToast((e as Error).message); return null; } finally { busy.current = false; }
-  }, [caseId, go, seen]);
+  }, [caseId, go, seen, was]);
   const open = async (id: string) => { try { const r = await call({ do: "scene", case: caseId, scene: id }); seen(r.view); go(r); } catch (e) { setToast((e as Error).message); } };
 
-  const bar = view && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[#241a2e] px-4 py-2.5 text-white"><b className="text-lg">🗂️ {view.title}</b><span role="status" className="text-[15px] text-[#ffe9a8] max-sm:order-last max-sm:w-full"><Counts v={view} /></span><span className="ml-auto flex gap-2"><button type="button" onClick={() => setBag(true)} className="rounded-xl bg-white px-4 py-2 font-bold text-ink">📒 증거</button><button type="button" onClick={() => onClose()} className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold">나가기</button></span></div>;
+  const bar = view && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[#241a2e] px-4 py-2.5 text-white"><b className="text-lg">🗂️ {view.title}</b><span role="status" className="text-[15px] text-[#ffe9a8] max-sm:order-last max-sm:w-full"><Counts v={view} /></span><span className="ml-auto flex gap-2"><SoundButton className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold" /><button type="button" onClick={() => setBag(true)} className="rounded-xl bg-white px-4 py-2 font-bold text-ink">📒 증거</button><button type="button" onClick={() => onClose()} className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold">나가기</button></span></div>;
   const tail = <>{toast && <p role="status" style={{ zIndex: 100001 }} className="fixed bottom-14 left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-2xl bg-white px-5 py-3 text-[15px] font-bold text-ink shadow-2xl ring-2 ring-[#a47864]">{toast}</p>}{bag && view && <Pop title="📒 모은 증거" wide onClose={() => setBag(false)}><Bag list={view.evidence} /></Pop>}</>;
   const wrap = (bg: string, body: ReactNode) => <main style={{ ...FULL, backgroundImage: `linear-gradient(#0007,#0007), url(${bg})`, backgroundSize: "cover", backgroundPosition: "center" }} className="overflow-auto">{bar}<div className="p-4 py-6">{body}</div>{tail}</main>;
   const note = (who: string, text: string) => <main style={FULL} className="grid place-items-center bg-black/55 p-4" onClick={() => onClose()}><section className={`${SHEET} w-[min(520px,100%)]`} onClick={(e) => e.stopPropagation()}><b className="text-lg text-[#855e4c]">{who}</b><p className="mt-2 text-lg">{text}</p><button type="button" autoFocus onClick={() => onClose()} className={`${BTN} mt-4`}>알겠어요</button></section></main>;
@@ -151,7 +155,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
     const s = scene, act: Act = (a) => send(s.id, a), end = () => void act({ do: "end" }), skip = () => void act({ do: "skip" }), key = `${s.id}${turn}`;
     switch (s.kind) {
       case "story": return <main style={FULL} key={key}><CaseTalk view={{ id: s.who, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [] }} evidence={[]} intro={s.beats} panel={<span />} onAct={() => ({ beats: [] })} onIdle={end} onLeave={() => onClose()} />{tail}</main>;
-      case "talk": return <main style={FULL} key={key}><CaseTalk view={{ id: s.id, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [], lines: { title: s.title, list: s.lines }, lamps: s.lamps }} evidence={view.evidence} intro={s.intro} onLeave={() => onClose()}
+      case "talk": return <main style={FULL} key={key}><CaseTalk view={{ id: s.id, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [], lines: { title: s.title, list: s.lines }, lamps: s.lamps }} evidence={view.evidence} coach={s.coach} intro={s.intro} onLeave={() => onClose()}
         onAct={async (a: TalkAct): Promise<TalkReply> => { const r = await send(s.id, a as unknown as Record<string, unknown>, true); setLast(!!r?.out?.ok); if (r?.out?.text) setScene({ ...s, intro: [], lamps: { ...s.lamps, left: Number(r.out.text) } }); return { beats: r?.out?.beats ?? [] }; }} onIdle={() => { if (last) { setLast(false); void act({ do: "next" }); } }} />{tail}</main>;
       case "sudoku": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PictureSudoku puzzle={s.puzzle} icons={s.icons} names={s.names} boxW={s.boxW} boxH={s.boxH} mark={s.mark} onDone={end} /></PuzzleFrame>);
       case "push": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PushBoxes map={s.map} onDone={end} /></PuzzleFrame>);

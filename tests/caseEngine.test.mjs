@@ -71,3 +71,11 @@ test('분석 화면(desk): 정답은 화면에 보내지 않고, 줄을 모두 �
   assert.equal(actScene('d', doc, s, { do: 'answer', answer: '' }).ok, false);
   assert.equal(actScene('d', doc, s, { do: 'answer', answer: '60' }).end, true);
 });
+test('심문: 증거는 맞고 문장만 틀리면 틀림으로 세지 않는다. 첫 사건에서만 순서를 알려 준다', () => {
+  const line = (id, ok) => ({ id, text: id, press: [], ...(ok ? { ok: [ok], hit: [{ who: '나', text: '이상' }] } : {}) });
+  const d = { ...doc, stars: 1, scenes: { ...doc.scenes, kim: { ...doc.scenes.kim, need: undefined, stages: [{ title: '', lines: [line('p', 'a'), line('q', 'b'), line('r')], after: [] }] } } }, s = { ...newState(d), ev: ['a', 'b'] };
+  assert.equal(sceneView('kim', d, s).coach, true); assert.equal(sceneView('kim', { ...d, stars: 3 }, s).coach, false);
+  assert.match(actScene('kim', d, s, { do: 'show', line: 'r', evidence: 'a' }).beats[0].text, /다른 문장/); assert.equal(s.miss, 0); assert.equal(s.talk.kim.lamps, 5);
+  assert.ok(actScene('kim', d, s, { do: 'show', line: 'p', evidence: 'a' }).beats[0].hit); assert.equal(sceneView('kim', d, s).coach, false);
+  assert.equal(actScene('kim', d, s, { do: 'show', line: 'r', evidence: 'a' }).text, '4'); assert.equal(s.miss, 1);
+});

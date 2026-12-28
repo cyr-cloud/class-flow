@@ -87,7 +87,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'story': return { ...b, kind: c.kind, who: c.who, role: c.role, beats: c.beats, faces: facesFor(doc, c.who, c.beats) };
     case 'talk': {
       const t = s.talk[id] ?? { stage: 0, hit: [], lamps: LAMPS }, st = c.stages[t.stage];
-      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: LAMPS }, intro: t.stage || t.hit.length ? [] : c.intro, faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
+      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, coach: doc.stars === 1 && !t.stage && !t.hit.length, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: LAMPS }, intro: t.stage || t.hit.length ? [] : c.intro, faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
     }
     case 'sudoku': return { ...b, kind: c.kind, title: c.title, help: c.help, puzzle: c.puzzle, icons: c.icons, names: c.names, boxW: c.boxW, boxH: c.boxH, mark: c.mark };
     case 'push': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map };
@@ -147,6 +147,8 @@ export function actScene(id: string, doc: CaseDoc, s: CaseState, a: Record<strin
         const [f, ...rest] = l.hit!, last = left.length === 1;
         return { ok: last, beats: [{ ...f, shout: '그 말, 이상해요!', hit: true }, ...rest, ...(last ? st.after : [{ who: '나', text: '(아직 이상한 말이 더 있는 것 같다. 계속 들어 보자.)' }])] };
       }
+      // 증거는 맞는데 문장을 잘못 짚은 것은 틀림으로 세지 않는다(2026-12-28 학생 의견 「문장별로 따로 해야 하는지 모르고 왜 반응이 없나 싶었습니다」)
+      if (left.some((x) => x.ok!.includes(str(a.evidence)))) return { beats: [{ who: '나', text: '(좋은 증거야. 그런데 이 문장이 아니라 다른 문장과 부딪히는 것 같아. 문장을 넘기면서 다시 찾아보자.)' }] };
       s.miss++; t.lamps--;
       const out = t.lamps <= 0; if (out) { t.lamps = LAMPS; t.hit = []; }
       return { text: String(t.lamps), beats: [{ who: c.who, text: c.wrong }, { who: '나', text: out ? '(등불이 다 꺼졌다… 처음부터 다시 차근차근 들어 보자.)' : '(아니야. 이 말과 부딪히는 증거여야 해.)' }] };
