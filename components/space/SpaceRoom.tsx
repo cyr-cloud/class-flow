@@ -97,7 +97,7 @@ import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
 import EscapeCase, { caseSpots, loadCase, type CaseView } from "./EscapeCase";
-import CaseFiles, { CaseNotebook, loadCases, type CaseCard } from "./CaseFiles";
+import CaseFiles, { CaseNotebook, loadCases, type CaseCard, type CaseLater } from "./CaseFiles";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
 import { setRaceOpener } from "@/lib/space/raceNotice";
@@ -645,8 +645,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [nearCase, setNearCase] = useState<string | null>(null);
   const nearCaseRef = useRef<string | null>(null);
   // 사건 파일(GAME-292): 의뢰인 · 용의자 · 새 문은 내 진행대로 나만 보인다. 해결하면 서버가 자리를 보내지 않아 사라진다
-  const [cases, setCases] = useState<CaseCard[]>([]), [notebook, setNotebook] = useState(false), [caseWay, setCaseWay] = useState<string | null>(null);
-  const seeCase = useCallback((v: CaseCard) => setCases((l) => l.map((c) => (c.id === v.id ? v : c))), []);
+  const [cases, setCases] = useState<CaseCard[]>([]), [casesLater, setCasesLater] = useState<CaseLater[]>([]), [caseDone, setCaseDone] = useState(""), [notebook, setNotebook] = useState(false), [caseWay, setCaseWay] = useState<string | null>(null);
+  const seeCase = useCallback((v: CaseCard) => { setCases((l) => l.map((c) => (c.id === v.id ? v : c))); if (v.solved) setCaseDone(v.id); }, []);
   const caseHere = useRef<CaseHere[]>([]);
   // OX 퀴즈존(GAME-84): 왕(5분)·지금 라운드·유령(1분)·내 결과. 남은 시간 글자는 1초마다 다시 그린다
   const [king, setKing] = useState<{ pid: string; until: number } | null>(null);
@@ -1860,8 +1860,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }
   // 사건 상태는 골목 마을을 연 사람만(DB escape_open_for_me), 들어올 때 한 번 받는다. 관리자만 받던 것을 2026-12-24 야시장 점검에서 고침
   useEffect(() => { if (!golmokOn) return; let on = true; loadCase().then((v) => { if (on) setCaseView(v); }).catch(() => {}); return () => { on = false; }; }, [golmokOn]);
-  const caseTick = `${creatorOn}${fantasyOn}${golmokOn}`; // 존이 새로 열리면 사건 목록도 다시 받는다
-  useEffect(() => { let on = true; loadCases().then((l) => { if (on) setCases(l); }).catch(() => {}); return () => { on = false; }; }, [caseTick]);
+  const caseTick = `${creatorOn}${fantasyOn}${golmokOn}${caseDone}`; // 존이 새로 열리거나 사건을 풀면 목록도 다시 받는다(다음 사건이 나타난다)
+  useEffect(() => { let on = true; loadCases().then((l) => { if (on) { setCases(l.cases); setCasesLater(l.later); } }).catch(() => {}); return () => { on = false; }; }, [caseTick]);
   const spotsHere = useMemo<CaseHere[]>(() => [...caseSpots(caseView, where), ...cases.flatMap((c) => c.spots.filter((p) => p.zone === where).map((p) => ({ id: `${c.id}:${p.id}`, name: p.name, left: p.hot ? 1 : 0, label: p.label, at: { zone: p.zone, x: p.x, y: p.y, npc: p.char, img: p.img, w: p.w } })))], [caseView, cases, where]);
   // 새로 단 문은 지나갈 수 없게 막는다(오피스에는 집이 없어 다른 막힌 칸과 겹치지 않는다)
   useEffect(() => { const m = mapOf(where), d = where === "office" ? spotsHere.filter((q) => q.at.img) : []; if (!d.length) return; m.setExtraBlocks(d.map((q) => ({ left: q.at.x - (q.at.w ?? 190) / 2, right: q.at.x + (q.at.w ?? 190) / 2, top: q.at.y - 50, bottom: q.at.y }))); return () => m.setExtraBlocks([]); }, [spotsHere, where]);
@@ -3277,7 +3277,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
       {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
       {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
-      {notebook && <CaseNotebook cases={cases} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) jumpTo(zone as Where, () => setCaseWay(null)); }} onClose={() => setNotebook(false)} />}
+      {notebook && <CaseNotebook cases={cases} later={casesLater} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) jumpTo(zone as Where, () => setCaseWay(null)); }} onClose={() => setNotebook(false)} />}
       {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, viewCase } from '../lib/space/caseEngine.ts';
+import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, shownCases, viewCase } from '../lib/space/caseEngine.ts';
 // 진짜 사건이 아니라 시험용 가짜 이야기
 const room = { id: 'r', name: '방', img: '/r.webp', width: 100, height: 100, floor: [[0, 0], [100, 0], [100, 100], [0, 100]], blocks: [], fronts: [], start: { x: 50, y: 50 }, exits: [{ id: 'out', name: '나가기', at: { x: 50, y: 90 } }], stations: [{ id: 'a', name: '책상', at: { x: 50, y: 50 }, crop: [0, 0, 50, 50], things: [{ id: 'box', name: '상자', box: [0, 0, 9, 9] }, { id: 'lamp', name: '서랍', box: [10, 0, 9, 9] }] }] };
 const doc = {
@@ -46,4 +46,15 @@ test('처음부터 끝까지: 순서를 건너뛸 수 없고 정답은 화면에
   act(s, 'board', { do: 'done' }); act(s, 'fin', { do: 'end' });
   const end = viewCase('ax99', doc, s); assert.deepEqual(end.spots, [], '해결하면 의뢰인과 문이 사라진다'); assert.ok(end.solved); assert.equal(end.score.stars, 1); assert.equal(end.got.think[0], 2);
   assert.ok(canOpen(doc, s, 'rep')); assert.equal(enterSpot(doc, s, 'kim'), null);
+});
+// 2026-12-28 사용자 「앞사건을 깨야 다음사건이 보이게 만들어줘, 대신 직무별로 하나씩은 보이게」
+test('사건은 직무마다 앞을 풀어야 다음이 보인다', () => {
+  const f = (id, job, solved = false, locked = false) => ({ id, job, solved, locked }), ids = (l) => [...shownCases(l)].join();
+  assert.equal(ids([f('a1', 'AX'), f('a2', 'AX'), f('d1', '데이터'), f('d2', '데이터')]), 'a1,d1');
+  assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX'), f('d1', '데이터'), f('a3', 'AX')]), 'a1,a2,d1');
+  // 뒤 사건을 먼저 풀었던 사람도 앞에서부터 다시 하나씩
+  assert.equal(ids([f('a1', 'AX'), f('a2', 'AX', true), f('a3', 'AX')]), 'a1');
+  // 존이 안 열린 사건은 보여 주되 뒤를 막지 않는다
+  assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', false, true), f('a3', 'AX'), f('a4', 'AX')]), 'a1,a2,a3');
+  assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', true)]), 'a1,a2');
 });

@@ -40,7 +40,7 @@ type Scene = Common & (
   | { kind: "form"; title: string; help: string; rows: { name: string; list: string[] }[] }
   | { kind: "report"; recap: string[]; tail: string });
 type Of<K extends Scene["kind"]> = Extract<Scene, { kind: K }>;
-interface Got { view?: CaseCard; scene?: Scene; idle?: { idle: string; who: string }; out?: ActOut; won?: number; bonus?: number; cases?: CaseCard[] }
+interface Got { view?: CaseCard; scene?: Scene; idle?: { idle: string; who: string }; out?: ActOut; won?: number; bonus?: number; cases?: CaseCard[]; later?: CaseLater[]; }
 type Act = (act: Record<string, unknown>) => Promise<Got | null>;
 
 async function call(body: Record<string, unknown>): Promise<Got> {
@@ -48,7 +48,9 @@ async function call(body: Record<string, unknown>): Promise<Got> {
   if (!r?.ok) throw new Error(j?.message ?? "연결이 잠시 끊겼어요. 다시 해 주세요.");
   return j as Got;
 }
-export const loadCases = async () => (await call({ do: "list" })).cases ?? [];
+/** 앞 사건을 풀어야 보이는 사건. 제목은 모르고 직무와 명함이 있는지만 안다 */
+export interface CaseLater { job: string; card: boolean }
+export const loadCases = async (): Promise<{ cases: CaseCard[]; later: CaseLater[] }> => { const r = await call({ do: "list" }); return { cases: r.cases ?? [], later: r.later ?? [] }; };
 
 function Pop({ title, wide, tall, onClose, children }: { title: string; wide?: boolean; /** 내용이 짧아도 높이를 지킨다(탭을 바꿀 때 창이 움직이지 않게) */ tall?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -188,16 +190,16 @@ function Report({ v, prize, recap, tail, onDone }: { v: CaseCard; prize: Prize; 
 /** 얼마나 잘 풀었나는 메달로, 난이도는 점으로 나눠 보인다(2026-12-24 사용자 「난이도도 별이고, 안틀린것도 별이야?」) */
 const MEDAL: Record<number, string> = { 1: "🥉 동메달", 2: "🥈 은메달", 3: "🥇 금메달" }, LEVEL: Record<number, string> = { 1: "쉬움", 2: "보통", 3: "어려움", 4: "아주 어려움" };
 /** 사건 수첩: 난이도 · 직무 · 갈 존 · 모은 수 · 지금 할 일 · 증거. 해결한 사건은 여기서 다시 푼다 */
-export function CaseNotebook({ cases, where, onView, onMap, onGo, onClose }: { cases: CaseCard[]; /** 지금 있는 존 */ where: string; onView: (v: CaseCard) => void; onMap: () => void; /** 그 자리로 간다. 다른 존이면 옮긴 뒤에 걷는다 */ onGo: (id: string, zone: string) => void; onClose: () => void }) {
+export function CaseNotebook({ cases, later, where, onView, onMap, onGo, onClose }: { cases: CaseCard[]; later: CaseLater[]; /** 지금 있는 존 */ where: string; onView: (v: CaseCard) => void; onMap: () => void; /** 그 자리로 간다. 다른 존이면 옮긴 뒤에 걷는다 */ onGo: (id: string, zone: string) => void; onClose: () => void }) {
   const way = (c: CaseCard, spot?: string) => { const p = c.spots.find((x) => x.id === spot); if (!p) return null; const here = p.zone === where; return <span className="flex shrink-0 gap-2">{here && <button type="button" onClick={onMap} className="rounded-lg border-2 border-[#a47864] bg-white px-3 py-1 text-sm font-bold text-[#6b4636]">🗺️ 지도</button>}<button type="button" onClick={() => onGo(`${c.id}:${p.id}`, p.zone)} className="rounded-lg bg-[#855e4c] px-3 py-1 text-sm font-bold text-white">{here ? "👣 찾아가기" : `🚪 ${ZONE[p.zone] ?? p.zone}(으)로 가기`}</button></span>; };
   const [bag, setBag] = useState<string | null>(null), [sure, setSure] = useState<string | null>(null), [msg, setMsg] = useState("");
   // 명함 칸은 명함이 나오는 사건 수만큼. 사건을 더하면 칸도 는다(2026-12-24 사용자 「나중에 추가할수도 있게」)
-  const slots = cases.filter((c) => c.card), got = slots.filter((c) => c.everSolved);
+  const slots = cases.filter((c) => c.card), got = slots.filter((c) => c.everSolved), hidden = later.filter((x) => x.card).length;
   // 미완료 · 완료로 나누고, 그 아래에서 직무로 거른다(2026-12-24 사용자 「완료 미완료 탭 나눠주면 좋겠고 하위 탭으로 직무별로도」). 다시 푸는 사건은 미완료에 둔다
   const [done, setDone] = useState(() => cases.length > 0 && cases.every((c) => c.solved)), [job, setJob] = useState("");
   const part = cases.filter((c) => c.solved === done), jobs = [...new Set(cases.map((c) => c.job))], show = part.filter((c) => !job || c.job === job);
   const again = async (id: string) => { if (sure !== id) return setSure(id); setSure(null); try { const r = await call({ do: "again", case: id }); if (r.view?.who) clearDrafts(draftKey(r.view.who, id)); if (r.view) onView(r.view); } catch (e) { setMsg((e as Error).message); } };
-  return createPortal(<Pop title="🗂️ 사건 수첩" wide tall onClose={onClose}><p className="mt-1">의뢰인을 찾아가 말을 걸면 사건이 시작돼요. 하고 싶은 사건만 골라 풀어도 돼요.</p>{slots.length > 0 && <section aria-label="모은 검은 명함" className="mt-3 rounded-2xl bg-[#241a2e] px-4 py-3 text-white"><p className="font-bold">🃏 검은 명함 {got.length}/{slots.length}</p><p className="mt-1 text-sm text-white/85">사건마다 발견되는 「만능 AI 상회」의 명함이에요. 새 사건이 올 때마다 자리가 늘어나요. 모을수록 이 회사의 정체에 가까워져요.</p><ul className="mt-2 flex flex-wrap gap-2">{slots.map((c) => <li key={c.id} title={c.title}>{c.everSolved ? <img src={c.card} alt={`${c.title}에서 얻은 명함`} className="h-10 w-16 rounded object-cover ring-2 ring-[#ffd76a]" /> : <span role="img" aria-label="빈 명함 자리" className="grid h-10 w-16 place-items-center rounded border-2 border-dashed border-white/40 text-white/60">?</span>}</li>)}</ul></section>}
+  return createPortal(<Pop title="🗂️ 사건 수첩" wide tall onClose={onClose}><p className="mt-1">의뢰인을 찾아가 말을 걸면 사건이 시작돼요. 사건을 풀면 그 직무의 다음 사건이 나타나요.</p>{slots.length + hidden > 0 && <section aria-label="모은 검은 명함" className="mt-3 rounded-2xl bg-[#241a2e] px-4 py-3 text-white"><p className="font-bold">🃏 검은 명함 {got.length}/{slots.length + hidden}</p><p className="mt-1 text-sm text-white/85">사건마다 발견되는 「만능 AI 상회」의 명함이에요. 새 사건이 올 때마다 자리가 늘어나요. 모을수록 이 회사의 정체에 가까워져요.</p><ul className="mt-2 flex flex-wrap gap-2">{slots.map((c) => <li key={c.id} title={c.title}>{c.everSolved ? <img src={c.card} alt={`${c.title}에서 얻은 명함`} className="h-10 w-16 rounded object-cover ring-2 ring-[#ffd76a]" /> : <span role="img" aria-label="빈 명함 자리" className="grid h-10 w-16 place-items-center rounded border-2 border-dashed border-white/40 text-white/60">?</span>}</li>)}{Array.from({ length: hidden }, (_, i) => <li key={`later${i}`}><span role="img" aria-label="빈 명함 자리" className="grid h-10 w-16 place-items-center rounded border-2 border-dashed border-white/40 text-white/60">?</span></li>)}</ul></section>}
     <div role="group" aria-label="완료 여부" className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-[#f0e9e0] p-1">{[false, true].map((x) => <button key={String(x)} type="button" aria-pressed={done === x} onClick={() => { setDone(x); setBag(null); setSure(null); }} className={`rounded-xl px-3 py-2.5 text-lg font-extrabold ${done === x ? (x ? "bg-[#3f7a4f] text-white" : "bg-[#855e4c] text-white") : "text-[#554d47]"}`}>{x ? "✅ 완료" : "🔎 미완료"} {cases.filter((c) => c.solved === x).length}</button>)}</div>
     <div role="group" aria-label="직무" className="mt-2 flex flex-wrap gap-2">{["", ...jobs].map((j) => <button key={j} type="button" aria-pressed={job === j} onClick={() => setJob(j)} className={`rounded-full border-2 px-4 py-1.5 text-[15px] font-bold ${job === j ? "border-[#2f4a6b] bg-[#2f4a6b] text-white" : "border-[#c5d3e4] bg-white text-[#2f4a6b]"}`}>{j || "전체"} {part.filter((c) => !j || c.job === j).length}</button>)}</div>
     {!show.length && <p className="mt-4 rounded-2xl border-2 border-dashed border-line-strong p-6 text-center">{done ? "아직 해결한 사건이 없어요. 「미완료」에서 하나 골라 보세요." : job ? `「${job}」에는 남은 사건이 없어요.` : "남은 사건이 없어요. 모두 해결했어요! 🎉"}</p>}
@@ -210,5 +212,5 @@ export function CaseNotebook({ cases, where, onView, onMap, onGo, onClose }: { c
     {c.todo.length > 0 && <ul className="mt-2 space-y-1 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]">{c.todo.map((t) => <li key={t.text} className="flex flex-wrap items-center justify-between gap-2 py-0.5"><span>▸ {t.text}</span>{way(c, t.spot)}</li>)}</ul>}
     {c.score && <p className="mt-1 text-sm">틀린 답 {c.score.miss}번 · 힌트 {c.score.hint}번</p>}
     <div className="mt-3 flex flex-wrap gap-2">{c.evidence.length > 0 && <button type="button" onClick={() => setBag(bag === c.id ? null : c.id)} aria-expanded={bag === c.id} className={GHOST}>📒 증거 {bag === c.id ? "접기" : "보기"}</button>}{c.solved && <button type="button" onClick={() => again(c.id)} className={GHOST}>{sure === c.id ? "정말 처음부터 다시?" : "다시 풀기"}</button>}</div>
-    {bag === c.id && <Bag list={c.evidence} />}</li>)}</ul><p role="status" className={BAD}>{msg}</p></Pop>, document.body);
+    {bag === c.id && <Bag list={c.evidence} />}</li>)}</ul>{!done && jobs.filter((j) => !job || j === job).map((j) => [j, later.filter((x) => x.job === j).length] as const).filter(([, n]) => n > 0).map(([j, n]) => <p key={j} className="mt-4 rounded-2xl border-2 border-dashed border-line-strong px-4 py-3 text-center text-[15px]">🔒 「{j}」 사건이 {n}개 더 있어요. 지금 사건을 풀면 하나씩 나타나요.</p>)}<p role="status" className={BAD}>{msg}</p></Pop>, document.body);
 }

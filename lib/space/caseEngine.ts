@@ -38,6 +38,13 @@ export interface CaseDoc {
 }
 export interface CaseState { done: string[]; ev: string[]; seen: string[]; miss: number; hint: number; skip: number; talk: Record<string, { stage: number; hit: string[]; lamps: number }>; claims: Record<string, { option: string; evidence: string[] }>; hints: Record<string, number> }
 export const LAMPS = 5;
+/** 지금 보이는 사건(2026-12-28 사용자 「앞사건을 깨야 다음사건이 보이게 … 직무별로 하나씩은 보이게」). 순서대로 받은 목록에서 직무마다 앞을 다 푼 데까지와 그다음 하나.
+ *  존이 안 열려 못 푸는 사건은 보여 주되 뒤를 막지 않는다(막으면 그 직무를 더 할 수 없다) */
+export function shownCases(files: { id: string; job: string; solved: boolean; locked: boolean }[]): Set<string> {
+  const shown = new Set<string>(), stop = new Set<string>();
+  for (const f of files) { if (stop.has(f.job)) continue; shown.add(f.id); if (!f.solved && !f.locked) stop.add(f.job); }
+  return shown;
+}
 export const newState = (doc: CaseDoc): CaseState => ({ done: [], ev: [...doc.start], seen: [], miss: 0, hint: 0, skip: 0, talk: {}, claims: {}, hints: {} });
 
 export const meets = (s: CaseState, c?: Cond) => (c ?? []).every((x) => { const not = x[0] === '!', k = not ? x.slice(1) : x; return (k.startsWith('e:') ? s.ev.includes(k.slice(2)) : s.done.includes(k)) !== not; });
