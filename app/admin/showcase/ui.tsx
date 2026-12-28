@@ -22,10 +22,10 @@ export function ReviewButtons({ postId, state }: { postId: string; state: string
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {state !== 'shown' && (
-        <button type="button" disabled={pending} onClick={() => run(() => reviewShowcase({ postId, show: true }))} className={`${buttonClass} border-ink bg-ink text-white hover:bg-mocha-deep`}>승인하고 아지트에 공개</button>
+        <button type="button" disabled={pending} onClick={() => run(() => reviewShowcase({ postId, show: true }))} className={`${buttonClass} border-ink bg-ink text-white hover:bg-mocha-deep`}>아지트에 다시 공개</button>
       )}
       {state !== 'declined' && (
-        <button type="button" disabled={pending} onClick={() => run(() => reviewShowcase({ postId, show: false }))} className={`${buttonClass} border-line-strong text-ink-soft hover:border-mocha`}>{state === 'shown' ? '아지트 공개 내리기' : '공개하지 않기'}</button>
+        <button type="button" disabled={pending} onClick={() => run(() => reviewShowcase({ postId, show: false }))} className={`${buttonClass} border-line-strong text-ink-soft hover:border-mocha`}>{'아지트에서 내리기'}</button>
       )}
       <span role="status" className="text-xs text-mute">{message}</span>
     </div>

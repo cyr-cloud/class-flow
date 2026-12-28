@@ -49,8 +49,8 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
     ? await createHtmlPost(client, slug, key, lesson, parsed.value, html.value)
     : await createPost(client, slug, key, lesson, parsed.value);
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };
-  if (promptShare && form.get('azit_ok') === '1') {
-    // 아지트 동의까지 저장한 뒤 상세로 보내, 상태를 바로 볼 수 있게 한다. 저장에 실패해도 결과물은 올라가 있고 상세에서 다시 누를 수 있다.
+  if (promptShare) {
+    // 올리기 화면에서 공개된다고 알린 뒤라 승인 없이 바로 아지트에 보인다(2026-12-28 사용자 결정). 저장에 실패해도 결과물은 올라가 있고 상세에서 다시 누를 수 있다.
     await setShowcase(client, result.id, true);
     redirect(postPath(coursePath(slug, key, lesson), result.id));
   }

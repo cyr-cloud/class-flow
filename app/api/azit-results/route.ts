@@ -4,7 +4,7 @@ import { PROMPT_COURSE } from '@/lib/azit/model';
 import { syncPrompts } from '@/lib/azit/sync';
 import { galleryImageUrl } from '@/lib/gallery/model';
 
-// 유코의 아지트가 읽어 가는 결과물 목록 (GAL-10). 동의와 관리자 확인이 끝난 것만 DB 함수가 돌려준다.
+// 유코의 아지트가 읽어 가는 결과물 목록 (GAL-10). 공개된 것만 DB 함수가 돌려준다. 신고 3번이면 숨겨져 여기서도 빠진다.
 // 로그인 정보를 쓰지 않고(누가 불러도 같은 값) 1분 동안 저장해 둔다 → 숨기거나 지우면 1분 안에 빠진다.
 export const dynamic = 'force-dynamic';
 

@@ -148,12 +148,7 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
             <input type="checkbox" name="face_ok" value="1" required checked={faceOk} onChange={(ev) => setFaceOk(ev.target.checked)} className="mt-1 size-4 shrink-0 accent-mocha" />
             <span>내 사진이거나, 사진 속 사람에게 올려도 된다고 허락받았어요. 만 14세 미만의 얼굴은 없어요. <b>(필수)</b></span>
           </label>
-          {!edit && (
-            <label className="flex items-start gap-3">
-              <input type="checkbox" name="azit_ok" value="1" className="mt-1 size-4 shrink-0 accent-mocha" />
-              <span><b>유코의 아지트에도 공개할래요.</b> 로그인하지 않은 사람도 그림, 글, 닉네임을 볼 수 있어요. 선생님이 확인한 뒤 나오고, 언제든 취소할 수 있어요. (선택)</span>
-            </label>
-          )}
+          <p className="text-ink-soft">올리면 클래스플로우와 유코의 아지트에 바로 공개돼요. <b>로그인하지 않은 사람도</b> 그림, 글, 닉네임을 볼 수 있어요. 언제든 지울 수 있고, 신고가 3번 쌓이면 자동으로 내려가요.</p>
         </fieldset>
       )}
 

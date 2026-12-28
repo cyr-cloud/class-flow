@@ -5,9 +5,9 @@ export const AZIT_URL = 'https://azit.yuniq-coding.shop';
 export type ShowcaseState = 'off' | 'waiting' | 'shown' | 'declined';
 export const SHOWCASE_LABEL: Record<ShowcaseState, string> = {
   off: '공개 안 함',
-  waiting: '선생님이 확인하는 중',
+  waiting: '준비 중',
   shown: '공개 중',
-  declined: '공개하지 않기로 했어요',
+  declined: '관리자가 내렸어요',
 };
 export const isShowcaseState = (v: unknown): v is ShowcaseState => typeof v === 'string' && Object.hasOwn(SHOWCASE_LABEL, v);
 
