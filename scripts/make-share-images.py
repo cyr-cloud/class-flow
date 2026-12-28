@@ -26,7 +26,7 @@ def flat(color, blob):
     c = Image.new('RGBA', (W, H), color); ImageDraw.Draw(c).ellipse((640, 40, 1240, 640), fill=blob); return c
 def save(c, name): c.convert('RGB').save(f'public/share/{name}.jpg', quality=88, optimize=True)
 
-c = flat('#faf7f3', '#efe2d8'); put(c, pic('home/dog.webp', 280), 1078, 590); put(c, pic('illustrations/teacher.webp', 520), 895, 631); words(c, '클래스플로우란?', '기능과 사용법을\n한눈에 볼 수 있어요'); save(c, 'about')
+c = flat('#faf7f3', '#efe2d8'); put(c, pic('illustrations/teacher.webp', 520), 880, 631); put(c, pic('home/dog.webp', 250), 1085, 600); words(c, '클래스플로우란?', '기능과 사용법을\n한눈에 볼 수 있어요'); save(c, 'about')
 c = flat('#f6efe8', '#e6d3c5'); put(c, pic('illustrations/student.webp', 560), 930, 631); words(c, '내 강의실', '듣는 강의와 차시,\n실습 결과가 모여 있어요'); save(c, 'room')
 c = cover('ui/trail/meadow.webp').convert('RGBA'); put(c, pic('home/welcome-c2.webp', 400), 860, 580); put(c, pic('home/dog.webp', 270), 1065, 590); words(c, '배움 오솔길', '읽고, 풀고, 한 걸음씩\n이론과 문제를 차근차근', True); save(c, 'practice')
 c = cover('home/village.webp', y=.8).filter(ImageFilter.GaussianBlur(3)).convert('RGBA'); put(c, pic('home/yuko.webp', 400), 830, 585); put(c, pic('home/dance-030.webp', 300), 1060, 560); put(c, pic('home/bot.webp', 190), 1000, 280); words(c, '마을', '캐릭터와 같이 공부하는 마을\n친구들과 만나요', True); save(c, 'village')
