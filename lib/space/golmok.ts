@@ -59,9 +59,9 @@ export function nightMarketOn(now: Date = new Date()): boolean {
 }
 
 /** 야시장 옷 노점(GAME-279): 분홍 천막 앞. 밤 모드일 때만 열 수 있다 */
-export const NIGHT_STALL = { x: 1444, y: 3235, label: '🏮 네온 옷 노점' };
-/** 노점에 걸어 둔 옷(2026-12-24 「옷 걸어 줘」 → 「진열은 2안이 낫다」). 파는 날(12/25~27)이 지나면 걷는다. 다음 옷은 그림과 날짜만 바꾼다 */
-export const NIGHT_RACK = { src: '/space/golmok/night/rack-nightmarket2026.webp', until: '2026-12-28T00:00:00+09:00' };
+export const NIGHT_STALL = { x: 1444, y: 3235, label: '🏮 야시장 옷 노점' };
+/** 노점에 걸어 둔 옷(2026-12-24 「옷 걸어 줘」 → 「진열은 2안이 낫다」). 파는 날(2027-01-01~03)이 지나면 걷는다. 다음 옷은 그림과 날짜만 바꾼다 */
+export const NIGHT_RACK = { src: '/space/golmok/night/rack-newyear2027.webp', until: '2027-01-04T00:00:00+09:00' };
 export const nightRackOn = (now: number = Date.now()): boolean => now < Date.parse(NIGHT_RACK.until);
 export const nearNightStall = (p: Spot): boolean => Math.hypot(p.x - NIGHT_STALL.x, p.y - NIGHT_STALL.y) < 110;
 

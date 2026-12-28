@@ -79,7 +79,7 @@ test('마을 모습 값: 기본·크리스마스·직업 의상, 그림이 없�
 });
 
 test('붉은 양 의상(GAME-108): 오피스 기본 8명 + 유코·테리 커플룩, 마을 모습 값 끝 글자 s를 마을 API가 받는다', async () => {
-  const {lookKey, seasonOfKey, SHEEP_IDS, SHEEP_VOTE_IDS, SEASONS, LETTERS} = await import('../lib/characters/model.ts');
+  const {isLookKey, lookKey, seasonOfKey, SHEEP_IDS, SHEEP_VOTE_IDS, SEASONS, LETTERS} = await import('../lib/characters/model.ts');
   assert.deepEqual(SHEEP_IDS, [1, 2, 3, 4, 5, 6, 7, 8, 97, 101]);
   // 2026-12 인기투표에서 표를 받아 만든 7명(GAME-205, 14 태오는 만들지 않음). DB costume_releases(202612160010)와 같다
   assert.deepEqual(SHEEP_VOTE_IDS, [9, 11, 13, 19, 22, 26, 31]);
@@ -89,9 +89,9 @@ test('붉은 양 의상(GAME-108): 오피스 기본 8명 + 유코·테리 커플
   assert.equal(lookKey(97, 'sheep2027'), '97s'); assert.equal(lookKey(101, 'sheep2027'), '101s'); assert.equal(lookKey(10, 'sheep2027'), '10');
   assert.equal(seasonOfKey('101s'), 'sheep2027');
   const route = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
-  const re = new RegExp(route.match(/\/(\^\(\[1-9\][^/]+\$)\/\.test\(k\)/)[1]);
-  for (const k of ['4', '4x', '97j', '8s', '101s']) assert.ok(re.test(k), k);
-  assert.ok(!re.test('102s'));
+  assert.match(route, /keys\.every\(isLookKey\)/);
+  for (const k of ['4', '4x', '97j', '8s', '101s']) assert.ok(isLookKey(k), k);
+  assert.ok(!isLookKey('102s'));
 });
 
 test('중세 왕국 17~32번도 앉기·바닥·앞뒤 걷기 그림을 쓴다(선물상자 후보, 2026-12-03)', () => {
@@ -143,6 +143,8 @@ test('붉은 양 잠옷은 2027-01-01 0시(한국) 전에는 그림 주소를 �
   assert.deepEqual(names('2026-12-25T17:59:59+09:00'), [XMAS]);
   assert.deepEqual(names('2026-12-31T23:59:59+09:00'), [XMAS, 'nightmarket2026']);
   assert.deepEqual(names('2027-01-01T00:00:00+09:00'), [XMAS, SHEEP, 'nightmarket2026']);
+  assert.deepEqual(names('2027-01-01T17:59:59+09:00'), [XMAS, SHEEP, 'nightmarket2026']);
+  assert.deepEqual(names('2027-01-01T18:00:00+09:00'), [XMAS, SHEEP, 'nightmarket2026', 'newyear2027']);
   const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
   // 주소는 모두 만들되, 관리자가 아니면 공개 전 의상 주소를 뺀다(관리자는 1월 전에도 입어 본다)
   assert.match(files, /characterFiles\(admin = false\)/);
@@ -175,4 +177,13 @@ test('상점 캐릭터 칸: 얻는 방법 글에서 받는 레벨을 뽑는다',
   assert.equal(levelText('가입 알(6명 중 1명)'), 'Lv.2~6');
   assert.equal(levelText('Lv.13 달성'), 'Lv.13');
   assert.equal(levelText('선물상자'), null);
+});
+
+// 강의 화면이 붉은 양 · 야시장 옷을 거절하던 것(2026-12-28). 계절 의상을 더하면 마을과 강의가 함께 받아야 한다
+test('모습 값: 모든 계절 의상을 마을과 강의가 받는다', async () => {
+  const {isLookKey, lookKey, SEASONS} = await import('../lib/characters/model.ts');
+  for (const s of SEASONS) for (const id of s.ids) assert.ok(isLookKey(lookKey(id, s.costume)), `${s.costume} ${id}`);
+  assert.equal(new Set(SEASONS.map((s) => s.mark)).size, SEASONS.length); assert.ok(SEASONS.every((s) => s.mark !== 'j'));
+  assert.equal(lookKey(25, 'newyear2027'), '25f'); assert.equal(lookKey(2, 'newyear2027'), '2'); assert.ok(isLookKey('4j'));
+  for (const bad of ['', '0', '102', '4z', '4xx', 4, null, '../x']) assert.ok(!isLookKey(bad));
 });

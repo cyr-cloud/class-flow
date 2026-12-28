@@ -7,6 +7,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { isLookKey } from "../characters/model";
 import { initialSessionState } from "../sync/types";
 import { parseDeckMarkdown } from "../lecture/parseDeck";
 import { kv } from "./storage";
@@ -663,7 +664,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
       break;
     }
     case "look": {
-      if (!validResponder(command.responderId) || typeof command.look !== "string" || !/^([1-9]\d?|10[01])[xj]?$/.test(command.look)) throw new Error("캐릭터를 확인해 주세요.");
+      if (!validResponder(command.responderId) || !isLookKey(command.look)) throw new Error("캐릭터를 확인해 주세요.");
       const roster = state.roster ?? {};
       if (roster[command.responderId]?.look === command.look) break;
       if (!roster[command.responderId] && Object.keys(roster).length >= 500) throw new Error("이 수업에는 학생을 더 등록할 수 없어요.");

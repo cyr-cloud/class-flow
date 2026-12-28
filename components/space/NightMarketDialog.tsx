@@ -34,7 +34,7 @@ export default function NightMarketDialog({ onClose }: { onClose: () => void }) 
       <div className="flex items-start justify-between px-6 pb-3 pt-6">
         <div>
           <p className="text-xs font-bold text-[#7df0dc]">골목 마을 야시장</p>
-          <h2 id="night-title" className="mt-1 text-2xl font-bold">🏮 네온 옷 노점</h2>
+          <h2 id="night-title" className="mt-1 text-2xl font-bold">🏮 야시장 옷 노점</h2>
           <p className="mt-1 text-sm text-white/80">금 · 토 · 일 저녁 6시부터 자정까지만 <b className="text-[#ff8fc4]">반값</b>이에요. 발자국 상점에서도 팔지만 더 비싸요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-white/15">✕</button>

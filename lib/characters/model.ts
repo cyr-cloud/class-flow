@@ -125,10 +125,16 @@ export const SHEEP_FROM = '2027-01-01T00:00:00+09:00';
 export const NIGHT = 'nightmarket2026';
 export const NIGHT_IDS = [3, 32, 56];
 export const NIGHT_FROM = '2026-12-25T18:00:00+09:00';
+/** 새해 야시장 의상(GAME-294, 2026-12-28 사용자 「이번주 금토일 야시장에 팔 의상 만들어봐」): 새해 불꽃놀이 밤. 1~48번에서 똑같은 확률로 뽑은 1 소담 · 25 가온 · 46 카이.
+ *  2027-01-01 저녁 6시부터. DB costume_releases 202612280010과 같아야 한다 */
+export const FIRE = 'newyear2027';
+export const FIRE_IDS = [1, 25, 46];
+export const FIRE_FROM = '2027-01-01T18:00:00+09:00';
 export const SEASONS: { costume: string; ids: number[]; mark: string; from?: string }[] = [
   { costume: XMAS, ids: XMAS_IDS, mark: 'x' },
   { costume: SHEEP, ids: SHEEP_ALL_IDS, mark: 's', from: SHEEP_FROM },
   { costume: NIGHT, ids: NIGHT_IDS, mark: 'n', from: NIGHT_FROM },
+  { costume: FIRE, ids: FIRE_IDS, mark: 'f', from: FIRE_FROM },
 ];
 /** 지금 공개된 계절 의상만 */
 export const liveSeasons = (now = Date.now()) => SEASONS.filter((s) => !s.from || now >= Date.parse(s.from));
@@ -142,6 +148,8 @@ export const lookKey = (char: number, costume: string) => {
   const season = SEASONS.find((s) => s.costume === costume && s.ids.includes(char));
   return `${char}${season ? season.mark : costume === JOB && JOB_IDS.includes(char) ? 'j' : ''}`;
 };
+/** 모습 값이 맞는 모양인가(마을 · 강의가 같이 쓴다). 계절 의상을 더하면 글자도 저절로 는다 */
+export const isLookKey = (key: unknown): key is string => typeof key === 'string' && new RegExp(`^([1-9]\\d?|10[01])[j${SEASONS.map((s) => s.mark).join('')}]?$`).test(key);
 /** 마을 모습 값에서 입은 계절 의상 이름(없으면 null) */
 export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.mark))?.costume ?? null;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
@@ -150,6 +158,7 @@ export const COSTUMES: Record<string, { name: string; icon: string; how: string 
   [JOB]: { name: '직업 의상', icon: '💼', how: '발자국 상점에서 사요' },
   [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지 · 발자국 상점' },
   [NIGHT]: { name: '네온 야시장', icon: '🏮', how: '골목 야시장 · 발자국 상점' },
+  [FIRE]: { name: '새해 불꽃놀이', icon: '🎆', how: '골목 야시장 · 발자국 상점' },
 };
 /** 의상 인기투표 선물 쪽지(GAME-205): 투표한 캐릭터의 붉은 양 의상. 알림 키이고, 의상 이름은 SHEEP이다 */
 export const SHEEP_VOTE = 'sheepvote2027';
