@@ -35,5 +35,5 @@ export function splitGuide(source: string): GuidePart[] {
   return parts;
 }
 
-/** 제목이 스스로 번호를 말하는 실습(「실습가이드 0: …」)에는 「1차시」 같은 번호를 또 붙이지 않는다 */
-export const namesItself = (title: string) => /^실습가이드 \d+/.test(title);
+/** 제목이 스스로 무엇인지 말하는 글(「실습가이드 0: …」 · 「참고: …」 · 「… Q&A」)에는 「1차시」 같은 번호를 또 붙이지 않는다 */
+export const namesItself = (title: string) => /^(실습가이드 \d+|참고: )|Q&A/.test(title);

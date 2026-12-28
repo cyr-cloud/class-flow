@@ -21,4 +21,6 @@ test('긴 울타리 안의 짧은 울타리는 닫는 표시가 아니다', () =
 test('스스로 번호를 말하는 제목', () => {
   assert.equal(namesItself('실습가이드 0: 뮤즈와 첫인사'), true);
   assert.equal(namesItself('실습가이드 모음'), false);
+  assert.equal(namesItself('사전질문 Q&A'), true);
+  assert.equal(namesItself('참고: 요즘 많이 쓰는 스킬'), true);
 });
