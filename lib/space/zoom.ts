@@ -52,3 +52,27 @@ export const REBAKE_WAIT = 300;
 export function shouldRebake(z: { want: number; now: number; pinch: boolean; at: number }, t: number): boolean {
   return z.now === z.want && !z.pinch && t - z.at >= REBAKE_WAIT;
 }
+
+/**
+ * 아이폰 · 아이패드의 브라우저(모두 WebKit)인지. 2026-12-28 「마을 확대할때마다 계속 새로 그려지다가 이런 오류가 뜸」:
+ * WebKit은 scale 값이 조금만 바뀌어도 그 아래 겹을 모두 새 배율로 다시 그린다. 두 손가락으로 벌리는 동안 초당 수십 번
+ * 다시 그리다 메모리가 넘쳐 페이지가 꺼졌다. 그래서 여기서만 「그려 둔 배율(bake)」과 「보이는 배율(z)」을 나눈다.
+ */
+export function isAppleTouch(): boolean {
+  return typeof navigator !== "undefined" && typeof CSS !== "undefined" && navigator.maxTouchPoints > 1 && CSS.supports("-webkit-touch-callout", "none");
+}
+/** 이보다 크게는 그려 두지 않는다. 화면이 3배 촘촘해서 더 늘려도 또렷하다 */
+export const BAKE_MAX = 1;
+/**
+ * 마을 판을 그려 둘 배율. 확대하는 동안에는 그대로 두고 멈춘 뒤에 한 번만 바꾼다.
+ * 많이 줄이는 중에는 큰 그림이 화면에 가득 들어와 오히려 메모리를 쓰므로, 절반 아래로 줄면 그때만 작게 다시 그린다.
+ */
+export function bakeScale(prev: number, z: number, settled: boolean): number {
+  if (!(prev > 0) || settled) return Math.min(BAKE_MAX, z);
+  return z < prev * 0.5 ? z * 0.8 : prev;
+}
+/** 왼쪽 위 (x, y)에 z배로 보이는 변환. 배율은 bake로만 적고 나머지는 원근 나눗셈(w)으로 늘려, WebKit이 배율이 바뀐 줄 모르게 한다 */
+export function bakedTransform(x: number, y: number, z: number, bake: number): string {
+  const w = bake / z, n = (v: number) => String(Number(v.toFixed(6)));
+  return `matrix3d(${n(bake)}, 0, 0, 0, 0, ${n(bake)}, 0, 0, 0, 0, 1, 0, ${n(x * w)}, ${n(y * w)}, 0, ${n(w)})`;
+}

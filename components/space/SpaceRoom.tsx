@@ -85,7 +85,7 @@ import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, typ
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
 import { holdCat } from "@/lib/space/cats";
-import { ZOOM, clampZoom, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
+import { ZOOM, bakeScale, bakedTransform, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
@@ -965,7 +965,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
   /** 지금 존 전체가 보이는 배율(가장 많이 줄인 값) */
   const lowest = useRef(() => { const b = view.current; return b ? fitZoom({ width: b.clientWidth, height: b.clientHeight }, sizeOf(whereRef.current)) : ZOOM.min; });
-  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0 });
+  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0, /** 아이폰: 그려 둔 배율 */ bake: 0, /** 아이폰인지(처음 그릴 때 한 번 잰다) */ apple: null as boolean | null });
   const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
@@ -1568,10 +1568,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           // 축소해도 전광판은 유튜브가 정한 크기보다 작아지지 않게 한다
           map.style.setProperty("--fit", String(Math.max(1, Math.min(2.2, 1 / z))));
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
-          map.style.transform = `translate3d(${-cam(mine.x + zm.lx, full.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight)}px, 0) scale(${z})`;
+          const mx = -cam(mine.x + zm.lx, full.width, box.clientWidth), my = -cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight);
+          zm.apple ??= isAppleTouch();
+          if (zm.apple) zm.bake = bakeScale(zm.bake, z, shouldRebake(zm, t));
+          map.style.transform = zm.apple ? bakedTransform(mx, my, z, zm.bake) : `translate3d(${mx}px, ${my}px, 0) scale(${z})`;
           // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
           // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다. 두 손가락으로 줄이는 중에는 굽지 않는다(휴대폰 깜빡임)
-          if (shouldRebake(zm, t) && map.dataset.z !== String(z)) {
+          if (!zm.apple && shouldRebake(zm, t) && map.dataset.z !== String(z)) {
             map.dataset.z = String(z);
             map.style.willChange = "auto";
             requestAnimationFrame(() => { map.style.willChange = ""; });
