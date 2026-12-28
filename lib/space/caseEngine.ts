@@ -134,7 +134,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'diff': return { ...b, kind: c.kind, title: c.title, help: c.help, names: c.names, cols: c.cols, cells: c.cells };
     case 'links': return { ...b, kind: c.kind, title: c.title, help: c.help, words: mix(c.groups.flatMap((g) => g.words), c.seed), got: c.groups.filter((_, i) => s.seen.includes(`${id}:${i}`)) };
     case 'cipher': return { ...b, kind: c.kind, title: c.title, help: c.help, items: c.items.map((x, i) => ({ code: shift(x.word, x.by), tip: x.tip, got: s.seen.includes(`${id}:${i}`) ? x.word : '' })) };
-    case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light') };
+    case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light'), full: s.done.includes(id) };
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
     case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, cols: c.cols, help: c.help, ask: { talk: a.talk, id: a.ok, type: a.type, label: a.label, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
@@ -145,6 +145,12 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'form': return { ...b, kind: c.kind, title: c.title, help: c.help, rows: c.rows.map(({ name, list }) => ({ name, list })) };
     case 'report': return { ...b, kind: c.kind, recap: c.recap, tail: c.tail };
   }
+}
+/** 현장의 증거를 다 찾은 방은 끝난 것으로 친다. 방 아래 문까지 걸어가야만 끝나서, 위쪽 「나가기」로 나온 사람은 추리와 학습이 열리지 않았다(2026-12-28 학생 「아이패드로 하니까 추리랑 학습이 안 되네」).
+ *  이미 그렇게 멈춘 기록도 불러올 때 풀린다 */
+export function settleRooms(doc: CaseDoc, s: CaseState): CaseState {
+  for (const [id, c] of Object.entries(doc.scenes)) if (c.kind === 'room' && !s.done.includes(id) && s.done.includes(doc.taken) && meets(s, c.need) && c.leave.need.every((x) => s.ev.includes(x))) s.done.push(id);
+  return s;
 }
 /** 자리 앞에서 E: 갈 장면이 있으면 장면 이름, 없으면 그 사람의 한마디 */
 export function enterSpot(doc: CaseDoc, s: CaseState, spot: string): { scene: string } | { idle: string; who: string } | null {
@@ -162,11 +168,17 @@ export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
   return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
 }
 
-export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
+export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
 const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
 const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
 /** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
 export function actScene(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown>): ActOut | null {
+  const out = actIn(id, doc, s, a);
+  if (!out) return null;
+  settleRooms(doc, s);
+  return doc.scenes[id].kind === 'room' ? { ...out, full: s.done.includes(id) } : out;
+}
+function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown>): ActOut | null {
   const c = doc.scenes[id], got: string[] = [];
   const give = (l?: string[]) => (l ?? []).forEach((x) => { if (!s.ev.includes(x)) { s.ev.push(x); got.push(x); } });
   const end = (more: ActOut = {}): ActOut => { add(s.done, id); give(c.give); return { ...more, ok: true, end: true, got, next: c.next, say: c.say }; };

@@ -4,7 +4,7 @@
 // 방 안을 걸어 다니다가 자리 앞에서 E → 그 자리가 크게 열리고 → 도구를 골라 소품을 하나씩 짚는다.
 // 이 파일은 화면만 안다. 무엇이 단서인지는 onUse 가 돌려주는 대답으로만 알 수 있다(정답을 화면 코드에 두지 않는다).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { caseStep, nearExit, nearStation, type CaseRoomMap, type CaseStation, type CaseThing, type Pt } from "@/lib/space/caseRoom";
+import { casePath, caseStep, nearExit, tapGoal, nearStation, type CaseRoomMap, type CaseStation, type CaseThing, type Pt } from "@/lib/space/caseRoom";
 import { caseSound } from "./caseSound";
 import person from "./SpaceRoom.module.css";
 import css from "./CaseRoom.module.css";
@@ -30,7 +30,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
   onUse: (thing: CaseThing, tool: CaseTool, close: () => void) => CaseReply | Promise<CaseReply>; onExit: (id: string) => void;
 }) {
   const stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), dark = useRef<HTMLDivElement>(null), beam = useRef<HTMLDivElement>(null), lens = useRef<HTMLDivElement>(null);
-  const pos = useRef({ ...(from ?? room.start), face: "back" }), keys = useRef(new Set<string>()), goal = useRef<Pt | null>(null), stop = useRef(false), act = useRef(() => {}), cam = useRef({ x: 0, y: 0, s: 1 });
+  const pos = useRef({ ...(from ?? room.start), face: "back" }), keys = useRef(new Set<string>()), goal = useRef<Pt | null>(null), path = useRef<Pt[]>([]), stop = useRef(false), act = useRef(() => {}), cam = useRef({ x: 0, y: 0, s: 1 });
   const [near, setNear] = useState<{ st?: CaseStation; exit?: { id: string; name: string } }>({});
   const [open, setOpen] = useState<CaseStation | null>(null), [tool, setTool] = useState<CaseTool>("look"), [on, setOn] = useState<string | null>(null), [reply, setReply] = useState<CaseReply | null>(null), [show, setShow] = useState(false), [big, setBig] = useState(false), [box, setBox] = useState({ w: 800, h: 600 });
   const popped = useRef(false); useEffect(() => { popped.current = big; }, [big]);
@@ -56,7 +56,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
       const dt = Math.min(0.05, (t - last) / 1000), q = pos.current, k = keys.current, el = body.current, box = stage.current; last = t;
       if (!el || !box) return;
       let dx = (k.has("r") ? 1 : 0) - (k.has("l") ? 1 : 0), dy = (k.has("d") ? 1 : 0) - (k.has("u") ? 1 : 0);
-      if (!dx && !dy && goal.current) { dx = goal.current.x - q.x; dy = goal.current.y - q.y; if (Math.hypot(dx, dy) < 6) { goal.current = null; dx = dy = 0; } }
+      if (!dx && !dy && goal.current) { dx = goal.current.x - q.x; dy = goal.current.y - q.y; if (Math.hypot(dx, dy) < 6) { goal.current = path.current.shift() ?? null; dx = dy = 0; } }
       const d = Math.hypot(dx, dy); let go = d > 0;
       if (go) {
         const v = (k.has("run") ? DASH : WALK) * dt, n = caseStep(room, q, (dx / d) * v, (dy / d) * v);
@@ -85,13 +85,14 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
   const shine = (x: number, y: number) => { beam.current?.style.setProperty("--bx", `${x}px`); beam.current?.style.setProperty("--by", `${y}px`); if (!reply?.note) aimLens(x, y); };
   const left = (s: CaseStation) => s.things.filter((t) => !seen.has(t.id)).length;
   return (
-    <div ref={stage} className={css.stage} onPointerDown={(e) => { if (open || busy || (e.target as HTMLElement).closest("button")) return; const r = stage.current!.getBoundingClientRect(), c = cam.current; goal.current = { x: c.x + (e.clientX - r.left) / c.s, y: c.y + (e.clientY - r.top) / c.s }; }}>
+    <div ref={stage} className={css.stage} onPointerDown={(e) => { if (open || busy || (e.target as HTMLElement).closest("button")) return; const r = stage.current!.getBoundingClientRect(), c = cam.current; path.current = casePath(room, pos.current, tapGoal(room, { x: c.x + (e.clientX - r.left) / c.s, y: c.y + (e.clientY - r.top) / c.s })); goal.current = path.current.shift() ?? null; }}>
       <div ref={world} className={css.world} style={{ width: room.width, height: room.height, backgroundImage: `url("${room.img}")` }} aria-label={room.name}>
         {room.fronts.map((f, i) => {
           const xs = f.shape.map((p) => p[0]), ys = f.shape.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys);
           return <span key={i} className={css.cover} style={{ left: x, top: y, width: Math.max(...xs) - x, height: Math.max(...ys) - y, backgroundImage: `url("${room.img}")`, backgroundSize: `${room.width}px ${room.height}px`, backgroundPosition: `${-x}px ${-y}px`, zIndex: f.base, clipPath: `polygon(${f.shape.map(([px, py]) => `${px - x}px ${py - y}px`).join(",")})` }} />;
         })}
         {room.stations.map((s) => <span key={s.id} className={css.spot} data-near={near.st?.id === s.id} data-done={left(s) === 0} style={{ left: s.at.x, top: s.at.y }} />)}
+        {room.exits.map((x) => <span key={x.id} className={css.exit} style={{ left: x.at.x, top: x.at.y }}>🚪 나가는 곳</span>)}
         <div ref={body} className={person.person} data-me><span className={`${person.body} ${css.walker}`}><span className={person.shadow} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {([["stand", look.stand], ["walk", look.walk], ["front", look.front], ["backward", look.back]] as const).map(([c, src]) => <img key={c} className={person[c]} src={src} alt="" draggable={false} />)}

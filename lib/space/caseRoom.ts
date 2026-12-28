@@ -32,6 +32,37 @@ export function caseStep(room: CaseRoomMap, p: Pt, dx: number, dy: number): Pt {
   for (const n of [{ x: p.x + dx, y: p.y + dy }, { x: p.x + dx, y: p.y }, { x: p.x, y: p.y + dy }]) if (canStand(room, n)) return n;
   return p;
 }
+/** 누른 곳까지 가구를 돌아가는 길(2026-12-28). 곧장만 걸으면 손가락으로 하는 사람은 긴 의자 같은 가구에 막혔다. 갈 수 없는 곳이면 가장 가까운 자리까지 */
+export function casePath(room: CaseRoomMap, from: Pt, to: Pt): Pt[] {
+  const G = 14, W = Math.ceil(room.width / G) + 1, at = (k: number): Pt => ({ x: (k % W) * G, y: Math.floor(k / W) * G }), clear = (a: Pt, b: Pt) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 5); for (let i = 1; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n, end = Math.min(i, n - i) * 5 < 16; if (!canStand(room, { x, y }) || (!end && [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([p, q]) => !canStand(room, { x: x + p, y: y + q })))) return false; } return true; };
+  /** 모서리에 걸리지 않게 둘레 8px 도 설 수 있는 칸으로만 간다 */
+  const roomy = (p: Pt) => [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].every(([x, y]) => canStand(room, { x: p.x + x, y: p.y + y }));
+  if (clear(from, to)) return [to];
+  const prev = new Map<number, number>(), q: number[] = [], cx = Math.round(from.x / G), cy = Math.round(from.y / G);
+  for (let r = 0; r <= 2 && !q.length; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const k = (cy + y) * W + cx + x; if (!prev.has(k) && canStand(room, at(k)) && clear(from, at(k))) { prev.set(k, -1); q.push(k); } }
+  const far = (k: number) => Math.hypot(at(k).x - to.x, at(k).y - to.y);
+  let best = q[0];
+  for (let i = 0; i < q.length; i++) {
+    const k = q[i]; if (far(k) < far(best)) best = k;
+    for (const n of [k + 1, k - 1, k + W, k - W]) if (!prev.has(n) && roomy(at(n)) && clear(at(k), at(n))) { prev.set(n, k); q.push(n); }
+  }
+  if (best === undefined) return [];
+  const all: Pt[] = canStand(room, to) && clear(at(best), to) ? [to] : [];
+  for (let k = best; k >= 0; k = prev.get(k)!) all.unshift(at(k));
+  // 곧게 갈 수 있는 데까지 건너뛴다
+  const out: Pt[] = []; let p = from, i = 0;
+  while (i < all.length) { let j = all.length - 1; while (j > i && !clear(p, all[j])) j--; p = all[j]; out.push(p); i = j + 1; }
+  return out;
+}
+/** 화면을 누른 곳이 뜻하는 자리: 나가는 문 · 조사할 자리 근처나 벽에 걸린 물건을 누르면 그 앞으로 간다 */
+export function tapGoal(room: CaseRoomMap, p: Pt): Pt {
+  const exit = near(room.exits, p, 80), st = near(room.stations, p, 60);
+  if (exit) return exit.at;
+  if (st) return st.at;
+  if (canStand(room, p)) return p;
+  const on = room.stations.filter((s) => s.things.some(({ box: [x, y, w, h] }) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h));
+  return near(on, p, 9999)?.at ?? p;
+}
 const near = <T extends { at: Pt }>(list: T[], p: Pt, r: number): T | null => {
   let best: T | null = null, d = r;
   for (const s of list) { const n = Math.hypot(s.at.x - p.x, s.at.y - p.y); if (n < d) { d = n; best = s; } }
