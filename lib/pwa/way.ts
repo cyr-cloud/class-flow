@@ -22,4 +22,4 @@ export const INSTALL_STEPS: Record<InstallWay, string[]> = {
 };
 
 /** 아래쪽 안내 카드를 먼저 보여 줄 화면. 수업 · 마을 · 로그인 · 문제 풀이 중에는 가리지 않는다 */
-export const cardPath = (path: string) => path === '/' || path === '/me' || path === '/practice' || path === '/courses';
+export const cardPath = (path: string) => path === '/' || path === '/me' || path === '/practice' || path === '/about';

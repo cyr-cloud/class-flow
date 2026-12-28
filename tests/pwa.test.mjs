@@ -14,7 +14,7 @@ test('기기마다 알맞은 추가 방법을 고른다', () => {
   ]) { assert.equal(installWay(ua, touch ?? 0), way, ua); assert.equal(INSTALL_STEPS[way].length, 3); }
 });
 test('수업 · 마을 · 로그인 화면에는 안내 카드를 띄우지 않는다', () => {
-  for (const p of ['/', '/me', '/practice', '/courses']) assert.ok(cardPath(p));
+  for (const p of ['/', '/me', '/practice', '/about']) assert.ok(cardPath(p));
   for (const p of ['/space', '/student/abc', '/teacher/abc', '/login', '/practice/bank/sql', '/me/nickname']) assert.ok(!cardPath(p), p);
 });
 test('앱 정보의 아이콘이 있고, 꽉 찬 아이콘도 하나 있다', () => {

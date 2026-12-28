@@ -23,7 +23,7 @@ export default function InstallApp() {
     {!closed && cardPath(path) && <aside aria-label="홈 화면에 추가 안내" className="fixed inset-x-3 bottom-3 z-40 hidden items-center gap-3 rounded-2xl border border-line-strong bg-paper p-3 text-left text-ink shadow-lg [@media(pointer:coarse)_and_(max-width:820px)]:flex">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/app-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl" />
-      <p className="min-w-0 flex-1 text-sm leading-snug"><b className="block">앱처럼 쓰기</b><span className="text-ink-soft">홈 화면에 추가하면 바로 열려요</span></p>
+      <p className="min-w-0 flex-1 text-sm leading-snug"><b className="block">앱처럼 쓰기</b><span className="break-keep text-ink-soft">홈 화면에 추가해 보세요</span></p>
       <button type="button" onClick={() => void add()} className="shrink-0 rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white">추가</button>
       <button type="button" onClick={closeCard} aria-label="안내 닫기" className="flex h-10 w-8 shrink-0 items-center justify-center text-base text-ink-soft">✕</button>
     </aside>}
@@ -31,7 +31,7 @@ export default function InstallApp() {
       <div className="p-5">
         <div className="flex items-start justify-between gap-3"><h2 id="install-title" className="text-xl font-bold">📱 홈 화면에 추가</h2><button type="button" onClick={() => box.current?.close()} aria-label="닫기" className="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg hover:bg-cream">✕</button></div>
         <p className="mt-1 text-[15px] text-ink-soft">한 번 추가하면 주소창 없이 앱처럼 열려요.</p>
-        <ol className="mt-4 grid gap-3">{steps.map((s, i) => <li key={s} className="flex gap-3 text-[15px] leading-relaxed"><span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mocha text-sm font-bold text-white">{i + 1}</span><span>{s}</span></li>)}</ol>
+        <ol className="mt-4 grid gap-3">{steps.map((s, i) => <li key={s} className="flex gap-3 break-keep text-[15px] leading-relaxed"><span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mocha text-sm font-bold text-white">{i + 1}</span><span>{s}</span></li>)}</ol>
         <p className="mt-4 rounded-xl bg-cream px-3 py-2 text-sm text-ink-soft">처음 열 때 로그인을 한 번 더 해야 할 수 있어요.</p>
       </div>
     </dialog>}
