@@ -2,6 +2,7 @@
 // 화면에는 viewCase · enterScene · actScene 이 골라낸 것만 보낸다. 새 사건은 자료만 넣으면 되고 이 파일은 고치지 않는다.
 import type { Beat, Evidence, Faces, TalkLine } from './caseTalk';
 import type { CaseRoomMap } from './caseRoom';
+import { mix, plainWord, shift, type Line } from './caseGames.ts';
 
 /** 조건: 모두 맞아야 한다. 'door' 끝낸 장면 · 'e:key' 가진 증거 · 앞에 ! 를 붙이면 반대 */
 export type Cond = string[];
@@ -25,6 +26,30 @@ export type SceneDoc = Base & (
   | { kind: 'push'; title: string; help: string; map: string[] }
   | { kind: 'pieces'; title: string; help: string; img: string; cols: number; rows: number; seed: number }
   | { kind: 'pairs'; title: string; help: string; /** 그림과 이름. 하나가 두 장이 된다 */ cards: [icon: string, name: string][]; seed: number }
+  /** 같은 그림 세 개를 나란히 맞춰 터뜨린다. goal 은 [그림 번호, 모을 수] */
+  | { kind: 'fruit'; title: string; help: string; icons: string[]; names: string[]; w: number; h: number; goal: [number, number][]; seed: number }
+  /** 한붓그리기. dots 는 0~100 자리 */
+  | { kind: 'stroke'; title: string; help: string; dots: [number, number][]; lines: Line[] }
+  /** 불 모두 끄기. lit 은 켜진 칸이 1 */
+  | { kind: 'lights'; title: string; help: string; n: number; lit: number[]; on: string; off: string }
+  /** 소리와 빛의 차례를 외워 따라 누른다. rounds 는 판마다의 길이 */
+  | { kind: 'echo'; title: string; help: string; pads: [icon: string, name: string, tone: number][]; rounds: number[]; seed: number }
+  /** 가로세로 낱말. 답은 서버만 안다. x · y 는 첫 글자 자리 */
+  | { kind: 'cross'; title: string; help: string; w: number; h: number; words: { x: number; y: number; down: boolean; answer: string; clue: string }[] }
+  /** 그림만 보고 맞추기. answers 의 첫째가 보여 줄 답 */
+  | { kind: 'rebus'; title: string; help: string; items: { pic: string; tip: string; answers: string[] }[] }
+  /** 관을 돌려 모두 잇기 */
+  | { kind: 'pipe'; title: string; help: string; w: number; h: number; seed: number; source: string; ends: string[] }
+  /** 명령 블록으로 로봇 보내기. main · pack 은 칸 수 */
+  | { kind: 'robot'; title: string; help: string; map: string[]; bot: string; item: string; main: number; pack: number }
+  /** 숫자 야구 자물쇠 */
+  | { kind: 'lock'; title: string; help: string; len: number; max: number; seed: number }
+  /** 다른 곳 찾기. [왼쪽, 오른쪽] */
+  | { kind: 'diff'; title: string; help: string; names: [string, string]; cols: number; cells: [string, string][] }
+  /** 네 개씩 네 묶음. 묶음의 이름은 맞힌 뒤에 보인다 */
+  | { kind: 'links'; title: string; help: string; seed: number; groups: { name: string; words: string[] }[] }
+  /** 암호판. 몇 칸 밀었는지는 보내지 않는다 */
+  | { kind: 'cipher'; title: string; help: string; items: { word: string; by: number; tip: string }[] }
   | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string }
   | { kind: 'count'; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[]; real: number[]; almost?: { vals: number[]; text: string }; says: string[]; sayOk: number[] }
   | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give: string }[] }
@@ -93,6 +118,18 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'push': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map };
     case 'pieces': return { ...b, kind: c.kind, title: c.title, help: c.help, img: c.img, cols: c.cols, rows: c.rows, seed: c.seed };
     case 'pairs': return { ...b, kind: c.kind, title: c.title, help: c.help, cards: c.cards, seed: c.seed };
+    case 'fruit': return { ...b, kind: c.kind, title: c.title, help: c.help, icons: c.icons, names: c.names, w: c.w, h: c.h, goal: c.goal, seed: c.seed };
+    case 'stroke': return { ...b, kind: c.kind, title: c.title, help: c.help, dots: c.dots, lines: c.lines };
+    case 'lights': return { ...b, kind: c.kind, title: c.title, help: c.help, n: c.n, lit: c.lit, on: c.on, off: c.off };
+    case 'echo': return { ...b, kind: c.kind, title: c.title, help: c.help, pads: c.pads, rounds: c.rounds, seed: c.seed };
+    case 'cross': return { ...b, kind: c.kind, title: c.title, help: c.help, w: c.w, h: c.h, words: c.words.map((x, i) => ({ x: x.x, y: x.y, down: x.down, clue: x.clue, len: x.answer.length, got: s.seen.includes(`${id}:${i}`) ? x.answer : '' })) };
+    case 'rebus': return { ...b, kind: c.kind, title: c.title, help: c.help, items: c.items.map((x, i) => ({ pic: x.pic, tip: x.tip, len: x.answers[0].replace(/\s/g, '').length, got: s.seen.includes(`${id}:${i}`) ? x.answers[0] : '' })) };
+    case 'pipe': return { ...b, kind: c.kind, title: c.title, help: c.help, w: c.w, h: c.h, seed: c.seed, source: c.source, ends: c.ends };
+    case 'robot': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map, bot: c.bot, item: c.item, main: c.main, pack: c.pack };
+    case 'lock': return { ...b, kind: c.kind, title: c.title, help: c.help, len: c.len, max: c.max, seed: c.seed };
+    case 'diff': return { ...b, kind: c.kind, title: c.title, help: c.help, names: c.names, cols: c.cols, cells: c.cells };
+    case 'links': return { ...b, kind: c.kind, title: c.title, help: c.help, words: mix(c.groups.flatMap((g) => g.words), c.seed), got: c.groups.filter((_, i) => s.seen.includes(`${id}:${i}`)) };
+    case 'cipher': return { ...b, kind: c.kind, title: c.title, help: c.help, items: c.items.map((x, i) => ({ code: shift(x.word, x.by), tip: x.tip, got: s.seen.includes(`${id}:${i}`) ? x.word : '' })) };
     case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light') };
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
@@ -121,7 +158,7 @@ export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
   return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
 }
 
-export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean }
+export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
 const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
 const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
 /** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
@@ -133,7 +170,28 @@ export function actScene(id: string, doc: CaseDoc, s: CaseState, a: Record<strin
   switch (c.kind) {
     case 'story': return a.do === 'end' ? end() : null;
     // 쉬어 가는 퍼즐은 점수에 들지 않아 화면의 완성을 그대로 믿는다. 건너뛰면 표시만 남는다
-    case 'sudoku': case 'push': case 'pieces': case 'pairs': if (a.do !== 'end' && a.do !== 'skip') return null; if (a.do === 'skip' && !s.done.includes(id)) s.skip++; return end();
+    case 'sudoku': case 'push': case 'pieces': case 'pairs': case 'fruit': case 'stroke': case 'lights': case 'echo': case 'pipe': case 'robot': case 'lock': case 'diff': if (a.do !== 'end' && a.do !== 'skip') return null; if (a.do === 'skip' && !s.done.includes(id)) s.skip++; return end();
+    // 낱말 놀이도 쉬어 가는 게임이라 틀려도 세지 않는다. 답은 맞힌 것만 보낸다
+    case 'links': {
+      if (a.do === 'skip') { if (!s.done.includes(id)) s.skip++; return end(); }
+      const left = () => c.groups.some((_, k) => !s.seen.includes(`${id}:${k}`));
+      if (a.do === 'end') return left() ? null : end();
+      const pick = [...new Set(strs(a.pick))]; if (a.do !== 'group' || pick.length !== 4) return null;
+      const n = c.groups.map((g) => g.words.filter((x) => pick.includes(x)).length), k = n.indexOf(4);
+      if (k < 0) return { ok: false, text: Math.max(...n) === 3 ? '아까워요! 하나만 다른 묶음이에요.' : '이 네 개는 한 묶음이 아니에요.' };
+      add(s.seen, `${id}:${k}`); return { ok: true, group: c.groups[k], full: !left() };
+    }
+    case 'cross': case 'rebus': case 'cipher': {
+      if (a.do === 'skip') { if (!s.done.includes(id)) s.skip++; return end(); }
+      const all = c.kind === 'cross' ? c.words.map((x) => [x.answer]) : c.kind === 'cipher' ? c.items.map((x) => [x.word]) : c.items.map((x) => x.answers), i = Number(a.i), w = Number.isInteger(i) ? all[i] : undefined, left = () => all.some((_, k) => !s.seen.includes(`${id}:${k}`));
+      if (a.do === 'end') return left() ? null : end();
+      if (!w) return null;
+      if (a.do === 'first') return { hint: [...w[0]][0] };
+      if (a.do !== 'word') return null;
+      if (!w.some((x) => plainWord(x) === plainWord(str(a.answer)))) return { ok: false };
+      add(s.seen, `${id}:${i}`);
+      return { ok: true, word: w[0], full: !left() };
+    }
     case 'talk': {
       const t = (s.talk[id] ??= { stage: 0, hit: [], lamps: LAMPS }), st = c.stages[t.stage], left = st.lines.filter((l) => l.ok && !t.hit.includes(l.id));
       if (a.do === 'next') { if (left.length) return null; if (t.stage + 1 >= c.stages.length) return end(); s.talk[id] = { stage: t.stage + 1, hit: [], lamps: LAMPS }; return { redo: true }; }
