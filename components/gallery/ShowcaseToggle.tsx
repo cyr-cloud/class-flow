@@ -18,7 +18,7 @@ export default function ShowcaseToggle({ postId, initial }: { postId: string; in
       <p className="mt-1 leading-relaxed text-ink-soft">
         {state === 'off' ? '지금은 클래스플로우에서만 보여요. 공개하면 누구나 보는 유코의 아지트에도 그림, 글, 닉네임이 나와요.'
           : state === 'declined' ? '클래스플로우에서는 그대로 보여요.'
-            : state === 'shown' ? '누구나 유코의 아지트에서 볼 수 있어요. 공개를 취소하면 1분 안에 사라지고, 클래스플로우에는 남아요.' : '곧 유코의 아지트에 나와요.'}
+            : state === 'shown' ? '누구나 유코의 아지트에서 볼 수 있어요. 공개를 취소하면 곧 사라지고, 클래스플로우에는 남아요.' : '곧 유코의 아지트에 나와요.'}
       </p>
       {state !== 'declined' && (
         <button type="button" disabled={pending} onClick={() => change(state === 'off')}

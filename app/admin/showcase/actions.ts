@@ -18,5 +18,5 @@ export async function reviewShowcase(input: { postId: string; show: boolean }): 
   const { data, error } = await client.rpc('azit_showcase_review', { p_post: input.postId, p_show: input.show });
   if (error || data !== true) return { ok: false, message: '처리하지 못했어요. 올린 사람이 취소했을 수 있으니 새로고침해 주세요.' };
   revalidatePath('/admin/showcase');
-  return { ok: true, message: input.show ? '공개했어요. 1분쯤 뒤 아지트에 나와요.' : '아지트에 공개하지 않아요.' };
+  return { ok: true, message: input.show ? '공개했어요. 아지트를 새로고침하면 나와요.' : '아지트에 공개하지 않아요.' };
 }

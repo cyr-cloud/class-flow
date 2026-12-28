@@ -5,7 +5,7 @@ import { syncPrompts } from '@/lib/azit/sync';
 import { galleryImageUrl } from '@/lib/gallery/model';
 
 // 유코의 아지트가 읽어 가는 결과물 목록 (GAL-10). 공개된 것만 DB 함수가 돌려준다. 신고 3번이면 숨겨져 여기서도 빠진다.
-// 로그인 정보를 쓰지 않고(누가 불러도 같은 값) 1분 동안 저장해 둔다 → 숨기거나 지우면 1분 안에 빠진다.
+// 로그인 정보를 쓰지 않고(누가 불러도 같은 값) 5초만 저장해 둔다 → 올리거나 지운 것이 새로고침하면 거의 바로 보인다(아지트 쪽에서도 5초 더 저장될 수 있다).
 export const dynamic = 'force-dynamic';
 
 interface Row { code: string; lesson: number; id: string; title: string; body: string; image: string | null; likes: number; author: string }
@@ -28,5 +28,5 @@ export async function GET() {
       image: image ? galleryImageUrl(env.NEXT_PUBLIC_SUPABASE_URL, image) : null,
       url: `${env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '')}/courses/${PROMPT_COURSE}/${lesson}/posts/${id}`,
     })),
-  }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60' } });
+  }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=5' } });
 }
