@@ -11,6 +11,7 @@ const timeFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', mo
 const SECTIONS = [
   { id: 'COURSE', title: '강의 · 차시', body: '강의 만들기, 차시 추가·순서 변경, 실습 안내 작성', href: '/admin/courses' },
   { id: 'ADM-02', title: '신고 처리', body: '결과물·댓글 숨김·복구·삭제, 글쓴이 이용 정지', href: '/admin/reports' },
+  { id: 'GAL-10', title: '아지트 공개 신청', body: '학생이 신청한 프롬프트 결과물 확인', href: '/admin/showcase' },
   { id: 'SHARE', title: '링크 · QR 공유', body: '차시 짧은 링크(/p/코드)와 QR 이미지 내려받기', href: '/admin/share' },
   { id: 'ADM-04', title: '가입자', body: '가입한 사람 목록과 찾기, 신고된 계정 이용 정지', href: '/admin/members' },
   { id: 'ADM-03', title: '현황', body: '새 가입자(날짜별)와 차시별 결과물 수', href: '/admin/stats' },

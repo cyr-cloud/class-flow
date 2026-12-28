@@ -1097,3 +1097,7 @@
 - 웹교안: `after` 에 `{type:"form", prompt, items}`. 새싹 3주차 2~4일 맨 앞을 「지난 수업 돌아보기 · 복습폼」 안내 한 장 + 복습폼 한 장으로 바꿨다(CLS-108 의 실시간 퀴즈 3장 · 설문 5장은 뺌). 개념 확인 3문항은 전날 퀴즈를 옮기지 않고 안 낸 개념으로 새로 냈다.
 - 검사: reviewForm 3 · liveSecurity 16 · privateSurvey 2 · survey 3 · webDeck 9 · webDeckConnect 2 · liveRanking 5 통과, eslint · tsc 통과. 로컬(webpack dev)에서 강사 요약 · 학생 폼 화면 확인.
 - CLS-109 운영 확인(2026-12-24): 운영 시험 수업에서 강사 직접 추가 · 학생 제출 · 실시간 집계 · 강사만 의견 접힘 · 정답 공개 뒤 학생 화면 확인, 학생 기록 지움. 정답 공개 전 학생 화면 문항이 「객관식」으로 보여 CLS-109b 로 「퀴즈」 표시. 노션: https://app.notion.com/p/440abd06af53812e90c2f8f5fa5eb937
+
+## GAL-10 프롬프트 결과물을 유코의 아지트에 공개 (2026-12-28)
+- 기존 결과물 갤러리를 그대로 쓰고 동의·확인 표(azit_showcase)만 더함. 글을 고치면 다시 확인, 숨기거나 지우면 바로 빠짐
+- 검사: 권한 시험 15개(PGlite), 갤러리·강의 시험 33개, tsc·eslint, 가짜 DB로 차시 자동 만들기 확인

@@ -1,0 +1,32 @@
+import { createClient } from '@supabase/supabase-js';
+import { authConfig } from '@/lib/auth/config';
+import { PROMPT_COURSE } from '@/lib/azit/model';
+import { syncPrompts } from '@/lib/azit/sync';
+import { galleryImageUrl } from '@/lib/gallery/model';
+
+// 유코의 아지트가 읽어 가는 결과물 목록 (GAL-10). 동의와 관리자 확인이 끝난 것만 DB 함수가 돌려준다.
+// 로그인 정보를 쓰지 않고(누가 불러도 같은 값) 1분 동안 저장해 둔다 → 숨기거나 지우면 1분 안에 빠진다.
+export const dynamic = 'force-dynamic';
+
+interface Row { code: string; lesson: number; id: string; title: string; body: string; image: string | null; likes: number; author: string }
+
+export async function GET() {
+  const env = authConfig();
+  if (!env) return Response.json({ open: [], items: [] }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  let { data, error } = await client.rpc('azit_showcase_public');
+  // 아지트에 새로 실린 프롬프트가 있으면 올릴 자리를 만들고 다시 읽는다. 실패해도 지금 있는 것은 그대로 보여 준다.
+  if (!error && data && await syncPrompts((data as { open: string[] }).open).catch(() => 0)) {
+    ({ data, error } = await client.rpc('azit_showcase_public'));
+  }
+  if (error || !data) return Response.json({ open: [], items: [] }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  const { open, items } = data as { open: string[]; items: Row[] };
+  return Response.json({
+    open,
+    items: items.map(({ lesson, id, image, ...r }) => ({
+      ...r,
+      image: image ? galleryImageUrl(env.NEXT_PUBLIC_SUPABASE_URL, image) : null,
+      url: `${env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '')}/courses/${PROMPT_COURSE}/${lesson}/posts/${id}`,
+    })),
+  }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60' } });
+}

@@ -17,6 +17,9 @@ import { loadCourse } from '../../../../data';
 import { VisibilityNote } from '../../../../ui';
 import PageContainer from '@/components/PageContainer';
 import HtmlFrame from '@/components/gallery/HtmlFrame';
+import ShowcaseToggle from '@/components/gallery/ShowcaseToggle';
+import { PROMPT_COURSE } from '@/lib/azit/model';
+import { myShowcase } from '@/lib/azit/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,10 +76,11 @@ export default async function PostPage(props: Props) {
   const user = await currentUser();
   const loginPath = user ? null : '/login?next=' + encodeURIComponent(here);
   const client = await createUserClient({ readOnly: true });
-  const [signup, comments, banned] = await Promise.all([
+  const [signup, comments, banned, showcase] = await Promise.all([
     user ? signupState(client, user.id) : null,
     post.status === 'visible' ? commentsForViewer(client, course.slug, key, post.id).catch(() => []) : [],
     user ? isUploadBanned(client) : false,
+    course.slug === PROMPT_COURSE && post.is_mine && post.status === 'visible' ? myShowcase(client, post.id) : null,
   ]);
   const nicknamePath = user && signup && !signup.complete ? nicknameSetupPath(here) : null; // 닉네임·약관 동의가 없으면 그 화면으로
   const updated = (await props.searchParams).updated === '1';
@@ -171,6 +175,8 @@ export default async function PostPage(props: Props) {
           )}
         </div>
       </article>
+
+      {showcase && <ShowcaseToggle key={showcase} postId={post.id} initial={showcase} />}
 
       {post.status === 'visible' && (
         <Comments slug={course.slug} accessKey={key} lesson={lesson.number} postId={post.id} loginPath={loginPath} nicknamePath={nicknamePath} bannedMessage={banned ? BANNED_MESSAGE : null}

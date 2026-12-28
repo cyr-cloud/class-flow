@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { cleanAccessKey, coursePath, parseLessonNumber, SLUG_PATTERN } from '@/lib/course/model';
 import { isPostId, parseComment, parseHtmlFile, parsePostInput, parseReport, postPath } from '@/lib/gallery/model';
 import { BANNED_MESSAGE, CONSENT_MESSAGE, createHtmlPost, createPost, deletePost as deletePostRow, postForViewer, updatePost } from '@/lib/gallery/store';
+import { PROMPT_COURSE, type ShowcaseState } from '@/lib/azit/model';
+import { setShowcase } from '@/lib/azit/store';
 import { createUserClient } from '@/lib/supabase/server';
 
 export interface PostFormState { message?: string; errors?: Record<string, string> }
@@ -23,6 +25,9 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
   if (!data.user) return { message: '로그인이 끝났어요. 다시 로그인해주세요.' };
 
   const postId = String(form.get('postId') ?? '');
+  // 프롬프트 따라 하기(GAL-10): 얼굴 사진이 많아 올릴 때마다 본인·허락 확인을 받는다.
+  const promptShare = slug === PROMPT_COURSE;
+  if (promptShare && form.get('face_ok') !== '1') return { message: '내 사진이거나 허락받은 사진인지 확인해 주세요.' };
   // HTML 결과물(GAL-09): 새로 올릴 때만 받는다. 고칠 때 파일은 그대로 두고 제목·소개만 바꾼다.
   const htmlName = form.get('html_name');
   const html = !postId && htmlName ? parseHtmlFile(htmlName, form.get('html')) : null;
@@ -44,6 +49,11 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
     ? await createHtmlPost(client, slug, key, lesson, parsed.value, html.value)
     : await createPost(client, slug, key, lesson, parsed.value);
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };
+  if (promptShare && form.get('azit_ok') === '1') {
+    // 아지트 동의까지 저장한 뒤 상세로 보내, 상태를 바로 볼 수 있게 한다. 저장에 실패해도 결과물은 올라가 있고 상세에서 다시 누를 수 있다.
+    await setShowcase(client, result.id, true);
+    redirect(postPath(coursePath(slug, key, lesson), result.id));
+  }
   redirect(coursePath(slug, key, lesson) + (key ? '&' : '?') + 'posted=1');
 }
 
@@ -144,4 +154,14 @@ export async function reportContent(input: CommentTarget & { target: string; tar
   if (error) return { ok: false, message: '신고하지 못했어요. 잠시 후 다시 시도해주세요.' };
   if (data !== true) return { ok: false, message: '내 글이거나 이미 숨겨진 글은 신고할 수 없어요.' };
   return { ok: true };
+}
+
+// 내 결과물을 유코의 아지트에 보이기·거두기 (GAL-10). 본인 글인지는 DB 함수가 확인한다.
+export async function setMyShowcase(input: { postId: string; agree: boolean }): Promise<{ ok: true; state: ShowcaseState } | { ok: false; message: string }> {
+  if (!isPostId(input.postId) || typeof input.agree !== 'boolean') return { ok: false, message: '잘못된 요청입니다.' };
+  const client = await createUserClient();
+  const { data } = await client.auth.getUser();
+  if (!data.user) return { ok: false, message: '로그인이 끝났어요. 다시 로그인해주세요.' };
+  const state = await setShowcase(client, input.postId, input.agree);
+  return state ? { ok: true, state } : { ok: false, message: '바꾸지 못했어요. 잠시 후 다시 눌러 주세요.' };
 }
