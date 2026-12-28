@@ -11,6 +11,7 @@ import type { CaseRoomMap, CaseThing, Pt } from "@/lib/space/caseRoom";
 import type { Beat, Evidence, Faces, TalkAct, TalkReply } from "@/lib/space/caseTalk";
 import CaseBoard, { type CaseClaim } from "./CaseBoard";
 import { CardPairs, PicturePieces, PictureSudoku, PushBoxes, PuzzleFrame, SortBoard, type SortCard } from "./CasePuzzles";
+import CaseDesk, { type DeskScene } from "./CaseDesk";
 import CaseRoom, { type CaseReply, type CaseTool } from "./CaseRoom";
 import CaseTalk from "./CaseTalk";
 import { CaseDraft, clearDrafts, draftKey, useDraft } from "./caseDraft";
@@ -34,6 +35,7 @@ type Scene = Common & (
   | { kind: "count"; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[] }
   | { kind: "tape"; title: string; help: string; from: number; to: number; frames: { i: number; at: number; img: string; got: boolean }[] }
   | { kind: "sql"; title: string; db: string; tables: [string, string][]; items: [string, string][]; cols?: Record<string, string>; help?: string; ask: { talk?: AskTalk; id: string; type: "nums" | "pairs"; label: string; title: string; hints: string[]; max: number } }
+  | DeskScene
   | { kind: "sort"; title: string; cards: SortCard[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: "number"; title: string; text: string; question: string; unit: string }
   | { kind: "board"; claims: CaseClaim[] }
@@ -170,6 +172,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       case "count": return wrap(s.bg, <CountSheet key={key} s={s} act={act} onBack={() => open("room")} />);
       case "tape": return wrap(s.bg, <Tape key={s.id} s={s} act={act} onBack={() => open("room")} />);
       case "sql": return wrap(s.bg, <SqlDesk key={s.ask.id} s={s} act={act} onBack={() => onClose()} />);
+      case "desk": return wrap(s.bg, <CaseDesk key={s.ask.id} s={s} act={act} onBack={() => (s.back ? open(s.back) : onClose())} />);
       case "sort": return wrap(s.bg, <section className={`${SHEET} w-[min(920px,100%)]`}><h2 className="mb-3 text-2xl font-extrabold">{s.title}</h2><SortBoard key={key} cards={s.cards} bins={s.bins} onCheck={async (where) => { const r = await act({ do: "sort", where }); return r?.out?.ok ? "" : r?.out?.text ?? ""; }} /></section>);
       case "number": return wrap(s.bg, <NumberSheet key={key} s={s} act={act} />);
       case "form": return wrap(s.bg, <FormSheet key={key} s={s} act={act} />);

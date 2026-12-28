@@ -32,7 +32,7 @@ const SLIDES: Slide[] = [
     // 사건 파일 공개(GAME-292, 2026-12-28 사용자 「세 개 먼저 공개」). 발자국은 DB case_files.reward(30 · 60 · 100), 메달은 lib/space/caseEngine.ts 그대로
     id: "case-files", posted: "2026-12-28", tag: "NEW · 사건 파일", title: "의뢰인의 사건을 맡아 풀어요", village: true, tone: "bg-[#f6efe4]",
     text: "마을 위쪽 「🗂️ 사건」을 누르면 도움이 필요한 의뢰인이 기다려요. 현장에서 증거를 찾고, 사람들 말의 앞뒤를 맞춰 진짜 문제를 밝혀요. 쉬운 맛보기 사건부터 하나씩 열리고, 직무별 사건도 계속 늘어나요.",
-    chips: ["🔍 증거 찾기 · 심문 · 추리", "🧩 스도쿠 같은 쉬어 가는 퍼즐", "👣 사건마다 발자국 30~100개", "🏷️ 사건 칭호"],
+    chips: ["🔍 증거 찾기 · 심문 · 추리", "🧩 스도쿠 같은 쉬어 가는 퍼즐", "👣 사건마다 발자국 30~120개", "🏷️ 사건 칭호"],
     art: <div className="flex h-full items-center justify-center gap-3 px-4">{[["ax00/bg", "-rotate-3"], ["wk01/bg", "rotate-2"], ["ax01/bg-stock", "-rotate-2"]].map(([id, turn]) => <Image key={id} src={`/space/case/${id}.webp`} alt="사건 현장" width={480} height={320} unoptimized className={`h-auto w-[30%] rounded-xl border-4 border-white object-cover shadow-md ${turn}`} />)}</div>,
   },
   {

@@ -58,3 +58,16 @@ test('사건은 직무마다 앞을 풀어야 다음이 보인다', () => {
   assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', false, true), f('a3', 'AX'), f('a4', 'AX')]), 'a1,a2,a3');
   assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', true)]), 'a1,a2');
 });
+
+test('분석 화면(desk): 정답은 화면에 보내지 않고, 줄을 모두 맞게 골라야 다음 것으로 넘어간다', () => {
+  const doc = { title: 'd', job: 'PM', stars: 1, intro: '', faces: {}, evidence: { e1: { id: 'e1', icon: '', name: '', desc: '' } }, start: [], taken: 'd', solved: 'd', counts: { think: [], game: [], learn: ['d'] }, todo: [], spots: [{ id: 's', zone: 'village', x: 0, y: 0, name: 's', idle: '', go: [{ scene: 'd' }] }],
+    scenes: { d: { kind: 'desk', bg: '', title: '', help: '', app: '', skin: 'analytics', period: '', pages: [{ id: 'p', group: '', icon: '', name: '', tables: [{ name: '', heads: ['a'], rows: [{ id: 'r1', cells: ['1'] }, { id: 'r2', cells: ['2'] }, { id: 'r3', cells: ['3'] }] }] }], asks: [{ ok: 'q1', title: '', rows: ['r1', 'r2'], hints: ['h'], miss: '{n}줄', give: ['e1'] }, { ok: 'q2', title: '', num: 60, unit: '개', hints: [], miss: '아니에요', give: [] }] } } };
+  assert.deepEqual(checkDoc(doc), []);
+  const s = newState(doc), v = JSON.stringify(sceneView('d', doc, s));
+  assert.ok(!/"num"|"miss"|"give"|\["r1","r2"\]/.test(v));
+  assert.equal(actScene('d', doc, s, { do: 'answer', rows: ['r1', 'r3'] }).text, '1줄');
+  assert.equal(actScene('d', doc, s, { do: 'answer', rows: ['r1', 'r2', 'r3'] }).ok, false);
+  assert.deepEqual(actScene('d', doc, s, { do: 'answer', rows: ['r2', 'r1'] }).got, ['e1']);
+  assert.equal(actScene('d', doc, s, { do: 'answer', answer: '' }).ok, false);
+  assert.equal(actScene('d', doc, s, { do: 'answer', answer: '60' }).end, true);
+});
