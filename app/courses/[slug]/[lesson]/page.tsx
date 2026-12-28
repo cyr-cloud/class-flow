@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import TrackOnMount from "@/components/analytics/TrackOnMount";
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import ReactMarkdown from 'react-markdown';
+import LessonGuide from '@/components/course/LessonGuide';
+import { namesItself } from '@/lib/course/guideParts';
+import { dayPath } from '@/lib/course/days';
+import { daysForViewer } from '@/lib/course/dayStore';
 import { coursePath, parseLessonNumber } from '@/lib/course/model';
 import { MAX_PAGE, galleryImageUrl, htmlPreviewPath, linkLabel, parseListQuery, postListPath, postPath, type PostSort } from '@/lib/gallery/model';
 import { lessonPostCounts, listPosts, postsForViewer } from '@/lib/gallery/store';
@@ -61,10 +64,12 @@ export default async function LessonPage(props: Props) {
   const { sort, page } = parseListQuery(query.sort, query.page);
   const client = await createUserClient({ readOnly: true });
   const signedIn = !!(await currentUser()); // HTML 결과물(GAL-09)은 로그인한 사람만 본다
-  const [{ posts, hasMore }, counts] = await Promise.all([
+  const [{ posts, hasMore }, counts, days] = await Promise.all([
     listPosts(client, course.slug, key, lesson.number, sort, page).catch(() => ({ posts: [], hasMore: false })),
     lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>()),
+    lesson.day_id ? daysForViewer(client, course.slug, key).catch(() => []) : [],
   ]);
+  const day = days.find((d) => d.id === lesson.day_id); // 일자에 붙은 실습은 그 일자로 돌아간다
   const total = counts.get(lesson.number) ?? posts.length;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const lessonPath = coursePath(course.slug, key, lesson.number);
@@ -76,18 +81,14 @@ export default async function LessonPage(props: Props) {
   return (
     <PageContainer className="py-8 sm:py-14">
       <VisibilityNote course={course} />
-      <Link href={coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {course.title}</Link>
-      <p className="eyebrow mt-4">{lesson.number}차시 / {lessons.length}</p>
-      <h1 className="mt-2 text-2xl font-bold leading-snug text-ink">{lesson.title}</h1>
+      <Link href={day ? dayPath(course.slug, key, day.day) : coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {day ? `${day.title} ${day.summary}`.trim() : course.title}</Link>
+      {!namesItself(lesson.title) && <p className="eyebrow mt-4">{lesson.number}차시 / {lessons.length}</p>}
+      <h1 className="mt-2 break-keep text-2xl font-bold leading-snug text-ink">{lesson.title}</h1>
 
       <section aria-labelledby="guide" className="mt-6 rounded-2xl border border-line bg-cream px-5 py-5">
         <h2 id="guide" className="eyebrow">실습 안내</h2>
         {lesson.guide_md.trim() ? (
-          <div className="guide-markdown mt-3 text-[15px] leading-relaxed text-ink">
-            <ReactMarkdown components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> }}>
-              {lesson.guide_md}
-            </ReactMarkdown>
-          </div>
+          <LessonGuide source={lesson.guide_md} />
         ) : (
           <p className="mt-3 text-sm text-mute">이 차시는 아직 실습 안내가 없어요. 강의 영상을 따라 만들어 보세요.</p>
         )}
@@ -183,13 +184,13 @@ export default async function LessonPage(props: Props) {
       <nav aria-label="차시 이동" className="mt-12 grid grid-cols-2 gap-3 border-t border-line pt-6">
         {prev ? (
           <Link href={coursePath(course.slug, key, prev.number)} className="min-w-0 rounded-xl border border-line px-4 py-3 hover:border-mocha">
-            <span className="block text-xs text-mute">← 이전 {prev.number}차시</span>
+            <span className="block text-xs text-mute">← 이전{namesItself(prev.title) ? '' : ` ${prev.number}차시`}</span>
             <span className="mt-1 block truncate text-sm text-ink">{prev.title}</span>
           </Link>
         ) : <span />}
         {next ? (
           <Link href={coursePath(course.slug, key, next.number)} className="min-w-0 rounded-xl border border-line px-4 py-3 text-right hover:border-mocha">
-            <span className="block text-xs text-mute">다음 {next.number}차시 →</span>
+            <span className="block text-xs text-mute">다음{namesItself(next.title) ? '' : ` ${next.number}차시`} →</span>
             <span className="mt-1 block truncate text-sm text-ink">{next.title}</span>
           </Link>
         ) : <span />}
