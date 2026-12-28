@@ -1,4 +1,5 @@
 import { DOOR_X, houseLook, type House, type HouseState, type Piece } from "@/lib/space/houses";
+import { seenRect } from "@/lib/space/zoom";
 import styles from "./HouseView.module.css";
 
 const box = (p: Piece) => ({ left: p.left, top: p.top, width: p.w, height: p.h, zIndex: p.z ? Math.round(p.z) : 1 });
@@ -6,7 +7,7 @@ const box = (p: Piece) => ({ left: p.left, top: p.top, width: p.w, height: p.h, 
 /** 분양 집 한 채(GAME-211): 빈 집은 1등급 그림 + 「입주자 구함」 팻말, 입주하면 등급 그림 · 3등급부터 마당과 드래곤 · 신수 */
 /** 그림에서 문을 눌렀는가: 문 가운데 ±12% · 아래 40%(2026-12-18 사용자 「문앞에서도 들어가져야지」) */
 const onDoor = (e: React.MouseEvent<HTMLElement>, cx: number) => {
-  const r = e.currentTarget.getBoundingClientRect();
+  const r = seenRect(e.currentTarget);
   const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
   return Math.abs(fx - cx) < 0.12 && fy > 0.6;
 };

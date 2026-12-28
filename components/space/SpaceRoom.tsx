@@ -85,7 +85,7 @@ import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, typ
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
 import { holdCat } from "@/lib/space/cats";
-import { ZOOM, bakeScale, bakedTransform, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
+import { ZOOM, bakeScale, bakedTransform, checkBake, resetBake, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
@@ -965,7 +965,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
   /** 지금 존 전체가 보이는 배율(가장 많이 줄인 값) */
   const lowest = useRef(() => { const b = view.current; return b ? fitZoom({ width: b.clientWidth, height: b.clientHeight }, sizeOf(whereRef.current)) : ZOOM.min; });
-  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0, /** 아이폰: 그려 둔 배율 */ bake: 0, /** 아이폰인지(처음 그릴 때 한 번 잰다) */ apple: null as boolean | null });
+  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0, /** 아이폰: 판을 줄여 둔 크기 */ bake: 0, /** 아이폰인지(처음 그릴 때 한 번 잰다) */ apple: null as boolean | null, /** 판을 바꾼 뒤 자리를 재야 하는지 */ check: false, /** 사진 찍는 중 */ plain: false, /** 지금 화면에 보이는 자리와 배율 */ x: 0, y: 0, z: 1 });
   const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
@@ -1570,8 +1570,16 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
           const mx = -cam(mine.x + zm.lx, full.width, box.clientWidth), my = -cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight);
           zm.apple ??= isAppleTouch();
-          if (zm.apple) zm.bake = bakeScale(zm.bake, z, shouldRebake(zm, t));
-          map.style.transform = zm.apple ? bakedTransform(mx, my, z, zm.bake) : `translate3d(${mx}px, ${my}px, 0) scale(${z})`;
+          zm.x = mx; zm.y = my; zm.z = z;
+          const small = zm.apple && !zm.plain; // 사진을 찍는 동안에는 판을 원래 크기로 둔다
+          if (small) { const b = bakeScale(zm.bake, z, shouldRebake(zm, t)); if (b !== zm.bake || !map.style.zoom) { zm.bake = b; map.style.zoom = String(b); zm.check = true; } }
+          else if (map.style.zoom) { map.style.zoom = ""; zm.bake = 0; resetBake(); }
+          map.style.transform = small ? bakedTransform(mx, my, z, zm.bake) : `translate3d(${mx}px, ${my}px, 0) scale(${z})`;
+          if (small && zm.check) {
+            const ok = checkBake(map.getBoundingClientRect(), { left: box.getBoundingClientRect().left + mx, width: full.width * z }, zm.bake);
+            if (ok !== "wait") zm.check = false;
+            if (ok === false) zm.apple = false;
+          }
           // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
           // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다. 두 손가락으로 줄이는 중에는 굽지 않는다(휴대폰 깜빡임)
           if (!zm.apple && shouldRebake(zm, t) && map.dataset.z !== String(z)) {
@@ -1588,7 +1596,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         const f = Math.min(1, dt * 9);
         ai.x += (ai.tx - ai.x) * f;
         ai.y += (ai.ty - ai.y) * f;
-        botEl.current.style.transform = `translate3d(${ai.x}px, ${ai.y}px, 0)`;
+        botEl.current.style.transform = zoom.current.apple ? `translate(${ai.x}px, ${ai.y}px)` : `translate3d(${ai.x}px, ${ai.y}px, 0)`;
         // 떠다니므로 나무와 지붕 위에 보인다
         botEl.current.style.zIndex = "90000";
         botEl.current.dataset.left = String(ai.left);
@@ -1605,7 +1613,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         // 날고 있으면(드래곤·날개) 바위·건물 같은 물체보다 위에 그린다(2026-12-14 폭포 바위 위를 날 때 몸이 가려졌다). 다리 높이도 안 탄다
         const aloft = isFlying(p) || wingFlying(p) || (p.pid === me.current && flying.current);
         const bridgeLift = p.place === "fantasy" && !p.fly && !aloft ? fantasyBridgeLift(p) : 0;
-        p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
+        // 아이폰은 3D로 옮기는 것마다, 또 그 위에 겹친 소품마다 겹이 따로 생긴다. 판 하나에 같이 그리게 2D로 옮긴다
+        p.el.style.transform = zoom.current.apple ? `translate(${p.x}px, ${p.y - bridgeLift}px)` : `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
         // 신수를 타고 물체에 겹치면 반투명(GAME-188). 남의 신수도 각자 화면이 같은 지도로 잰다
@@ -1855,10 +1864,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     setMenu(null);
     goal.current = null;
     input.current?.blur();
-    const map = world.current;
-    if (!map) return;
-    const r = map.getBoundingClientRect(), z = r.width / sizeOf(whereRef.current).width;
-    const point = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+    const b = view.current?.getBoundingClientRect(), { x, y, z } = zoom.current;
+    if (!b) return;
+    const point = { x: (e.clientX - b.left - x) / z, y: (e.clientY - b.top - y) / z };
     target.current = whereRef.current === "fantasy" && !flying.current ? fantasyBridgeTarget(point) : point;
   }
   // 사건 상태는 골목 마을을 연 사람만(DB escape_open_for_me), 들어올 때 한 번 받는다. 관리자만 받던 것을 2026-12-24 야시장 점검에서 고침
@@ -2065,10 +2073,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   async function shoot() {
     if (shooting || !view.current || !world.current) return;
     keys.current.clear(); target.current = null;
-    setShooting(true);
-    try { setShot(await captureVillage(view.current, world.current, styles.trail)); }
+    setShooting(true); zoom.current.plain = true;
+    try { if (zoom.current.apple) await new Promise((r) => setTimeout(r, 120)); setShot(await captureVillage(view.current, world.current, styles.trail)); }
     catch (e) { tell(e instanceof Error && e.message.includes("오래") ? e.message : "사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요."); }
-    finally { setShooting(false); }
+    finally { zoom.current.plain = false; setShooting(false); }
   }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
