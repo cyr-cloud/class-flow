@@ -1124,3 +1124,4 @@
 - 「참고: …」 · 「… Q&A」 글에는 차시 번호를 붙이지 않는다(`namesItself`)
 - 노션 원본은 그대로 둔다
 - 운영: 03d11e05 배포, classflow-prod에 수업 5개를 SQL로 만듦(글 md5 같음). 로그인 없이 37쪽 200 · 파일 243개 200, 열쇠 없거나 다른 달 열쇠면 404. guide_md는 20000자까지라 9월 · 11월 가이드 0은 표와 그림 설명 표기만 줄였다
+- 교안 PDF 미리보기가 X-Frame-Options DENY에 막혀 `samples/guides/*.pdf`만 같은 사이트 끼워 넣기를 허용(next.config.ts)
