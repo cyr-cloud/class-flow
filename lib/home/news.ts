@@ -11,5 +11,13 @@ export const daysSince = (posted: string, today: string) => Math.round((Date.par
 
 export const fresh = (s: { posted: string; keep?: boolean }, today = todayKst()) => !!s.keep || daysSince(s.posted, today) < NEWS_DAYS;
 
+/** 새 소식이 뜸해도 배너가 비지 않게 남겨 둘 최신 소식 수(2026-12-29 사용자 「그동안의 배너들이 다 없어졌네? 예전 배너만 남고」) */
+export const NEWS_MIN = 6;
+/** 보여 줄 배너: 상시 배너와 7일 안의 소식. 7일 안의 소식이 NEWS_MIN보다 적으면 최신순으로 채운다. 차례는 받은 그대로 */
+export function liveNews<T extends { posted: string; keep?: boolean }>(list: T[], today = todayKst()): T[] {
+  const latest = new Set(list.filter((s) => !s.keep).sort((a, b) => b.posted.localeCompare(a.posted)).slice(0, NEWS_MIN));
+  return list.filter((s) => fresh(s, today) || latest.has(s));
+}
+
 /** 12/7 처럼 */
 export const monthDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;

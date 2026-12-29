@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import PromoVideo from "@/components/PromoVideo";
 import { accountStatus } from "@/lib/auth/statusStore";
-import { fresh, monthDay } from "@/lib/home/news";
+import { fresh, liveNews, monthDay } from "@/lib/home/news";
 
 interface Slide { id: string; /** 배너를 올린 날(한국 시간) */ posted: string; /** 상시 안내·기간 이벤트라 일주일이 지나도 둔다 */ keep?: boolean; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 마을이 아닌 곳으로 가는 소식이면 그 주소 */ href?: string; /** 이때만 보인다 */ when?: () => boolean }
 
@@ -301,7 +301,7 @@ export default function EventSlider() {
   const status = useSyncExternalStore(accountStatus.subscribe, accountStatus.read, accountStatus.server);
   const still = useSyncExternalStore(followReduced, reduced, () => true);
   const closed = !!status?.signedIn && !status.game;
-  const slides = SLIDES.filter((s) => !(closed && s.village) && (!s.when || s.when()) && fresh(s));
+  const slides = liveNews(SLIDES.filter((s) => !(closed && s.village) && (!s.when || s.when())));
   const [at, setAt] = useState(0);
   const [stopped, setStopped] = useState(false);
   const [hold, setHold] = useState(false);
@@ -334,7 +334,7 @@ export default function EventSlider() {
               className="page-x grid w-full grid-rows-[11rem_1fr] md:min-h-[320px] md:grid-cols-[1.05fr_1fr] md:grid-rows-1">
               <div className="relative min-h-0 overflow-hidden md:order-last"><div className="absolute inset-0">{s.art}</div></div>
               <div className="flex flex-col justify-center pb-16 pt-6 md:py-10 md:pb-16 md:pr-8">
-                <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{tagWithDate(s.tag, monthDay(s.posted))}</p>
+                <p className={`text-xs font-bold tracking-wide ${s.dark ? "text-[#ffcf6b]" : "text-mocha-deep"}`}>{tagWithDate(fresh(s) ? s.tag : s.tag.replace(/^NEW /, ""), monthDay(s.posted))}</p>
                 <h2 className="mt-2 text-2xl font-bold leading-snug break-keep sm:text-[28px]">{s.title}</h2>
                 <p className={`mt-2 text-sm leading-6 break-keep ${s.dark ? "text-white/80" : "text-ink-soft"}`}>{s.text}</p>
                 {s.chips && (
