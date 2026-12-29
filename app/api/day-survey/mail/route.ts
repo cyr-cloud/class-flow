@@ -19,7 +19,9 @@ export async function POST(request: Request) {
   if (error) { console.error('claim_day_survey_mail', error.code ?? error.message); return no(500); }
   const r = (Array.isArray(data) ? data[0] : null) as { email: string; news: boolean; day_id: string; day: string; title: string; slug: string; access_key: string | null } | null;
   if (!r || r.day_id !== day) return no(409); // 이미 보냈거나 연락처를 받지 않은 답
+  // 차시 제목은 날짜(26.12.30.Wed)라서 메일에는 수업 이름을 쓴다
+  const { data: course } = await admin.from('courses').select('title').eq('slug', r.slug).maybeSingle();
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://class.yuniq-coding.shop';
   const q = new URLSearchParams({ course: r.slug, day: r.day, ...(r.access_key ? { key: r.access_key } : {}), t: token });
-  return Response.json({ ok: true, email: r.email, news: r.news, title: r.title, materials: `${site}/api/day-survey?${q}`, page: site + dayPath(r.slug, r.access_key, r.day), course: site + coursePath(r.slug, r.access_key) }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ ok: true, email: r.email, news: r.news, title: course?.title || r.title, materials: `${site}/api/day-survey?${q}`, page: site + dayPath(r.slug, r.access_key, r.day), course: site + coursePath(r.slug, r.access_key) }, { headers: { 'Cache-Control': 'no-store' } });
 }
