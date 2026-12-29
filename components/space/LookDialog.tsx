@@ -284,7 +284,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               </div></>
             )}
             {kind === "title" && <TitleShelf onSaved={onSaved} />}
-            {kind === "deco" && stand && <DecoEditor stand={stand} name={mine.name} onSaved={onSaved} />}
+            {/* 왼쪽에서 고른 캐릭터 · 옷으로 보여 준다(2026-12-29 사용자 「캐릭터를 고른후 꾸미기로 가면 그 캐릭터가 아닌 다른 캐릭터가 나옴」) */}
+            {kind === "deco" && (picked || stand) && <DecoEditor stand={picked ? pictureOf(picked) : stand!} name={picked?.name ?? mine.name} onSaved={onSaved} />}
             {kind === "furniture" && <DecorPanel house={null} decor={null} art={petImages} picked={null} />}
             {kind === "char" && (
 

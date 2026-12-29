@@ -2,7 +2,7 @@
 // 앞으로 걷기 · 앉기 · 바닥에 앉기는 서 있는 그림에서 잰 자리를 옮겨 쓴다 — 101명 그림에서 잰 가운데 값(흔들림은 눈 사이의 0.1 안쪽).
 // 윙크처럼 눈을 못 찾으면 101명의 평균 자리를 쓴다(2026-12-22 시험: 98명 찾음, 3명 윙크).
 
-export interface Eyes { /** 두 눈 가운데, 그림 폭 대비 0~1 */ cx: number; cy: number; /** 두 눈 사이, 그림 폭 대비 */ d: number }
+export interface Eyes { /** 두 눈 가운데, 그림 폭 대비 0~1 */ cx: number; cy: number; /** 두 눈 사이, 그림 폭 대비 */ d: number; /** 머리 윗선: 두 눈 가운데에서 위로 얼마나 높은지(눈 사이 = 100). ear는 귀가 놓이는 양옆, head는 가운데 */ ear?: number; head?: number }
 export type DecoMotion = 'stand' | 'front' | 'sit' | 'floor' | 'back';
 
 export const EYES_FALLBACK: Eyes = { cx: 0.497, cy: 0.399, d: 0.219 };
@@ -19,7 +19,20 @@ export const MOTION_SHIFT: Record<DecoMotion, { dx: number; dy: number; k: numbe
 export function eyesFor(stand: Eyes, motion: DecoMotion): Eyes {
   const m = MOTION_SHIFT[motion];
   const cx = stand.cx + m.dx * stand.d;
-  return { cx: motion === 'back' ? 1 - cx : cx, cy: stand.cy + m.dy * stand.d, d: stand.d * m.k };
+  return { cx: motion === 'back' ? 1 - cx : cx, cy: stand.cy + m.dy * stand.d, d: stand.d * m.k, ear: stand.ear, head: stand.head };
+}
+
+/** 머리 윗선(GAME-310, 2026-12-29 사용자 「각 캐릭터에 맞게 좀 기본 위치가 지정됐음 좋겠어, 어떤 캐릭터는 귀가 막 저렇게 떠있어」).
+ *  세로줄마다 위에서 처음 만나는 진한 칸을 재서 가운데 값을 쓴다. 삐친 머리카락 · 올림머리 한쪽에 끌려가지 않게 양옆은 낮은 쪽을 따른다 */
+export function headTop(px: Uint8ClampedArray, w: number, h: number, e: Eyes): { ear: number; head: number } {
+  const unit = (e.d * w) / 100, cx = e.cx * w, cy = e.cy * w;
+  const band = (from: number, to: number) => {
+    const ys: number[] = [];
+    for (let x = Math.max(0, Math.round(cx + from * unit)); x <= Math.min(w - 1, Math.round(cx + to * unit)); x++) for (let y = 0; y < Math.min(h, cy); y++) if (px[(y * w + x) * 4 + 3] > 200) { ys.push((cy - y) / unit); break; }
+    ys.sort((a, b) => a - b);
+    return ys.length ? ys[ys.length >> 1] : 0;
+  };
+  return { ear: Math.min(band(-100, -60), band(60, 100)), head: band(-45, 45) };
 }
 
 /** RGBA 바이트에서 두 눈을 찾는다(테스트에서도 쓴다). 못 찾으면 null */
@@ -51,17 +64,20 @@ export function findEyes(px: Uint8ClampedArray, w: number, h: number): Eyes | nu
     }
     if (n >= 4) blobs.push({ n, x: sx / n, y: sy / n });
   }
-  let best: { score: number; a: typeof blobs[0]; b: typeof blobs[0] } | null = null;
+  const pairs: { score: number; a: typeof blobs[0]; b: typeof blobs[0] }[] = [];
   for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < blobs.length; j++) {
     const a = blobs[i], b = blobs[j], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
     if (dx > 0.12 * w && dx < 0.42 * w && dy < 0.05 * h) {
-      const score = a.n + b.n - dy * 3;
-      if (!best || score > best.score) best = { score, a, b };
+      pairs.push({ score: a.n + b.n - dy * 3, a, b });
     }
   }
-  if (!best) return null;
-  const [l, r] = best.a.x < best.b.x ? [best.a, best.b] : [best.b, best.a];
-  return { cx: (l.x + r.x) / 2 / w, cy: (l.y + r.y) / 2 / w, d: (r.x - l.x) / w };
+  // 흰 머리카락의 반짝임 두 덩이를 눈으로 보지 않게, 위로 머리가 충분히 남은 쌍만 고른다(98번)
+  for (const { a, b } of pairs.sort((p, q) => q.score - p.score).slice(0, 12)) {
+    const [l, r] = a.x < b.x ? [a, b] : [b, a];
+    const eyes: Eyes = { cx: (l.x + r.x) / 2 / w, cy: (l.y + r.y) / 2 / w, d: (r.x - l.x) / w }, top = headTop(px, w, h, eyes);
+    if (top.ear >= 55 && top.head >= 90) return { ...eyes, ...top };
+  }
+  return null;
 }
 
 const found = new Map<string, Promise<Eyes | null>>();

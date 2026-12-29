@@ -257,7 +257,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
       <div className={styles.actions}>
         <button type="button" aria-pressed={zoom} onClick={() => setZoom((v) => !v)}>{zoom ? "🧍 전체 보기" : "🔍 얼굴 크게"}</button>
       </div>
-      <p className={styles.note}>끌어서 옮기고, 누르면 생기는 네모의 귀퉁이 점을 끌어 크기를, 귀퉁이 점 조금 바깥을 끌어 기울기를 바꿔요. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고, 옆 · 뒷모습과 춤출 때는 숨겨져요.</p>
+      <p className={styles.note}>끌어서 옮기고, 누르면 생기는 네모의 귀퉁이 점을 끌어 크기를, 귀퉁이 점 조금 바깥을 끌어 기울기를 바꿔요. 앞모습에서 보이고, 뒷모습에서는 귀와 모자만 보여요. 옆모습과 춤출 때는 숨겨져요. 귀와 모자는 캐릭터를 바꿔도 머리 높이에 맞춰 붙어요.</p>
       {picked && sel !== null && (
         <div className={styles.tools} role="group" aria-label={`${decoItem(picked.id)?.name} 고치기`}>
           <label>크기<input type="range" min={DECO_LIMIT.sMin} max={DECO_LIMIT.sMax} value={picked.s} onChange={(e) => set(sel, { ...picked, s: Number(e.target.value) })} /></label>

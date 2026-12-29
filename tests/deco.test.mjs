@@ -67,3 +67,22 @@ test('마을은 서기 · 앞으로 걷기 · 앉기 · 바닥 · 뒷모습 그�
   assert.match(css, /\.body \.rider img \{ display: block !important; \}/);
   assert.match(room, /spirit, title, deco \}\) => \(\{[^}]*\bdeco \}/, 'sync가 deco를 넘긴다');
 });
+
+test('귀 · 모자는 캐릭터의 머리 윗선을 따라간다(GAME-310): 낮은 머리에서는 내려오고 높은 머리에서는 올라간다', async () => {
+  const { headLift } = await import('../lib/space/decoList.ts');
+  assert.ok(headLift('ear-cat', { ear: 76, head: 118 }) > 30, '머리가 낮으면 아래로');
+  assert.ok(headLift('ear-cat', { ear: 181, head: 197 }) < -50, '머리가 높으면 위로');
+  assert.ok(Math.abs(headLift('hat-frog', { ear: 154, head: 190 })) < Math.abs(headLift('hat-crown', { ear: 154, head: 190 })), '눌러쓰는 모자는 덜 움직인다');
+  assert.equal(headLift('star', { ear: 76, head: 118 }), 0, '얼굴에 붙이는 것은 그대로');
+  assert.equal(headLift('ear-cat', {}), 0, '못 재면 원래 자리');
+  const { findEyes } = await import('../lib/space/decoEyes.ts');
+  // 100x100: 머리(20줄부터), 위쪽 흰 머리카락 두 덩이, 아래쪽 진짜 눈 두 덩이
+  const px = new Uint8ClampedArray(100 * 100 * 4), dot = (x, y, c) => px.set([c, c, c, 255], (y * 100 + x) * 4);
+  for (let y = 10; y < 95; y++) for (let x = 15; x < 85; x++) dot(x, y, 90);
+  for (let y = 13; y < 17; y++) for (let x = 0; x < 6; x++) { dot(36 + x, y, 250); dot(58 + x, y, 250); }
+  for (let y = 40; y < 43; y++) for (let x = 0; x < 4; x++) { dot(38 + x, y, 250); dot(58 + x, y, 250); }
+  const e = findEyes(px, 100, 100);
+  assert.ok(Math.abs(e.cy - 0.41) < 0.02, '흰 머리카락이 아니라 눈을 고른다'); assert.ok(e.ear > 100 && e.head > 100);
+  const look = readFileSync(new URL('../components/space/LookDialog.tsx', import.meta.url), 'utf8');
+  assert.match(look, /<DecoEditor stand=\{picked \? pictureOf\(picked\)/, '꾸미기 탭은 고른 캐릭터를 보여 준다');
+});

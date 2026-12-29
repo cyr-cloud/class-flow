@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { decodeDeco, decoBackImage, decoImage, decoItem, type DecoLayer as Layer, type DecoPlaced } from "@/lib/space/decoList";
+import { decodeDeco, decoBackImage, decoImage, decoItem, headLift, type DecoLayer as Layer, type DecoPlaced } from "@/lib/space/decoList";
 import { EYES_FALLBACK, eyesFor, eyesFound, eyesOf, MOTION_SHIFT, type DecoMotion, type Eyes } from "@/lib/space/decoEyes";
 import styles from "./DecoLayer.module.css";
 
@@ -36,7 +36,7 @@ export function decoStyle(d: DecoPlaced, eyes: Eyes, motion: DecoMotion, exact =
   const back = motion === "back", x = back ? -d.x : d.x; // 뒤에서 보면 좌우가 바뀐다
   return {
     left: `${(e.cx + (x / 100) * e.d) * 100}%`,
-    top: `${((e.cy + (d.y / 100) * e.d) / h) * 100}%`,
+    top: `${((e.cy + ((d.y + headLift(d.id, e)) / 100) * e.d) / h) * 100}%`,
     width: `${(d.s / 100) * e.d * 100}%`,
     transform: back ? `translate(-50%, -50%) rotate(${-d.r}deg) scaleX(-1)` : `translate(-50%, -50%) rotate(${d.r}deg)`,
   };

@@ -98,4 +98,16 @@ export function decodeDeco(text: unknown): DecoPlaced[] {
   return out;
 }
 
+/** 머리 윗선의 가운데 값(캐릭터 · 의상 201장). 이만큼 높은 머리에서는 목록에 적힌 자리 그대로 붙는다 */
+const HEAD_MID = { ear: 108, head: 142 } as const;
+/** 푹 눌러쓰는 모자는 이마를 따라야 해서 머리 높이를 조금만 따른다 */
+const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap'];
+/** 귀 · 모자를 그 캐릭터의 머리 윗선에 맞춰 올리고 내리는 양(눈 사이 = 100, 아래가 +). GAME-310 */
+export function headLift(id: string, top: { ear?: number; head?: number }): number {
+  const g = BY_ID.get(id)?.group;
+  if (g === 'ear' && top.ear) return (HEAD_MID.ear - top.ear) * (id.startsWith('ear-puppy') ? 0.5 : 1) + (id.startsWith('ear-puppy') ? 0 : 8);
+  if (g === 'head' && top.head) return (HEAD_MID.head - top.head) * (SNUG.includes(id) ? 0.4 : 1);
+  return 0;
+}
+
 export const placeNew = (item: DecoItem): DecoPlaced => ({ id: item.id, x: item.x, y: item.y, s: item.s, r: 0 });
