@@ -8,7 +8,8 @@ import { useDraft } from "./caseDraft";
 import css from "./CaseBoard.module.css";
 
 export interface CaseClaim { id: string; question: string; options: string[]; need: number; /** 이미 맞힌 답 */ solved?: { option: string; evidence: string[] } }
-export default function CaseBoard({ claims, evidence, onCheck, children }: {
+export default function CaseBoard({ claims, evidence, onCheck, onJudge, children }: {
+  /** 있으면 다 채운 뒤 한꺼번에 채점한다(최고 난이도) */ onJudge?: (all: Record<string, { option: number; evidence: string[] }>) => Promise<string>;
   claims: CaseClaim[]; evidence: Evidence[]; onCheck: (claim: string, option: number, evidence: string[]) => { ok: boolean; text: string } | Promise<{ ok: boolean; text: string }>; children?: React.ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null), [on, setOn] = useState(claims.find((c) => !c.solved)?.id ?? ""), [opt, setOpt] = useDraft<Record<string, number>>("opt", {}), [link, setLink] = useDraft<Record<string, string[]>>("link", {}), [msg, setMsg] = useState<Record<string, string>>({}), [read, setRead] = useState<string | null>(null), [lines, setLines] = useState<{ k: string; d: string; ok: boolean }[]>([]);
@@ -31,6 +32,8 @@ export default function CaseBoard({ claims, evidence, onCheck, children }: {
     setLink((l) => { const v = l[cur.id] ?? []; return { ...l, [cur.id]: v.includes(e.id) ? v.filter((x) => x !== e.id) : [...v, e.id].slice(-cur.need) }; });
   };
   const check = async (c: CaseClaim) => { const r = await onCheck(c.id, opt[c.id], link[c.id] ?? []); setMsg((m) => ({ ...m, [c.id]: r.text })); };
+  const [verdict, setVerdict] = useState(""), ready = claims.every((c) => c.solved || (opt[c.id] !== undefined && of(c).length === c.need));
+  const judge = async () => { setVerdict(""); setVerdict(await onJudge!(Object.fromEntries(claims.map((c) => [c.id, { option: opt[c.id], evidence: link[c.id] ?? [] }])))); };
   const card = evidence.find((e) => e.id === read);
   return (
     <div ref={root} className={css.board}>
@@ -46,9 +49,9 @@ export default function CaseBoard({ claims, evidence, onCheck, children }: {
           <i data-pin={`q-${c.id}`} /><h3>{c.solved ? "✅ " : ""}{c.question}</h3>
           {c.solved ? <p className={css.answer}>{c.solved.option}</p> : <>
             <div className={css.opts}>{c.options.map((o, i) => <button key={o} type="button" aria-pressed={opt[c.id] === i} onClick={() => { setOpt((v) => ({ ...v, [c.id]: i })); setMsg((m) => ({ ...m, [c.id]: "" })); }}>{o}</button>)}</div>
-            <div className={css.go}><span>이은 증거 {of(c).length} / {c.need}</span><button type="button" disabled={opt[c.id] === undefined || of(c).length < c.need} onClick={() => check(c)}>이게 답이에요</button></div></>}
+            <div className={css.go}><span>이은 증거 {of(c).length} / {c.need}</span>{!onJudge && <button type="button" disabled={opt[c.id] === undefined || of(c).length < c.need} onClick={() => check(c)}>이게 답이에요</button>}</div></>}
           {msg[c.id] && <p role="status" className={css.msg}>{msg[c.id]}</p>}
-        </div>))}{children}</section>
+        </div>))}{onJudge && claims.some((c) => !c.solved) && <div className={css.claim}><p>추리를 모두 채우면 한꺼번에 확인해요. 틀리면 몇 개가 틀렸는지만 알 수 있어요.</p>{verdict && <p role="status" className={css.msg}>{verdict}</p>}<div className={css.go}><span>채운 추리 {claims.filter((c) => opt[c.id] !== undefined && of(c).length === c.need).length} / {claims.length}</span><button type="button" disabled={!ready} onClick={judge}>한꺼번에 확인하기</button></div></div>}{children}</section>
     </div>
   );
 }

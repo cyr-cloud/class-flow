@@ -62,3 +62,4 @@
   .top { flex-wrap: wrap; } .main { padding: 12px; }
   .table td, .table th { padding: 8px 9px; font-size: 14px; }
 }
+@media (max-width: 560px) { .cards > div { padding: 9px 10px; min-width: 0; } .cards dd { font-size: 19px; } }

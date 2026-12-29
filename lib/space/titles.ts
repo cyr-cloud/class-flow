@@ -13,7 +13,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
   return r < 0.2 ? '일반' : r < 0.4 ? '고급' : r < 0.6 ? '희귀' : r < 0.8 ? '영웅' : '전설';
 }
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
-export type TitleMetric = 'casepm03' | 'casepm14' | 'casepm06' | 'casepm13' | 'casepm22' | 'casepm07' | 'casepm11' | 'casepm16' | 'casepm08' | 'casepm15' | 'casepm20' | 'casewk01' | 'caseax02' | 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
+export type TitleMetric = 'casepm03' | 'casepm14' | 'casepm06' | 'casepm13' | 'casepm22' | 'casepm07' | 'casepm11' | 'casepm16' | 'casepm08' | 'casepm15' | 'casepm20' | 'casepm90' | 'casewk01' | 'caseax02' | 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
   | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setr' | 'setall'
   | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
@@ -95,6 +95,7 @@ export const TITLE_LIST: readonly Title[] = [
   one('casepm08', '백 번의 이유를 들은 사람', '👆', '영웅', '사건 파일', 'casepm08', 1, '사건 「버튼을 백 번 누른 손님」 해결'),
   one('casepm15', '한 통만 보내게 한 사람', '✉️', '영웅', '사건 파일', 'casepm15', 1, '사건 「같은 편지가 다섯 통」 해결'),
   one('casepm20', '세 장을 다시 고른 사람', '📚', '영웅', '사건 파일', 'casepm20', 1, '사건 「도우미가 옛날 답만 해요」 해결'),
+  one('casepm90', '숫자 넷을 하나로 만든 사람', '🎍', '전설', '사건 파일', 'casepm90', 1, '최고 난이도 사건 「아무도 거짓말하지 않았다」 해결'),
   ...line('AI 갤러리', 'aiwin', 'AI 갤러리 주제전 1등', '번', [[1, '이달의 주인공', '👑'], [3, '세 번의 박수', '👏'], [5, '주제전의 별', '🌠'], [10, '명예의 전당 작가', '🏆']]),
   // 크리에이터 스튜디오 「내 채널」(GAME-236, 2026-12-19 사용자 「내 채널 창 + 칭호로」): 스튜디오에서 한 것으로 센 구독자(DB my_gallery_titles subs)
   ...line('크리에이터 스튜디오', 'subs', '내 채널 구독자', '명', [[1000, '실버 버튼', '🥈'], [10000, '골드 버튼', '🥇'], [100000, '다이아 버튼', '💎']]),

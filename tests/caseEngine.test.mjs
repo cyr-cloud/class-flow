@@ -87,3 +87,23 @@ test('증거를 다 찾으면 문까지 걸어가지 않아도 조사가 끝나�
   const old = { ...structuredClone(s), done: s.done.filter((x) => x !== 'room') }; assert.ok(settleRooms(doc, old).done.includes('room'));
   assert.ok(!settleRooms(doc, newState(doc)).done.includes('room'));
 });
+
+test('최고 난이도(GAME-312): 등불 3개, 추리는 다 채운 뒤 한꺼번에 채점하고 틀린 수만 알려 준다', async () => {
+  const { actScene: act, newState: fresh, sceneView: see, TOP_LAMPS } = await import('../lib/space/caseEngine.ts');
+  const claim = (id, a) => ({ id, question: id, options: ['가', '나'], need: 1, a, ev: ['x'] });
+  const doc = { title: '', job: 'PM', stars: 5, intro: '', faces: {}, evidence: { x: { id: 'x' }, z: { id: 'z' } }, start: ['x', 'z'], taken: 'b', solved: 'b', counts: { think: [], game: [], learn: [] }, todo: [], spots: [], scenes: {
+    b: { kind: 'board', bg: '', claims: [claim('p', 0), claim('q', 1)] }, t: { kind: 'talk', bg: '', who: '가', role: '', intro: [], wrong: '아니', stages: [{ title: '', lines: [{ id: 'l', text: '', press: [], ok: ['x'], hit: [{ who: '나', text: '' }] }], after: [] }] } } };
+  const s = fresh(doc), all = { p: { option: 0, evidence: ['x'] }, q: { option: 1, evidence: ['x'] } };
+  assert.equal(see('b', doc, s).all, true);
+  assert.equal(see('t', doc, s).lamps.max, TOP_LAMPS);
+  assert.equal(act('b', doc, s, { do: 'claim', claim: 'p', option: 0, evidence: ['x'] }), null, '하나씩은 확인할 수 없다');
+  assert.equal(act('b', doc, s, { do: 'judge', all: { p: all.p } }), null, '다 채워야 한다');
+  const bad = act('b', doc, s, { do: 'judge', all: { ...all, q: { option: 1, evidence: ['z'] } } });
+  assert.equal(bad.ok, false); assert.match(bad.text, /2개 가운데 1개/); assert.deepEqual(s.claims, {});
+  assert.equal(act('b', doc, s, { do: 'judge', all }).ok, true);
+  assert.equal(act('b', doc, s, { do: 'done' }).end, true);
+  for (let i = 1; i <= TOP_LAMPS; i++) assert.equal(act('t', doc, s, { do: 'show', line: 'l', evidence: 'z' }).text, String(TOP_LAMPS - i || TOP_LAMPS));
+  assert.equal(s.talk.t.lamps, TOP_LAMPS, '다 꺼지면 처음부터 세 개로');
+  const old = fresh({ ...doc, stars: 3 });
+  assert.equal(act('b', { ...doc, stars: 3 }, old, { do: 'claim', claim: 'p', option: 0, evidence: ['x'] }).ok, true, '다른 난이도는 그대로');
+});

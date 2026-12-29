@@ -52,7 +52,7 @@ type Scene = Common & (
   | DeskScene
   | { kind: "sort"; title: string; cards: SortCard[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: "number"; title: string; text: string; question: string; unit: string }
-  | { kind: "board"; claims: CaseClaim[] }
+  | { kind: "board"; /** 한꺼번에 채점 */ all?: boolean; claims: CaseClaim[] }
   | { kind: "form"; title: string; help: string; rows: { name: string; list: string[] }[] }
   | { kind: "report"; recap: string[]; tail: string });
 type Of<K extends Scene["kind"]> = Extract<Scene, { kind: K }>;
@@ -210,7 +210,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       case "sort": return wrap(s.bg, <section className={`${SHEET} w-[min(920px,100%)]`}><h2 className="mb-3 text-2xl font-extrabold">{s.title}</h2><SortBoard key={key} cards={s.cards} bins={s.bins} onCheck={async (where) => { const r = await act({ do: "sort", where }); return r?.out?.ok ? "" : r?.out?.text ?? ""; }} /></section>);
       case "number": return wrap(s.bg, <NumberSheet key={key} s={s} act={act} />);
       case "form": return wrap(s.bg, <FormSheet key={key} s={s} act={act} />);
-      case "board": return wrap(s.bg, <div className="mx-auto max-w-6xl"><CaseBoard claims={s.claims} evidence={view.evidence} onCheck={async (claim, option, evidence) => { const r = await send(s.id, { do: "claim", claim, option, evidence }, true); if (r?.out?.ok) setScene({ ...s, claims: s.claims.map((c) => (c.id === claim ? { ...c, solved: { option: c.options[option], evidence } } : c)) }); return { ok: !!r?.out?.ok, text: r?.out?.text ?? "" }; }}>{s.claims.every((c) => c.solved) && <button type="button" onClick={() => void act({ do: "done" })} className="w-full rounded-2xl bg-[#c2336b] px-6 py-4 text-xl font-extrabold text-white">추리를 들고 이야기하러 가기</button>}</CaseBoard></div>);
+      case "board": return wrap(s.bg, <div className="mx-auto max-w-6xl"><CaseBoard claims={s.claims} evidence={view.evidence} onJudge={s.all ? async (all) => { const r = await send(s.id, { do: "judge", all }, true); if (!r?.out?.ok) return r?.out?.text ?? ""; setScene({ ...s, claims: s.claims.map((c) => ({ ...c, solved: { option: c.options[all[c.id].option], evidence: all[c.id].evidence } })) }); return ""; } : undefined} onCheck={async (claim, option, evidence) => { const r = await send(s.id, { do: "claim", claim, option, evidence }, true); if (r?.out?.ok) setScene({ ...s, claims: s.claims.map((c) => (c.id === claim ? { ...c, solved: { option: c.options[option], evidence } } : c)) }); return { ok: !!r?.out?.ok, text: r?.out?.text ?? "" }; }}>{s.claims.every((c) => c.solved) && <button type="button" onClick={() => void act({ do: "done" })} className="w-full rounded-2xl bg-[#c2336b] px-6 py-4 text-xl font-extrabold text-white">추리를 들고 이야기하러 가기</button>}</CaseBoard></div>);
       case "report": return wrap(s.bg, <Report v={view} prize={prize} recap={s.recap} tail={s.tail} onDone={() => onClose(`🗂️ 「${view.title}」 해결! 사건 수첩에서 다시 볼 수 있어요.`)} />);
     }
   };
@@ -225,7 +225,7 @@ function Report({ v, prize, recap, tail, onDone }: { v: CaseCard; prize: Prize; 
 }
 
 /** 얼마나 잘 풀었나는 메달로, 난이도는 점으로 나눠 보인다(2026-12-24 사용자 「난이도도 별이고, 안틀린것도 별이야?」) */
-const MEDAL: Record<number, string> = { 1: "🥉 동메달", 2: "🥈 은메달", 3: "🥇 금메달" }, LEVEL: Record<number, string> = { 1: "쉬움", 2: "보통", 3: "어려움", 4: "아주 어려움" };
+const MEDAL: Record<number, string> = { 1: "🥉 동메달", 2: "🥈 은메달", 3: "🥇 금메달" }, LEVEL: Record<number, string> = { 1: "쉬움", 2: "보통", 3: "어려움", 4: "아주 어려움", 5: "최고 난이도" };
 /** 사건 수첩: 난이도 · 직무 · 갈 존 · 모은 수 · 지금 할 일 · 증거. 해결한 사건은 여기서 다시 푼다 */
 /** 이름 뒤에 맞는 조사: 오피스로 · 마을로 · 중세 왕국으로 */
 const withRo = (n: string) => { const c = n.charCodeAt(n.length - 1) - 0xac00, end = c >= 0 && c < 11172 ? c % 28 : 0; return `${n}${end && end !== 8 ? "으로" : "로"}`; };
@@ -246,7 +246,7 @@ export function CaseNotebook({ cases, later, where, onView, onMap, onGo, onClose
     <ul className="mt-4 grid gap-4">{show.map((c) => <li key={c.id} className={`relative rounded-2xl border-2 p-4 ${c.solved ? "border-[#3f7a4f] bg-[#eef6ec]" : now(c) ? "border-[3px] border-[#c4622d] bg-[#fff8ef]" : "border-line bg-white"}`}>
     {c.solved && <p className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#3f7a4f] px-4 py-2 text-lg font-extrabold text-white">✅ 해결 완료{c.score && <span className="ml-auto rounded-full bg-white px-3 py-0.5 text-base text-[#2f5b3b]">{c.boss && !c.best ? "관리자 완료" : MEDAL[c.score.stars]}</span>}</p>}
     {now(c) && <p className="mb-2 rounded-xl bg-[#c4622d] px-4 py-2 text-lg font-extrabold text-white">🔥 진행 중인 의뢰</p>}
-    <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : ""}{c.title}</b>{!c.solved && c.everSolved && <span className="rounded-full bg-[#dcebd8] px-3 py-0.5 text-sm font-bold text-[#2f5b3b]">🔁 다시 푸는 중</span>}<span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="text-sm font-bold">난이도 <span aria-hidden="true" className="tracking-wider text-[#a2382c]">{"●".repeat(c.stars)}{"○".repeat(Math.max(0, 4 - c.stars))}</span> {LEVEL[c.stars]}</span></div>
+    <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : ""}{c.title}</b>{!c.solved && c.everSolved && <span className="rounded-full bg-[#dcebd8] px-3 py-0.5 text-sm font-bold text-[#2f5b3b]">🔁 다시 푸는 중</span>}<span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="text-sm font-bold">난이도 <span aria-hidden="true" className="tracking-wider text-[#a2382c]">{"●".repeat(c.stars)}{"○".repeat(Math.max(0, 5 - c.stars))}</span> {LEVEL[c.stars]}</span>{c.stars >= 5 && <span className="rounded-full bg-[#241a2e] px-3 py-0.5 text-sm font-bold text-[#ffd98a]">🔥 힌트 없음 · 추리는 한꺼번에 확인</span>}</div>
     <p className="mt-1 text-[15px]">{c.intro}</p><p className="mt-1 text-sm">📍 {c.zones.map((z) => ZONE[z] ?? z).join(" → ")}</p><p className="mt-1 text-sm font-bold text-[#855e4c]"><Counts v={c} /></p><p className="mt-1 text-sm">🎁 발자국 {c.reward ?? 0}개{c.badge ? ` · 칭호 「${c.badge.label}」` : ""}{c.card ? " · 검은 명함" : ""} · 🥇 금메달이면 발자국 {c.bonus}개 더{c.everSolved ? ((c.best ?? 0) >= 3 ? " (모두 받았어요)" : " (금메달 보너스가 남았어요)") : ""}</p>
     {c.locked.length > 0 && <p className="mt-2 rounded-xl bg-[#f0e9e0] px-3 py-2 text-[15px]">{c.locked.map((z) => ZONE[z] ?? z).join(", ")}을 열면 의뢰인이 찾아와요.</p>}
     {!c.locked.length && !c.taken && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]"><p>❗ {ZONE[c.spots[0]?.zone] ?? "마을"}에서 <b>{c.spots[0]?.name}</b>에게 말을 걸어 보세요.</p>{way(c, c.spots[0]?.id)}</div>}

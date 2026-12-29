@@ -70,6 +70,10 @@ export interface CaseDoc {
 }
 export interface CaseState { done: string[]; ev: string[]; seen: string[]; miss: number; hint: number; skip: number; talk: Record<string, { stage: number; hit: string[]; lamps: number }>; claims: Record<string, { option: string; evidence: string[] }>; hints: Record<string, number> }
 export const LAMPS = 5;
+/** 최고 난이도(GAME-312, 2026-12-29 사용자 「난이도 5점을 최고 난이도로 만들어서 더 어렵게」): 힌트 없음 · 심문 등불 3개 · 추리판은 다 채운 뒤 한꺼번에 채점하고 틀린 수만 알려 준다 */
+export const TOP_LEVEL = 5, TOP_LAMPS = 3;
+export const isTop = (doc: { stars: number }) => doc.stars >= TOP_LEVEL;
+const lampsOf = (doc: CaseDoc) => (isTop(doc) ? TOP_LAMPS : LAMPS);
 /** 지금 보이는 사건(2026-12-28 사용자 「앞사건을 깨야 다음사건이 보이게 … 직무별로 하나씩은 보이게」). 순서대로 받은 목록에서 직무마다 앞을 다 푼 데까지와 그다음 하나.
  *  존이 안 열려 못 푸는 사건은 보여 주되 뒤를 막지 않는다(막으면 그 직무를 더 할 수 없다) */
 export function shownCases(files: { id: string; job: string; solved: boolean; locked: boolean }[]): Set<string> {
@@ -115,8 +119,8 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
   switch (c.kind) {
     case 'story': return { ...b, kind: c.kind, who: c.who, role: c.role, beats: c.beats, faces: facesFor(doc, c.who, c.beats) };
     case 'talk': {
-      const t = s.talk[id] ?? { stage: 0, hit: [], lamps: LAMPS }, st = c.stages[t.stage];
-      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, coach: doc.stars === 1 && !t.stage && !t.hit.length, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: LAMPS }, intro: t.stage || t.hit.length ? [] : c.intro, faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
+      const t = s.talk[id] ?? { stage: 0, hit: [], lamps: lampsOf(doc) }, st = c.stages[t.stage];
+      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, coach: doc.stars === 1 && !t.stage && !t.hit.length, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: lampsOf(doc) }, intro: t.stage || t.hit.length ? [] : c.intro, faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
     }
     case 'sudoku': return { ...b, kind: c.kind, title: c.title, help: c.help, puzzle: c.puzzle, icons: c.icons, names: c.names, boxW: c.boxW, boxH: c.boxH, mark: c.mark };
     case 'push': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map };
@@ -141,7 +145,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'desk': { const i = Math.max(0, c.asks.findIndex((a) => !s.done.includes(a.ok))), a = c.asks[i], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, help: c.help, back: c.back, app: c.app, skin: c.skin, period: c.period, pages: c.pages, step: [i + 1, c.asks.length], ask: { id: a.ok, title: a.title, text: a.text, pick: a.rows?.length ?? 0, unit: a.unit, hints: a.hints.slice(0, n), max: a.hints.length } }; }
     case 'sort': return { ...b, kind: c.kind, title: c.title, cards: c.cards.map(({ id: k, text }) => ({ id: k, text })), bins: c.bins };
     case 'number': return { ...b, kind: c.kind, title: c.title, text: c.text, question: c.question, unit: c.unit };
-    case 'board': return { ...b, kind: c.kind, claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };
+    case 'board': return { ...b, kind: c.kind, ...(isTop(doc) ? { all: true } : {}), claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };
     case 'form': return { ...b, kind: c.kind, title: c.title, help: c.help, rows: c.rows.map(({ name, list }) => ({ name, list })) };
     case 'report': return { ...b, kind: c.kind, recap: c.recap, tail: c.tail };
   }
@@ -209,8 +213,8 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       return { ok: true, word: w[0], full: !left() };
     }
     case 'talk': {
-      const t = (s.talk[id] ??= { stage: 0, hit: [], lamps: LAMPS }), st = c.stages[t.stage], left = st.lines.filter((l) => l.ok && !t.hit.includes(l.id));
-      if (a.do === 'next') { if (left.length) return null; if (t.stage + 1 >= c.stages.length) return end(); s.talk[id] = { stage: t.stage + 1, hit: [], lamps: LAMPS }; return { redo: true }; }
+      const t = (s.talk[id] ??= { stage: 0, hit: [], lamps: lampsOf(doc) }), st = c.stages[t.stage], left = st.lines.filter((l) => l.ok && !t.hit.includes(l.id));
+      if (a.do === 'next') { if (left.length) return null; if (t.stage + 1 >= c.stages.length) return end(); s.talk[id] = { stage: t.stage + 1, hit: [], lamps: lampsOf(doc) }; return { redo: true }; }
       const l = st.lines.find((x) => x.id === a.line);
       if (!l) return null;
       if (a.do === 'press') return { beats: l.press };
@@ -224,7 +228,7 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       // 증거는 맞는데 문장을 잘못 짚은 것은 틀림으로 세지 않는다(2026-12-28 학생 의견 「문장별로 따로 해야 하는지 모르고 왜 반응이 없나 싶었습니다」)
       if (left.some((x) => x.ok!.includes(str(a.evidence)))) return { beats: [{ who: '나', text: '(좋은 증거야. 그런데 이 문장이 아니라 다른 문장과 부딪히는 것 같아. 문장을 넘기면서 다시 찾아보자.)' }] };
       s.miss++; t.lamps--;
-      const out = t.lamps <= 0; if (out) { t.lamps = LAMPS; t.hit = []; }
+      const out = t.lamps <= 0; if (out) { t.lamps = lampsOf(doc); t.hit = []; }
       return { text: String(t.lamps), beats: [{ who: c.who, text: c.wrong }, { who: '나', text: out ? '(등불이 다 꺼졌다… 처음부터 다시 차근차근 들어 보자.)' : '(아니야. 이 말과 부딪히는 증거여야 해.)' }] };
     }
     case 'room': {
@@ -272,6 +276,16 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
     case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(c.miss);
     case 'board': {
       if (a.do === 'done') return c.claims.every((q) => s.claims[q.id]) ? end() : null;
+      if (isTop(doc)) {
+        const w = (a.all && typeof a.all === 'object' ? a.all : {}) as Record<string, { option?: unknown; evidence?: unknown }>;
+        if (a.do !== 'judge') return null;
+        const picks = c.claims.map((q) => ({ q, o: Number(w[q.id]?.option), l: [...new Set(strs(w[q.id]?.evidence))] }));
+        if (picks.some(({ q, o, l }) => !q.options[o] || l.length !== q.need || l.some((x) => !s.ev.includes(x)))) return null;
+        const wrong = picks.filter(({ q, o, l }) => o !== q.a || !l.every((x) => q.ev.includes(x))).length;
+        if (wrong) return bad(`${picks.length}개 가운데 ${wrong}개가 맞지 않아요. 답이 틀렸을 수도, 이은 증거가 약할 수도 있어요.`);
+        for (const { q, o, l } of picks) s.claims[q.id] = { option: q.options[o], evidence: l };
+        return { ok: true, text: '', redo: true };
+      }
       const q = c.claims.find((x) => x.id === a.claim), l = [...new Set(strs(a.evidence))], o = Number(a.option);
       if (!q || s.claims[q.id] || !q.options[o] || l.length !== q.need || l.some((x) => !s.ev.includes(x))) return null;
       const good = l.every((x) => q.ev.includes(x));
