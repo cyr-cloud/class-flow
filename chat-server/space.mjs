@@ -331,9 +331,27 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     const want = Buffer.from(createHmac('sha256', secret).update(text).digest('base64url')), got = Buffer.from(sig);
     return got.length === want.length && timingSafeEqual(got, want);
   };
-  // 그림으로 말해요(GAME-253): 방마다 한 판. 꼴등 얼굴 낙서는 계정마다 6시간(이 서버 메모리, 다시 켜면 지워진다)
+  // 그림으로 말해요(GAME-253): 방마다 한 판. 꼴등 얼굴 낙서는 계정마다 6시간. 서버를 다시 켜도 남게 저장소에도 적는다
+  // (2026-12-29 사용자 「조고구마 6시간 안된거같은데 왜 얼굴낙서 없어졌지?」)
   const doodles = new Map(); // 계정 id → { strokes, until }
-  const doodleOf = (p) => { const d = doodles.get(p.id); if (!d) return null; if (d.until <= now()) { doodles.delete(p.id); return null; } return d; };
+  let doodleSave = Promise.resolve();
+  const keepDoodles = () => {
+    if (!store?.remember) return;
+    for (const [id, d] of doodles) if (d.until <= now()) doodles.delete(id);
+    const value = [...doodles].map(([id, d]) => ({ id, ...d }));
+    doodleSave = doodleSave.then(() => store.remember('doodles', value)).catch((e) => console.error('doodle save', e.message)); // 순서대로 적는다
+  };
+  store?.recall?.('doodles').then((list) => {
+    for (const d of Array.isArray(list) ? list : []) {
+      if (typeof d?.id !== 'string' || !Array.isArray(d.strokes) || !(d.until > now()) || doodles.has(d.id)) continue;
+      doodles.set(d.id, { strokes: d.strokes, until: d.until });
+      // 읽는 사이에 먼저 들어온 사람에게도 보이게
+      for (const r of rooms) for (const p of r.people.values()) if (p.id === d.id) space.to(r.key).emit('doodle', { pid: p.pid, strokes: d.strokes, until: d.until });
+    }
+  }).catch((e) => console.error('doodle load', e.message));
+  // 6시간이 지난 낙서는 아무도 없을 때도 저장소에서 지운다
+  setInterval(() => { if ([...doodles.values()].some((d) => d.until <= now())) keepDoodles(); }, 10 * 60_000).unref();
+  const doodleOf = (p) => { const d = doodles.get(p.id); if (!d) return null; if (d.until <= now()) { doodles.delete(p.id); keepDoodles(); return null; } return d; };
   const byPid = (room, pid) => [...room.people.values()].find((p) => p.pid === pid);
   for (const room of rooms) room.draw = createDraw({
     now,
@@ -354,6 +372,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         if (q && doodles.delete(q.id)) space.to(room.key).emit('doodle', { pid: other, strokes: [], until: 0 });
       }
       if (strokes.length) doodles.set(p.id, { strokes, until }); else doodles.delete(p.id);
+      keepDoodles();
       space.to(room.key).emit('doodle', { pid, strokes, until });
     },
     badWord: (t) => hasBadWord(t),

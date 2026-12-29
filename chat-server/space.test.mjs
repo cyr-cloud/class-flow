@@ -18,8 +18,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const signAs = (kind, d) => { const data = Buffer.from(JSON.stringify(d)).toString('base64url'); return `${data}.${createHmac('sha256', secret).update(`${kind}:${data}`).digest('base64url')}`; };
 const hpass = (a, house) => signAs('hpass', { id: a.id, house, exp: Date.now() + 120000 });
 
-async function start(space) {
-  const server = createChatServer({ join: async () => {}, snapshot: async () => ({}), command: async () => {} }, { secret, origins: [origin], space });
+async function start(space, memory) {
+  const server = createChatServer({ join: async () => {}, snapshot: async () => ({}), command: async () => {}, ...(memory && { recall: async (k) => structuredClone(memory.get(k) ?? null), remember: async (k, v) => { memory.set(k, structuredClone(v)); } }) }, { secret, origins: [origin], space });
   await new Promise((r) => server.http.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.http.address().port}/space`, sockets = [];
   const open = (ticket, from = origin, place) => { const s = io(url, { auth: { ticket, place }, transports: ['websocket'], extraHeaders: { Origin: from }, autoConnect: false, reconnection: false, forceNew: true }); sockets.push(s); return s; };
@@ -1828,7 +1828,8 @@ test('야시장 가기(GAME-308): 열린 동안 누구나 골목으로, 문제 �
 
 test('그림으로 말해요: 앞 꼴등의 낙서는 그 사람이 참가한 새 판이 끝날 때만 사라진다', async () => {
   let clock = Date.now();
-  const t = await start({ now: () => clock });
+  const memory = new Map();
+  const t = await start({ now: () => clock }, memory);
   try {
     const all = [];
     for (let i = 0; i < 4; i++) all.push(await t.enter(actor(`낙서${i}`, { exp: clock + 60000 })));
@@ -1873,5 +1874,20 @@ test('그림으로 말해요: 앞 꼴등의 낙서는 그 사람이 참가한 �
     // 새로 들어온 사람에게도 남아 있는 낙서만 간다
     const s = t.open(sign(actor('구경', { exp: clock + 60000 }))), got = []; s.on('doodle', (d) => got.push(d.pid)); const w = once(s, 'welcome'); s.connect(); await w; await wait(100);
     assert.deepEqual(got.sort(), [two.loser, three.loser].sort());
+    // 서버를 다시 켜도 남은 두 사람의 낙서는 그대로 이어지고, 6시간이 지난 것은 사라진다
+    const names = [two.loser, three.loser].map((pid) => all.findIndex((x) => x.me === pid));
+    assert.equal(memory.get('doodles').length, 2);
+    const again = await start({ now: () => clock }, memory);
+    try {
+      const back = again.open(sign(actor(`낙서${names[0]}`, { exp: clock + 60000 }))), mine = once(back, 'doodle'); back.connect();
+      const d = await mine;
+      assert.equal(d.strokes.length, 1); assert.ok(d.until > clock && d.until <= clock + 6 * 3600 * 1000);
+    } finally { await again.stop(); }
+    clock += 6 * 3600 * 1000;
+    const late = await start({ now: () => clock }, memory);
+    try {
+      const x = late.open(sign(actor(`낙서${names[0]}`, { exp: clock + 60000 }))), seen = []; x.on('doodle', (v) => seen.push(v)); const w2 = once(x, 'welcome'); x.connect(); await w2; await wait(150);
+      assert.equal(seen.length, 0);
+    } finally { await late.stop(); }
   } finally { await t.stop(); }
 });
