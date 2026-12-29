@@ -1158,7 +1158,8 @@
 - 메일: 앱이 서명된 답 표시를 Apps Script(강사 Gmail)에 넘기면, 스크립트가 /api/day-survey/mail에서 주소를 한 번만 받아 보낸다. 나눠 갖는 비밀번호 없음. 코드 lecture-harness 유코의-아지트/2026-12-meta-muse/instructor-only/apps-script/survey-thanks-mail.gs. 사이트 소개 칸은 소식 받기 「네」에게만
 - 처리방침에 이메일, Gmail 줄 추가(전문가 검토 전, 판 번호 그대로)
 - 검증: 단위 시험 21개, eslint, tsc 통과. 운영에서 이메일 없는 답 400, 서명 없는 메일 요청 403, 6문항 제출과 저장 확인. 시험 답 지움
-- 남은 것: Apps Script 배포와 권한 허용은 강사가 직접. 받은 웹 앱 주소를 lib/course/daySurveyMail.ts의 SURVEY_MAIL_HOOK에 넣고 배포해야 메일이 나간다
+- 메일 연결(강사가 Apps Script 배포와 권한 허용): SURVEY_MAIL_HOOK에 웹 앱 주소를 넣음. 첫 메일에 세미나 이름 대신 날짜가 들어가서 수업 이름으로 고침(f2a7821d)
+- 메일 확인: 「네」(사이트 소개 있음)와 「아니요」(없음) 한 통씩 발송, 같은 답으로 다시 부르면 409, 시험 답 지움
 
 ## CLS-121 교안 안에서 바로 하는 사후 설문과 결과물 올리기 (2026-12-30)
 
