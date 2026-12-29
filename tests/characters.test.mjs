@@ -99,6 +99,12 @@ test('중세 왕국 17~32번도 앉기·바닥·앞뒤 걷기 그림을 쓴다(�
   for (const id of MEDIEVAL_IDS) { assert.ok(FRONT_BACK_IDS.includes(id)); assert.ok(SIT_IDS.includes(id)); assert.ok(VIDEO_IDS.includes(id)); }
 });
 
+test('공개한 존의 캐릭터는 앉기, 앞뒤 걷기, 춤이 모두 이어져 있다(2026-12-29 「골목마을 애들은 춤동작 안만들어져있어?」)', async () => {
+  const { DANCE_IDS, GOLMOK_IDS } = await import('../lib/characters/model.ts');
+  assert.equal(GOLMOK_IDS.length, 16);
+  for (let id = 1; id <= GOLMOK_IDS.at(-1); id++) for (const list of [FRONT_BACK_IDS, SIT_IDS, DANCE_IDS]) assert.ok(list.includes(id), String(id));
+});
+
 // 다음 컬렉션 안내(2026-12-04): 한 명만 얻어도 열리고, 그 컬렉션 캐릭터를 가장 빨리 받는 레벨을 알려 준다
 test('다음 컬렉션은 아직 안 열린 첫 컬렉션과 가장 이른 레벨', async () => {
   const { nextCollection } = await import('../lib/characters/model.ts');
