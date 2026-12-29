@@ -20,5 +20,5 @@ export async function dayGate(client: SupabaseClient, by: { day: string } | { co
     if (!token) manager = (await client.rpc('can_manage_course', { target: gate.course_id })).data === true;
   }
   const view = gateView(gate, { done: !!token, manager });
-  return { ...view, gate, token, locks: (n) => !view.open && !gate!.open_lessons.includes(n) };
+  return { ...view, gate, token, locks: (n) => !view.guide.open && !gate!.open_lessons.includes(n) };
 }

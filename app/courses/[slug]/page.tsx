@@ -52,7 +52,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   // 노션 「이전 수업자료」처럼: 오늘(또는 가장 가까운 다음) 수업을 맨 위에, 지난 수업은 접는다 (CLS-07)
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
-  const focusOpen = focus?.day === today && (await dayGate(client, { day: focus.id })).open; // CLS-117 잠긴 교안은 끼워 넣지 않는다
+  const focusOpen = focus?.day === today && (await dayGate(client, { day: focus.id })).deck.open; // CLS-117 잠긴 교안은 끼워 넣지 않는다
   const focusLabel = focus ? (focus.day === today ? '오늘 수업' : focus.day > today ? '다음 수업' : '최근 수업') : '';
   const dayLink = (d: ClassDay) => dayPath(course.slug, key, d.day);
 

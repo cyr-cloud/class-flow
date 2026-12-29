@@ -75,10 +75,32 @@ export async function saveDaySurvey(_prev: DayFormState, form: FormData): Promis
   const { client, course } = await managedCourse(f.slug ?? '');
   const day = date ? await getDay(client, course.id, date) : null;
   if (!day) return { message: '차시를 찾지 못했어요.' };
-  const { error } = await client.from('class_day_surveys').upsert({ day_id: day.id, ...parsed.value }, { onConflict: 'day_id' });
+  // 설문을 새로 켜면 자료를 잠근다(안 그러면 설문을 켜도 모두에게 열려 있다). 설문 없이 시간만 저장하면 공개 상태를 바꾸지 않는다
+  const { data: was } = await client.from('class_day_surveys').select('enabled').eq('day_id', day.id).maybeSingle();
+  const open = parsed.value.enabled && !was?.enabled ? { deck_open: false, guide_open: false } : was ? {} : { deck_open: true, guide_open: true };
+  const { error } = await client.from('class_day_surveys').upsert({ day_id: day.id, ...parsed.value, ...open }, { onConflict: 'day_id' });
   if (error) return { message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' };
   refresh(course.slug, day.day);
-  return { saved: true, message: parsed.value.enabled ? '저장했어요. 학생 화면에 바로 적용돼요.' : '저장했어요. 자료가 잠기지 않아요.' };
+  return { saved: true, message: parsed.value.enabled ? '저장했어요. 학생 화면에 바로 적용돼요.' : '저장했어요. 설문은 받지 않아요. 자료 공개는 위 버튼으로 정해요.' };
+}
+
+/** 교안 · 가이드 공개 버튼 (CLS-118). 줄이 없는 차시는 둘 다 공개라, 처음 누를 때 나머지는 공개로 만든다 */
+export async function toggleDayOpen(form: FormData): Promise<void> {
+  const f = fields(form);
+  const date = parseDate(f.day);
+  const column = f.part === 'deck' ? 'deck_open' : f.part === 'guide' ? 'guide_open' : null;
+  if (!date || !column) return;
+  const { client, course } = await managedCourse(f.slug ?? '');
+  const day = await getDay(client, course.id, date);
+  if (!day) return;
+  const on = f.on === '1';
+  const { data, error } = await client.from('class_day_surveys').update({ [column]: on }).eq('day_id', day.id).select('day_id');
+  if (error) throw new Error('공개 설정을 바꾸지 못했어요. 잠시 후 다시 눌러 주세요.');
+  if (!data.length) {
+    const { error: failed } = await client.from('class_day_surveys').insert({ day_id: day.id, enabled: false, deck_open: true, guide_open: true, [column]: on });
+    if (failed) throw new Error('공개 설정을 바꾸지 못했어요. 잠시 후 다시 눌러 주세요.');
+  }
+  refresh(course.slug, day.day);
 }
 
 /** 차시 편집 저장. 날짜를 바꾸면 새 주소로 옮긴다 */

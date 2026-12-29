@@ -55,7 +55,7 @@ export default async function DayPage({ params, searchParams }: Props) {
   // 실시간 수업이 붙은 차시면 그 수업의 실습을 가이드·갤러리로 쓴다 — 수업 중·복습·여기 어디서 올려도 한 곳(CLS-65)
   // CLS-117: 설문을 켠 차시는 수업 시간과 설문을 보낸 사람에게만 자료를 보여 준다
   const gate = await dayGate(client, { day: day.id });
-  const live = gate.open ? await dayLive(day.id).catch(() => null) : null;
+  const live = gate.deck.open && gate.guide.open ? await dayLive(day.id).catch(() => null) : null;
   const liveLabs = live?.labs.length ? live.labs : null;
   // 실시간 수업이 붙은 차시는 교안 입구를 수업 화면 하나로 — 교안만 보이는 미리보기·웹교안 버튼은 뺀다(CLS-69)
   const classScreen = !!live && (live.live || live.deck);
@@ -93,10 +93,10 @@ export default async function DayPage({ params, searchParams }: Props) {
             <span aria-hidden className="text-2xl">›</span>
           </Link>
         )}
-        {gate.open && !classScreen && <DeckEmbed day={day} course={course.slug} accessKey={key} />}
+        {gate.deck.open && !classScreen && <DeckEmbed day={day} course={course.slug} accessKey={key} />}
       </div>
 
-      {gate.open && <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+      {gate.deck.open && <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
         <span aria-hidden className="text-2xl">📄</span>
         {day.deck_url ? (
           <a href={day.deck_url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink hover:text-mocha">
@@ -142,7 +142,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         )}
       </section>
 
-      {gate.open && day.extras.length > 0 && (
+      {gate.guide.open && day.extras.length > 0 && (
         <section aria-labelledby="extras" className="mt-6 rounded-2xl border border-line bg-paper px-5 py-4">
           <h2 id="extras" className="text-sm font-bold text-ink">📚 추가 자료</h2>
           <ul className="mt-2 grid gap-1.5">

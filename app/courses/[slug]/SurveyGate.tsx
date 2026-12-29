@@ -16,23 +16,28 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
       </section>
     );
   }
-  if (g.surveyOpen && g.why !== 'manager') {
+  const shut = [!g.deck.open && '교안', !g.guide.open && '실습가이드'].filter(Boolean).join('과 ');
+  const manager = g.deck.why === 'manager' || g.guide.why === 'manager';
+  if (g.surveyOpen && !manager) {
     return (
       <section id="survey" aria-labelledby="survey-title" className="scroll-mt-28 rounded-2xl border-2 border-mocha bg-cream px-5 py-5">
         <h2 id="survey-title" className="text-lg font-bold text-ink">오늘 수업 어떠셨어요?</h2>
-        <p className="mt-1 text-sm text-ink-soft">{g.open ? '설문을 보내면 수업이 끝난 뒤에도 교안과 실습가이드를 계속 볼 수 있어요.' : '설문을 보내면 교안과 실습가이드가 바로 열리고, 계속 볼 수 있어요.'} 2분이면 돼요. 이름과 이메일은 받지 않아요.</p>
+        <p className="mt-1 text-sm text-ink-soft">{shut ? `설문을 보내면 잠겨 있는 ${shut === '교안' ? '교안이' : `${shut}가`} 바로 열리고, 계속 볼 수 있어요.` : g.deck.why === 'class' || g.guide.why === 'class' ? '설문을 보내면 수업이 끝난 뒤에도 자료를 계속 볼 수 있어요.' : '다음 수업을 준비하는 데 큰 도움이 돼요.'} 2분이면 돼요. 이름과 이메일은 받지 않아요.</p>
         <SurveyForm slug={slug} day={day} accessKey={accessKey} />
       </section>
     );
   }
-  if (g.why === 'manager') {
-    return <p className="rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">강사에게만 보여요. 지금 학생에게는 자료가 잠겨 있어요. 학생 화면은 시크릿 창에서 확인할 수 있어요.</p>;
+  if (manager) {
+    const hidden = [g.deck.why === 'manager' && '교안', g.guide.why === 'manager' && '실습가이드'].filter(Boolean).join('과 ');
+    return <p className="rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">지금 학생에게는 {hidden}{hidden === '교안' ? '이' : '가'} 잠겨 있고, 강사에게만 보여요. 학생 화면은 시크릿 창에서 확인할 수 있어요.</p>;
   }
-  if (g.open) return null;
+  if (!shut) return null;
+  const why = g.deck.open ? g.guide.why : g.deck.why;
   return (
     <p id="survey" className="rounded-2xl border border-line-strong bg-cream px-5 py-4 text-ink-soft">
-      {g.why === 'before'
-        ? <>🔒 교안과 실습가이드는 <b className="text-ink">{seoulText(g.gate.guide_from)}</b>에 열려요.</>
+      {why === 'before'
+        ? <>🔒 {shut}{shut === '교안' ? '은' : '는'} <b className="text-ink">{seoulText(g.gate.guide_from!)}</b>에 열려요.</>
+        : why === 'private' ? `🔒 강사가 지금은 ${shut === '교안' ? '교안을' : `${shut}를`} 공개하지 않았어요.`
         : '🔒 설문 기간이 끝나서 자료를 열 수 없어요. 자료가 필요하면 강사에게 알려 주세요.'}
     </p>
   );
@@ -42,8 +47,8 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
 export function LockedNote({ g, href }: { g: DayGate; href: string }) {
   return (
     <div className="mt-3 text-ink-soft">
-      <p>{g.why === 'survey' ? '🔒 설문을 보낸 분에게 열려요. 2분이면 돼요.' : g.why === 'before' ? `🔒 ${seoulText(g.gate!.guide_from)}에 열려요.` : '🔒 설문 기간이 끝나서 열 수 없어요.'}</p>
-      {g.why === 'survey' && <Link href={`${href}#survey`} className="mt-3 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-mocha-deep">설문하고 가이드 열기</Link>}
+      <p>{g.guide.why === 'survey' ? '🔒 설문을 보낸 분에게 열려요. 2분이면 돼요.' : g.guide.why === 'before' ? `🔒 ${seoulText(g.gate!.guide_from!)}에 열려요.` : g.guide.why === 'private' ? '🔒 강사가 지금은 실습가이드를 공개하지 않았어요.' : '🔒 설문 기간이 끝나서 열 수 없어요.'}</p>
+      {g.guide.why === 'survey' && <Link href={`${href}#survey`} className="mt-3 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-mocha-deep">설문하고 가이드 열기</Link>}
     </div>
   );
 }

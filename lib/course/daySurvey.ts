@@ -3,25 +3,27 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export interface SurveyGate {
   day_id: string; course_id: string; live: boolean;
-  guide_from: string; guide_to: string; survey_from: string; survey_to: string;
+  enabled: boolean; // 사후 설문을 받는지
+  deck_open: boolean; guide_open: boolean; // 강사의 공개 버튼(CLS-118)
+  guide_from: string | null; guide_to: string | null; survey_from: string | null; survey_to: string | null;
   open_lessons: number[];
 }
 
-/** open: 자료를 보여 줄지 · why: 왜 열렸거나 잠겼는지 · surveyOpen: 지금 설문을 받는지 */
-export interface GateView {
-  open: boolean;
-  why: 'off' | 'manager' | 'done' | 'class' | 'before' | 'survey' | 'closed';
-  surveyOpen: boolean;
-}
+/** why: 왜 열렸거나(off · public · done · class · manager) 잠겼는지(before · survey · closed · private) */
+export interface PartView { open: boolean; why: 'off' | 'public' | 'manager' | 'done' | 'class' | 'before' | 'survey' | 'closed' | 'private' }
+export interface GateView { deck: PartView; guide: PartView; surveyOpen: boolean }
+
+const within = (now: number, from: string | null, to: string | null) => !!from && !!to && now >= Date.parse(from) && now < Date.parse(to);
 
 export function gateView(gate: SurveyGate | null, who: { done: boolean; manager: boolean }, now = Date.now()): GateView {
-  if (!gate) return { open: true, why: 'off', surveyOpen: false };
-  const at = (v: string) => Date.parse(v);
-  const surveyOpen = now >= at(gate.survey_from) && now < at(gate.survey_to);
-  if (who.done) return { open: true, why: 'done', surveyOpen };
-  if (gate.live || (now >= at(gate.guide_from) && now < at(gate.guide_to))) return { open: true, why: 'class', surveyOpen };
-  if (who.manager) return { open: true, why: 'manager', surveyOpen };
-  return { open: false, why: now < at(gate.guide_from) ? 'before' : surveyOpen ? 'survey' : 'closed', surveyOpen };
+  if (!gate) return { deck: { open: true, why: 'off' }, guide: { open: true, why: 'off' }, surveyOpen: false };
+  const surveyOpen = gate.enabled && within(now, gate.survey_from, gate.survey_to);
+  const base: PartView = who.done ? { open: true, why: 'done' }
+    : gate.live || within(now, gate.guide_from, gate.guide_to) ? { open: true, why: 'class' }
+    : who.manager ? { open: true, why: 'manager' }
+    : { open: false, why: !gate.enabled ? 'private' : now < Date.parse(gate.guide_from!) ? 'before' : surveyOpen ? 'survey' : 'closed' };
+  const part = (on: boolean): PartView => (on ? { open: true, why: 'public' } : base);
+  return { deck: part(gate.deck_open), guide: part(gate.guide_open), surveyOpen };
 }
 
 // 설문을 보낸 사람 표시: «답 번호.서명». 차시가 서명에 들어가 다른 차시에는 못 쓴다

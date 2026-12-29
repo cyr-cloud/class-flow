@@ -4,21 +4,32 @@ import {checkSurveyToken, fromSeoulInput, gateView, makeSurveyToken, parseSurvey
 import {checkPass, makePass} from '../lib/lecture/pass.ts';
 
 const at = (v) => Date.parse(`2026-12-${v}:00+09:00`);
-const gate = {day_id: 'd', course_id: 'c', live: false, open_lessons: [1],
+const gate = {day_id: 'd', course_id: 'c', live: false, enabled: true, deck_open: false, guide_open: false, open_lessons: [1],
   guide_from: '2026-12-30T10:00:00Z', guide_to: '2026-12-30T13:00:00Z', survey_from: '2026-12-30T11:30:00Z', survey_to: '2027-01-13T14:59:00Z'};
 const nobody = {done: false, manager: false};
 const DAY = '11111111-1111-4111-8111-111111111111', ANSWER = '22222222-2222-4222-8222-222222222222';
 
+const both = (open, why, surveyOpen) => ({deck: {open, why}, guide: {open, why}, surveyOpen});
+
 test('자료는 수업 시간과 설문을 보낸 사람에게만 열린다', () => {
-  assert.deepEqual(gateView(null, nobody), {open: true, why: 'off', surveyOpen: false});
-  assert.deepEqual(gateView(gate, nobody, at('30T18:59')), {open: false, why: 'before', surveyOpen: false});
-  assert.deepEqual(gateView(gate, nobody, at('30T19:00')), {open: true, why: 'class', surveyOpen: false});
-  assert.deepEqual(gateView(gate, nobody, at('30T20:30')), {open: true, why: 'class', surveyOpen: true});
-  assert.deepEqual(gateView(gate, nobody, at('30T22:00')), {open: false, why: 'survey', surveyOpen: true});
-  assert.equal(gateView(gate, nobody, Date.parse('2027-01-14T00:00:00+09:00')).why, 'closed');
-  assert.equal(gateView(gate, {done: true, manager: false}, Date.parse('2027-03-01')).open, true);
-  assert.equal(gateView({...gate, live: true}, nobody, at('30T23:30')).open, true);
-  assert.equal(gateView(gate, {done: false, manager: true}, at('29T10:00')).why, 'manager');
+  assert.deepEqual(gateView(null, nobody), both(true, 'off', false));
+  assert.deepEqual(gateView(gate, nobody, at('30T18:59')), both(false, 'before', false));
+  assert.deepEqual(gateView(gate, nobody, at('30T19:00')), both(true, 'class', false));
+  assert.deepEqual(gateView(gate, nobody, at('30T20:30')), both(true, 'class', true));
+  assert.deepEqual(gateView(gate, nobody, at('30T22:00')), both(false, 'survey', true));
+  assert.deepEqual(gateView(gate, nobody, Date.parse('2027-01-14T00:00:00+09:00')), both(false, 'closed', false));
+  assert.equal(gateView(gate, {done: true, manager: false}, Date.parse('2027-03-01')).guide.open, true);
+  assert.equal(gateView({...gate, live: true}, nobody, at('30T23:30')).deck.open, true);
+  assert.equal(gateView(gate, {done: false, manager: true}, at('29T10:00')).deck.why, 'manager');
+});
+
+test('공개 버튼은 교안과 가이드에 따로 걸린다 (CLS-118)', () => {
+  const late = at('30T23:00');
+  assert.deepEqual(gateView({...gate, deck_open: true}, nobody, late), {deck: {open: true, why: 'public'}, guide: {open: false, why: 'survey'}, surveyOpen: true});
+  assert.deepEqual(gateView({...gate, deck_open: true, guide_open: true}, nobody, at('29T10:00')), both(true, 'public', false));
+  const plain = {...gate, enabled: false, guide_from: null, guide_to: null, survey_from: null, survey_to: null, guide_open: true};
+  assert.deepEqual(gateView(plain, nobody, late), {deck: {open: false, why: 'private'}, guide: {open: true, why: 'public'}, surveyOpen: false});
+  assert.equal(gateView({...plain, live: true}, nobody, late).deck.open, true);
 });
 
 test('설문 표시는 그 차시에만 통한다', () => {

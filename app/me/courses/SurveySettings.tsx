@@ -30,7 +30,7 @@ export function SurveySettings({ slug, day, initial }: { slug: string; day: stri
       </div>
       <label className="block text-sm font-medium text-ink">늘 열어 둘 실습 번호
         <input name="open_lessons" value={v.open_lessons} onChange={(e) => setV({ ...v, open_lessons: e.target.value })} placeholder="예: 1" className={input} />
-        <span className="mt-1 block text-xs font-normal text-mute">미리 해 와야 하는 가이드가 있으면 위 실습 목록의 번호를 쉼표로 적어요. 비워도 돼요.</span>
+        <span className="mt-1 block text-xs font-normal text-mute">미리 해 와야 하는 가이드가 있으면 실습 목록에 보이는 번호를 쉼표로 적어요. 비워도 돼요.</span>
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={pending} className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-mocha-deep disabled:opacity-50">{pending ? '저장하는 중…' : '설문 설정 저장'}</button>

@@ -1129,3 +1129,18 @@
 - 12월 웹교안(12/29): 저장소 `lecture-decks/muse-2612`(파일 75개, 35장 = 슬라이드 29 + 실습 가이드 6)를 만들고 일자의 html_url에 연결. DB 제약 때문에 `/lectures/muse-2612/index.html` 형식으로 넣는다. 생성기는 class-flow-merged `content/lectures/muse-2612/src/build.py`(git 제외)
 - 가이드 요청문에 복사 버튼. stage가 `.gdoc` 안 누르기를 먼저 막아서 document 캡처 단계에서 받는다. 저장소의 `index-old1.html`은 복사 버튼이 안 되던 첫 판(쓰지 않음)
 - 확인: 로그인 없이 휴대폰 · PC에서 35장, 영상 2개, 복사 버튼 6개 장. 강사 화면에서 실시간 수업을 시작하는 것은 확인하지 않음
+
+## CLS-117 차시 사후 설문, 설문을 보낸 사람에게만 여는 자료 (2026-12-29)
+- 사용자: 「수업시간에만 쓸수있게 하고 사후설문을 바로 이 사이트에서 진행하게 한후 참가한 사람만 가이드 열어주는거」, 「앞으로는 전부다 여기서 할거야」(구글 폼 · 아지트 설문 대신)
+- 설문을 켠 차시는 교안 · 가이드 · 추가 자료가 수업 시간(설정한 시간, 실시간 수업 중)에만 열리고, 그 밖에는 설문을 보낸 사람에게만. `open_lessons`는 늘 열린다(미리 해 오는 가이드)
+- 표 `class_day_surveys` · `class_day_survey_answers`, 함수 `day_survey_gate` · `submit_day_survey`(docs/sql/20261229_class_day_surveys.sql). 답에 이름 · 이메일 · 계정 없음, 읽기는 can_manage_course만
+- 보낸 표시는 서명한 쿠키(1년), 다른 기기용은 `/api/day-survey?…&t=`. 서명 열쇠는 SUPABASE_SERVICE_ROLE_KEY라 이 열쇠를 바꾸면 예전 표시가 풀린다
+- 웹교안 통과증도 같은 규칙. 수업 시간에 받은 통과증은 닫는 시간 30분 뒤 끝난다
+- 한계: 화면과 교안 파일은 서버가 막지만 `lessons_for_viewer`를 직접 부르면 가이드 글이 나온다. PDF(`/samples/guides`)는 주소를 아는 사람에게 열린다
+- 아지트 `/survey`는 12월 차시로 넘긴다(azit vercel.json redirects). 다음 달에는 주소를 바꾼다
+- 처리방침에 「수업 사후 설문」 줄 추가(판 번호는 그대로, 전문가 검토 전)
+
+## CLS-118 차시마다 교안 · 가이드 공개 버튼 (2026-12-29)
+- 사용자: 「강사는 수업이 끝나고나서의 자신의 교안과 가이드 공개 여부를 수업마다 버튼으로 on/off」
+- 강사 차시 화면 「학생에게 자료 공개」: 교안, 실습가이드와 추가 자료를 따로. 켜면 링크 받은 누구나 언제든, 끄면 수업 중과 설문을 보낸 사람만(설문이 꺼진 차시는 실시간 수업 중에만)
+- `class_day_surveys.deck_open` · `guide_open`(docs/sql/20261230_class_day_open_buttons.sql). 줄이 없는 차시는 예전처럼 모두 공개. 설문을 새로 켜면 둘 다 잠근다

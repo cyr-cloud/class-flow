@@ -31,13 +31,13 @@ async function allowedByDay(slug: string, rawDay: string, rawKey: string | null,
   return day && index && deckNameOf(index) === deck ? dayGate(client, { day: day.id }) : null;
 }
 
-const locked = () => new Response("이 교안은 수업 시간에 열리고, 수업이 끝난 뒤에는 설문을 보낸 분에게 열려요. 수업 페이지에서 설문을 보내 주세요.", {
+const locked = (g: DayGate) => new Response(g.deck.why === "private" ? "강사가 지금은 이 교안을 공개하지 않았어요." : "이 교안은 수업 시간에 열리고, 수업이 끝난 뒤에는 설문을 보낸 분에게 열려요. 수업 페이지에서 설문을 보내 주세요.", {
   status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
 });
 
 /** CLS-117: 수업 시간이라 열린 교안은 통과증도 수업이 끝나고 30분 뒤까지만. 그 밖에는 원래대로 12시간 */
 function passTtl(gate: DayGate | null) {
-  if (gate?.why !== "class" || !gate.gate || gate.gate.live) return PASS_TTL_MS;
+  if (gate?.deck.why !== "class" || !gate.gate?.guide_to || gate.gate.live) return PASS_TTL_MS;
   return Math.max(10 * 60_000, Date.parse(gate.gate.guide_to) + 30 * 60_000 - Date.now());
 }
 
@@ -55,12 +55,12 @@ export async function GET(request: Request) {
     if (!(await canReadSessionLecture(code, deck, token).catch(() => false))) return deny();
     // CLS-117: 끝난 수업을 「다시 보기」로 열 때도 설문 잠금을 지킨다. 그 세션의 강사는 그대로 연다
     gate = await dayGate(await createUserClient({ readOnly: true }), { code });
-    if (!gate.open && token && (await isTeacherOf(code, token).catch(() => false))) gate = null;
+    if (!gate.deck.open && token && (await isTeacherOf(code, token).catch(() => false))) gate = null;
   } else {
     gate = course ? await allowedByDay(course, q.get("day") ?? "", q.get("key"), deck) : null;
     if (!gate) return deny();
   }
-  if (gate && !gate.open) return locked();
+  if (gate && !gate.deck.open) return locked(gate);
   const ttl = passTtl(gate);
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   // 강사가 올린 교안(t-…)은 격리 문서라 쿠키를 못 쓴다 — 통과증을 주소 안에 넣어 보낸다 (lib/lecture/teacherDeck.ts)

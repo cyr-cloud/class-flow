@@ -69,6 +69,8 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
         )}
       </section>
 
+      <DaySurvey client={client} slug={course.slug} day={day} />
+
       <section aria-labelledby="practice" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
         <h2 id="practice" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">📝 실습가이드, 🖼️ 실습갤러리</h2>
         {lessons.length === 0 ? (
@@ -97,8 +99,6 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
           <DayLessonForm slug={course.slug} dayId={day.id} day={day.day} />
         </div>
       </section>
-
-      <DaySurvey client={client} slug={course.slug} day={day} />
 
       <section aria-labelledby="day-info" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
         <h2 id="day-info" className="mb-5 text-sm font-bold text-ink">교안과 차시 정보</h2>
