@@ -75,10 +75,12 @@ export const TOP_LEVEL = 5, TOP_LAMPS = 3;
 export const isTop = (doc: { stars: number }) => doc.stars >= TOP_LEVEL;
 const lampsOf = (doc: CaseDoc) => (isTop(doc) ? TOP_LAMPS : LAMPS);
 /** 지금 보이는 사건(2026-12-28 사용자 「앞사건을 깨야 다음사건이 보이게 … 직무별로 하나씩은 보이게」). 순서대로 받은 목록에서 직무마다 앞을 다 푼 데까지와 그다음 하나.
- *  존이 안 열려 못 푸는 사건은 보여 주되 뒤를 막지 않는다(막으면 그 직무를 더 할 수 없다) */
-export function shownCases(files: { id: string; job: string; solved: boolean; locked: boolean }[]): Set<string> {
+ *  존이 안 열려 못 푸는 사건은 보여 주되 뒤를 막지 않는다(막으면 그 직무를 더 할 수 없다).
+ *  어려움부터는 도전 사건이라 안 풀어도 다음이 열린다(2026-12-29 사용자 「섞이게 짜 줘」: 존마다 쉬움 · 보통 · 어려움을 섞고 어려움은 건너뛸 수 있게) */
+export const SKIP_LEVEL = 3;
+export function shownCases(files: { id: string; job: string; solved: boolean; locked: boolean; stars: number }[]): Set<string> {
   const shown = new Set<string>(), stop = new Set<string>();
-  for (const f of files) { if (stop.has(f.job)) continue; shown.add(f.id); if (!f.solved && !f.locked) stop.add(f.job); }
+  for (const f of files) { if (stop.has(f.job)) continue; shown.add(f.id); if (!f.solved && !f.locked && f.stars < SKIP_LEVEL) stop.add(f.job); }
   return shown;
 }
 export const newState = (doc: CaseDoc): CaseState => ({ done: [], ev: [...doc.start], seen: [], miss: 0, hint: 0, skip: 0, talk: {}, claims: {}, hints: {} });

@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     const [f, p] = await Promise.all([db.from('case_files').select('id, zones, doc, status, reward').in('status', can).order('ord'), db.from('case_file_progress').select('case_id, state, rev, solved_at, best').eq('user_id', user)]);
     if (f.error || p.error) return no('사건 파일을 불러오지 못했어요.', 503);
     const files = f.data as FileRow[], prog = new Map((p.data as ProgressRow[]).map((r) => [r.case_id, r])), locked = await lockedOf(files);
-    const shown = shownCases(files.map((x) => ({ id: x.id, job: x.doc.job, solved: !!prog.get(x.id)?.solved_at, locked: x.zones.some((z) => locked.includes(z)) })));
+    const shown = shownCases(files.map((x) => ({ id: x.id, job: x.doc.job, solved: !!prog.get(x.id)?.solved_at, locked: x.zones.some((z) => locked.includes(z)), stars: x.doc.stars })));
     // 아직 안 보이는 사건은 제목도 보내지 않고 직무와 열리는 존만 알린다
     const later = files.filter((x) => !shown.has(x.id)).map((x) => ({ job: x.doc.job, card: !!x.doc.card, zone: caseZone(x.zones) }));
     return Response.json({ later, cases: files.filter((x) => shown.has(x.id)).map((x) => {
@@ -49,13 +49,13 @@ export async function POST(req: Request) {
   const id = typeof body.case === 'string' && /^[a-z]{2}\d{2}$/.test(body.case) ? body.case : null;
   if (!id) return no('잘못된 요청입니다.');
   const [f, p, all, ps] = await Promise.all([db.from('case_files').select('id, zones, doc, status, reward').eq('id', id).in('status', can).maybeSingle(), db.from('case_file_progress').select('case_id, state, rev, solved_at, best').eq('user_id', user).eq('case_id', id).maybeSingle(),
-    db.from('case_files').select('id, zones, job:doc->>job').in('status', can).order('ord'), db.from('case_file_progress').select('case_id, solved_at').eq('user_id', user)]);
+    db.from('case_files').select('id, zones, job:doc->>job, stars:doc->>stars').in('status', can).order('ord'), db.from('case_file_progress').select('case_id, solved_at').eq('user_id', user)]);
   if (f.error || p.error || all.error || ps.error) return no('사건 파일을 불러오지 못했어요.', 503);
   const file = f.data as FileRow | null, row = p.data as ProgressRow | null;
   if (!file) return no('열린 사건이 없어요.', 404);
-  const list = all.data as { id: string; zones: string[]; job: string }[], locks = await lockedOf(list), locked = file.zones.filter((z) => locks.includes(z));
+  const list = all.data as { id: string; zones: string[]; job: string; stars: string }[], locks = await lockedOf(list), locked = file.zones.filter((z) => locks.includes(z));
   const solvedIds = new Set((ps.data as { case_id: string; solved_at: string | null }[]).filter((r) => r.solved_at).map((r) => r.case_id));
-  if (!shownCases(list.map((x) => ({ id: x.id, job: x.job, solved: solvedIds.has(x.id), locked: x.zones.some((z) => locks.includes(z)) }))).has(id)) return no('앞 사건을 먼저 풀어야 열려요.', 403);
+  if (!shownCases(list.map((x) => ({ id: x.id, job: x.job, solved: solvedIds.has(x.id), locked: x.zones.some((z) => locks.includes(z)), stars: Number(x.stars) }))).has(id)) return no('앞 사건을 먼저 풀어야 열려요.', 403);
   if (locked.length) return no('아직 열리지 않은 사건이에요.', 403);
   const doc = file.doc, s: CaseState = settleRooms(doc, structuredClone(row?.state ?? newState(doc)));
   const view = (st: CaseState, solved = false) => ({ ...viewCase(id, doc, st, !!row?.solved_at || solved), who, boss, reward: file.reward, best: Math.max(row?.best ?? 0, solved ? starsOf(doc, st) : 0), zones: file.zones, locked: [] });

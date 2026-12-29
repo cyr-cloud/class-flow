@@ -49,7 +49,7 @@ test('처음부터 끝까지: 순서를 건너뛸 수 없고 정답은 화면에
 });
 // 2026-12-28 사용자 「앞사건을 깨야 다음사건이 보이게 만들어줘, 대신 직무별로 하나씩은 보이게」
 test('사건은 직무마다 앞을 풀어야 다음이 보인다', () => {
-  const f = (id, job, solved = false, locked = false) => ({ id, job, solved, locked }), ids = (l) => [...shownCases(l)].join();
+  const f = (id, job, solved = false, locked = false, stars = 1) => ({ id, job, solved, locked, stars }), ids = (l) => [...shownCases(l)].join();
   assert.equal(ids([f('a1', 'AX'), f('a2', 'AX'), f('d1', '데이터'), f('d2', '데이터')]), 'a1,d1');
   assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX'), f('d1', '데이터'), f('a3', 'AX')]), 'a1,a2,d1');
   // 뒤 사건을 먼저 풀었던 사람도 앞에서부터 다시 하나씩
@@ -57,6 +57,8 @@ test('사건은 직무마다 앞을 풀어야 다음이 보인다', () => {
   // 존이 안 열린 사건은 보여 주되 뒤를 막지 않는다
   assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', false, true), f('a3', 'AX'), f('a4', 'AX')]), 'a1,a2,a3');
   assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', true)]), 'a1,a2');
+  // 어려움(3)부터는 안 풀어도 다음이 열리고, 보통(2)은 풀어야 열린다(2026-12-29 「섞이게 짜 줘」)
+  assert.equal(ids([f('a1', 'PM', true), f('a2', 'PM', false, false, 3), f('a3', 'PM', false, false, 2), f('a4', 'PM')]), 'a1,a2,a3');
 });
 
 test('분석 화면(desk): 정답은 화면에 보내지 않고, 줄을 모두 맞게 골라야 다음 것으로 넘어간다', () => {
