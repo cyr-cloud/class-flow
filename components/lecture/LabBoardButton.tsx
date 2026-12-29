@@ -79,8 +79,16 @@ export default function LabBoardButton({
     onGoTo?.(slideNo);
   };
 
-  if (labs.length === 0) return null;
   const hereLab = currentLabNo != null ? labs.find((l) => l.labNo === currentLabNo) ?? null : null;
+  // 교안 안 「결과물 올리기」를 누르면 지금 장의 실습 창을 연다(CLS-121)
+  const openHere = useRef(() => {});
+  useEffect(() => { openHere.current = () => (hereLab ? openPanel(hereLab) : openList()); });
+  useEffect(() => {
+    const on = () => openHere.current();
+    window.addEventListener("cf-open-lab", on);
+    return () => window.removeEventListener("cf-open-lab", on);
+  }, []);
+  if (labs.length === 0) return null;
   // 가이드가 고쳐지면 열려 있는 화면에도 반영되게 최신 슬라이드를 다시 찾는다
   const opened = open && (labs.find((s) => s.slideNo === open.slideNo) ?? open);
 

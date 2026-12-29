@@ -133,6 +133,8 @@ export default function WebDeckFrame({
       const pick = data as { type?: string; slide?: number; choice?: number } | null;
       if (pick?.type === "cf-pick" && onPick && pick.slide === page && Number.isInteger(pick.choice)) onPick(pick.choice as number);
       if (data?.type === "cf-key" && interactive && (data.dir === 1 || data.dir === -1) && !clickedJustNow(lastClick.current)) onKey?.(data.dir);
+      // 교안의 「결과물 올리기」 버튼 — 학생 화면의 결과물 창을 연다(CLS-121)
+      if (data?.type === "cf-lab") window.dispatchEvent(new CustomEvent("cf-open-lab"));
       const links = data as { type?: string; slide?: number; has?: boolean } | null;
       if (links?.type === "cf-links" && Number.isInteger(links.slide)) setLinkPage(links.has ? links.slide as number : null);
       const docMsg = data as { type?: string; slide?: number; ratio?: number; y?: number } | null;

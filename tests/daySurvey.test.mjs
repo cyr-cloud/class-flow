@@ -44,7 +44,8 @@ test('설문 표시는 그 차시에만 통한다', () => {
 test('답과 설정을 확인한다', () => {
   assert.equal(parseSurveyAnswer({rating: '0', helpful: 'a'}).ok, false);
   assert.equal(parseSurveyAnswer({rating: '10', helpful: '  '}).ok, false);
-  assert.deepEqual(parseSurveyAnswer({rating: '10', helpful: ' 좋아요 '}).value, {rating: 10, helpful: '좋아요', improve: '', next_topic: ''});
+  assert.equal(parseSurveyAnswer({rating: '10', helpful: 'a', improve: ' '}).ok, false);
+  assert.deepEqual(parseSurveyAnswer({rating: '10', helpful: ' 좋아요 ', improve: '없음'}).value, {rating: 10, helpful: '좋아요', improve: '없음', next_topic: ''});
   assert.equal(toSeoulInput(fromSeoulInput('2026-12-30T19:00')), '2026-12-30T19:00');
   assert.equal(seoulText('2026-12-30T10:00:00Z'), '12월 30일(수) 오후 7시');
   assert.equal(seoulText('2026-12-29T15:05:00Z'), '12월 30일(수) 오전 12시 5분');

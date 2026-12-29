@@ -48,8 +48,10 @@ export function parseSurveyAnswer(f: Record<string, unknown>) {
   const rating = Number(f.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 10) return { ok: false as const, message: '만족도를 1점에서 10점 사이로 골라 주세요.' };
   const helpful = clean(f.helpful);
-  if (!helpful) return { ok: false as const, message: '가장 도움이 된 내용을 적어 주세요.' };
-  return { ok: true as const, value: { rating, helpful, improve: clean(f.improve), next_topic: clean(f.next_topic) } };
+  if (!helpful) return { ok: false as const, message: '가장 도움이 되었던 내용을 적어 주세요.' };
+  const improve = clean(f.improve);
+  if (!improve) return { ok: false as const, message: '아쉬웠던 점을 적어 주세요. 없으면 「없음」이라고 적어도 돼요.' };
+  return { ok: true as const, value: { rating, helpful, improve, next_topic: clean(f.next_topic) } };
 }
 
 // 강사 설정 칸은 한국 시간(datetime-local)으로 적는다

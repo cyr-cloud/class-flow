@@ -24,7 +24,7 @@ export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: st
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="key" value={accessKey ?? ''} />
       <fieldset>
-        <legend className="text-sm font-semibold text-ink">오늘 수업은 몇 점이었나요?</legend>
+        <legend className="text-sm font-semibold text-ink">오늘 {slug.startsWith('yuko-azit') ? '세미나는' : '수업은'} 어떠셨나요?</legend>
         <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-10">
           {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((n) => (
             <label key={n} className="cursor-pointer">
@@ -33,11 +33,11 @@ export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: st
             </label>
           ))}
         </div>
-        <p className="mt-1.5 flex justify-between text-xs text-mute"><span>아쉬웠어요</span><span>아주 좋았어요</span></p>
+        <p className="mt-1.5 flex justify-between text-xs text-mute"><span>1점: 최악이었습니다</span><span>10점: 너무 좋았어요!</span></p>
       </fieldset>
-      {area('helpful', '가장 도움이 된 내용은 무엇인가요?', true)}
-      {area('improve', '아쉬웠던 점이나 바뀌면 좋을 점이 있나요?')}
-      {area('next_topic', '다음에 듣고 싶은 주제가 있나요?')}
+      {area('helpful', '가장 도움이 되었던 내용은 무엇인가요?', true)}
+      {area('improve', '아쉬웠던 점이나 개선되었으면 하는 점이 있다면 알려주세요.', true)}
+      {area('next_topic', '다음에 듣고 싶은 AI 주제가 있다면 적어주세요.')}
       <p className="text-xs leading-relaxed text-mute">답은 다음 수업을 준비하고, 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.</p>
       <div>
         <button disabled={pending || preview} className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white hover:bg-mocha-deep disabled:opacity-60">{pending ? '보내는 중이에요' : '설문 보내고 자료 열기'}</button>
