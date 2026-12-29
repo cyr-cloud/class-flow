@@ -244,7 +244,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
       {shop && f.status === "on" && !f.mine && (f.reported
         ? <span className={styles.small}>신고함</span>
         : reporting === f.id
-          ? <span className={styles.reasons} role="group" aria-label={`${f.name} 신고 까닭`}>
+          ? <span className={styles.reasons} role="group" aria-label={`${f.name} 신고 이유`}>
               {REPORT_REASONS.map(([k, label]) => <button key={k} type="button" disabled={busy} onClick={() => void friendAct(f.id, () => reportDeco(f.id, k), "신고했어요. 친구 3명이 신고하면 바로 내려가요.")}>{label}</button>)}
               <button type="button" onClick={() => setReporting(null)}>그만두기</button>
             </span>

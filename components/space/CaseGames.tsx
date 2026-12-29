@@ -201,7 +201,7 @@ export function FindDiff({ names, cols, cells, onDone }: { names: [string, strin
   useDone(ok, onDone);
   const tap = (i: number) => { if (ok || got.includes(i)) return; if (cells[i][0] !== cells[i][1]) { caseSound.bell(659); setGot([...got, i]); setBad(-1); } else setBad(i); };
   return <div><div className={css.diff}>{names.map((name, s) => <section key={name}><h3>{name}</h3><div style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{cells.map((c, i) => <button key={i} type="button" data-got={got.includes(i)} data-bad={bad === i} onClick={() => tap(i)}>{c[s]}</button>)}</div></section>)}</div>
-    <p role="status" className={base.msg}>{ok ? "다른 곳을 모두 찾았어요!" : bad >= 0 ? "거기는 똑같아요. 다시 견줘 보세요." : `찾은 곳 ${got.length} / ${all}`}</p></div>;
+    <p role="status" className={base.msg}>{ok ? "다른 곳을 모두 찾았어요!" : bad >= 0 ? "거기는 똑같아요. 다시 비교해 보세요." : `찾은 곳 ${got.length} / ${all}`}</p></div>;
 }
 
 const TINT = ["#ffe9a8", "#dcebc9", "#d3e3f5", "#eadcf3"];

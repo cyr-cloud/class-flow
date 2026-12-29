@@ -44,7 +44,7 @@ export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: st
   flower: { x: 3281, y: 865, label: '💐 단비 꽃집', lead: '그래프를 그려 보고 부탁에 맞는 것을 골라요. 하루 세 문제예요.', char: 67 },
   book: { x: 3994, y: 865, label: '📚 태리 서점', lead: '장부와 책 기록을 살펴 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 68 },
   food: { x: 4814, y: 865, label: '🍲 하린 식당', lead: '주문표와 재료표를 번호로 이어 붙여 질문의 답을 구해요. 하루 세 문제예요.', char: 69 },
-  garage: { x: 994, y: 2093, label: '🔧 재이 정비소', lead: '차 기록을 견주어 보고 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 72 },
+  garage: { x: 994, y: 2093, label: '🔧 재이 정비소', lead: '차 기록을 비교해 보고 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 72 },
   detective: { x: 3455, y: 2093, label: '🔍 도윤 탐정 사무소', lead: '기록을 SQL로 뒤져 오늘 사건의 단서 세 개를 찾아요.', char: 78 },
   puzzle: { x: 4078, y: 2093, label: '🧩 제로 퍼즐 카페', lead: '쿼리 조각을 순서대로 놓아 손님이 원하는 표를 만들어요. 하루 세 문제예요.', char: 77 },
 };

@@ -123,7 +123,7 @@ export function Puzzle({ item, busy, answer }: Props) {
           <button type="button" className={arrow} disabled={k === at.length - 1} aria-label="아래로" onClick={() => move(k, 1)}>↓</button></>}
       </li>))}</ol>
     {!done && at.length === 0 && <p className="mt-1.5 rounded-xl bg-cream px-3 py-2 text-sm text-mute">첫 조각을 골라 보세요.</p>}
-    {!done && <button type="button" className={go} disabled={busy || state !== "ready" || !at.length} onClick={check}>실행해서 견주기</button>}
+    {!done && <button type="button" className={go} disabled={busy || state !== "ready" || !at.length} onClick={check}>실행해서 비교하기</button>}
     <div className={done ? "" : "grid gap-x-3 sm:grid-cols-2"}>
       <div className="min-w-0"><p className={label}>손님이 원하는 표</p><Grid heads={d.heads ?? []} rows={want} /></div>
       {!done && <div className="min-w-0"><p className={label}>지금 나오는 표 (맞는 칸은 초록)</p>{out ? <Out out={out} want={want} /> : <p className="mt-1.5 rounded-xl bg-cream px-3 py-2 text-sm text-mute">아직 실행하지 않았어요.</p>}</div>}
