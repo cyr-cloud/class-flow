@@ -77,7 +77,7 @@ export function putBack(list, items) {
  * pickTicket(pid, game, round): 그리는 사람이 사이트에서 제시어를 받을 표
  * wordOk(game, round, word, sig): 사이트가 서명한 제시어인가
  * rewardTicket(pid, game, rank): 1~3등 발자국 표
- * doodled(pid, strokes, until): 꼴등 얼굴 낙서가 끝났다
+ * doodled(pid, strokes, until, players): 꼴등 얼굴 낙서가 끝났다. players는 이 판을 시작한 사람들
  * badWord(text): 걸러야 할 말인가
  */
 export function createDraw({ now = Date.now, random = Math.random, people, send, sendTo, pickTicket, wordOk, rewardTicket, doodled, badWord = () => false }) {
@@ -140,7 +140,7 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
   }
   function endDoodle() {
     // 또 꼴등을 하면 전 낙서는 지우고 새 낙서로 덮는다(2026-12-22 사용자 「그전에 낙서한거 없어지고 새로운 낙서로 덮어씌우기」). 아무도 안 그렸으면 그냥 지워진다
-    doodled(g.loser, g.doodle, now() + DRAW.DOODLE_HOURS * 3600 * 1000);
+    doodled(g.loser, g.doodle, now() + DRAW.DOODLE_HOURS * 3600 * 1000, g.order);
     send('draw:doodled', { pid: g.loser, n: g.doodle.length });
     stop();
   }

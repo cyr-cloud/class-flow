@@ -332,7 +332,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     return got.length === want.length && timingSafeEqual(got, want);
   };
   // 그림으로 말해요(GAME-253): 방마다 한 판. 꼴등 얼굴 낙서는 계정마다 6시간(이 서버 메모리, 다시 켜면 지워진다)
-  const doodles = new Map(); // 계정 id → { strokes, until, room }
+  const doodles = new Map(); // 계정 id → { strokes, until }
   const doodleOf = (p) => { const d = doodles.get(p.id); if (!d) return null; if (d.until <= now()) { doodles.delete(p.id); return null; } return d; };
   const byPid = (room, pid) => [...room.people.values()].find((p) => p.pid === pid);
   for (const room of rooms) room.draw = createDraw({
@@ -343,16 +343,16 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     pickTicket: (pid, game, round) => oxSign('drawpick', { id: byPid(room, pid)?.id, game, round, exp: now() + 60000 }),
     wordOk: (game, round, word, sig) => oxOk(`space:draww:${game}:${round}:${word}`, sig),
     rewardTicket: (pid, game, rank) => oxSign('drawrank', { id: byPid(room, pid)?.id, game, rank, exp: now() + 600000 }),
-    doodled: (pid, strokes, until) => {
+    doodled: (pid, strokes, until, players) => {
       const p = byPid(room, pid);
       if (!p) return;
-      // 새 꼴등에게 낙서하면 이 방에서 전에 낙서당한 사람은 깨끗해진다(2026-12-29 사용자 「다음 사람 얼굴에 낙서하면 그전사람 얼굴 낙서 사라지는거 아니었어?」)
-      if (strokes.length) for (const [id, d] of doodles) {
-        if (id === p.id || d.room !== room.key) continue;
-        doodles.delete(id);
-        for (const r of rooms) for (const q of r.people.values()) if (q.id === id) space.to(r.key).emit('doodle', { pid: q.pid, strokes: [], until: 0 });
+      // 앞 꼴등이 이 판에 참가했으면 그 낙서는 지운다. 참가하지 않은 사람의 낙서는 6시간까지 그대로 둔다
+      // (2026-12-29 사용자 「같은 사람이 다른 판에 참여했을때만 지워지게 해야할듯, 그 사람이 참여하지 않은 판이 열리면 그땐 지워지면 안되지」)
+      for (const other of players) {
+        const q = other !== pid && byPid(room, other);
+        if (q && doodles.delete(q.id)) space.to(room.key).emit('doodle', { pid: other, strokes: [], until: 0 });
       }
-      if (strokes.length) doodles.set(p.id, { strokes, until, room: room.key }); else doodles.delete(p.id);
+      if (strokes.length) doodles.set(p.id, { strokes, until }); else doodles.delete(p.id);
       space.to(room.key).emit('doodle', { pid, strokes, until });
     },
     badWord: (t) => hasBadWord(t),
