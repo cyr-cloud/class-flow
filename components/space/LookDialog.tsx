@@ -20,7 +20,8 @@ import { GUARDIANS, isGuardian } from "@/lib/space/guardians";
 import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
 import TitleShelf from "./TitleShelf";
-import DecoEditor from "./DecoEditor";
+import DecoEditor from "./DecoEditor";
+import { isVehicle, VEHICLES, vehicleImage, type VehicleId } from "@/lib/space/vehicles";
 import { DecoOnImage } from "./DecoLayer";
 import { announceNewTitles } from "@/components/TitleGotDialog";
 import DecorPanel from "./DecorPanel";
@@ -60,6 +61,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const [nest, setNest] = useState<Nest | null>(null);
   // 모신 오방신수(2026-12-29 사용자 「날개랑 드래곤 끼면 신수를 다시 장착하기 어렵다고 하네」): 신수 집까지 가지 않고 이동 탭에서 바로 데리고 다닌다
   const [myGuardians, setMyGuardians] = useState<{ id: string; following: boolean; awake: number }[]>([]);
+  /** 야시장 탈것(GAME-307): 가진 것과 지금 타는 것. 드래곤 자리(petPick)를 같이 쓴다 */
+  const [rides, setRides] = useState<{ owned: VehicleId[]; riding: VehicleId | null } | null>(null);
   // 고른 펫은 'mars'·'mars3' 꼴(빈 값은 둥지에 두기). undefined면 그대로
   const [petPick, setPetPick] = useState<string | undefined>(undefined);
   // 관리자는 여섯 드래곤의 네 단계를 모두 골라 본다(2026-12-08 사용자 「왜 모든 단계가 다 안보여? 관리자인데」).
@@ -81,6 +84,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
       .catch((e: Error) => { if (alive) setMessage(e.message); });
     post("/api/space/nest", {}).then((d) => { if (alive) setNest(d.nest as Nest); }).catch(() => {});
     post("/api/space/guardian", {}).then((d) => { if (alive) setMyGuardians((d.guardians as { owned: { id: string; following: boolean; awake: number }[] }).owned); }).catch(() => {});
+    post("/api/space/rides", {}).then((d) => { if (alive) setRides(d.rides as { owned: VehicleId[]; riding: VehicleId | null }); }).catch(() => {});
     return () => { alive = false; };
   }, [mine.char]);
   useEffect(() => { now.current?.scrollIntoView({ block: "nearest" }); }, [items, col]);
@@ -98,7 +102,8 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const petNow: string | null = nest?.pets.find((x) => x.following)?.pet ?? guardianNow?.id ?? null;
   // 모습 고르기(GAME-180): 자란 드래곤은 지난 단계 모습으로도 데리고 다닌다. 고르지 않았으면 지금 단계
   const lookOf = (id: string) => { const p = nest?.pets.find((x) => x.pet === id); return p ? Math.min(p.look ?? p.stage, p.stage) : 0; };
-  const tagNow = testNow || (petNow ? (guardianNow && petNow === guardianNow.id ? `${petNow}${guardianNow.awake}` : petTag(petNow, lookOf(petNow))) : "");
+  const tagNow = rides?.riding ?? followTag();
+  function followTag() { return testNow || (petNow ? (guardianNow && petNow === guardianNow.id ? `${petNow}${guardianNow.awake}` : petTag(petNow, lookOf(petNow))) : ""); }
   // 고를 수 있는 펫 칸: 관리자는 드래곤마다 다섯 단계(4 비행은 날개 편 그림), 아니면 내 드래곤이 자란 단계까지 모두
   const petTiles = admin
     ? PETS.filter((p) => petImage(petImages, "stand", p.id)).flatMap((p) => PET_STAGES.map((st, i) => ({ id: p.id, stage: i, tag: petTag(p.id, i), label: `${p.name} ${st}` })))
@@ -126,7 +131,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
       // 이미 쓰던 값은 다시 저장하지 않는다. 닉네임을 저장하지 못해도 캐릭터와 옷은 바뀌게 닉네임은 나중에 한다
       if (char !== mine.char) { await post("/api/characters/avatar", { id: char }); track("character_pick", { from: "village" }); }
       if (costume !== picked.wearing) await post("/api/characters/wear", costume ? { id: char, on: true, costume } : { id: char, on: false, costume: picked.wearing });
-      if (petChanged) {
+      if (petChanged && isVehicle(chosen?.id)) {
+        await post("/api/space/rides", { do: "use", ride: chosen.id });
+        if (admin) writeTestPet("");
+      } else if (petChanged) {
+        if (rides?.riding) await post("/api/space/rides", { do: "use", ride: null });
         // 가진 드래곤이면 DB에서도 데리고 다닌다. 관리자가 지금 단계가 아닌 것을 고르면 테스트 값으로 입장권에만 싣는다
         if ((chosen ? chosen.id : null) !== petNow && (!chosen || owns(chosen.id) || myGuardians.some((g) => g.id === chosen.id))) await post("/api/space/nest", { do: "follow", pet: chosen?.id ?? null });
         // 가진 드래곤을 자란 단계 안에서 골랐으면 그 모습을 저장한다
@@ -214,7 +223,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
 
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
-                {(petTiles.length > 0 || guardianTiles.length > 0 || wings) && <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>}
+                {(petTiles.length > 0 || guardianTiles.length > 0 || wings || !!rides?.owned.length) && <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>}
                 {/* 칭호(GAME-213): 모은 칭호를 보고 바로 갈아 끼운다 */}
                 <button type="button" aria-pressed={kind === "title"} onClick={() => setKind("title")}>칭호</button>
                 {/* 얼굴 꾸미기(GAME-244): 분장실에서 산 스티커 · 모자 · 귀를 언제든 붙이고 옮긴다(사용자 「내 모습칸에서 언제든 바꿀수잇게 만들어」) */}
@@ -257,6 +266,28 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                       <img src={petImage(petImages, "stand", p.id)} alt="" loading="lazy" draggable={false} />
                       <span>{p.label}</span>
                       {p.tag === tagNow && <i>지금</i>}
+                    </button>
+                  </div>
+                ))}
+              </div></>
+            )}
+            {kind === "travel" && !!rides?.owned.length && (
+              <><h3 className={styles.travelHeading}>탈것</h3><div className={styles.lookGrid} data-fit="" role="group" aria-label="탈것">
+                {petTiles.length === 0 && (
+                  <div className={styles.lookTile}>
+                    <button type="button" aria-pressed={pickedTag === ""} disabled={busy} onClick={() => setPetPick("")}>
+                      <b className={styles.lookNone} aria-hidden="true">🚶</b>
+                      <span>걸어 다니기</span>
+                    </button>
+                  </div>
+                )}
+                {VEHICLES.filter((v) => rides.owned.includes(v.id)).map((v) => (
+                  <div key={v.id} className={styles.lookTile}>
+                    <button type="button" aria-pressed={!shownWing && pickedTag === v.id} disabled={busy} onClick={() => setPetPick(v.id)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={vehicleImage(v.id)} alt="" loading="lazy" draggable={false} />
+                      <span>{v.name}</span>
+                      {!shownWing && v.id === tagNow && <i>지금</i>}
                     </button>
                   </div>
                 ))}

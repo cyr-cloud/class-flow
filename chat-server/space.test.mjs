@@ -7,7 +7,7 @@ import { createScreen } from './screen.mjs';
 import { createSpiritTraces, observeTracePosition, TRACE_LIFETIME, TRACE_WINDOW } from './spirit-trace.mjs';
 import { createHash as hash } from 'node:crypto';
 import { BASE, SLOT, STAY, appearAt, callCode, callOf, chainCode, chainEnd, drift, slotOf } from './bot.mjs';
-import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_OUTSIDE, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket } from './space.mjs';
+import { AREA, FANTASY_DOOR, FANTASY_EXIT, FANTASY_OUTSIDE, FANTASY_START, MEDIEVAL_START, OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_DOOR, OFFICE_EXIT, OFFICE_OUTSIDE, OFFICE_START, QUIET, ROOM_SIZE, isQuiet, readBuffs, verifySpaceTicket, MARKET_SPOT, marketOn } from './space.mjs';
 
 const secret = 'local-test-only-secret-'.repeat(3), origin = 'http://127.0.0.1:3311';
 const actor = (n, more = {}) => ({ id: createHash('sha256').update(String(n)).digest('hex'), name: `학생${n}`, char: 4, costume: '', admin: false, exp: Date.now() + 60000, ...more });
@@ -1805,5 +1805,23 @@ test('office team quiz (GAME-284): only the teacher on the boss seat runs it, on
     const ended = once(b.s, 'tquiz', (v) => v?.phase === 'done');
     assert.equal((await boss.s.emitWithAck('tquiz:end')).ok, true);
     assert.deepEqual((await ended).final, [{ team: 'team2', score: 2, rank: 1 }, { team: 'team3', score: 1, rank: 2 }]);
+  } finally { await t.stop(); }
+});
+
+test('야시장 가기(GAME-308): 열린 동안 누구나 골목으로, 문제 표는 안 주고, 끝나면 마을로 돌아온다', async () => {
+  let clock = Date.parse('2027-01-01T17:59:00+09:00'); // 금요일 저녁 6시 바로 앞
+  assert.equal(marketOn(clock), false); assert.equal(marketOn(clock + 60000), true); assert.equal(marketOn(Date.parse('2027-01-04T18:30:00+09:00')), false, '월요일');
+  const t = await start({ now: () => clock });
+  try {
+    const a = await t.enter(actor('ma', { exp: clock + 3600000 }));
+    assert.match((await a.s.emitWithAck('market:go')).error, /저녁 6시/);
+    clock += 120000;
+    const came = once(a.s, 'where');
+    assert.equal((await a.s.emitWithAck('market:go')).ok, true);
+    const w = await came; assert.equal(w.place, 'golmok'); assert.equal(w.why, 'market'); assert.ok(Math.abs(w.x - MARKET_SPOT.x) < 140);
+    assert.equal((await a.s.emitWithAck('guest:pass')).ok, false, '가게 문제는 열리지 않는다');
+    const back = once(a.s, 'where');
+    clock = Date.parse('2027-01-02T00:00:05+09:00');
+    const v = await back; assert.equal(v.place, 'village'); assert.equal(v.why, 'market-end');
   } finally { await t.stop(); }
 });

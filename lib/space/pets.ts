@@ -1,4 +1,5 @@
 import { guardianOf, isGuardian, type GuardianId } from './guardians.ts';
+import { isVehicle, vehicleImage, vehicleOf, type VehicleId } from './vehicles.ts';
 
 // 아기 드래곤 펫 (GAME-82, 2026-12-03 사용자 「아기 드래곤 만들어봐, 다 다르게 생긴애로」「수금지화목토」「6종」
 // 「여기서 팔면 되겠다」(용 둥지)「펫이기 때문에 캐릭터보다 훨 작아야 함」, 랜덤 알 · 바로 부화).
@@ -15,7 +16,7 @@ export const PETS = [
 export type PetId = (typeof PETS)[number]['id'];
 export const PET_IDS: readonly string[] = PETS.map((p) => p.id);
 export const isPet = (v: unknown): v is PetId => typeof v === 'string' && PET_IDS.includes(v);
-export const petName = (id: string) => PETS.find((p) => p.id === id)?.name ?? guardianOf(id)?.name ?? '드래곤';
+export const petName = (id: string) => PETS.find((p) => p.id === id)?.name ?? guardianOf(id)?.name ?? vehicleOf(id)?.name ?? '드래곤';
 /** 작은 종류 이름(「화성 드래곤」). 이름은 귀엽게, 종류는 작게 (2026-12-03 사용자 「펫 이름이 너무 귀엽지가 않아」) */
 export const petKind = (id: string) => PETS.find((p) => p.id === id)?.kind ?? '드래곤';
 
@@ -123,6 +124,10 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   baekho: { x: 0.37, y: 0.40, w: 400 },
   hyeonmu: { x: 0.46, y: 0.29, w: 420 },
   hwangryong: { x: 0.424, y: 0.415, w: 400 },
+  // 야시장 탈것(GAME-307)
+  bungeo: { x: 0.4, y: 0.4, w: 245 },
+  cloud: { x: 0.52, y: 0.45, w: 245 },
+  scooter: { x: 0.41, y: 0.375, w: 240 },
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);
@@ -143,6 +148,7 @@ export function petWidth(id: string, stage: number): number {
 }
 /** 그림 주소: 그 단계 그림이 없으면 한 단계씩 내려가며 찾는다 */
 export function petImage(images: Record<string, string>, m: PetMotion | 'puff', id: string, stage = 0): string | undefined {
+  if (isVehicle(id)) return m === 'puff' ? undefined : vehicleImage(id);
   if (m === 'puff' && id === 'mercury' && stage === 3) return '/space/pet-puff-mercury-3-clean.webp';
   for (let st = stage; st >= 0; st--) { const u = images[petFile(m, id, st)]; if (u) return u; }
   return undefined;
@@ -150,9 +156,10 @@ export function petImage(images: Record<string, string>, m: PetMotion | 'puff', 
 /** 마을 입장권·실시간 서버에 싣는 값: 'mars'(아기) · 'mars3'(성인) · 'mars4'(비행) */
 export const petTag = (id: string, stage: number) => (stage > 0 ? `${id}${stage}` : id);
 /** 신수(GAME-188)는 늘 다 자란 모습(성인 단계)이고, 끝 숫자는 각성 ★(1~3)다: 'cheongryong2' */
-export function parsePetTag(tag: string | undefined): { id: PetId | GuardianId; stage: number; awake?: number } | null {
+export function parsePetTag(tag: string | undefined): { id: PetId | GuardianId | VehicleId; stage: number; awake?: number } | null {
   const m = /^([a-z]+)([0-4]?)$/.exec(tag ?? '');
   if (m && isGuardian(m[1])) return { id: m[1], stage: ADULT_STAGE, awake: Math.min(3, Math.max(1, Number(m[2] || 1))) };
+  if (m && !m[2] && isVehicle(m[1])) return { id: m[1], stage: ADULT_STAGE };
   return m && isPet(m[1]) ? { id: m[1], stage: Number(m[2] || 0) } : null;
 }
 

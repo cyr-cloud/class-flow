@@ -8,6 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import type { Shop, ShopCharacter, ShopItem } from "@/lib/space/shop";
+import { accountStatus } from "@/lib/auth/statusStore";
+import { nightGoodsOpen } from "@/lib/space/vehicles";
+import RideShop from "./RideShop";
+
+const NIGHT_GOODS_OPEN = () => nightGoodsOpen() || !!accountStatus.read()?.admin;
 
 const UNTIL = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
 
@@ -24,7 +29,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState("");
-  const [tab, setTab] = useState<"clothes" | "characters">("clothes");
+  const [tab, setTab] = useState<"clothes" | "characters" | "rides">("clothes");
   useEffect(() => {
     ref.current?.showModal();
     post<{ shop: Shop }>({}).then((d) => setShop(d.shop)).catch((e: Error) => setError(e.message));
@@ -68,6 +73,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
           <div role="tablist" aria-label="상점 칸" className="mt-3 flex gap-2">
             <button type="button" role="tab" aria-selected={tab === "clothes"} className={tabCls(tab === "clothes")} onClick={() => setTab("clothes")}>👗 옷</button>
             <button type="button" role="tab" aria-selected={tab === "characters"} className={tabCls(tab === "characters")} onClick={() => setTab("characters")}>🧑‍🤝‍🧑 캐릭터</button>
+            {NIGHT_GOODS_OPEN() && <button type="button" role="tab" aria-selected={tab === "rides"} className={tabCls(tab === "rides")} onClick={() => setTab("rides")}>🛵 탈것</button>}
           </div>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
@@ -77,6 +83,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
         {done && <p className="mb-3 rounded-xl bg-[#eef6e8] px-4 py-2 text-sm font-semibold">{done}</p>}
         {error && <p role="alert" className="mb-3 text-sm text-mocha-deep">{error}</p>}
         {!shop && !error && <p className="text-sm text-mute">진열대를 채우는 중…</p>}
+        {tab === "rides" && <RideShop onBalance={(balance) => setShop((s) => (s ? { ...s, balance } : s))} />}
         {shop && tab === "characters" && (shop.characters.length === 0 ? <p className="text-sm text-mute">지금은 데려올 수 있는 캐릭터가 없어요.</p> : (
           <>
           <p className="mb-3 text-xs text-mute">오피스·중세 왕국 캐릭터를 데려올 수 있어요. 레벨로 받을 캐릭터를 미리 데려오면, 그 레벨이 됐을 때 대신 발자국 100을 받아요.</p>

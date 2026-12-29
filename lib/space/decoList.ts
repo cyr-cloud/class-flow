@@ -17,7 +17,7 @@ const face = (id: string, name: string, x: number, y: number, s: number): DecoIt
 /** 안경 · 얼굴 소품(2026-12-23 사용자 「고양이수염, 안경, 뱅글뱅글 안경, 선글라스 등 다양한건 추가」, 질문지 「새 탭, 20발자국」) */
 const prop = (id: string, name: string, x: number, y: number, s: number): DecoItem => ({ id, name, group: 'prop', price: P, layer: 'front', x, y, s });
 const blush = (id: string, name: string): DecoItem => ({ id, name, group: 'blush', price: S, layer: 'blend', x: -60, y: 42, s: 79 });
-const head = (id: string, name: string, y = -165, s = 200): DecoItem => ({ id, name, group: 'head', price: H, layer: 'front', x: 0, y, s });
+const head = (id: string, name: string, y = -165, s = 200, x = 0): DecoItem => ({ id, name, group: 'head', price: H, layer: 'front', x, y, s });
 const ear = (id: string, name: string, layer: DecoLayer = 'back', y = -150, s = 260): DecoItem => ({ id, name, group: 'ear', price: H, layer, x: 0, y, s });
 
 export const DECO_ITEMS: readonly DecoItem[] = [
@@ -41,7 +41,7 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   prop('darkcircle', '다크서클', -50, 26, 70), prop('tears', '반짝이는 눈물', -52, 48, 36), prop('snot', '콧물', 8, 56, 20), prop('zzz', '졸린 Zzz', 85, -100, 80),
   head('hat-crown', '왕관', -175, 150), head('hat-tiara', '티아라', -170, 180), head('hat-party', '고깔모자', -200, 110), head('hat-frog', '개구리 모자', -140, 250),
   head('hat-chick', '병아리 모자', -140, 250), head('hat-flower', '화관', -150, 240), head('hat-top', '실크햇', -190, 150), head('hat-cap', '야구모자', -135, 250),
-  head('hat-bow', '리본', -175, 150), head('hat-crown-doodle', '낙서 왕관', -175, 170),
+  head('hat-bow', '리본', -175, 150), head('mask-fox', '여우 가면', -105, 150, 92), head('pin-lantern', '청사초롱 머리 장식', -52, 92, 108), head('hat-candy', '솜사탕 모자', -132, 262), head('hat-crown-doodle', '낙서 왕관', -175, 170),
   ear('ear-cat', '고양이 귀'), ear('ear-puppy', '강아지 귀', 'front', -60, 320), ear('ear-puppy-spot', '점박이 강아지 귀', 'front', -60, 320), ear('ear-bear', '곰 귀'),
   ear('ear-fox', '여우 귀'), ear('ear-bunny', '토끼 귀', 'back', -190, 230), ear('ear-mouse', '쥐 귀'), ear('ear-panda', '판다 귀'),
   ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
@@ -101,7 +101,7 @@ export function decodeDeco(text: unknown): DecoPlaced[] {
 /** 머리 윗선의 가운데 값(캐릭터 · 의상 201장). 이만큼 높은 머리에서는 목록에 적힌 자리 그대로 붙는다 */
 const HEAD_MID = { ear: 108, head: 142 } as const;
 /** 푹 눌러쓰는 모자는 이마를 따라야 해서 머리 높이를 조금만 따른다 */
-const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap'];
+const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap', 'hat-candy', 'mask-fox', 'pin-lantern'];
 /** 귀 · 모자를 그 캐릭터의 머리 윗선에 맞춰 올리고 내리는 양(눈 사이 = 100, 아래가 +). GAME-310 */
 export function headLift(id: string, top: { ear?: number; head?: number }): number {
   const g = BY_ID.get(id)?.group;

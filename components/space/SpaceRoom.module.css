@@ -460,6 +460,8 @@
 .village .stallSign { position: absolute; z-index: 99980; transform: translate(-50%, -50%); padding: 7px 14px; border-radius: 10px; background: #7a4a26; border: 2.5px solid #4a2812; box-shadow: inset 0 0 0 1.5px #a9713f, 0 3px 6px #0005; color: #fff3d6; font: inherit; font-size: 19px; font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; }
 .village span.stallSign { pointer-events: none; }
 .village .stallSign[data-main] { cursor: pointer; padding: 7px 10px; font-size: 21px; }
+.village .stallSign[data-apply] { padding: 8px 12px; background: #b3402f; border-color: #5d1a10; box-shadow: inset 0 0 0 1.5px #ff9d7a, 0 3px 8px #0006; }
+.stallSign[data-apply] b { font-size: 38px; line-height: 1.15; }
 .stallSign b, .stallSign small { display: block; }
 .stallSign small { margin-top: 2px; font-size: 15.5px; font-weight: 700; color: #ffd98a; }
 .village .mailLabel { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; }
@@ -733,6 +735,13 @@
 .person[data-ride="true"][data-go="true"]:not([data-rest="true"]) .pet[data-saddle="true"] img[data-m="ride"] { display: block !important; }
 .person[data-ride="true"][data-left="true"] .pet[data-saddle="true"] img[data-m="ride"], .person[data-ride="true"][data-left="true"] .pet[data-saddle="true"] img[data-m="rides"] { transform: scaleX(-1); }
 @keyframes petLift { 0% { translate: 0 0; } 20%, 80% { translate: 0 -34px; } 100% { translate: 0 0; } }
+.village .stallGood { position: absolute; max-width: none; translate: -50% -100%; pointer-events: none; }
+/* 탈것(GAME-307): 달릴 때 통통, 구름은 늘 둥실. 탄 캐릭터와 얼굴 꾸미기도 같이 움직인다 */
+.person[data-vehicle][data-ride="true"][data-go="true"]:not([data-rest="true"]) :is(.rider, .pet[data-saddle="true"] img) { animation: rideBump .34s ease-in-out infinite !important; }
+.person[data-vehicle="cloud"][data-ride="true"]:not([data-rest="true"]) :is(.rider, .pet[data-saddle="true"] img) { animation: rideFloat 1.8s ease-in-out infinite !important; }
+@keyframes rideBump { 50% { translate: 0 -4px; } }
+@keyframes rideFloat { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 -18px; } }
+@media (prefers-reduced-motion: reduce) { .person[data-vehicle][data-ride="true"]:not([data-rest="true"]) :is(.rider, .pet[data-saddle="true"] img) { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .pet { transition: none; } .pet img[data-m="stand"], .pet img[data-m="puff"] { animation: none !important; } .pet img[data-m="puff"] { display: none !important; } .pet[data-held="true"] img[data-m="held"] { animation: none; translate: 0 -20px; } }
 /* 내 모습 바꾸기의 펫 (GAME-82) */
 .lookStage { position: relative; }

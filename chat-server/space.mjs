@@ -168,6 +168,10 @@ const WINGS = new Set(['sun-feather', 'firefly', 'petal', 'crescent', 'maple']);
 // 얼굴 꾸미기 한 칸(GAME-244). 값의 범위는 앱(decodeDeco)이 다시 본다
 const DECO_PART = '[a-z0-9-]{1,24}:-?\\d{1,3}:-?\\d{1,3}:\\d{1,3}:-?\\d{1,3}';
 const DECO_RE = new RegExp(`^${DECO_PART}(,${DECO_PART}){0,7}$`);
+/** 야시장이 열린 시간인가: 금 · 토 · 일 18~24시 한국 시간(화면 lib/space/golmok.ts nightMarketOn · DB night_market_now와 같다) */
+export const marketOn = (t) => { const k = new Date(t + 9 * 3600000); return [0, 5, 6].includes(k.getUTCDay()) && k.getUTCHours() >= 18; };
+/** 야시장 가기로 내리는 자리: 옷 노점(분홍) 앞 길 */
+export const MARKET_SPOT = { x: 1444, y: 3290 };
 const canFly = (p) => /4$/.test(p.pet ?? '') || WINGS.has(p.wing);
 export function verifySpaceTicket(ticket, secret) {
   if (typeof ticket !== 'string' || ticket.length > 2048) throw Error('입장 인증이 필요해요.');
@@ -457,7 +461,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const canHost = (host, zone) => zone !== 'village' && opened(host, zone);
   const mayCome = (you, host, zone) => mayEnter(you, zone) || canHost(host, zone);
   /** 손님 자격은 그 존(과 그 존의 집) 안에 있는 동안만 */
-  const keepGuest = (p) => { if (p.guest !== undefined && (houseOf(p.place) ? parentOf(p.place) : p.place) !== p.guest) delete p.guest; };
+  const keepGuest = (p) => { if (p.guest !== undefined && (houseOf(p.place) ? parentOf(p.place) : p.place) !== p.guest) { delete p.guest; delete p.market; } };
   function leave(room, p) {
     endFocus(room, p);
     if (room.hide.has(p.pid) && p.place === 'village') hideAway.set(p.id, { room, pid: p.pid, x: p.x, y: p.y, until: now() + HIDE_AWAY_MS });
@@ -963,6 +967,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
         return ack({ ok: true });
       }
       // 들어갈 때는 바깥 장소(마을, 판타지는 중세 왕국)의 그 존 문, 나갈 때는 지금 존의 나가는 문
+      // 야시장 손님이 골목 입구로 나가면(스튜디오를 안 연 사람) 마을로
+      if (me.market && me.place === 'golmok' && to === parentOf('golmok') && !mayEnter(me, to)) { warp(room, me, 'village', START.x + (Math.random() - 0.5) * 120, START.y + Math.random() * 40, 'market-out'); return ack({ ok: true }); }
       const from = ZONE[me.place];
       const out = me.place !== 'village' && to === parentOf(me.place);
       const door = out ? from?.exit : ZONE[to]?.door;
@@ -1126,8 +1132,20 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 화면이 사이트(/api/space/guest)에 내면 그 존의 퀴즈 · 가게 · 미션이 잠깐 열린다
     socket.on('guest:pass', (ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || me.guest === undefined || opened(me, me.guest)) return ack({ ok: false });
+      if (!allowed() || me.guest === undefined || me.market || opened(me, me.guest)) return ack({ ok: false }); // 야시장 손님은 구경과 물건 사기만(가게 문제 · 방탈출은 골목을 연 사람과 초대받은 사람만)
       ack({ ok: true, zone: me.guest, ticket: oxSign('guest', { id: me.id, zone: me.guest, exp: now() + 60000 }) });
+    });
+    // 야시장 가기(GAME-308, 2026-12-29 질문지 「야시장 시간엔 모두」): 열린 동안 누구나 골목 노점 앞으로. 골목을 안 연 사람은 야시장 손님이라 자정에 마을로 돌아온다
+    socket.on('market:go', (ack) => {
+      if (typeof ack !== 'function') return;
+      if (!allowed()) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
+      if (!marketOn(now())) return ack({ ok: false, error: '야시장은 금 · 토 · 일 저녁 6시부터 자정까지 열려요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
+      if (now() - (me.marketAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
+      me.marketAt = now();
+      if (!mayEnter(me, 'golmok')) { me.guest = 'golmok'; me.market = true; }
+      warp(room, me, 'golmok', MARKET_SPOT.x + (Math.random() - 0.5) * 260, MARKET_SPOT.y + Math.random() * 60, 'market');
+      ack({ ok: true });
     });
     socket.on('summon:answer', (m, ack) => {
       if (typeof ack !== 'function') return;
@@ -1152,6 +1170,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       admit(room, teamZone(host), me);
       if (lockedOut(room.locks, teamZone(host), me.pid)) return ack({ ok: false, error: '부른 사람이 잠긴 팀 방에 있어요.' });
       const side = Math.random() < 0.5 ? -1 : 1;
+      if (host.place === 'golmok') delete me.market; // 초대를 받으면 야시장이 끝나도 남는다
       if (!mayEnter(me, host.place)) me.guest = host.place; // 옮기기 바로 앞에서만 손님 자격을 준다(막혀서 못 가면 문으로 걸어 들어가지 못하게)
       warp(room, me, host.place, host.x + side * (50 + Math.random() * 20), host.y + 12, 'summon', { by: host.name });
       host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: true });
@@ -1479,6 +1498,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       room.draw.tick(t);
     }
     if (++turn % 10 === 0) {
+      if (!marketOn(t)) for (const room of rooms) for (const p of [...room.people.values()]) if (p.market) warp(room, p, 'village', START.x + (Math.random() - 0.5) * 160, START.y + Math.random() * 60, 'market-end'); // 야시장이 끝났다
       for (const room of rooms) for (const player of room.people.values()) sendTraceQuota(player, t);
     }
     if (turn % 100 === 0) {

@@ -75,7 +75,19 @@ export const NIGHT_STALL = { x: 1444, y: 3235, label: '🏮 야시장 옷 노점
 /** 노점에 걸어 둔 옷(2026-12-24 「옷 걸어 줘」 → 「진열은 2안이 낫다」). 파는 날(2027-01-01~03)이 지나면 걷는다. 다음 옷은 그림과 날짜만 바꾼다 */
 export const NIGHT_RACK = { src: '/space/golmok/night/rack-newyear2027.webp', until: '2027-01-04T00:00:00+09:00' };
 export const nightRackOn = (now: number = Date.now()): boolean => now < Date.parse(NIGHT_RACK.until);
-export const nearNightStall = (p: Spot): boolean => Math.hypot(p.x - NIGHT_STALL.x, p.y - NIGHT_STALL.y) < 110;
+/** 파는 천막(GAME-307): 분홍은 옷, 초록은 꾸미기, 파랑은 탈것. 나머지 셋은 학생 천막(GAME-309)을 만들 때까지 「오픈 준비 중」 */
+export const NIGHT_STALLS = {
+  clothes: { kind: 'gm-stall-pink', x: NIGHT_STALL.x, y: NIGHT_STALL.y, label: NIGHT_STALL.label, day: '🏮 야시장' },
+  deco: { kind: 'gm-stall-green', x: 1116, y: 3235, label: '🎀 야시장 꾸미기 노점', day: '🎀 꾸미기' },
+  ride: { kind: 'gm-stall-blue', x: 1772, y: 3235, label: '🛵 야시장 탈것 노점', day: '🛵 탈것' },
+} as const;
+export type NightStallId = keyof typeof NIGHT_STALLS;
+export const nearNightStall = (p: Spot): NightStallId | null => (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => Math.hypot(p.x - NIGHT_STALLS[k].x, p.y - NIGHT_STALLS[k].y) < 110) ?? null;
+/** 꾸미기 · 탈것 노점 판 위에 올려 두는 물건: 천막 가운데에서 옆으로(dx) · 폭(w) */
+export const STALL_GOODS: Record<'deco' | 'ride', { src: string; dx: number; w: number }[]> = {
+  deco: [{ src: '/space/deco/mask-fox.webp', dx: -66, w: 56 }, { src: '/space/deco/hat-candy.webp', dx: 0, w: 74 }, { src: '/space/deco/pin-lantern.webp', dx: 66, w: 50 }],
+  ride: [{ src: '/space/ride/bungeo.webp', dx: -68, w: 88 }, { src: '/space/ride/cloud.webp', dx: 0, w: 84 }, { src: '/space/ride/scooter.webp', dx: 68, w: 84 }],
+};
 
 /** 그림 파일(public/space/golmok/day · night 아래). gm-bigtree는 gm-tree 그림을 크게 쓴다 */
 export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-arch', 'gm-archl', 'gm-wall',

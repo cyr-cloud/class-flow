@@ -29,7 +29,7 @@ export default function TodayPanel({ today, here, creatorOn, golmokOn, onGuide }
         {mine ? (
           <li>
             <button type="button" onClick={onGuide} data-done={!mine.left || undefined}>
-              <span>{mine.left ? "☐" : "☑"}</span><span className={styles.todayZoneName}>{mine.label}</span>
+              <span className={styles.todayZoneName}>{mine.label}</span>
               <small data-left={mine.left > 0 || undefined}>{mine.left ? `${mine.items.length - mine.left}/${mine.items.length}` : "✓"}</small>
             </button>
             <ul className={styles.todayItems}>

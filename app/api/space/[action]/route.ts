@@ -24,6 +24,8 @@ import { buyGuardian, followGuardian, readGuardians } from '@/lib/space/guardian
 import { GUARDIAN_LUCKY, isGuardian, type GuardianId } from '@/lib/space/guardians';
 import { buyWing, readWings, wearingWing, wearWing } from '@/lib/space/wings';
 import { isWing, type WingId } from '@/lib/space/wingList';
+import { buyGoods, chooseRide, readRides } from '@/lib/space/rides';
+import { isVehicle, type VehicleId } from '@/lib/space/vehicles';
 import { buyDeco, downFriendDeco, readDeco, reportFriendDeco, wearDeco, wearingDeco } from '@/lib/space/decos';
 import { decodeDeco, decoItem, encodeDeco, isFriendDeco } from '@/lib/space/decoList';
 import { readTrain, revealTrain, submitTrain } from '@/lib/space/train';
@@ -59,7 +61,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'churu' && action !== 'nightmarket' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'churu' && action !== 'nightmarket' && action !== 'rides' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -332,11 +334,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const guardians = await readGuardians();
     return guardians ? Response.json({ guardians }, { headers }) : Response.json({ message: '신수를 불러오지 못했어요.' }, { status: 503 });
   }
+  // 야시장 탈것(GAME-307): 목록 · 고르기 · 상점에서 사기(정가)
+  if (action === 'rides') {
+    if (body.do !== undefined && body.do !== 'use' && body.do !== 'buy') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (body.do === 'use' && body.ride !== null && !isVehicle(body.ride)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const err = body.do === 'use' ? await chooseRide(body.ride as VehicleId | null) : body.do === 'buy' ? await buyGoods('ride', body.ride, body.expected, false) : null;
+    if (err) return Response.json({ message: err }, { status: 409 });
+    const rides = await readRides();
+    return rides ? Response.json({ rides }, { headers }) : Response.json({ message: '탈것을 불러오지 못했어요.' }, { status: 503 });
+  }
   // 날개(2026-12-14 학생 공개): 목록·발자국 500으로 사기·달기/벗기. 값·잔액·권한은 DB가 정한다
   if (action === 'wings') {
     if (body.do === 'buy' || body.do === 'wear') {
       if (body.do === 'buy' ? !isWing(body.wing) : body.wing !== null && !isWing(body.wing)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-      const err = body.do === 'buy' ? await buyWing(body.wing as WingId) : await wearWing(body.wing as WingId | null);
+      const err = body.do === 'buy' ? await buyWing(body.wing as WingId) : await wearWing(body.wing as WingId | null) ?? (body.wing ? await chooseRide(null).then(() => null) : null); // 날개를 달면 탈것은 내려 둔다
       if (err) return Response.json({ message: err }, { status: 409 });
     }
     const wings = await readWings();
@@ -781,8 +792,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   // 골목 마을 가게 문제(GAME-275). 정답 · 해설은 답한 뒤에만 온다
   // 골목 야시장 노점(GAME-279): 목록 | buy { character, costume, expected }. 여는 시간 · 값 · 권한은 DB가 정한다
   if (action === 'nightmarket') {
-    if (body.do !== undefined && body.do !== 'buy') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
-    const err = body.do === 'buy' ? await buyNight(body.character, body.costume, body.expected) : null;
+    if (body.do !== undefined && body.do !== 'buy' && body.do !== 'goods') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const err = body.do === 'buy' ? await buyNight(body.character, body.costume, body.expected) : body.do === 'goods' ? await buyGoods(body.kind, body.id, body.expected, true) : null;
     if (err) return Response.json({ message: err }, { status: 409 });
     const market = await readNight();
     return market ? Response.json({ market }, { headers }) : Response.json({ message: '노점을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: 503 });

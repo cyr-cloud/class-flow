@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { NIGHT_DECOS, nightGoodsOpen } from "@/lib/space/vehicles";
 import { DECO_GROUPS, DECO_ITEMS, DECO_LIMIT, DECO_MAX, decodeDeco, decoImage, decoItem, encodeDeco, isFriendDeco, placeNew, registerFriendDecos, type DecoGroup, type DecoItem, type DecoPlaced } from "@/lib/space/decoList";
 import { eyesFor } from "@/lib/space/decoEyes";
 import { decoStyle, useStandEyes } from "./DecoLayer";
@@ -154,7 +155,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
   const items: DecoItem[] = group === "friend"
     ? (shop ? state.market.filter((f) => f.status === "on" || f.mine).map((f) => f.id) : Object.keys(state.counts).filter((id) => isFriendDeco(id) && friendOf.get(id)?.status !== "down"))
         .flatMap((id) => decoItem(id) ?? [])
-    : DECO_ITEMS.filter((d) => d.group === group && (shop || count(d.id) > 0));
+    : DECO_ITEMS.filter((d) => d.group === group && (count(d.id) > 0 || (shop && (nightGoodsOpen() || !NIGHT_DECOS.includes(d.id)))));
   const picked = sel !== null ? shown[sel] : null;
   const pickedTrial = sel !== null && sel >= list.length;
   const set = (i: number, d: DecoPlaced) => { if (i >= list.length) setTrials((t) => t.map((x, k) => (k === i - list.length ? d : x))); else setList((l) => l.map((x, k) => (k === i ? d : x))); };
