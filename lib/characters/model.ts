@@ -17,7 +17,7 @@ export interface Character {
 }
 
 /** 컬렉션. space는 그 컬렉션이 열리면 함께 열리는 마을 공간(GAME-73, 2026-12-02 사용자 요청: 컬렉션 하나 = 공간 하나) */
-export const COLLECTIONS: { name: string; bg: string; space?: string; /** 존을 여는 시각. 그 전에는 openSpaces에 나오지 않는다 */ from?: string }[] = [
+export const COLLECTIONS: { name: string; bg: string; space?: string; /** 존을 여는 시각. 그 전에는 openSpaces에 나오지 않는다 */ from?: string; /** 공개 전: 관리자에게만 보인다. 학생 명단, 그림 주소, 다음 컬렉션 안내에 나오지 않는다 */ hidden?: boolean }[] = [
   { name: '오피스', bg: 'office', space: 'office' },
   { name: '중세 왕국', bg: 'medieval', space: 'medieval' },
   // 판타지 모험대 존 공개(2026-12-14 사용자 「판타지존도 중세왕국 기본캐릭 다 열거나 판타지존 캐릭터 하나라도 얻은경우에만 가능」): 다른 존과 같은 규칙(openCollections)
@@ -27,6 +27,8 @@ export const COLLECTIONS: { name: string; bg: string; space?: string; /** 존을
   // 골목 마을 공개(2026-12-23 사용자 「원래 조건을 갖춘 학생만」 「그래도 원래 조건으로」): 다른 존과 같은 규칙. 첫 야시장이 열리는 때부터. DB golmok_open_for_me와 같아야 한다
   { name: '골목 마을', bg: 'village', space: 'golmok', from: '2026-12-25T18:00:00+09:00' },
   { name: '우주 연구소', bg: 'space' },
+  // 조선 시대(GAME-317, 2026-12-30): 마을 존과 소개 영상이 생길 때까지 관리자만 본다. 공개할 때 hidden을 지운다
+  { name: '조선 시대', bg: 'joseon', hidden: true },
   { name: '마스터', bg: 'master' },
   /** 한 사람만을 위한 고유 아바타(97 유코, 101 테리). 2026-12-02 사용자 요청으로 마스터에서 분리. 가진 사람에게만 열린다 */
   { name: '유니크', bg: 'unique' },
@@ -34,8 +36,12 @@ export const COLLECTIONS: { name: string; bg: string; space?: string; /** 존을
 
 export const GRADES = ['유니크', '마스터', '전설', '희귀', '기본'];
 
-/** 관리자 미리보기는 100명 모두 보여 준다(2026-12-01 사용자 요청) */
-export const PREVIEW_OWNED = Array.from({ length: 100 }, (_, i) => i + 1);
+/** 조선 시대 16명(GAME-317). 번호가 101 뒤로 이어진다 */
+export const JOSEON_IDS = Array.from({ length: 16 }, (_, i) => i + 102);
+/** 공개 전이라 관리자에게만 보이는 캐릭터 */
+export const HIDDEN_IDS = JOSEON_IDS;
+/** 관리자 미리보기는 100명 모두(2026-12-01 사용자 요청)와 공개 전 캐릭터를 보여 준다 */
+export const PREVIEW_OWNED = [...Array.from({ length: 100 }, (_, i) => i + 1), ...HIDDEN_IDS];
 
 const number3 = (id: number) => String(id).padStart(3, '0');
 /** 서 있는 그림(발이 가운데). 그림을 바꾸면 폴더 이름을 바꿔 예전 그림이 남아 보이지 않게 한다 */
@@ -65,7 +71,7 @@ export const EGG_FILES = { egg: 'egg/egg.webp', hatch: 'egg/hatch.webp' };
 /** 앞·뒤로 걷는 그림이 있는 캐릭터(오피스 1~16, 중세 왕국 17~32, 유코, 테리). 없으면 옆으로 걷는다. 17~32 앉기·바닥·앞·뒤는 2026-12-03 연결(선물상자 후보에 넣으며) */
 /** 주인이 정해진 마스터(GAME-76, 2026-12-02): 101 테리. 주인 말고는 명단에도 보이지 않는다(DB owner_characters가 막는다) */
 export const OWNER_IDS = [101];
-export const LAST_ID = 101;
+export const LAST_ID = 117;
 /** 발자국으로 데려올 수 있는 마지막 번호(GAME-139, 2026-12-09). 공개된 컬렉션만: 오피스 1~16 · 중세 왕국 17~32 · 판타지 모험대 33~48
  * (GAME-181, 2026-12-14 사용자 「중세 마을 열린 사람들은 판타지모험대 캐릭터도 할인마트에서 살수있도록해」 — 판타지는 중세 왕국을 연 사람만, DB medieval_open_for_me).
  * DB character_sale(202612090003_buy_character.sql)과 같아야 한다. 값은 카드의 price(기본 200 · 희귀 500 · 전설 1500)와 같다 */
@@ -79,7 +85,7 @@ export const levelText = (how: string): string | null => (how.startsWith('가입
 export const LEVEL_GIVEN_LAST = 32; // 2026-12-09 GAME-142 중세 왕국 17~32도 레벨만으로(「추가 보상 조건 지금 달성 못하니까 레벨만으로」)
 export const forSale = (id: number) => Number.isInteger(id) && id >= 1 && id <= SALE_LAST;
 // 판타지 모험대(33~48) 앞·뒤·앉기·바닥 그림은 12-02에 만들어 두고 올리지 않았다(2026-12-09 「앉기 상태인데 왜 이렇게 나와?」)
-export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, ...CREATOR_IDS, ...GOLMOK_IDS, 97, ...OWNER_IDS];
+export const FRONT_BACK_IDS = [...OFFICE_IDS, ...MEDIEVAL_IDS, ...FANTASY_IDS, ...CREATOR_IDS, ...GOLMOK_IDS, ...JOSEON_IDS, 97, ...OWNER_IDS];
 export const frontPath = (id: number) => `wf/${number3(id)}.webp`;
 export const backPath = (id: number) => `wb/${number3(id)}.webp`;
 /** 멈춘 뒷모습(GAME-163): 뒤로 걷기 4장 중 두 발이 땅에 붙은 장. 뒤로 걷다 멈추면 정면 대신 이 그림으로 선다. 의상은 job/backstand·<계절 의상>/backstand */
@@ -90,7 +96,7 @@ export const sitPath = (id: number) => `sit/${number3(id)}.webp`;
 /** 바닥에 앉은 그림(돗자리, 자리가 없는 곳) */
 export const floorPath = (id: number) => `floor/${number3(id)}.webp`;
 /** 춤(마을 7번, GAME-160): 성격별 4박자 움직이는 webp. 오피스·중세·판타지 1~48, 크리에이터 스튜디오 49~64(2026-12-15), 골목 마을 65~80(2026-12-29)과 유코·테리. 의상은 job/dance·<계절 의상>/dance */
-export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), ...CREATOR_IDS, ...GOLMOK_IDS, 97, 101];
+export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), ...CREATOR_IDS, ...GOLMOK_IDS, ...JOSEON_IDS, 97, 101];
 export const dancePath = (id: number) => `dance/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;
@@ -141,7 +147,7 @@ export const liveSeasons = (now = Date.now()) => SEASONS.filter((s) => !s.from |
 /** 직업 의상 (GAME-35). 아직 학생에게 주지 않는다. 동작 그림이 없으면 서 있는 그림을 쓴다 */
 export const JOB = 'job';
 /** 1~100 모두 직업 의상 7동작 그림이 있다(17~96은 2026-12-02 연결, GAME-35). 101 테리는 기본 옷이 직업 옷이라 없다 */
-export const JOB_IDS = Array.from({ length: 100 }, (_, i) => i + 1);
+export const JOB_IDS = [...Array.from({ length: 100 }, (_, i) => i + 1), ...JOSEON_IDS];
 export const jobPath = (id: number, motion: Motion = 'stand') => `job/${motion}/${number3(id)}.webp`;
 /** 마을에서 모습 하나를 가리키는 값: "4" 기본, "4x" 크리스마스, "4j" 직업 의상 */
 export const lookKey = (char: number, costume: string) => {
@@ -149,7 +155,7 @@ export const lookKey = (char: number, costume: string) => {
   return `${char}${season ? season.mark : costume === JOB && JOB_IDS.includes(char) ? 'j' : ''}`;
 };
 /** 모습 값이 맞는 모양인가(마을 · 강의가 같이 쓴다). 계절 의상을 더하면 글자도 저절로 는다 */
-export const isLookKey = (key: unknown): key is string => typeof key === 'string' && new RegExp(`^([1-9]\\d?|10[01])[j${SEASONS.map((s) => s.mark).join('')}]?$`).test(key);
+export const isLookKey = (key: unknown): key is string => typeof key === 'string' && new RegExp(`^([1-9]\\d?|10\\d|11[0-7])[j${SEASONS.map((s) => s.mark).join('')}]?$`).test(key);
 /** 마을 모습 값에서 입은 계절 의상 이름(없으면 null) */
 export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.mark))?.costume ?? null;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
@@ -177,7 +183,7 @@ export const costumePath = (id: number, motion: Motion) => seasonPath(XMAS, id, 
 export const FIRST_COLLECTION = '오피스';
 
 /** 차례대로 열리는 컬렉션(마스터·유니크는 따로 얻는다) */
-const CHAIN = () => COLLECTIONS.filter((c) => c.name !== '마스터' && c.name !== '유니크').map((c) => c.name);
+const CHAIN = () => COLLECTIONS.filter((c) => c.name !== '마스터' && c.name !== '유니크' && !c.hidden).map((c) => c.name);
 
 /** 그 컬렉션의 기본 등급 캐릭터를 몇 명 모았는지 */
 export function basicProgress(roster: Character[], owned: readonly number[], col: string): { have: number; total: number } {
@@ -231,7 +237,8 @@ const TEXTS = ['name', 'age', 'job', 'mbti', 'say', 'story', 'how', 'odds', 'pri
 /** 성별(2026-12-08 사용자 「캐릭터카드에 전부 성별좀 추가해줘」). 1~48은 음성·설정 문서, 49~101은 그림을 보고 사용자가 확인(80 로아 여, 98 아르카 남).
  *  명단(roster.json)을 다시 올리지 않도록 번호로 둔다. 여기 없는 번호는 남자다 */
 export const FEMALE_IDS = [1, 2, 5, 6, 7, 9, 12, 15, 16, 17, 21, 23, 26, 28, 29, 31, 32, 34, 37, 40, 42, 45, 46, 48,
-  50, 53, 54, 58, 59, 61, 62, 63, 65, 67, 69, 70, 71, 73, 74, 76, 79, 81, 87, 88, 91, 93, 95, 96, 97, 99];
+  50, 53, 54, 58, 59, 61, 62, 63, 65, 67, 69, 70, 71, 73, 74, 76, 79, 81, 87, 88, 91, 93, 95, 96, 97, 99,
+  106, 107, 108, 109, 113, 114, 116, 117];
 const FEMALE = new Set(FEMALE_IDS);
 export const sexMark = (id: number) => (FEMALE.has(id) ? '♀' : '♂');
 /** 카드 한 줄 설명: 나이 · 성별 · 직업 · MBTI */

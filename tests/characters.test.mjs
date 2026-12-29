@@ -7,9 +7,9 @@ const one = {id: 1, col: '오피스', g: '기본', name: '가', age: '29', job: 
 
 test('preview owns all 100 characters, Yuko included', () => {
   assert.ok(PREVIEW_OWNED.includes(97));
-  assert.equal(new Set(PREVIEW_OWNED).size, 100);
-  assert.equal(PREVIEW_OWNED.length, 100);
-  assert.ok(PREVIEW_OWNED.every((n) => n >= 1 && n <= 100));
+  assert.equal(new Set(PREVIEW_OWNED).size, 116);
+  assert.equal(PREVIEW_OWNED.length, 116);
+  assert.ok(PREVIEW_OWNED.every((n) => n >= 1 && n <= LAST_ID && n !== 101)); // 101은 주인만
 });
 
 test('story and catchphrase of locked characters stay on the server', () => {
@@ -91,7 +91,7 @@ test('붉은 양 의상(GAME-108): 오피스 기본 8명 + 유코·테리 커플
   const route = readFileSync(new URL('../app/api/space/[action]/route.ts', import.meta.url), 'utf8');
   assert.match(route, /keys\.every\(isLookKey\)/);
   for (const k of ['4', '4x', '97j', '8s', '101s']) assert.ok(isLookKey(k), k);
-  assert.ok(!isLookKey('102s'));
+  assert.ok(!isLookKey('118s'));
 });
 
 test('중세 왕국 17~32번도 앉기·바닥·앞뒤 걷기 그림을 쓴다(선물상자 후보, 2026-12-03)', () => {
@@ -191,5 +191,24 @@ test('모습 값: 모든 계절 의상을 마을과 강의가 받는다', async 
   for (const s of SEASONS) for (const id of s.ids) assert.ok(isLookKey(lookKey(id, s.costume)), `${s.costume} ${id}`);
   assert.equal(new Set(SEASONS.map((s) => s.mark)).size, SEASONS.length); assert.ok(SEASONS.every((s) => s.mark !== 'j'));
   assert.equal(lookKey(25, 'newyear2027'), '25f'); assert.equal(lookKey(2, 'newyear2027'), '2'); assert.ok(isLookKey('4j'));
-  for (const bad of ['', '0', '102', '4z', '4xx', 4, null, '../x']) assert.ok(!isLookKey(bad));
+  for (const bad of ['', '0', '118', '4z', '4xx', 4, null, '../x']) assert.ok(!isLookKey(bad));
+});
+
+test('조선 시대 16명은 공개 전이라 관리자에게만 보인다(GAME-317)', async () => {
+  const m = await import('../lib/characters/model.ts');
+  const card = (id, col) => ({ ...one, id, col });
+  // 앞 컬렉션을 다 모아도 열리지 않고 「다음 컬렉션」으로도 안내하지 않는다
+  const roster = [card(1, '오피스'), card(17, '중세 왕국'), card(81, '우주 연구소'), card(102, '조선 시대')];
+  assert.ok(!openCollections(roster, [1, 17, 81]).includes('조선 시대'));
+  assert.equal(m.nextCollection(roster.filter((c) => c.id === 81 || c.id === 102 || c.id === 1), [1, 81]), null);
+  // 앉기, 앞뒤 걷기, 춤, 한복까지 16명 모두 이어져 있다
+  for (const id of m.JOSEON_IDS) for (const list of [m.FRONT_BACK_IDS, m.SIT_IDS, m.DANCE_IDS, m.JOB_IDS]) assert.ok(list.includes(id), String(id));
+  assert.equal(m.JOSEON_IDS.filter((id) => sexMark(id) === '♀').length, 8);
+  for (const k of ['102', '117j']) assert.ok(m.isLookKey(k), k);
+  for (const k of ['118', '0', '102x1']) assert.ok(!m.isLookKey(k), k);
+  assert.ok(m.JOSEON_IDS.every((id) => !m.forSale(id)));
+  const files = readFileSync(new URL('../lib/characters/files.ts', import.meta.url), 'utf8');
+  const rule = new RegExp(files.match(/Number\(\/(.+?)\/\.exec\(p\)/)[1]);
+  for (const p of ['c2/102.webp', 'job/walk/117.webp', 'v2/110.mp4']) assert.ok(m.HIDDEN_IDS.includes(Number(rule.exec(p)?.[1])), p);
+  for (const p of ['c2/101.webp', 'space/tree.webp', 'bg/office.webp']) assert.ok(!m.HIDDEN_IDS.includes(Number(rule.exec(p)?.[1])), p);
 });

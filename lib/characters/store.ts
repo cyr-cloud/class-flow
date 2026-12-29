@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
 import { characterFiles } from './files';
-import { COLLECTIONS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, LETTERS, SEASONS, bgPath, seasonPath, heldPath, dancePath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
+import { COLLECTIONS, HIDDEN_IDS, EGG_FILES, JOB, OWNER_IDS, JOB_IDS, VIDEO_IDS, XMAS, LETTERS, SEASONS, bgPath, seasonPath, heldPath, dancePath, imagePath, jobPath, newlyOpened, openCollections, videoPath, walkPath, type Character, type CostumeFile } from './model';
 
 
 export interface CharacterFiles {
@@ -136,9 +136,12 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
   if (!files) return null;
   const { url } = files;
   // 주인이 정해진 캐릭터는 그 주인에게만 보인다
+  const known = new Set(files.roster.map((c) => c.id));
+  owned = owned.filter((id) => !HIDDEN_IDS.includes(id) || known.has(id));
   const roster = files.roster.filter((c) => !OWNER_IDS.includes(c.id) || owned.includes(c.id));
-  const must = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.map((c) => bgPath(c.bg))];
+  const must = [...roster.map((c) => imagePath(c.id)), ...owned.map(heldPath), ...owned.map(walkPath), ...COLLECTIONS.filter((c) => !c.hidden).map((c) => bgPath(c.bg))];
   if (must.some((p) => !url.has(p))) return null;
+  // 공개 전 캐릭터는 그림이 없거나 관리자가 아니면 빠진다
   const unowned = { preview: everyCostume, locked: !everyCostume };
   const pick = (ids: number[], path: (id: number) => string) => Object.fromEntries(ids.map((id) => [id, url.get(path(id))!]));
   return {
@@ -162,6 +165,6 @@ export async function readCharacters(owned: number[], costumes: Costume[] = [], 
     ],
     // 영상은 없어도 그림으로 보이므로 빠진 것은 건너뛴다
     videos: pick(VIDEO_IDS.filter((id) => owned.includes(id) && url.has(videoPath(id))), videoPath),
-    backgrounds: Object.fromEntries(COLLECTIONS.map((c) => [c.name, url.get(bgPath(c.bg))!])),
+    backgrounds: Object.fromEntries(COLLECTIONS.filter((c) => url.has(bgPath(c.bg))).map((c) => [c.name, url.get(bgPath(c.bg))!])),
   };
 }

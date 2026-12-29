@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createUserClient } from '@/lib/supabase/server';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES } from '@/lib/space/pets';
 import { SIGN_KEEP, SIGN_TTL, stableSigned, type Pair, type Shared } from './signed';
-import { DANCE_IDS, dancePath, COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, SEASONS, liveSeasons, backPath, backStandPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
+import { HIDDEN_IDS, DANCE_IDS, dancePath, COLLECTIONS, EGG_FILES, LAST_ID, FRONT_BACK_IDS, JOB_IDS, SIT_IDS, VIDEO_IDS, MOTIONS, SEASONS, liveSeasons, backPath, backStandPath, bgPath, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, parseRoster, sitPath, videoPath, walkPath, type Character } from './model';
 
 const BUCKET = 'characters';
 const KEEP = 60 * 60 * 2 * 1000;
@@ -34,7 +34,10 @@ function released(f: Files): Files {
   const hidden = SEASONS.filter((s) => !liveSeasons().includes(s)).map((s) => `${s.costume}/`), live = hidden.join(',');
   const got = views.get(f);
   if (got && got.live === live) return got.view;
-  const view = hidden.length ? { roster: f.roster, url: new Map([...f.url].filter(([p]) => !hidden.some((h) => p.startsWith(h)))) } : f;
+  // 공개 전 컬렉션(조선 시대): 명단과 그림 주소를 모두 뺀다
+  const closed = COLLECTIONS.filter((c) => c.hidden), secret = new Set(closed.map((c) => bgPath(c.bg)));
+  const isClosed = (p: string) => secret.has(p) || HIDDEN_IDS.includes(Number(/^(?!space\/).*\/(\d{3})\.(?:webp|mp4)$/.exec(p)?.[1]));
+  const view = { roster: f.roster.filter((c) => !closed.some((x) => x.name === c.col)), url: new Map([...f.url].filter(([p]) => !hidden.some((h) => p.startsWith(h)) && !isClosed(p))) };
   views.set(f, { live, view });
   return view;
 }
@@ -80,9 +83,12 @@ async function load(): Promise<Files | null> {
       return (data ?? []).flatMap((d): Pair[] => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : []));
     };
     const shared: Shared = (key, make) => unstable_cache(make, ['character-files', ...key], { revalidate: SIGN_KEEP })();
-    const [file, pairs] = await Promise.all([bucket.download('roster.json'), stableSigned(paths, sign, shared)]);
-    const roster = file.data && parseRoster(await file.data.text());
-    if (!roster) return null;
+    // 공개 전 명단은 다른 파일에 둔다. 아직 없어도 마을과 옷장은 그대로 열린다
+    const [file, extra, pairs] = await Promise.all([bucket.download('roster.json'), bucket.download('roster-joseon.json'), stableSigned(paths, sign, shared)]);
+    const base = file.data && parseRoster(await file.data.text());
+    if (!base) return null;
+    const more = (extra.data && parseRoster(await extra.data.text())) || [], has = new Set(pairs.map(([p]) => p));
+    const roster = [...base, ...more.filter((c) => !base.some((b) => b.id === c.id) && [imagePath(c.id), heldPath(c.id), walkPath(c.id)].every((p) => has.has(p)))];
     const url = new Map<string, string>(pairs);
     return url.size ? { roster, url } : null;
   } catch (e) {

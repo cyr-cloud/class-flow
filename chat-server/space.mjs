@@ -179,7 +179,7 @@ export function verifySpaceTicket(ticket, secret) {
   const expected = createHmac('sha256', secret).update(`space:${data || ''}`).digest('base64url');
   if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw Error('입장 인증이 올바르지 않아요.');
   const a = JSON.parse(Buffer.from(data, 'base64url').toString());
-  if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 101 ||
+  if (!/^[a-f0-9]{64}$/.test(a.id) || typeof a.name !== 'string' || !a.name.trim() || a.name.length > 20 || !Number.isInteger(a.char) || a.char < 1 || a.char > 117 ||
     !/^[a-z0-9]{0,20}$/.test(a.costume) || (a.spaces !== undefined && (!Array.isArray(a.spaces) || a.spaces.length > 20 || !a.spaces.every((s) => typeof s === 'string' && /^[a-z]{1,20}$/.test(s)))) || typeof a.admin !== 'boolean' || (a.lv !== undefined && (!Number.isInteger(a.lv) || a.lv < 1 || a.lv > 999)) || (a.n !== undefined && (!Number.isInteger(a.n) || a.n < 0 || a.n > 999)) || (a.pet !== undefined && !/^[a-z]{1,12}[0-4]?$/.test(a.pet)) || (a.wing !== undefined && !WINGS.has(a.wing)) || !Number.isFinite(a.exp) || a.exp <= Date.now()) throw Error('입장 인증이 만료됐어요. 다시 들어와 주세요.');
   // 칭호 열쇠(GAME-213). 예전 입장권에는 없다
   if (a.title !== undefined && (typeof a.title !== 'string' || !/^[a-z0-9]{1,16}$/.test(a.title))) throw Error('입장 인증이 올바르지 않아요.');
