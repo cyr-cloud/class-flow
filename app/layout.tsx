@@ -2,6 +2,7 @@ import FeedbackLink from "@/components/FeedbackLink";
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
+import { FAMILY } from "@/lib/family";
 import InstallApp from "@/components/pwa/InstallApp";
 import AuthKeepAlive from "@/components/AuthKeepAlive";
 import SiteBanner from "@/components/notices/SiteBanner";
@@ -75,6 +76,10 @@ export default function RootLayout({
           <span className="mx-2">·</span><a href="/privacy" className="hover:text-mocha">개인정보처리방침</a>
           <FeedbackLink />
           <InstallApp />
+          <p className="mt-3 break-keep">
+            유코가 만든 다른 곳
+            {FAMILY.map((s) => <span key={s.id}>{" "}<span className="mx-2">·</span><a href={s.url} target="_blank" rel="noopener" className="whitespace-nowrap font-semibold text-mocha-deep underline-offset-2 hover:underline">{s.name} ↗</a></span>)}
+          </p>
         </footer>
       </body>
     </html>
