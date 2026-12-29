@@ -80,20 +80,20 @@ export const TITLE_LIST: readonly Title[] = [
   // AI 갤러리 주제전(GAME-233, 2026-12-19 사용자 「1인 3표 · 1~3등 발자국 + 칭호」): 출품한 주 수 · 1등 한 주 수(DB my_gallery_titles)
   // 2026-12-22 월별로 바뀌어 출품한 달 수로 센다
   ...line('AI 갤러리', 'aientry', 'AI 갤러리 주제전 출품', '달', [[1, '첫 출품', '🖼️'], [3, '석 달 개근 작가', '🎨'], [6, '주제전 단골', '🪄'], [12, '일 년의 전시가', '🌟']]),
-  // 사건 파일(GAME-292): 사건마다 하나. 열쇠는 case + 사건 번호이고 이름은 DB case_files.doc.badge 와 같게 둔다. 못 얻은 것은 보관함에 보이지 않는다(shelfOf)
-  one('casewk01', '되묻는 사람', '💌', '영웅', '사건 파일', 'casewk01', 1, '사건 「AI가 다 됐다고 했는데요」 해결'),
-  one('caseax01', '숫자 너머를 본 사람', '🧾', '영웅', '사건 파일', 'caseax01', 1, '사건 「재고가 자꾸 안 맞아요」 해결'),
-  one('caseax02', '근거를 묻는 사람', '🏕️', '영웅', '사건 파일', 'caseax02', 1, '사건 「챗봇이 손님을 화나게 했다」 해결'),
-  one('casepm03', '두 번 세지 않는 사람', '🧮', '영웅', '사건 파일', 'casepm03', 1, '사건 「주문은 백 개, 입금은 예순 개」 해결'),
-  one('casepm14', '빠짐없이 확인하는 사람', '🎫', '영웅', '사건 파일', 'casepm14', 1, '사건 「돈은 냈는데 티켓이 없어요」 해결'),
+  // 사건 파일(GAME-292): 사건마다 하나. 열쇠는 case + 사건 번호이고 이름은 DB case_files.doc.badge 와 같게 둔다. 등급은 난이도대로: 쉬움 고급, 보통 희귀, 어려움 영웅, 최고 난이도 전설(2026-12-29 사용자 「난이도대로 나눠」). 못 얻은 것은 사건 제목이 새지 않게 한 줄 안내로 묶는다(shelfOf)
+  one('casewk01', '되묻는 사람', '💌', '희귀', '사건 파일', 'casewk01', 1, '사건 「AI가 다 됐다고 했는데요」 해결'),
+  one('caseax01', '숫자 너머를 본 사람', '🧾', '희귀', '사건 파일', 'caseax01', 1, '사건 「재고가 자꾸 안 맞아요」 해결'),
+  one('caseax02', '근거를 묻는 사람', '🏕️', '희귀', '사건 파일', 'caseax02', 1, '사건 「챗봇이 손님을 화나게 했다」 해결'),
+  one('casepm03', '두 번 세지 않는 사람', '🧮', '희귀', '사건 파일', 'casepm03', 1, '사건 「주문은 백 개, 입금은 예순 개」 해결'),
+  one('casepm14', '빠짐없이 확인하는 사람', '🎫', '고급', '사건 파일', 'casepm14', 1, '사건 「돈은 냈는데 티켓이 없어요」 해결'),
   one('casepm06', '구경꾼과 손님을 가른 사람', '🎯', '영웅', '사건 파일', 'casepm06', 1, '사건 「광고비만 녹고 있어요」 해결'),
-  one('casepm13', '문마다 열쇠를 단 사람', '🔐', '영웅', '사건 파일', 'casepm13', 1, '사건 「남의 주문서가 보여요」 해결'),
-  one('casepm22', '만들기 전에 물어본 사람', '🙋', '영웅', '사건 파일', 'casepm22', 1, '사건 「다 만들었는데 아무도 안 써요」 해결'),
+  one('casepm13', '문마다 열쇠를 단 사람', '🔐', '희귀', '사건 파일', 'casepm13', 1, '사건 「남의 주문서가 보여요」 해결'),
+  one('casepm22', '만들기 전에 물어본 사람', '🙋', '희귀', '사건 파일', 'casepm22', 1, '사건 「다 만들었는데 아무도 안 써요」 해결'),
   one('casepm07', '흩어진 이름을 모은 사람', '🏷️', '영웅', '사건 파일', 'casepm07', 1, '사건 「손님은 어디서 왔을까」 해결'),
   one('casepm11', '0.06초를 찾아낸 사람', '⏱️', '영웅', '사건 파일', 'casepm11', 1, '사건 「마지막 한 자리를 둘이 샀어요」 해결'),
   one('casepm16', '조용히 부르는 사람', '🔔', '영웅', '사건 파일', 'casepm16', 1, '사건 「알림을 두 배로 보내 주세요」 해결'),
-  one('casepm08', '백 번의 이유를 들은 사람', '👆', '영웅', '사건 파일', 'casepm08', 1, '사건 「버튼을 백 번 누른 손님」 해결'),
-  one('casepm15', '한 통만 보내게 한 사람', '✉️', '영웅', '사건 파일', 'casepm15', 1, '사건 「같은 편지가 다섯 통」 해결'),
+  one('casepm08', '백 번의 이유를 들은 사람', '👆', '고급', '사건 파일', 'casepm08', 1, '사건 「버튼을 백 번 누른 손님」 해결'),
+  one('casepm15', '한 통만 보내게 한 사람', '✉️', '고급', '사건 파일', 'casepm15', 1, '사건 「같은 편지가 다섯 통」 해결'),
   one('casepm20', '세 장을 다시 고른 사람', '📚', '영웅', '사건 파일', 'casepm20', 1, '사건 「도우미가 옛날 답만 해요」 해결'),
   one('casepm90', '숫자 넷을 하나로 만든 사람', '🎍', '전설', '사건 파일', 'casepm90', 1, '최고 난이도 사건 「아무도 거짓말하지 않았다」 해결'),
   ...line('AI 갤러리', 'aiwin', 'AI 갤러리 주제전 1등', '번', [[1, '이달의 주인공', '👑'], [3, '세 번의 박수', '👏'], [5, '주제전의 별', '🌠'], [10, '명예의 전당 작가', '🏆']]),
@@ -181,13 +181,19 @@ export function progressOf(t: Title, stats: TitleStats): string {
   if (t.need <= 1 && !t.unit) return t.cond;
   return `${t.cond} ${now.toLocaleString('ko-KR')} / ${t.need.toLocaleString('ko-KR')}${t.unit}`;
 }
+/** 못 얻은 사건 칭호를 묶은 안내. 사건 제목은 앞 사건을 풀기 전까지 비밀이라 하나씩 적지 않는다(2026-12-29 사용자 「왜 내모습에는 안보이는거같지?」) */
+export const CASE_HINT = '사건 수첩의 사건을 풀면 하나씩 얻어요. 직무마다 첫 맛보기 사건에는 칭호가 없어요';
 /** 내 칭호 탭 목록. 관리자 칭호는 가진 사람에게만 보인다 */
 export function shelfOf(stats: TitleStats, maxLevel: number): ShelfTitle[] {
-  return shownTitles(maxLevel)
-    .filter((t) => (t.metric !== 'admin' && !t.metric.startsWith('case')) || hasTitle(t, stats))
-    .map((t) => hasTitle(t, stats)
-      ? { got: true as const, id: t.id, label: t.label, icon: t.icon, grade: t.grade, group: t.group, how: howGot(t), ...(t.note ? { note: t.note } : {}) }
-      : { got: false as const, group: t.group, how: progressOf(t, stats) });
+  let hinted = false;
+  return shownTitles(maxLevel).flatMap((t): ShelfTitle[] => {
+    if (hasTitle(t, stats)) return [{ got: true, id: t.id, label: t.label, icon: t.icon, grade: t.grade, group: t.group, how: howGot(t), ...(t.note ? { note: t.note } : {}) }];
+    if (t.metric === 'admin') return [];
+    if (!t.metric.startsWith('case')) return [{ got: false, group: t.group, how: progressOf(t, stats) }];
+    if (hinted) return [];
+    hinted = true;
+    return [{ got: false, group: t.group, how: CASE_HINT }];
+  });
 }
 
 /** 새 칭호(GAME-224): 가진 칭호 가운데 아직 알리지 않은 것(fresh)과 알린 것으로 적을 열쇠(mark).

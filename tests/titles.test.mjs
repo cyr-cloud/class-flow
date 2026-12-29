@@ -87,7 +87,7 @@ test('화면: 그릴 사람 목록에 칭호가 빠지지 않는다(운영에서
 
 test('칭호 탭(GAME-219): 못 모은 칭호는 이름을 내려주지 않고 조건 · 진행도만, 모은 칭호는 얻은 방법 한 줄', () => {
   const list = shelfOf({ quiz: 120, lv: 30, lord: 1 }, 147);
-  assert.equal(list.length, 344, '관리자 칭호는 가진 사람에게만');
+  assert.equal(list.length, 345, '관리자 칭호는 가진 사람에게만, 못 얻은 사건 칭호는 안내 한 줄로');
   const locked = list.filter((t) => !t.got);
   for (const t of locked) assert.deepEqual(Object.keys(t).sort(), ['got', 'group', 'how'], '이름 · 그림 · 등급 · 열쇠는 싣지 않는다');
   assert.ok(!JSON.stringify(locked).includes('퀴즈 고수'));
@@ -130,4 +130,13 @@ test('새 칭호는 마을 입장 응답으로만 알린다(모든 화면에서 
   const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
   assert.ok((room.match(/announceNewTitles\(/g) ?? []).length >= 3);
   assert.ok((room.match(/<TitleGotHost \/>/g) ?? []).length === 2, '로비 · 마을 같은 자리');
+});
+
+// 2026-12-29 사용자 「근데 왜 내모습에는 안보이는거같지?」 「난이도대로 나눠」
+test('사건 칭호: 못 얻은 것은 제목 없이 한 줄로 안내하고, 등급은 난이도대로다', () => {
+  const cases = (s) => shelfOf(s, 147).filter((t) => t.group === '사건 파일');
+  assert.equal(cases({}).length, 1); assert.equal(cases({})[0].got, false); assert.ok(!cases({})[0].how.includes('「'));
+  const one = cases({ casepm14: 1 }); assert.equal(one.length, 2); assert.equal(one.find((t) => t.got).label, '빠짐없이 확인하는 사람');
+  const g = (id) => titleOf(id).grade;
+  assert.deepEqual(['casepm14', 'casepm03', 'casepm11', 'casepm90'].map(g), ['고급', '희귀', '영웅', '전설']);
 });
