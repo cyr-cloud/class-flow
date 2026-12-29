@@ -22,8 +22,8 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
     return (
       <section id="survey" aria-labelledby="survey-title" className="scroll-mt-28 rounded-2xl border-2 border-mocha bg-cream px-5 py-5">
         <h2 id="survey-title" className="text-lg font-bold text-ink">오늘 수업 어떠셨어요?</h2>
-        <p className="mt-1 text-sm text-ink-soft">{shut ? `설문을 보내면 잠겨 있는 ${shut === '교안' ? '교안이' : `${shut}가`} 바로 열리고, 계속 볼 수 있어요.` : g.deck.why === 'class' || g.guide.why === 'class' ? '설문을 보내면 수업이 끝난 뒤에도 자료를 계속 볼 수 있어요.' : '다음 수업을 준비하는 데 큰 도움이 돼요.'} 2분이면 돼요. 이름과 이메일은 받지 않아요.</p>
-        <SurveyForm slug={slug} day={day} accessKey={accessKey} />
+        <p className="mt-1 text-sm text-ink-soft">{shut ? `설문을 보내면 잠겨 있는 ${shut === '교안' ? '교안이' : `${shut}가`} 바로 열리고, 계속 볼 수 있어요.` : g.deck.why === 'class' || g.guide.why === 'class' ? '설문을 보내면 수업이 끝난 뒤에도 자료를 계속 볼 수 있어요.' : '다음 수업을 준비하는 데 큰 도움이 돼요.'} 2분이면 돼요. {!g.gate.ask_contact && '이름과 이메일은 받지 않아요.'}</p>
+        <SurveyForm slug={slug} day={day} accessKey={accessKey} contact={!!g.gate.ask_contact} />
       </section>
     );
   }
@@ -32,7 +32,7 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
     return (
       <div id="survey" className="grid scroll-mt-28 gap-3">
         <p className="rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">지금 학생에게는 {hidden}{hidden === '교안' ? '이' : '가'} 잠겨 있고, 강사에게만 보여요. 학생 화면은 시크릿 창에서 확인할 수 있어요.</p>
-        {g.gate.enabled && <SurveyPreview when={g.surveyOpen ? '지금 학생에게 열려 있어요' : g.surveySoon ? `학생에게는 ${seoulText(g.gate.survey_from!)}에 열려요` : '설문 기간이 끝났어요'} />}
+        {g.gate.enabled && <SurveyPreview contact={!!g.gate.ask_contact} when={g.surveyOpen ? '지금 학생에게 열려 있어요' : g.surveySoon ? `학생에게는 ${seoulText(g.gate.survey_from!)}에 열려요` : '설문 기간이 끝났어요'} />}
       </div>
     );
   }

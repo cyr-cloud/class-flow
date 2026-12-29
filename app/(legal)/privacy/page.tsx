@@ -21,7 +21,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>결과물·댓글</td><td className={cell}>올린 이미지·영상·링크·제목·소개, 댓글, 좋아요</td><td className={cell}>다른 사람에게 보여 주기</td><td className={cell}>지울 때까지(지운 결과물은 30일 뒤 완전 삭제, 안 쓰이는 이미지·영상은 하루 뒤 삭제)</td></tr>
               <tr><td className={cell}>신고·운영</td><td className={cell}>신고 사유·내용, 업로드 정지 기록</td><td className={cell}>문제 콘텐츠 처리, 도배 방지</td><td className={cell}>처리한 날부터 1년(신고한 사람이 탈퇴하면 그 신고는 바로 삭제)</td></tr>
               <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지), 칭찬 뽑기 결과(이름·상품·뽑은 시각)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리, 참여 랭킹(강사가 켠 수업에서만 — 적은 이름·참여 점수, 로그인한 회원은 마을 대표 캐릭터 얼굴이 같은 수업 참여자에게 보여요), 칭찬 뽑기(강사가 열었을 때만 — 뽑힌 학생의 이름과 결과가 같은 수업 참여자에게 보여요)와 선물 전달 확인</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>
-              <tr><td className={cell}>수업 사후 설문</td><td className={cell}>만족도 점수, 도움이 된 내용·아쉬운 점·듣고 싶은 주제, 보낸 시각. 이름·이메일·계정은 받지 않아요. 설문을 보냈다는 표시는 내 브라우저 쿠키에 1년 동안 남아요</td><td className={cell}>다음 수업 준비, 이름 없이 후기로 소개, 설문을 보낸 사람에게 수업 자료 열기. 답은 그 수업의 강사와 운영자만 봐요</td><td className={cell}>강사가 그 차시를 지울 때까지</td></tr>
+              <tr><td className={cell}>수업 사후 설문</td><td className={cell}>만족도 점수, 도움이 된 내용·아쉬운 점·듣고 싶은 주제, 보낸 시각. 이름·계정은 받지 않아요. 유코의 아지트 세미나처럼 설문에 이메일 칸이 있으면 이메일과 소식 받기 여부도 받아요. 설문을 보냈다는 표시는 내 브라우저 쿠키에 1년 동안 남아요</td><td className={cell}>다음 수업 준비, 이름 없이 후기로 소개, 설문을 보낸 사람에게 수업 자료 열기, 안내 메일 한 통 보내기, 소식 받기를 고른 사람에게 다음 세미나 소식 보내기. 답은 그 수업의 강사와 운영자만 봐요</td><td className={cell}>강사가 그 차시를 지울 때까지. 이메일은 지워 달라고 하면 바로 지워요</td></tr>
               <tr><td className={cell}>내 강의실(로그인 저장)</td><td className={cell}>로그인한 상태로 실시간 수업에 참여하거나 마이페이지에서 「이 브라우저 기록 가져오기」를 누를 때: 내 계정과 수업의 연결(수업 코드·제목, 처음·마지막 참여 시각, 그 수업에서 쓴 참여자 식별값, 수업에서 적은 이름)</td><td className={cell}>다른 기기에서 로그인해도 마이페이지 「내 강의실」에서 지난 수업의 교안·내 답·내 결과물을 다시 보기. 강사에게는 보이지 않아요</td><td className={cell}>「목록에서 지우기」를 누르거나 탈퇴할 때까지. 마지막으로 참여한 날부터 1년이 지나면 지워요</td></tr>
               <tr><td className={cell}>같이 공부하기 마을</td><td className={cell}>닉네임, 대표 캐릭터와 입은 의상, 접속해 있는 동안의 위치·움직임·표정, 마을 대화와 귓속말</td><td className={cell}>다른 사람에게 내 캐릭터를 보여 주고 대화 전하기, 접속자 목록</td><td className={cell}>위치·대화·귓속말은 그 순간 마을에 있는 사람에게 전하기만 하고 저장하지 않아요(나가면 사라져요)</td></tr>
               <tr><td className={cell}>발자국·레벨·캐릭터</td><td className={cell}>출석한 날, 강아지 퀴즈 정답 여부, 퀴즈 대결 상대·결과·쓴 답, 꼬마 AI를 잡은 기록, 발자국 선물(보낸 사람·받은 사람·수), 선물상자 결과, 발자국 상점에서 산 의상·캐릭터, 훈련장에서 푼 문제·단계(정답을 봤는지 포함), 마을에서 집중한 시각과 시간(분), 가진 캐릭터·의상, 발자국 내역</td><td className={cell}>발자국·경험치·레벨 계산, 명예의 전당·레벨 랭킹 순위, 캐릭터·의상 지급, 부정 방지</td><td className={cell}>탈퇴할 때까지(대결에 쓴 답은 하루 뒤 지움)</td></tr>
@@ -55,6 +55,7 @@ export default function PrivacyPage() {
           <li>Anthropic(미국 회사) — 강사가 AI 기능을 쓸 때 발표자 노트, 실습 결과물의 설명·이미지, 학생 이름과 수업 활동 내용을 보내 결과를 만들어요. Anthropic은 이 정보를 AI 학습에 쓰지 않는 기업용 API로만 받아요</li>
           <li>Google(Google 애널리틱스·태그 관리자) — 방문 통계. 쿠키로 구분한 브라우저 값, 본 화면, 기기·브라우저 종류, 대략의 지역을 받아요(6번 참고)</li>
           <li>jsDelivr(파이썬 실행 파일 배포) — 마을 훈련장에서 파이썬 훈련 화면을 열 때 브라우저용 파이썬(Pyodide) 파일을 받아요. 이때 jsDelivr가 접속 정보(IP 주소·브라우저 정보)를 받을 수 있어요. 쓴 코드는 내 브라우저에서만 실행되고, 채점할 때는 실행 결과만 보내요</li>
+          <li>Google(Gmail) — 설문에 이메일을 적은 사람에게 안내 메일 보내기</li>
           <li>Google·네이버 — 로그인(각 회사의 처리방침을 따름)</li>
         </ul>
         <p>위 목적 밖으로 다른 곳에 주지 않아요. 법에 따라 요청이 있을 때는 예외예요.</p>
@@ -68,6 +69,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>Upstash Inc.(미국)</td><td className={cell}>실시간 수업 이름·응답·실습 결과물</td><td className={cell}>수업에 참여할 때, 암호화된 네트워크로</td><td className={cell}>실시간 수업 기록</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년</td></tr>
               <tr><td className={cell}>Anthropic PBC(미국)</td><td className={cell}>발표자 노트, 실습 결과물의 설명·이미지, 학생 이름(별명)과 수업 활동 내용</td><td className={cell}>강사가 AI 기능을 누를 때, 암호화된 네트워크로</td><td className={cell}>퀴즈·실습·정리 글 만들기</td><td className={cell}>결과를 만든 뒤 Anthropic의 API 보관 정책에 따라 지움</td></tr>
               <tr><td className={cell}>Google LLC(미국, Google 애널리틱스)</td><td className={cell}>쿠키로 구분한 브라우저 값, 본 화면 주소·들어온 경로, 기기·브라우저 종류, 대략의 지역</td><td className={cell}>화면을 열 때, 암호화된 네트워크로</td><td className={cell}>방문 통계</td><td className={cell}>14개월(Google 애널리틱스 보관 설정)</td></tr>
+              <tr><td className={cell}>Google LLC(미국, Gmail)</td><td className={cell}>설문에 적은 이메일, 안내 메일 내용</td><td className={cell}>이메일 칸이 있는 설문을 보낼 때, 암호화된 네트워크로</td><td className={cell}>안내 메일 보내기</td><td className={cell}>메일을 지우거나 지워 달라고 할 때까지</td></tr>
               <tr><td className={cell}>Google LLC(미국, YouTube)</td><td className={cell}>IP 주소·기기 정보·유튜브 쿠키</td><td className={cell}>마을 전광판에서 같이 듣기를 켤 때</td><td className={cell}>영상 재생</td><td className={cell}>Google 처리방침에 따름</td></tr>
             </tbody>
           </table>

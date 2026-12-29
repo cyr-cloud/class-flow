@@ -6,11 +6,11 @@ const box = 'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 
 
 const SENT = 'cf-day-survey-sent';
 
-/** 사후 설문 (CLS-117). 이름과 이메일은 받지 않는다 */
-export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: string; day: string; accessKey: string | null; preview?: boolean }) {
+/** 사후 설문 (CLS-117). 이메일과 소식 받기는 켠 차시에서만 받는다(CLS-122) */
+export function SurveyForm({ slug, day, accessKey, contact = false, preview = false }: { slug: string; day: string; accessKey: string | null; contact?: boolean; preview?: boolean }) {
   const [state, action, pending] = useActionState(sendDaySurvey, {});
   // 잘못 보내도 쓴 글이 지워지지 않게 값을 들고 있는다
-  const [v, setV] = useState({ rating: '', helpful: '', improve: '', next_topic: '' });
+  const [v, setV] = useState({ rating: '', helpful: '', improve: '', next_topic: '', email: '', news: '' });
   const area = (name: 'helpful' | 'improve' | 'next_topic', label: string, required = false) => (
     <label className="block text-sm font-semibold text-ink">
       {label}{!required && <span className="font-normal text-mute"> (선택)</span>}
@@ -23,6 +23,11 @@ export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: st
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="key" value={accessKey ?? ''} />
+      {contact && (
+        <label className="block text-sm font-semibold text-ink">이메일
+          <input type="email" name="email" required maxLength={254} autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} placeholder="예: name@example.com" className={box} />
+        </label>
+      )}
       <fieldset>
         <legend className="text-sm font-semibold text-ink">오늘 {slug.startsWith('yuko-azit') ? '세미나는' : '수업은'} 어떠셨나요?</legend>
         <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-10">
@@ -38,7 +43,21 @@ export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: st
       {area('helpful', '가장 도움이 되었던 내용은 무엇인가요?', true)}
       {area('improve', '아쉬웠던 점이나 개선되었으면 하는 점이 있다면 알려주세요.', true)}
       {area('next_topic', '다음에 듣고 싶은 AI 주제가 있다면 적어주세요.')}
-      <p className="text-xs leading-relaxed text-mute">답은 다음 수업을 준비하고, 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.</p>
+      {contact && (
+        <fieldset>
+          <legend className="text-sm font-semibold text-ink">앞으로도 AI 세미나 소식을 받아보고 싶으신가요?</legend>
+          <div className="mt-2 flex gap-5 text-base text-ink">
+            {[['yes', '네'], ['no', '아니요']].map(([k, t]) => (
+              <label key={k} className="flex cursor-pointer items-center gap-2"><input type="radio" name="news" value={k} required checked={v.news === k} onChange={() => setV({ ...v, news: k })} className="h-5 w-5 accent-[#a47864]" />{t}</label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <p className="text-xs leading-relaxed text-mute">
+        {contact
+          ? <>이메일은 세미나 안내 메일을 보내는 데 쓰고, 다음 소식은 「네」를 고른 분께만 보내요. 답은 이메일을 빼고 후기로 소개할 수 있어요. <a href="/privacy" target="_blank" className="underline">개인정보처리방침</a></>
+          : '답은 다음 수업을 준비하고, 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.'}
+      </p>
       <div>
         <button disabled={pending || preview} className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white hover:bg-mocha-deep disabled:opacity-60">{pending ? '보내는 중이에요' : '설문 보내고 자료 열기'}</button>
         {preview && <p className="mt-2 text-sm text-mute">미리보기라서 답이 저장되지 않아요.</p>}
@@ -49,11 +68,11 @@ export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: st
 }
 
 /** 강사가 설문이 열리기 전에도 학생 화면 그대로 보는 칸 (CLS-119) */
-export function SurveyPreview({ when }: { when: string }) {
+export function SurveyPreview({ when, contact = false }: { when: string; contact?: boolean }) {
   return (
     <details className="group rounded-2xl border border-line-strong bg-cream px-5 py-4">
       <summary className="cursor-pointer font-semibold text-ink">📮 설문 미리보기 <span className="ml-1 text-sm font-normal text-ink-soft">{when}</span></summary>
-      <SurveyForm slug="" day="" accessKey={null} preview />
+      <SurveyForm slug="" day="" accessKey={null} contact={contact} preview />
     </details>
   );
 }

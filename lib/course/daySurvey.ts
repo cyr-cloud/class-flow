@@ -7,6 +7,7 @@ export interface SurveyGate {
   deck_open: boolean; guide_open: boolean; // 강사의 공개 버튼(CLS-118)
   guide_from: string | null; guide_to: string | null; survey_from: string | null; survey_to: string | null;
   open_lessons: number[];
+  ask_contact?: boolean; // 이메일과 소식 받기를 받는 차시(CLS-122)
 }
 
 /** why: 왜 열렸거나(off · public · done · class · manager) 잠겼는지(before · survey · closed · private) */
@@ -44,14 +45,18 @@ export function checkSurveyToken(secret: string, dayId: string, value: string | 
 
 const clean = (v: unknown) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, 1000) : '');
 
-export function parseSurveyAnswer(f: Record<string, unknown>) {
+export function parseSurveyAnswer(f: Record<string, unknown>, contact = false) {
+  const email = clean(f.email).toLowerCase();
+  const news = f.news === 'yes' ? true : f.news === 'no' ? false : null;
+  if (contact && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return { ok: false as const, message: '이메일 주소를 확인해 주세요.' };
   const rating = Number(f.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 10) return { ok: false as const, message: '만족도를 1점에서 10점 사이로 골라 주세요.' };
   const helpful = clean(f.helpful);
   if (!helpful) return { ok: false as const, message: '가장 도움이 되었던 내용을 적어 주세요.' };
   const improve = clean(f.improve);
   if (!improve) return { ok: false as const, message: '아쉬웠던 점을 적어 주세요. 없으면 「없음」이라고 적어도 돼요.' };
-  return { ok: true as const, value: { rating, helpful, improve, next_topic: clean(f.next_topic) } };
+  if (contact && news === null) return { ok: false as const, message: '세미나 소식을 받을지 골라 주세요.' };
+  return { ok: true as const, value: { rating, helpful, improve, next_topic: clean(f.next_topic), email: contact ? email : null, news: contact ? news : null } };
 }
 
 // 강사 설정 칸은 한국 시간(datetime-local)으로 적는다

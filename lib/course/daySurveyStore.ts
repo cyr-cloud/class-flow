@@ -1,6 +1,8 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { after } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { askSurveyMail } from './daySurveyMail';
 import { checkSurveyToken, gateView, makeSurveyToken, parseSurveyAnswer, surveyCookieName, type GateView, type SurveyGate } from './daySurvey';
 
 export const surveySecret = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
@@ -9,16 +11,19 @@ export interface DayGate extends GateView { gate: SurveyGate | null; token: stri
 
 /** 설문 답을 저장하고 이 브라우저에 자료를 여는 표시를 남긴다. 자료 페이지(CLS-117)와 교안 안 설문 장(CLS-121)이 같이 쓴다 */
 export async function submitDaySurvey(client: SupabaseClient, dayId: string, fields: Record<string, unknown>): Promise<{ ok: boolean; message?: string }> {
-  const parsed = parseSurveyAnswer(fields);
-  if (!parsed.ok) return { ok: false, message: parsed.message };
   const secret = surveySecret();
   if (!secret) return { ok: false, message: '지금은 설문을 받을 수 없어요. 강사에게 알려 주세요.' };
-  if ((await dayGate(client, { day: dayId })).token) return { ok: true }; // 두 번 누른 경우
+  const { gate, token } = await dayGate(client, { day: dayId });
+  if (token) return { ok: true }; // 두 번 누른 경우
+  const parsed = parseSurveyAnswer(fields, !!gate?.ask_contact);
+  if (!parsed.ok) return { ok: false, message: parsed.message };
   const v = parsed.value;
-  const { data: id, error } = await client.rpc('submit_day_survey', { p_day: dayId, p_rating: v.rating, p_helpful: v.helpful, p_improve: v.improve, p_next: v.next_topic });
+  const { data: id, error } = await client.rpc('submit_day_survey', { p_day: dayId, p_rating: v.rating, p_helpful: v.helpful, p_improve: v.improve, p_next: v.next_topic, p_email: v.email, p_news: v.news });
   if (error) return { ok: false, message: '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
   if (!id) return { ok: false, message: '지금은 이 설문을 받는 시간이 아니에요.' };
-  (await cookies()).set(surveyCookieName(dayId), makeSurveyToken(secret, dayId, id as string), {
+  const mine = makeSurveyToken(secret, dayId, id as string);
+  if (v.email) after(() => askSurveyMail(dayId, mine)); // 답은 이미 저장됐다. 메일은 응답을 보낸 뒤에
+  (await cookies()).set(surveyCookieName(dayId), mine, {
     path: '/', maxAge: 365 * 86400, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
   });
   return { ok: true };

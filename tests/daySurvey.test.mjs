@@ -45,7 +45,12 @@ test('답과 설정을 확인한다', () => {
   assert.equal(parseSurveyAnswer({rating: '0', helpful: 'a'}).ok, false);
   assert.equal(parseSurveyAnswer({rating: '10', helpful: '  '}).ok, false);
   assert.equal(parseSurveyAnswer({rating: '10', helpful: 'a', improve: ' '}).ok, false);
-  assert.deepEqual(parseSurveyAnswer({rating: '10', helpful: ' 좋아요 ', improve: '없음'}).value, {rating: 10, helpful: '좋아요', improve: '없음', next_topic: ''});
+  assert.deepEqual(parseSurveyAnswer({rating: '10', helpful: ' 좋아요 ', improve: '없음'}).value, {rating: 10, helpful: '좋아요', improve: '없음', next_topic: '', email: null, news: null});
+  const c = {rating: '9', helpful: 'a', improve: 'b', email: ' Me@Ex.com ', news: 'no'};
+  assert.equal(parseSurveyAnswer(c, true).value.email, 'me@ex.com');
+  assert.equal(parseSurveyAnswer(c, true).value.news, false);
+  assert.equal(parseSurveyAnswer(c).value.email, null);
+  for (const bad of [{email: ''}, {email: 'a@b'}, {news: ''}]) assert.equal(parseSurveyAnswer({...c, ...bad}, true).ok, false);
   assert.equal(toSeoulInput(fromSeoulInput('2026-12-30T19:00')), '2026-12-30T19:00');
   assert.equal(seoulText('2026-12-30T10:00:00Z'), '12월 30일(수) 오후 7시');
   assert.equal(seoulText('2026-12-29T15:05:00Z'), '12월 30일(수) 오전 12시 5분');
