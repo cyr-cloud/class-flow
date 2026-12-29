@@ -275,8 +275,8 @@ const SLIDES: Slide[] = [
   },
   {
     id: "bot", posted: "2026-12-02", keep: true, tag: "EVENT 꼬마 AI를 잡아라", title: "4시간마다 꼬마 AI가 나타나요", village: true, tone: "bg-gardenia",
-    text: "마을 어딘가에 나타난 꼬마 AI에게 가까이 가서 잡아 보세요. 가장 먼저 잡은 사람이 발자국 10개!",
-    chips: ["⏰ 4시간마다", "🏃 먼저 잡으면 +10", "📢 등장 알림"],
+    text: "마을 어딘가에 나타난 꼬마 AI에게 가까이 가서 잡아 보세요. 가장 먼저 잡은 사람이 발자국 50개!",
+    chips: ["⏰ 4시간마다", "🏃 먼저 잡으면 +50", "📢 등장 알림"],
     art: <div className="relative flex h-full items-center justify-center"><span aria-hidden="true" className="absolute h-40 w-40 rounded-full bg-paper/70 blur-2xl" /><Image src="/home/bot.webp" alt="마을을 돌아다니는 꼬마 AI" width={240} height={320} className="relative h-[82%] w-auto object-contain motion-safe:animate-bounce" /></div>,
   },
   {

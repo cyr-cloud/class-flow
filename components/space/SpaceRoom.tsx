@@ -3024,7 +3024,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </section>
         )}
       </div>
-      {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 10</span></p>}
+      {botOn && !mine?.focus && <p className={styles.appear} role="status">⭐ <b>꼬마 AI 등장!</b> <span>지도의 별로 달려가 먼저 잡으면 발자국 50</span></p>}
       {status && <p className={styles.status} role="status">{status}</p>}
       {note && <p className={styles.note} role="status">{note}</p>}
       {onAirNote && !muted.has(onAirNote.name) && <OnAirNote key={`${onAirNote.pid}${onAirNote.text ?? ""}`} nickname={onAirNote.name} text={onAirNote.text} onClose={() => setOnAirNote(null)} />}

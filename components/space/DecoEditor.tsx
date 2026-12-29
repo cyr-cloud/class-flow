@@ -127,7 +127,7 @@ export function DecoStage({ stand, list, selected, onSelect, onMove, alt, zoom =
  *   (2026-12-22 사용자 「여기서 바로 드래그하고 크기 조정해서 붙일수있게 해주는게 좋을거같은데, 얼굴 확대해서」)
  * 같은 꾸미기는 가진 개수만큼 여러 번 붙인다(「같은 스티커를 또사는것도 가능하게해」)
  */
-export default function DecoEditor({ stand, name, onSaved, shop = false }: { stand: string; name: string; onSaved?: (ticket: string) => Promise<void>; shop?: boolean }) {
+export default function DecoEditor({ stand, name, onSaved, onList, shop = false }: { /** 지금 붙여 둔 모습을 바깥 미리보기에도 알린다(저장 전 편집 포함) */ onList?: (deco: string) => void; stand: string; name: string; onSaved?: (ticket: string) => Promise<void>; shop?: boolean }) {
   const [state, setState] = useState<DecoState | null>(null);
   const [list, setList] = useState<DecoPlaced[]>([]);
   /** 분장실에서 사기 전에 미리 붙여 본 꾸미기들(맨 뒤에 차례로). 2026-12-23 사용자 「여러개 추가해본다음 한번에 결제하는것도 있음 좋겠다」 */
@@ -145,6 +145,8 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
     loadDeco().then((d) => { if (!alive) return; setState(d); setList(decodeDeco(d.wearing)); }).catch((e: Error) => { if (alive) setMessage(e.message); });
     return () => { alive = false; };
   }, []);
+  const loaded = !!state;
+  useEffect(() => { if (loaded) onList?.(encodeDeco([...list, ...trials])); }, [loaded, list, trials, onList]);
   if (!state) return <p className={`${styles.note} ${shop ? "px-6 py-5" : ""}`}>{message || (shop ? "분장실을 여는 중…" : "꾸미기를 불러오는 중…")}</p>;
   const shown = [...list, ...trials];
   const changed = encodeDeco(list) !== state.wearing;

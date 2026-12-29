@@ -99,8 +99,12 @@ export function DecoOnImage({ imgRef, src, deco, z = 1 }: { imgRef: React.RefObj
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(img); ro.observe(parent);
+    // 드래곤 · 탈것 · 날개가 나중에 나타나면 캐릭터가 크기는 그대로 옆으로만 비켜선다. 크기 관찰로는 모르니 감싼 칸의 표시와 안쪽 그림이 바뀔 때도 다시 잰다
+    const mo = new MutationObserver(measure);
+    mo.observe(parent, { attributes: true, attributeFilter: ["data-adult", "data-wing"], childList: true });
+    img.addEventListener("transitionend", measure);
     img.addEventListener("load", measure);
-    return () => { ro.disconnect(); img.removeEventListener("load", measure); };
+    return () => { ro.disconnect(); mo.disconnect(); img.removeEventListener("load", measure); img.removeEventListener("transitionend", measure); };
   }, [imgRef, src, on]);
   if (!on || !box) return null;
   const place = (layer: "back" | "front", zIndex: number) => (

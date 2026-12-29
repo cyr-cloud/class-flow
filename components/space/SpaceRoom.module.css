@@ -1021,7 +1021,13 @@
 .lookStage[data-wing] { --look-worn: min(var(--look-char), calc(100cqw / 1.95)); }
 .lookStage[data-wing] .lookChar { height: var(--look-worn); margin-top: calc(var(--look-char) - var(--look-worn)); }
 .lookStage .lookWornWing { position: absolute; left: 50%; bottom: calc(var(--look-pad) + var(--look-worn) * .048); width: calc(var(--look-worn) * 1.95); height: calc(var(--look-worn) * .855); translate: -50%; object-fit: contain; }
-.travelHeading { margin: 8px 0 4px; font-size: .9rem; font-weight: 750; }
+.lookCols[data-travel] i { margin-left: 6px; font-size: 11.5px; font-style: normal; font-weight: 400; opacity: .85; }
+/* 종류를 바꿔도 창 높이가 출렁이지 않게 */
+.lookGrid[data-travel], .lookWingPicks[data-travel] { min-height: 230px; align-content: start; }
+.travelHint { margin: 0; font-size: 13.5px; color: var(--color-ink-soft); }
+.dragonNames { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.dragonNames button { padding: 5px 2px; border-bottom: 2px solid transparent; font-size: 14px; color: var(--color-ink-soft); cursor: pointer; }
+.dragonNames button[aria-pressed="true"] { color: var(--color-ink); font-weight: 700; border-color: var(--color-mocha); }
 .lookWingPicks { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; }
 .lookWingPicks button { padding: 8px; color: #432c35; border: 1px solid #ba986e; border-radius: 9px; background: #fff7e8; font-size: .85rem; }
 .lookWingPicks button[aria-pressed=true] { border-color: #86562b; background: #ffe4a8; }

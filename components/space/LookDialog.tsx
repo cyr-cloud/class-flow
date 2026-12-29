@@ -42,6 +42,14 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
 }
 
 
+type TravelKind = "wing" | "guardian" | "ride" | "dragon";
+const TRAVEL_HINT: Record<TravelKind, string> = {
+  wing: "날개는 신수와 함께 쓸 수 있어요. 고르면 바로 바뀌어요.",
+  guardian: "신수는 날개와 함께 데리고 다닐 수 있어요.",
+  ride: "탈것을 고르면 날개는 벗고, 드래곤과 신수는 쉬어요.",
+  dragon: "드래곤을 고르면 날개는 벗고, 탈것과 신수는 쉬어요.",
+};
+
 export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClose, onSpiritChanged, wings, stand, deco }: { mine: Mine; pets?: Record<string, string>; /** 지금 입은 모습의 서 있는 그림(얼굴 꾸미기 칸) */ stand?: string; /** 붙인 얼굴 꾸미기(큰 미리보기에도 보인다) */ deco?: string; onSaved: (ticket: string) => Promise<void>; onClose: () => void; onSpiritChanged: (offer: SpiritOffer) => void; wings?: { selected: WingId | null; owned: readonly WingId[]; equip: (id: WingId | null) => Promise<void> } }) {
   const ref = useRef<HTMLDialogElement>(null);
   const now = useRef<HTMLButtonElement>(null);
@@ -70,6 +78,11 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const [admin] = useState(() => !!accountStatus.read()?.admin);
   const [testNow] = useState(() => (admin ? readTestPet() : ""));
   const [kind, setKind] = useState<"char" | "travel" | "title" | "furniture" | "deco">("char");
+  // 꾸미기 탭에서는 작업대에서 옮기는 대로 왼쪽 그림도 바뀐다(2026-12-29 사용자 「왜 왼쪽 화면에서는 귀가 떼져있어?」)
+  const [decoNow, setDecoNow] = useState<string | null>(null);
+  // 이동 탭은 종류마다 나눠 본다(2026-12-29 사용자 「여기도 페이지 나눠서 더 보기좋게」). 고르기 전에는 지금 쓰는 종류를 연다
+  const [travelPick, setTravelPick] = useState<TravelKind | null>(null);
+  const [dragonPick, setDragonPick] = useState<string | null>(null);
 
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   useEffect(() => {
@@ -117,6 +130,17 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
   const withGuardian = isGuardian(chosen?.id), restGuardian = petPick === "" && isGuardian(parsePetTag(tagNow)?.id);
   const shownWing = petPick === undefined || withGuardian || restGuardian ? wings?.selected : null;
   const pet = shownWing && !withGuardian ? null : chosen?.id ?? null, petStage = chosen?.stage ?? 0;
+  const kindOf = (id?: string | null): TravelKind | null => (!id ? null : isGuardian(id) ? "guardian" : isVehicle(id) ? "ride" : "dragon");
+  const nowKind = kindOf(parsePetTag(tagNow)?.id), chosenKind = kindOf(chosen?.id);
+  // 날개를 달고 있으면 드래곤과 탈것은 쓰지 않는 상태다
+  const using = (k: TravelKind) => (k === "wing" ? !!shownWing : chosenKind === k && (k === "guardian" || !shownWing));
+  // 그 종류만 쉬게 둔다. 저장된 것이 다른 종류면 고른 것만 물러서 지금 쓰던 것은 그대로 남는다
+  const rest = (k: TravelKind) => { if (using(k)) setPetPick(nowKind === k ? "" : undefined); };
+  const travelTabs = ([["wing", "날개", !!wings], ["guardian", "신수", guardianTiles.length > 0], ["ride", "탈것", !!rides?.owned.length], ["dragon", "드래곤", petTiles.length > 0]] as const).filter((t) => t[2]);
+  const travel = travelTabs.find((t) => t[0] === travelPick)?.[0] ?? travelTabs.find((t) => t[0] === (wings?.selected && nowKind !== "guardian" ? "wing" : nowKind))?.[0] ?? travelTabs[0]?.[0];
+  // 드래곤 칸이 많으면 드래곤 이름으로 한 번 더 나눈다
+  const dragonIds = petTiles.length > 10 ? [...new Set(petTiles.map((p) => p.id as string))] : [];
+  const dragon = dragonIds.find((id) => id === dragonPick) ?? dragonIds.find((id) => id === chosen?.id) ?? dragonIds[0];
   const petChanged = petPick !== undefined && petPick !== tagNow;
   const travelChanged = !!wings?.selected && petPick !== undefined && !withGuardian && !restGuardian;
   const changed = travelChanged || name.trim() !== mine.name || char !== mine.char || (!!picked && costume !== mine.costume) || petChanged;
@@ -192,7 +216,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picked && <img ref={charImg} className={styles.lookChar} src={pictureOf(picked)} alt={`${picked.name} 모습`} draggable={false} />}
               {/* 붙인 얼굴 꾸미기(2026-12-22 사용자 「이쪽에는 꾸미기한게 적용이 안되는듯」): 마을처럼 앞모습 그림 위에 같은 자리 · 크기 · 기울기로 */}
-              {picked && <DecoOnImage imgRef={charImg} src={pictureOf(picked)} deco={deco} />}
+              {picked && <DecoOnImage imgRef={charImg} src={pictureOf(picked)} deco={kind === "deco" ? decoNow ?? deco : deco} />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {shownWing && <img className={styles.lookWornWing} src={wingImage(shownWing, true)} alt="" />}
               {/* 데리고 다닐 드래곤: 마을처럼 캐릭터 옆에 작게. 다 자란 드래곤은 크게, 자리가 좁으니 캐릭터 뒤에 서 있게
@@ -223,7 +247,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
 
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
-                {(petTiles.length > 0 || guardianTiles.length > 0 || wings || !!rides?.owned.length) && <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>}
+                {travelTabs.length > 0 && <button type="button" aria-pressed={kind === "travel"} onClick={() => setKind("travel")}>이동</button>}
                 {/* 칭호(GAME-213): 모은 칭호를 보고 바로 갈아 끼운다 */}
                 <button type="button" aria-pressed={kind === "title"} onClick={() => setKind("title")}>칭호</button>
                 {/* 얼굴 꾸미기(GAME-244): 분장실에서 산 스티커 · 모자 · 귀를 언제든 붙이고 옮긴다(사용자 「내 모습칸에서 언제든 바꿀수잇게 만들어」) */}
@@ -232,8 +256,14 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                 <button type="button" aria-pressed={kind === "furniture"} onClick={() => setKind("furniture")}>가구</button>
               </div>
             )}
-            {kind === "travel" && wings && (
-              <><h3 className={styles.travelHeading}>날개</h3><div className={styles.lookWingPicks} role="group" aria-label="달 날개">
+            {kind === "travel" && travelTabs.length > 1 && (
+              <div className={styles.lookCols} data-travel="" role="group" aria-label="이동 종류">
+                {travelTabs.map(([k, label]) => <button key={k} type="button" aria-pressed={k === travel} onClick={() => setTravelPick(k)}>{label}{using(k) && <i>쓰는 중</i>}</button>)}
+              </div>
+            )}
+            {kind === "travel" && travel && <p className={styles.travelHint}>{TRAVEL_HINT[travel]}</p>}
+            {kind === "travel" && travel === "wing" && wings && (
+              <><div className={styles.lookWingPicks} data-travel="" role="group" aria-label="달 날개">
                 {WINGS.filter((wing) => wings.owned.includes(wing.id)).map((wing) => (
                   <button key={wing.id} type="button" aria-pressed={shownWing === wing.id} disabled={busy} onClick={() => void selectWing(wing.id)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -249,16 +279,14 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                 {cols.map((n) => <button key={n} type="button" aria-pressed={n === col} onClick={() => setCol(n)}>{n}</button>)}
               </div>
             )}
-            {kind === "travel" && guardianTiles.length > 0 && (
-              <><h3 className={styles.travelHeading}>{admin ? "오방신수 (관리자 시험)" : "신수"}</h3><div className={styles.lookGrid} data-fit="" role="group" aria-label="데리고 다닐 신수">
-                {(petTiles.length === 0 || (withGuardian && !!shownWing)) && (
-                  <div className={styles.lookTile}>
-                    <button type="button" aria-pressed={pickedTag === ""} disabled={busy} onClick={() => setPetPick("")}>
-                      <b className={styles.lookNone} aria-hidden="true">🌙</b>
-                      <span>쉬게 두기</span>
-                    </button>
-                  </div>
-                )}
+            {kind === "travel" && travel === "guardian" && (
+              <><div className={styles.lookGrid} data-fit="" data-travel="" role="group" aria-label="데리고 다닐 신수">
+                <div className={styles.lookTile}>
+                  <button type="button" aria-pressed={!using("guardian")} disabled={busy} onClick={() => rest("guardian")}>
+                    <b className={styles.lookNone} aria-hidden="true">🌙</b>
+                    <span>쉬게 두기</span>
+                  </button>
+                </div>
                 {guardianTiles.map((p) => (
                   <div key={p.tag} className={styles.lookTile}>
                     <button type="button" aria-pressed={pickedTag === p.tag} disabled={busy} onClick={() => setPetPick(p.tag)}>
@@ -271,16 +299,14 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                 ))}
               </div></>
             )}
-            {kind === "travel" && !!rides?.owned.length && (
-              <><h3 className={styles.travelHeading}>탈것</h3><div className={styles.lookGrid} data-fit="" role="group" aria-label="탈것">
-                {petTiles.length === 0 && (
-                  <div className={styles.lookTile}>
-                    <button type="button" aria-pressed={pickedTag === ""} disabled={busy} onClick={() => setPetPick("")}>
-                      <b className={styles.lookNone} aria-hidden="true">🚶</b>
-                      <span>걸어 다니기</span>
-                    </button>
-                  </div>
-                )}
+            {kind === "travel" && travel === "ride" && rides && (
+              <><div className={styles.lookGrid} data-fit="" data-travel="" role="group" aria-label="탈것">
+                <div className={styles.lookTile}>
+                  <button type="button" aria-pressed={!using("ride")} disabled={busy} onClick={() => rest("ride")}>
+                    <b className={styles.lookNone} aria-hidden="true">🚶</b>
+                    <span>타지 않기</span>
+                  </button>
+                </div>
                 {VEHICLES.filter((v) => rides.owned.includes(v.id)).map((v) => (
                   <div key={v.id} className={styles.lookTile}>
                     <button type="button" aria-pressed={!shownWing && pickedTag === v.id} disabled={busy} onClick={() => setPetPick(v.id)}>
@@ -293,16 +319,19 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
                 ))}
               </div></>
             )}
-            {kind === "travel" && petTiles.length > 0 && (
-              <><h3 className={styles.travelHeading}>드래곤</h3><div className={styles.lookGrid} role="group" aria-label="데리고 다닐 드래곤">
+            {kind === "travel" && travel === "dragon" && (
+              <>{dragonIds.length > 1 && (
+                <div className={styles.dragonNames} role="group" aria-label="드래곤 이름">
+                  {dragonIds.map((id) => <button key={id} type="button" aria-pressed={id === dragon} onClick={() => setDragonPick(id)}>{petName(id)}</button>)}
+                </div>
+              )}<div className={styles.lookGrid} data-fit="" data-travel="" role="group" aria-label="데리고 다닐 드래곤">
                 <div className={styles.lookTile}>
-                  <button type="button" aria-pressed={!shownWing && pet === null} disabled={busy} onClick={() => setPetPick("")}>
+                  <button type="button" aria-pressed={!using("dragon")} disabled={busy} onClick={() => rest("dragon")}>
                     <b className={styles.lookNone} aria-hidden="true">🪺</b>
                     <span>둥지에 두기</span>
-                    {!shownWing && tagNow === "" && <i>지금</i>}
                   </button>
                 </div>
-                {petTiles.map((p) => (
+                {petTiles.filter((p) => !dragon || p.id === dragon).map((p) => (
                   <div key={p.tag} className={styles.lookTile}>
                     <button type="button" aria-pressed={pet === p.id && petStage === p.stage} disabled={busy} onClick={() => setPetPick(p.tag)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -316,7 +345,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             )}
             {kind === "title" && <TitleShelf onSaved={onSaved} />}
             {/* 왼쪽에서 고른 캐릭터 · 옷으로 보여 준다(2026-12-29 사용자 「캐릭터를 고른후 꾸미기로 가면 그 캐릭터가 아닌 다른 캐릭터가 나옴」) */}
-            {kind === "deco" && (picked || stand) && <DecoEditor stand={picked ? pictureOf(picked) : stand!} name={picked?.name ?? mine.name} onSaved={onSaved} />}
+            {kind === "deco" && (picked || stand) && <DecoEditor stand={picked ? pictureOf(picked) : stand!} name={picked?.name ?? mine.name} onSaved={onSaved} onList={setDecoNow} />}
             {kind === "furniture" && <DecorPanel house={null} decor={null} art={petImages} picked={null} />}
             {kind === "char" && (
 
