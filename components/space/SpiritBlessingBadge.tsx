@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { SPIRIT_NAMES, spiritEffect, spiritImage, spiritStars, toStar, type ReceivedSpirit, type Spirit } from "@/lib/space/spiritBlessing";
+import SpiritStarList from "./SpiritStarList";
 import styles from "./SpaceRoom.module.css";
 
 /** 내 가호 + 받은 가호(GAME-166h, 1시간). 받은 것은 남은 분을 보여 준다 */
@@ -41,8 +42,8 @@ export default function SpiritBlessingBadge({ spirit, stars, preview, received }
       <div id={description} className={styles.spiritTooltip} role="tooltip" hidden={!open}>
         {spirit && <>
           <strong>{SPIRIT_NAMES[spirit]}의 가호 {spiritStars(toStar(stars))}</strong>
-          <p>{preview ? "테스트 · 실제 효과는 보유 가호 기준 · " : ""}{spiritEffect(spirit, toStar(stars))}</p>
-          {!preview && toStar(stars) < 3 && <p>같은 속성 신수를 모셔 각성시키면 더 세져요.</p>}
+          {preview && <p>테스트 · 실제 효과는 보유 가호 기준</p>}
+          <SpiritStarList element={spirit} star={toStar(stars)} how={toStar(stars) < 3} />
         </>}
         {live.map((r) => (
           <div key={r.element}>

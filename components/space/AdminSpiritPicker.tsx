@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SPIRIT_NAMES, SPIRIT_EFFECTS, spiritImage, spiritOffer, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import { SPIRIT_NAMES, SPIRIT_EFFECTS, spiritImage, spiritOffer, toStar, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import SpiritStarList from "./SpiritStarList";
 
 export default function AdminSpiritPicker({ onChanged }: { onChanged: (offer: SpiritOffer) => void }) {
   const [offer, setOffer] = useState<SpiritOffer | null>(null);
@@ -42,7 +43,7 @@ export default function AdminSpiritPicker({ onChanged }: { onChanged: (offer: Sp
         {offer?.element === element && <small>현재</small>}
       </button>)}
     </div>
-    {choice && <p className="mb-3 text-sm">{SPIRIT_EFFECTS[choice]}</p>}
+    {choice && <div className="mb-3 max-w-xl text-sm"><b>신수 단계마다 이렇게 세져요</b><SpiritStarList element={choice} star={offer?.element === choice ? toStar(offer.stars) : null} /><p className="mt-1 text-xs text-ink-soft">진한 줄이 지금 실제로 적용되는 단계예요. 이동 탭에서 고르는 ★은 겉모습만 바꿔요.</p></div>}
     <button type="button" disabled={!offer || !choice || busy || (choice === offer.element && !offer.preview)} onClick={() => void apply()}
       className="rounded-xl bg-ink px-4 py-2 text-sm font-bold text-paper disabled:opacity-50">{busy ? "바꾸는 중…" : "이 가호로 바꾸기 · 무료"}</button>
     <p role="status" className="mt-2 text-sm">{message}</p>

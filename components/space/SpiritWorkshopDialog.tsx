@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { SPIRIT_NAMES, spiritImage, spiritOffer, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import { SPIRIT_NAMES, spiritImage, spiritOffer, toStar, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import SpiritStarList from "./SpiritStarList";
 import { strongestSpirit } from "@/lib/space/spirits";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
@@ -90,6 +91,7 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={spiritImage(result)} alt="" width={88} height={88} draggable={false} />
           <p className="text-lg font-bold">가장 강한 속성 · {SPIRIT_NAMES[result]}</p>
+          <section className="w-full rounded-2xl border border-line p-3 text-left text-sm" aria-label="가호 효과"><b>{SPIRIT_NAMES[result]}의 가호 · 신수 단계마다 이렇게 세져요</b><SpiritStarList element={result} star={alreadyOwned ? toStar(offer?.stars) : null} /></section>
           {alreadyOwned ? <p className="text-sm text-ink-soft">이미 이 정령과 동행하고 있어요.</p> :
             cost !== undefined && offer ? <>
               <button type="button" onClick={() => void purchase()} disabled={busy || offer.balance < cost}
@@ -102,6 +104,7 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
         </div>
       ) : offer?.element && !reselect ? (
         <div className="grid gap-3">
+          <section className="w-full rounded-2xl border border-line p-3 text-left text-sm" aria-label="가호 효과"><b>{SPIRIT_NAMES[offer.element]}의 가호 · 신수 단계마다 이렇게 세져요</b><SpiritStarList element={offer.element} star={toStar(offer.stars)} /></section>
           <p className="text-lg font-bold">정령을 다시 선택하시겠어요?</p>
           <p className="text-sm text-ink-soft">현재 {SPIRIT_NAMES[offer.element]}의 정령과 함께하고 있어요. 다른 정령으로 교체할 때 발자국 {offer.changeCost}개가 필요해요.</p>
           <div className="mt-1 flex flex-wrap gap-2">
