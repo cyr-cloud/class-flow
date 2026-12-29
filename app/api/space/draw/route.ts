@@ -2,12 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 import { checkGame } from '@/lib/auth/game';
 import { authConfig } from '@/lib/auth/config';
 import { createUserClient } from '@/lib/supabase/server';
-import { openDrawToken, signDrawWord } from '@/lib/space/drawToken';
+import { openDrawToken, readDrawWord, signDrawWord } from '@/lib/space/drawToken';
 
 export const dynamic = 'force-dynamic';
 
 // 그림으로 말해요(GAME-253).
-// { do: 'words', ticket }: 그리는 사람이 마을 서버 표로 제시어 두 개를 받는다(DB draw_words_pick). 정답은 DB에만 있다.
+// { do: 'words', ticket }: 그리는 사람이 마을 서버 표로 제시어 두 개를 받는다(DB draw_words_pick_full). 정답은 DB에만 있다.
 // { do: 'reward', ticket }: 1~3등이 마을 서버 표로 발자국을 받는다(DB draw_reward, service_role 전용, 하루 3판까지).
 export async function POST(req: Request) {
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
@@ -20,10 +20,10 @@ export async function POST(req: Request) {
   if (body?.do === 'words') {
     const t = openDrawToken(secret, 'drawpick', body.ticket, me.userId);
     if (!t?.round) return Response.json({ message: '지금은 그릴 차례가 아니에요.' }, { status: 403 });
-    const { data, error } = await (await createUserClient()).rpc('draw_words_pick');
+    const { data, error } = await (await createUserClient()).rpc('draw_words_pick_full');
     if (error || !Array.isArray(data) || !data.length) return Response.json({ message: '제시어를 가져오지 못했어요.' }, { status: 503 });
-    const words = (data as unknown[]).filter((w): w is string => typeof w === 'string').slice(0, 2);
-    return Response.json({ words: words.map((word) => ({ word, sig: signDrawWord(secret, t.game, t.round!, word) })) }, { headers });
+    const words = (data as unknown[]).flatMap((w) => readDrawWord(w) ?? []).slice(0, 2);
+    return Response.json({ words: words.map((w) => ({ ...w, sig: signDrawWord(secret, t.game, t.round!, w) })) }, { headers });
   }
   if (body?.do === 'reward') {
     const t = openDrawToken(secret, 'drawrank', body.ticket, me.userId);

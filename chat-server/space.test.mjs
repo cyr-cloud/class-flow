@@ -1833,7 +1833,8 @@ test('그림으로 말해요: 앞 꼴등의 낙서는 그 사람이 참가한 �
     const all = [];
     for (let i = 0; i < 4; i++) all.push(await t.enter(actor(`낙서${i}`, { exp: clock + 60000 })));
     const byPid = new Map(all.map((x) => [x.me, x]));
-    const signWord = (game, round, word) => createHmac('sha256', secret).update(`space:draww:${game}:${round}:${word}`).digest('base64url');
+    const signWord = (game, round, word) => createHmac('sha256', secret).update(`space:draww:${game}:${round}:${word}`).digest('base64url'); // 홀수 문제는 다른 정답과 뜻이 딸린 제시어로
+    const fullWord = (game, round) => { const word = 'MCP', also = ['엠씨피'], mean = '이어 주는 방식'; return { word, also, mean, sig: createHmac('sha256', secret).update(`space:draww2:${game}:${round}:${JSON.stringify([word, also, mean])}`).digest('base64url') }; };
     /** 한 판을 끝까지: hitter가 있으면 그 사람이 할 수 있을 때마다 맞힌다. 꼴등과 낙서를 돌려준다 */
     const game = async (crew, hitter) => {
       assert.ok((await crew[0].s.emitWithAck('draw:open')).ok);
@@ -1843,10 +1844,11 @@ test('그림으로 말해요: 앞 꼴등의 낙서는 그 사람이 참가한 �
       while (v.phase === 'pick') {
         const drawer = byPid.get(v.drawer), round = v.round;
         const drawn = next((d) => d?.phase === 'draw');
-        assert.ok((await drawer.s.emitWithAck('draw:choose', { word: '사과', sig: signWord(v.id, round, '사과') })).ok);
+        if (round % 2) assert.equal((await drawer.s.emitWithAck('draw:choose', { ...fullWord(v.id, round), also: ['아무거나'] })).ok, false, '서명과 다르면 안 받는다');
+        assert.ok((await drawer.s.emitWithAck('draw:choose', round % 2 ? fullWord(v.id, round) : { word: '사과', sig: signWord(v.id, round, '사과') })).ok);
         await drawn;
         const shown = next((d) => d?.phase === 'reveal');
-        if (hitter && hitter !== v.drawer) await byPid.get(hitter).s.emitWithAck('draw:guess', '사과'); else clock += 70001;
+        if (hitter && hitter !== v.drawer) await byPid.get(hitter).s.emitWithAck('draw:guess', round % 2 ? '엠씨피' : '사과'); else clock += 70001;
         await shown;
         const after = next((d) => d?.phase === 'pick' && d.round !== round || d?.phase === 'doodle'); clock += 5001; v = await after;
       }

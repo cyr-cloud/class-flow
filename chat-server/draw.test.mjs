@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAW, createDraw, normWord, cleanStroke } from './draw.mjs';
+import { DRAW, createDraw, initials, normWord, cleanStroke } from './draw.mjs';
 
 function setup(n = 3) {
   let t = 1000;
@@ -122,6 +122,24 @@ test('전체 지우기도 되돌린다. 다음 차례에는 앞 그림을 못 �
   assert.deepEqual(d.strokes().map((l) => l.i), ['a', 'b', 'c']);
   d.clear(drawer); d.pass(drawer); d.choose(drawer, '포도', 'ok');
   assert.deepEqual(d.restore(drawer, ['a']), []);
+});
+
+test('영어 제시어: 한글로 읽어 적어도 정답, 힌트는 첫 글자만, 뜻은 공개할 때', () => {
+  assert.deepEqual(['MCP', 'GA4', '사과', 'QR코드', 'Git'].map(initials), ['M○○', 'G○○', 'ㅅㄱ', 'Q○ㅋㄷ', 'G○○']);
+  for (const answer of ['mcp', 'MCP', '엠씨피', '엠 씨 피']) {
+    const { d, step } = setup(3);
+    d.open({ pid: 'p0', name: '이름0' }); d.join({ pid: 'p1', name: '이름1' }); d.join({ pid: 'p2', name: '이름2' });
+    step(DRAW.GATHER);
+    const drawer = d.view().drawer, other = ['p0', 'p1', 'p2'].find((p) => p !== drawer);
+    for (const bad of ['엠씨피', [1], [''], Array(9).fill('a')]) assert.equal(d.choose(drawer, 'MCP', 'ok', bad, '뜻').ok, false);
+    assert.ok(d.choose(drawer, 'MCP', 'ok', ['엠씨피'], '이어 주는 방식').ok);
+    assert.deepEqual([d.view().en, d.view().len, d.view().mean, d.view().also], [true, 3, undefined, undefined], '그리는 동안에는 뜻을 안 보낸다');
+    step(DRAW.HINT_AT); assert.equal(d.view().hint, 'M○○');
+    assert.equal(d.guess(other, '엠씨').close, true, '한글 답과 거의 같은 글도 나만 본다');
+    assert.equal(d.guess(other, '...').right, false);
+    assert.equal(d.guess(other, answer).right, true);
+    assert.deepEqual([d.view().word, d.view().also, d.view().mean], ['MCP', '엠씨피', '이어 주는 방식']);
+  }
 });
 
 test('3명이 안 되면 시작하지 않는다', () => {

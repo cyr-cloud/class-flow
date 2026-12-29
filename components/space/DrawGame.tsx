@@ -12,13 +12,15 @@ import { useStandEyes } from "./DecoLayer";
 export interface DrawView {
   id: string; phase: "gather" | "pick" | "draw" | "reveal" | "doodle"; left: number; host: string;
   players: { pid: string; name: string; score: number }[]; round: number; rounds: number; drawer: string | null;
-  len?: number; hint?: string | null; guessed?: string[]; word?: string; loser?: string; fast?: boolean; /** 이번 차례에 남은 패스 */ passLeft?: number;
+  len?: number; hint?: string | null; guessed?: string[]; word?: string; /** 영어 단어 */ en?: boolean; /** 정답을 공개할 때: 다른 이름과 뜻 */ also?: string; mean?: string; loser?: string; fast?: boolean; /** 이번 차례에 남은 패스 */ passLeft?: number;
 }
 /** 펜 · 지우개 · 스티커 번호 */
 type Tool = "pen" | "erase" | "move" | number;
 /** 앞 8자는 한 획(또는 스티커 하나)의 이름, 뒤는 나뉜 토막 번호: 지우개는 토막만, 옮기기는 획 전체를 잡는다 */
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
 const GROUP = 8;
+/** 사이트가 준 제시어. mean은 그리는 사람이 뜻을 알고 그리게 보여 준다 */
+interface Word { word: string; sig: string; also?: string[]; mean?: string }
 /** 이전 · 다음 버튼이 되돌리는 한 번의 동작(내가 한 것만). lines의 add: 그린 것이면 true, 지운 것이면 false */
 type Did = { t: "lines"; add: boolean; ids: string[]; items: Taken[] } | { t: "move"; ids: string[]; dx: number; dy: number } | { t: "edit"; i: string; from: { s?: number; r?: number }; to: { s?: number; r?: number } };
 const DID_MAX = 80;
@@ -35,8 +37,8 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
 }) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
-  const [words, setWords] = useState<{ word: string; sig: string }[] | null>(null);
-  const [myWord, setMyWord] = useState<string | null>(null);
+  const [words, setWords] = useState<Word[] | null>(null);
+  const [myWord, setMyWord] = useState<Word | null>(null);
   const [rightWord, setRightWord] = useState<string | null>(null);
   const [ranks, setRanks] = useState<Rank[] | null>(null);
   const [callOff, setCallOff] = useState(false);
@@ -211,14 +213,14 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     getSocket()?.emit("draw:guess", t, (r: { ok: boolean; right?: boolean; error?: string }) => { if (!r.ok && r.error) tell(r.error); });
     setGuess("");
   };
-  const choose = (w: { word: string; sig: string }) => getSocket()?.emit("draw:choose", w, (r: { ok: boolean; error?: string }) => { if (r.ok) { setMyWord(w.word); setWords(null); } else tell(r.error ?? "고르지 못했어요."); });
+  const choose = (w: Word) => getSocket()?.emit("draw:choose", w, (r: { ok: boolean; error?: string }) => { if (r.ok) { setMyWord(w); setWords(null); } else tell(r.error ?? "고르지 못했어요."); });
   const iDraw = view.drawer === me, passLeft = view.passLeft ?? 0;
   const pass = () => getSocket()?.emit("draw:pass", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 패스할 수 없어요."); });
   const top = view.phase === "doodle"
     ? (view.loser === me ? "😵 꼴등! 친구들이 내 얼굴에 낙서하고 있어요" : `😈 꼴등 ${loserName}님 얼굴에 낙서해요!`)
     : view.phase === "pick" ? (iDraw ? "✏️ 그릴 제시어를 골라요" : `✏️ ${drawerName}님이 제시어를 고르는 중`)
     : view.phase === "reveal" ? "정답 공개!"
-    : iDraw ? `✏️ 내가 그릴 차례: 「${myWord ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중, ${"○".repeat(view.len ?? 0)}${view.hint ? `, 초성 「${view.hint}」` : ` (${view.len}글자)`}`;
+    : iDraw ? `✏️ 내가 그릴 차례: 「${myWord?.word ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중, ${"○".repeat(view.len ?? 0)}${view.hint ? `, ${view.en ? "첫 글자" : "초성"} 「${view.hint}」` : ` (${view.en ? "영어 " : ""}${view.len}글자)`}`;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-2" role="dialog" aria-label="그림으로 말해요" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -243,11 +245,14 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
                 <div className="max-w-full rounded-3xl border-4 border-[#e4cf93] bg-[#fff8e6]/95 px-8 py-5 text-center shadow-2xl">
                   <p className="text-base font-bold text-mocha-deep">정답은</p>
                   <p className="break-keep text-5xl font-black leading-tight md:text-6xl">{view.word}</p>
+                  {view.also && <p className="text-xl font-bold text-ink-soft">{view.also}</p>}
+                  {view.mean && <p className="mt-1 max-w-[22em] break-keep text-base text-ink-soft">{view.mean}</p>}
                   <p className="mt-2 break-keep text-lg font-bold">{hitter ? <>{view.fast ? "⚡" : "🎉"} {hitter}님이 {view.fast ? "빨리 " : ""}맞혔어요!</> : "아무도 못 맞혔어요 😢"}</p>
                 </div>
               </div>
             )}
             </div>
+            {view.phase === "draw" && iDraw && myWord?.mean && <p className="max-w-[560px] break-keep text-center text-sm font-bold text-mocha-deep">💡 {myWord.mean}</p>}
             {drawing && (
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 {DOODLE_COLORS.map((c, i) => <button key={c} type="button" aria-label={`색 ${i + 1}`} onClick={() => { setColor(i); setTool("pen"); }} className={`h-7 w-7 rounded-full border-2 ${tool === "pen" && color === i ? "border-ink" : "border-line"}`} style={{ background: c }} />)}
@@ -272,7 +277,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
               </div>
             )}
             {view.phase === "pick" && iDraw && (
-              <div className="flex flex-wrap justify-center gap-2">{words ? words.map((w) => <button key={w.word} type="button" className="rounded-full bg-ink px-6 py-3 text-lg font-black text-paper" onClick={() => choose(w)}>{w.word}</button>) : <span className="text-sm text-mute">제시어를 가져오는 중…</span>}{words && passLeft > 0 && <button type="button" className="rounded-full border-2 border-line-strong bg-paper px-4 py-3 font-bold" onClick={pass}>🙋 둘 다 몰라요. 패스 ({passLeft}번)</button>}</div>
+              <div className="flex flex-wrap justify-center gap-2">{words ? words.map((w) => <button key={w.word} type="button" className={`max-w-[250px] bg-ink px-6 py-3 text-lg font-black text-paper ${w.mean ? "rounded-3xl" : "rounded-full"}`} onClick={() => choose(w)}>{w.word}{w.mean && <small className="mt-0.5 block break-keep text-xs font-normal leading-snug text-paper/80">{w.mean}</small>}</button>) : <span className="text-sm text-mute">제시어를 가져오는 중…</span>}{words && passLeft > 0 && <button type="button" className="rounded-full border-2 border-line-strong bg-paper px-4 py-3 font-bold" onClick={pass}>🙋 둘 다 몰라요. 패스 ({passLeft}번)</button>}</div>
             )}
           </div>
           <div className="flex min-h-0 w-full flex-col gap-2 md:w-72">

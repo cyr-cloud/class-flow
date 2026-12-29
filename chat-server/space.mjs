@@ -341,7 +341,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     send: (event, payload) => space.to(room.key).emit(event, payload),
     sendTo: (pid, event, payload) => byPid(room, pid)?.socket.emit(event, payload),
     pickTicket: (pid, game, round) => oxSign('drawpick', { id: byPid(room, pid)?.id, game, round, exp: now() + 60000 }),
-    wordOk: (game, round, word, sig) => oxOk(`space:draww:${game}:${round}:${word}`, sig),
+    // 다른 정답이나 뜻이 딸린 제시어는 그것까지 서명한다(lib/space/drawToken.ts signDrawWord와 같다)
+    wordOk: (game, round, word, sig, also = [], mean = '') => oxOk(also.length || mean ? `space:draww2:${game}:${round}:${JSON.stringify([word, also, mean])}` : `space:draww:${game}:${round}:${word}`, sig),
     rewardTicket: (pid, game, rank) => oxSign('drawrank', { id: byPid(room, pid)?.id, game, rank, exp: now() + 600000 }),
     doodled: (pid, strokes, until, players) => {
       const p = byPid(room, pid);
@@ -907,7 +908,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('draw:open', (ack) => { if (!allowed()) return drawAck(ack, { ok: false, error: '열지 못했어요.' }); drawAck(ack, room.draw.open({ pid: me.pid, name: me.name })); });
     socket.on('draw:join', (ack) => { if (!allowed()) return drawAck(ack, { ok: false, error: '참가하지 못했어요.' }); drawAck(ack, room.draw.join({ pid: me.pid, name: me.name })); });
     socket.on('draw:leave', (ack) => drawAck(ack, room.draw.leave(me.pid)));
-    socket.on('draw:choose', (m, ack) => drawAck(ack, room.draw.choose(me.pid, m?.word, m?.sig)));
+    socket.on('draw:choose', (m, ack) => drawAck(ack, room.draw.choose(me.pid, m?.word, m?.sig, m?.also, m?.mean)));
     socket.on('draw:pass', (ack) => drawAck(ack, allowed() ? room.draw.pass(me.pid) : { ok: false, error: '패스하지 못했어요.' }));
     socket.on('draw:line', (s) => { const line = allowed() && room.draw.stroke(me.pid, s); if (line) socket.to(room.key).emit('draw:line', line); });
     socket.on('draw:clear', () => { if (room.draw.clear(me.pid)) space.to(room.key).emit('draw:clear'); });

@@ -32,8 +32,10 @@ export const DRAW = {
 };
 
 const CHO = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
-/** 초성 힌트: 사과 → ㅅㄱ. 한글이 아닌 글자는 그대로 */
-export const initials = (word) => [...String(word)].map((ch) => { const n = ch.charCodeAt(0) - 0xac00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : ch; }).join('');
+/** 초성 힌트: 사과 → ㅅㄱ. 영어와 숫자는 이어진 것마다 첫 글자만: MCP → M○○(통째로 보여 주면 정답이 된다) */
+export const initials = (word) => [...String(word)].map((ch, i, all) => { const n = ch.charCodeAt(0) - 0xac00; if (n >= 0 && n < 11172) return CHO[Math.floor(n / 588)]; return /[a-z0-9]/i.test(ch) && i > 0 && /[a-z0-9]/i.test(all[i - 1]) ? '○' : ch; }).join('');
+/** 제시어와 함께 온 다른 정답(영어 단어의 한글 읽기, 한글 단어의 영어)과 뜻. 이상하면 null */
+const extras = (also, mean) => (also === undefined || Array.isArray(also) && also.length <= 8 && also.every((x) => typeof x === 'string' && x && x.length <= 20)) && (mean === undefined || typeof mean === 'string' && mean.length <= 60) ? { also: also ?? [], mean: mean ?? '' } : null;
 
 /** 맞히기 비교: 띄어쓰기 · 대소문자 · 끝의 문장부호를 무시한다 */
 export const normWord = (s) => String(s ?? '').toLowerCase().replace(/[\s.,!?~·'"]/g, '');
@@ -75,7 +77,7 @@ export function putBack(list, items) {
  * people(): 지금 이 방에 있는 사람 [{ pid, name }] (존 상관없음)
  * send(event, payload): 방 모두에게 · sendTo(pid, event, payload): 한 사람에게
  * pickTicket(pid, game, round): 그리는 사람이 사이트에서 제시어를 받을 표
- * wordOk(game, round, word, sig): 사이트가 서명한 제시어인가
+ * wordOk(game, round, word, sig, also, mean): 사이트가 서명한 제시어(다른 정답과 뜻까지)인가
  * rewardTicket(pid, game, rank): 1~3등 발자국 표
  * doodled(pid, strokes, until, players): 꼴등 얼굴 낙서가 끝났다. players는 이 판을 시작한 사람들
  * badWord(text): 걸러야 할 말인가
@@ -86,8 +88,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
   const view = () => g && {
     id: g.id, phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, players: players(),
     round: g.turn + 1, rounds: DRAW.ROUNDS, drawer: g.drawer, passLeft: DRAW.PASS - (g.passes ?? 0),
-    ...(g.phase === 'draw' ? { len: [...g.word].length, hint: now() - g.startedAt >= DRAW.HINT_AT ? initials(g.word) : null, guessed: [...g.guessed] } : {}),
-    ...(g.phase === 'reveal' ? { word: g.word, guessed: [...g.guessed], fast: !!g.fast } : {}),
+    ...(g.phase === 'draw' ? { len: [...g.word].length, ...(/[가-힣]/.test(g.word) ? {} : { en: true }), hint: now() - g.startedAt >= DRAW.HINT_AT ? initials(g.word) : null, guessed: [...g.guessed] } : {}),
+    ...(g.phase === 'reveal' ? { word: g.word, ...(g.also?.length ? { also: g.also[0] } : {}), ...(g.mean ? { mean: g.mean } : {}), guessed: [...g.guessed], fast: !!g.fast } : {}),
     ...(g.phase === 'doodle' ? { loser: g.loser } : {}),
   };
   const tell = () => send('draw', view());
@@ -114,8 +116,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
     tell();
     sendTo(pid, 'draw:pick', { game: g.id, round: g.turn + 1, ticket: pickTicket(pid, g.id, g.turn + 1) });
   }
-  function startDraw(word) {
-    Object.assign(g, { phase: 'draw', word, startedAt: now(), endsAt: now() + DRAW.ROUND, hinted: false, fast: false });
+  function startDraw(word, { also, mean }) {
+    Object.assign(g, { phase: 'draw', word, also, mean, startedAt: now(), endsAt: now() + DRAW.ROUND, hinted: false, fast: false });
     tell();
   }
   function reveal() {
@@ -186,10 +188,11 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       tell();
     },
     /** 그리는 사람이 고른 제시어(사이트 서명) */
-    choose(pid, word, sig) {
+    choose(pid, word, sig, also, mean) {
       if (!g || g.phase !== 'pick' || pid !== g.drawer) return { ok: false, error: '지금은 고를 수 없어요.' };
-      if (typeof word !== 'string' || !word || word.length > 12 || !wordOk(g.id, g.turn + 1, word, sig)) return { ok: false, error: '제시어를 확인하지 못했어요.' };
-      startDraw(word);
+      const x = extras(also, mean);
+      if (typeof word !== 'string' || !word || word.length > 12 || !x || !wordOk(g.id, g.turn + 1, word, sig, x.also, x.mean)) return { ok: false, error: '제시어를 확인하지 못했어요.' };
+      startDraw(word, x);
       return { ok: true };
     },
     /** 모르는 단어면 새 단어 두 개를 받는다. 고를 때도, 그리는 중에도(2026-12-29 사용자 「해당 단어를 모르는 경우 패스」). 문제 수는 줄지 않는다 */
@@ -267,7 +270,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       if (!g || g.phase !== 'draw' || !g.players.has(pid) || pid === g.drawer || g.guessed.has(pid)) return { ok: false };
       const t = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 20);
       if (!t) return { ok: false };
-      if (normWord(t) === normWord(g.word)) {
+      const answers = [g.word, ...g.also].map(normWord), nt = normWord(t);
+      if (nt && answers.includes(nt)) {
         g.guessed.add(pid);
         g.fast = now() - g.startedAt < DRAW.FAST; // 빨리 맞히면 점수를 더 준다(2026-12-29 사용자 「30초 이전에 맞추면 점수 더」)
         g.players.get(pid).score += DRAW.HIT + (g.fast ? DRAW.FAST_BONUS : 0);
@@ -282,8 +286,7 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       }
       if (badWord(t)) return { ok: false, error: '고운 말로 맞혀 주세요.' };
       // 정답과 많이 겹치는 글은 다른 사람에게 흘리지 않는다(정답이 새지 않게)
-      const nw = normWord(g.word), nt = normWord(t);
-      const close = nw.length >= 2 && (nt.includes(nw.slice(0, -1)) || nw.includes(nt) && nt.length >= nw.length - 1);
+      const close = answers.some((nw) => nw.length >= 2 && (nt.includes(nw.slice(0, -1)) || nw.includes(nt) && nt.length >= nw.length - 1));
       return { ok: true, right: false, text: t, close };
     },
     tick(t = now()) {
