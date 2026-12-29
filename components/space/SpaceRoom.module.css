@@ -171,6 +171,20 @@
 .village .cat, .village .cat:hover, .village .cat:active { position: absolute; left: 0; top: 0; padding: 0; background: none; box-shadow: none; filter: none; transform: translate(-50%, -96%); }
 .village .cat:focus-visible { outline: none; }
 .cat span { position: absolute; inset: 0; background-size: 600% 100%; background-repeat: no-repeat; }
+/* 츄르 먹는 그림은 한 칸이 300(걷는 그림은 260)이라 같은 몸 크기가 되게 넓힌다 */
+.cat span[data-eat="true"] { inset: auto -7.7% -0.4%; height: 115.4%; background-size: 400% 100%; }
+.cat, .catTag { transition: opacity 0.3s; }
+.churuHearts { position: absolute; left: 0; display: flex; gap: 6px; translate: -50% 0; font-size: 22px; }
+.churuHearts i { position: static; font-style: normal; animation: churuHeart 1.5s ease-out infinite; }
+.churuHearts i:nth-child(2) { animation-delay: 0.45s; }
+.churuHearts i:nth-child(3) { animation-delay: 0.9s; }
+@keyframes churuHeart { 0% { opacity: 0; translate: 0 14px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 0 -44px; } }
+@media (prefers-reduced-motion: reduce) { .churuHearts i { animation: none; } }
+.churuBond { display: flex; align-items: center; gap: 2px; font-size: 16px; line-height: 1.2; }
+.churuBond i { font-style: normal; color: var(--color-line-strong); }
+.churuBond i[data-on="true"] { color: #e5342a; }
+.churuBond small { margin-left: 8px; font-size: 12px; color: var(--color-mute); }
+.village .talkEnd .plain:disabled { opacity: 0.5; }
 .village .cat .kidPic { background-size: 400% 400%; }
 .tag .kidSay { width: max-content; max-width: 200px; word-break: keep-all; text-align: center; }
 .cat i { position: absolute; left: 20%; right: 20%; bottom: 0; height: 12%; border-radius: 50%; background: #3b22051f; }
@@ -203,8 +217,9 @@
 .talk b { font-size: 16px; }
 .talk small { font-size: 12.5px; font-weight: 400; color: var(--color-ink-soft); }
 .talk p { margin: 4px 0 10px; font-size: 16px; line-height: 1.5; min-height: 48px; }
-.talkEnd { display: flex; justify-content: flex-end; gap: 8px; }
-.talkEnd button { padding: 8px 18px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; font-size: 14px; }
+.talkEnd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.talkEnd button { white-space: nowrap; padding: 8px 18px; border-radius: 99px; background: var(--color-ink); color: #fff; font-weight: 700; font-size: 14px; }
+@media (max-width: 480px) { .talkEnd { gap: 6px; } .talkEnd button { padding: 8px 10px; font-size: 13px; } }
 .village .talkEnd .plain { background: var(--color-gardenia); color: var(--color-ink); }
 .party { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); display: grid; gap: 4px; text-align: center; padding: 20px 30px; border-radius: 22px; background: #fff; box-shadow: 0 10px 40px #0004; animation: pop 0.35s ease-out; width: max-content; max-width: calc(100vw - 32px); }
 .party b { font-size: 20px; }
