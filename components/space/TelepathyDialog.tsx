@@ -8,7 +8,7 @@ import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import styles from "./TelepathyDialog.module.css";
 
-export default function TelepathyDialog({ initial, onStarted, onClose }: { initial: TelepathyState; /** 내가 판을 시작했다: 다른 존의 팀원에게 알린다(GAME-291) */ onStarted?: () => void; onClose: () => void }) {
+export default function TelepathyDialog({ initial, onStarted, onClose }: { initial: TelepathyState; /** 내가 판을 시작했다: 다른 존의 팀원에게 알린다(GAME-291) */ onStarted?: () => void; /** 닫을 때 보고 있던 판을 알려 준다(같은 판을 다시 띄우지 않게) */ onClose: (game: TelepathyState["game"]) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(initial);
   const [offset, setOffset] = useState(() => (initial.now ? Date.parse(initial.now) - Date.now() : 0));
@@ -60,7 +60,7 @@ export default function TelepathyDialog({ initial, onStarted, onClose }: { initi
   const me = scores.find((s) => s.me);
 
   return (
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby="telepathy-title" onClose={onClose}
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby="telepathy-title" onClose={() => onClose(state.game)}
       onKeyDown={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <header className={styles.header}>
         <div>

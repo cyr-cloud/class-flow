@@ -143,7 +143,7 @@ import TodayPanel, { todayZones } from "./TodayPanel";
 import { panelsFold } from "@/lib/space/panelsFold";
 import { simpleView } from "@/lib/space/simpleView";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
-import { telepathyRequest, type TelepathyState } from "@/lib/space/telepathy";
+import { skipTelepathy, telepathyPop, telepathyRequest, type TelepathySkip, type TelepathyState } from "@/lib/space/telepathy";
 import { clearLine, findPath } from "@/lib/space/path";
 import RoomSplitWalls from "./RoomSplitWalls";
 import { PersonDeco } from "./DecoLayer";
@@ -860,6 +860,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const wallet = useSyncExternalStore(footprintsShared.subscribe, footprintsShared.get, footprintsShared.server);
   const walletLevel = wallet ? levelOf(wallet.earned) : null;
   const [telepathy, setTelepathy] = useState<TelepathyState | null>(null);
+  const telepathySkip = useRef<TelepathySkip | null>(null); // ✕로 닫은 판
   const villageTeam = useVillageTeam(!!meId);
   // 참가한 팀 대결이 시작되면 창(타격은 작은 점수판)을 저절로 띄운다. 내가 닫은 판은 다시 띄우지 않는다
   const teamDuelAuto = !!villageTeam.duel?.joined && villageTeam.duel.id !== teamDuelHidden
@@ -1043,6 +1044,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     noteId.current = id;
     setTimeout(() => { if (noteId.current === id) setNote(""); }, 3200);
   }, []);
+  const popTelepathy = useCallback((state: TelepathyState, name?: string) => {
+    const how = telepathyPop(state, telepathySkip.current, Date.now());
+    if (how === "open") { keys.current.clear(); target.current = null; setTelepathy(state); }
+    if (how === "tell") { telepathySkip.current = { ...telepathySkip.current!, id: state.game!.id }; tell(`🔮 ${name ? `${name}님이` : "팀원이"} 텔레파시를 시작했어요. 하고 싶으면 작전본부에서 「팀 텔레파시」를 눌러 주세요.`); }
+  }, [tell]);
   const noteId = useRef(0);
   async function inviteVillageTeam(name: string) {
     setMenu(null);
@@ -1447,7 +1453,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("telepathy:call", ({ name }: { name: string }) => {
       if (mutedRef.current.has(name)) return;
       if (playingRef.current || all.get(me.current)?.focus) { tell(`🔮 ${name}님이 팀 텔레파시를 시작했어요`); return; }
-      telepathyRequest("state").then((state) => { if (state.game && state.game.phase !== "done" && !state.game.mine) { keys.current.clear(); target.current = null; setTelepathy(state); } }).catch(() => {});
+      telepathyRequest("state").then((state) => popTelepathy(state, name)).catch(() => {});
     });
     s.on("summon:reply", ({ name, yes }: { name: string; yes: boolean }) => tell(yes ? `📣 ${name}님이 왔어요` : `${name}님이 지금은 못 온대요`));
     s.on("duel", (n: DuelNotice) => {
@@ -1469,7 +1475,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     s.on("disconnect", (why) => { if (why !== "io client disconnect") setStatus("연결이 끊겼어요. 다시 잇는 중…"); });
     s.on("connect_error", (e) => { if (!s.active) leaveRef.current(e.message); else setStatus("연결하지 못했어요. 다시 잇는 중…"); });
     return () => { s.disconnect(); socket.current = null; };
-  }, [ticket, url, need, say, bubble, pop, tell, show, arrive, tellBig]);
+  }, [ticket, url, need, say, bubble, pop, tell, show, arrive, tellBig, popTelepathy]);
 
   // 걷기와 카메라
   useEffect(() => {
@@ -2436,12 +2442,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (!inFantasyTeam || telepathyOpen) return;
     let alive = true;
     const poll = window.setInterval(() => {
-      telepathyRequest("state").then((state) => { if (alive && state.game && state.game.phase !== "done" && !state.game.mine) setTelepathy(state); }).catch(() => {});
+      telepathyRequest("state").then((state) => { if (alive) popTelepathy(state); }).catch(() => {});
     }, 4000);
     return () => { alive = false; window.clearInterval(poll); };
-  }, [inFantasyTeam, telepathyOpen]);
+  }, [inFantasyTeam, telepathyOpen, popTelepathy]);
   async function openTelepathy() {
-    try { const state = await telepathyRequest("state"); if (state.team) setTelepathy(state); else tell("팀에 들어가면 팀 텔레파시를 할 수 있어요."); }
+    try { const state = await telepathyRequest("state"); if (state.team) { telepathySkip.current = null; setTelepathy(state); } else tell("팀에 들어가면 팀 텔레파시를 할 수 있어요."); }
     catch (e) { tell(e instanceof Error ? e.message : "텔레파시에 연결하지 못했어요."); }
   }
   const myPlace = mine ? place : "";
@@ -3348,7 +3354,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" onClick={openTelepathy}>🔮 팀 텔레파시</button>
         </div>
       )}
-      {telepathy && <TelepathyDialog initial={telepathy} onStarted={() => socket.current?.emit("telepathy:call")} onClose={() => setTelepathy(null)} />}
+      {telepathy && <TelepathyDialog initial={telepathy} onStarted={() => socket.current?.emit("telepathy:call")} onClose={(game) => { telepathySkip.current = skipTelepathy(game, Date.now()); setTelepathy(null); }} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
       {applyOpen && where === "golmok" && <StallApplyDialog onClose={() => setApplyOpen(false)} />}

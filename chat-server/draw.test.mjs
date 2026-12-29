@@ -32,6 +32,7 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
     assert.equal(v.phase, 'pick');
     assert.equal(v.round, r + 1);
     const drawer = v.drawer;
+    const start = new Map(v.players.map((x) => [x.pid, x.score])), before = (p) => start.get(p);
     assert.ok(to.some(([pid, e]) => pid === drawer && e === 'draw:pick'));
     assert.equal(d.choose(drawer, '사과', 'bad').ok, false);
     assert.ok(d.choose(drawer, '사과', 'ok').ok);
@@ -40,9 +41,11 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
     const others = ['p0', 'p1', 'p2'].filter((p) => p !== drawer);
     assert.equal(d.guess(others[0], '바나나').right, false);
     assert.equal(d.guess(others[0], '사 과').right, true);
-    if (r % 2) assert.equal(d.guess(others[1], '사과').right, true); // 다 맞히면 바로 공개
-    else step(DRAW.ROUND);
-    assert.equal(d.view().phase, 'reveal');
+    assert.equal(d.view().phase, 'reveal', '한 명이 맞히면 바로 끝난다');
+    assert.deepEqual(d.view().guessed, [others[0]]);
+    assert.equal(d.guess(others[1], '사과').ok, false, '두 번째 사람은 점수를 못 받는다');
+    const got = (p) => d.view().players.find((x) => x.pid === p).score - before(p);
+    assert.deepEqual([got(others[0]), got(drawer), got(others[1])], [DRAW.HIT, DRAW.DRAWER, 0]);
     step(DRAW.REVEAL);
   }
   const end = sent.find(([e]) => e === 'draw:end')[1];

@@ -29,3 +29,14 @@ export async function telepathyRequest(action: "state" | "start" | "submit", wor
   if (!response.ok) throw Error(data.message ?? "텔레파시에 연결하지 못했어요.");
   return data.telepathy;
 }
+
+/** 내가 ✕로 닫은 판. 그 판은 다시 띄우지 않고, until까지는 새 판도 창 대신 글로만 알린다 */
+export interface TelepathySkip { id: string; until: number }
+export const TELEPATHY_QUIET = 10 * 60_000;
+export const skipTelepathy = (game: TelepathyState['game'], now: number): TelepathySkip | null => (game ? { id: game.id, until: game.phase !== 'done' && !game.mine ? now + TELEPATHY_QUIET : 0 } : null);
+/** 팀원이 연 판을 내 화면에 어떻게 알릴까(2026-12-29 사용자 「X했는데 왜 자꾸 떠」): 창 열기 · 글로만 · 아무것도 안 함 */
+export function telepathyPop(state: TelepathyState, skip: TelepathySkip | null, now: number): 'open' | 'tell' | null {
+  const g = state.game;
+  if (!g || g.phase === 'done' || g.mine || g.id === skip?.id) return null;
+  return skip && now < skip.until ? 'tell' : 'open';
+}

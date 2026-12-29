@@ -11,6 +11,8 @@ export const DRAW = {
   ROUND: 70000, // 그리기
   HINT_AT: 35000, // 이만큼 지나면 첫 글자를 보여 준다
   REVEAL: 5000, // 정답 공개
+  HIT: 100, // 맞힌 사람 점수
+  DRAWER: 50, // 맞히게 그린 사람 점수
   ROUNDS: 10,
   MIN: 3,
   MAX: 8,
@@ -170,15 +172,15 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       const t = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 20);
       if (!t) return { ok: false };
       if (normWord(t) === normWord(g.word)) {
-        const k = g.guessed.size;
         g.guessed.add(pid);
-        g.players.get(pid).score += Math.max(40, 100 - k * 15);
+        g.players.get(pid).score += DRAW.HIT;
         const d = g.players.get(g.drawer);
-        if (d) d.score += 25;
+        if (d) d.score += DRAW.DRAWER;
         send('draw:hit', { pid, name: g.players.get(pid).name });
         sendTo(pid, 'draw:right', { word: g.word });
-        const left = [...g.players.keys()].filter((x) => x !== g.drawer && !g.guessed.has(x) && here().has(x));
-        if (!left.length) { g.played++; reveal(); } else tell();
+        // 한 명이 맞히면 그 문제는 바로 끝난다(2026-12-29 사용자 「한명만 맞춰도 끝나야지 왜 다맞출때까지 진행해?」)
+        g.played++;
+        reveal();
         return { ok: true, right: true };
       }
       if (badWord(t)) return { ok: false, error: '고운 말로 맞혀 주세요.' };

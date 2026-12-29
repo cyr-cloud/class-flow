@@ -156,7 +156,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   const top = view.phase === "doodle"
     ? (view.loser === me ? "😵 꼴등! 친구들이 내 얼굴에 낙서하고 있어요" : `😈 꼴등 ${loserName}님 얼굴에 낙서해요!`)
     : view.phase === "pick" ? (iDraw ? "✏️ 그릴 제시어를 골라요" : `✏️ ${drawerName}님이 제시어를 고르는 중`)
-    : view.phase === "reveal" ? `정답: ${view.word}`
+    : view.phase === "reveal" ? `정답: ${view.word} · ${view.guessed?.length ? `🎉 ${view.players.find((p) => p.pid === view.guessed![0])?.name ?? "누군가"}님이 맞혔어요!` : "아무도 못 맞혔어요"}`
     : iDraw ? `✏️ 내가 그릴 차례 · 「${myWord ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중 · ${"○".repeat(view.len ?? 0)}${view.hint ? ` · 첫 글자 「${view.hint}」` : ""} (${view.len}글자)`;
 
   return (
