@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 신수 각성에 따라 세지는 가호(GAME-303, 2026-12-29 사용자 「신수가 업그레이드 될때 정령 가호도 강화됐으면 좋겠대」 → 12-30 「신수부터 만들어」). 숫자는 lib/space/guide.ts 정령 공방 · DB 가호 함수 그대로
+    id: "guardian-blessing", posted: "2026-12-30", tag: "NEW 신수 가호", title: "신수가 각성하면 가호도 세져요", village: true, dark: true, tone: "bg-[#1f2a3a]",
+    text: "내 정령과 같은 속성의 신수를 모시고 함께 공부해 보세요. ★2, ★3으로 각성할 때마다 가호가 더 강해져요. 데리고 다니지 않을 때도 그대로 적용되고, 친구에게 나눠 준 가호도 똑같이 세요.",
+    chips: ["🌳 나무: 정답마다 발자국 최대 3개 더", "🔥 불: 이동 속도 최대 20% 빠르게", "⚔️ 쇠: 오답 보기 최대 2개 지움", "🎁 하루 3번 나눠 주기"],
+    art: <div className="flex h-full items-end justify-center gap-1 px-4 pb-4">{[["baekho", "백호", "w-[24%]"], ["cheongryong", "청룡", "w-[32%]"], ["jujak", "주작", "w-[28%]"]].map(([id, name, w]) => <Image key={id} src={`/media/guardians/pet-stand-${id}.webp`} alt={name} width={320} height={320} unoptimized className={`h-auto ${w} object-contain drop-shadow-lg`} />)}</div>,
+  },
+  {
     // 사건 파일 공개(GAME-292, 2026-12-28 사용자 「세 개 먼저 공개」). 발자국은 DB case_files.reward(30 · 60 · 100), 메달은 lib/space/caseEngine.ts 그대로
     id: "case-files", posted: "2026-12-28", tag: "NEW 사건 파일", title: "의뢰인의 사건을 맡아 풀어요", village: true, tone: "bg-[#f6efe4]",
     text: "마을 위쪽 「🗂️ 사건」을 누르면 도움이 필요한 의뢰인이 기다려요. 현장에서 증거를 찾고, 사람들 말의 앞뒤를 맞춰 진짜 문제를 밝혀요. 쉬운 맛보기 사건부터 하나씩 열리고, 직무별 사건도 계속 늘어나요.",
