@@ -5,7 +5,14 @@
 
 import type { TodayKey, TodayProgress } from "@/lib/space/todayProgress";
 import { useEffect, useRef, useState } from "react";
-import { GUIDE, GUIDE_ANYWHERE, GUIDE_ANYWHERE_MORE, GUIDE_ZONES_ALL, shownZones, type GuidePlace } from "@/lib/space/guide";
+import { GUIDE, GUIDE_ANYWHERE, GUIDE_ANYWHERE_MORE, GUIDE_KEYS, GUIDE_ZONES_ALL, shownZones, type GuidePlace } from "@/lib/space/guide";
+
+/** 키와 하는 일을 한 칸씩(안내 창 · 공개 가이드 공용) */
+export function GuideKeys() {
+  return <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{GUIDE_KEYS.map((k) => (
+    <div key={k.key} className="flex items-center gap-2 rounded-xl bg-cream px-3 py-2 text-sm"><dt><kbd className="inline-block min-w-8 whitespace-nowrap rounded-md border border-line-strong bg-paper px-2 py-0.5 text-center font-sans text-xs font-black text-ink">{k.key}</kbd></dt><dd className="text-ink-soft">{k.does}</dd></div>
+  ))}</dl>;
+}
 
 export default function GuideDialog({ where, creatorOn = false, golmokOn = false, onGo, onClose }: { where: GuidePlace; creatorOn?: boolean; golmokOn?: boolean; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -43,7 +50,7 @@ export default function GuideDialog({ where, creatorOn = false, golmokOn = false
           {shownZones(where, { creator: creatorOn, golmok: golmokOn }).map((z) => (
             <button key={z.id} type="button" role="tab" aria-selected={tab === z.id} onClick={() => setTab(z.id)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${tab === z.id ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
-              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">· 지금 여기</span>}{(() => { const d = zoneDone(z.id); return d && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-black ${d.done >= d.total ? "bg-tendril text-white" : "bg-[#e5484d] text-white"}`}>{d.done >= d.total ? "✓" : `${d.done}/${d.total}`}</span>; })()}
+              {z.label}{z.id === where && <span className="ml-1 text-[11px] font-bold opacity-80">(지금 여기)</span>}{(() => { const d = zoneDone(z.id); return d && <span className={`ml-1.5 rounded-full px-1.5 text-[11px] font-black ${d.done >= d.total ? "bg-tendril text-white" : "bg-[#e5484d] text-white"}`}>{d.done >= d.total ? "✓" : `${d.done}/${d.total}`}</span>; })()}
             </button>
           ))}
         </div>
@@ -71,10 +78,12 @@ export default function GuideDialog({ where, creatorOn = false, golmokOn = false
             </li>
           ))}
         </ul>
-        <h3 className="mt-5 text-sm font-bold">어느 존에서나</h3>
-        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+        <h3 className="mt-6 text-base font-bold">어느 존에서나</h3>
+        <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-ink-soft">
           {GUIDE_ANYWHERE.map((t) => <li key={t}>{t}</li>)}
         </ul>
+        <h4 className="mt-4 text-sm font-bold">키보드로 하기</h4>
+        <GuideKeys />
         <button type="button" aria-expanded={open.has("anywhere")} aria-controls="guide-more-anywhere" onClick={(e) => { e.stopPropagation(); toggle("anywhere"); }}
           className="mt-2 rounded-full border border-line-strong bg-cream px-3 py-1 text-xs font-bold text-ink-soft hover:bg-gardenia">{open.has("anywhere") ? "접기 ▴" : "자세히 보기 ▾"}</button>
         {open.has("anywhere") && <ul id="guide-more-anywhere" className="mt-2 list-disc space-y-1 rounded-xl bg-cream py-2.5 pl-7 pr-3 text-[13px] leading-relaxed text-ink-soft">{GUIDE_ANYWHERE_MORE.map((t) => <li key={t}>{t}</li>)}</ul>}

@@ -86,7 +86,7 @@ export default function ShopDialog({ onClose }: { onClose: () => void }) {
         {tab === "rides" && <RideShop onBalance={(balance) => setShop((s) => (s ? { ...s, balance } : s))} />}
         {shop && tab === "characters" && (shop.characters.length === 0 ? <p className="text-sm text-mute">지금은 데려올 수 있는 캐릭터가 없어요.</p> : (
           <>
-          <p className="mb-3 text-xs text-mute">오피스·중세 왕국 캐릭터를 데려올 수 있어요. 레벨로 받을 캐릭터를 미리 데려오면, 그 레벨이 됐을 때 대신 발자국 100을 받아요.</p>
+          <p className="mb-3 text-xs text-mute">오피스와 중세 왕국 캐릭터를 데려올 수 있고, 중세 왕국을 열면 판타지 모험대 캐릭터도 나와요. 레벨로 받을 캐릭터를 미리 데려오면, 그 레벨이 됐을 때 대신 발자국 100개를 받아요.</p>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {shop.characters.map((c) => (
               <li key={c.id} className={`relative flex flex-col rounded-2xl border p-3 text-center ${c.owned ? "border-line bg-cream opacity-70" : "border-line bg-paper"}`}>

@@ -140,7 +140,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                     </ol>
                   );
               })()}
-              <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별 1위 1,000 · 2위 500 · 3위 300 발자국을 선물해요(같은 수치면 같은 등수)! 다음 달 1일에 발자국 내역으로 들어와요.</p>
+              <p className="mt-3 rounded-xl bg-[#fff4d6] px-3 py-2 text-xs font-semibold text-ink">🎁 매달 부문별로 1위 1,000개, 2위 500개, 3위 300개를 선물해요(같은 수치면 같은 등수)! 다음 달 1일에 발자국 내역으로 들어와요.</p>
               <p className="mt-2 text-xs text-mute">{MVP.find((x) => x.key === kind)!.about} 매달 1일에 초기화돼요.</p>
             </section>
           )}

@@ -30,7 +30,7 @@ export default function PracticePage() {
           ["정답을 보고 푼 단계", "받지 않아요"],
         ]} />
         <List items={[
-          "발자국은 하루 1000개 한도 안에서 쌓여요.",
+          "발자국은 하루 1,000개 한도 안에서 쌓여요.",
           "발자국을 받으려면 마을까지 가입을 마친 회원이어야 해요.",
         ]} />
         <Note>어떤 과목이 있는지는 <A href="/about/practice/subjects">과목 목록</A>에서 볼 수 있어요.</Note>
