@@ -171,6 +171,8 @@
 .village .cat, .village .cat:hover, .village .cat:active { position: absolute; left: 0; top: 0; padding: 0; background: none; box-shadow: none; filter: none; transform: translate(-50%, -96%); }
 .village .cat:focus-visible { outline: none; }
 .cat span { position: absolute; inset: 0; background-size: 600% 100%; background-repeat: no-repeat; }
+.village .cat .kidPic { background-size: 400% 400%; }
+.tag .kidSay { width: max-content; max-width: 200px; word-break: keep-all; text-align: center; }
 .cat i { position: absolute; left: 20%; right: 20%; bottom: 0; height: 12%; border-radius: 50%; background: #3b22051f; }
 .catTag em { display: none; position: absolute; left: 18px; color: #6b4a14; font-size: 15px; font-weight: 900; font-style: normal; text-shadow: 0 0 3px #fff, 0 0 3px #fff; animation: catZ 2.4s ease-in-out infinite; }
 .catTag[data-pose="sleep"] em { display: block; }

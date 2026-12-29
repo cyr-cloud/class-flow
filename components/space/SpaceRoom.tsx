@@ -85,6 +85,7 @@ import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, typ
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
 import { holdCat } from "@/lib/space/cats";
+import { nearKid } from "@/lib/space/kids";
 import { ZOOM, bakeScale, bakedTransform, checkBake, resetBake, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
@@ -158,6 +159,7 @@ const GolmokShop = dynamic(() => import("./GolmokShop"));
 const NightMarketDialog = dynamic(() => import("./NightMarketDialog"));
 const Dusk = dynamic(() => import("./Dusk"), { ssr: false });
 const GolmokCats = dynamic(() => import("./GolmokCats"), { ssr: false });
+const GolmokKids = dynamic(() => import("./GolmokKids"), { ssr: false });
 const NeonGlow = dynamic(() => import("./NeonGlow"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
@@ -434,6 +436,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [admin, setAdmin] = useState(false);
   const [studioOpen, setStudioOpen] = useState<CreatorStand | null>(null);
   const [gmShop, setGmShop] = useState<GolmokShopId | null>(null);
+  const [kidNear, setKidNear] = useState<GolmokShopId | null>(null);
   /** AI 갤러리 벽 액자를 다시 읽을 때 올린다(갤러리 창을 닫을 때) */
   const [galleryVer, setGalleryVer] = useState(0);
   /** 스튜디오 방마다 오늘 푼 수(이름표 위 「? 1/3」 · 할 거리). 들어올 때 · 방 창을 닫을 때만 읽는다 */
@@ -1542,10 +1545,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearCourseBoard(whereRef.current === "office" && !mine.focus && nearCourseBoard(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? (gmNightRef.current && nearNightStall(mine) ? "night" : golmokShopAt(mine)) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? (gmNightRef.current && nearNightStall(mine) ? "night" : golmokShopAt(mine) ?? nearKid(mine)?.id ?? null) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
+          setKidNear(whereRef.current === "golmok" && !mine.focus ? nearKid(mine)?.id ?? null : null);
           const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
@@ -2696,6 +2700,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         ))}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
+        {where === "golmok" && <GolmokKids busy={gmShop} near={kidNear} left={(Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).filter((k) => leftLabel(studioToday, k))} onVisit={(k) => { keys.current.clear(); target.current = null; setGmShop(k.id); }} />}
         {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} onVisit={visit} />}
         {where !== "golmok" && npcsOf(where).map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
