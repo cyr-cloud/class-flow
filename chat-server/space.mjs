@@ -902,10 +902,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('draw:join', (ack) => { if (!allowed()) return drawAck(ack, { ok: false, error: '참가하지 못했어요.' }); drawAck(ack, room.draw.join({ pid: me.pid, name: me.name })); });
     socket.on('draw:leave', (ack) => drawAck(ack, room.draw.leave(me.pid)));
     socket.on('draw:choose', (m, ack) => drawAck(ack, room.draw.choose(me.pid, m?.word, m?.sig)));
+    socket.on('draw:pass', (ack) => drawAck(ack, allowed() ? room.draw.pass(me.pid) : { ok: false, error: '패스하지 못했어요.' }));
     socket.on('draw:line', (s) => { const line = allowed() && room.draw.stroke(me.pid, s); if (line) socket.to(room.key).emit('draw:line', line); });
     socket.on('draw:clear', () => { if (room.draw.clear(me.pid)) space.to(room.key).emit('draw:clear'); });
     socket.on('draw:erase', (ids) => { const gone = allowed() ? room.draw.erase(me.pid, ids) : []; if (gone.length) socket.to(room.key).emit('draw:erased', gone); });
     socket.on('draw:move', (m) => { const moved = allowed() && room.draw.move(me.pid, m?.ids, m?.dx, m?.dy); if (moved) socket.to(room.key).emit('draw:moved', moved); });
+    socket.on('draw:edit', (m) => { const v = allowed() && room.draw.edit(me.pid, m); if (v) socket.to(room.key).emit('draw:edited', v); });
     socket.on('draw:sync', (ack) => drawAck(ack, { strokes: room.draw.strokes() }));
     socket.on('draw:guess', (text, ack) => {
       const t = now();

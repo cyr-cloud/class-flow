@@ -22,6 +22,21 @@ function Bump() {
     <ellipse cx="39" cy="42" rx="7" ry="10" transform="rotate(34 39 42)" fill={`url(#${id}d)`} />
   </>;
 }
+/** 혹부리 영감처럼 턱 밑에 매달린 혹(2026-12-29 사용자 「혹부리영감처럼 밑에 혹도 추가」). 위쪽이 턱에 스며든다 */
+function ChinBump() {
+  const id = useId(), P = "M22 0C26 20 8 34 8 60c0 24 18 38 42 38s42-14 42-38C92 34 74 20 78 0";
+  return <>
+    <defs>
+      <linearGradient id={`${id}a`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#efa48d" stopOpacity="0" /><stop offset=".3" stopColor="#efa08a" stopOpacity=".85" /><stop offset=".6" stopColor="#ee937f" /><stop offset="1" stopColor="#dd7767" /></linearGradient>
+      <linearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stopColor="#8f3b33" stopOpacity="0" /><stop offset=".45" stopColor="#8f3b33" stopOpacity=".7" /><stop offset="1" stopColor="#8f3b33" stopOpacity=".95" /></linearGradient>
+      <radialGradient id={`${id}c`}><stop offset="0" stopColor="#fff" stopOpacity=".85" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+    </defs>
+    <path d={`${P}z`} fill={`url(#${id}a)`} />
+    <path d={P} fill="none" stroke={`url(#${id}b)`} strokeWidth="3" />
+    <ellipse cx="32" cy="58" rx="9" ry="14" transform="rotate(18 32 58)" fill={`url(#${id}c)`} />
+    <path d="M62 80q8-3 11-10M52 86q4 0 7-1" fill="none" stroke="#b4544a" strokeOpacity=".55" strokeWidth="2.5" strokeLinecap="round" />
+  </>;
+}
 function Bruise() {
   const id = useId();
   return <>
@@ -86,7 +101,10 @@ export const DOODLE_STICKERS: { name: string; art: React.ReactNode }[] = [
   { name: "크레용 왕관", art: photo("crown") },
   { name: "먹물", art: photo("ink") },
   { name: "화남", art: <path d="M40 10c2 18-6 28-28 28M60 10c-2 18 6 28 28 28M40 90c2-18-6-28-28-28M60 90c-2-18 6-28 28-28" fill="none" stroke="#e5322d" strokeWidth="10" strokeLinecap="round" /> },
+  { name: "턱 혹", art: <ChinBump /> },
 ];
+/** 붙인 뒤 바꿀 수 있는 크기. chat-server/draw.mjs와 같다 */
+export const STICKER_MIN = 60, STICKER_MAX = 800;
 /** 붙이는 크기(그림판 1000 칸 가운데). 굵기 버튼 네 개를 그대로 쓴다 */
 export const STICKER_SIZES = [130, 210, 310, 440];
 

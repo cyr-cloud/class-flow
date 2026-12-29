@@ -15,6 +15,7 @@ export const DRAW = {
   FAST: 30000, // 이 안에 맞히면
   FAST_BONUS: 50, // 더 받는 점수
   DRAWER: 50, // 맞히게 그린 사람 점수
+  PASS: 2, // 한 차례에 단어를 바꿀 수 있는 횟수
   ROUNDS: 10,
   MIN: 3,
   MAX: 8,
@@ -24,7 +25,9 @@ export const DRAW = {
   STROKES: 600, // 한 그림에 남기는 선 수
   POINTS: 400, // 선 하나의 점 수
   DOODLE_STROKES: 300,
-  STICKER_KINDS: 18, // components/space/DoodleStickers.tsx의 스티커 수
+  STICKER_KINDS: 19, // components/space/DoodleStickers.tsx의 스티커 수
+  STICKER_MIN: 60, // 스티커 크기(그림판 1000 칸 가운데)
+  STICKER_MAX: 800,
   STICKERS: 40, // 한 얼굴에 붙이는 스티커 수
 };
 
@@ -35,6 +38,8 @@ export const initials = (word) => [...String(word)].map((ch) => { const n = ch.c
 /** 맞히기 비교: 띄어쓰기 · 대소문자 · 끝의 문장부호를 무시한다 */
 export const normWord = (s) => String(s ?? '').toLowerCase().replace(/[\s.,!?~·'"]/g, '');
 
+/** 스티커 크기 · 기울기: 이상한 값은 버린다 */
+const sticker = (s) => ({ ...(Number.isFinite(s.s) ? { s: Math.round(Math.max(DRAW.STICKER_MIN, Math.min(DRAW.STICKER_MAX, s.s))) } : {}), ...(Number.isFinite(s.r) ? { r: Math.round(((s.r % 360) + 540) % 360) - 180 } : {}) });
 /** 선 하나: { p: [x0,y0,x1,y1,…] 0~1000 정수, c: 색 번호 0~9, w: 굵기 번호 0~3, i: 지우개가 쓰는 이름 }. 스티커는 { p: [x,y], k: 스티커 번호, w: 크기 } */
 export function cleanStroke(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.p)) return null;
@@ -42,7 +47,7 @@ export function cleanStroke(s) {
   if (p.length < 2 || p.length % 2 || p.some((v) => !Number.isFinite(v))) return null;
   const c = Number.isInteger(s.c) && s.c >= 0 && s.c <= 9 ? s.c : 0, w = Number.isInteger(s.w) && s.w >= 0 && s.w <= 3 ? s.w : 1;
   const id = typeof s.i === 'string' && /^[a-z0-9]{1,16}$/.test(s.i) ? { i: s.i } : {};
-  if (s.k !== undefined) return Number.isInteger(s.k) && s.k >= 0 && s.k < DRAW.STICKER_KINDS ? { p: p.slice(0, 2), c: 0, w, k: s.k, ...id } : null;
+  if (s.k !== undefined) return Number.isInteger(s.k) && s.k >= 0 && s.k < DRAW.STICKER_KINDS ? { p: p.slice(0, 2), c: 0, w, k: s.k, ...id, ...sticker(s) } : null;
   return { p, c, w, ...id };
 }
 
@@ -69,7 +74,7 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
   const players = () => [...g.players.entries()].map(([pid, v]) => ({ pid, name: v.name, score: v.score }));
   const view = () => g && {
     id: g.id, phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, players: players(),
-    round: g.turn + 1, rounds: DRAW.ROUNDS, drawer: g.drawer,
+    round: g.turn + 1, rounds: DRAW.ROUNDS, drawer: g.drawer, passLeft: DRAW.PASS - (g.passes ?? 0),
     ...(g.phase === 'draw' ? { len: [...g.word].length, hint: now() - g.startedAt >= DRAW.HINT_AT ? initials(g.word) : null, guessed: [...g.guessed] } : {}),
     ...(g.phase === 'reveal' ? { word: g.word, guessed: [...g.guessed], fast: !!g.fast } : {}),
     ...(g.phase === 'doodle' ? { loser: g.loser } : {}),
@@ -87,7 +92,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
     }
     return null;
   }
-  function startPick() {
+  function startPick(again = false) {
+    if (!again) g.passes = 0;
     if (g.turn >= DRAW.ROUNDS) return finish();
     const pid = nextDrawer();
     if (!pid || g.players.size < 2) return finish();
@@ -173,6 +179,15 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       startDraw(word);
       return { ok: true };
     },
+    /** 모르는 단어면 새 단어 두 개를 받는다. 고를 때도, 그리는 중에도(2026-12-29 사용자 「해당 단어를 모르는 경우 패스」). 문제 수는 줄지 않는다 */
+    pass(pid) {
+      if (!g || pid !== g.drawer || g.phase !== 'pick' && g.phase !== 'draw') return { ok: false, error: '지금은 패스할 수 없어요.' };
+      if (g.passes >= DRAW.PASS) return { ok: false, error: `패스는 한 차례에 ${DRAW.PASS}번까지예요.` };
+      g.passes++;
+      send('draw:passed', { pid, name: g.players.get(pid)?.name ?? '' });
+      startPick(true);
+      return { ok: true };
+    },
     /** 그리는 사람의 선 하나. 돌려준 값을 방에 흘린다 */
     stroke(pid, s) {
       if (!g) return null;
@@ -191,6 +206,16 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       if (!r || !r.dx && !r.dy) return null;
       g[key] = r.list;
       return { ids: clean, dx: r.dx, dy: r.dy };
+    },
+    /** 붙인 스티커의 크기 · 기울기 바꾸기(2026-12-29 사용자 「스티커 크기도 조절가능하게 꾸미기처럼」) */
+    edit(pid, m) {
+      if (!g || !m || typeof m.i !== 'string') return null;
+      const key = editing(pid), at = key ? g[key].findIndex((l) => l.i === m.i && l.k !== undefined) : -1;
+      if (at < 0) return null;
+      const v = sticker(m);
+      if (!Object.keys(v).length) return null;
+      g[key][at] = { ...g[key][at], ...v };
+      return { i: m.i, ...v };
     },
     /** 지우개(2026-12-29 사용자 「얼굴 낙서하는거 지우개도」). 지운 이름만 돌려준다 */
     erase(pid, ids) {

@@ -8,7 +8,8 @@ import styles from "./DecoLayer.module.css";
 import { DOODLE_STICKERS, STICKER_SIZES } from "./DoodleStickers";
 
 /** 선 하나 또는 스티커 하나(k: 스티커 번호, p는 가운데 한 점, w는 크기). i: 지우개가 가리키는 이름 */
-export interface Stroke { p: number[]; c: number; w: number; k?: number; i?: string }
+export interface Stroke { p: number[]; c: number; w: number; k?: number; i?: string; /** 스티커를 붙인 뒤 바꾼 크기 · 기울기 */ s?: number; r?: number }
+export const stickerSize = (s: Stroke) => s.s ?? STICKER_SIZES[s.w] ?? 210;
 export const DOODLE_COLORS = ["#262626", "#e5484d", "#f5a524", "#f7d23e", "#46a758", "#3e8ed0", "#8e4ec6", "#a47864", "#ff8fb1", "#ffffff"];
 export const DOODLE_WIDTHS = [4, 9, 18, 34];
 /** 얼굴 낙서 칸: 눈 사이의 몇 배 크기, 눈에서 아래로 얼마(눈 사이 단위) */
@@ -21,7 +22,7 @@ export const ERASER_SIZES = [18, 32, 55, 90];
 /** 지우개가 닿은 선 · 스티커인가. 선은 한 획이 짧게 나뉘어 저장돼 닿은 토막만 지워진다 */
 export function eraserHits(s: Stroke, x: number, y: number, r: number) {
   const p = s.p;
-  if (s.k !== undefined) return Math.hypot(p[0] - x, p[1] - y) < r + (STICKER_SIZES[s.w] ?? 210) * 0.36;
+  if (s.k !== undefined) return Math.hypot(p[0] - x, p[1] - y) < r + stickerSize(s) * 0.36;
   const reach = r + (DOODLE_WIDTHS[s.w] ?? 9) / 2;
   if (p.length === 2) return Math.hypot(p[0] - x, p[1] - y) < reach;
   for (let i = 0; i + 3 < p.length; i += 2) {
@@ -45,7 +46,7 @@ export function shiftBy(list: readonly Stroke[], ids: readonly string[], dx: num
 export function StrokeSvg({ strokes, className, style }: { strokes: readonly Stroke[]; className?: string; style?: React.CSSProperties }) {
   return (
     <svg viewBox="0 0 1000 1000" className={className} style={style} aria-hidden="true">
-      {strokes.map((s, i) => s.k !== undefined ? DOODLE_STICKERS[s.k] && <g key={i} transform={`translate(${s.p[0]} ${s.p[1]}) scale(${(STICKER_SIZES[s.w] ?? 210) / 100}) translate(-50 -50)`}>{DOODLE_STICKERS[s.k].art}</g> : <path key={i} d={pathOf(s.p)} fill="none" stroke={DOODLE_COLORS[s.c] ?? "#262626"} strokeWidth={DOODLE_WIDTHS[s.w] ?? 9} strokeLinecap="round" strokeLinejoin="round" />)}
+      {strokes.map((s, i) => s.k !== undefined ? DOODLE_STICKERS[s.k] && <g key={i} transform={`translate(${s.p[0]} ${s.p[1]}) rotate(${s.r ?? 0}) scale(${stickerSize(s) / 100}) translate(-50 -50)`}>{DOODLE_STICKERS[s.k].art}</g> : <path key={i} d={pathOf(s.p)} fill="none" stroke={DOODLE_COLORS[s.c] ?? "#262626"} strokeWidth={DOODLE_WIDTHS[s.w] ?? 9} strokeLinecap="round" strokeLinejoin="round" />)}
     </svg>
   );
 }

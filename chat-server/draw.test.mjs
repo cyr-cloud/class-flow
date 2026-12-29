@@ -60,6 +60,10 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
   assert.equal(d.stroke(loser, { p: [100, 100, 200, 200] }), null);
   assert.deepEqual(d.stroke(other, { p: [300, 300, 9, 9], w: 2, k: 1, i: 'a1' }), { p: [300, 300], c: 0, w: 2, k: 1, i: 'a1' });
   assert.equal(d.stroke(other, { p: [1, 1], k: DRAW.STICKER_KINDS }), null, '없는 스티커');
+  assert.deepEqual(d.edit(other, { i: 'a1', s: 5000, r: 270 }), { i: 'a1', s: DRAW.STICKER_MAX, r: -90 }, '크기는 끝까지만, 기울기는 -180~179');
+  assert.equal(d.edit(loser, { i: 'a1', s: 100 }), null, '꼴등은 못 바꾼다');
+  assert.equal(d.edit(other, { i: '없음', s: 100 }), null);
+  assert.equal(d.edit(other, { i: 'a1', s: 'x' }), null);
   assert.equal(d.move(loser, ['a1'], 5, 5), null, '꼴등은 못 옮긴다');
   assert.deepEqual(d.move(other, ['a1'], 50, -900), { ids: ['a1'], dx: 50, dy: -300 }, '밖으로는 안 나간다');
   assert.deepEqual(d.strokes().find((l) => l.i === 'a1').p, [350, 0]);
@@ -72,6 +76,28 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
   step(DRAW.DOODLE);
   assert.deepEqual(doodle, [[loser, 1]]);
   assert.equal(d.view(), null);
+});
+
+test('모르는 단어는 한 차례에 두 번까지 패스한다', () => {
+  const { d, to, step } = setup(3);
+  d.open({ pid: 'p0', name: '이름0' }); d.join({ pid: 'p1', name: '이름1' }); d.join({ pid: 'p2', name: '이름2' });
+  step(DRAW.GATHER);
+  const drawer = d.view().drawer, other = ['p0', 'p1', 'p2'].find((p) => p !== drawer), picks = () => to.filter(([, e]) => e === 'draw:pick').length, n = picks();
+  assert.equal(d.pass(other).ok, false, '그리는 사람만');
+  step(5000);
+  assert.ok(d.pass(drawer).ok);
+  assert.equal(d.view().left, DRAW.PICK, '고르는 시간을 다시 준다');
+  d.choose(drawer, '사과', 'ok'); d.stroke(drawer, { p: [1, 1, 5, 5] });
+  assert.ok(d.pass(drawer).ok, '그리는 중에도');
+  const v = d.view();
+  assert.deepEqual([v.phase, v.round, v.drawer, v.passLeft], ['pick', 1, drawer, 0]);
+  assert.equal(picks(), n + 2);
+  d.choose(drawer, '포도', 'ok');
+  assert.deepEqual(d.strokes(), [], '그리던 것은 지운다');
+  assert.equal(d.pass(drawer).ok, false, '세 번째는 안 된다');
+  assert.equal(d.guess(other, '사과').right, false, '앞 단어는 정답이 아니다');
+  d.guess(other, '포도'); step(DRAW.REVEAL);
+  assert.equal(d.view().passLeft, DRAW.PASS, '다음 차례에는 다시 두 번');
 });
 
 test('3명이 안 되면 시작하지 않는다', () => {
