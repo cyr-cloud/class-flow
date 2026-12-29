@@ -1125,3 +1125,4 @@
 - 노션 원본은 그대로 둔다
 - 운영: 03d11e05 배포, classflow-prod에 수업 5개를 SQL로 만듦(글 md5 같음). 로그인 없이 37쪽 200 · 파일 243개 200, 열쇠 없거나 다른 달 열쇠면 404. guide_md는 20000자까지라 9월 · 11월 가이드 0은 표와 그림 설명 표기만 줄였다
 - 교안 PDF 미리보기가 X-Frame-Options DENY에 막혀 `samples/guides/*.pdf`만 같은 사이트 끼워 넣기를 허용(next.config.ts)
+- 12월(yuko-azit) 교안 PDF `muse2612-deck.pdf`(29장, 12/29 13:06 PPT 기준)를 올리고 일자에 연결
