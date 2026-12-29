@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { GOLMOK_SHOPS, type GolmokShopId } from "@/lib/space/golmok";
+import { KIDS, kidPosition } from "@/lib/space/kids";
 import DataChart from "./DataChart";
 import { Detective, Puzzle } from "./GolmokSql";
 import { Join, Tidy } from "./GolmokTidy";
@@ -88,7 +89,7 @@ function verdict(shop: GolmokShopId, it: Item): string {
   if (shop === "book") return it.correct ? "장부가 깨끗해졌어요!" : "장부를 다시 볼까요?";
   if (shop === "detective") return it.correct ? "단서를 찾았어요!" : `아쉬워요. 답은 ${it.lo?.toLocaleString()}${it.data.unit}${/[가-힣]$/.test(it.data.unit ?? "") && (it.data.unit!.charCodeAt(it.data.unit!.length - 1) - 0xac00) % 28 === 0 ? "예요" : "이에요"}`;
   if (shop === "puzzle") return it.correct ? "마지막 조각까지 맞았어요!" : "이런 순서였어요";
-  if (shop === "garage") return it.correct ? "소리만큼 정확하네요!" : "기록을 다시 볼까요?";
+  if (shop === "garage") return it.correct ? "꼼꼼하게 찾아냈네요!" : "기록을 다시 볼까요?";
   if (shop === "food" && it.data.goal) return it.correct ? "바로 그거예요!" : `아쉬워요. 답은 ${it.lo}${it.data.unit}${it.data.unit === "번" ? "이에요" : "예요"}`.replace("그릇예요", "그릇이에요");
   if (shop === "food") { const gap = (it.pick ?? 0) - (it.lo ?? 0), u = it.data.unit; return it.correct ? "딱 맞게 준비했어요!" : gap < 0 ? `${it.data.ing} ${-gap}${u} 모자라요` : `${it.data.ing} ${gap}${u} 남아요`; }
   if (shop === "bakery" && it.data.goal) return it.correct ? "딱 맞았어요!" : `아쉬워요. 답은 ${it.lo}${it.data.unit}${it.data.unit === "번" || it.data.unit === "판" ? "이에요" : "예요"}`;
@@ -106,6 +107,8 @@ export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onCl
   const [at, setAt] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const info = GOLMOK_SHOPS[shop];
+  // 문제는 가게 주인이 아니라 그 가게 꼬마가 낸다(GAME-301, 2026-12-29 사용자 「문제 내는 것도 재이가 아니라 꼬마로 바꿔줘」)
+  const kid = KIDS.find((k) => k.id === shop);
   useEffect(() => { ref.current?.showModal(); }, []);
   useEffect(() => {
     let live = true;
@@ -160,9 +163,8 @@ export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onCl
           </div>
           {item ? <>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-cream px-4 py-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {state.who?.image && <img src={state.who.image} alt="" className="h-20 w-auto shrink-0" />}
-              <div><p className="text-xs font-bold text-mocha-deep">{state.who?.name}{item.slot === 0 ? " · 연습(발자국 없음)" : ""}</p><p className="font-bold">{item.ask}</p></div>
+              <span aria-hidden="true" className="h-20 w-[72px] shrink-0 bg-no-repeat" style={{ backgroundImage: `url(/space/golmok/kids/${shop}.webp)`, backgroundSize: "400% 400%", backgroundPosition: kidPosition(done && item.correct ? 3 : 0) }} />
+              <div><p className="text-xs font-bold text-mocha-deep">{kid?.name}{item.slot === 0 ? " · 연습(발자국 없음)" : ""}</p><p className="font-bold">{item.ask}</p></div>
             </div>
             <Play key={`${item.slot}${item.id}`} item={item} busy={busy} answer={answer} />
             {done && <div role="status" className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
