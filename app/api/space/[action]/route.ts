@@ -59,7 +59,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'nightmarket' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'churu' && action !== 'nightmarket' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -786,6 +786,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (err) return Response.json({ message: err }, { status: 409 });
     const market = await readNight();
     return market ? Response.json({ market }, { headers }) : Response.json({ message: '노점을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: 503 });
+  }
+  // 골목 고양이 츄르(GAME-302): 가진 개수와 친한 정도. 개수는 DB가 센다
+  if (action === 'churu') {
+    if ((body.do !== 'mine' && body.do !== 'give') || (body.do === 'give' && (typeof body.cat !== 'string' || !GOLMOK_NPC_IDS.includes(body.cat)))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    const client = await createUserClient();
+    const { data, error } = body.do === 'give' ? await client.rpc('give_churu', { p_cat: body.cat }) : await client.rpc('my_churu');
+    if (error) return Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '츄르를 꺼내지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : error.code === '42501' ? 403 : 503 });
+    return Response.json({ churu: data }, { headers });
   }
   if (action === 'golmokshop') {
     const shop = body.shop;

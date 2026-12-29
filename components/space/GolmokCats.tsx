@@ -1,37 +1,42 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { CATS, moveCats, type Cat } from "@/lib/space/cats";
+import { CATS, eatCell, moveCats, resetCats, type Cat } from "@/lib/space/cats";
 import styles from "./SpaceRoom.module.css";
 
 // 골목 길고양이(GAME-277). 자리와 걸음은 React를 거치지 않고 화면에 바로 적는다(매 프레임 다시 그리지 않게).
 // 그림 한 줄(-act.webp): 걷기 4 · 앉기 · 낮잠. 걷는 그림은 모두 오른쪽을 보고 있어서 왼쪽으로 갈 때만 뒤집는다.
+// 츄르 먹는 그림(-churu.webp)은 네 칸이고 한 칸이 300이라 260짜리보다 그만큼 크게 그린다.
 const CELL = { sit: 4, sleep: 5 };
 
-export default function GolmokCats({ busy, left, mutter, onVisit }: { busy: string | null; left: string[]; mutter: { id: string; text: string } | null; onVisit: (c: Cat) => void }) {
-  const bodies = useRef(new Map<string, HTMLButtonElement>()), tags = useRef(new Map<string, HTMLDivElement>()), talking = useRef(busy);
-  useEffect(() => { talking.current = busy; }, [busy]);
+export default function GolmokCats({ busy, left, mutter, fed, me, onVisit }: { busy: string | null; /** 방금 츄르를 준 고양이 */ fed: string | null; me: () => { x: number; y: number } | undefined; left: string[]; mutter: { id: string; text: string } | null; onVisit: (c: Cat) => void }) {
+  const bodies = useRef(new Map<string, HTMLButtonElement>()), tags = useRef(new Map<string, HTMLDivElement>()), talking = useRef(busy), mine = useRef(me);
+  useEffect(() => { talking.current = busy; mine.current = me; }, [busy, me]);
+  // 말을 걸면 츄르 먹는 그림을 미리 받아 둔다(줄 때 깜빡이지 않게)
+  useEffect(() => { if (busy) new Image().src = `/space/golmok/cats/${busy}-churu.webp`; }, [busy]);
   useEffect(() => {
     let id = 0;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = () => {
       const now = Date.now();
-      moveCats(calm ? 0 : now, talking.current);
+      moveCats(calm ? 0 : now, talking.current, mine.current());
       for (const c of CATS) {
         const b = bodies.current.get(c.id), t = tags.current.get(c.id);
         if (!b || !t) continue;
-        const cell = c.pose === "walk" ? Math.floor(now / (9600 / c.speed)) % 4 : CELL[c.pose];
+        const eats = c.pose === "eat", cell = eats ? eatCell(now) : c.pose === "walk" ? Math.floor(now / (9600 / c.speed)) % 4 : CELL[c.pose as "sit" | "sleep"];
         b.style.translate = t.style.translate = `${c.x}px ${c.y}px`;
-        b.style.zIndex = String(c.y);
+        b.style.zIndex = String(Math.round(c.y));
+        b.style.opacity = t.style.opacity = c.fade ? "0" : "1";
         const pic = b.lastElementChild as HTMLElement;
-        pic.style.backgroundPositionX = `${cell * 20}%`;
+        if ((pic.dataset.eat === "true") !== eats) { pic.dataset.eat = String(eats); pic.style.backgroundImage = `url(/space/golmok/cats/${c.id}-${eats ? "churu" : "act"}.webp)`; }
+        pic.style.backgroundPositionX = eats ? `${cell * 100 / 3}%` : `${cell * 20}%`;
         pic.style.scale = c.pose === "walk" && c.left ? "-1 1" : "1 1";
         t.dataset.pose = c.pose;
       }
       if (!calm) id = requestAnimationFrame(draw);
     };
     draw();
-    return () => cancelAnimationFrame(id);
+    return () => { cancelAnimationFrame(id); resetCats(); };
   }, []);
   return <>
     {CATS.map((c) => (
@@ -44,7 +49,8 @@ export default function GolmokCats({ busy, left, mutter, onVisit }: { busy: stri
       <div key={c.id} ref={(e) => { if (e) tags.current.set(c.id, e); else tags.current.delete(c.id); }} className={`${styles.tag} ${styles.catTag}`}>
         <span className={styles.name} data-npc="true">{c.name}</span>
         <em style={{ bottom: c.h * 0.55 }} aria-hidden="true">Zzz</em>
-        {left.includes(c.id) && busy !== c.id && mutter?.id !== c.id && <span className={styles.quizMark} style={{ bottom: c.h - 8 }} aria-hidden="true">퀴즈 <b>?</b></span>}
+        {fed === c.id && <span className={styles.churuHearts} style={{ bottom: c.h * 0.8 }} aria-hidden="true"><i>❤️</i><i>💛</i><i>❤️</i></span>}
+        {left.includes(c.id) && busy !== c.id && fed !== c.id && mutter?.id !== c.id && <span className={styles.quizMark} style={{ bottom: c.h - 8 }} aria-hidden="true">퀴즈 <b>?</b></span>}
         {mutter?.id === c.id && busy !== c.id && <span className={styles.bubble} style={{ bottom: c.h - 4 }}>{mutter.text}</span>}
       </div>
     ))}

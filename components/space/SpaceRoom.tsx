@@ -84,7 +84,7 @@ import { furnitureOf, skinSrc } from "@/lib/space/furniture";
 import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, type RoomDecor } from "@/lib/space/roomDecor";
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
-import { holdCat } from "@/lib/space/cats";
+import { CATS, EAT_MS, followingCat, HEARTS, holdCat, startEat } from "@/lib/space/cats";
 import { nearKid } from "@/lib/space/kids";
 import { ZOOM, bakeScale, bakedTransform, checkBake, resetBake, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
@@ -923,6 +923,20 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }, [quizNpc, talkNpcId, guestVer]);
   const [mutter, setMutter] = useState<{ id: string; text: string } | null>(null);
   const [party, setParty] = useState(false);
+  // 골목 고양이 츄르(GAME-302): 가진 개수와 고양이마다 준 횟수. 골목에 들어올 때와 퀴즈를 마칠 때 읽는다
+  const [churu, setChuru] = useState<{ have: number; given: Record<string, number> } | null>(null);
+  const [fed, setFed] = useState<string | null>(null);
+  const [giving, setGiving] = useState(false);
+  const thanksOff = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => thanksOff.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    if (where !== "golmok" || quizOpen) return;
+    let alive = true;
+    fetch("/api/space/churu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "mine" }) })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.churu) setChuru(d.churu); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [where, quizOpen, guestVer]);
+  const linesOf = (npc: Npc) => { const c = (churu?.given[npc.id] ?? 0) >= HEARTS ? CATS.find((x) => x.id === npc.id) : null; return c ? [c.secret, ...npc.talk] : npc.talk; };
   const [replay, setReplay] = useState<Step[] | null>(null);
 
   const socket = useRef<Socket | null>(null);
@@ -1087,7 +1101,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   };
   const meet = (npc: Npc) => {
     setMenu(null);
-    if (talk?.id === npc.id) { setTalk(talk.n + 1 < npc.talk.length ? { id: npc.id, n: talk.n + 1 } : null); return; }
+    if (talk?.id === npc.id) { setTalk(talk.n + 1 < linesOf(npc).length ? { id: npc.id, n: talk.n + 1 } : null); return; }
     if (npc.id === GUIDE) finish("talk");
     setTalk({ id: npc.id, n: 0 });
   };
@@ -1550,11 +1564,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
           setKidNear(whereRef.current === "golmok" && !mine.focus ? nearKid(mine)?.id ?? null : null);
-          const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
+          const all = npcsOf(whereRef.current), pal = whereRef.current === "golmok" ? followingCat() : null, here = pal ? all.filter((n) => n.id !== pal) : all, npc = nearNpc(mine, undefined, here); // 나를 따라다니는 고양이는 늘 곁에 있어서 E 안내를 가리지 않게 뺀다(누르면 말을 건다)
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
           if (npc && npc.id === goal.current) { goal.current = null; target.current = null; meetRef.current(npc); }
-          setTalk((now) => (now && nearNpc(mine, 300, here)?.id !== now.id ? null : now));
+          setTalk((now) => (now && nearNpc(mine, 300, now.id === pal ? all.filter((n) => n.id === pal) : here)?.id !== now.id ? null : now));
         }
         const box = view.current, map = world.current;
         if (box && map) {
@@ -1901,6 +1915,23 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const goCaseRef = useRef(goCase); useEffect(() => { goCaseRef.current = goCase; });
   const caseWayHere = !!caseWay && spotsHere.some((q) => q.id === caseWay);
   useEffect(() => { if (!caseWay) return; const t = setTimeout(() => { if (caseWayHere) goCaseRef.current(caseWay); setCaseWay(null); }, caseWayHere ? 700 : 15000); return () => clearTimeout(t); }, [caseWay, caseWayHere]); // 존을 못 옮기면 15초 뒤 잊는다
+  async function giveChuru(id: string) {
+    const cat = CATS.find((c) => c.id === id);
+    if (!cat || giving) return;
+    setGiving(true);
+    try {
+      const r = await fetch("/api/space/churu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "give", cat: id }) }).catch(() => null), d = await r?.json().catch(() => null);
+      if (!r?.ok || !d?.churu) { tell(d?.message ?? "연결하지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+      setChuru(d.churu);
+      setTalk(null); setMutter(null); setFed(id); startEat(id);
+      const full = d.churu.given[id] === HEARTS;
+      thanksOff.current.forEach(clearTimeout);
+      thanksOff.current = [
+        setTimeout(() => { setFed(null); setMutter({ id, text: cat.thanks }); if (full) tell(`💛 ${cat.name}와 단짝이 됐어요! 말을 걸면 비밀 이야기를 들려줘요.`); }, EAT_MS),
+        setTimeout(() => setMutter((m) => (m?.id === id ? null : m)), EAT_MS + 4200),
+      ];
+    } finally { setGiving(false); }
+  }
   function visit(npc: Npc) {
     if (whereRef.current === "golmok") holdCat(npc.id); // 돌아다니던 고양이가 내가 갈 때까지 기다린다
     const p = live.current.get(me.current);
@@ -2702,7 +2733,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         ))}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
         {where === "golmok" && <GolmokKids busy={gmShop} near={kidNear} left={(Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).filter((k) => leftLabel(studioToday, k))} onVisit={(k) => { keys.current.clear(); target.current = null; setGmShop(k.id); }} />}
-        {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} onVisit={visit} />}
+        {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} fed={fed} me={() => live.current.get(me.current)} onVisit={visit} />}
         {where !== "golmok" && npcsOf(where).map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
             <span className={styles.shadow} />
@@ -3012,11 +3043,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <img src={village[`npc-${talker.id}`]} alt="" draggable={false} />
           <div>
             <b>{talker.name} <small>{talker.breed}</small></b>
-            <p aria-live="polite">{talker.id === GUIDE && quest && talk.n === 0 ? quest.say : talker.talk[talk.n]}</p>
+            {churu && where === "golmok" && CATS.some((c) => c.id === talker.id) && <span className={styles.churuBond} role="img" aria-label={`친한 정도 ${HEARTS}칸 중 ${Math.min(HEARTS, churu.given[talker.id] ?? 0)}칸`}>{Array.from({ length: HEARTS }, (_, i) => <i key={i} data-on={i < (churu.given[talker.id] ?? 0)}>♥</i>)}{!churu.have && <small>퀴즈를 맞히면 츄르가 생겨요</small>}</span>}
+            <p aria-live="polite">{talker.id === GUIDE && quest && talk.n === 0 ? quest.say : linesOf(talker)[talk.n]}</p>
             <div className={styles.talkEnd}>
               {talker.id === GUIDE && !current && <button type="button" className={styles.plain} onClick={() => { walked.current = 0; setReplay([]); setTalk(null); }}>안내 다시 보기</button>}
               {quizLeft.includes(talker.id) && <button type="button" className={styles.plain} onClick={() => { keys.current.clear(); target.current = null; setQuizNpc(talker); setTalk(null); }}>🐾 퀴즈</button>}
-              <button type="button" onClick={() => meet(talker)}>{talk.n + 1 < talker.talk.length ? "다음" : "또 올게"}</button>
+              {churu && where === "golmok" && CATS.some((c) => c.id === talker.id) && <button type="button" className={styles.plain} disabled={!churu.have || giving} onClick={() => void giveChuru(talker.id)}>🐟 츄르 주기 {churu.have}개</button>}
+              <button type="button" onClick={() => meet(talker)}>{talk.n + 1 < linesOf(talker).length ? "다음" : "또 올게"}</button>
             </div>
           </div>
         </div>
