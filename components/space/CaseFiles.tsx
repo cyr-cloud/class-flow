@@ -159,7 +159,9 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       return r;
     } catch (e) { setToast((e as Error).message); return null; } finally { busy.current = false; }
   }, [caseId, go, seen, was]);
-  const open = async (id: string) => { try { const r = await call({ do: "scene", case: caseId, scene: id }); seen(r.view); go(r); } catch (e) { setToast((e as Error).message); } };
+  // 방에서 연 퍼즐은 마을이 아니라 그 방으로 돌아간다(2026-12-30 사용자 「이전으로 돌아가기 버튼도 있음좋겠어 퍼즐맞출때」). 하던 것은 useDraft 로 남는다
+  const [home, setHome] = useState<string | null>(null);
+  const open = async (id: string) => { if (scene?.kind === "room") setHome(scene.id); try { const r = await call({ do: "scene", case: caseId, scene: id }); seen(r.view); go(r); } catch (e) { setToast((e as Error).message); } };
 
   // 방을 다 살펴보고 나가면 다음에 갈 곳을 알려 준다
   const quit = () => { if (scene?.kind === "room" && scene.full) void send(scene.id, { do: "leave" }); else onClose(); };
@@ -172,27 +174,27 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
     if (err) return note("사건 파일", err);
     if (idle) return note(idle.who, idle.idle);
     if (!scene || !view) return <main style={FULL} className="grid place-items-center bg-[#120f26] text-lg font-bold text-white">사건 파일을 펼치는 중…</main>;
-    const s = scene, act: Act = (a) => send(s.id, a), end = () => void act({ do: "end" }), skip = () => void act({ do: "skip" }), key = `${s.id}${turn}`;
+    const s = scene, act: Act = (a) => send(s.id, a), end = () => void act({ do: "end" }), skip = () => void act({ do: "skip" }), key = `${s.id}${turn}`, back = home && s.kind !== "room" ? () => void open(home) : undefined;
     switch (s.kind) {
       case "story": return <main style={FULL} key={key}><CaseTalk view={{ id: s.who, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [] }} evidence={[]} intro={s.beats} panel={<span />} onAct={() => ({ beats: [] })} onIdle={end} onLeave={() => onClose()} />{tail}</main>;
       case "talk": return <main style={FULL} key={key}><CaseTalk view={{ id: s.id, who: s.who, role: s.role, bg: s.bg, faces: s.faces ?? {}, asks: [], lines: { title: s.title, list: s.lines }, lamps: s.lamps }} evidence={view.evidence} coach={s.coach} intro={s.intro} onLeave={() => onClose()}
         onAct={async (a: TalkAct): Promise<TalkReply> => { const r = await send(s.id, a as unknown as Record<string, unknown>, true); setLast(!!r?.out?.ok); if (r?.out?.text) setScene({ ...s, intro: [], lamps: { ...s.lamps, left: Number(r.out.text) } }); return { beats: r?.out?.beats ?? [] }; }} onIdle={() => { if (last) { setLast(false); void act({ do: "next" }); } }} />{tail}</main>;
-      case "sudoku": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PictureSudoku puzzle={s.puzzle} icons={s.icons} names={s.names} boxW={s.boxW} boxH={s.boxH} mark={s.mark} onDone={end} /></PuzzleFrame>);
-      case "push": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PushBoxes map={s.map} onDone={end} /></PuzzleFrame>);
-      case "pairs": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CardPairs cards={s.cards} seed={s.seed} onDone={end} /></PuzzleFrame>);
-      case "pieces": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PicturePieces img={s.img} cols={s.cols} rows={s.rows} seed={s.seed} onDone={end} /></PuzzleFrame>);
-      case "fruit": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><FruitPop icons={s.icons} names={s.names} w={s.w} h={s.h} goal={s.goal} seed={s.seed} onDone={end} /></PuzzleFrame>);
-      case "stroke": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><OneStroke dots={s.dots} lines={s.lines} onDone={end} /></PuzzleFrame>);
-      case "lights": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><LightsOut n={s.n} lit={s.lit} on={s.on} off={s.off} onDone={end} /></PuzzleFrame>);
-      case "echo": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><SoundEcho pads={s.pads} rounds={s.rounds} seed={s.seed} onDone={end} /></PuzzleFrame>);
-      case "cross": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CrossWords w={s.w} h={s.h} words={s.words} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
-      case "rebus": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PictureQuiz items={s.items} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
-      case "pipe": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><PipeTurn w={s.w} h={s.h} seed={s.seed} source={s.source} ends={s.ends} onDone={end} /></PuzzleFrame>);
-      case "robot": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><RobotSteps map={s.map} bot={s.bot} item={s.item} main={s.main} pack={s.pack} onDone={end} /></PuzzleFrame>);
-      case "lock": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CodeLock len={s.len} max={s.max} seed={s.seed} onDone={end} /></PuzzleFrame>);
-      case "diff": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><FindDiff names={s.names} cols={s.cols} cells={s.cells} onDone={end} /></PuzzleFrame>);
-      case "links": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><FourGroups words={s.words} start={s.got} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
-      case "cipher": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip}><CodeWheel items={s.items} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "sudoku": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><PictureSudoku puzzle={s.puzzle} icons={s.icons} names={s.names} boxW={s.boxW} boxH={s.boxH} mark={s.mark} onDone={end} /></PuzzleFrame>);
+      case "push": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><PushBoxes map={s.map} onDone={end} /></PuzzleFrame>);
+      case "pairs": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><CardPairs cards={s.cards} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "pieces": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><PicturePieces img={s.img} cols={s.cols} rows={s.rows} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "fruit": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><FruitPop icons={s.icons} names={s.names} w={s.w} h={s.h} goal={s.goal} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "stroke": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><OneStroke dots={s.dots} lines={s.lines} onDone={end} /></PuzzleFrame>);
+      case "lights": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><LightsOut n={s.n} lit={s.lit} on={s.on} off={s.off} onDone={end} /></PuzzleFrame>);
+      case "echo": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><SoundEcho pads={s.pads} rounds={s.rounds} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "cross": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><CrossWords w={s.w} h={s.h} words={s.words} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "rebus": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><PictureQuiz items={s.items} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "pipe": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><PipeTurn w={s.w} h={s.h} seed={s.seed} source={s.source} ends={s.ends} onDone={end} /></PuzzleFrame>);
+      case "robot": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><RobotSteps map={s.map} bot={s.bot} item={s.item} main={s.main} pack={s.pack} onDone={end} /></PuzzleFrame>);
+      case "lock": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><CodeLock len={s.len} max={s.max} seed={s.seed} onDone={end} /></PuzzleFrame>);
+      case "diff": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><FindDiff names={s.names} cols={s.cols} cells={s.cells} onDone={end} /></PuzzleFrame>);
+      case "links": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><FourGroups words={s.words} start={s.got} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
+      case "cipher": return wrap(s.bg, <PuzzleFrame key={key} title={s.title} help={s.help} onSkip={skip} onBack={back}><CodeWheel items={s.items} ask={async (a) => (await send(s.id, a, true))?.out ?? null} onDone={end} /></PuzzleFrame>);
       case "room": return <main style={FULL} className="flex flex-col bg-[#120f26] text-white">{bar}<div className="relative min-h-0 flex-1"><CaseRoom key={key} room={s.map} look={look} from={from} seen={new Set(s.seen)} busy={bag} tools={["look", "loupe", ...(s.light ? ["light" as const] : [])]} onExit={() => { void act({ do: "leave" }).then((r) => { if (r?.out && !r.out.ok) setToast(r.out.text ?? ""); }); }}
         onUse={async (t: CaseThing, tool: CaseTool): Promise<CaseReply> => {
           const st = s.map.stations.find((x) => x.things.some((y) => y.id === t.id)); if (st) setFrom(st.at);

@@ -7,23 +7,33 @@ import { useDraft } from "./caseDraft";
 import css from "./CasePuzzles.module.css";
 
 /** 퍼즐 틀. 오래 막히면 넘어갈 수 있다(점수에는 안 들어간다) */
-export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, children }: { title: string; help: ReactNode; /** 초 */ skipAfter?: number; onSkip?: () => void; children: ReactNode }) {
+export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, onBack, children }: { title: string; help: ReactNode; /** 초 */ skipAfter?: number; onSkip?: () => void; /** 이 퍼즐을 연 방으로 돌아가기 */ onBack?: () => void; children: ReactNode }) {
   const [late, setLate] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLate(true), skipAfter * 1000); return () => clearTimeout(t); }, [skipAfter]);
-  return <section className={css.frame} aria-label={title}><h2>{title}</h2><p className={css.help}>{help}</p>{children}{late && onSkip && <button type="button" className={css.skip} onClick={onSkip}>많이 막혔나요? 이 퍼즐 넘어가기</button>}</section>;
+  return <section className={css.frame} aria-label={title}>{onBack && <button type="button" className={css.back} onClick={onBack}>← 방으로 돌아가기</button>}<h2>{title}</h2><p className={css.help}>{help}</p>{children}{late && onSkip && <button type="button" className={css.skip} onClick={onSkip}>많이 막혔나요? 이 퍼즐 넘어가기</button>}</section>;
 }
 
 /** 그림 스도쿠. boxW x boxH 가 한 묶음. 0은 빈칸 */
 export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onDone }: { puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; /** 다 풀면 읽을 칸 */ mark?: [number, number][]; onDone: (grid: number[][]) => void }) {
   const n = puzzle.length, [grid, setGrid] = useDraft("grid", puzzle), [memo, setMemo] = useDraft<Record<string, number[]>>("memo", {}, puzzle), [at, setAt] = useState<[number, number]>([0, 0]), [pen, setPen] = useState(false), [msg, setMsg] = useState("");
+  // 한 수씩 되돌리기와 다시 하기(그림 그리기의 이전, 다음과 같다). 놓은 그림과 메모를 함께 되돌린다
+  type Step = { grid: number[][]; memo: Record<string, number[]> };
+  const [past, setPast] = useState<Step[]>([]), [next, setNext] = useState<Step[]>([]);
+  const step = (g: number[][], m: Record<string, number[]>) => { setPast([...past, { grid, memo }]); setNext([]); setGrid(g); setMemo(m); };
+  const move = (from: Step[], to: Step[], setFrom: (x: Step[]) => void, setTo: (x: Step[]) => void) => { const s = from[from.length - 1]; if (!s) return; setFrom(from.slice(0, -1)); setTo([...to, { grid, memo }]); setGrid(s.grid); setMemo(s.memo); setMsg(""); };
+  const undo = () => move(past, next, setPast, setNext), redo = () => move(next, past, setNext, setPast);
   const board = useRef<HTMLDivElement>(null), full = grid.every((r) => r.every(Boolean));
   // 열자마자 숫자 키로 넣을 수 있게 첫 칸에 초점을 둔다
   useEffect(() => { board.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }); }, []);
   const put = (v: number) => {
     const [r, c] = at; if (puzzle[r][c]) { setMsg("처음부터 놓인 그림이에요. 빈칸을 먼저 골라 주세요."); return; }
     setMsg("");
-    if (pen && v) { const k = `${r},${c}`, m = memo[k] ?? []; setMemo({ ...memo, [k]: m.includes(v) ? m.filter((x) => x !== v) : [...m, v] }); setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? 0 : x)))); return; }
-    setGrid(grid.map((row, i) => row.map((x, j) => (i === r && j === c ? (x === v ? 0 : v) : x))));
+    const k = `${r},${c}`, m = memo[k] ?? [], set = (y: number) => grid.map((row, i) => row.map((x, j) => (i === r && j === c ? y : x)));
+    if (pen && v) { step(set(0), { ...memo, [k]: m.includes(v) ? m.filter((x) => x !== v) : [...m, v] }); return; }
+    if (v) { step(set(grid[r][c] === v ? 0 : v), memo); return; }
+    // 지우기: 그림과 메모를 함께 지운다. 지울 것이 없으면 되돌릴 수도 남기지 않는다
+    if (!grid[r][c] && !m.length) return;
+    const rest = { ...memo }; delete rest[k]; step(set(0), rest);
   };
   // 놓자마자 겹친 칸을 알려 준다(2026-12-24 사용자 「똑같은 줄이나 같은 칸에 두개 들어가면 X쳐지면서 틀렸다는걸 알려주는게 좋지않을까」)
   const clash = (r: number, c: number) => {
@@ -40,6 +50,7 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
   const why = here.length ? `❌ ${here.join(", ")}에 ${icons[grid[at[0]][at[1]] - 1]}가 또 있어요. 다른 그림을 놓아 보세요.` : bad.length ? "❌ 표시된 칸은 같은 그림이 겹쳤어요." : "";
   const key = (e: React.KeyboardEvent) => {
     const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (d) { e.preventDefault(); const r = (at[0] + d[0] + n) % n, c = (at[1] + d[1] + n) % n; setAt([r, c]); board.current?.querySelector<HTMLButtonElement>(`[data-c="${r},${c}"]`)?.focus(); }
     else if (/^[1-9]$/.test(e.key) && +e.key <= n) put(+e.key); else if (e.key === "Backspace" || e.key === "Delete") put(0);
   };
@@ -52,7 +63,8 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
     </div>
     <div className={css.pick}>
       <div className={css.keys}>{icons.map((x, i) => <button key={x} type="button" aria-label={`${names[i]} 놓기`} onClick={() => put(i + 1)}>{x}<small>{i + 1}</small></button>)}</div>
-      <div className={css.row}><button type="button" aria-pressed={pen} onClick={() => setPen(!pen)}>✏️ 메모 {pen ? "켜짐" : "꺼짐"}</button><button type="button" onClick={() => { setPen(false); put(0); const k = at.join(","); if (memo[k]) { const rest = { ...memo }; delete rest[k]; setMemo(rest); } }}>지우기</button></div>
+      <div className={css.row}><button type="button" aria-pressed={pen} onClick={() => setPen(!pen)}>✏️ 메모 {pen ? "켜짐" : "꺼짐"}</button><button type="button" onClick={() => { setPen(false); put(0); }}>지우기</button></div>
+      <div className={css.row}><button type="button" disabled={!past.length} onClick={undo}>↩ 이전</button><button type="button" disabled={!next.length} onClick={redo}>다음 ↪</button></div>
       {/* 휴대폰에서도 바로 보이게 안내 글 자리에 이유를 띄운다 */}
       <p role="status" className={css.tip} data-bad={!!(msg || why)}>{msg || why || (pen ? "메모 켜짐: 고른 빈칸에 들어갈 수 있는 그림을 작게 여러 개 적어요. 다시 누르면 지워져요." : "빈칸을 고르고 그림을 누르면 놓여요. 헷갈리면 메모를 켜고 후보를 작게 적어 두세요.")}</p>
       <button type="button" className={css.go} disabled={!full || !!bad.length} onClick={() => onDone(grid)}>다 채웠어요</button>

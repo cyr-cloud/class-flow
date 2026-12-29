@@ -4,6 +4,8 @@
 .skip { margin-top: 14px; text-decoration: underline; font-size: 15px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .row button, .cross button { min-height: 44px; padding: 8px 14px; border: 1px solid #d6cabb; border-radius: 12px; background: #fff; font-weight: 700; font-size: 15px; }
+.row button:disabled:not(.go) { opacity: .45; }
+.back { min-height: 44px; margin-bottom: 10px; padding: 8px 14px; border: 1px solid #d6cabb; border-radius: 12px; background: #fff; font-weight: 700; font-size: 15px; }
 .row button[aria-pressed="true"] { background: #f3ebe6; border-color: #a47864; }
 .frame .go, button.go { min-height: 46px; padding: 10px 20px; border: 0; border-radius: 12px; background: #855e4c; color: #fff; font-weight: 800; font-size: 16px; }
 .go:disabled { background: #cfc4b9 !important; color: #5e554d !important; }
