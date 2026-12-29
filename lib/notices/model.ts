@@ -96,16 +96,16 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
   sheepvote2027: { icon: '🐑', title: '투표해 줘서 고마워요! 유코 강사의 선물 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
 };
 
-// 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 100과 함께 'mvp-YYYY-MM-부문'을 넣는다
+// 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 1,000과 함께 'mvp-YYYY-MM-부문'을 넣는다
 /** 1·2·3위 발자국(DB award_village_mvp와 같게) */
-export const MVP_PRIZE = [100, 50, 30];
+export const MVP_PRIZE = [1000, 500, 300];
 const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕', focus: '⏱️ 집중왕' };
 function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
   // GAME-126 · 2026-12-08 사용자 「각 부문별 1등 100, 2등 50, 3등 30」 — 2·3위는 'mvp-YYYY-MM-부문-2' · '-3'
   const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel|focus)(?:-([23]))?$/.exec(key);
   if (m) {
     const place = Number(m[4] ?? 1);
-    return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} ${place}위, 축하해요!`, body: `선물로 발자국 ${MVP_PRIZE[place - 1]}을 넣어 드렸어요. 다음 달에도 기대할게요!`, letter: false, href: '/me/footprints' };
+    return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} ${place}위, 축하해요!`, body: `선물로 발자국 ${MVP_PRIZE[place - 1].toLocaleString()}개를 넣어 드렸어요. 다음 달에도 기대할게요!`, letter: false, href: '/me/footprints' };
   }
   return PERSONAL[key] ?? null;
 }

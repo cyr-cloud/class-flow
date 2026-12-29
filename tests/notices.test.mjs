@@ -37,13 +37,13 @@ test('MVP congratulation letter: month and category from the key, opens the foot
   assert.equal(noticeList([{ key: 'mvp-2026-11-hack', created_at: '2026-12-01T00:00:00Z', read_at: null }], new Date('2027-02-01T00:00:00+09:00')).length, 0);
 });
 
-test('명예의 전당 2·3위 쪽지(GAME-126): 순위와 발자국 50·30', () => {
+test('명예의 전당 2·3위 쪽지(GAME-126): 순위와 발자국 500·300', () => {
   const at = new Date('2027-02-01T00:00:00+09:00');
   const [two] = noticeList([{ key: 'mvp-2026-12-duel-2', created_at: '2027-01-01T00:00:00Z', read_at: null }], at);
   assert.equal(two.title, '12월 ⚔️ 대결왕 2위, 축하해요!');
-  assert.match(two.body, /발자국 50을/);
+  assert.match(two.body, /발자국 500개를/);
   const [three] = noticeList([{ key: 'mvp-2026-12-focus-3', created_at: '2027-01-01T00:00:00Z', read_at: null }], at);
-  assert.match(three.body, /발자국 30을/);
+  assert.match(three.body, /발자국 300개를/);
   assert.equal(noticeList([{ key: 'mvp-2026-12-focus-4', created_at: '2027-01-01T00:00:00Z', read_at: null }], at).length, 0);
 });
 
