@@ -1,5 +1,5 @@
 /* 사건 대화 · 심문(GAME-270) */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #1d1612; color: #fff; }
+.stage { position: absolute; inset: 0; overflow: hidden; background: #1d1612; color: #fff; word-break: keep-all; }
 .stage button { cursor: pointer; }
 .back { position: absolute; inset: 0; background-size: cover; background-position: 50% 40%; }
 .back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(20 14 26 / 0.35), rgb(20 14 26 / 0) 25%, rgb(20 14 26 / 0) 55%, rgb(20 14 26 / 0.8)); }

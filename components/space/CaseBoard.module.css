@@ -1,5 +1,5 @@
 /* 추리판(GAME-270) */
-.board { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; color: #262626; }
+.board { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; color: #262626; word-break: keep-all; }
 .board button { cursor: pointer; }
 .strings { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .strings path { fill: none; stroke: #d8334a; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.5)); }
@@ -18,11 +18,12 @@
 .claim[data-ok] { border-color: #8ba475; background: #f1f7ec; }
 .claim h3 { font-size: 19px; font-weight: 800; }
 .answer { margin-top: 4px; font-size: 17px; font-weight: 700; color: #4f6b3a; }
-.opts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-.opts button { min-height: 42px; padding: 7px 14px; border: 2px solid #d6cabb; border-radius: 12px; background: #fff; font-size: 15px; font-weight: 700; }
-.opts button[aria-pressed="true"] { border-color: #a47864; background: #a47864; color: #fff; }
+/* 보기는 같은 폭으로 한 줄에 하나씩, 왼쪽 정렬(2026-12-30 사용자 「가운데 정렬하니까 '다' 한글자만 밑으로 내려와서 이상해」) */
+.opts { display: grid; gap: 7px; margin-top: 10px; }
+.opts button { min-height: 42px; padding: 7px 14px; border: 2px solid #d6cabb; border-radius: 12px; background: #fff; font-size: 15px; font-weight: 700; line-height: 1.5; text-align: left; text-wrap: pretty; overflow-wrap: anywhere; }
+.opts button[aria-pressed="true"] { border-color: #855e4c; background: #855e4c; color: #fff; }
 .go { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 15px; font-weight: 700; }
 .go button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; background: #d8334a; color: #fff; font-size: 15px; font-weight: 800; }
-.go button:disabled { opacity: 0.35; }
+.go button:disabled { background: #e0d7cc; color: #5e554d; }
 .msg { margin-top: 10px; padding: 9px 13px; border-radius: 12px; background: #fbe9e6; font-size: 15px; font-weight: 700; }
 @media (max-width: 800px) { .board { grid-template-columns: 1fr; gap: 22px; } .cards ul { grid-template-columns: repeat(4, 1fr); gap: 7px; } .cards li button { padding: 4px 4px 6px; } .cards li b { font-size: 12px; } .claim { padding: 13px 15px; } .strings path { stroke-width: 2.5; opacity: 0.6; } }
