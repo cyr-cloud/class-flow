@@ -86,6 +86,8 @@ const away = new Map<string, number>();
 export const startEat = (id: string, now = Date.now()) => { if (follow) { away.set(follow.id, now); follow = null; } eat = { id, from: now }; };
 /** 지금 나를 따라다니는 고양이 */
 export const followingCat = (): string | null => follow?.id ?? null;
+/** 이 고양이가 나를 따라다니는 시간이 몇 초 남았나. 따라다니지 않으면 0 */
+export const followLeft = (id: string, now = Date.now()): number => (follow?.id === id ? Math.max(1, Math.ceil((follow.until - now) / 1000)) : 0);
 /** 존을 나가면 모두 제 길로 돌아간다 */
 export const resetCats = () => { eat = null; follow = null; away.clear(); for (const c of CATS) c.fade = false; };
 /** 츄르 먹는 그림 칸: 발견 · 핥기 · 눈 감고 핥기 · 입맛 다시기 */

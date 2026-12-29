@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { CATS, EAT_MS, eatCell, FOLLOW_MS, followingCat, moveCats, resetCats, startEat } from '../lib/space/cats.ts';
+import { CATS, EAT_MS, eatCell, FOLLOW_MS, followingCat, followLeft, moveCats, resetCats, startEat } from '../lib/space/cats.ts';
 
 test('고양이마다 츄르 먹는 그림과 고맙다는 말, 비밀 이야기가 있다', () => {
   for (const c of CATS) { assert.ok(existsSync(`public/space/golmok/cats/${c.id}-churu.webp`), c.name); assert.ok(c.thanks && c.secret.length > 20, c.name); }
@@ -12,7 +12,8 @@ test('츄르를 먹고 나면 1분 동안 내가 간 길로 따라오고, 끝나
   const me = { x: c.x + 60, y: c.y + 40 }, at = { x: c.x, y: c.y }; startEat(c.id, t); const seen = new Set();
   for (; t < 5_000_000 + EAT_MS - 20; t += 16) { seen.add(eatCell(t)); moveCats(t, null, me); assert.equal(c.pose, 'eat'); assert.deepEqual({ x: c.x, y: c.y }, at); }
   assert.deepEqual([...seen].sort(), [0, 1, 2, 3]);
-  moveCats(t += 40, null, me); assert.equal(followingCat(), c.id);
+  assert.equal(followLeft(c.id, t), 0); moveCats(t += 40, null, me); assert.equal(followingCat(), c.id);
+  assert.deepEqual([followLeft(c.id, t), followLeft(c.id, t + 30500), followLeft(CATS[1].id, t)], [60, 30, 0]);
   // ㄱ 자로 걷는다: 오른쪽으로 600, 아래로 500
   let was = { x: c.x, y: c.y }, far = 0;
   const go = (dx, dy, n) => { for (let i = 0; i < n; i++) { me.x += dx; me.y += dy; moveCats(t += 16, null, me); assert.ok(Math.hypot(c.x - was.x, c.y - was.y) < 30, '튐'); was = { x: c.x, y: c.y }; far = Math.max(far, Math.hypot(me.x - c.x, me.y - c.y)); } };

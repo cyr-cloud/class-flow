@@ -2784,7 +2784,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         ))}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
         {where === "golmok" && <GolmokKids busy={gmShop} near={kidNear} left={(Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).filter((k) => leftLabel(studioToday, k))} onVisit={(k) => { keys.current.clear(); target.current = null; setGmShop(k.id); }} />}
-        {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} fed={fed} me={() => live.current.get(me.current)} onVisit={visit} />}
+        {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} fed={fed} given={churu?.given} me={() => live.current.get(me.current)} onVisit={visit} />}
         {where !== "golmok" && npcsOf(where).map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
             <span className={styles.shadow} />

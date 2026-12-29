@@ -180,6 +180,11 @@
 .churuHearts i:nth-child(3) { animation-delay: 0.9s; }
 @keyframes churuHeart { 0% { opacity: 0; translate: 0 14px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 0 -44px; } }
 @media (prefers-reduced-motion: reduce) { .churuHearts i { animation: none; } }
+/* 따라다니는 고양이의 이름 아래: 친한 정도와 남은 시간 */
+.catFollow { display: none; position: absolute; top: 34px; left: 0; translate: -50% 0; gap: 8px; align-items: center; padding: 2px 10px; border-radius: 99px; background: #fffffff2; color: var(--color-ink); font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px #0002; }
+.catTag[data-follow="true"] .catFollow { display: flex; }
+.catFollow b { color: var(--color-line-strong); }
+.catFollow b[data-on="true"] { color: #e5342a; }
 .churuBond { display: flex; align-items: center; gap: 2px; font-size: 16px; line-height: 1.2; }
 .churuBond i { font-style: normal; color: var(--color-line-strong); }
 .churuBond i[data-on="true"] { color: #e5342a; }
