@@ -43,6 +43,8 @@ test('화면과 마을 서버의 값이 같다', () => {
 test('야시장 밤 모드는 금 · 토 · 일 저녁 6시부터 자정까지(한국 시간)', () => {
   const kst = (s) => new Date(`${s}+09:00`);
   assert.ok(g.nightMarketOn(kst('2026-12-25T18:00:00')) && g.nightMarketOn(kst('2026-12-27T23:59:00')));
+  assert.equal(g.nightMarketNext(kst('2026-12-29T13:00:00')), '1월 1일 금요일 저녁 6시'); assert.equal(g.nightMarketNext(kst('2027-01-02T10:00:00')), '오늘 저녁 6시');
+  assert.equal(g.nightMarketNext(kst('2027-01-02T00:30:00')), '오늘 저녁 6시'); assert.equal(g.nightMarketNext(kst('2027-01-01T19:00:00')), '지금 열려 있어요');
   assert.ok(!g.nightMarketOn(kst('2026-12-25T17:59:00')) && !g.nightMarketOn(kst('2026-12-28T20:00:00')) && !g.nightMarketOn(kst('2026-12-26T00:30:00')));
   assert.equal(g.golmokKind('gm-cafe', true), 'gmn-cafe');
   assert.equal(g.golmokKind('gm-cafe', false), 'gm-cafe');

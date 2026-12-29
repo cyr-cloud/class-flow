@@ -456,6 +456,12 @@
 .tools .music input:disabled { opacity: 0.35; background: none; }
 @media (max-width: 900px) { .tools .music input { width: 56px; } }
 @media (max-width: 640px) { .tools .music input { display: none; } }
+/* 야시장 천막에 건 나무 팻말(GAME-304) */
+.village .stallSign { position: absolute; z-index: 99980; transform: translate(-50%, -50%); padding: 7px 14px; border-radius: 10px; background: #7a4a26; border: 2.5px solid #4a2812; box-shadow: inset 0 0 0 1.5px #a9713f, 0 3px 6px #0005; color: #fff3d6; font: inherit; font-size: 19px; font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; }
+.village span.stallSign { pointer-events: none; }
+.village .stallSign[data-main] { cursor: pointer; padding: 7px 10px; font-size: 21px; }
+.stallSign b, .stallSign small { display: block; }
+.stallSign small { margin-top: 2px; font-size: 15.5px; font-weight: 700; color: #ffd98a; }
 .village .mailLabel { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; }
 @media (max-width: 640px) { .tools > button[title="스페이스"] { font-size: 13px; padding: 9px 8px; } }
 /* 구역 안에서만 간 말 꼬리표(GAME-159) */
@@ -718,7 +724,7 @@
 .person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
 /* 탄 그림에 붙은 꾸미기 · 얼굴 낙서(2026-12-28). 서기 · 걷기 층은 탈 때 숨긴다 */
 .person[data-ride="true"]:not([data-rest="true"]) .body .rider img { display: block !important; }
-.person[data-ride="true"]:not([data-rest="true"]) .body > span:is(.stand, .front, .sitting, .onFloor) { display: none; }
+.person[data-ride="true"]:not([data-rest="true"]) .body > span:is(.stand, .front, .sitting, .onFloor, .backward, .backStand) { display: none; }
 .person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--rx, 0px) * -1), var(--ry, calc(var(--rw, var(--pw)) * -0.34))) scaleX(-1); }
 /* 안장 단 사선 그림(2026-12-04): 탈 때는 위·아래로 가도 이 그림만. 서 있으면 ridestand, 걸으면 ride. 왼쪽이면 뒤집는다 */
 .pet img[data-m="ride"], .pet img[data-m="rides"] { display: none; }
@@ -990,6 +996,9 @@
 .body .wingFlightDeco { translate: 0 -64px; }
 .person[data-left=true] .body .wingFlightDeco { scale: -1 1; }
 .person[data-face=back] .body:has(.wingFlightBack) .wingFlightDeco { display: none; }
+/* 날면서 뒤를 볼 때는 귀 · 모자만(GAME-305) */
+.body .wingFlightBackDeco { display: none; translate: 0 -64px; }
+.person[data-face=back] .body .wingFlightBackDeco { display: block; }
 /* 뒤를 보면 날개가 등 앞으로 온다(땅에서도 날 때도) */
 .person[data-face=back] .body .testWing { z-index: 2; }
 /* 마을과 같은 비율(캐릭터 124px에 날개 242×106, 바닥에서 6px)로 그린다. 예전에는 날개가 캐릭터 폭만 해서 머리카락이 풍성한 캐릭터는 날개가 몸 뒤에 거의 다 숨었다

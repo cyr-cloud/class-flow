@@ -58,7 +58,19 @@ export function nightMarketOn(now: Date = new Date()): boolean {
   return (day === 5 || day === 6 || day === 0) && hour >= 18;
 }
 
-/** 야시장 옷 노점(GAME-279): 분홍 천막 앞. 밤 모드일 때만 열 수 있다 */
+export const NIGHT_HOURS = '금 · 토 · 일 저녁 6시~자정';
+/** 다음에 여는 때를 글로: 「오늘 저녁 6시」 · 「1월 1일 금요일 저녁 6시」(한국 시간). 열려 있으면 「지금 열려 있어요」 */
+export function nightMarketNext(now: Date = new Date()): string {
+  if (nightMarketOn(now)) return '지금 열려 있어요';
+  const k = new Date(now.getTime() + 9 * 3600 * 1000);
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(k.getTime() + i * 86400_000), w = d.getUTCDay();
+    if (w === 5 || w === 6 || w === 0) return i === 0 ? '오늘 저녁 6시' : `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${'일월화수목금토'[w]}요일 저녁 6시`;
+  }
+  return NIGHT_HOURS;
+}
+
+/** 야시장 옷 노점(GAME-279): 분홍 천막 앞. 낮에는 「오픈 준비 중」과 여는 때만 보여 준다(2026-12-29 사용자 「평소에도 … 금토일 6시 이후에 열린다고 적어두는게 좋지 않아?」) */
 export const NIGHT_STALL = { x: 1444, y: 3235, label: '🏮 야시장 옷 노점' };
 /** 노점에 걸어 둔 옷(2026-12-24 「옷 걸어 줘」 → 「진열은 2안이 낫다」). 파는 날(2027-01-01~03)이 지나면 걷는다. 다음 옷은 그림과 날짜만 바꾼다 */
 export const NIGHT_RACK = { src: '/space/golmok/night/rack-newyear2027.webp', until: '2027-01-04T00:00:00+09:00' };

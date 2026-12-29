@@ -2,7 +2,7 @@
 // 스티커 · 점 · 수염 · 볼터치 · 모자 · 동물 귀를 사서(질문지 「모두 발자국」) 「내 모습」에서 언제든 붙이고 옮긴다
 // (사용자 「내 모습칸에서 언제든 바꿀수잇게 만들어」 · 「위치는 사용자가 배치하도록 하고」).
 // 위치는 서 있는 그림의 두 눈 가운데를 0으로, 두 눈 사이 거리를 100으로 잰다. 그래서 캐릭터 · 옷 · 동작이 달라도 얼굴을 따라간다.
-// 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보이고 옆 · 뒷모습 · 집기 · 춤에서는 숨긴다(질문지 「서기 · 앞으로 걷기 · 앉기」).
+// 앞모습(서기 · 앞으로 걷기 · 앉기)에서 보이고 옆모습 · 집기 · 춤에서는 숨긴다(질문지 「서기 · 앞으로 걷기 · 앉기」). 뒷모습에서는 귀와 모자만 보인다(GAME-305).
 // 값과 목록은 DB(yuco-store 202612220010_face_deco.sql deco_catalog)와 같아야 한다 — tests/deco.test.mjs가 맞춰 본다.
 
 export type DecoGroup = 'sticker' | 'face' | 'blush' | 'prop' | 'head' | 'ear' | 'friend';
@@ -62,6 +62,13 @@ export const decoItem = (id: string): DecoItem | undefined => BY_ID.get(id) ?? (
 const SUPABASE = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
 export const FRIEND_BUCKET = 'deco-user';
 export const decoImage = (id: string) => (isFriendDeco(id) ? `${SUPABASE}/storage/v1/object/public/${FRIEND_BUCKET}/${id}.webp` : `/space/deco/${id}.webp`);
+/** 뒷모습(2026-12-29 사용자 「뒷모습은 있음 좋을거같아 귀나 모자 같은거」, GAME-305): 귀와 모자만 보인다.
+ *  귓속 · 얼굴 · 챙처럼 앞에서만 보이는 부분이 있는 것은 뒷면 그림을 따로 쓰고, 나머지는 같은 그림을 뒤집는다. 뒤에서 안 보이는 것은 null */
+export const DECO_BACK_DRAWN: readonly string[] = ['ear-cat', 'ear-bear', 'ear-fox', 'ear-bunny', 'ear-mouse', 'ear-tiger', 'ear-tabby', 'hat-frog', 'hat-chick', 'hat-cap', 'hat-crown'];
+export const decoBackImage = (id: string): string | null => {
+  const g = BY_ID.get(id)?.group;
+  return g !== 'head' && g !== 'ear' ? null : DECO_BACK_DRAWN.includes(id) ? `/space/deco/back/${id}.webp` : decoImage(id);
+};
 export const DECO_GROUPS: readonly { id: DecoGroup; name: string }[] = [
   { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'prop', name: '안경 · 얼굴 소품' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' }, { id: 'friend', name: '친구 스티커' },
 ];

@@ -3,7 +3,7 @@
 // 윙크처럼 눈을 못 찾으면 101명의 평균 자리를 쓴다(2026-12-22 시험: 98명 찾음, 3명 윙크).
 
 export interface Eyes { /** 두 눈 가운데, 그림 폭 대비 0~1 */ cx: number; cy: number; /** 두 눈 사이, 그림 폭 대비 */ d: number }
-export type DecoMotion = 'stand' | 'front' | 'sit' | 'floor';
+export type DecoMotion = 'stand' | 'front' | 'sit' | 'floor' | 'back';
 
 export const EYES_FALLBACK: Eyes = { cx: 0.497, cy: 0.399, d: 0.219 };
 /** 서 있는 그림 기준으로 동작 그림에서 눈이 옮겨 간 양(눈 사이 거리 단위)과 크기 비. h는 그림 높이 / 폭 */
@@ -12,11 +12,14 @@ export const MOTION_SHIFT: Record<DecoMotion, { dx: number; dy: number; k: numbe
   front: { dx: 0.081, dy: 0.366, k: 1.056, h: 384 / 360 },
   sit: { dx: 0, dy: 0.147, k: 1, h: 1 },
   floor: { dx: 0, dy: 0.427, k: 1, h: 1 },
+  // 뒷모습은 앞으로 걷기와 머리 자리가 같다(98명: 위 3px, 가운데 0px 차이). 좌우만 뒤집힌다
+  back: { dx: 0.081, dy: 0.328, k: 1.056, h: 384 / 360 },
 };
 
 export function eyesFor(stand: Eyes, motion: DecoMotion): Eyes {
   const m = MOTION_SHIFT[motion];
-  return { cx: stand.cx + m.dx * stand.d, cy: stand.cy + m.dy * stand.d, d: stand.d * m.k };
+  const cx = stand.cx + m.dx * stand.d;
+  return { cx: motion === 'back' ? 1 - cx : cx, cy: stand.cy + m.dy * stand.d, d: stand.d * m.k };
 }
 
 /** RGBA 바이트에서 두 눈을 찾는다(테스트에서도 쓴다). 못 찾으면 null */

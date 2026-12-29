@@ -52,12 +52,15 @@ test('눈 찾기: 흰 눈 두 개를 찾고, 없으면 null(평균 자리로 대
   assert.ok(sit.cy > e.cy && sit.d === e.d, '앉으면 눈이 내려간다');
 });
 
-test('앞모습에서만 보인다: 마을은 서기 · 앞으로 걷기 · 앉기 · 바닥 그림에만 꾸미기 층을 두고 옆 · 뒷모습 · 춤에는 두지 않는다', () => {
+test('마을은 서기 · 앞으로 걷기 · 앉기 · 바닥 · 뒷모습 그림에 꾸미기 층을 두고 옆모습 · 춤에는 두지 않는다. 뒷모습은 귀 · 모자만(GAME-305)', async () => {
   const deco = readFileSync(new URL('../components/space/DecoLayer.tsx', import.meta.url), 'utf8');
   const motions = [...deco.matchAll(/motion="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(motions)].sort(), ['floor', 'front', 'sit', 'stand']);
+  assert.deepEqual([...new Set(motions)].sort(), ['back', 'floor', 'front', 'sit', 'stand']);
   const room = readFileSync(new URL('../components/space/SpaceRoom.tsx', import.meta.url), 'utf8');
-  assert.match(room, /DECO_CLASSES = \{ stand: styles\.stand, front: styles\.front, sit: styles\.sitting, floor: styles\.onFloor, ride: styles\.rider \}/);
+  assert.match(room, /DECO_CLASSES = \{ stand: styles\.stand, front: styles\.front, sit: styles\.sitting, floor: styles\.onFloor, ride: styles\.rider, back: styles\.backward, backStand: styles\.backStand \}/);
+  const { DECO_ITEMS, DECO_BACK_DRAWN, decoBackImage } = await import('../lib/space/decoList.ts');
+  for (const d of DECO_ITEMS) assert.equal(!!decoBackImage(d.id), d.group === 'ear' || d.group === 'head', d.id);
+  for (const id of DECO_BACK_DRAWN) assert.ok(existsSync(new URL(`../public/space/deco/back/${id}.webp`, import.meta.url)), id);
   // 다 자란 펫을 탄 그림에도 꾸미기가 붙는다(2026-12-28)
   assert.equal((room.match(/hasRide=\{/g) ?? []).length, 3, '뒤 · 앞 꾸미기와 얼굴 낙서');
   const css = readFileSync(new URL('../components/space/SpaceRoom.module.css', import.meta.url), 'utf8');

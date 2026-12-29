@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { tellProfileChanged } from "@/lib/characters/mine";
 import { footprintsChanged } from "@/lib/footprints/changed";
+import { nightMarketNext } from "@/lib/space/golmok";
 import type { NightItem, NightMarket } from "@/lib/space/nightMarket";
 
 async function post(body: object): Promise<NightMarket> {
@@ -43,8 +44,8 @@ export default function NightMarketDialog({ onClose }: { onClose: () => void }) 
         {m && <p className="mb-3 text-sm font-semibold">내 발자국 <span aria-hidden="true" className="inline-grid h-6 w-6 place-items-center rounded-full bg-white/90 text-sm">👣</span> <b className="tabular-nums">{m.balance.toLocaleString()}</b></p>}
         {say && <p role={say.ok ? undefined : "alert"} className={`mb-3 rounded-xl px-4 py-2 text-sm font-semibold ${say.ok ? "bg-[#7df0dc] text-ink" : "bg-white/15"}`}>{say.text}</p>}
         {!m && !say && <p className="text-sm text-white/70">노점을 여는 중…</p>}
-        {m && !m.open && <p className="mb-3 rounded-xl bg-white/10 px-4 py-2 text-sm">지금은 노점이 닫혀 있어요. 금 · 토 · 일 저녁 6시에 다시 와 주세요.</p>}
-        {m && m.items.length === 0 && <p className="text-sm text-white/70">오늘 나온 물건이 없어요.</p>}
+        {m && !m.open && <p className="mb-3 rounded-xl bg-white/10 px-4 py-2 text-sm">🏮 오픈 준비 중이에요. 다음 야시장은 <b className="text-[#7df0dc]">{nightMarketNext()}</b>에 열려요.</p>}
+        {m && m.open && m.items.length === 0 && <p className="text-sm text-white/70">오늘 나온 물건이 없어요.</p>}
         {m && <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {m.items.map((i) => (
             <li key={`${i.character}-${i.costume}`} className="flex flex-col rounded-2xl border border-[#ff8fc4]/60 bg-white/5 p-3 text-center">
