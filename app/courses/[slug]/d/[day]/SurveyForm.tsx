@@ -1,0 +1,66 @@
+'use client';
+import { startTransition, useActionState, useEffect, useState } from 'react';
+import { sendDaySurvey } from './surveyActions';
+
+const box = 'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-base text-ink outline-none focus:border-mocha';
+
+const SENT = 'cf-day-survey-sent';
+
+/** 사후 설문 (CLS-117). 이름과 이메일은 받지 않는다 */
+export function SurveyForm({ slug, day, accessKey }: { slug: string; day: string; accessKey: string | null }) {
+  const [state, action, pending] = useActionState(sendDaySurvey, {});
+  // 잘못 보내도 쓴 글이 지워지지 않게 값을 들고 있는다
+  const [v, setV] = useState({ rating: '', helpful: '', improve: '', next_topic: '' });
+  const area = (name: 'helpful' | 'improve' | 'next_topic', label: string, required = false) => (
+    <label className="block text-sm font-semibold text-ink">
+      {label}{!required && <span className="font-normal text-mute"> (선택)</span>}
+      <textarea name={name} rows={3} maxLength={1000} required={required} value={v[name]} onChange={(e) => setV({ ...v, [name]: e.target.value })} className={box} />
+    </label>
+  );
+  return (
+    // action={…}로 보내면 React가 보낸 뒤 칸을 비워 고른 점수가 사라진다 — 직접 보낸다
+    <form onSubmit={(e) => { e.preventDefault(); sessionStorage.setItem(SENT, '1'); const f = new FormData(e.currentTarget); startTransition(() => action(f)); }} className="mt-4 grid gap-5">
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="key" value={accessKey ?? ''} />
+      <fieldset>
+        <legend className="text-sm font-semibold text-ink">오늘 수업은 몇 점이었나요?</legend>
+        <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-10">
+          {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((n) => (
+            <label key={n} className="cursor-pointer">
+              <input type="radio" name="rating" value={n} required checked={v.rating === n} onChange={() => setV({ ...v, rating: n })} className="peer sr-only" />
+              <span className="block rounded-xl border border-line-strong bg-paper py-2.5 text-center text-base font-semibold tabular-nums text-ink peer-checked:border-mocha peer-checked:bg-mocha peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mocha">{n}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-1.5 flex justify-between text-xs text-mute"><span>아쉬웠어요</span><span>아주 좋았어요</span></p>
+      </fieldset>
+      {area('helpful', '가장 도움이 된 내용은 무엇인가요?', true)}
+      {area('improve', '아쉬웠던 점이나 바뀌면 좋을 점이 있나요?')}
+      {area('next_topic', '다음에 듣고 싶은 주제가 있나요?')}
+      <p className="text-xs leading-relaxed text-mute">답은 다음 수업을 준비하고, 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.</p>
+      <div>
+        <button disabled={pending} className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white hover:bg-mocha-deep disabled:opacity-60">{pending ? '보내는 중이에요' : '설문 보내고 자료 열기'}</button>
+        {state.message && <p role="alert" className="mt-2 text-sm text-mocha-deep">{state.message}</p>}
+      </div>
+    </form>
+  );
+}
+
+export function CopyMyLink({ path }: { path: string }) {
+  const [done, setDone] = useState<'' | 'ok' | 'no'>('');
+  // 설문 칸이 사라지면 화면이 아래로 밀린다 — 방금 보낸 사람에게는 「잘 받았어요」 칸을 보여 준다
+  useEffect(() => {
+    if (!sessionStorage.getItem(SENT)) return;
+    sessionStorage.removeItem(SENT);
+    document.getElementById('survey')?.scrollIntoView({ block: 'start' });
+  }, []);
+  return (
+    <button type="button" className="rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha"
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(new URL(path, location.href).href); setDone('ok'); } catch { setDone('no'); }
+      }}>
+      {done === 'ok' ? '복사했어요' : done === 'no' ? '복사하지 못했어요. 이 페이지를 즐겨찾기 해 주세요' : '내 자료 링크 복사'}
+    </button>
+  );
+}

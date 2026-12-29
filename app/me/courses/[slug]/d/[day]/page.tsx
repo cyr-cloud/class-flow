@@ -10,6 +10,7 @@ import { detachLessonFromDay, endDayLive, removeDay, startDayLive } from '../../
 import { DayForm, DayLessonForm, NoteForm } from '../../../dayUi';
 import { requireTeacherPage } from '../../../guard';
 import NotTeacher from '../../../NotTeacher';
+import { DaySurvey } from '../../../DaySurvey';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -96,6 +97,8 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
           <DayLessonForm slug={course.slug} dayId={day.id} day={day.day} />
         </div>
       </section>
+
+      <DaySurvey client={client} slug={course.slug} day={day} />
 
       <section aria-labelledby="day-info" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
         <h2 id="day-info" className="mb-5 text-sm font-bold text-ink">교안과 차시 정보</h2>

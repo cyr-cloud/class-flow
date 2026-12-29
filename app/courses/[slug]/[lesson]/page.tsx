@@ -13,6 +13,8 @@ import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { loadCourse } from '../../data';
 import { VisibilityNote } from '../../ui';
+import { LockedNote } from '../SurveyGate';
+import { dayGate } from '@/lib/course/daySurveyStore';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +45,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const featured = top.find((p) => p.status === 'visible' && p.images.length > 0);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const total = counts.get(lesson.number) ?? 0;
-  const guide = plainSummary(lesson.guide_md, 80);
+  const locked = lesson.day_id ? (await dayGate(client, { day: lesson.day_id })).locks(lesson.number) : false;
+  const guide = locked ? '' : plainSummary(lesson.guide_md, 80);
   return shareMetadata({
     title: `${lesson.number}차시 ${lesson.title}, ${course.title} — ClassFlow`,
     shareTitle: `${lesson.number}차시 ${lesson.title}`,
@@ -70,6 +73,8 @@ export default async function LessonPage(props: Props) {
     lesson.day_id ? daysForViewer(client, course.slug, key).catch(() => []) : [],
   ]);
   const day = days.find((d) => d.id === lesson.day_id); // 일자에 붙은 실습은 그 일자로 돌아간다
+  const gate = lesson.day_id ? await dayGate(client, { day: lesson.day_id }) : null; // CLS-117 사후 설문을 켠 차시
+  const locked = !!gate?.locks(lesson.number);
   const total = counts.get(lesson.number) ?? posts.length;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const lessonPath = coursePath(course.slug, key, lesson.number);
@@ -87,12 +92,14 @@ export default async function LessonPage(props: Props) {
 
       <section aria-labelledby="guide" className="mt-6 rounded-2xl border border-line bg-cream px-5 py-5">
         <h2 id="guide" className="eyebrow">실습 안내</h2>
-        {lesson.guide_md.trim() ? (
+        {gate && locked ? (
+          <LockedNote g={gate} href={day ? dayPath(course.slug, key, day.day) : coursePath(course.slug, key)} />
+        ) : lesson.guide_md.trim() ? (
           <LessonGuide source={lesson.guide_md} />
         ) : (
           <p className="mt-3 text-sm text-mute">이 차시는 아직 실습 안내가 없어요. 강의 영상을 따라 만들어 보세요.</p>
         )}
-        {lesson.example_image_url && (
+        {!locked && lesson.example_image_url && (
           <figure className="mt-5">
             {/* eslint-disable-next-line @next/next/no-img-element -- 강사가 넣은 외부 주소 */}
             <img src={lesson.example_image_url} alt={`${lesson.title} 예시 결과`} className="w-full rounded-xl border border-line" />

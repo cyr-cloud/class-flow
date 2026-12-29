@@ -13,6 +13,8 @@ import { dayLive, reviewHref } from '@/lib/live/dayLive';
 import { loadCourse } from '../../../data';
 import { VisibilityNote } from '../../../ui';
 import { DeckEmbed, LiveJoin } from '../../deck';
+import { SurveyCard } from '../../SurveyGate';
+import { dayGate } from '@/lib/course/daySurveyStore';
 import PageContainer from '@/components/PageContainer';
 import ChatLogList from '@/components/course/ChatLogList';
 import { dayChatAccess, readDayLogs } from '@/lib/course/chatArchive';
@@ -51,7 +53,9 @@ export default async function DayPage({ params, searchParams }: Props) {
     .sort((a, b) => (a.day_position ?? 0) - (b.day_position ?? 0) || a.number - b.number);
   const counts = await lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>());
   // 실시간 수업이 붙은 차시면 그 수업의 실습을 가이드·갤러리로 쓴다 — 수업 중·복습·여기 어디서 올려도 한 곳(CLS-65)
-  const live = await dayLive(day.id).catch(() => null);
+  // CLS-117: 설문을 켠 차시는 수업 시간과 설문을 보낸 사람에게만 자료를 보여 준다
+  const gate = await dayGate(client, { day: day.id });
+  const live = gate.open ? await dayLive(day.id).catch(() => null) : null;
   const liveLabs = live?.labs.length ? live.labs : null;
   // 실시간 수업이 붙은 차시는 교안 입구를 수업 화면 하나로 — 교안만 보이는 미리보기·웹교안 버튼은 뺀다(CLS-69)
   const classScreen = !!live && (live.live || live.deck);
@@ -77,6 +81,7 @@ export default async function DayPage({ params, searchParams }: Props) {
 
       {/* 공유 링크로 들어오면 교안이 바로 보이고, 실시간 수업 중이면 강사 화면을 따라간다 (CLS-42) */}
       <div className="mt-6 grid gap-3">
+        <SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} />
         <LiveJoin day={day} />
         {live && !live.live && live.deck && (
           <Link href={reviewHref(live.code)} className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-6 text-white hover:bg-mocha-deep">
@@ -88,10 +93,10 @@ export default async function DayPage({ params, searchParams }: Props) {
             <span aria-hidden className="text-2xl">›</span>
           </Link>
         )}
-        {!classScreen && <DeckEmbed day={day} course={course.slug} accessKey={key} />}
+        {gate.open && !classScreen && <DeckEmbed day={day} course={course.slug} accessKey={key} />}
       </div>
 
-      <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
+      {gate.open && <section aria-label="교안" className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line-strong bg-paper px-5 py-4">
         <span aria-hidden className="text-2xl">📄</span>
         {day.deck_url ? (
           <a href={day.deck_url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink hover:text-mocha">
@@ -111,7 +116,7 @@ export default async function DayPage({ params, searchParams }: Props) {
             웹교안 ↗
           </a>
         )}
-      </section>
+      </section>}
 
       {/* CLS-69 · 2026-12-08 사용자 「갤러리 올리는건 가이드를 보고 해야하니까 가이드만 따로 모아서 링크」
           실습가이드·실습갤러리 두 칸을 실습 목록 하나로 — 가이드를 연 화면에서 결과물도 올리고 본다 */}
@@ -131,13 +136,13 @@ export default async function DayPage({ params, searchParams }: Props) {
         ) : (
           <ol className="divide-y divide-line">
             {dayLessons.map((l) => (
-              <LabRow key={l.id} href={coursePath(course.slug, key, l.number)} tag={label(l)} title={l.title} count={counts.get(l.number) ?? 0} />
+              <LabRow key={l.id} href={coursePath(course.slug, key, l.number)} tag={label(l)} title={l.title} count={counts.get(l.number) ?? 0} locked={gate.locks(l.number)} />
             ))}
           </ol>
         )}
       </section>
 
-      {day.extras.length > 0 && (
+      {gate.open && day.extras.length > 0 && (
         <section aria-labelledby="extras" className="mt-6 rounded-2xl border border-line bg-paper px-5 py-4">
           <h2 id="extras" className="text-sm font-bold text-ink">📚 추가 자료</h2>
           <ul className="mt-2 grid gap-1.5">
@@ -166,14 +171,14 @@ export default async function DayPage({ params, searchParams }: Props) {
   );
 }
 
-function LabRow({ href, tag, title, count }: { href: string; tag: string; title: string; count: number }) {
+function LabRow({ href, tag, title, count, locked = false }: { href: string; tag: string; title: string; count: number; locked?: boolean }) {
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
         {tag && <span className="w-12 shrink-0 text-xs font-bold text-mocha">{tag}</span>}
         <span className="min-w-0 flex-1 text-ink">{title}</span>
         {count > 0 && <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-ink">결과물 {count}</span>}
-        <span aria-hidden className="text-mute">›</span>
+        {locked ? <span className="text-xs text-mute">🔒 잠김</span> : <span aria-hidden className="text-mute">›</span>}
       </Link>
     </li>
   );

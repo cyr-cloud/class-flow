@@ -252,6 +252,7 @@ test('CLS-61: pass route reads only the teacher header and still validates targe
   const teacherDeck = await import('../lib/lecture/teacherDeck.ts');
   const source = readFileSync(new URL('../app/api/lecture-pass/route.ts', import.meta.url), 'utf8');
   const code = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+  let gate = {open: true, why: 'off', gate: null};
   const exports = {};
   vm.runInNewContext(code, {exports, Request, Response, Headers, URL, process: {env: {}}, require(name) {
     if (name === '@/lib/live/lectureAccess') return {canReadSessionLecture};
@@ -261,6 +262,8 @@ test('CLS-61: pass route reads only the teacher header and still validates targe
     if (name === '@/lib/course/dayStore') return {daysForViewer: async () => []};
     if (name === '@/lib/supabase/server') return {createUserClient: async () => ({})};
     if (name === '@/app/courses/data') return {loadCourse: async () => null};
+    if (name === '@/lib/course/daySurveyStore') return {dayGate: async () => gate};
+    if (name === '@/lib/live/server') return {isTeacherOf: async (_id, token) => token === TOKEN};
     throw new Error(name);
   }});
   const id = 'pass-route-first';
@@ -274,6 +277,11 @@ test('CLS-61: pass route reads only the teacher header and still validates targe
   assert.equal(allowed.status, 302);
   assert.equal(allowed.headers.get('location'), target);
   assert.equal((await exports.GET(new Request(`http://localhost/api/lecture-pass?code=${id}&to=${encodeURIComponent('/lectures/test-deck/../secret')}`, {headers: {'x-teacher-token': TOKEN}}))).status, 403);
+  // CLS-117: 설문으로 잠긴 지난 수업 교안은 그 세션의 강사만 연다
+  gate = {open: false, why: 'survey', gate: {}};
+  assert.equal((await exports.GET(new Request(url, {headers: {'x-teacher-token': TOKEN}}))).status, 302);
+  const student = await exports.GET(new Request(`http://localhost/api/lecture-pass?course=c&day=2026-12-30&to=${encodeURIComponent(target)}`));
+  assert.equal(student.status, 403);
 });
 
 test('OPS-07: a poll that already has the latest revision gets only the number, and a change still comes through', async () => {

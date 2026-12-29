@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { canTeach, cleanLiveCode, liveWebDeck, newLiveCode, NOTE_MAX, ROSTER_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
 import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, endDayLiveCode, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, saveRoster, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
+import { parseSurveySetting } from '@/lib/course/daySurvey';
 import { createUserClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -63,6 +64,21 @@ export async function addDay(_prev: DayFormState, form: FormData): Promise<DayFo
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };
   refresh(course.slug, parsed.value.day);
   redirect(`/me/courses/${course.slug}/d/${parsed.value.day}`);
+}
+
+/** 사후 설문과 자료 잠금 설정 (CLS-117). 시간은 한국 시간으로 받는다 */
+export async function saveDaySurvey(_prev: DayFormState, form: FormData): Promise<DayFormState> {
+  const f = fields(form);
+  const date = parseDate(f.day);
+  const parsed = parseSurveySetting(f);
+  if (!parsed.ok) return { message: parsed.message };
+  const { client, course } = await managedCourse(f.slug ?? '');
+  const day = date ? await getDay(client, course.id, date) : null;
+  if (!day) return { message: '차시를 찾지 못했어요.' };
+  const { error } = await client.from('class_day_surveys').upsert({ day_id: day.id, ...parsed.value }, { onConflict: 'day_id' });
+  if (error) return { message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+  refresh(course.slug, day.day);
+  return { saved: true, message: parsed.value.enabled ? '저장했어요. 학생 화면에 바로 적용돼요.' : '저장했어요. 자료가 잠기지 않아요.' };
 }
 
 /** 차시 편집 저장. 날짜를 바꾸면 새 주소로 옮긴다 */

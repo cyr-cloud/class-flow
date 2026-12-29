@@ -13,6 +13,7 @@ import { VisibilityNote } from '../ui';
 import { FoldArrow, FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
 import ScheduleCalendar from './ScheduleCalendar';
 import { DeckEmbed, LiveJoin } from './deck';
+import { dayGate } from '@/lib/course/daySurveyStore';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   // 노션 「이전 수업자료」처럼: 오늘(또는 가장 가까운 다음) 수업을 맨 위에, 지난 수업은 접는다 (CLS-07)
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
+  const focusOpen = focus?.day === today && (await dayGate(client, { day: focus.id })).open; // CLS-117 잠긴 교안은 끼워 넣지 않는다
   const focusLabel = focus ? (focus.day === today ? '오늘 수업' : focus.day > today ? '다음 수업' : '최근 수업') : '';
   const dayLink = (d: ClassDay) => dayPath(course.slug, key, d.day);
 
@@ -118,7 +120,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
           {(focus.day === today || focus.live_code) && (
             <div className="mt-4 grid gap-3">
               <LiveJoin day={focus} />
-              {focus.day === today && <DeckEmbed day={focus} course={course.slug} accessKey={key} />}
+              {focusOpen && <DeckEmbed day={focus} course={course.slug} accessKey={key} />}
             </div>
           )}
           <Link href={dayLink(focus)} className="mt-4 flex items-center gap-4 rounded-2xl border border-mocha bg-mocha-tint px-5 py-4 hover:bg-gardenia">

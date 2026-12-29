@@ -28,8 +28,8 @@ export const passCookieName = (deck: string) => `cf_lec_${deck.replace(/-/g, "_"
 const sign = (secret: string, deck: string, exp: number) =>
   createHmac("sha256", secret).update(`lecture-pass:${deck}:${exp}`).digest("base64url");
 
-export function makePass(secret: string, deck: string, now = Date.now()): string {
-  const exp = now + PASS_TTL_MS;
+export function makePass(secret: string, deck: string, now = Date.now(), ttl = PASS_TTL_MS): string {
+  const exp = now + Math.min(ttl, PASS_TTL_MS);
   return `${exp}.${sign(secret, deck, exp)}`;
 }
 
