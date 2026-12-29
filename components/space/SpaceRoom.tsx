@@ -67,7 +67,7 @@ import { lineTag, scopeNote, scopeOptions, scopePlaceholder, whisperCandidates, 
 import { useChatWidth } from "./useChatWidth";
 import { teamDuelRequest, teamDuelRival, type TeamDuelRival, type TeamStrikeLive } from "@/lib/space/teamDuel";
 import { caveRequest, type CaveState } from "@/lib/space/caveBoss";
-import { activeSpirits, FIRE_SPEED, SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
+import { activeStar, moveBoost, toStar, SPIRIT_BRIEF, SPIRIT_NAMES, spiritImage, spiritOffer, takeShare, type Spirit, type SpiritOffer } from "@/lib/space/spiritBlessing";
 import SpiritShareDialog from "./SpiritShareDialog";
 import { QUEST_BOARD_LINK, QUEST_SPOTS } from "@/lib/space/questSpots";
 import MiniMap from "./MiniMap";
@@ -1501,9 +1501,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         if (mine.go) {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
-          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) * (riding.current || wingFlyRef.current ? RIDE_BOOST : 1)
+          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) 
             // 불의 가호는 날 때도 빠르게(2026-12-18 사용자 「날때도 빠르게 해야지」). 마을 서버 이동 한도 ×1.4가 용 ×1.2 × 불 ×1.1을 이미 덮는다
-            * (activeSpirits(blessingRef.current, Date.now()).includes("fire") ? FIRE_SPEED : 1);
+            // 신수 ★로 10 · 15 · 20%(GAME-303)
+            * moveBoost(riding.current || wingFlyRef.current ? RIDE_BOOST : 1, activeStar(blessingRef.current, "fire", Date.now()));
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
           // 신수를 타면(GAME-188 「요소랑 부딪힐 때마다 반투명해지면서 다 통과」) 날 때처럼 물체를 지나간다. 물·구역 끝은 땅처럼 막는다
@@ -2813,7 +2814,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
             <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{titleOf(p.title) && <span className={styles.titleRibbon} data-grade={titleOf(p.title)?.grade} data-on-tag="true">{titleOf(p.title)?.icon} {titleOf(p.title)?.label}</span>}{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{!!p.home && <span className={styles.homeMark} data-gold={p.home >= 4 || undefined} title={`${p.home}등급 집에 살아요`} aria-label={`${p.home}등급 집`}>🏠</span>}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
-              title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_EFFECTS[b.e]}`).join("\n\n")}>
+              title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_BRIEF[b.e]}`).join("\n\n")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}
             </span>}</span>
@@ -3111,7 +3112,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               <b>{chosen.name}</b>
               <div className={styles.cardBlessings} aria-label="현재 가호">
                 {([...new Set([...(chosen.spirit ? [chosen.spirit] : []), ...liveBuffs(chosen).map((b) => b.e)])]).map((element) => (
-                  <span key={element} title={`${chosen.spirit === element ? "본인 가호" : liveBuffs(chosen).filter((b) => b.e === element).map((b) => `${b.from}님이 준 가호`).join("\n")}\n${SPIRIT_EFFECTS[element]}`}>
+                  <span key={element} title={`${chosen.spirit === element ? "본인 가호" : liveBuffs(chosen).filter((b) => b.e === element).map((b) => `${b.from}님이 준 가호`).join("\n")}\n${SPIRIT_BRIEF[element]}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={spiritImage(element)} alt="" width={28} height={28} draggable={false} />
                     {SPIRIT_NAMES[element]}의 가호
@@ -3121,7 +3122,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               <p>{chosen.lv ? `Lv.${chosen.lv}` : "Lv.-"} · 캐릭터 {chosen.n ?? 0}명</p>
               <p className={styles.cardWhere}>📍 {spots[chosen.pid] ?? (roomHouse(chosen.place) ? `🏠 ${roomName(chosen.place)}` : chosen.place === "office" ? "🏢 오피스" : chosen.place === "medieval" ? "🏰 중세 왕국" : chosen.place === "fantasy" ? "🗺️ 판타지 모험대" : chosen.place === "creator" ? "🎬 크리에이터 스튜디오" : "🌳 마을")}</p>
               {chosen.focus && <p>📖 {TOPICS[chosen.focus.topic]} 집중 중</p>}
-              {liveBuffs(chosen).map((b) => <p key={b.e} className={styles.cardBuff}>✨ <b>{SPIRIT_NAMES[b.e]}의 가호</b> · {b.from}님이 나눠줌 · {Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음<br /><span>{SPIRIT_EFFECTS[b.e]}</span></p>)}
+              {liveBuffs(chosen).map((b) => <p key={b.e} className={styles.cardBuff}>✨ <b>{SPIRIT_NAMES[b.e]}의 가호</b> · {b.from}님이 나눠줌 · {Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음<br /><span>{SPIRIT_BRIEF[b.e]}</span></p>)}
               {muted.has(chosen.name) && <p>🚫 차단한 사람</p>}
             </div>
           </div>
@@ -3195,7 +3196,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
         </div>
         {!simple && (spirit || !!blessing?.received?.length) && <div className={styles.spiritTools}>
-          <SpiritBlessingBadge spirit={spirit ?? null} preview={!!blessing?.preview} received={blessing?.received ?? []} />
+          <SpiritBlessingBadge spirit={spirit ?? null} stars={blessing?.preview && blessing.preview !== blessing.element ? 1 : blessing?.stars} preview={!!blessing?.preview} received={blessing?.received ?? []} />
           {spirit && tracesReady && (
             <div className={styles.spiritPlantRow}>
               <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title={traceQuota?.remaining === 0 ? "C · 표식 심기 (가장 오래된 내 표식이 새 표식으로 바뀌어요)" : "C · 정령 표식 심기"}
@@ -3309,7 +3310,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => { if (studioOpen === "aigallery") setGalleryVer((v) => v + 1); else setTodayVer((v) => v + 1); setStudioOpen(null); }} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
         look={mine ? looks[lookOf(mine)] ?? null : null}
         extras={{ pet: mine?.pet ? (() => { const t = parsePetTag(mine.pet); return t ? petImage(village, "stand", t.id, t.stage) : undefined; })() : undefined, title: titleOf(mine?.title) ? `${titleOf(mine?.title)?.icon} ${titleOf(mine?.title)?.label}` : undefined }} />}
-      {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => rejoin(m)} />}
+      {guardianOpen && where === "fantasy" && <GuardianDialog onClose={() => setGuardianOpen(false)} onFollow={(m) => { setSpiritRead((n) => n + 1); return rejoin(m); }} />}
       {questOpen && <QuestDialog image={village.questboard ?? village.qboard} onClose={() => setQuestOpen(false)} onGo={goQuest} />}
       {nestOpen && <NestDialog images={village} admin={admin} onFollow={() => rejoin("🐉 드래곤이 나를 따라와요!")} onClose={() => setNestOpen(false)} />}
       {where === "medieval" && (ox || oxMine || (king?.pid === meId && king.until > nowMs)) && (
@@ -3349,7 +3350,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {gift && <GiftDialog key={gift.pid} you={fighter(gift.pid, gift.name)} onClose={() => setGift(null)}
         balance={async () => { const r = await fetch("/api/space/footprints", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); return r.ok ? (await r.json()).footprints?.balance ?? null : null; }}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("gift", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      {sharing && blessing?.element && <SpiritShareDialog key={sharing.pid} you={fighter(sharing.pid, sharing.name)} spirit={blessing.element} left={blessing.shareLeft}
+      {sharing && blessing?.element && <SpiritShareDialog key={sharing.pid} you={fighter(sharing.pid, sharing.name)} spirit={blessing.element} star={toStar(blessing.stars)} left={blessing.shareLeft}
         onShared={() => setSpiritRead((n) => n + 1)} onClose={() => setSharing(null)}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("spirit:share", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />

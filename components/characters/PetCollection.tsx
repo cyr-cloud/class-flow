@@ -34,7 +34,7 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
   return (
     <>
       <div className={styles.stage} style={bg ? { backgroundImage: `url(${bg})` } : undefined}>
-        {mine.length === 0 && <p className={styles.petEmpty}>아직 드래곤이 없어요.<br />중세 왕국 <b>🥚 용 둥지</b>에서 발자국 {EGG_PRICE}개로 알을 살 수 있어요.</p>}
+        {mine.length === 0 && <p className={styles.petEmpty}>아직 드래곤이 없어요.<br />중세 왕국 <b>🥚 용 둥지</b>에서 발자국 {EGG_PRICE.toLocaleString("ko-KR")}개로 알을 살 수 있어요.</p>}
         {mine.map((p, i) => (
           // 모은 드래곤이 무대 아래쪽에 고르게 앉아 있다
           // eslint-disable-next-line @next/next/no-img-element
@@ -70,7 +70,7 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
           );
         })}
       </div>
-      <p className={styles.foot}>드래곤 알은 중세 왕국 <b>🥚 용 둥지</b>에서 발자국 {EGG_PRICE}개예요. 아직 없는 드래곤 중 한 마리가 같은 확률로 깨어나고, 이미 가진 드래곤은 다시 나오지 않아요. 데리고 다니는 드래곤은 마을에서 나를 따라다녀요. 시장 노점의 <b>🧪 펫 영양제</b>(발자국 {FEED_PRICE}개)를 먹이면 한 단계씩 자라고(아기 → 꼬마 → 청소년 → 성인), 다 자라면 등에 타고 다녀요.</p>
+      <p className={styles.foot}>드래곤 알은 중세 왕국 <b>🥚 용 둥지</b>에서 발자국 {EGG_PRICE.toLocaleString("ko-KR")}개예요. 아직 없는 드래곤 중 한 마리가 같은 확률로 깨어나고, 이미 가진 드래곤은 다시 나오지 않아요. 데리고 다니는 드래곤은 마을에서 나를 따라다녀요. 시장 노점의 <b>🧪 펫 영양제</b>(발자국 {FEED_PRICE.toLocaleString("ko-KR")}개)를 먹이면 한 단계씩 자라고(아기 → 꼬마 → 청소년 → 성인), 다 자라면 등에 타고 다녀요.</p>
     </>
   );
 }

@@ -12,18 +12,40 @@ export const SPIRIT_EFFECTS: Record<Spirit, string> = {
   metal: "객관식 퀴즈마다 오답 보기 하나를 지워 줘요.",
   water: "퀴즈를 틀리면 그 문제를 한 번 다시 풀 수 있어요. 다시 맞히면 보상은 그대로예요.",
 };
+
+/** 신수 각성 ★별 가호(GAME-303, 2026-12-29 사용자 결정). 내 정령과 같은 속성 신수를 모시기만 하면 그 ★만큼 세진다. DB spirit_star와 같아야 한다 */
+export type SpiritStar = 1 | 2 | 3;
+export const toStar = (v: unknown): SpiritStar => (Number(v) >= 3 ? 3 : Number(v) === 2 ? 2 : 1);
+const STRONGER: Record<Spirit, [string, string]> = {
+  wood: ["모든 존의 일일 NPC 퀴즈 정답마다 발자국을 2개 더 받아요.", "모든 존의 일일 NPC 퀴즈 정답마다 발자국을 3개 더 받아요."],
+  fire: ["걷고 달리고 날 때 속도가 15% 빨라져요.", "걷고 달릴 때 속도가 20% 빨라져요. 타거나 날 때는 15%예요."],
+  earth: ["집중을 끝까지 하면 발자국을 더 받아요. 25분은 2개, 50분은 4개예요.", "집중을 끝까지 하면 발자국을 더 받아요. 25분은 3개, 50분은 6개예요."],
+  metal: ["객관식 퀴즈에서 오답 보기를 지워 줘요. 문제 절반은 2개, 나머지는 1개예요.", "객관식 퀴즈마다 오답 보기 두 개를 지워 줘요."],
+  water: ["퀴즈를 틀리면 한 번 다시 풀 수 있고, 그때 오답 보기 하나를 더 지워 줘요. 보상은 그대로예요.", "퀴즈를 틀려도 두 번까지 다시 풀 수 있어요. 다시 맞히면 보상은 그대로예요."],
+};
+export const spiritEffect = (spirit: Spirit, star: SpiritStar = 1) => (star === 1 ? SPIRIT_EFFECTS[spirit] : STRONGER[spirit][star - 2]);
+/** 남의 가호를 볼 때: ★를 모르므로 숫자 없이 */
+export const SPIRIT_BRIEF: Record<Spirit, string> = {
+  wood: "NPC 퀴즈를 맞히면 발자국을 더 받아요.", fire: "더 빨리 움직여요.", earth: "집중을 끝까지 하면 발자국을 더 받아요.",
+  metal: "객관식 퀴즈의 오답 보기를 지워 줘요.", water: "틀린 퀴즈를 다시 풀 수 있어요.",
+};
+export const spiritStars = (star: SpiritStar) => "★".repeat(star) + "☆".repeat(3 - star);
 export const SHARE_HOURS = 1;
 export const SHARE_PER_DAY = 3;
-export const shareEffect = (spirit: Spirit) => `${SHARE_HOURS}시간 동안 · ${SPIRIT_EFFECTS[spirit]}`;
+export const shareEffect = (spirit: Spirit, star: SpiritStar = 1) => `${SHARE_HOURS}시간 동안 · ${spiritEffect(spirit, star)}`;
 
 /** 불의 가호: 걸음·달리기·날기 배율. 마을 서버의 이동 한도도 이만큼 여유를 둔다 */
-export const FIRE_SPEED = 1.1;
+export const FIRE_SPEED = [1, 1.1, 1.15, 1.2] as const;
+/** 마을 서버의 이동 한도(×1.4)를 넘으면 뒤로 당겨진다. 탈것(×1.2)과 곱한 값을 그 아래로 묶는다 → 타거나 날 때 불 ★3은 15% */
+export const moveBoost = (ride: number, star: number) => Math.min(ride * (FIRE_SPEED[star] ?? 1), 1.38);
 
-export interface ReceivedSpirit { element: Spirit; expiresAt: string; from: string }
+export interface ReceivedSpirit { element: Spirit; expiresAt: string; from: string; stars?: number }
 
 export interface SpiritOffer {
   preview?: Spirit;
   element: Spirit | null;
+  /** 가진 가호의 ★(같은 속성 신수의 각성 단계) */
+  stars?: number | null;
   revision: number;
   balance: number;
   firstCost: number;
@@ -41,6 +63,14 @@ export function activeSpirits(offer: SpiritOffer | null, now: number): Spirit[] 
   if (own) out.add(own);
   for (const r of offer?.received ?? []) if (isSpirit(r.element) && Date.parse(r.expiresAt) > now) out.add(r.element);
   return [...out];
+}
+
+/** 지금 효과의 ★(가진 것과 받은 것 중 센 쪽). 없으면 0 */
+export function activeStar(offer: SpiritOffer | null, element: Spirit, now: number): number {
+  let star = 0;
+  if ((offer?.preview ?? offer?.element) === element) star = offer?.element === element ? toStar(offer.stars) : 1;
+  for (const r of offer?.received ?? []) if (r.element === element && Date.parse(r.expiresAt) > now) star = Math.max(star, toStar(r.stars));
+  return star;
 }
 
 export async function spiritOffer(purchase?: { element: Spirit; revision: number }): Promise<SpiritOffer> {

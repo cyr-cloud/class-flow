@@ -30,7 +30,7 @@ export async function buyEgg(): Promise<{ pet: PetId } | { error: string }> {
 }
 
 /** 데리고 다닐 드래곤(null이면 둥지에 둔다). 막히면 오류 글 */
-export async function followPet(pet: PetId | null): Promise<string | null> {
+export async function followPet(pet: string | null): Promise<string | null> {
   const { error } = await (await createUserClient()).rpc('follow_pet', { p_pet: pet });
   return error ? (error.code === 'P0001' ? error.message : '바꾸지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
 }

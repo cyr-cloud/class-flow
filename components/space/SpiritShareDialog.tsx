@@ -5,13 +5,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Fighter } from "./DuelDialog";
-import { createShare, SHARE_PER_DAY, shareEffect, shareState, SPIRIT_NAMES, spiritImage, type Spirit } from "@/lib/space/spiritBlessing";
+import { createShare, SHARE_PER_DAY, shareEffect, shareState, SPIRIT_NAMES, spiritImage, type Spirit, type SpiritStar } from "@/lib/space/spiritBlessing";
 import styles from "./Duel.module.css";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export default function SpiritShareDialog({ you, spirit, left, send, onShared, onClose }: {
-  you: Fighter; spirit: Spirit; left: number | undefined;
+export default function SpiritShareDialog({ you, spirit, star, left, send, onShared, onClose }: {
+  you: Fighter; spirit: Spirit; /** 내 가호의 ★. 받는 사람도 이만큼 세다 */ star: SpiritStar; left: number | undefined;
   send: (m: { to: string; id: string }) => Promise<{ ok: boolean; error?: string }>;
   onShared: () => void; onClose: () => void;
 }) {
@@ -65,7 +65,7 @@ export default function SpiritShareDialog({ you, spirit, left, send, onShared, o
         {remaining !== undefined && <p className={styles.hint}>오늘 남은 나눔 {Math.max(0, remaining)}/{SHARE_PER_DAY}</p>}
         <button type="button" className={styles.go} autoFocus onClick={() => ref.current?.close()}>닫기</button>
       </div> : <div>
-        <p className={styles.hint}><b>{you.name}님이 받는 효과</b><br />{shareEffect(spirit)}</p>
+        <p className={styles.hint}><b>{you.name}님이 받는 효과</b><br />{shareEffect(spirit, star)}</p>
         <p className={styles.hint}>하루 {SHARE_PER_DAY}명까지 나눌 수 있어요{remaining !== undefined && ` · 오늘 남은 나눔 ${Math.max(0, remaining)}/${SHARE_PER_DAY}`}. 내 가호는 그대로예요.</p>
         {message && <p className={styles.hint} role="alert">{message}</p>}
         <button type="button" className={styles.go} disabled={busy || used} onClick={() => void give()}>{busy ? "나누는 중…" : used ? "오늘 나눔을 다 썼어요" : "나눠주기"}</button>

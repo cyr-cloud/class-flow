@@ -20,7 +20,7 @@ export const petName = (id: string) => PETS.find((p) => p.id === id)?.name ?? gu
 export const petKind = (id: string) => PETS.find((p) => p.id === id)?.kind ?? '드래곤';
 
 /** 알 하나 값(발자국). DB(buy_dragon_egg)와 같아야 한다 */
-export const EGG_PRICE = 150;
+export const EGG_PRICE = 1500;
 
 /** 동작 그림: stand 서기 · w 옆 걷기 · wf 앞 · wb 뒤 · bs 멈춘 뒷모습 · sit 앉기 · held 집기. 저장소 space/pet-<동작>-<id>.webp
  *  bs(GAME-164, 2026-12-11 사용자 「드래곤도 같이 뒷모습」): 뒤로 걷기 4장 중 발이 고르게 닿은 장. 주인이 뒤로 걷다 멈추면 같이 뒷모습으로 선다 */
@@ -44,7 +44,7 @@ export const MAX_STAGE = PET_STAGES.length - 1;
 export const ADULT_STAGE = 3;
 /** 타고 날 수 있는 단계. 날면 장애물을 모두 지나간다(마을 구역 밖으로는 못 나간다) */
 export const FLY_STAGE = 4;
-export const FEED_PRICE = 100;
+export const FEED_PRICE = 500;
 /** 마을에서 펫 폭(px). 아기는 캐릭터의 1/3쯤, 성인은 캐릭터가 올라탈 만큼 */
 /** 탈 때 폭(안장 그림이 아직 없을 때). 안장 그림이 있으면 드래곤마다 RIDE_SEAT.w */
 export const RIDE_WIDTH = 300;

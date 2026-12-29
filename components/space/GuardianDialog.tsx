@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GUARDIANS, GUARDIAN_AWAKE, GUARDIAN_FILES, guardianFor, type GuardianId } from "@/lib/space/guardians";
-import { SPIRIT_NAMES, type Spirit } from "@/lib/space/spiritBlessing";
+import { SPIRIT_NAMES, spiritEffect, type Spirit, type SpiritStar } from "@/lib/space/spiritBlessing";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
 // 오방신수 모시기(GAME-188). 다리 건너 오른쪽 오두막(오방신수의 집) 앞에서 E로 연다(2026-12-15). 값·조건은 DB(buy_guardian)가 정하고, 여기서는 보여 주기만 한다
@@ -72,6 +72,15 @@ export default function GuardianDialog({ onClose, onFollow }: { onClose: () => v
           <p className="text-sm text-ink-soft">{g.about}</p>
           {owned && <p className="text-sm font-bold text-mocha-deep" aria-label={`각성 ${owned.awake}단계`}>{stars(owned.awake)} <span className="font-normal text-ink-soft">함께 집중 {owned.mins.toLocaleString("ko-KR")}분{owned.awake < 3 && ` · 다음 각성까지 ${(GUARDIAN_AWAKE[owned.awake] - owned.mins).toLocaleString("ko-KR")}분`}</span></p>}
         </div>
+        {/* 각성 ★별 가호(GAME-303). 내 정령과 같은 속성일 때만 세진다 */}
+        <section className="mt-3 rounded-2xl border border-line p-3 text-sm" aria-label={`${SPIRIT_NAMES[g.element]}의 가호 강화`}>
+          <p className="font-bold">각성하면 {SPIRIT_NAMES[g.element]}의 가호가 세져요</p>
+          <ul className="mt-1 grid gap-1">
+            {([1, 2, 3] as SpiritStar[]).map((n) => { const now = mine?.id === g.id && owned?.awake === n; return (
+              <li key={n} aria-current={now || undefined} className={`grid grid-cols-[3.2em_1fr] rounded-lg px-1.5 py-0.5 ${now ? "bg-mocha-tint font-bold" : "text-ink-soft"}`}><span>{stars(n)}</span><span>{spiritEffect(g.element, n)}</span></li>); })}
+          </ul>
+          {mine?.id !== g.id && <p className="mt-1 text-xs text-ink-soft">{SPIRIT_NAMES[g.element]} 정령의 가호를 가진 사람에게만 적용돼요.</p>}
+        </section>
         <div className="mt-3 grid gap-2">
           {owned ? (
             <button type="button" disabled={busy} className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper disabled:opacity-50"

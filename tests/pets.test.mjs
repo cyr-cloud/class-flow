@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { FEED_PRICE, MAX_STAGE, PETS, PET_STAGES, petWidth, nearFeed, parsePetTag, petFile, petImage, petTag, PET_RIDE_FILES, RIDE_SEAT, rideFile } from '../lib/space/pets.ts';
 import { MEDIEVAL } from '../lib/space/medieval.ts';
 
-test('드래곤 진화: 다섯 단계(4 비행), 영양제 100발자국, 단계마다 커진다', () => {
+test('드래곤 진화: 다섯 단계(4 비행), 영양제 500발자국, 단계마다 커진다', () => {
   assert.deepEqual([...PET_STAGES], ['아기', '꼬마', '청소년', '성인', '비행']);
-  assert.equal(MAX_STAGE, 4); assert.equal(FEED_PRICE, 100);
+  assert.equal(MAX_STAGE, 4); assert.equal(FEED_PRICE, 500);
   // 진화할수록 같은 크기만큼 커지고, 성인은 탈 때 폭과 같다(2026-12-09)
   for (const p of PETS) {
     const w = [0, 1, 2, 3].map((st) => petWidth(p.id, st));

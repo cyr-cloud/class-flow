@@ -373,7 +373,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       if ('error' in r) return Response.json({ message: r.error }, { status: 409 });
       hatched = r.pet;
     } else if (body.do === 'follow') {
-      if (body.pet !== null && !isPet(body.pet)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+      if (body.pet !== null && !isPet(body.pet) && !isGuardian(body.pet)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
       const err = await followPet(body.pet);
       if (err) return Response.json({ message: err }, { status: 409 });
     } else if (body.do === 'look') {
@@ -862,11 +862,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const kind = OFFICE_NPC_IDS.includes(body.npc) ? 'office_' : MEDIEVAL_NPC_IDS.includes(body.npc) ? 'medieval_' : FANTASY_NPC_IDS.includes(body.npc) ? 'fantasy_' : GOLMOK_NPC_IDS.includes(body.npc) ? 'golmok_' : ''; // 골목 길고양이는 데이터 분석 문제(GAME-277)
     const { data, error } = action === 'quiz' ? await client.rpc(`my_${kind}quiz`, { p_npc: body.npc }) : await client.rpc(`answer_${kind}quiz`, { p_id: body.id, p_choice: body.choice, p_npc: body.npc });
     if (error) return Response.json({ message: error.code === '22023' ? '문제가 바뀌었어요. 다시 열어 주세요.' : error.code === '42501' ? '아직 열리지 않은 존이에요.' : '퀴즈를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === '22023' ? 409 : error.code === '42501' ? 403 : 503 });
-    // 쇠의 가호(GAME-166h): 지금 문제의 오답 보기 하나. 가호가 없거나 못 읽으면 그냥 넘어간다
-    if (action === 'quiz' && data?.state === 'ask') {
+    // 쇠 · 물의 가호(GAME-166h · 303): 지금 문제에서 지울 오답 보기들. 가호가 없거나 못 읽으면 그냥 넘어간다
+    if (action === 'quiz' ? data?.state === 'ask' : data?.retry === true) {
       const zone = kind ? kind.slice(0, -1) : 'village';
-      const hint = await client.rpc('spirit_metal_hint', { p_zone: zone, p_npc: body.npc });
-      if (!hint.error && Number.isInteger(hint.data)) data.removed = hint.data;
+      const hint = await client.rpc('spirit_hints', { p_zone: zone, p_npc: body.npc, p_tried: action === 'answer' ? body.choice : null });
+      if (!hint.error && Array.isArray(hint.data)) data.removed = hint.data;
     }
     const footprints = await readFootprints();
     return Response.json(action === 'quiz' ? { quiz: data, footprints } : { result: data, footprints }, { headers });

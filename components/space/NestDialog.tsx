@@ -39,7 +39,7 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const buy = async () => {
-    if (!nest || !confirm(`드래곤 알을 발자국 ${nest.price}개로 살까요?`)) return;
+    if (!nest || !confirm(`드래곤 알을 발자국 ${nest.price.toLocaleString("ko-KR")}개로 살까요?`)) return;
     setBusy(true); setError("");
     try {
       const d = await post<{ nest: Nest; hatched: PetId }>({ do: "buy" });
@@ -110,7 +110,7 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {images["pet-egg-0"] && <img src={images["pet-egg-0"]} alt="" className="h-24 w-24 shrink-0 object-contain" />}
             <div className="min-w-0 flex-1">
-              <p className="font-bold">드래곤 알 <b className="tabular-nums">🐾 {nest.price}</b></p>
+              <p className="font-bold">드래곤 알 <b className="tabular-nums">🐾 {nest.price.toLocaleString("ko-KR")}</b></p>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
                 {left > 0 ? <>아직 없는 드래곤 {left}마리 중 한 마리가 <b>같은 확률(각 1/{left})</b>로 깨어나요. 이미 가진 드래곤은 다시 나오지 않아요.</> : "여섯 마리를 모두 모았어요! 🎉"}
               </p>

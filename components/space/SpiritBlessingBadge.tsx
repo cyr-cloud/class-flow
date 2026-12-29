@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { SPIRIT_EFFECTS, SPIRIT_NAMES, spiritImage, type ReceivedSpirit, type Spirit } from "@/lib/space/spiritBlessing";
+import { SPIRIT_NAMES, spiritEffect, spiritImage, spiritStars, toStar, type ReceivedSpirit, type Spirit } from "@/lib/space/spiritBlessing";
 import styles from "./SpaceRoom.module.css";
 
 /** 내 가호 + 받은 가호(GAME-166h, 1시간). 받은 것은 남은 분을 보여 준다 */
-export default function SpiritBlessingBadge({ spirit, preview, received }: { spirit: Spirit | null; preview: boolean; received: ReceivedSpirit[] }) {
+export default function SpiritBlessingBadge({ spirit, stars, preview, received }: { spirit: Spirit | null; /** 같은 속성 신수의 각성 ★(GAME-303) */ stars?: number | null; preview: boolean; received: ReceivedSpirit[] }) {
   const description = useId();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
@@ -40,13 +40,14 @@ export default function SpiritBlessingBadge({ spirit, preview, received }: { spi
       </button>
       <div id={description} className={styles.spiritTooltip} role="tooltip" hidden={!open}>
         {spirit && <>
-          <strong>{SPIRIT_NAMES[spirit]}의 가호</strong>
-          <p>{preview ? "테스트 · 실제 효과는 보유 가호 기준 · " : ""}{SPIRIT_EFFECTS[spirit]}</p>
+          <strong>{SPIRIT_NAMES[spirit]}의 가호 {spiritStars(toStar(stars))}</strong>
+          <p>{preview ? "테스트 · 실제 효과는 보유 가호 기준 · " : ""}{spiritEffect(spirit, toStar(stars))}</p>
+          {!preview && toStar(stars) < 3 && <p>같은 속성 신수를 모셔 각성시키면 더 세져요.</p>}
         </>}
         {live.map((r) => (
           <div key={r.element}>
-            <strong>{SPIRIT_NAMES[r.element]}의 가호 · 받음</strong>
-            <p>{r.from}님이 나눠줬어요 · {Math.max(1, Math.ceil((Date.parse(r.expiresAt) - now) / 60_000))}분 남음<br />{SPIRIT_EFFECTS[r.element]}</p>
+            <strong>{SPIRIT_NAMES[r.element]}의 가호 {spiritStars(toStar(r.stars))} · 받음</strong>
+            <p>{r.from}님이 나눠줬어요 · {Math.max(1, Math.ceil((Date.parse(r.expiresAt) - now) / 60_000))}분 남음<br />{spiritEffect(r.element, toStar(r.stars))}</p>
           </div>
         ))}
       </div>
