@@ -99,7 +99,7 @@ export default function CaseRoom({ room, before, fine, look, tools, seen, from, 
         </span></div>
         {room.dark && <div ref={dark} className={css.dark} />}
       </div>
-      {!open && !busy && (near.st || near.exit) && <button type="button" className={css.ask} onClick={() => act.current()}>E · {near.st ? `${near.st.name} 살펴보기` : near.exit!.name}</button>}
+      {!open && !busy && (near.st || near.exit) && <button type="button" className={css.ask} onClick={() => act.current()}>E: {near.st ? `${near.st.name} 살펴보기` : near.exit!.name}</button>}
       {open && (
         <div className={css.view} role="dialog" aria-label={`${open.name} 조사`}>
           <div className={css.shots}>

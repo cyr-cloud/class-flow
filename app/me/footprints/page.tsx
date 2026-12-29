@@ -64,7 +64,7 @@ export default async function FootprintsPage({ searchParams }: { searchParams: P
           {log?.more && <Link href={`/me/footprints?page=${page + 1}`} className="text-ink hover:text-mocha">이전 내역 →</Link>}
         </nav>
       )}
-      <p className="mt-8 text-xs leading-relaxed text-mute">레벨은 출석과 강아지 퀴즈로 얻은 발자국으로만 올라요. 대결·선물·꼬마 AI로 얻은 발자국은 쓸 수 있지만 레벨에는 들어가지 않아요.</p>
+      <p className="mt-8 text-xs leading-relaxed text-mute">레벨은 출석과 강아지 퀴즈로 얻은 발자국으로만 올라요. 대결, 선물, 꼬마 AI로 얻은 발자국은 쓸 수 있지만 레벨에는 들어가지 않아요.</p>
     </PageContainer>
   );
 }

@@ -103,7 +103,7 @@ export default function ImagePicker({ onChange, error, initial = [] }: { onChang
       </div>
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden
         onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-      <p className="mt-2 text-xs text-mute">{slots.length}/{MAX_IMAGES}장 · 캡처는 Ctrl+V로 바로 붙여 넣을 수 있어요. 큰 사진은 자동으로 줄여서 올려요.</p>
+      <p className="mt-2 text-xs text-mute">{slots.length}/{MAX_IMAGES}장, 캡처는 Ctrl+V로 바로 붙여 넣을 수 있어요. 큰 사진은 자동으로 줄여서 올려요.</p>
       {(message || error) && <p role="alert" className="mt-1 text-xs text-mocha-deep">{message || error}</p>}
     </div>
   );

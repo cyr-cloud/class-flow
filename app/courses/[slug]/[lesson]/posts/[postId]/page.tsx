@@ -50,10 +50,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // 숨긴 글(본인만 봄)은 미리보기에 내용을 싣지 않는다.
   const visible = post.status === 'visible';
   return shareMetadata({
-    title: `${post.title} · ${lesson.number}차시 ${course.title} — ClassFlow`,
+    title: `${post.title}, ${lesson.number}차시 ${course.title} — ClassFlow`,
     shareTitle: visible ? `${post.title} — ${post.author}` : `${lesson.number}차시 결과물`,
     description: visible
-      ? [plainSummary(post.body, 80), `${course.title} ${lesson.number}차시 · ♥ ${post.like_count}`].filter(Boolean).join(' · ')
+      ? [plainSummary(post.body, 80), `${course.title} ${lesson.number}차시, ♥ ${post.like_count}`].filter(Boolean).join(', ')
       : `${course.title} ${lesson.number}차시`,
     path: postPath(coursePath(course.slug, key, lesson.number), post.id),
     image: pickShareImage(visible && post.images[0] && supabaseUrl ? galleryImageUrl(supabaseUrl, post.images[0]) : null, lesson.example_image_url, course.cover_url),
@@ -100,7 +100,7 @@ export default async function PostPage(props: Props) {
       <article className="mt-4">
         <h1 className="text-2xl font-bold leading-snug text-ink break-words">{post.title}</h1>
         <p className="mt-2 text-sm text-mute">
-          {post.author}{post.is_mine && ' (나)'} · <time dateTime={post.created_at}>{dateFormat.format(new Date(post.created_at))}</time>
+          {post.author}{post.is_mine && ' (나)'}, <time dateTime={post.created_at}>{dateFormat.format(new Date(post.created_at))}</time>
         </p>
 
         {post.has_html && (

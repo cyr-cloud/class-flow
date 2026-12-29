@@ -35,7 +35,7 @@ export default function TeacherRequests({ rows }: { rows: TeacherRequestRow[] })
         {rows.map((r) => (
           <li key={r.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold text-ink">{r.nickname ?? "닉네임 없음"} <span className="text-xs font-normal text-mute">{r.email ?? ""} · {when.format(new Date(r.requested_at))}</span></p>
+              <p className="text-[15px] font-bold text-ink">{r.nickname ?? "닉네임 없음"} <span className="text-xs font-normal text-mute">{r.email ?? ""}, {when.format(new Date(r.requested_at))}</span></p>
               {r.message && <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-ink-soft">{r.message}</p>}
             </div>
             <button type="button" disabled={!!busy} onClick={() => void decide(r.user_id, true)} className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white hover:bg-mocha-deep disabled:opacity-50">승인</button>

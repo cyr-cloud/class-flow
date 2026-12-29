@@ -191,7 +191,7 @@ export function CodeLock({ len, max, seed, onDone }: { len: number; max: number;
     <div><div className={css.dials}>{Array.from({ length: len }, (_, i) => <b key={i} data-on={ok || now[i] !== undefined}>{ok ? key[i] : now[i] ?? "?"}</b>)}</div>
       <div className={css.keys}>{Array.from({ length: max }, (_, i) => i + 1).map((n) => <button key={n} type="button" disabled={ok || now.length >= len || now.includes(n)} onClick={() => setNow([...now, n])}>{n}</button>)}</div>
       <div className={base.row}><button type="button" className={base.go} disabled={ok || now.length < len} onClick={tryIt}>돌려 보기</button><button type="button" disabled={!now.length} onClick={() => setNow(now.slice(0, -1))}>하나 지우기</button></div></div>
-    <div><p role="status" className={base.msg}>{ok ? `${log.length}번 만에 열었어요!` : log.length ? `지금까지 ${log.length}번 돌렸어요.` : `1부터 ${max}까지 서로 다른 숫자 ${len}개예요.`}</p><ol className={css.log}>{log.map((x, i) => { const r = judge(x, key); return <li key={i}><b>{x.join(" ")}</b><span>{r.hit || r.near ? <>🟢 {r.hit} 🟡 {r.near}</> : "하나도 없음"}</span></li>; }).reverse()}</ol><p className={base.tip}>🟢 숫자와 자리가 모두 맞음 · 🟡 숫자는 있지만 자리가 다름</p></div>
+    <div><p role="status" className={base.msg}>{ok ? `${log.length}번 만에 열었어요!` : log.length ? `지금까지 ${log.length}번 돌렸어요.` : `1부터 ${max}까지 서로 다른 숫자 ${len}개예요.`}</p><ol className={css.log}>{log.map((x, i) => { const r = judge(x, key); return <li key={i}><b>{x.join(" ")}</b><span>{r.hit || r.near ? <>🟢 {r.hit} 🟡 {r.near}</> : "하나도 없음"}</span></li>; }).reverse()}</ol><p className={base.tip}>🟢 숫자와 자리가 모두 맞음, 🟡 숫자는 있지만 자리가 다름</p></div>
   </div>;
 }
 
@@ -210,7 +210,7 @@ export function FourGroups({ words, start, ask, onDone }: { words: string[]; sta
   const [got, setGot] = useState(start), [pick, setPick] = useState<string[]>([]), [msg, setMsg] = useState("서로 통하는 낱말 네 개를 고르세요."), ok = got.length * 4 === words.length, left = words.filter((x) => !got.some((g) => g.words.includes(x)));
   useDone(ok, onDone);
   const send = async () => { const r = await ask({ do: "group", pick }); if (!r) { setMsg("잠깐 놓쳤어요. 다시 눌러 주세요."); return; } if (r.ok && r.group) { setGot([...got, r.group]); setPick([]); setMsg("한 묶음을 찾았어요!"); } else setMsg(r.text ?? "이 네 개는 한 묶음이 아니에요."); };
-  return <div className={css.links}>{got.map((g, i) => <div key={g.name} className={css.found} style={{ background: TINT[i % 4] }}><b>{g.name}</b><span>{g.words.join(" · ")}</span></div>)}
+  return <div className={css.links}>{got.map((g, i) => <div key={g.name} className={css.found} style={{ background: TINT[i % 4] }}><b>{g.name}</b><span>{g.words.join(", ")}</span></div>)}
     <div className={css.words}>{left.map((x) => <button key={x} type="button" aria-pressed={pick.includes(x)} onClick={() => setPick(pick.includes(x) ? pick.filter((y) => y !== x) : pick.length < 4 ? [...pick, x] : pick)}>{x}</button>)}</div>
     <p role="status" className={base.msg}>{ok ? "네 묶음을 모두 찾았어요!" : msg}</p>{!ok && <div className={base.row}><button type="button" className={base.go} disabled={pick.length !== 4} onClick={() => void send()}>묶기 ({pick.length} / 4)</button><button type="button" disabled={!pick.length} onClick={() => setPick([])}>고른 것 풀기</button></div>}</div>;
 }

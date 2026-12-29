@@ -121,7 +121,7 @@ function CaseDb({ sqls }: { sqls: string[] }) {
       <div className="flex flex-wrap gap-2">
         {tables.map((t) => (
           <button key={t.name} type="button" onClick={() => setQ(`SELECT * FROM ${t.name}`)} className="rounded-xl border border-line bg-cream px-3 py-2 text-left text-xs hover:border-mocha">
-            <b className="block text-ink">{t.name}</b><span className="text-mute">{t.cols.join(" · ")}</span>
+            <b className="block text-ink">{t.name}</b><span className="text-mute">{t.cols.join(", ")}</span>
           </button>
         ))}
       </div>
@@ -318,7 +318,7 @@ export default function EscapeCase({ caseId = "case01", spot = null, onView, onC
         setView(r.view);
         setReplies((x) => { const n = { ...x }; delete n[s.id]; return n; });
         const opened = r.view.places.filter((p) => !before.has(p.id)).map((p) => (p.overlay?.at ? `${p.name}${p.overlay.at.glow ? " ✨" : ""}` : p.name));
-        if (opened.length) setToast(`새로 갈 수 있는 곳: ${opened.join(" · ")}`);
+        if (opened.length) setToast(`새로 갈 수 있는 곳: ${opened.join(", ")}`);
       } else setReplies((x) => ({ ...x, [s.id]: r.reply ?? "아니에요." }));
     } catch (e) { setReplies((x) => ({ ...x, [s.id]: (e as Error).message })); }
   };
@@ -348,11 +348,11 @@ export default function EscapeCase({ caseId = "case01", spot = null, onView, onC
       ) : (
         <div className="flex h-full flex-col">
           <header className="flex flex-wrap items-center gap-3 border-b border-line bg-cream px-5 py-3">
-            <h2 id="escape-title" className="text-lg font-extrabold">🔍 골목 사건 파일 · {view.case.title}</h2>
+            <h2 id="escape-title" className="text-lg font-extrabold">🔍 골목 사건 파일: {view.case.title}</h2>
             <div className="flex items-center gap-1" aria-label="모은 열쇠 조각">
               {(["crown", "briefcase", "leaf", "camera"] as const).map((em) => { const t = tokens.find((x) => x.emblem === em); return t ? <span key={em} className="flex items-center rounded-full bg-paper pr-2.5 ring-1 ring-line" title={`${EMBLEM[em].name} 조각`}><KeyPiece t={t} size={40} /><b className="font-serif text-lg text-mocha-deep">{t.num}</b></span> : <span key={em} className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-line-strong text-sm opacity-50">{EMBLEM[em].icon}</span>; })}
             </div>
-            <span className="text-xs text-mute">힌트 {view.hintsUsed}번 · 단서 {view.steps.filter((s) => s.solved).length}개</span>
+            <span className="text-xs text-mute">힌트 {view.hintsUsed}번, 단서 {view.steps.filter((s) => s.solved).length}개</span>
             <nav className="ml-auto flex gap-1 text-sm">
               {([["place", spot ? "📍 이곳" : "🗺️ 장소"], ["note", "📒 수첩"], ["db", "🗄️ 사건 DB"], ...(view.final && (!spot || spot === "daon") ? [["final", "⚖️ 다온에게 말하기"]] : [])] as [typeof tab, string][]).map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-3 py-1.5 ${tab === k ? "bg-mocha text-paper" : "hover:bg-gardenia"}`}>{l}</button>
@@ -384,7 +384,7 @@ export default function EscapeCase({ caseId = "case01", spot = null, onView, onC
                     {spot && <h3 className="text-base font-extrabold">📍 {cur.name}</h3>}
                     {cur.desc && <p className="text-sm text-ink-soft">{cur.desc}</p>}
                     {spot && !view.steps.some((s) => s.place === cur.id) && <p className="rounded-xl bg-cream px-3 py-2 text-sm text-ink-soft">아직 여기서 할 일이 없어요. 수첩에서 갈 수 있는 곳을 확인해 보세요.</p>}
-                    {spot === "daon" && view.final && !view.final.solved && <button type="button" onClick={() => setTab("final")} className="rounded-xl bg-mocha px-4 py-2 text-sm font-bold text-paper">⚖️ 다온에게 범인 · 동기 · 방법 말하기</button>}
+                    {spot === "daon" && view.final && !view.final.solved && <button type="button" onClick={() => setTab("final")} className="rounded-xl bg-mocha px-4 py-2 text-sm font-bold text-paper">⚖️ 다온에게 범인, 동기, 방법 말하기</button>}
                     {view.steps.filter((s) => s.place === cur.id).map((s) => (
                       <StepCard key={s.id} s={s} items={items} onTry={(ans) => tryStep(s, ans)} onHint={() => askHint(s)} hintText={hints[s.id]} reply={replies[s.id]} />
                     ))}
@@ -398,11 +398,11 @@ export default function EscapeCase({ caseId = "case01", spot = null, onView, onC
                 <h3 className="font-bold">지금 갈 수 있는 곳</h3>
                 <ul className="flex flex-wrap gap-2 text-sm">
                   {view.places.filter((p) => p.overlay?.at && (view.steps.some((s) => s.place === p.id && !s.solved) || (p.id === "daon" && view.final && !view.final.solved))).map((p) => (
-                    <li key={p.id} className="rounded-xl bg-mocha-tint px-3 py-1.5 text-mocha-deep">{p.overlay!.at!.glow ? "✨" : "💬"} <b>{ZONE_NAME[p.overlay!.at!.zone] ?? ""}</b> · {p.name.split(" · ").pop()}</li>
+                    <li key={p.id} className="rounded-xl bg-mocha-tint px-3 py-1.5 text-mocha-deep">{p.overlay!.at!.glow ? "✨" : "💬"} <b>{ZONE_NAME[p.overlay!.at!.zone] ?? ""}</b> {p.name.split(" · ").pop()}</li>
                   ))}
                   {!view.places.some((p) => p.overlay?.at && (view.steps.some((s) => s.place === p.id && !s.solved) || (p.id === "daon" && view.final && !view.final.solved))) && <li className="text-mute">{view.final?.solved ? "사건을 해결했어요." : "지금은 없어요."}</li>}
                 </ul>
-                <h3 className="font-bold">물건 · 증거</h3>
+                <h3 className="font-bold">물건과 증거</h3>
                 {items.length ? <ul className="grid gap-2 sm:grid-cols-2">{items.map((g) => <li key={g.id} className="rounded-xl bg-cream px-3 py-2 text-sm"><b>{g.name}</b><br /><span className="text-mute">{g.desc}</span></li>)}</ul> : <p className="text-sm text-mute">아직 없어요.</p>}
                 <h3 className="font-bold">알아낸 것</h3>
                 <ol className="space-y-2 text-sm">{view.steps.filter((s) => s.solved).map((s) => <li key={s.id} className="rounded-xl border border-line px-3 py-2"><b>{s.prompt.title}</b> — {s.reveal?.text}</li>)}</ol>
@@ -414,7 +414,7 @@ export default function EscapeCase({ caseId = "case01", spot = null, onView, onC
                 {view.final.solved ? (
                   <div className="rounded-2xl bg-tendril/10 p-5"><h3 className="text-lg font-extrabold">🏮 사건 해결</h3><p className="mt-2 text-sm leading-7">{view.final.ending}</p></div>
                 ) : (<>
-                  <p className="text-sm text-ink-soft">범인 · 동기 · 방법을 하나씩 골라 내세요. 셋 다 맞아야 해결이에요. 틀리면 내일 다시 낼 수 있어요.</p>
+                  <p className="text-sm text-ink-soft">범인, 동기, 방법을 하나씩 골라 내세요. 셋 다 맞아야 해결이에요. 틀리면 내일 다시 낼 수 있어요.</p>
                   {(["culprit", "motive", "method"] as const).map((k) => (
                     <fieldset key={k} className="rounded-2xl border border-line p-3">
                       <legend className="px-1 font-bold">{k === "culprit" ? "범인" : k === "motive" ? "동기" : "방법"}</legend>

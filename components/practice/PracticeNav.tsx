@@ -33,7 +33,7 @@ export default function PracticeNav({ category, items, current, userId, trainDon
   const groups = useMemo(() => {
     const out: { name: string; items: PracticeNavItem[] }[] = [];
     for (const x of items) {
-      const name = x.source === "train" ? `훈련장 · ${x.chapter || "훈련 문제"}` : "실습";
+      const name = x.source === "train" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습";
       if (out.at(-1)?.name !== name) out.push({ name, items: [] });
       out.at(-1)!.items.push(x);
     }

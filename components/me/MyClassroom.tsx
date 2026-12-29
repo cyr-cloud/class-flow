@@ -87,7 +87,7 @@ export default function MyClassroom({ account: initialAccount }: { account: Acco
       {list === null ? (
         <p className="px-5 py-5 text-sm text-mute">불러오는 중…</p>
       ) : list.length === 0 ? (
-        <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 참여한 수업이 없어요. 강사님이 알려 준 참여 코드나 QR로 수업에 들어오면 여기에 남아서, 수업이 끝난 뒤에도 교안 · 내 답 · 내 결과물을 다시 볼 수 있어요.</p>
+        <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 참여한 수업이 없어요. 강사님이 알려 준 참여 코드나 QR로 수업에 들어오면 여기에 남아서, 수업이 끝난 뒤에도 교안, 내 답, 내 결과물을 다시 볼 수 있어요.</p>
       ) : !ready ? (
         <p className="px-5 py-5 text-sm text-mute">내 기록 불러오는 중…</p>
       ) : (
@@ -131,7 +131,7 @@ function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined
   }, [pdf]);
 
   const title = mine?.title || joined.title || "제목 없는 수업";
-  const when = [dateText(joined.firstAt), joined.lastAt.slice(0, 10) !== joined.firstAt.slice(0, 10) ? `마지막 ${dateText(joined.lastAt)}` : ""].filter(Boolean).join(" · ");
+  const when = [dateText(joined.firstAt), joined.lastAt.slice(0, 10) !== joined.firstAt.slice(0, 10) ? `마지막 ${dateText(joined.lastAt)}` : ""].filter(Boolean).join(", ");
 
   const place = mine?.place ?? null;
 
@@ -142,12 +142,12 @@ function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined
           {place && (
             <p className="text-xs text-mute">
               <span className="font-semibold text-mocha">차시 {dayText(place.day)}</span>
-              {" · "}
+              {", "}
               {place.dayHref ? <Link href={place.dayHref} className="hover:text-mocha hover:underline">{place.dayTitle} ›</Link> : place.dayTitle}
             </p>
           )}
           <p className="text-[15px] font-bold text-ink">{title}</p>
-          <p className="mt-0.5 text-xs text-mute">{[when ? `참여 ${when}` : "", joined.name ? `이름 ${joined.name}` : "", `코드 ${joined.code}`, joined.inAccount ? "계정에 저장됨" : "이 브라우저에만"].filter(Boolean).join(" · ")}</p>
+          <p className="mt-0.5 text-xs text-mute">{[when ? `참여 ${when}` : "", joined.name ? `이름 ${joined.name}` : "", `코드 ${joined.code}`, joined.inAccount ? "계정에 저장됨" : "이 브라우저에만"].filter(Boolean).join(", ")}</p>
         </div>
         {place?.dayHref ? (
           // 차시에 붙은 수업은 입구를 차시 페이지 하나로(CLS-65) — 수업 화면·실습갤러리는 거기서 연다
@@ -175,7 +175,7 @@ function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined
           <div className="flex flex-wrap gap-2 text-xs">
             {mine.quiz.total > 0 && (
               <span className="rounded-full bg-gardenia px-3 py-1 text-ink-soft">
-                퀴즈 <b className="text-ink">{mine.quiz.answered}</b>/{mine.quiz.total}문항 답함 · 정답 <b className="text-ink">{mine.quiz.correct}</b>
+                퀴즈 <b className="text-ink">{mine.quiz.answered}</b>/{mine.quiz.total}문항 답함, 정답 <b className="text-ink">{mine.quiz.correct}</b>
               </span>
             )}
             {mine.labs?.total > 0 && (
@@ -184,7 +184,7 @@ function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined
               </span>
             )}
             {mine.quiz.total === 0 && !mine.labs?.total && mine.posts.length === 0 && (
-              <span className="text-mute">이 수업에서 남긴 답·결과물은 없어요.</span>
+              <span className="text-mute">이 수업에서 남긴 답과 결과물은 없어요.</span>
             )}
           </div>
           {mine.posts.length > 0 && (
@@ -212,7 +212,7 @@ function ClassRow({ joined, loaded = { status: "loading" }, onForget }: { joined
       <div className="mt-2 text-right">
         {asking ? (
           <span className="text-xs text-ink-soft">
-            {joined.inAccount ? "내 강의실(계정·이 브라우저)에서 지워요" : "이 브라우저 기록에서 지워요"}. 수업 속 내 답은 남아요.{" "}
+            {joined.inAccount ? "내 강의실(계정과 이 브라우저)에서 지워요" : "이 브라우저 기록에서 지워요"}. 수업 속 내 답은 남아요.{" "}
             <button type="button" onClick={onForget} className="font-bold text-mocha hover:underline">지우기</button>{" "}
             <button type="button" onClick={() => setAsking(false)} className="text-mute hover:underline">취소</button>
           </span>

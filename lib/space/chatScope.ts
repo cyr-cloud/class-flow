@@ -33,7 +33,7 @@ export function lineTag(l: TaggedLine): { text: string; kind: "team" | "whisper"
     ? { text: `[귓속말 → ${l.whisper.name}]`, kind: "whisper", title: "두 사람에게만 간 귓속말" }
     : { text: `[${l.whisper.name} → 나]`, kind: "whisper", title: "두 사람에게만 간 귓속말" };
   // 강사 화면에는 어느 팀 말인지 [2팀]처럼(CLS-105b)
-  if (l.team) return l.teamName ? { text: `[${l.teamName}]`, kind: "team", title: `${l.teamName} 팀 채팅` } : { text: "[팀]", kind: "team", title: "우리 팀원과 강사님 · 운영진에게만 간 말" };
+  if (l.team) return l.teamName ? { text: `[${l.teamName}]`, kind: "team", title: `${l.teamName} 팀 채팅` } : { text: "[팀]", kind: "team", title: "우리 팀원, 강사님, 운영진에게만 간 말" };
   if (l.zone) return { text: `[${l.zone}]`, kind: "zone", title: `${l.zone} 사람에게만 간 말` };
   return null;
 }
@@ -50,7 +50,7 @@ export function scopePlaceholder(scope: ScopePick, p: { whisperName?: string | n
 export function scopeNote(scope: ScopePick, p: { whisperName?: string | null; zone?: string | null }): string {
   if (scope === "notice") return "📢 보내면 모두의 화면 가운데에 떠요";
   if (scope === "whisper") return p.whisperName ? `🤫 ${p.whisperName}님에게만 보여요` : "🤫 귓속말 받을 사람을 먼저 골라 주세요";
-  if (scope === "team") return "👥 우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요";
+  if (scope === "team") return "👥 우리 팀원에게만 보여요. 강사님과 운영진도 볼 수 있어요";
   if (p.zone === "대표 자리") return "📣 오피스 전체에 공지돼요";
   if (p.zone === "회의실") return "🚪 회의실 사람에게만 보여요";
   if (p.zone) return "💬 오피스 전체에 보여요";

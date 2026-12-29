@@ -60,7 +60,7 @@ export default function ChannelPosts({ channelKey, showHead = true }: { channelK
           <ChannelFace c={ch} size={48} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold">{channelTitle(ch)}</p>
-            <p className="text-xs text-paper/70">{ch.nickname} · 구독자 {subsText(ch.subs)} · 구독한 사람 {ch.followers}명</p>
+            <p className="text-xs text-paper/70">{ch.nickname}, 구독자 {subsText(ch.subs)}, 구독한 사람 {ch.followers}명</p>
           </div>
           {!ch.mine && <button type="button" disabled={busy} onClick={sub} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${ch.subscribed ? "bg-paper/15 text-paper" : "bg-[#e5342a] text-paper hover:bg-[#c92a21]"}`}>{ch.subscribed ? "구독 중 ✓" : "🔔 구독"}</button>}
         </section>
@@ -95,7 +95,7 @@ function Composer({ channelKey, busy, onPost }: { channelKey: string; busy: bool
   };
   return (
     <section className="space-y-2 rounded-2xl border border-line px-4 py-3">
-      <p className="text-sm font-bold">📝 게시글 올리기 <span className="text-xs font-normal text-mute">하루 5개 · 글 {POST_MAX}자 · 사진 1장(2MB)</span></p>
+      <p className="text-sm font-bold">📝 게시글 올리기 <span className="text-xs font-normal text-mute">하루 5개, 글 {POST_MAX}자, 사진 1장(2MB)</span></p>
       <textarea value={text} maxLength={POST_MAX} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} rows={3} placeholder="구독자에게 하고 싶은 말을 써 보세요"
         className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm" />
       <div className="flex flex-wrap items-center gap-2">
@@ -108,7 +108,7 @@ function Composer({ channelKey, busy, onPost }: { channelKey: string; busy: bool
       {file && (
         <label className="flex items-start gap-2 text-xs text-ink-soft">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
-          <span>내가 찍었거나 써도 되는 사진이에요. 다른 사람 얼굴 · 개인정보 · 남의 캐릭터나 작품은 올리지 않아요. 신고 3번이면 숨겨져요.</span>
+          <span>내가 찍었거나 써도 되는 사진이에요. 다른 사람 얼굴, 개인정보, 남의 캐릭터나 작품은 올리지 않아요. 신고 3번이면 숨겨져요.</span>
         </label>
       )}
     </section>
@@ -125,7 +125,7 @@ function PostCard({ p, channelKey, owner, admin, busy, run }: { p: ChannelPost; 
         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{p.body}</p>
         <span className="shrink-0 text-xs text-mute">{when(p.at)}</span>
       </div>
-      {p.hidden && <p className="text-xs font-bold text-[#b3261e]">신고가 쌓여 숨겨진 글이에요(쓴 사람 · 관리자만 보여요){admin && p.reports != null ? ` · 신고 ${p.reports}` : ""}</p>}
+      {p.hidden && <p className="text-xs font-bold text-[#b3261e]">신고가 쌓여 숨겨진 글이에요(쓴 사람과 관리자만 보여요){admin && p.reports != null ? `, 신고 ${p.reports}` : ""}</p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {p.photo && <img src={p.photo} alt="" className="max-h-80 w-full rounded-xl bg-cream object-contain" />}
       <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +135,7 @@ function PostCard({ p, channelKey, owner, admin, busy, run }: { p: ChannelPost; 
         <span className="ml-auto flex gap-1.5">
           {!owner && !p.reported && <button type="button" onClick={() => setReport({ kind: "reportPost", id: p.id })} className="rounded-full border border-line px-3 py-1 text-xs text-ink-soft hover:bg-cream">신고</button>}
           {admin && <button type="button" disabled={busy} onClick={() => void run({ do: p.hidden ? "postShow" : "postHide", key: channelKey, id: p.id })} className="rounded-full border border-line px-3 py-1 text-xs hover:bg-cream">{p.hidden ? "다시 보이기" : "숨기기"}</button>}
-          {(owner || admin) && <button type="button" disabled={busy} onClick={() => { if (window.confirm("이 글을 지울까요? 좋아요 · 댓글도 함께 지워져요.")) void run({ do: "postDel", key: channelKey, id: p.id }); }} className={RED}>🗑️ 글 지우기</button>}
+          {(owner || admin) && <button type="button" disabled={busy} onClick={() => { if (window.confirm("이 글을 지울까요? 좋아요와 댓글도 함께 지워져요.")) void run({ do: "postDel", key: channelKey, id: p.id }); }} className={RED}>🗑️ 글 지우기</button>}
         </span>
       </div>
       {report && (
@@ -163,7 +163,7 @@ function PostCard({ p, channelKey, owner, admin, busy, run }: { p: ChannelPost; 
         ? <p className="text-xs text-mute">이 글에는 댓글 3개를 다 달았어요.</p>
         : (
           <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (text.trim() && await run({ do: "comment", key: channelKey, id: p.id, text })) setText(""); }}>
-            <input value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder={`댓글 달기 (한 글에 3개까지 · 남은 ${3 - p.myComments}개)`}
+            <input value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder={`댓글 달기 (한 글에 3개까지, 남은 ${3 - p.myComments}개)`}
               className="min-w-0 flex-1 rounded-full border border-line-strong px-3 py-1.5 text-xs" />
             <button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-mocha px-3 py-1.5 text-xs font-bold text-paper hover:bg-mocha-deep disabled:opacity-50">달기</button>
           </form>

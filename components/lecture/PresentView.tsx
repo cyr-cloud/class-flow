@@ -181,7 +181,7 @@ export default function PresentView({
             <div className="text-sm">{nav}</div>
           ) : (
             <span className="tabular-nums text-sm text-white/60">
-              {total ? `${page} / ${total}` : "대기 중"} · {onNext ? "혼자 보고 있어요" : "강사님을 따라갑니다"}
+              {total ? `${page} / ${total}` : "대기 중"}, {onNext ? "혼자 보고 있어요" : "강사님을 따라갑니다"}
             </span>
           )}
 

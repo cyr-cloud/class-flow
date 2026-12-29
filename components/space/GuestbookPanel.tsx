@@ -36,7 +36,7 @@ export default function GuestbookPanel() {
           className="min-w-0 flex-1 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm" />
         <button type="submit" disabled={busy || !draft.trim()} className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-40">남기기</button>
       </form>
-      <p className="mt-1.5 text-xs text-mute">하루 {GUEST_DAILY}개까지 남길 수 있어요. 이름·연락처 같은 개인정보나 남을 불편하게 하는 글은 쓰지 말아 주세요. 신고가 쌓이면 글이 숨겨져요.</p>
+      <p className="mt-1.5 text-xs text-mute">하루 {GUEST_DAILY}개까지 남길 수 있어요. 이름과 연락처 같은 개인정보나 남을 불편하게 하는 글은 쓰지 말아 주세요. 신고가 쌓이면 글이 숨겨져요.</p>
       {error && <p role="alert" className="mt-2 text-sm text-mocha-deep">{error}</p>}
       {!data && !error && <p className="py-8 text-center text-sm text-mute">방명록을 펼치는 중…</p>}
       {data && !data.entries.length && <p className="mt-4 rounded-2xl bg-cream px-5 py-8 text-center text-sm text-ink-soft">아직 아무도 남기지 않았어요. 첫 줄의 주인공이 되어 보세요!</p>}
@@ -45,7 +45,7 @@ export default function GuestbookPanel() {
           {data.entries.map((g) => (
             <li key={g.id} className={`rounded-2xl border border-line px-4 py-3 ${g.status === "hidden" ? "bg-gardenia/60" : "bg-paper"}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <p className="min-w-0 text-sm"><b>{g.nickname ?? "탈퇴한 회원"}</b> <span className="text-xs text-mute">· {when(g.createdAt)}</span>{g.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? ` · 신고 ${g.reportCount}` : ""}</em>}</p>
+                <p className="min-w-0 text-sm"><b>{g.nickname ?? "탈퇴한 회원"}</b> <span className="text-xs text-mute">{when(g.createdAt)}</span>{g.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? `, 신고 ${g.reportCount}` : ""}</em>}</p>
                 <span className="flex shrink-0 gap-2.5 text-xs font-semibold text-mute">
                   {(g.mine || admin) && <button type="button" disabled={busy} onClick={() => { if (confirm("이 글을 지울까요? 달린 댓글도 함께 지워져요.")) void act({ do: "delete", id: g.id }); }} className="rounded-full bg-[#e5342a] px-2 py-0.5 font-bold text-paper hover:bg-[#c92a21]">지우기</button>}
                   {admin && <button type="button" disabled={busy} onClick={() => void act({ do: g.status === "hidden" ? "show" : "hide", id: g.id })} className="hover:text-ink">{g.status === "hidden" ? "다시 보이기" : "숨기기"}</button>}

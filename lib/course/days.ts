@@ -242,7 +242,7 @@ export function parseMyCourseInput(f: Fields): Parsed<MyCourseInput> {
   const visibility = (text(f.visibility) || 'draft') as Visibility;
 
   if (!title || [...title].length > 80) errors.title = '수업 이름은 1~80자로 적어 주세요.';
-  if (slug.length < 2 || slug.length > 60 || !SLUG_PATTERN.test(slug)) errors.slug = '주소는 영문 소문자·숫자와 하이픈(-)으로 2~60자. 예: sesac-ax-planner-2';
+  if (slug.length < 2 || slug.length > 60 || !SLUG_PATTERN.test(slug)) errors.slug = '주소는 영문 소문자, 숫자와 하이픈(-)으로 2~60자. 예: sesac-ax-planner-2';
   if ([...org].length > 60) errors.org = '기관 이름은 60자까지 적을 수 있어요.';
   if (startsRaw && !starts) errors.starts_on = '시작일을 확인해 주세요.';
   if (endsRaw && !ends) errors.ends_on = '종료일을 확인해 주세요.';
@@ -279,7 +279,7 @@ export function parseDayLessonInput(f: Fields): Parsed<DayLessonInput> {
   const title = text(f.title).replace(/\s+/g, ' ');
   const code = text(f.code).toUpperCase();
   if (!title || [...title].length > 80) errors.title = '실습 이름은 1~80자로 적어 주세요.';
-  if (code && !LESSON_CODE_PATTERN.test(code)) errors.code = '번호는 영문·숫자·하이픈 12자까지. 예: M41';
+  if (code && !LESSON_CODE_PATTERN.test(code)) errors.code = '번호는 영문, 숫자, 하이픈 12자까지. 예: M41';
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { title, code: code || null } };
 }

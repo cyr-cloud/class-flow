@@ -154,10 +154,10 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, stri
   const mineHits = (strike?.id === id ? strike?.hits[me.pid] : 0) ?? 0, yourHits = (strike?.id === id ? strike?.hits[you.pid] : 0) ?? 0;
   if (hud) return (
     <section className={styles.hud} role="status" aria-live="polite" onPointerDown={(e) => e.stopPropagation()}>
-      <b className={styles.hudTitle}>🥊 맞짱 · 발자국 {duel?.stake}</b>
+      <b className={styles.hudTitle}>🥊 맞짱, 발자국 {duel?.stake}</b>
       <div className={styles.hudScore}><span>{me.name} <strong>{mineHits}</strong></span><em>:</em><span><strong>{yourHits}</strong> {you.name}</span></div>
       {state === "ready" ? <p className={styles.hudBig}>{Math.max(1, clock)}</p>
-        : state === "strike" ? <><div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / 10) * 100)}%` }} /></div><p className={styles.hudNote}>{clock}초 · 가까이 가서 <kbd>6</kbd>으로 치고, 움직여서 피하세요!</p></>
+        : state === "strike" ? <><div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / 10) * 100)}%` }} /></div><p className={styles.hudNote}>{clock}초, 가까이 가서 <kbd>6</kbd>으로 치고, 움직여서 피하세요!</p></>
         : <p className={styles.hudNote}>결과를 정리하는 중…</p>}
     </section>
   );
@@ -189,7 +189,7 @@ export default function DuelDialog({ id: first, me, you, hideYours, notice, stri
         <button type="button" className={styles.go} disabled={busy} onClick={() => void ask()}>{busy ? "신청하는 중…" : "대결 신청"}</button>
       </>}
 
-      {duel && id && <p className={styles.terms}>{duel.mode === "strike" ? "🥊 타격 10초" : QUIZ_TOPICS[duel.category]} · 발자국 {duel.stake}</p>}
+      {duel && id && <p className={styles.terms}>{duel.mode === "strike" ? "🥊 타격 10초" : QUIZ_TOPICS[duel.category]}, 발자국 {duel.stake}</p>}
       {id && (state === "open" || !state) && <>
         <p className={styles.big}>{you.name}님의 답을 기다려요… {clock > 0 && `${clock}초`}</p>
         <button type="button" className={styles.plain} onClick={() => ref.current?.close()}>신청 취소</button>
@@ -277,7 +277,7 @@ export function DuelInvite({ id, you, send, onAccept, onClose }: { id: string; y
   return (
     <BigCall face={you.face} icon="⚔️" tab={`⚔️ ${you.name}님의 대결 신청`} title={<>{you.name}님의<br />{duel.mode === "strike" ? "🥊 타격" : "⚔️ 퀴즈"} 대결 신청</>} error={message} onClose={no}
       actions={[{ label: "거절", disabled: busy, onClick: no }, { label: "받아들이기", main: true, disabled: busy, onClick: () => void yes() }]}>
-      <p>{duel.mode === "strike" ? "10초 동안 6번으로 더 많이 때리기" : QUIZ_TOPICS[duel.category]} · 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾</p>
+      <p>{duel.mode === "strike" ? "10초 동안 6번으로 더 많이 때리기" : QUIZ_TOPICS[duel.category]}, 이기면 +{duel.stake}, 지면 -{duel.stake} 🐾</p>
       <p>내 발자국 {duel.balance}</p>
     </BigCall>
   );

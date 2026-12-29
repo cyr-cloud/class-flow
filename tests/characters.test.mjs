@@ -155,9 +155,9 @@ test('붉은 양 잠옷은 2027-01-01 0시(한국) 전에는 그림 주소를 �
 });
 
 test('every character card shows a sex mark between age and job', () => {
-  assert.equal(cardMeta(one), '29세 · ♀ · 기획자 · INFJ');
-  assert.equal(cardMeta({...one, id: 3}), '29세 · ♂ · 기획자 · INFJ');
-  assert.equal(cardMeta({id: 98, age: '', job: '잠들지 않는 AI', mbti: ''}), '♂ · 잠들지 않는 AI');
+  assert.equal(cardMeta(one), '29세, ♀, 기획자, INFJ');
+  assert.equal(cardMeta({...one, id: 3}), '29세, ♂, 기획자, INFJ');
+  assert.equal(cardMeta({id: 98, age: '', job: '잠들지 않는 AI', mbti: ''}), '♂, 잠들지 않는 AI');
   assert.equal(sexMark(80), '♂'); // 2026-12-23 로아(시장)를 남자로
   assert.equal(sexMark(97), '♀');
   assert.equal(sexMark(101), '♂');

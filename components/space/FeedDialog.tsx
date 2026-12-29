@@ -48,7 +48,7 @@ export default function FeedDialog({ images, onGrown, onClose }: { images: Recor
       className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] max-h-[88dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f6ecd2] px-6 pb-4 pt-6">
         <div>
-          <p className="text-xs font-bold text-mocha-deep">중세 왕국 · 시장</p>
+          <p className="text-xs font-bold text-mocha-deep">중세 왕국 시장</p>
           <h2 id="feed-title" className="mt-1 text-2xl font-bold">🧪 펫 영양제</h2>
           <p className="mt-1 text-sm text-ink-soft">한 병 먹이면 한 단계 자라요. 아기 → 꼬마 → 청소년 → 성인. 다 자라면 등에 타고 다닐 수 있어요!</p>
         </div>
@@ -83,7 +83,7 @@ export default function FeedDialog({ images, onGrown, onClose }: { images: Recor
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {petImage(images, "stand", p.id, p.stage) && <img src={petImage(images, "stand", p.id, p.stage)} alt="" className="h-20 w-20 object-contain" />}
                     <b className="text-sm">{p.name}</b>
-                    <span className="text-[11px] text-mute">{petKind(p.id)} · {PET_STAGES[p.stage]}</span>
+                    <span className="text-[11px] text-mute">{petKind(p.id)}, {PET_STAGES[p.stage]}</span>
                     <span className="mt-1 flex gap-0.5" aria-label={`${PET_STAGES.length}단계 중 ${p.stage + 1}단계`}>
                       {PET_STAGES.map((_, i) => <i key={i} className={`h-1.5 w-5 rounded-full ${i <= p.stage ? "bg-mocha" : "bg-gardenia"}`} />)}
                     </span>

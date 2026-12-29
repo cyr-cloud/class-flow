@@ -36,7 +36,7 @@ test('csv: BOM, header, quotes escaped, formula-looking cells defused', () => {
 
 test('txt: title line and one line per message, teacher marked', () => {
   const txt = chatTxt('3주차 1일', [m('1', '2026-12-24T05:00:00.000Z', '강사', '줄1\n줄2', 'teacher')]);
-  assert.match(txt, /^3주차 1일 · 수업 채팅 기록 \(1개\)/);
+  assert.match(txt, /^3주차 1일, 수업 채팅 기록 \(1개\)/);
   assert.match(txt, /\[14:00:00\] 강사\(강사\): 줄1\r?\n    줄2/);
 });
 

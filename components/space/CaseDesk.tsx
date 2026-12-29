@@ -24,7 +24,7 @@ function Line({ line }: { line: NonNullable<DeskPage["line"]> }) {
 
 export default function CaseDesk({ s, act, onBack }: { s: DeskScene; act: Act; onBack: () => void }) {
   const [page, setPage] = useDraft(`desk-page`, s.pages[0].id), [dim, setDim] = useState(0), [open, setOpen] = useState(""), [pick, setPick] = useDraft<string[]>(`desk-${s.ask.id}`, []), [v, setV] = useDraft(`desk-n-${s.ask.id}`, ""), [msg, setMsg] = useState("");
-  const p = s.pages.find((x) => x.id === page) ?? s.pages[0], t = p.tables[dim] ?? p.tables[0], groups = [...new Set(s.pages.map((x) => x.group))], many = s.ask.pick > 0, label = new Map(s.pages.flatMap((a) => a.tables.flatMap((b) => b.rows.map((r) => [r.id, `${a.name} · ${r.cells[0]}`] as const))));
+  const p = s.pages.find((x) => x.id === page) ?? s.pages[0], t = p.tables[dim] ?? p.tables[0], groups = [...new Set(s.pages.map((x) => x.group))], many = s.ask.pick > 0, label = new Map(s.pages.flatMap((a) => a.tables.flatMap((b) => b.rows.map((r) => [r.id, `${a.name}, ${r.cells[0]}`] as const))));
   const max = t?.bar === undefined ? 1 : Math.max(1, ...t.rows.map((r) => Number(r.cells[t.bar!]) || 0));
   const toggle = (id: string) => { setMsg(""); if (pick.includes(id)) setPick(pick.filter((x) => x !== id)); else if (pick.length < s.ask.pick) setPick([...pick, id]); else setMsg(`${s.ask.pick}줄까지만 고를 수 있어요. 아래에서 하나를 빼 주세요.`); };
   const send = async () => { const r = await act({ do: "answer", rows: pick, answer: v }); if (r?.out && !r.out.ok) setMsg(r.out.text ?? ""); };

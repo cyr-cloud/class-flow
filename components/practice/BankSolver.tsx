@@ -58,11 +58,11 @@ export default function BankSolver({ item, subjectName, userId, prev, next }: Pr
 
   return (
     <main className="min-w-0 py-2">
-      <p className="eyebrow text-mocha-deep">출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
+      <p className="eyebrow text-mocha-deep">출처 {item.origin}<span className="sr-only">, {subjectName}, {item.unit}</span></p>
       <h1 className="mt-1 text-xl font-bold sm:text-2xl"><InlineCode text={item.title} /></h1>
       <p className="mt-1 text-xs text-mute">
         {item.kind === "choice" ? "보기를 골라 보세요. 틀리면 다시 고를 수 있어요." : "직접 풀어 본 뒤 정답과 비교해 보세요. 진도는 이 브라우저에 저장돼요."}
-        {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : ""}
+        {state ? (state.ok ? ", 풀었어요" : ", 정답을 봤어요") : ""}
       </p>
 
       {item.problem && <section className="mt-5 rounded-2xl border border-line bg-paper p-5"><GuideMarkdown source={item.problem} /></section>}
@@ -101,12 +101,12 @@ export default function BankSolver({ item, subjectName, userId, prev, next }: Pr
 
       {answer !== null && (
         <section className="mt-5 rounded-2xl border border-line bg-cream p-5" aria-label="정답과 해설">
-          <p className="eyebrow text-mocha-deep">정답 · 해설</p>
+          <p className="eyebrow text-mocha-deep">정답과 해설</p>
           {answer ? <div className="mt-2"><GuideMarkdown source={answer} /></div> : <p className="mt-2 text-sm text-mute">해설이 없어요.</p>}
         </section>
       )}
 
-      <nav className="mt-8 flex justify-between gap-3 text-sm" aria-label="이전·다음 문제">
+      <nav className="mt-8 flex justify-between gap-3 text-sm" aria-label="이전과 다음 문제">
         {prev ? <Link href={bankPath(item.subject, prev.id)} className="min-w-0 truncate text-ink-soft hover:text-ink">← <InlineCode text={prev.title} /></Link> : <span />}
         {next ? <Link href={bankPath(item.subject, next.id)} className="min-w-0 truncate text-right font-bold hover:text-mocha-deep"><InlineCode text={next.title} /> →</Link> : <span />}
       </nav>

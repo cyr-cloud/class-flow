@@ -36,13 +36,13 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     siteName: "ClassFlow",
     title: "ClassFlow — 보여주는 수업에서, 함께하는 수업으로",
-    description: "AI 퀴즈 · 실시간 참여 · 실습 공유. 가입 없이 샘플 수업을 체험해 보세요.",
+    description: "AI 퀴즈, 실시간 참여, 실습 공유. 가입 없이 샘플 수업을 체험해 보세요.",
     images: [{ url: "/classflow-share.png", width: 1672, height: 941, alt: "ClassFlow — AI 퀴즈, 실시간 참여, 실습 공유" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "ClassFlow — 보여주는 수업에서, 함께하는 수업으로",
-    description: "AI 퀴즈 · 실시간 참여 · 실습 공유",
+    description: "AI 퀴즈, 실시간 참여, 실습 공유",
     images: ["/classflow-share.png"],
   },
 };
@@ -72,13 +72,13 @@ export default function RootLayout({
         <RaceResultNotice />
         <footer className="mt-12 border-t border-line px-6 py-6 text-center text-xs text-mute">
           © {new Date().getFullYear()} YuniqCoding
-          <span className="mx-2">·</span><a href="/terms" className="hover:text-mocha">이용약관</a>
-          <span className="mx-2">·</span><a href="/privacy" className="hover:text-mocha">개인정보처리방침</a>
+          <span className="mx-2">|</span><a href="/terms" className="hover:text-mocha">이용약관</a>
+          <span className="mx-2">|</span><a href="/privacy" className="hover:text-mocha">개인정보처리방침</a>
           <FeedbackLink />
           <InstallApp />
           <p className="mt-3 break-keep">
             유코가 만든 다른 곳
-            {FAMILY.map((s) => <span key={s.id}>{" "}<span className="mx-2">·</span><a href={s.url} target="_blank" rel="noopener" className="whitespace-nowrap font-semibold text-mocha-deep underline-offset-2 hover:underline">{s.name} ↗</a></span>)}
+            {FAMILY.map((s) => <span key={s.id}>{" "}<span className="mx-2">|</span><a href={s.url} target="_blank" rel="noopener" className="whitespace-nowrap font-semibold text-mocha-deep underline-offset-2 hover:underline">{s.name} ↗</a></span>)}
           </p>
         </footer>
       </body>

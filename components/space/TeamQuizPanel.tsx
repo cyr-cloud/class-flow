@@ -29,7 +29,7 @@ function Board({ quiz, names }: { quiz: TeamQuizWire; names?: Record<string, str
           <div key={r.team} className={styles.row} data-top={rank === 1 && r.score > 0 || undefined} role="row">
             <span className={styles.rank}>{r.score > 0 ? `${rank}위` : "-"}</span>
             <span>{teamQuizName(r.team, names)}</span>
-            <span className={styles.mark} data-ok={r.row?.correct || undefined}>{r.row ? (r.row.correct ? `맞힘 ${r.row.right}/${r.row.picked}명${r.row.first ? " · 가장 먼저" : ""}` : `못 맞힘 0/${r.row.picked}명`) : quiz.phase === "reveal" ? "참여 안 함" : ""}</span>
+            <span className={styles.mark} data-ok={r.row?.correct || undefined}>{r.row ? (r.row.correct ? `맞힘 ${r.row.right}/${r.row.picked}명${r.row.first ? ", 가장 먼저" : ""}` : `못 맞힘 0/${r.row.picked}명`) : quiz.phase === "reveal" ? "참여 안 함" : ""}</span>
             <span className={styles.score}>{r.score}점{r.row?.gained ? <small> +{r.row.gained}</small> : null}</span>
           </div>
         );
@@ -74,7 +74,7 @@ export function TeamQuizPopup({ quiz, zoneTeam, names, call }: { quiz: TeamQuizW
   return (
     <section className={styles.card} aria-live="polite" onPointerDown={(e) => e.stopPropagation()}>
       <p className={styles.head}>
-        <span>🏢 조별 퀴즈{quiz.question ? ` · ${quiz.question.no}번 문제` : last ? ` · ${last.no}번 정답` : ""}</span>
+        <span>🏢 조별 퀴즈{quiz.question ? `, ${quiz.question.no}번 문제` : last ? `, ${last.no}번 정답` : ""}</span>
         <button type="button" onClick={() => setHidden(key)}>닫기</button>
       </p>
       {quiz.phase === "idle" && <p className={styles.q}>강사님이 곧 문제를 내요. 우리 조 자리에 앉아 기다려 주세요!</p>}
@@ -94,17 +94,17 @@ export function TeamQuizPopup({ quiz, zoneTeam, names, call }: { quiz: TeamQuizW
             <button key={i} type="button" className={styles.choice} disabled={busy || !!quiz.mine} data-picked={quiz.mine?.choice === i || undefined} onClick={() => void pick(i)}>{NUMBERS[i]} {c}</button>
           ))}
         </div>
-        <p className={styles.note}>{quiz.mine ? <>{teamQuizName(quiz.mine.team, names)}으로 <b>{NUMBERS[quiz.mine.choice]}</b>을 골랐어요. 정답 공개를 기다려요.</> : <>{myTeam ? <><b>{teamQuizName(myTeam, names)}</b> · </> : null}조원 중 한 명이라도 맞히면 조 점수 +{multOf(quiz.question.x)} · 한 번 고르면 바꿀 수 없어요</>}</p>
+        <p className={styles.note}>{quiz.mine ? <>{teamQuizName(quiz.mine.team, names)}으로 <b>{NUMBERS[quiz.mine.choice]}</b>을 골랐어요. 정답 공개를 기다려요.</> : <>{myTeam ? <><b>{teamQuizName(myTeam, names)}</b>, </> : null}조원 중 한 명이라도 맞히면 조 점수 +{multOf(quiz.question.x)}, 한 번 고르면 바꿀 수 없어요</>}</p>
         {error && <p role="alert" className={styles.error}>{error}</p>}
       </>}
       {last && <>
         <p className={styles.q}>{last.question}</p>
         <div className={styles.choices}>
           {last.choices.map((c, i) => (
-            <div key={i} className={styles.choice} data-right={i === last.answer || undefined} data-wrong={quiz.mine?.choice === i && i !== last.answer || undefined}>{NUMBERS[i]} {c}<small>{last.counts[i]}명{quiz.mine?.choice === i ? " · 내가 고름" : ""}</small></div>
+            <div key={i} className={styles.choice} data-right={i === last.answer || undefined} data-wrong={quiz.mine?.choice === i && i !== last.answer || undefined}>{NUMBERS[i]} {c}<small>{last.counts[i]}명{quiz.mine?.choice === i ? ", 내가 고름" : ""}</small></div>
           ))}
         </div>
-        <p className={styles.note}>정답은 <b>{NUMBERS[last.answer]}</b>{quiz.mine ? (quiz.mine.choice === last.answer ? " · 🎉 맞혔어요!" : " · 아쉬워요!") : ""}</p>
+        <p className={styles.note}>정답은 <b>{NUMBERS[last.answer]}</b>{quiz.mine ? (quiz.mine.choice === last.answer ? ", 🎉 맞혔어요!" : ", 아쉬워요!") : ""}</p>
         <Board quiz={quiz} names={names} />
       </>}
       {quiz.phase === "done" && <><p className={styles.q}>🏆 최종 순위</p><Final quiz={quiz} names={names} /></>}
@@ -148,12 +148,12 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
     setWork(copySet(set));
   };
 
-  if (folded) return <button type="button" className={styles.open} onClick={() => setFolded(false)} onPointerDown={(e) => e.stopPropagation()}>🏢 조별 퀴즈 패널 열기<small>대표 자리 · 강사만 보여요</small></button>;
+  if (folded) return <button type="button" className={styles.open} onClick={() => setFolded(false)} onPointerDown={(e) => e.stopPropagation()}>🏢 조별 퀴즈 패널 열기<small>대표 자리, 강사만 보여요</small></button>;
 
   const live = quiz && quiz.phase !== "done";
   return (
     <section className={styles.card} data-host onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <p className={styles.head}><span>🏢 조별 퀴즈 내기 · 강사만 보여요</span><button type="button" onClick={() => setFolded(true)}>접기</button></p>
+      <p className={styles.head}><span>🏢 조별 퀴즈 내기, 강사만 보여요</span><button type="button" onClick={() => setFolded(true)}>접기</button></p>
 
       {!quiz && <>
         <p className={styles.note}>오피스에 있는 사람에게 문제가 떠요. 조는 지금 서 있는 팀 구역(1팀~11팀)으로 정해지고, 복도에 있으면 문제 화면에서 골라요.</p>
@@ -167,7 +167,7 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
           <label htmlFor="tq-set">문항 묶음</label>
           <select id="tq-set" value={sets.some((s) => s.id === work.id) ? work.id : ""} onChange={(e) => choose(e.target.value)}>
             {!sets.some((s) => s.id === work.id) && <option value="">{work.title}</option>}
-            {sets.map((s) => <option key={s.id} value={s.id}>{s.title} · {s.questions.length}문항</option>)}
+            {sets.map((s) => <option key={s.id} value={s.id}>{s.title}, {s.questions.length}문항</option>)}
           </select>
         </div>
         <div className={styles.list} aria-label="문항 고르기">
@@ -181,7 +181,7 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
             <b>점수 배수</b>
             {TEAM_QUIZ_MULTS.map((m) => <button key={m} type="button" role="radio" aria-checked={multOf(q.x) === m} data-on={multOf(q.x) === m || undefined} data-x={m} onClick={() => edit({ x: m })}>x{m}{m === 4 ? " 역전" : ""}</button>)}
           </span>
-          <label>보기 · 정답에 ● 표시</label>
+          <label>보기, 정답에 ● 표시</label>
           {q.choices.map((c, i) => (
             <span key={i} className={styles.opt}>
               <input type="radio" name="tq-answer" checked={q.answer === i} onChange={() => edit({ answer: i })} aria-label={`${NUMBERS[i]}을 정답으로`} />
@@ -196,14 +196,14 @@ export function TeamQuizHost({ quiz, names, call }: { quiz: TeamQuizWire | null;
         </div>
 
         {quiz.phase === "ask" && quiz.question && <>
-          <p className={styles.q}>{quiz.question.no}번 · {quiz.question.question}{multOf(quiz.question.x) > 1 && <small className={styles.xTag}> x{multOf(quiz.question.x)}</small>}</p>
+          <p className={styles.q}>{quiz.question.no}번, {quiz.question.question}{multOf(quiz.question.x) > 1 && <small className={styles.xTag}> x{multOf(quiz.question.x)}</small>}</p>
           <p className={styles.note}>고른 사람 <b>{quiz.total ?? 0}명</b></p>
           <div className={styles.counts}>{Object.entries(quiz.answered ?? {}).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).map(([t, n]) => <span key={t}>{teamQuizName(t, names)} <b>{n}</b></span>)}</div>
         </>}
-        {quiz.phase === "reveal" && quiz.last && <><p className={styles.q}>{quiz.last.no}번 정답 {NUMBERS[quiz.last.answer]} · 점수판</p><Board quiz={quiz} names={names} /></>}
+        {quiz.phase === "reveal" && quiz.last && <><p className={styles.q}>{quiz.last.no}번 정답 {NUMBERS[quiz.last.answer]}, 점수판</p><Board quiz={quiz} names={names} /></>}
         {quiz.phase !== "reveal" && quiz.phase !== "ask" && <Board quiz={quiz} names={names} />}
         <div className={styles.actions}>
-          <button type="button" className={styles.btn} disabled={busy} onClick={() => void run("tquiz:end")}>끝내기 · 최종 순위</button>
+          <button type="button" className={styles.btn} disabled={busy} onClick={() => void run("tquiz:end")}>끝내기, 최종 순위</button>
           <button type="button" className={`${styles.btn} ${styles.primary}`} disabled={busy || quiz.phase !== "ask"} onClick={() => void run("tquiz:reveal")}>정답 공개</button>
         </div>
       </>}

@@ -50,7 +50,7 @@ export default function QuizAdmin({ list }: { list: QuizQuestion[] }) {
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1.5 h-4 w-4 shrink-0 accent-mocha" checked={picked.has(q.id)} onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(q.id); else n.delete(q.id); return n; })} />
               <span className="min-w-0 flex-1">
-                <span className="block text-xs text-mute">{q.id} · {q.kind}{q.source && ` · ${q.source}`}{q.until && ` · ${q.until}까지`}</span>
+                <span className="block text-xs text-mute">{q.id}, {q.kind}{q.source && `, ${q.source}`}{q.until && `, ${q.until}까지`}</span>
                 <span className="mt-1 block whitespace-pre-line break-words font-semibold text-ink">{q.question}</span>
               </span>
             </label>

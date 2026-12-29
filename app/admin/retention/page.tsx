@@ -54,7 +54,7 @@ export default async function AdminRetentionPage({ searchParams }: { searchParam
       <p className="eyebrow mt-4">LEGAL-10</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">보관 기간 점검</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-        마지막으로 바뀐 날부터 <b className="text-ink">1년</b>이 지난 수업은 <b className="text-ink">매일 새벽 3시 30분</b>에 오래된 것부터 하루 {PURGE_SESSIONS_PER_DAY}개씩 지워요(백업·이미지·PDF·PPT 원본 포함, 다른 수업도 쓰는 파일은 남겨요). 처리한 지 1년 지난 신고·우편함 편지도 같이 지우고, 수업 채팅은 마을 서버가 쓴 날부터 1년 지나면 지워요. 이 버튼은 세기만 해요.
+        마지막으로 바뀐 날부터 <b className="text-ink">1년</b>이 지난 수업은 <b className="text-ink">매일 새벽 3시 30분</b>에 오래된 것부터 하루 {PURGE_SESSIONS_PER_DAY}개씩 지워요(백업, 이미지, PDF, PPT 원본 포함, 다른 수업도 쓰는 파일은 남겨요). 처리한 지 1년 지난 신고와 우편함 편지도 같이 지우고, 수업 채팅은 마을 서버가 쓴 날부터 1년 지나면 지워요. 이 버튼은 세기만 해요.
       </p>
       <section aria-labelledby="purged" className="mt-6">
         <h2 id="purged" className="font-semibold text-ink">최근에 지운 기록</h2>
@@ -64,7 +64,7 @@ export default async function AdminRetentionPage({ searchParams }: { searchParam
           <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-paper text-sm">
             {purges.map((p) => (
               <li key={p.at} className="px-4 py-3 text-ink-soft">
-                <b className="text-ink">{dayFormat.format(p.at)}</b> · 수업 {p.sessions.length}개 · 백업 {p.backups}개 · 이미지 {p.images + p.orphanImages}장 · PDF {p.pdfs}개 · PPT 변환 {p.conversions}건{p.left ? ` · 다음 날로 넘김 ${p.left}개` : ''}
+                <b className="text-ink">{dayFormat.format(p.at)}</b>: 수업 {p.sessions.length}개, 백업 {p.backups}개, 이미지 {p.images + p.orphanImages}장, PDF {p.pdfs}개, PPT 변환 {p.conversions}건{p.left ? `, 다음 날로 넘김 ${p.left}개` : ''}
               </li>
             ))}
           </ul>

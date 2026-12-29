@@ -65,12 +65,12 @@ export default function GuardianDialog({ onClose, onFollow }: { onClose: () => v
         <button type="button" onClick={() => dialog.current?.close()} aria-label="닫기" className="grid h-9 w-9 place-items-center rounded-full hover:bg-gardenia">✕</button>
       </header>
       {!shop ? <p role="status" className="text-sm text-ink-soft">{failed ? "신수 정보를 불러오지 못했어요." : "신수를 부르는 중이에요…"}</p> : <>
-        <p className="mb-3 text-sm text-ink-soft">보유 발자국 {shop.balance.toLocaleString("ko-KR")}개{shop.element && ` · 내 정령 ${SPIRIT_NAMES[shop.element]}`}</p>
+        <p className="mb-3 text-sm text-ink-soft">보유 발자국 {shop.balance.toLocaleString("ko-KR")}개{shop.element && `, 내 정령 ${SPIRIT_NAMES[shop.element]}`}</p>
         <div className="grid justify-items-center gap-1 rounded-2xl bg-cream p-3">
           <img src={GUARDIAN_FILES[`pet-stand-${g.id}`]} alt={`${g.name} 모습`} width={180} height={180} draggable={false} style={owned && owned.awake >= 2 ? { filter: `drop-shadow(0 0 ${owned.awake >= 3 ? 10 : 6}px ${g.color})` } : undefined} />
-          <p className="text-lg font-bold">{g.name} <span className="text-sm font-normal text-ink-soft">· {SPIRIT_NAMES[g.element]} 속성</span></p>
+          <p className="text-lg font-bold">{g.name} <span className="text-sm font-normal text-ink-soft">{SPIRIT_NAMES[g.element]} 속성</span></p>
           <p className="text-sm text-ink-soft">{g.about}</p>
-          {owned && <p className="text-sm font-bold text-mocha-deep" aria-label={`각성 ${owned.awake}단계`}>{stars(owned.awake)} <span className="font-normal text-ink-soft">함께 집중 {owned.mins.toLocaleString("ko-KR")}분{owned.awake < 3 && ` · 다음 각성까지 ${(GUARDIAN_AWAKE[owned.awake] - owned.mins).toLocaleString("ko-KR")}분`}</span></p>}
+          {owned && <p className="text-sm font-bold text-mocha-deep" aria-label={`각성 ${owned.awake}단계`}>{stars(owned.awake)} <span className="font-normal text-ink-soft">함께 집중 {owned.mins.toLocaleString("ko-KR")}분{owned.awake < 3 && `, 다음 각성까지 ${(GUARDIAN_AWAKE[owned.awake] - owned.mins).toLocaleString("ko-KR")}분`}</span></p>}
         </div>
         {/* 각성 ★별 가호(GAME-303). 내 정령과 같은 속성일 때만 세진다 */}
         <section className="mt-3 rounded-2xl border border-line p-3 text-sm" aria-label={`${SPIRIT_NAMES[g.element]}의 가호 강화`}>
@@ -90,7 +90,7 @@ export default function GuardianDialog({ onClose, onFollow }: { onClose: () => v
           ) : (
             <button type="button" disabled={busy || !!blocked} title={blocked || undefined} className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper disabled:opacity-50"
               onClick={() => void act({ do: "buy", id: g.id }, `${g.name}을(를) 모셨어요!`, `✨ ${g.name}을(를) 모셨어요! Z로 타요`)}>
-              {busy ? "처리 중…" : `${g.name} 모시기 · 발자국 ${cost.toLocaleString("ko-KR")}개`}
+              {busy ? "처리 중…" : `${g.name} 모시기, 발자국 ${cost.toLocaleString("ko-KR")}개`}
             </button>
           )}
           {!owned && blocked && <p className="text-sm text-mocha-deep">{blocked}</p>}
@@ -112,7 +112,7 @@ export default function GuardianDialog({ onClose, onFollow }: { onClose: () => v
         <details className="mt-4 border-t border-line pt-3 text-xs leading-6 text-ink-soft">
           <summary className="cursor-pointer font-bold">신수 안내</summary>
           <p>내 정령 속성의 신수는 발자국 {shop.own.toLocaleString("ko-KR")}개예요. 다른 속성 신수는 내 신수를 모신 뒤 {shop.other.toLocaleString("ko-KR")}개예요.</p>
-          <p>신수를 타면 바위·건물을 반투명하게 지나가요. 날지는 않아요.</p>
+          <p>신수를 타면 바위와 건물을 반투명하게 지나가요. 날지는 않아요.</p>
           <p>데리고 다니며 집중하면 각성해요. {GUARDIAN_AWAKE[1]}분이면 ★2(속성 빛), {GUARDIAN_AWAKE[2]}분이면 ★3(진한 빛 + 속성 문장 번쩍). 내 정령과 같은 속성이면 1.5배 빨라요.</p>
         </details>
       </>}

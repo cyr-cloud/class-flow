@@ -68,12 +68,12 @@ export default function ManagerDesk() {
         {today.map((i, n) => (
           <button key={i.slot} type="button" role="tab" aria-selected={n === idx} onClick={() => setAt(n)}
             className={`rounded-full border px-3 py-1 text-xs font-bold ${n === idx ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>
-            서류 {n + 1}{i.pick !== undefined ? (i.correct ? " · ⭕" : " · ❌") : ""}
+            서류 {n + 1}{i.pick !== undefined ? (i.correct ? " ⭕" : " ❌") : ""}
           </button>
         ))}
         {prac && <button type="button" role="tab" aria-selected={idx === 3} onClick={() => setAt(3)}
           className={`rounded-full border px-3 py-1 text-xs font-bold ${idx === 3 ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>연습</button>}
-        <span className="ml-auto text-xs text-mute">맞히면 발자국 {state.reward} · 오늘 {won}개</span>
+        <span className="ml-auto text-xs text-mute">맞히면 발자국 {state.reward}, 오늘 {won}개</span>
       </div>
 
       {item ? (
@@ -81,13 +81,13 @@ export default function ManagerDesk() {
           <div className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2">
             {item.who?.image ? <img src={item.who.image} alt="" className="h-14 w-14 shrink-0 object-contain" /> : null}
             <div className="text-sm">
-              <p className="font-bold">내 신인 {item.who?.name ?? ""} · {item.role} 지원</p>
-              <p className="text-xs text-mute">{[item.who?.age && `${item.who.age}세`, item.who?.job].filter(Boolean).join(" · ")}{item.slot === 0 ? " · 연습(발자국 없음)" : ""}</p>
+              <p className="font-bold">내 신인 {item.who?.name ?? ""}, {item.role} 지원</p>
+              <p className="text-xs text-mute">{[item.who?.age && `${item.who.age}세`, item.who?.job].filter(Boolean).join(", ")}{item.slot === 0 ? ", 연습(발자국 없음)" : ""}</p>
             </div>
           </div>
 
           <div className="mt-3 rounded-2xl border border-line-strong bg-paper px-4 py-3 text-sm">
-            <p className="text-xs font-bold text-mocha-deep">📄 채용 공고 · {item.role}</p>
+            <p className="text-xs font-bold text-mocha-deep">📄 채용 공고: {item.role}</p>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <dt className="text-xs text-mute">주요 업무</dt><dd>{item.posting.duty}</dd>
               <dt className="text-xs font-bold text-ink">꼭 필요한 것</dt><dd className="font-bold">{item.posting.must}</dd>
@@ -114,7 +114,7 @@ export default function ManagerDesk() {
 
           {done && (
             <div className="mt-3 rounded-2xl bg-cream px-4 py-3 text-sm">
-              <p className="font-bold">{item.correct ? "좋은 선택이에요!" : "더 좋은 카드가 있었어요."}{item.gained ? ` · 발자국 ${item.gained}개` : ""}</p>
+              <p className="font-bold">{item.correct ? "좋은 선택이에요!" : "더 좋은 카드가 있었어요."}{item.gained ? `, 발자국 ${item.gained}개` : ""}</p>
               {item.why && <p className="mt-1 text-ink-soft">{item.why}</p>}
               {item.tip && <p className="mt-1 text-ink-soft">💡 {item.tip}</p>}
             </div>

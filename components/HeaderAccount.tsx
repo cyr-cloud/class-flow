@@ -79,7 +79,7 @@ export default function HeaderAccount() {
       {/* 휴대폰 폭에서는 자리가 모자라 「관리자」는 마이페이지 안의 버튼으로 간다 */}
       {status.admin && <Link href="/admin" {...newTab} className={`${linkClass} hidden sm:inline-flex`}>관리자</Link>}
       <div className="relative">
-      <Link href="/me" {...newTab} aria-label={`${status.nickname ? `${status.nickname} 마이페이지` : "마이페이지"}${egg ? " · 첫 캐릭터 알이 도착했어요" : ""}`} className="relative flex items-center gap-2 rounded-full py-1 pl-1 pr-1 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha sm:pr-3">
+      <Link href="/me" {...newTab} aria-label={`${status.nickname ? `${status.nickname} 마이페이지` : "마이페이지"}${egg ? ", 첫 캐릭터 알이 도착했어요" : ""}`} className="relative flex items-center gap-2 rounded-full py-1 pl-1 pr-1 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha sm:pr-3">
         <span aria-hidden="true" className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mocha text-[15px] font-bold text-white">
           {face
             // eslint-disable-next-line @next/next/no-img-element

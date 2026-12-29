@@ -70,7 +70,7 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
         <p className="mb-2 animate-pulse rounded-lg bg-rosetan-tint px-2 py-1 text-center text-xs font-bold text-rosetan-deep">💓 두근두근… 순위 집계 중</p>
       )}
       {rows.shown.length === 0 ? (
-        <p className="text-xs leading-relaxed text-mute">퀴즈·설문에 답하거나 실습 결과물을 올리면 여기에 이름이 올라와요.</p>
+        <p className="text-xs leading-relaxed text-mute">퀴즈와 설문에 답하거나 실습 결과물을 올리면 여기에 이름이 올라와요.</p>
       ) : (
         <ol className="space-y-1.5" ref={listRef}>
           {rows.shown.map((r) => (
@@ -88,7 +88,7 @@ export default function LiveRanking({ sessionId, teacher = false, inline = false
         </ol>
       )}
       <p className="mt-3 border-t border-line pt-2 text-[11px] leading-snug text-mute">
-        퀴즈 답 1 · 정답 +2 · 설문 1 · 실습 3{teacher ? " · 이름을 적은 학생만 · 녹화 수업은 머리말에서 끄기" : " · 같은 수업 모두에게 보여요 · 별명이어도 돼요"}
+        퀴즈 답 1, 정답 +2, 설문 1, 실습 3{teacher ? ", 이름을 적은 학생만, 녹화 수업은 머리말에서 끄기" : ", 같은 수업 모두에게 보여요. 별명이어도 돼요"}
       </p>
     </aside>
   );

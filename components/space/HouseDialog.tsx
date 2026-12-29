@@ -61,8 +61,8 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
       <div className="sticky top-0 z-10 flex items-start justify-between bg-mocha-tint px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">{houseTitle(house)}</p>
-          <h2 id="house-title" className="mt-1 text-2xl font-bold">🏠 {info ? `${info.owner}의 집` : "빈 집 · 입주자 구함"}</h2>
-          <p className="mt-1 text-sm text-ink-soft">{info ? `${info.grade}등급 · ${info.weeks}주째` : `주 월세 👣 ${n(rent)}`}</p>
+          <h2 id="house-title" className="mt-1 text-2xl font-bold">🏠 {info ? `${info.owner}의 집` : "빈 집: 입주자 구함"}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{info ? `${info.grade}등급, ${info.weeks}주째` : `주 월세 👣 ${n(rent)}`}</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
@@ -71,13 +71,13 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
         {board && !info && (
           <>
             <ul className="space-y-1.5 rounded-2xl bg-cream px-4 py-3 leading-relaxed">
-              <li>· 입주하면 첫 주 월세 <b>👣 {n(rent)}</b>을 내요. 한 주는 입주한 때부터 7일이에요.</li>
-              <li>· 한 주가 끝나면 다음 주 월세가 자동으로 빠져요. <b>발자국이 모자라면 바로 집이 비고</b> 등급도 사라져요.</li>
-              <li>· 발자국으로 집을 5등급까지 키울 수 있어요. 3등급부터 마당이 생겨요.</li>
-              <li>· 낸 월세와 올리는 데 쓴 발자국은 <b>돌려받지 못해요.</b></li>
+              <li>입주하면 첫 주 월세 <b>👣 {n(rent)}</b>을 내요. 한 주는 입주한 때부터 7일이에요.</li>
+              <li>한 주가 끝나면 다음 주 월세가 자동으로 빠져요. <b>발자국이 모자라면 바로 집이 비고</b> 등급도 사라져요.</li>
+              <li>발자국으로 집을 5등급까지 키울 수 있어요. 3등급부터 마당이 생겨요.</li>
+              <li>낸 월세와 올리는 데 쓴 발자국은 <b>돌려받지 못해요.</b></li>
             </ul>
-            <p className="text-center">내 발자국 <b>👣 {n(balance)}</b>{balance < rent && <span className="text-mocha-deep"> · {n(rent - balance)} 모자라요</span>}</p>
-            <button type="button" disabled={busy || balance < rent} onClick={() => act("rent")} className={`${button} w-full bg-mocha text-paper`}>입주하기 · 👣 {n(rent)}</button>
+            <p className="text-center">내 발자국 <b>👣 {n(balance)}</b>{balance < rent && <span className="text-mocha-deep">, {n(rent - balance)} 모자라요</span>}</p>
+            <button type="button" disabled={busy || balance < rent} onClick={() => act("rent")} className={`${button} w-full bg-mocha text-paper`}>입주하기, 👣 {n(rent)}</button>
           </>
         )}
         {board && info && !info.mine && (
@@ -101,16 +101,16 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
             </div>
             <p className="text-center text-xs text-mute">{balance >= rent ? `마감 때 👣 ${n(rent)}이 자동으로 빠져요.` : `👣 ${n(rent - balance)}이 모자라요. 마감까지 못 채우면 집이 비고 등급이 사라져요.`}</p>
             <button type="button" disabled={busy || balance < rent || left > 7 * 24 * 3600 * 1000} onClick={() => act("prepay")} className={`${button} w-full border border-line-strong bg-paper`}>
-              {left > 7 * 24 * 3600 * 1000 ? "다음 주까지 냈어요" : `한 주 미리 내기 · 👣 ${n(rent)}`}
+              {left > 7 * 24 * 3600 * 1000 ? "다음 주까지 냈어요" : `한 주 미리 내기, 👣 ${n(rent)}`}
             </button>
             {up !== null ? (
               <button type="button" disabled={busy || balance < up} onClick={() => act("upgrade")} className={`${button} w-full bg-mocha text-paper`}>
-                {info.grade + 1}등급으로 올리기 · 👣 {n(up)}{balance < up ? ` (${n(up - balance)} 모자라요)` : ""}
+                {info.grade + 1}등급으로 올리기, 👣 {n(up)}{balance < up ? ` (${n(up - balance)} 모자라요)` : ""}
               </button>
             ) : <p className="rounded-2xl bg-[#fff3c4] px-4 py-3 text-center font-bold text-[#5c3d00]">👑 가장 높은 5등급이에요</p>}
             {info.grade >= YARD.from ? (
               <div className="rounded-2xl bg-cream px-4 py-3">
-                <p className="font-bold">🌿 마당 <span className="font-normal text-mute">· 칸을 누르고 아래에서 친구를 골라요</span></p>
+                <p className="font-bold">🌿 마당 <span className="font-normal text-mute">칸을 누르고 아래에서 친구를 골라요</span></p>
                 {board.pets.length === 0 ? <p className="mt-1 text-mute">아직 드래곤이나 신수가 없어요. 생기면 마당에 둘 수 있어요.</p> : (
                   <>
                   <div className="mt-2 grid grid-cols-2 gap-2">
@@ -144,7 +144,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
                   </>
                 )}
               </div>
-            ) : <p className="text-center text-xs text-mute">{info.grade < HOUSE_GO_FROM ? "2등급부터 어디서든 「내 집으로 가기」를 쓸 수 있어요(위쪽 존 이름을 누르면 나와요)." : "위쪽 존 이름을 누르면 「내 집으로 가기」가 있어요. 3등급부터 마당이 생기고 드래곤 · 신수를 둘 수 있어요."}</p>}
+            ) : <p className="text-center text-xs text-mute">{info.grade < HOUSE_GO_FROM ? "2등급부터 어디서든 「내 집으로 가기」를 쓸 수 있어요(위쪽 존 이름을 누르면 나와요)." : "위쪽 존 이름을 누르면 「내 집으로 가기」가 있어요. 3등급부터 마당이 생기고 드래곤과 신수를 둘 수 있어요."}</p>}
             <GreetBox key={info.greet} now={info.greet} hidden={info.greetHidden} busy={busy} onSave={(text) => simple("greet", text)} />
             {leaving ? (
               <div className="rounded-2xl bg-[#fde3dc] px-4 py-3 text-center">
@@ -168,13 +168,13 @@ function GreetBox({ now, hidden, busy, onSave }: { now: string; hidden: boolean;
   const [text, setText] = useState(now);
   return (
     <form className="rounded-2xl bg-cream px-4 py-3" onSubmit={(e) => { e.preventDefault(); onSave(text); }}>
-      <label htmlFor="house-greet" className="font-bold">💬 한 줄 인사말 <span className="font-normal text-mute">· 문패 아래에 보여요</span></label>
+      <label htmlFor="house-greet" className="font-bold">💬 한 줄 인사말 <span className="font-normal text-mute">문패 아래에 보여요</span></label>
       <div className="mt-2 flex gap-2">
         <input id="house-greet" value={text} maxLength={HOUSE_GREET_MAX} onChange={(e) => setText(e.target.value)} placeholder="예: 어서 오세요, 반가워요!" autoComplete="off"
           className="min-w-0 flex-1 rounded-xl border border-line-strong bg-paper px-3 py-2 text-sm" />
         <button type="submit" disabled={busy || text.trim() === now} className="shrink-0 rounded-xl bg-mocha px-3 py-2 text-sm font-bold text-paper disabled:opacity-50">저장</button>
       </div>
-      <p className="mt-1 text-[11px] text-mute">{text.length} / {HOUSE_GREET_MAX}자 · 다른 사람이 보는 글이에요. 이름 · 연락처 같은 개인정보나 남을 불편하게 하는 말은 쓰지 마세요. 신고가 쌓이면 가려져요.</p>
+      <p className="mt-1 text-[11px] text-mute">{text.length} / {HOUSE_GREET_MAX}자, 다른 사람이 보는 글이에요. 이름과 연락처 같은 개인정보나 남을 불편하게 하는 말은 쓰지 마세요. 신고가 쌓이면 가려져요.</p>
       {hidden && <p className="mt-1 text-xs font-bold text-[#a3301a]">신고가 쌓여 지금은 가려져 있어요. 고쳐 쓰면 다시 보여요.</p>}
     </form>
   );
@@ -185,7 +185,7 @@ export function HouseDueChip({ left, onOpen }: { left: number; onOpen: () => voi
   return (
     <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onOpen}
       className="fixed left-1/2 top-[72px] z-[60] -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-[#a3301a] bg-[#fde3dc] px-4 py-1.5 text-sm font-bold text-[#a3301a] shadow-md">
-      🏠 월세 마감까지 {leftText(left)} · 눌러서 확인
+      🏠 월세 마감까지 {leftText(left)}, 눌러서 확인
     </button>
   );
 }

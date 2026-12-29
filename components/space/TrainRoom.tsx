@@ -221,12 +221,12 @@ export default function TrainRoom({ first, knightUrl, userId }: { first: Train; 
         <div>
           {/* 마을에서 새 탭으로 열었으면(2026-12-04 사용자 「마을 탭 그대로 유지하고 새 탭에서」) 이 탭만 닫는다. 닫히지 않으면 마을로 간다 */}
           <Link href="/space" className="text-sm text-mute hover:text-mocha" onClick={(e) => { if (new URLSearchParams(window.location.search).get("tab") !== "1") return; e.preventDefault(); window.close(); setTimeout(() => router.push("/space"), 300); }}>← 훈련 끝내기(마을로)</Link>
-          <h1 className="mt-1 text-2xl font-bold">🗡️ 훈련장 · 파이썬 훈련</h1>
+          <h1 className="mt-1 text-2xl font-bold">🗡️ 훈련장: 파이썬 훈련</h1>
           <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기. 앞 단계를 풀면 다음 단계가 열려요.</p>
         </div>
         <div className="rounded-2xl border border-line bg-cream px-4 py-2 text-sm">
           <p title="마을 전체에서 하루에 받을 수 있는 발자국은 1000개예요">오늘 받은 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b></p>
-          <p className="text-xs text-mute">{train.bonus ? "대표 캐릭터가 중세 왕국 캐릭터라 발자국 2배 적용 중" : "대표 캐릭터가 중세 왕국 캐릭터면 발자국 2배"} · 끝까지 푼 문제 {solvedCount}/{train.problems.length}</p>
+          <p className="text-xs text-mute">{train.bonus ? "대표 캐릭터가 중세 왕국 캐릭터라 발자국 2배 적용 중" : "대표 캐릭터가 중세 왕국 캐릭터면 발자국 2배"}, 끝까지 푼 문제 {solvedCount}/{train.problems.length}</p>
         </div>
       </div>
 
@@ -285,7 +285,7 @@ export default function TrainRoom({ first, knightUrl, userId }: { first: Train; 
           </div>
           <p className="mt-2 text-xs text-mute">
             {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 봐도 발자국은 없어요." : mine.owed ? (full ? "하루 한도에 막혀 못 받은 단계예요. 다른 날 다시 맞히면 받아요." : `하루 한도에 막혔던 단계예요. 다시 맞히면 🐾 ${Math.min(reward, train.cap - train.today)}개`) : "이미 푼 단계예요. 다시 풀어 봐도 발자국은 없어요.")
-              : full ? "오늘 발자국 한도(1000) 끝 · 연습 중 (발자국 없이 계속 풀 수 있어요)" : `맞히면 🐾 ${Math.min(reward, train.cap - train.today)}개`}
+              : full ? "오늘 발자국 한도(1000) 끝, 연습 중 (발자국 없이 계속 풀 수 있어요)" : `맞히면 🐾 ${Math.min(reward, train.cap - train.today)}개`}
           </p>
 
           {stage === 1 ? (

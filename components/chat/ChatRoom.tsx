@@ -65,8 +65,8 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
       const connection = io(body.url, { auth: { ticket: body.ticket }, transports: ['websocket'], reconnectionDelayMax: 5000 });
       socket.current = connection;
       connection.on('connect', () => { setStatus('실시간 연결됨'); setError(''); });
-      connection.on('disconnect', () => setStatus('연결 끊김 · 다시 입장해 주세요'));
-      connection.on('connect_error', () => setStatus('연결 실패 · 다시 입장해 주세요'));
+      connection.on('disconnect', () => setStatus('연결 끊김, 다시 입장해 주세요'));
+      connection.on('connect_error', () => setStatus('연결 실패, 다시 입장해 주세요'));
       connection.on('chat-error', (message: string) => setError(message));
       connection.on('snapshot', (next: Snapshot) => {
         if (next.revision < revision.current) return;
@@ -76,7 +76,7 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
         latest.current = newest;
         setData(current => ({ ...next, messages: [...current.messages.filter(m => next.messages.length > 0 && BigInt(m.id) < BigInt(next.messages[0].id)), ...next.messages], hasMore: current.messages.length > 100 ? current.hasMore : next.hasMore }));
       });
-    } catch (e) { setError(e instanceof Error ? e.message : '채팅 입장에 실패했어요.'); setStatus('연결 실패 · 다시 입장해 주세요'); }
+    } catch (e) { setError(e instanceof Error ? e.message : '채팅 입장에 실패했어요.'); setStatus('연결 실패, 다시 입장해 주세요'); }
     finally { if (attempt === generation.current) setJoining(false); }
   }, [key, role, sessionId]);
   useEffect(() => {
@@ -181,7 +181,7 @@ export function ChatPanel({ card = false }: { card?: boolean }) {
   useEffect(() => { if (nearBottom.current) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [lastId]);
   if (!chat) return null;
   const { draft, setDraft, busy } = chat;
-  const run = async (cmd: Command) => { try { setError(''); await chat.send(cmd); } catch (e) { setError(e instanceof Error ? e.message : '전송 실패 · 다시 시도해 주세요.'); } };
+  const run = async (cmd: Command) => { try { setError(''); await chat.send(cmd); } catch (e) { setError(e instanceof Error ? e.message : '전송 실패, 다시 시도해 주세요.'); } };
   const render = (m: Message, pinned = false, grouped = false) => <ChatMessage key={m.id} message={m} grouped={grouped} pinned={pinned} teacher={chat.teacher} actorId={chat.id} run={run} />;
   const pinned = chat.data.pinned;
   const waiting = chat.data.people?.filter(p => !pinned?.reactions.some(r => r.actor === p.id)) || [];

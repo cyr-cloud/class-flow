@@ -93,7 +93,7 @@ test('칭호 탭(GAME-219): 못 모은 칭호는 이름을 내려주지 않고 �
   assert.ok(!JSON.stringify(locked).includes('퀴즈 고수'));
   assert.ok(locked.some((t) => t.how === '강아지 퀴즈 정답 120 / 200개'));
   assert.ok(locked.some((t) => t.how === 'Lv.30 / Lv.40'));
-  assert.ok(locked.some((t) => t.how === '숨바꼭질에서 찾아낸 사람 · 준비 중'));
+  assert.ok(locked.some((t) => t.how === '숨바꼭질에서 찾아낸 사람, 준비 중'));
   assert.ok(locked.some((t) => t.how === '팀에 들어가기'));
   const got = list.filter((t) => t.got);
   assert.deepEqual(got.map((t) => t.id).sort(), ['lord', 'lv10', 'lv20', 'lv30', 'lv5', 'quiz10', 'quiz100', 'quiz30', 'quiz50'].sort());

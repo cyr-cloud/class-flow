@@ -2,9 +2,9 @@
 // 사람 정보는 남기지 않는다. 출처 이름만 DB(record_link_visit)에 보낸다.
 
 export const LINK_SOURCES = {
-  youtube: { label: '유튜브', param: 'yt', hint: '영상 설명란·고정 댓글' },
-  inflearn: { label: '인프런', param: 'inf', hint: '강의 자료·수업 노트' },
-  qr: { label: 'QR', param: 'qr', hint: '수업 화면·인쇄물' },
+  youtube: { label: '유튜브', param: 'yt', hint: '영상 설명란과 고정 댓글' },
+  inflearn: { label: '인프런', param: 'inf', hint: '강의 자료와 수업 노트' },
+  qr: { label: 'QR', param: 'qr', hint: '수업 화면과 인쇄물' },
   other: { label: '기타', param: '', hint: '출처 표시 없이 들어온 것' },
 } as const;
 export type LinkSource = keyof typeof LINK_SOURCES;

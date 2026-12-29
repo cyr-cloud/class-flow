@@ -17,7 +17,7 @@ export default function TeacherApply({ status }: { status: Exclude<TeacherStatus
   if (status === "pending") {
     return (
       <p className="mt-6 rounded-2xl bg-mocha-tint px-5 py-4 text-sm leading-relaxed text-mocha-deep">
-        <b className="block text-[15px]">강사 신청을 받았어요 · 심사 중</b>
+        <b className="block text-[15px]">강사 신청을 받았어요. 심사 중</b>
         관리자가 확인하면 이 화면에서 바로 수업을 만들 수 있어요. 그동안은 학생으로 수업에 참여할 수 있어요.
       </p>
     );
@@ -49,7 +49,7 @@ export default function TeacherApply({ status }: { status: Exclude<TeacherStatus
         placeholder="예: 파이썬 기초, 데이터 분석"
         className="rounded-xl border border-line-strong bg-paper px-4 py-3 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60" />
       <p className="text-xs leading-relaxed text-mute">실명과 강의 분야는 강사 승인 심사에만 쓰고 운영자만 봐요. 다른 회원에게는 닉네임만 보여요.</p>
-      <label htmlFor="teacher-message" className="text-sm font-medium text-ink">소속 · 하고 싶은 말 (선택)</label>
+      <label htmlFor="teacher-message" className="text-sm font-medium text-ink">소속, 하고 싶은 말 (선택)</label>
       <textarea id="teacher-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={TEACHER_MESSAGE_MAX} rows={3} disabled={busy}
         placeholder="예: OO교육원 파이썬 기초 강의"
         className="rounded-xl border border-line-strong bg-paper px-4 py-3 text-sm text-ink outline-none focus:border-mocha disabled:opacity-60" />

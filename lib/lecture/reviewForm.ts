@@ -107,9 +107,9 @@ export function formSummary(c: FormContent, all: SurveyResponse[]) {
 export const PRESET_ITEMS: { key: string; label: string; item: FormItem }[] = [
   { key: "level", label: "지난 수업 난이도 (1~10)", item: { kind: "scale", q: "지난 수업 난이도는 어땠나요?", max: 10, low: "너무 쉬웠어요", high: "너무 어려웠어요" } },
   { key: "speed", label: "지난 수업 속도 (1~10)", item: { kind: "scale", q: "지난 수업 속도는 어땠나요?", max: 10, low: "너무 느렸어요", high: "너무 빨라 따라가기 어려웠어요" } },
-  { key: "hard", label: "어려웠던 부분 · 강사만 봄", item: { kind: "text", q: "지난 수업에서 어려웠던 부분이나 다시 듣고 싶은 부분을 적어 주세요.", private: true } },
-  { key: "ask", label: "강사에게 건의할 점 · 강사만 봄", item: { kind: "text", q: "강사님께 건의하고 싶은 점이 있다면 적어 주세요.", private: true } },
-  { key: "tmi", label: "오늘의 TMI · 아무말 대잔치", item: { kind: "text", q: "오늘의 TMI · 아무말 대잔치 (음악 추천도 좋아요)" } },
+  { key: "hard", label: "어려웠던 부분, 강사만 봄", item: { kind: "text", q: "지난 수업에서 어려웠던 부분이나 다시 듣고 싶은 부분을 적어 주세요.", private: true } },
+  { key: "ask", label: "강사에게 건의할 점, 강사만 봄", item: { kind: "text", q: "강사님께 건의하고 싶은 점이 있다면 적어 주세요.", private: true } },
+  { key: "tmi", label: "오늘의 TMI, 아무말 대잔치", item: { kind: "text", q: "오늘의 TMI, 아무말 대잔치 (음악 추천도 좋아요)" } },
 ];
 
 /**

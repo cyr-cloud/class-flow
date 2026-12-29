@@ -61,8 +61,8 @@ export default function VisitStamp({ open, onOpen, onClose }: { open: boolean; o
         {visit.full > 0 ? <p className={styles.stampWin}>🎉 이번 달 개근! 선물 +{visit.full}</p> : visit.bonus > 0 && <p className={styles.stampWin}>도장 {count}개를 모았어요! 선물 +{visit.bonus}</p>}
         <ul className={styles.gifts}>
           <li><span>매일</span><b>+2</b></li>
-          <li><span>{Math.floor(count / 7) < Math.floor(visit.size / 7) ? `도장 7개마다 · ${7 - (count % 7)}개 남음` : "도장 7개마다 · 모두 받음"}</span><b>+5</b></li>
-          <li data-off={!perfect}><span>한 달 개근{perfect && !rest ? " · 받음" : perfect ? ` · ${rest}일 남음` : " · 다음 달에 도전"}</span><b>+20</b></li>
+          <li><span>{Math.floor(count / 7) < Math.floor(visit.size / 7) ? `도장 7개마다, ${7 - (count % 7)}개 남음` : "도장 7개마다, 모두 받음"}</span><b>+5</b></li>
+          <li data-off={!perfect}><span>한 달 개근{perfect && !rest ? ", 받음" : perfect ? `, ${rest}일 남음` : ", 다음 달에 도전"}</span><b>+20</b></li>
         </ul>
         <button type="button" ref={ok} className={styles.stampOk} onClick={() => ref.current?.close()}>확인</button>
       </>}

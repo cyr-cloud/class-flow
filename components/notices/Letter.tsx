@@ -46,7 +46,7 @@ export default function Letter({ kind = XMAS, onDone, onLater }: { kind?: string
       </div>
     );
   }
-  const all = gift.more ? [gift, ...gift.more] : [gift], names = all.map((g) => g.name).join(" · ");
+  const all = gift.more ? [gift, ...gift.more] : [gift], names = all.map((g) => g.name).join(", ");
   if (!shown) {
     return (
       <div className={styles.letter}>

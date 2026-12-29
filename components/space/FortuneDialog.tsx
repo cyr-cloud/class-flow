@@ -25,7 +25,7 @@ export default function FortuneDialog({ image, onClose }: { image?: string; onCl
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#dcefee] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중앙 광장</p>
-          <h2 id="fortune-title" className="mt-1 text-2xl font-bold">⛲ 소원 분수 · 오늘의 운세</h2>
+          <h2 id="fortune-title" className="mt-1 text-2xl font-bold">⛲ 소원 분수 오늘의 운세</h2>
           <p className="mt-1 text-sm text-ink-soft">동전 하나 퐁! 하루에 한 번 바뀌어요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>

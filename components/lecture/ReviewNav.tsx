@@ -21,7 +21,7 @@ export default function ReviewNav({ page, step, total, webDeck, edges, chapters,
       <button type="button" onClick={() => onMove(-1)} disabled={!edges.prev} className={navBtn}>← 이전</button>
       {/* 장 번호를 누르면 장 목록(CLS-85) — 번호 입력·제목 찾기도 여기서 */}
       <ChapterPicker chapters={chapters} current={page} onPick={onJump} label={`지금 ${page}장${total ? ` / 전체 ${total}장` : ""}. 눌러서 장 목록 열기`}>
-        {page}{total ? ` / ${total}` : ""}장{webDeck ? ` · ${step}단계` : ""}
+        {page}{total ? ` / ${total}` : ""}장{webDeck ? `, ${step}단계` : ""}
       </ChapterPicker>
       <button type="button" onClick={() => onMove(1)} disabled={!edges.next} className={navBtn}>다음 →</button>
       <button type="button" onClick={() => onJump(total || 1)} disabled={!edges.last} title="마지막 장으로 (End)" className={navBtn}>끝</button>

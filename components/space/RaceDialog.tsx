@@ -94,7 +94,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
       className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] max-h-[92dvh] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f6ecd2] px-6 pb-4 pt-6">
         <div>
-          <p className="text-xs font-bold text-mocha-deep">중세 왕국 · 시장</p>
+          <p className="text-xs font-bold text-mocha-deep">중세 왕국 시장</p>
           <h2 id="race-title" className="mt-1 text-2xl font-bold">🐉 드래곤 경마장</h2>
           <p className="mt-1 text-sm text-ink-soft">5분마다 한 판! 1등을 맞히거나, 3등 안에 들 드래곤을 골라 발자국을 걸어요. 맞히면 건 만큼 × 배당을 받아요.</p>
         </div>
@@ -109,7 +109,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
               {phase === "bet" ? <>걸기 마감까지 <b className="tabular-nums text-mocha-deep">{clock(Math.ceil(state.close - at))}</b></>
                 : phase === "closed" ? <>마감! 곧 출발해요 <b className="tabular-nums text-mocha-deep">{Math.ceil(state.start - at)}</b></>
                 : phase === "run" ? "달리는 중! 🏁"
-                : <>🏆 1등 <b className="text-mocha-deep">{RACERS[winner - 1]?.name}</b> · 다음 판까지 {Math.ceil(state.period - at)}초</>}
+                : <>🏆 1등 <b className="text-mocha-deep">{RACERS[winner - 1]?.name}</b>, 다음 판까지 {Math.ceil(state.period - at)}초</>}
             </p>
             <p className="text-sm text-ink-soft">내 발자국 <b className="tabular-nums text-ink">{state.balance.toLocaleString()}</b></p>
           </div>
@@ -141,7 +141,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
           {phase === "result" && state.mine && (
             <p role="status" className={`mt-3 rounded-2xl px-4 py-3 text-sm font-bold ${mineHit ? "bg-tendril/20 text-ink" : "bg-gardenia text-ink-soft"}`}>
               {mineHit
-                ? `🎉 맞혔어요! ${RACERS[state.mine.dragon - 1].name} ${(state.finish?.indexOf(state.mine.dragon) ?? 0) + 1}등 · 발자국 ${Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}개를 받아요.`
+                ? `🎉 맞혔어요! ${RACERS[state.mine.dragon - 1].name} ${(state.finish?.indexOf(state.mine.dragon) ?? 0) + 1}등, 발자국 ${Math.floor(state.mine.amount * oddsOf(state.mine.kind, state.mine.dragon)).toLocaleString()}개를 받아요.`
                 : `아쉬워요. ${RACERS[state.mine.dragon - 1].name}에게 건 발자국 ${state.mine.amount.toLocaleString()}개를 잃었어요.`}
             </p>
           )}
@@ -149,7 +149,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
           {/* 거는 방법 고르기 */}
           {phase === "bet" && !state.mine && state.place && (
             <div role="radiogroup" aria-label="거는 방법" className="mt-4 grid grid-cols-2 gap-2">
-              {([["win", "🏆 1등 맞히기", "배당이 커요"], ["place", "🥉 3등 안에 들기", "자주 맞혀요 · 배당은 낮아요"]] as const).map(([k, label, note]) => (
+              {([["win", "🏆 1등 맞히기", "배당이 커요"], ["place", "🥉 3등 안에 들기", "자주 맞혀요. 배당은 낮아요"]] as const).map(([k, label, note]) => (
                 <button key={k} type="button" role="radio" aria-checked={useKind === k} onClick={() => setKind(k)}
                   className={`rounded-2xl border px-3 py-2 text-left ${useKind === k ? "border-ink bg-ink text-white" : "border-line-strong bg-paper text-ink-soft"}`}>
                   <b className="block text-sm">{label}</b>
@@ -207,7 +207,7 @@ export default function RaceDialog({ images, onBet, onClose }: { images: Record<
           ) : <p className="mt-4 text-sm text-mute">이번 판은 마감됐어요. 다음 판에 걸 수 있어요.</p>}
 
           {state.last && state.last.race !== state.race && (
-            <p className="mt-3 text-xs text-ink-soft">지난 내 판: 1등 {RACERS[state.last.winner - 1]?.name} · {state.last.won ? `발자국 ${state.last.won.toLocaleString()}개를 받았어요` : `발자국 ${state.last.amount.toLocaleString()}개를 잃었어요`}</p>
+            <p className="mt-3 text-xs text-ink-soft">지난 내 판: 1등 {RACERS[state.last.winner - 1]?.name}, {state.last.won ? `발자국 ${state.last.won.toLocaleString()}개를 받았어요` : `발자국 ${state.last.amount.toLocaleString()}개를 잃었어요`}</p>
           )}
           <p className="mt-4 text-[11px] leading-relaxed text-mute">배당은 판마다 달라져요. 배당이 높을수록 맞힐 가능성은 낮아요. 한 판에 한 번만 걸 수 있어요. 발자국은 마을에서만 쓰는 점수라 현금 가치가 없고, 사거나 팔거나 바꿀 수 없어요. 경마장에서 얻은 발자국은 레벨과 순위에 들어가지 않아요.</p>
         </>}

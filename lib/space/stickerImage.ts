@@ -63,7 +63,7 @@ export async function strokesToSticker(strokes: readonly Stroke[]): Promise<Blob
  * 큰 사진은 먼저 한 변 768칸으로 줄여서 계산한다.
  */
 export async function fileToSticker(file: File): Promise<Blob> {
-  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw Error('png · jpg · webp 그림만 올릴 수 있어요.');
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw Error('png, jpg, webp 그림만 올릴 수 있어요.');
   if (file.size > 8 * 1024 * 1024) throw Error('그림 파일이 너무 커요(8MB까지).');
   const bmp = await createImageBitmap(file).catch(() => null);
   if (!bmp) throw Error('그림을 열지 못했어요. 다른 파일로 해 주세요.');

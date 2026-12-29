@@ -10,11 +10,11 @@ export default function LiveStatus({ sessionId, compact = false }: { sessionId: 
   if (compact) {
     const ok = state.status === "실시간 연결됨" && !state.error;
     const label = ok ? "연결됨" : state.status;
-    return <span role="status" title={`${state.status}${state.error ? ` · ${state.error}` : ""}`}
+    return <span role="status" title={`${state.status}${state.error ? `, ${state.error}` : ""}`}
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${ok ? "text-tendril-deep" : "bg-rosetan/10 text-rosetan-deep"}`}>
       <span aria-hidden className={`h-2 w-2 rounded-full ${ok ? "bg-tendril" : "animate-pulse bg-rosetan"}`} />
-      {label}{state.error && ` · ${state.error}`}
+      {label}{state.error && `, ${state.error}`}
     </span>;
   }
-  return <p role="status" className="mb-4 text-sm text-ink-soft">{state.status}{state.error && ` · ${state.error}`}</p>;
+  return <p role="status" className="mb-4 text-sm text-ink-soft">{state.status}{state.error && `, ${state.error}`}</p>;
 }

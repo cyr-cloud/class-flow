@@ -91,7 +91,7 @@ export default function LabBoardButton({
         onClick={openList}
         className="rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-mocha hover:text-mocha"
       >
-        실습 게시판 · {labs.length}
+        실습 게시판, {labs.length}
       </button>
 
       {/* 오른쪽에 늘 떠 있는 결과물 올리기 — 실습 장이면 그 실습, 아니면 실습 게시판 목록 */}
@@ -99,7 +99,7 @@ export default function LabBoardButton({
       {!anyOpen && createPortal(
         <button type="button" onClick={() => (hereLab ? openPanel(hereLab) : openList())}
           className="fixed bottom-24 right-[max(var(--page-gutter),calc((100vw-var(--page-max))/2))] z-30 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-semibold text-ink shadow-md hover:border-mocha xl:hidden">
-          🖼️ {hereLab ? `실습 ${hereLab.labNo} 결과물 올리기` : `결과물 · 실습 ${labs.length}개`}
+          🖼️ {hereLab ? `실습 ${hereLab.labNo} 결과물 올리기` : `결과물, 실습 ${labs.length}개`}
         </button>,
         document.body,
       )}
@@ -155,7 +155,7 @@ export default function LabBoardButton({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-ink">{lab.title}</span>
                         <span className="mt-0.5 block text-xs text-mute">
-                          {onGoTo ? `가이드 장으로 가기 · 결과물 ${count}개` : `결과물 ${count}개${lab.guide ? " · 가이드 있음" : ""}`}
+                          {onGoTo ? `가이드 장으로 가기, 결과물 ${count}개` : `결과물 ${count}개${lab.guide ? ", 가이드 있음" : ""}`}
                         </span>
                       </span>
                       {now && (
@@ -171,7 +171,7 @@ export default function LabBoardButton({
                         onClick={() => setOpen(lab)}
                         className="shrink-0 rounded-xl border border-line bg-paper px-3 text-xs font-medium text-ink-soft hover:border-mocha hover:text-mocha"
                       >
-                        결과물<br />보기·올리기
+                        결과물<br />보기와 올리기
                       </button>
                     )}
                   </li>

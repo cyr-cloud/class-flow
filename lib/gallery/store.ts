@@ -5,8 +5,8 @@ import type { LessonStatRow, LinkStatRow, SignupDay, SignupTotals } from '@/lib/
 
 // 결과물 갤러리 읽기·쓰기. 권한 판단은 DB 함수(202611200001)가 한다.
 
-export const CONSENT_MESSAGE = '이용약관·개인정보처리방침 동의와 만 14세 이상 확인이 필요해요. 마이페이지 > 닉네임 화면에서 확인해 주세요.';
-export const BANNED_MESSAGE = '업로드가 정지된 계정이에요. 결과물·댓글을 올릴 수 없어요. 궁금한 점은 강사에게 문의해주세요.';
+export const CONSENT_MESSAGE = '이용약관, 개인정보처리방침 동의와 만 14세 이상 확인이 필요해요. 마이페이지 > 닉네임 화면에서 확인해 주세요.';
+export const BANNED_MESSAGE = '업로드가 정지된 계정이에요. 결과물과 댓글을 올릴 수 없어요. 궁금한 점은 강사에게 문의해주세요.';
 
 export interface GalleryPost {
   id: string;

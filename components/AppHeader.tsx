@@ -80,7 +80,7 @@ export default function AppHeader() {
         </Link>
 
         <nav aria-label="수업 메뉴" className="flex min-w-0 items-center gap-1 sm:gap-3">
-          {canTeach && <div role="group" aria-label="강사·학생 화면 전환" className="flex shrink-0 items-center rounded-full bg-white/10 p-1">
+          {canTeach && <div role="group" aria-label="강사와 학생 화면 전환" className="flex shrink-0 items-center rounded-full bg-white/10 p-1">
             <button type="button" onClick={openTeacher} aria-pressed={headerRole === "teacher"} className={roleButton(headerRole === "teacher")}>
               강사
             </button>

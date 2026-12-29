@@ -16,7 +16,7 @@ export async function importPptQuizzes(sessionId:string,notes:SlideNote[],progre
   for(const [i,slide] of slides.entries()) {
     const originalPage=slide.pdfPage??slide.slideNo;
     const note=notes.find(n=>n.slideNo===originalPage);
-    progress(`PPT 퀴즈 불러오는 중 ${i+1}/${slides.length} · ${slide.slideNo}쪽. 완료된 문항은 바로 저장됩니다.`);
+    progress(`PPT 퀴즈 불러오는 중 ${i+1}/${slides.length}, ${slide.slideNo}쪽. 완료된 문항은 바로 저장됩니다.`);
     try {
       if(client.snapshot().session.pdfKey!==pdfKey) throw Error("자료가 교체되어 불러오기를 중단했어요.");
       if(!note?.text.trim()) throw Error("발표자 노트가 없어 정답을 확인할 수 없음");
@@ -33,5 +33,5 @@ export async function importPptQuizzes(sessionId:string,notes:SlideNote[],progre
       saved++;
     } catch(error) {failed.push(`${slide.slideNo}쪽: ${error instanceof Error?error.message:"불러오기 실패"}`);}
   }
-  return `PPT 퀴즈 ${saved}쪽을 불러왔어요.${failed.length?` 확인이 필요한 ${failed.length}쪽 — ${failed.join(" / ")}. ‘PPT 퀴즈 다시 불러오기’로 재시도할 수 있어요.`:" 기존 문제·선택지·정답을 확인해 주세요."}`;
+  return `PPT 퀴즈 ${saved}쪽을 불러왔어요.${failed.length?` 확인이 필요한 ${failed.length}쪽 — ${failed.join(" / ")}. ‘PPT 퀴즈 다시 불러오기’로 재시도할 수 있어요.`:" 기존 문제, 선택지, 정답을 확인해 주세요."}`;
 }

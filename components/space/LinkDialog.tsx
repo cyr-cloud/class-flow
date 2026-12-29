@@ -20,7 +20,7 @@ export default function LinkDialog({ href, host, by, onClose }: { href: string; 
         <p className="mt-0.5 break-all text-lg font-bold">{host}</p>
         <p className="mt-1 break-all text-xs text-ink-soft">{href}</p>
       </div>
-      <p className="mt-3 text-xs leading-5 text-ink-soft">아는 사람이 보낸 링크만 열어 주세요. 열린 사이트에서 로그인·비밀번호·결제 정보를 묻는다면 바로 닫으세요.</p>
+      <p className="mt-3 text-xs leading-5 text-ink-soft">아는 사람이 보낸 링크만 열어 주세요. 열린 사이트에서 로그인, 비밀번호, 결제 정보를 묻는다면 바로 닫으세요.</p>
       <div className="mt-5 flex gap-2">
         <button type="button" onClick={go} className="flex-1 rounded-full bg-ink px-4 py-3 text-sm font-bold text-white hover:bg-mocha-deep">새 탭에서 열기</button>
         <button type="button" autoFocus onClick={() => ref.current?.close()} className="rounded-full bg-gardenia px-5 py-3 text-sm font-bold">취소</button>

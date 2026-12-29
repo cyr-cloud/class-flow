@@ -42,6 +42,20 @@ export function shiftBy(list: readonly Stroke[], ids: readonly string[], dx: num
   return { dx: x, dy: y, list: list.map((l) => (l.i && want.has(l.i) ? { ...l, p: l.p.map((v, i) => v + (i % 2 ? y : x)) } : l)) };
 }
 
+/** 되돌릴 수 있게 떼어 둔 것: 그림과, 바로 아래 있던 그림의 이름(맨 아래면 null) */
+export interface Taken { line: Stroke; at: string | null }
+export const takeOut = (list: readonly Stroke[], ids: readonly string[]): Taken[] => list.flatMap((line, k) => (line.i && ids.includes(line.i) ? [{ line, at: list[k - 1]?.i ?? null }] : []));
+/** 떼어 둔 것을 있던 자리에 되돌린다. chat-server/draw.mjs의 putBack과 같다 */
+export function putBack(list: readonly Stroke[], items: readonly Taken[]) {
+  const out = [...list];
+  for (const { line, at } of items) {
+    if (line.i && out.some((l) => l.i === line.i)) continue;
+    const k = at === null ? 0 : out.findIndex((l) => l.i === at) + 1;
+    out.splice(at !== null && !k ? out.length : k, 0, line);
+  }
+  return out;
+}
+
 /** 선 묶음을 0~1000 칸 SVG로 */
 export function StrokeSvg({ strokes, className, style }: { strokes: readonly Stroke[]; className?: string; style?: React.CSSProperties }) {
   return (

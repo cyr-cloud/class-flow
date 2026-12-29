@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const file = form.get('file'), name = form.get('name'), price = Number(form.get('price')), agree = form.get('agree');
     if (!(file instanceof Blob) || file.size > STICKER_MAX_BYTES) return Response.json({ message: '그림이 너무 커요.' }, { status: 413 });
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 20) return Response.json({ message: '이름은 1~20자로 써 주세요.' }, { status: 400 });
-    if (!(FRIEND_PRICES as readonly number[]).includes(price)) return Response.json({ message: '값은 10 · 20 · 50 중에 골라 주세요.' }, { status: 400 });
+    if (!(FRIEND_PRICES as readonly number[]).includes(price)) return Response.json({ message: '값은 10, 20, 50 중에 골라 주세요.' }, { status: 400 });
     if (agree !== 'yes') return Response.json({ message: '올리기 약속에 동의해 주세요.' }, { status: 400 });
     const bytes = new Uint8Array(await file.arrayBuffer());
     const size = webpSize(bytes);

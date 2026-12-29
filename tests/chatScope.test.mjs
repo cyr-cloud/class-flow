@@ -37,7 +37,7 @@ test('admin gets 공지 in the same dropdown, students never see it', () => {
 test('the input text is short enough not to be cut, the note under the log says who sees it', () => {
   for (const s of ['team', 'whisper', 'notice']) assert.ok(scopePlaceholder(s, {whisperName: '가람', allText: 'x'}).length <= 14, s);
   assert.equal(scopePlaceholder('all', {allText: '여기에 말해 보세요'}), '여기에 말해 보세요');
-  assert.match(scopeNote('team', {}), /우리 팀원에게만 보여요 · 강사님과 운영진도 볼 수 있어요/);
+  assert.match(scopeNote('team', {}), /우리 팀원에게만 보여요\. 강사님과 운영진도 볼 수 있어요/);
   assert.match(scopeNote('whisper', {whisperName: '가람'}), /가람님에게만 보여요/);
   assert.match(scopeNote('whisper', {whisperName: null}), /먼저 골라/);
   assert.match(scopeNote('notice', {}), /모두의 화면/);

@@ -40,7 +40,7 @@ function Intro({ trainOpen }: { trainOpen: boolean }) {
       <p className="mt-1 text-sm font-semibold text-mocha-deep">읽고, 풀고, 한 걸음씩</p>
       <p className="mt-1 text-sm text-ink-soft">분야와 과목을 골라 단원마다 이론을 읽고 문제를 풀어요. 코드 문제는 빈칸 채우기 → 한 줄 쓰기 → 전부 쓰기 세 단계로 나아가요. 세 단계로 바꾸는 중인 과목은 「준비 중」이에요.</p>
       <p className="mt-1 text-xs text-mute">
-        {trainOpen ? "배움 오솔길 문제는 모두 진도가 계정에 저장되고, 마을 회원은 맞힐 때마다 발자국을 받아요(고르기·빈칸 1개, 코드 단계 2·4·8개)." : "진도는 계정에 저장돼요. 마을 회원이 되면 맞힐 때마다 발자국을 받아요. 훈련장 문제는 공개를 준비 중이에요."}
+        {trainOpen ? "배움 오솔길 문제는 모두 진도가 계정에 저장되고, 마을 회원은 맞힐 때마다 발자국을 받아요(고르기와 빈칸 1개, 코드 단계 2개, 4개, 8개)." : "진도는 계정에 저장돼요. 마을 회원이 되면 맞힐 때마다 발자국을 받아요. 훈련장 문제는 공개를 준비 중이에요."}
       </p>
     </div>
   );
@@ -70,7 +70,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, ban
         <Link href={practicePath(lastItem.category, lastItem.id)}
           className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-white hover:bg-mocha-deep focus-visible:outline-2 focus-visible:outline-mocha">
           <span className="min-w-0">
-            <span className="block text-xs text-white/70">이어서 풀기 · {practiceCategory(lastItem.category).name}</span>
+            <span className="block text-xs text-white/70">이어서 풀기: {practiceCategory(lastItem.category).name}</span>
             <span className="block truncate font-bold">{lastItem.title}</span>
           </span>
           <span className="shrink-0 text-sm font-bold">계속 →</span>
@@ -158,7 +158,7 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, ban
             if (!ids.length) return (
               <li key={e.id} className="rounded-xl border border-dashed border-line-strong bg-paper p-4 text-mute">
                 <b className="text-sm text-ink-soft">{e.name}</b>
-                <p className="mt-1 text-xs">{e.parts.join(" · ")}</p>
+                <p className="mt-1 text-xs">{e.parts.join(", ")}</p>
                 <p className="mt-2 text-xs font-semibold">준비 중</p>
               </li>
             );
@@ -170,8 +170,8 @@ export function PracticeHome({ items, userId, trainDone, trainOpen, bankIds, ban
                     <b className="text-sm">{e.name}</b>
                     <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold tabular-nums">{solved}/{ids.length}</span>
                   </span>
-                  <span className="mt-1 block text-xs text-mute">{e.parts.join(" · ")}</span>
-                  <span className="mt-2 block text-xs text-ink-soft">자체 제작 · 복원 문제(출처를 문제마다 표시)</span>
+                  <span className="mt-1 block text-xs text-mute">{e.parts.join(", ")}</span>
+                  <span className="mt-2 block text-xs text-ink-soft">자체 제작, 복원 문제(출처를 문제마다 표시)</span>
                 </Link>
               </li>
             );
@@ -189,7 +189,7 @@ export function PracticeList({ category, items, userId, trainDone, trainOpen }: 
   const groups = useMemo(() => {
     const out: { name: string; items: BrowseItem[] }[] = [];
     for (const x of items) {
-      const name = x.source === "train" ? `훈련장 · ${x.chapter || "훈련 문제"}` : "실습";
+      const name = x.source === "train" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습";
       if (out.at(-1)?.name !== name) out.push({ name, items: [] });
       out.at(-1)!.items.push(x);
     }
@@ -199,7 +199,7 @@ export function PracticeList({ category, items, userId, trainDone, trainOpen }: 
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Link href="/practice" className="text-sm text-mute hover:text-mocha">← 카테고리</Link>
       <h1 className="mt-1 text-2xl font-bold">{c.name}</h1>
-      <p className="mt-1 text-sm text-ink-soft">{c.blurb} · 끝까지 푼 문제 {items.filter((x) => doneOf(x).length === 3).length}/{items.length}</p>
+      <p className="mt-1 text-sm text-ink-soft">{c.blurb}, 끝까지 푼 문제 {items.filter((x) => doneOf(x).length === 3).length}/{items.length}</p>
       {!trainOpen && <p className="mt-1 text-xs text-mute">자료실 실습 문제만 보여요. 훈련장 문제는 공개를 준비 중이에요.</p>}
       {items.length === 0 && <p className="mt-8 text-sm text-mute">아직 이 카테고리에 문제가 없어요.</p>}
       <div className="mt-5 space-y-5">

@@ -15,7 +15,7 @@ export function FootprintPill({ fp, train = false }: { fp: Fp | null | undefined
   if (!fp || fp.cap <= 0) return null;
   return (
     <p className="rounded-full border border-line bg-cream px-3 py-1 text-xs" title="마을 전체에서 하루에 받을 수 있는 발자국이에요">
-      오늘 받은 발자국 <b className="tabular-nums">{fp.today} / {fp.cap}</b>{bonusFor(fp, train) ? " · 훈련 문제 2배" : ""}
+      오늘 받은 발자국 <b className="tabular-nums">{fp.today} / {fp.cap}</b>{bonusFor(fp, train) ? ", 훈련 문제 2배" : ""}
     </p>
   );
 }
@@ -24,7 +24,7 @@ export function FootprintPill({ fp, train = false }: { fp: Fp | null | undefined
 export function rewardText(fp: Fp | null | undefined, base: number, firstTry = false, train = false): string | null {
   if (!fp) return null;
   if (fp.cap <= 0) return "마을 회원은 맞히면 발자국을 받아요.";
-  if (fp.today >= fp.cap) return "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요";
+  if (fp.today >= fp.cap) return "오늘 발자국 한도 끝, 발자국 없이 계속 풀 수 있어요";
   return `맞히면 발자국 ${Math.min(base * (bonusFor(fp, train) ? 2 : 1), fp.cap - fp.today)}개${firstTry ? " (처음 한 번에 맞혀야 받아요)" : ""}`;
 }
 

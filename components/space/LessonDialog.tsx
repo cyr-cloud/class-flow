@@ -52,7 +52,7 @@ export default function LessonDialog({ last, onClose }: { last: string; onClose:
             {lessons.map((l) => (
               <li key={l.code}>
                 <span className={styles.onAir}>라이브</span>
-                <div><b>{l.title}</b><small>{l.current} / {l.total}장{l.code === last && " · 듣던 강의"}</small></div>
+                <div><b>{l.title}</b><small>{l.current} / {l.total}장{l.code === last && ", 듣던 강의"}</small></div>
                 {/* 마을은 켜 둔 채 강의를 새 탭으로(2026-12-02 사용자 요청: 마을에 접속한 채 강의 듣기) */}
                 <Link href={`/student/${l.code}`} target="_blank" rel="noopener" onClick={() => { setGoing(l.title); setTimeout(() => setGoing(""), 2500); }}>새 탭에서 강의실 열기 ↗</Link>
               </li>

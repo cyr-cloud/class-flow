@@ -28,12 +28,12 @@ export function ModerationButtons({ target, targetId, status }: { target: 'post'
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {status === 'hidden' ? (
         <button type="button" disabled={pending} onClick={() => run('restore')} className={`${buttonClass} border-tendril text-ink hover:bg-cream`}>
-          문제없음 · 다시 보이기
+          문제없음, 다시 보이기
         </button>
       ) : (
         <>
           <button type="button" disabled={pending} onClick={() => run('dismiss')} className={`${buttonClass} border-line-strong text-ink-soft hover:border-mocha`}>
-            문제없음 · 신고 닫기
+            문제없음, 신고 닫기
           </button>
           <button type="button" disabled={pending} onClick={() => run('hide')} className={`${buttonClass} border-mocha text-mocha-deep hover:bg-mocha-tint`}>
             {what} 숨기기
@@ -55,7 +55,7 @@ export function BanControls({ userId, nickname, banned, compact = false }: { use
 
   const run = (days: number | null) => {
     const label = days === 0 ? '이용 정지를 풀까요?' : days === null ? '풀 때까지 이용을 정지할까요?' : `${days}일 동안 이용을 정지할까요?`;
-    if (!window.confirm(`${nickname}님 — ${label}\n정지되면 결과물·댓글·이미지를 올릴 수 없고 캐릭터와 마을도 쓸 수 없어요. 좋아요·보기·수업 참여는 그대로예요.`)) return;
+    if (!window.confirm(`${nickname}님 — ${label}\n정지되면 결과물, 댓글, 이미지를 올릴 수 없고 캐릭터와 마을도 쓸 수 없어요. 좋아요, 보기, 수업 참여는 그대로예요.`)) return;
     const reason = days === 0 ? '' : (window.prompt('정지 사유를 적어 주세요(관리자만 봐요, 선택).') ?? '');
     setMessage('');
     startTransition(async () => {

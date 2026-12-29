@@ -31,7 +31,7 @@ export default function CourseBoardDialog({ onClose, load = loadCourseBoard }: {
             <li key={c.slug}>
               <a href={c.href} target="_blank" rel="noopener" className={styles.item}>
                 <span className={styles.top}><b>{c.title}</b><span className={styles.role} data-role={c.role}>{c.roleLabel}</span></span>
-                <span className={styles.meta}>{[c.org, c.ready ? nextDayText(c.nextDay) : "준비 중 · 수업 관리로 열려요"].filter(Boolean).join(" · ")}</span>
+                <span className={styles.meta}>{[c.org, c.ready ? nextDayText(c.nextDay) : "준비 중, 수업 관리로 열려요"].filter(Boolean).join(", ")}</span>
               </a>
             </li>
           ))}

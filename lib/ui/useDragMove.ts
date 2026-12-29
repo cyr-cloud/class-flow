@@ -59,6 +59,6 @@ export function useDragMove<T extends HTMLElement>(key: string) {
   const reset = useCallback(() => { setOffset(ZERO); try { localStorage.removeItem(key); } catch {} }, [key]);
 
   const style: CSSProperties | undefined = offset.x || offset.y ? { translate: `${offset.x}px ${offset.y}px` } : undefined;
-  const handle = { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end, onDoubleClick: reset, title: "끌어서 옮길 수 있어요 · 두 번 누르면 제자리", style: { cursor: "grab", touchAction: "none" } as CSSProperties };
+  const handle = { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end, onDoubleClick: reset, title: "끌어서 옮길 수 있어요. 두 번 누르면 제자리", style: { cursor: "grab", touchAction: "none" } as CSSProperties };
   return { ref, style, handle };
 }

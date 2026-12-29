@@ -65,7 +65,7 @@ export default function TelepathyDialog({ initial, onStarted, onClose }: { initi
       <header className={styles.header}>
         <div>
           <h2 id="telepathy-title">🔮 팀 텔레파시</h2>
-          <p>{left > 0 ? <>오늘 발자국 받는 판 {left} / 5</> : <>오늘 발자국 5판을 다 받았어요 · 연습 게임은 계속 할 수 있어요</>} · 같은 단어를 적은 사람 수가 점수예요</p>
+          <p>{left > 0 ? <>오늘 발자국 받는 판 {left} / 5</> : <>오늘 발자국 5판을 다 받았어요. 연습 게임은 계속 할 수 있어요</>}, 같은 단어를 적은 사람 수가 점수예요</p>
         </div>
         <button type="button" className={styles.close} aria-label="닫기" onClick={() => dialog.current?.close()}>✕</button>
       </header>
@@ -121,7 +121,7 @@ export default function TelepathyDialog({ initial, onStarted, onClose }: { initi
           {game.counted ? (
             <>
               <p className={styles.lead} aria-live="polite">
-                {me ? <>내 점수 <b>{me.score}점</b> → {game.paid !== false ? <>발자국 {me.score}</> : "연습 판이라 발자국은 없어요"}</> : "이번 판에는 단어를 내지 않았어요."} · 팀 합계 {game.result?.total ?? 0}점
+                {me ? <>내 점수 <b>{me.score}점</b> → {game.paid !== false ? <>발자국 {me.score}</> : "연습 판이라 발자국은 없어요"}</> : "이번 판에는 단어를 내지 않았어요."}, 팀 합계 {game.result?.total ?? 0}점
               </p>
               <ul className={styles.scores}>
                 {scores.map((s, i) => (

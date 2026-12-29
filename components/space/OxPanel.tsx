@@ -32,9 +32,9 @@ export default function OxPanel({ ox, now, mine, king, kingLeft, onAsk, onClear 
     <div className={styles.oxPanel} onPointerDown={(e) => e.stopPropagation()}>
       {ox && (
         <section className={styles.oxCard} aria-live="polite">
-          <p className={styles.oxHead}>👑 {king ?? "왕"}의 OX 퀴즈 · {QUIZ_TOPICS[ox.category]}</p>
+          <p className={styles.oxHead}>👑 {king ?? "왕"}의 OX 퀴즈, {QUIZ_TOPICS[ox.category]}</p>
           <p className={styles.oxQ}>{ox.statement}</p>
-          <p className={styles.oxTime} data-hurry={left <= 5 || undefined}><b>{left}</b>초 · 맞으면 <b>O</b> 구역, 틀리면 <b>X</b> 구역에 서 있으세요</p>
+          <p className={styles.oxTime} data-hurry={left <= 5 || undefined}><b>{left}</b>초, 맞으면 <b>O</b> 구역, 틀리면 <b>X</b> 구역에 서 있으세요</p>
         </section>
       )}
       {!ox && mine && (
@@ -46,10 +46,10 @@ export default function OxPanel({ ox, now, mine, king, kingLeft, onAsk, onClear 
             <p className={styles.oxMine}>
               {mine.limit ? `오늘은 ${OX_DAILY}라운드를 다 했어요. 내일 또 와 주세요!`
                 : mine.late ? "채점 시간이 지나 기록하지 못했어요."
-                : !mine.joined ? "O·X 구역 밖에 있어서 이번 라운드는 구경만 했어요."
+                : !mine.joined ? "O, X 구역 밖에 있어서 이번 라운드는 구경만 했어요."
                 : mine.correct ? `🎉 정답! ${mine.paid ? `발자국 +${mine.paid}` : "(오늘 받을 수 있는 발자국을 다 받았어요)"}`
                 : "😵 아쉬워요! 1분 동안 유령이 돼요. 다음 라운드가 시작되면 풀려요."}
-              {mine.joined && typeof mine.today === "number" && <small> · 오늘 {mine.today}/{OX_DAILY}라운드</small>}
+              {mine.joined && typeof mine.today === "number" && <small>, 오늘 {mine.today}/{OX_DAILY}라운드</small>}
             </p>
           </>}
           <button type="button" className={styles.oxClose} onClick={onClear}>닫기</button>
@@ -67,7 +67,7 @@ export default function OxPanel({ ox, now, mine, king, kingLeft, onAsk, onClear 
           </section>
         ) : (
           <button type="button" className={styles.oxAsk} onClick={() => setPicking(true)}>
-            👑 문제 내기 <small>왕 {Math.floor(kingLeft / 60)}:{String(Math.floor(kingLeft % 60)).padStart(2, "0")} 남음 · 맞히면 🐾 {OX_REWARD}</small>
+            👑 문제 내기 <small>왕 {Math.floor(kingLeft / 60)}:{String(Math.floor(kingLeft % 60)).padStart(2, "0")} 남음, 맞히면 🐾 {OX_REWARD}</small>
           </button>
         )
       )}

@@ -86,8 +86,8 @@ export default async function AdminStatsPage() {
                 <h3 className="font-medium text-ink">{c.title}</h3>
                 <span className="text-xs text-mute">{VISIBILITIES[c.visibility]}</span>
                 <span className="ml-auto text-xs text-ink-soft">
-                  결과물 {c.visible}개{c.hidden > 0 && ` · 숨김 ${c.hidden}`} · 최근 7일 {c.week}개
-                  {c.topLesson !== null && ` · 가장 많은 차시 ${c.topLesson}차시`}
+                  결과물 {c.visible}개{c.hidden > 0 && `, 숨김 ${c.hidden}`}, 최근 7일 {c.week}개
+                  {c.topLesson !== null && `, 가장 많은 차시 ${c.topLesson}차시`}
                 </span>
               </div>
               {c.emptyLessons > 0 && c.emptyLessons < c.lessons.length && (
@@ -129,9 +129,9 @@ export default async function AdminStatsPage() {
       </section>
 
       <section aria-labelledby="sources" className="mt-12">
-        <h2 id="sources" className="font-semibold text-ink">유입 경로 <span className="text-sm font-normal text-mute">· 최근 30일 짧은 링크 방문</span></h2>
+        <h2 id="sources" className="font-semibold text-ink">유입 경로 <span className="text-sm font-normal text-mute">최근 30일 짧은 링크 방문</span></h2>
         <p className="mt-1 text-xs leading-relaxed text-mute">
-          짧은 링크(<span className="font-mono">/p/코드</span>)로 들어온 횟수예요. <Link href="/admin/share" className="text-mocha underline">링크 · QR 공유</Link>에서 유튜브용·인프런용 주소를 따로 넣어야 나뉘어요. 미리보기 로봇과 관리자 본인 방문은 세지 않고, 누가 들어왔는지는 남기지 않아요.
+          짧은 링크(<span className="font-mono">/p/코드</span>)로 들어온 횟수예요. <Link href="/admin/share" className="text-mocha underline">링크와 QR 공유</Link>에서 유튜브용과 인프런용 주소를 따로 넣어야 나뉘어요. 미리보기 로봇과 관리자 본인 방문은 세지 않고, 누가 들어왔는지는 남기지 않아요.
         </p>
         <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {SOURCE_ORDER.map((s) => (

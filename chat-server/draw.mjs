@@ -60,6 +60,17 @@ export function shiftBy(list, ids, dx, dy) {
   return { dx: x, dy: y, list: list.map((l) => (l.i && want.has(l.i) ? { ...l, p: l.p.map((v, i) => v + (i % 2 ? y : x)) } : l)) };
 }
 
+/** 지운 것을 있던 자리(바로 아래 그림의 이름 at, 맨 아래면 null)에 되돌린다. components/space/Doodle.tsx의 putBack와 같다 */
+export function putBack(list, items) {
+  const out = [...list];
+  for (const { line, at } of items) {
+    if (line.i && out.some((l) => l.i === line.i)) continue;
+    const k = at === null ? 0 : out.findIndex((l) => l.i === at) + 1;
+    out.splice(at !== null && !k ? out.length : k, 0, line);
+  }
+  return out;
+}
+
 /**
  * people(): 지금 이 방에 있는 사람 [{ pid, name }] (존 상관없음)
  * send(event, payload): 방 모두에게 · sendTo(pid, event, payload): 한 사람에게
@@ -82,6 +93,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
   const tell = () => send('draw', view());
   /** 이 사람이 지금 고칠 수 있는 그림 */
   const editing = (pid) => (g.phase === 'draw' && pid === g.drawer ? 'strokes' : g.phase === 'doodle' && g.players.has(pid) && pid !== g.loser ? 'doodle' : null);
+  /** 지운 것을 되돌릴 수 있게 들고 있는다(오래된 것부터 버린다) */
+  const keep = (list, gone) => { const n = ++g.wipes; list.forEach((line, k) => { if (line.i && gone.has(line.i)) { g.bin.delete(line.i); g.bin.set(line.i, { line, at: list[k - 1]?.i ?? null, n, k }); } }); for (const i of g.bin.keys()) { if (g.bin.size <= DRAW.STROKES * 2) break; g.bin.delete(i); } };
   const here = () => new Set(people().map((p) => p.pid));
   function stop() { g = null; coolUntil = now() + DRAW.COOL; send('draw', null); }
   function nextDrawer() {
@@ -97,7 +110,7 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
     if (g.turn >= DRAW.ROUNDS) return finish();
     const pid = nextDrawer();
     if (!pid || g.players.size < 2) return finish();
-    Object.assign(g, { phase: 'pick', drawer: pid, word: null, guessed: new Set(), strokes: [], endsAt: now() + DRAW.PICK });
+    Object.assign(g, { phase: 'pick', drawer: pid, word: null, guessed: new Set(), strokes: [], bin: new Map(), wipes: 0, endsAt: now() + DRAW.PICK });
     tell();
     sendTo(pid, 'draw:pick', { game: g.id, round: g.turn + 1, ticket: pickTicket(pid, g.id, g.turn + 1) });
   }
@@ -120,7 +133,7 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
     const inNow = here();
     const last = [...ranks].reverse().find((r) => inNow.has(r.pid));
     if (g.played >= 3 && ranks.length >= DRAW.MIN && last) {
-      Object.assign(g, { phase: 'doodle', loser: last.pid, drawer: null, doodle: [], endsAt: now() + DRAW.DOODLE });
+      Object.assign(g, { phase: 'doodle', loser: last.pid, drawer: null, doodle: [], bin: new Map(), wipes: 0, endsAt: now() + DRAW.DOODLE });
       return tell();
     }
     stop();
@@ -223,11 +236,29 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       const key = editing(pid);
       if (!key) return [];
       const want = new Set(ids.slice(0, DRAW.STROKES).filter((x) => typeof x === 'string')), gone = g[key].filter((l) => l.i && want.has(l.i)).map((l) => l.i);
+      if (gone.length) keep(g[key], want);
       if (gone.length) g[key] = g[key].filter((l) => !l.i || !want.has(l.i));
       return gone;
     },
+    /** 이전 · 다음 버튼으로 되살리기(2026-12-29 사용자 「이전/다음 버튼도 있음 좋을거같대」). 지운 것은 이 서버가 들고 있어 이름만 받는다. 방에 흘릴 [{ line, at }]를 돌려준다 */
+    restore(pid, ids) {
+      const key = g && Array.isArray(ids) ? editing(pid) : null;
+      if (!key) return [];
+      const max = key === 'strokes' ? DRAW.STROKES : DRAW.DOODLE_STROKES, want = new Set(ids.slice(0, max).filter((x) => typeof x === 'string')), have = new Set(g[key].map((l) => l.i));
+      let stickers = g[key].filter((l) => l.k !== undefined).length;
+      const ok = [];
+      // 나중에 지운 묶음부터 되돌려야 원래 순서가 된다
+      for (const [i, b] of [...g.bin].filter(([i]) => want.has(i)).sort((a, b) => b[1].n - a[1].n || a[1].k - b[1].k)) {
+        if (have.has(i) || g[key].length + ok.length >= max || b.line.k !== undefined && ++stickers > DRAW.STICKERS) continue;
+        ok.push({ line: b.line, at: b.at });
+      }
+      for (const { line } of ok) g.bin.delete(line.i);
+      if (ok.length) g[key] = putBack(g[key], ok);
+      return ok;
+    },
     clear(pid) {
       if (!g || g.phase !== 'draw' || pid !== g.drawer) return false;
+      keep(g.strokes, new Set(g.strokes.map((l) => l.i)));
       g.strokes = [];
       return true;
     },

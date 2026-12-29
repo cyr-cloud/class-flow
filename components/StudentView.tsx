@@ -178,7 +178,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   const reviewControls = !!deckId && <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
     {alone && <ReviewNav page={page} step={step} total={total} webDeck={!!state.webDeck} edges={edges} chapters={chapters} onJump={jump} onMove={move} />}
     {/* 따라가는 중에도 장 목록을 열 수 있다 — 고르면 혼자 넘겨 보기로 그 장을 연다(CLS-85) */}
-    {!alone && !!total && <ChapterPicker chapters={chapters} current={page} onPick={goToSlide} label="장 목록 열기 · 고르면 혼자 넘겨 보기로 그 장을 열어요">장 목록</ChapterPicker>}
+    {!alone && !!total && <ChapterPicker chapters={chapters} current={page} onPick={goToSlide} label="장 목록 열기, 고르면 혼자 넘겨 보기로 그 장을 열어요">장 목록</ChapterPicker>}
     {alone && !reviewStart && <span className="text-mute">강사님은 {state.currentSlide}장</span>}
     <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>
   </div>;
@@ -307,8 +307,8 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
           <div className="overflow-hidden rounded-2xl border border-line bg-paper p-3">
             {reviewStart && (hasPoll || hasQuiz) && <p role="note" className="mb-3 rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">
               {hasPoll
-                ? "설문·워드클라우드는 실시간 수업에서만 참여할 수 있어요. 복습에서는 결과만 볼 수 있어요."
-                : "복습 풀이예요. 답을 고른 뒤 «정답 확인»으로 맞춰 보세요. 복습에서 낸 답은 참여 랭킹·발자국에 들어가지 않아요."}
+                ? "설문과 워드클라우드는 실시간 수업에서만 참여할 수 있어요. 복습에서는 결과만 볼 수 있어요."
+                : "복습 풀이예요. 답을 고른 뒤 «정답 확인»으로 맞춰 보세요. 복습에서 낸 답은 참여 랭킹과 발자국에 들어가지 않아요."}
             </p>}
             {!reviewStart && !canAnswer && hasQuestion && <p role="note" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-gardenia px-4 py-3 text-sm text-ink-soft">
               <span>지금은 혼자 보는 중이라 이 장에는 답할 수 없어요. 강사님이 이 장을 띄우면 참여할 수 있어요{state.currentSlide ? ` (지금 강사님은 ${state.currentSlide}장)` : ""}.</span>
@@ -342,7 +342,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         />}
 
         <p className="mt-6 text-center text-xs text-mute">
-          {deckId ? (alone ? (reviewStart ? "복습 중이에요. 위 이전·다음 버튼, ← → 키, 장 번호를 눌러 여는 장 목록으로 넘겨 보세요. 퀴즈는 혼자 풀어 볼 수 있고, 실습 결과물도 올릴 수 있어요(«복습 제출»로 표시돼요). 보던 장은 다음에 열 때 이어져요." : "위 이전·다음 버튼, ← → 키, 장 목록으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
+          {deckId ? (alone ? (reviewStart ? "복습 중이에요. 위 이전과 다음 버튼, ← → 키, 장 번호를 눌러 여는 장 목록으로 넘겨 보세요. 퀴즈는 혼자 풀어 볼 수 있고, 실습 결과물도 올릴 수 있어요(«복습 제출»로 표시돼요). 보던 장은 다음에 열 때 이어져요." : "위 이전과 다음 버튼, ← → 키, 장 목록으로 혼자 넘겨 보세요. 퀴즈 참여는 강사님 화면으로 돌아가서 해요.") : "강사님을 따라 보고 있어요. 복습할 때는 혼자 넘겨 보기를 눌러 주세요.") : "화면은 강사님을 따라 자동으로 넘어가요."}{hasLabs && " 지난 실습은 위 «실습 게시판»에서 올릴 수 있어요."}
         </p>
       </main>
 

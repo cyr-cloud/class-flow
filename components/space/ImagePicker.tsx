@@ -14,7 +14,7 @@ export function ImagePicker({ file, onChange, label = "📷 사진 고르기" }:
 
   function pick(f: File | null | undefined) {
     if (!f) return;
-    if (!TYPES.includes(f.type)) { setWarn("webp · jpg · png 그림만 올릴 수 있어요."); return; }
+    if (!TYPES.includes(f.type)) { setWarn("webp, jpg, png 그림만 올릴 수 있어요."); return; }
     setWarn("");
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = URL.createObjectURL(f);
@@ -56,7 +56,7 @@ export function ImagePicker({ file, onChange, label = "📷 사진 고르기" }:
           ? <img src={shown} alt="고른 그림 미리보기" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
           : <span className="shrink-0 rounded-full bg-mocha px-3 py-1.5 text-xs font-bold text-paper">{label}</span>}
         <span className="min-w-0 text-xs leading-5 text-ink-soft">
-          {file ? <><b className="block truncate text-ink">{file.name}</b>다시 누르면 다른 그림으로 바꿔요</> : <>눌러서 고르거나, 그림을 복사해서 <b className="text-ink">Ctrl+V</b>로 붙여 넣거나, 여기로 끌어다 놓아요 (webp · jpg · png)</>}
+          {file ? <><b className="block truncate text-ink">{file.name}</b>다시 누르면 다른 그림으로 바꿔요</> : <>눌러서 고르거나, 그림을 복사해서 <b className="text-ink">Ctrl+V</b>로 붙여 넣거나, 여기로 끌어다 놓아요 (webp, jpg, png)</>}
         </span>
       </label>
       {warn && <p role="alert" className="mt-1 text-xs text-rosetan">{warn}</p>}

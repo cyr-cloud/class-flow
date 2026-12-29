@@ -52,8 +52,8 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
       <aside className="rounded-2xl border border-mocha bg-mocha-tint px-4 py-3.5 text-sm leading-relaxed text-mocha-deep">
         <p className="font-semibold">올리기 전에 꼭 확인해 주세요 🔒</p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-          <li>스크린샷·HTML 안에 <b>API 키 · 비밀번호 · 토큰</b>이 보이지 않나요?</li>
-          <li><b>이메일 · 전화번호 · 실명 · 주소</b>가 들어 있지 않나요? 자기소개 HTML이면 꼭 확인해 주세요.</li>
+          <li>스크린샷, HTML 안에 <b>API 키, 비밀번호, 토큰</b>이 보이지 않나요?</li>
+          <li><b>이메일, 전화번호, 실명, 주소</b>가 들어 있지 않나요? 자기소개 HTML이면 꼭 확인해 주세요.</li>
           <li>올린 결과물은 이 강의를 보는 <b>다른 사람도 볼 수 있어요.</b></li>
         </ul>
         <p className="mt-1.5 text-xs">보이면 가리고 다시 캡처해 주세요. 실수로 올렸다면 바로 지우거나 강사에게 알려 주세요.</p>
@@ -62,14 +62,14 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
       {!promptShare && <div>
         <p className="block text-sm font-medium text-ink">HTML 파일 <span className="text-mute">(선택, 직접 만든 .html 한 개)</span></p>
         {edit?.hasHtml ? (
-          <p className="mt-1.5 rounded-xl bg-cream px-4 py-3 text-sm text-ink-soft">올린 HTML 파일은 그대로 두고 제목·소개만 고쳐요. 파일을 바꾸려면 지우고 다시 올려 주세요.</p>
+          <p className="mt-1.5 rounded-xl bg-cream px-4 py-3 text-sm text-ink-soft">올린 HTML 파일은 그대로 두고 제목과 소개만 고쳐요. 파일을 바꾸려면 지우고 다시 올려 주세요.</p>
         ) : (
           <div className="mt-1.5"><HtmlPicker onChange={setHtml} error={e.html} /></div>
         )}
         <p className="mt-1 text-xs text-mute">올린 HTML은 이 과정 수강생과 운영자만, 로그인한 뒤 사이트와 분리된 미리보기 창에서 볼 수 있어요.</p>
       </div>}
 
-      {edit?.hasVideo && <p className="rounded-xl bg-cream px-4 py-3 text-sm text-ink-soft">올린 영상은 그대로 두고 제목·소개만 고쳐요. 영상을 바꾸려면 지우고 다시 올려 주세요.</p>}
+      {edit?.hasVideo && <p className="rounded-xl bg-cream px-4 py-3 text-sm text-ink-soft">올린 영상은 그대로 두고 제목과 소개만 고쳐요. 영상을 바꾸려면 지우고 다시 올려 주세요.</p>}
       {!video && !edit?.hasVideo && <div>
         <p className="block text-sm font-medium text-ink">이미지 <span className="text-mute">(선택, 4장까지)</span></p>
         <div className="mt-1.5"><ImagePicker onChange={onImages} error={e.images} initial={edit?.images} /></div>
@@ -81,7 +81,7 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
       </div>}
 
       {!promptShare && <div>
-        <p className="block text-sm font-medium text-ink">링크 <span className="text-mute">(선택, {MAX_LINKS}개까지 — 배포 주소·GitHub·노션 등)</span></p>
+        <p className="block text-sm font-medium text-ink">링크 <span className="text-mute">(선택, {MAX_LINKS}개까지 — 배포 주소, GitHub, 노션 등)</span></p>
         <div className="mt-1.5 grid gap-2">
           {links.map((l, i) => (
             <div key={i}>
@@ -168,7 +168,7 @@ export default function NewPostForm({ slug, accessKey, lesson, author, edit }: {
         className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white transition-colors hover:bg-mocha-deep disabled:opacity-40">
         {pending ? (edit ? '고치는 중…' : '올리는 중…') : (edit ? '고친 내용 저장' : '결과물 올리기')}
       </button>
-      {!ready && !pending && <p className="-mt-3 text-center text-xs text-mute">{linkError ? '빨간 안내가 있는 링크를 고쳐 주세요.' : promptShare ? '제목과 그림이나 영상(또는 소개)을 넣고, 사진 확인에 체크해 주세요.' : '제목과 함께 HTML·이미지·링크·소개 중 하나를 넣어 주세요.'}</p>}
+      {!ready && !pending && <p className="-mt-3 text-center text-xs text-mute">{linkError ? '빨간 안내가 있는 링크를 고쳐 주세요.' : promptShare ? '제목과 그림이나 영상(또는 소개)을 넣고, 사진 확인에 체크해 주세요.' : '제목과 함께 HTML, 이미지, 링크, 소개 중 하나를 넣어 주세요.'}</p>}
     </form>
   );
 }

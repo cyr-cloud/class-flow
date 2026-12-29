@@ -58,7 +58,7 @@ export default function TitleShelf({ onSaved }: { onSaved: (ticket: string) => P
       </div>
       {tops.length > 0 && (
         <p className={styles.titleAlert} role="note">
-          🔔 맨 윗단계에 닿은 학생이 있어요. 윗단계 칭호를 만들 때예요: {tops.map((t) => `${t.label} ${t.n}명`).join(" · ")}
+          🔔 맨 윗단계에 닿은 학생이 있어요. 윗단계 칭호를 만들 때예요: {tops.map((t) => `${t.label} ${t.n}명`).join(", ")}
         </p>
       )}
       {message && <p role="alert">{message}</p>}

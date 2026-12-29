@@ -11,7 +11,7 @@ type Props = { params: Promise<{ set: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = loadSet((await params).set);
-  return { title: `${s?.title ?? '문제 묶음'} · 배움 오솔길 — ClassFlow`, robots: { index: false, follow: false } };
+  return { title: `${s?.title ?? '문제 묶음'} | 배움 오솔길 — ClassFlow`, robots: { index: false, follow: false } };
 }
 
 // 강의별 문제 묶음 입구(PRAC-40). PRAC-41부터 바로 보내지 않고 이 강의의 범위(단원·문제 수·내 진도)를 먼저 보여 준다.

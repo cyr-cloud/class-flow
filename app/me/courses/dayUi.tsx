@@ -39,7 +39,7 @@ export function AddDayForm({ slug, suggest }: { slug: string; suggest: string })
         </select>
       </Field>
       <Field label="주제 (비워도 돼요)" name="new-summary" error={e.summary}>
-        <input id="new-summary" name="summary" maxLength={200} placeholder="예: 생성형 AI 이해 · 프롬프트 기초" className={inputClass} />
+        <input id="new-summary" name="summary" maxLength={200} placeholder="예: 생성형 AI 이해, 프롬프트 기초" className={inputClass} />
       </Field>
       <button disabled={pending} className={`${primary} sm:mb-0.5`}>{pending ? '만드는 중…' : '+ 차시 추가'}</button>
       <div className="sm:col-span-4"><Status state={state} /></div>
@@ -76,7 +76,7 @@ export function DayForm({ slug, day }: { slug: string; day: ClassDay }) {
         <input id="summary" name="summary" maxLength={200} defaultValue={day.summary} className={inputClass} />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="교안 주소 (PDF · 구글 드라이브 · 슬라이드)" name="deck_url" error={e.deck_url} hint="학생 차시 페이지 맨 위에 나와요. 파일 올리기는 다음 작업(CLS-11).">
+        <Field label="교안 주소 (PDF, 구글 드라이브, 슬라이드)" name="deck_url" error={e.deck_url} hint="학생 차시 페이지 맨 위에 나와요. 파일 올리기는 다음 작업(CLS-11).">
           <input id="deck_url" name="deck_url" type="url" maxLength={2000} placeholder="https://" defaultValue={day.deck_url ?? ''} className={inputClass} />
         </Field>
         <Field label="교안 이름" name="deck_name" error={e.deck_name} hint="예: 3주차 Day1 교안.pdf">
@@ -167,12 +167,12 @@ export function RosterForm({ slug, body }: { slug: string; body: string }) {
 
 /** 칸마다 쓰는 법 안내 (노션 「학생 공유자료」 콜아웃과 같은 쓰임) */
 const BLOCK_HINTS: Record<(typeof EDITABLE_BLOCK_KINDS)[number], string> = {
-  notice: '강의장 · 수업 시간 · 점심 · 예외 날짜 · 출결 안내 · 슬랙/LMS 링크. 학생 수업 홈 맨 위에 펼쳐져 보여요.',
+  notice: '강의장, 수업 시간, 점심, 예외 날짜, 출결 안내, 슬랙/LMS 링크. 학생 수업 홈 맨 위에 펼쳐져 보여요.',
   links: '팀플 링크처럼 묶음 제목을 정하고 링크를 모아요. 학생 화면에서는 접혀 있고 누르면 펼쳐져요.',
   materials: '수업 전체에서 쓰는 수업자료 모음.',
-  curriculum: '전체 커리큘럼 · 주차별 흐름. 글이나 링크로.',
-  extra: '복습 · 심화용 추가 학습자료.',
-  project: '프로젝트 기간 · 지켜 줄 것 · 제출물 안내.',
+  curriculum: '전체 커리큘럼, 주차별 흐름. 글이나 링크로.',
+  extra: '복습과 심화용 추가 학습자료.',
+  project: '프로젝트 기간, 지켜 줄 것, 제출물 안내.',
 };
 
 /** 수업 홈 칸 추가: 종류(+제목)만 고르면 만들고, 만든 칸이 펼쳐진다 */

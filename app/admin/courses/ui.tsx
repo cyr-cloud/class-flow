@@ -45,7 +45,7 @@ export function CourseForm({ course }: { course?: Course }) {
           onChange={(ev) => { if (!slugTouched) setSlug(suggestSlug(ev.target.value)); }}
         />
       </Field>
-      <Field label="주소" name="slug" error={e.slug} hint={`/courses/${slug || '주소'} — 영문 소문자·숫자·하이픈. 공개 후에는 바꾸지 않는 게 좋아요(링크·QR이 깨져요).`}>
+      <Field label="주소" name="slug" error={e.slug} hint={`/courses/${slug || '주소'} — 영문 소문자, 숫자, 하이픈. 공개 후에는 바꾸지 않는 게 좋아요(링크, QR이 깨져요).`}>
         <input
           id="slug" name="slug" required maxLength={60} value={slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={inputClass}
           onChange={(ev) => { setSlugTouched(true); setSlug(ev.target.value.toLowerCase()); }}
@@ -66,7 +66,7 @@ export function CourseForm({ course }: { course?: Course }) {
           </select>
         </Field>
       </div>
-      <Field label="강의 링크 (유튜브 재생목록·인프런 강의 주소)" name="external_url" error={e.external_url}>
+      <Field label="강의 링크 (유튜브 재생목록과 인프런 강의 주소)" name="external_url" error={e.external_url}>
         <input id="external_url" name="external_url" type="url" placeholder="https://" defaultValue={course?.external_url ?? ''} className={inputClass} />
       </Field>
       <Field label="표지 이미지 주소" name="cover_url" error={e.cover_url} hint="비워도 돼요. 이미지 올리기는 갤러리 업로드와 함께 붙일 예정이에요.">

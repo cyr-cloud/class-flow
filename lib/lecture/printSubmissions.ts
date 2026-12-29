@@ -49,7 +49,7 @@ export async function printSubmissions(title: string, posts: LabPost[]) {
   button.disabled = true;
   button.onclick = () => popup.print();
   add(doc.body, "h1", title);
-  add(doc.body, "p", `제출물 ${submitted.length}개 · 이름순 · ${new Date().toLocaleDateString("ko-KR")}`, "meta");
+  add(doc.body, "p", `제출물 ${submitted.length}개, 이름순, ${new Date().toLocaleDateString("ko-KR")}`, "meta");
   const images: Promise<void>[] = [];
   for (const [index, post] of submitted.entries()) {
     const article = add(doc.body, "article", "");

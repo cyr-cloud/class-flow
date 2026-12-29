@@ -20,7 +20,7 @@ export function HouseView({ house, state, onOpen }: { house: House; state: House
       {look.yard && <img className={styles.piece} src={look.yard.src} alt="" draggable={false} style={box(look.yard)} />}
       <img className={styles.piece} data-house={house.id} data-grade={look.grade} data-vacant={look.vacant || undefined} src={look.house.src} alt="" draggable={false} style={box(look.house)}
         // 집을 누르면 「내 집」 창이 열린다(입주 · 월세 · 등급). 사는 사람이 있는 집의 문을 누르면 들어간다(GAME-212)
-        {...(onOpen ? { "data-click": true, title: state ? `${state.owner}의 집 · 문을 누르면 들어가요` : "빈 집 · 입주자 구함", onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: (e: React.MouseEvent<HTMLElement>) => onOpen(onDoor(e, DOOR_X[house.style][look.grade - 1] ?? 0.5)) } : {})} />
+        {...(onOpen ? { "data-click": true, title: state ? `${state.owner}의 집, 문을 누르면 들어가요` : "빈 집: 입주자 구함", onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: (e: React.MouseEvent<HTMLElement>) => onOpen(onDoor(e, DOOR_X[house.style][look.grade - 1] ?? 0.5)) } : {})} />
       {look.pets.map((p, i) => <img key={i} className={styles.pet} src={p.src} alt="" draggable={false} style={{ left: p.left, top: p.top, width: p.w, zIndex: Math.round(p.z) }} />)}
       {/* eslint-enable @next/next/no-img-element */}
       {look.sign && (

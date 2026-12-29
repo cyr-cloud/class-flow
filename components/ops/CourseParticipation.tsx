@@ -141,7 +141,7 @@ export default async function CourseParticipation({ client, courseId }: { client
                       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                         {r.stats.postList.map((p, i) => (
                           <li key={i} className="rounded-xl border border-line px-3 py-2 text-sm">
-                            <p className="text-xs text-mute">{p.lab || `${p.slideNo}쪽`} · {p.authorName}{p.likes > 0 && ` · ♥ ${p.likes}`}</p>
+                            <p className="text-xs text-mute">{p.lab || `${p.slideNo}쪽`}, {p.authorName}{p.likes > 0 && `, ♥ ${p.likes}`}</p>
                             {p.imageUrl && (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={p.imageUrl} alt={`${p.authorName}의 결과물`} loading="lazy" className="mt-1.5 max-h-48 w-full rounded-lg object-contain bg-cream" />

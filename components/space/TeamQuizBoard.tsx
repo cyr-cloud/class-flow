@@ -59,9 +59,9 @@ export function TeamQuizBoard({ quiz, names }: { quiz: TeamQuizWire; names?: Rec
     <div className={styles.board} data-done={done || undefined} aria-label="조별 리더보드" style={{ left: TEAM_QUIZ_BOARD_SPOT.left, top: TEAM_QUIZ_BOARD_SPOT.top, width: TEAM_QUIZ_BOARD_SPOT.width, zIndex: 1000 }}>
       <p className={styles.title}>{done ? "🏆 최종 순위" : "🏢 조별 리더보드"}</p>
       <p className={styles.sub}>
-        {done ? "수고했어요!" : quiz.phase === "ask" && quiz.question ? <>{quiz.question.no}번 문제 · 고른 사람 {quiz.total ?? 0}명</> : last ? <>{last.no}번 정답 공개</> : "문제를 기다리는 중"}
+        {done ? "수고했어요!" : quiz.phase === "ask" && quiz.question ? <>{quiz.question.no}번 문제, 고른 사람 {quiz.total ?? 0}명</> : last ? <>{last.no}번 정답 공개</> : "문제를 기다리는 중"}
       </p>
-      {done && rows[0]?.score > 0 && <p className={styles.champ}>{rows.filter((r) => r.rank === 1).map((r) => teamQuizName(r.team, names)).join(" · ")}<small>{rows[0].score}점</small></p>}
+      {done && rows[0]?.score > 0 && <p className={styles.champ}>{rows.filter((r) => r.rank === 1).map((r) => teamQuizName(r.team, names)).join(", ")}<small>{rows[0].score}점</small></p>}
       {!done && call && (quiz.phase === "ask" || stage !== "move") && <p className={styles.call} data-x={x}>{call}</p>}
       {stage === "drum" && last && <p className={styles.drum}>두근두근…</p>}
       {rows.length ? (

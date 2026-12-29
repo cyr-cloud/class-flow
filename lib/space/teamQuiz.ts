@@ -23,7 +23,7 @@ export const hasPlaceholder = (q: TeamQuizQuestion) => [q.question, ...q.choices
 /** 처음 묶음 「강사 퀴즈」(예시). 강사 정보는 지어내지 않고 ○○ 자리로 둔다 — 강사 소개 장을 보고 바꿔서 낸다 */
 export const DEFAULT_TEAM_QUIZ_SETS: TeamQuizSet[] = [{
   id: "teacher-intro",
-  title: "강사 퀴즈(예시 · ○○ 바꿔서 쓰기)",
+  title: "강사 퀴즈(예시, ○○ 바꿔서 쓰기)",
   questions: [
     { question: "강사 소개에 나온 강사의 별명은?", choices: ["강사 소개에 나온 ○○", "보기 ○○", "보기 ○○", "보기 ○○"], answer: 0 },
     { question: "강사 소개에 나온 강사가 가르쳐 온 분야가 아닌 것은?", choices: ["보기 ○○", "강사 소개에 없던 ○○", "보기 ○○", "보기 ○○"], answer: 1 },

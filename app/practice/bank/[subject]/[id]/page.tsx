@@ -17,7 +17,7 @@ import { loadSet, setPart } from '@/lib/practice/sets';
 import { setQuery } from '@/lib/practice/setsModel';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '문제 풀기 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '문제 풀기 | 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ subject: string; id: string }>; searchParams: Promise<{ set?: string }> };
 
@@ -50,8 +50,8 @@ export default async function BankProblemPage({ params, searchParams }: Props) {
   const unitTheory = (unit: string) => theory.find((t) => t.unit === unit);
   const prevT = list[index - 1]?.unit !== item.unit ? unitTheory(item.unit) : undefined;
   const nextT = list[index + 1] && list[index + 1].unit !== item.unit ? unitTheory(list[index + 1].unit) : undefined;
-  const prevNear = prevT ? { id: `theory/${prevT.n}${q}`, title: `이론 정리 · ${prevT.unit}` } : near(list[index - 1]);
-  const nextNear = nextT ? { id: `theory/${nextT.n}${q}`, title: `이론 정리 · ${nextT.unit}` } : near(list[index + 1]);
+  const prevNear = prevT ? { id: `theory/${prevT.n}${q}`, title: `이론 정리: ${prevT.unit}` } : near(list[index - 1]);
+  const nextNear = nextT ? { id: `theory/${nextT.n}${q}`, title: `이론 정리: ${nextT.unit}` } : near(list[index + 1]);
   return (
     <PracticeLayout
       trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} theory={theory} />}

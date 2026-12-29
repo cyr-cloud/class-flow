@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     if (typeof caption !== 'string' || caption.length > AI_CAPTION_MAX) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     if (!agree) return Response.json({ message: '내 얼굴이거나 얼굴이 없는 그림인지 확인해 주세요.' }, { status: 400 });
     const bytes = new Uint8Array(await file.arrayBuffer()), ext = detectImageType(bytes);
-    if (!ext) return Response.json({ message: 'webp·jpg·png 그림만 올릴 수 있어요.' }, { status: 415 });
+    if (!ext) return Response.json({ message: 'webp, jpg, png 그림만 올릴 수 있어요.' }, { status: 415 });
     const path = `${me.userId}/${randomUUID()}.${ext}`;
     const { error } = await (await createUserClient()).storage.from(AI_GALLERY_BUCKET).upload(path, bytes, { contentType: IMAGE_CONTENT_TYPE[ext], upsert: false });
     if (error) {

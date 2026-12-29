@@ -44,7 +44,7 @@ export default function LibraryDialog({ onClose, onOutside }: { onClose: () => v
         <div>
           <p className="text-xs font-bold text-mocha-deep">강의 도서관</p>
           <h2 id="library-title" className="mt-1 text-2xl font-bold">📚 책장</h2>
-          <p className="mt-1 text-sm text-ink-soft">전자책·녹화 강의·유튜브 강의를 골라 보세요. 라이브 강의는 라이브 강의실에 있어요.</p>
+          <p className="mt-1 text-sm text-ink-soft">전자책, 녹화 강의, 유튜브 강의를 골라 보세요. 라이브 강의는 라이브 강의실에 있어요.</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
       </div>
@@ -70,7 +70,7 @@ export default function LibraryDialog({ onClose, onOutside }: { onClose: () => v
                   <span className="min-w-0">
                     <b className="line-clamp-2 text-[15px]">{b.title}</b>
                     {b.text && <span className="mt-0.5 line-clamp-2 block text-xs text-ink-soft">{b.text}</span>}
-                    <span className="mt-1 block text-xs font-semibold text-mocha-deep">{b.href ? `${b.price} · 보러 가기 →` : "곧 열려요"}</span>
+                    <span className="mt-1 block text-xs font-semibold text-mocha-deep">{b.href ? `${b.price}, 보러 가기 →` : "곧 열려요"}</span>
                   </span>
                 </button>
               </li>

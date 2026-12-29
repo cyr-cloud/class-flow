@@ -122,8 +122,8 @@ export default function SlideComposer({
               disabled={busy || generating}
               className="rounded-full border border-line-strong bg-paper px-3 py-2 text-sm text-ink-soft disabled:opacity-40">
               <option value="quiz">개념 확인 퀴즈</option>
-              <option value="experience">경험 묻기 · 정답 없음</option>
-              <option value="level">사용 수준 묻기 · 정답 없음</option>
+              <option value="experience">경험 묻기, 정답 없음</option>
+              <option value="level">사용 수준 묻기, 정답 없음</option>
               <option value="ox">상황 OX 퀴즈</option>
             </select>
             <button
@@ -147,7 +147,7 @@ export default function SlideComposer({
             <>
               <span className="rounded-full bg-mocha-tint px-3 py-2 text-sm text-mocha-deep">
                 실습 {slide?.labNo}
-                {slide?.guide ? " · 가이드 있음" : ""}
+                {slide?.guide ? ", 가이드 있음" : ""}
               </span>
               <button type="button" onClick={() => void unmarkLab()} disabled={busy} className={ghost}>
                 실습 해제

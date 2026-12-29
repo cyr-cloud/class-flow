@@ -12,15 +12,15 @@ type ZoneVideo = { src: string; poster: string; title: string; length: string };
 export const ZONE_INFO: Record<string, { icon: string; name: string; how: string; what: string; video?: ZoneVideo }> = {
   office: { icon: "🏢", name: "오피스", how: "마을 오른쪽 오피스 건물 문으로 들어가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "책상에 앉아 집중하고, 강아지 직원들이 마케팅 퀴즈를 내요. 오피스 캐릭터로 맞히면 발자국 2배!",
     video: { src: "/media/office-zone-chapter1.mp4", poster: "/media/office-zone-chapter1-poster.jpg", title: "CHAPTER 1. 우당탕탕 오피스", length: "2:18" } },
-  medieval: { icon: "🏰", name: "중세 왕국", how: "마을 맨 아래 가운데 돌 아치 문으로 내려가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "성·도서관·훈련장·주점이 있고, 고양이들이 Python 퀴즈를 내요. 중세 왕국 캐릭터로 맞히면 발자국 2배!",
+  medieval: { icon: "🏰", name: "중세 왕국", how: "마을 맨 아래 가운데 돌 아치 문으로 내려가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "성, 도서관, 훈련장, 주점이 있고, 고양이들이 Python 퀴즈를 내요. 중세 왕국 캐릭터로 맞히면 발자국 2배!",
     // 2026-12-06 사용자 「영상 반영해 존 입장할때」 — CHAPTER 2 소개영상(오피스와 같은 방식)
     video: { src: "/media/medieval-zone-chapter2.mp4", poster: "/media/medieval-zone-chapter2-poster.jpg", title: "CHAPTER 2. 왁자지껄 왕국", length: "2:24" } },
   // 2026-12-14 사용자 「앱에 연결해」 — CHAPTER 3 소개영상. 판타지 컬렉션에는 아직 space가 없어(관리자만 입장)
   // 「존이 열렸어요」 창은 뜨지 않고, 존에 들어올 때 ZoneIntroDialog로만 나온다
-  fantasy: { icon: "🗺️", name: "판타지 모험대", how: "중세 왕국 안의 「🗺️ 판타지 모험대」 문으로 들어갈 수 있어요.", what: "작전본부·모닥불 광장·별의 탑 도서관·정령의 샘이 있고, 숲 동물들이 AI 에이전트·프롬프트 퀴즈를 내요.",
+  fantasy: { icon: "🗺️", name: "판타지 모험대", how: "중세 왕국 안의 「🗺️ 판타지 모험대」 문으로 들어갈 수 있어요.", what: "작전본부, 모닥불 광장, 별의 탑 도서관, 정령의 샘이 있고, 숲 동물들이 AI 에이전트와 프롬프트 퀴즈를 내요.",
     video: { src: "/media/fantasy-zone-chapter3.mp4", poster: "/media/fantasy-zone-chapter3-poster.jpg", title: "CHAPTER 3. 길 잃은 모험대", length: "2:27" } },
   // 2026-12-22 사용자 「연결해서 올려」 — CHAPTER 4 소개영상. 스튜디오는 아직 관리자만 들어가서, 들어올 때 ZoneIntroDialog로만 나온다
-  creator: { icon: "🎬", name: "크리에이터 스튜디오", how: "마을 오른쪽 끝 「🎬 크리에이터 스튜디오」 문으로 들어갈 수 있어요.", what: "오늘 촬영·편집실·촬영 세트장·AI 갤러리·녹음 부스·인터뷰 부스·내 채널이 있어요.",
+  creator: { icon: "🎬", name: "크리에이터 스튜디오", how: "마을 오른쪽 끝 「🎬 크리에이터 스튜디오」 문으로 들어갈 수 있어요.", what: "오늘 촬영, 편집실, 촬영 세트장, AI 갤러리, 녹음 부스, 인터뷰 부스, 내 채널이 있어요.",
     video: { src: "/media/creator-zone-chapter4.mp4", poster: "/media/creator-zone-chapter4-poster.jpg", title: "CHAPTER 4. 불 꺼진 생방송", length: "3:31" } },
 };
 
@@ -55,10 +55,10 @@ export default function ZoneOpenDialog({ zone, onClose }: { zone: string; onClos
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={v.poster} alt="" width={960} height={540} className="aspect-video w-full object-cover" />
               <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/20"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink/90 text-xl text-white transition-transform group-hover:scale-110">▶</span></span>
-              <span className="sr-only">{v.title} 영상 보기 · {v.length}</span>
+              <span className="sr-only">{v.title} 영상 보기, {v.length}</span>
             </button>
           )}
-          <p className="mt-2 flex justify-between gap-2 text-xs text-ink-soft"><span className="font-bold text-ink">{v.title} · {v.length}</span><span>AI로 만든 영상·목소리</span></p>
+          <p className="mt-2 flex justify-between gap-2 text-xs text-ink-soft"><span className="font-bold text-ink">{v.title}, {v.length}</span><span>AI로 만든 영상과 목소리</span></p>
           {failed && <p role="alert" className="mt-1 text-xs">영상을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.</p>}
         </div>
       )}

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const body = await read(request);
   const ext = typeof body?.type === 'string' && Object.hasOwn(VIDEO_EXT, body.type) ? VIDEO_EXT[body.type] : null;
-  if (!body || !ext) return Response.json({ message: 'mp4 · webm 영상만 올릴 수 있어요.' }, { status: 415 });
+  if (!body || !ext) return Response.json({ message: 'mp4, webm 영상만 올릴 수 있어요.' }, { status: 415 });
   if (typeof body.size !== 'number' || !(body.size > 0 && body.size <= MAX_VIDEO_BYTES)) return Response.json({ message: '영상은 30MB까지예요.' }, { status: 413 });
   try {
     const client = await createUserClient();

@@ -20,31 +20,31 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'python', group: 'coding', name: '파이썬 기초', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채우기', kind: 'python' },
   // 2026-12-18 사용자 「이거 두개는 일단 준비중으로 막아줘, 내가 나중에 확인하고 올리게」: 파이썬 활용 · 데이터분석을 준비 중으로(kind 'soon').
   // 문제 데이터 · 진도 · 정답 키는 그대로 두고 여기서만 닫는다. 다시 열 때는 두 줄의 kind를 'bank'로 되돌리면 된다
-  { id: 'python-more', group: 'coding', name: '파이썬 활용', blurb: 'API · 자동화 · 응용 실습', kind: 'soon' },
-  { id: 'java', group: 'coding', name: '자바 기초', blurb: '변수 · 조건 · 반복 · 메서드 · 클래스 · Spring', kind: 'bank' },
-  { id: 'sql', group: 'coding', name: 'SQL', blurb: '조회 · 집계 · 결합 · 서브쿼리 · 윈도 함수', kind: 'bank' },
-  { id: 'data', group: 'coding', name: '데이터분석', blurb: 'Numpy · Pandas · 시각화 · 모델 평가', kind: 'soon' },
-  { id: 'web', group: 'coding', name: '웹 개발', blurb: 'HTML · CSS · JavaScript · 서버', kind: 'bank' },
-  { id: 'llm', group: 'coding', name: 'LLM · Agent', blurb: 'LLM 활용 · 에이전트 · RAG', kind: 'bank' },
-  { id: 'cloud', group: 'coding', name: '클라우드 · 배포', blurb: 'Firebase · AWS · 배포', kind: 'bank' },
-  { id: 'git', group: 'coding', name: 'Git · 협업', blurb: '버전 관리 · GitHub 협업', kind: 'bank' },
+  { id: 'python-more', group: 'coding', name: '파이썬 활용', blurb: 'API, 자동화, 응용 실습', kind: 'soon' },
+  { id: 'java', group: 'coding', name: '자바 기초', blurb: '변수, 조건, 반복, 메서드, 클래스, Spring', kind: 'bank' },
+  { id: 'sql', group: 'coding', name: 'SQL', blurb: '조회, 집계, 결합, 서브쿼리, 윈도 함수', kind: 'bank' },
+  { id: 'data', group: 'coding', name: '데이터분석', blurb: 'Numpy, Pandas, 시각화, 모델 평가', kind: 'soon' },
+  { id: 'web', group: 'coding', name: '웹 개발', blurb: 'HTML, CSS, JavaScript, 서버', kind: 'bank' },
+  { id: 'llm', group: 'coding', name: 'LLM, Agent', blurb: 'LLM 활용, 에이전트, RAG', kind: 'bank' },
+  { id: 'cloud', group: 'coding', name: '클라우드, 배포', blurb: 'Firebase, AWS, 배포', kind: 'bank' },
+  { id: 'git', group: 'coding', name: 'Git, 협업', blurb: '버전 관리, GitHub 협업', kind: 'bank' },
   // 과목은 과정명이 아니라 주제명(2026-12-14 사용자 「카테고리에 새싹3주차라고 넣으면 안되지」). 처음 문제는 새싹 2기 3주차 1일 복습으로 만들었고
   // 그 연결은 문제의 tags(내부 꼬리표)에만 둔다. 검토가 끝날 때까지 운영에서 숨긴다(draft, 카드 「새싹만 빼고 배포」). 개발 서버에서는 보인다
   // 2026-12-15 사용자 「오솔길 배포해」: 검토 끝, 운영에 공개(draft 해제)
-  { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할 · 출력 형식 · CoT · Few-shot · Temperature', kind: 'bank' },
+  { id: 'prompt-design', group: 'prompt', name: '프롬프트 설계 기초', blurb: '역할, 출력 형식, CoT, Few-shot, Temperature', kind: 'bank' },
   // PRAC-34~36(2026-12-18): 3주차 2~4일 과목. 2026-12-18 사용자 「둘다」로 운영 공개(draft 해제)
-  { id: 'verify-output', group: 'prompt', name: '검증과 구조화 출력', blurb: '다수결 · 검산 · 정확도 · JSON · 스키마', kind: 'bank' },
-  { id: 'rag-basics', group: 'prompt', name: 'RAG 기초', blurb: '임베딩 · 청킹 · 검색 · 근거 · 거절', kind: 'bank' },
-  { id: 'secure-spec', group: 'prompt', name: '보안과 명세', blurb: '인젝션 · 가드레일 · 메모리 · 명세서 · 합격선', kind: 'bank' },
-  { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할 · 맥락 · 형식, 용어', kind: 'soon' },
-  { id: 'prompt-work', group: 'prompt', name: '업무 문서 · 요약', blurb: '요약 · 검토 · 보고서', kind: 'bank' },
-  { id: 'prompt-visual', group: 'prompt', name: '디자인 · 이미지', blurb: '시각 자료 · 이미지 · 콘텐츠', kind: 'bank' },
+  { id: 'verify-output', group: 'prompt', name: '검증과 구조화 출력', blurb: '다수결, 검산, 정확도, JSON, 스키마', kind: 'bank' },
+  { id: 'rag-basics', group: 'prompt', name: 'RAG 기초', blurb: '임베딩, 청킹, 검색, 근거, 거절', kind: 'bank' },
+  { id: 'secure-spec', group: 'prompt', name: '보안과 명세', blurb: '인젝션, 가드레일, 메모리, 명세서, 합격선', kind: 'bank' },
+  { id: 'prompt-basic', group: 'prompt', name: '프롬프트 기본기', blurb: '역할, 맥락, 형식, 용어', kind: 'soon' },
+  { id: 'prompt-work', group: 'prompt', name: '업무 문서, 요약', blurb: '요약, 검토, 보고서', kind: 'bank' },
+  { id: 'prompt-visual', group: 'prompt', name: '디자인, 이미지', blurb: '시각 자료, 이미지, 콘텐츠', kind: 'bank' },
   { id: 'prompt-video', group: 'prompt', name: '영상', blurb: '영상 프롬프트', kind: 'soon' },
-  { id: 'manufacturing', group: 'domain', name: '제조 · 반도체', blurb: '공정 · 센서 · 불량 · 품질', kind: 'bank' },
-  { id: 'marketing', group: 'domain', name: '마케팅', blurb: 'GA4 · 광고 · 퍼널 · 고객 분석', kind: 'bank' },
+  { id: 'manufacturing', group: 'domain', name: '제조, 반도체', blurb: '공정, 센서, 불량, 품질', kind: 'bank' },
+  { id: 'marketing', group: 'domain', name: '마케팅', blurb: 'GA4, 광고, 퍼널, 고객 분석', kind: 'bank' },
   { id: 'design-terms', group: 'domain', name: '디자인', blurb: '디자인 용어', kind: 'soon' },
   { id: 'video-terms', group: 'domain', name: '영상', blurb: '영상 용어', kind: 'soon' },
-  { id: 'bigdata-practical', group: 'cert', name: '빅데이터분석기사 실기', blurb: '작업형 1 · 2 · 3유형', kind: 'bank' },
+  { id: 'bigdata-practical', group: 'cert', name: '빅데이터분석기사 실기', blurb: '작업형 1, 2, 3유형', kind: 'bank' },
 ];
 
 // 자격증 기출 모음(2026-12-14 사용자 「자격증은 기출문제 따로 모아두는게 더 좋을듯」): 일반 과목에 섞지 않고

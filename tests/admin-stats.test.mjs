@@ -57,6 +57,6 @@ test('가입자 목록: 주소 값을 다듬고 로그인 방법과 역할을 �
   assert.equal(pageNumber('3'), 3);
   assert.equal(searchText('  코딩  '), '코딩'); assert.equal(searchText(['a']), ''); assert.equal(searchText('a'.repeat(99)).length, 60);
   assert.equal(memberLink('', 1), '/admin/members'); assert.equal(memberLink('', 2, 'banned'), '/admin/members?filter=banned&page=2'); assert.equal(memberFilter('x'), 'all'); assert.equal(memberFilter('reported'), 'reported'); assert.equal(memberLink('가', 2), '/admin/members?q=%EA%B0%80&page=2');
-  assert.equal(providerText(['google', 'custom:naver']), '구글 · 네이버'); assert.equal(providerText([]), '알 수 없음');
+  assert.equal(providerText(['google', 'custom:naver']), '구글, 네이버'); assert.equal(providerText([]), '알 수 없음');
   assert.deepEqual(roleText(['student', 'admin']), ['관리자']);
 });

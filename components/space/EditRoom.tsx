@@ -83,7 +83,7 @@ export default function EditRoom() {
         ))}
         {prac && <button type="button" role="tab" aria-selected={idx === 3} onClick={() => setAt(3)}
           className={`rounded-full border px-3 py-1 text-xs font-bold ${idx === 3 ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>연습 {prac.pick === undefined ? "" : prac.correct ? "⭕" : "❌"}</button>}
-        <span className="ml-auto text-xs text-mute">맞힌 문제마다 🐾 {state.reward} · 책상마다 하루 3문제</span>
+        <span className="ml-auto text-xs text-mute">맞힌 문제마다 🐾 {state.reward}, 책상마다 하루 3문제</span>
       </div>
 
       {!item ? <p className="mt-6 text-sm text-ink-soft">이 책상은 오늘 준비된 원고가 없어요.</p>
@@ -179,7 +179,7 @@ function Problem({ item, how, rightWord, onSaved }: { item: EditItem; how: strin
         <div className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
           <p className="font-bold">{item.correct ? `⭕ ${rightWord}${item.slot === 0 ? " (연습)" : item.gained ? ` 🐾 +${item.gained}` : " (이 원고 발자국은 이미 받았어요)"}` : "❌ 아쉬워요. 초록색이 편집자의 답이에요."}</p>
           {item.why && <p className="mt-1 text-ink-soft">{item.why}</p>}
-          {item.notes?.map((n) => <p key={n} className="mt-1 text-ink-soft">· {n}</p>)}
+          {item.notes?.map((n) => <p key={n} className="mt-1 text-ink-soft">{n}</p>)}
           {item.tip && <p className="mt-2 font-bold text-mocha-deep">📒 PD 수첩: {item.tip}</p>}
         </div>
       ) : (

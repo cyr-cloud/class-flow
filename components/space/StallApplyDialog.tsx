@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState } from "react";
 
 const STEPS: { icon: string; title: string; text: string }[] = [
-  { icon: "🎨", title: "그림 준비하기", text: "직접 그리거나 GPT로 만든 옷 · 탈것 그림 한 장을 첨부해요. 옷은 어느 캐릭터의 옷인지도 골라요." },
+  { icon: "🎨", title: "그림 준비하기", text: "직접 그리거나 GPT로 만든 옷과 탈것 그림 한 장을 첨부해요. 옷은 어느 캐릭터의 옷인지도 골라요." },
   { icon: "🏷️", title: "브랜드 이름 정하기", text: "2~12자로 지어요. 로고는 있으면 넣고, 없어도 괜찮아요. 천막 간판과 물건에 「만든 사람」으로 나와요." },
   { icon: "📮", title: "월~목요일에 신청하기", text: "선생님이 그림을 확인하고, 뽑힌 세 명이 그 주말의 천막 주인이 돼요." },
-  { icon: "🏮", title: "금 · 토 · 일 저녁에 팔기", text: "저녁 6시부터 자정까지 예약을 받아요. 옷은 발자국 50개, 탈것은 150개예요. 팔린 값의 절반이 내 발자국이 돼요." },
+  { icon: "🏮", title: "금, 토, 일 저녁에 팔기", text: "저녁 6시부터 자정까지 예약을 받아요. 옷은 발자국 50개, 탈것은 150개예요. 팔린 값의 절반이 내 발자국이 돼요." },
   { icon: "🎁", title: "한 주 뒤 월요일에 받기", text: "한 명이라도 사면 걷고 앉고 춤추는 모습까지 만들어서 나와 산 사람에게 보내요. 만든 사람은 공짜예요." },
 ];
 
@@ -30,7 +30,7 @@ export default function StallApplyDialog({ onClose }: { onClose: () => void }) {
       className="m-auto max-h-[88dvh] w-[min(560px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
       <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-6">
         <div>
-          <p className="text-xs font-bold text-[#7df0dc]">골목 마을 야시장 · 빈 노점</p>
+          <p className="text-xs font-bold text-[#7df0dc]">골목 마을 야시장 빈 노점</p>
           <h2 id="apply-title" className="mt-1 text-2xl font-bold">🙋 여기서 내 물건 팔기</h2>
           <p className="mt-1 text-sm text-white/80">내가 만든 옷과 탈것을 내 브랜드로 팔 수 있어요.</p>
         </div>

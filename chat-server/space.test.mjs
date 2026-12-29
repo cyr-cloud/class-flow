@@ -1825,3 +1825,45 @@ test('야시장 가기(GAME-308): 열린 동안 누구나 골목으로, 문제 �
     const v = await back; assert.equal(v.place, 'village'); assert.equal(v.why, 'market-end');
   } finally { await t.stop(); }
 });
+
+test('그림으로 말해요: 새 꼴등에게 낙서하면 앞 꼴등의 낙서는 사라진다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const all = [];
+    for (let i = 0; i < 3; i++) all.push(await t.enter(actor(`낙서${i}`, { exp: clock + 60000 })));
+    const byPid = new Map(all.map((x) => [x.me, x]));
+    const signWord = (game, round, word) => createHmac('sha256', secret).update(`space:draww:${game}:${round}:${word}`).digest('base64url');
+    /** 한 판을 끝까지: hitter가 있으면 그 사람이 할 수 있을 때마다 맞힌다. 꼴등과 낙서를 돌려준다 */
+    const game = async (hitter) => {
+      assert.ok((await all[0].s.emitWithAck('draw:open')).ok);
+      for (const x of all.slice(1)) assert.ok((await x.s.emitWithAck('draw:join')).ok);
+      const next = (ok) => once(all[0].s, 'draw', ok);
+      let v = next((d) => d?.phase === 'pick'); clock += 30001; v = await v;
+      while (v.phase === 'pick') {
+        const drawer = byPid.get(v.drawer), round = v.round;
+        const drawn = next((d) => d?.phase === 'draw');
+        assert.ok((await drawer.s.emitWithAck('draw:choose', { word: '사과', sig: signWord(v.id, round, '사과') })).ok);
+        await drawn;
+        const shown = next((d) => d?.phase === 'reveal');
+        if (hitter && hitter !== v.drawer) await byPid.get(hitter).s.emitWithAck('draw:guess', '사과'); else clock += 70001;
+        await shown;
+        const after = next((d) => d?.phase === 'pick' && d.round !== round || d?.phase === 'doodle'); clock += 5001; v = await after;
+      }
+      const loser = v.loser, friend = all.find((x) => x.me !== loser), seen = once(byPid.get(loser).s, 'draw:line');
+      friend.s.emit('draw:line', { p: [1, 1, 9, 9], i: 'z1' }); await seen;
+      const events = [], on = (d) => events.push(d); all[0].s.on('doodle', on);
+      const over = once(all[0].s, 'doodle', (d) => d.pid === loser && d.strokes.length === 1); clock += 40001; await over;
+      all[0].s.off('doodle', on); clock += 30001;
+      return { loser, events };
+    };
+    const one = await game(null);
+    assert.equal(one.events.length, 1);
+    const two = await game(one.loser);
+    assert.notEqual(two.loser, one.loser);
+    assert.deepEqual(two.events.find((d) => d.pid === one.loser)?.strokes, [], '앞 꼴등은 깨끗해진다');
+    // 새로 들어온 사람에게도 지금 꼴등의 낙서만 간다
+    const s = t.open(sign(actor('구경', { exp: clock + 60000 }))), got = []; s.on('doodle', (d) => got.push(d.pid)); const w = once(s, 'welcome'); s.connect(); await w; await wait(100);
+    assert.deepEqual(got, [two.loser]);
+  } finally { await t.stop(); }
+});

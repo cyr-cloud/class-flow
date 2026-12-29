@@ -186,8 +186,8 @@ export function postsLeftToday(postedToday: number): number {
 
 // 신고 (GAL-06): 사유는 DB reports.reason과 같은 다섯 가지. 서로 다른 3명이 신고하면 자동 숨김.
 export const REPORT_REASONS = [
-  { value: 'spam', label: '스팸·광고' },
-  { value: 'abuse', label: '욕설·괴롭힘' },
+  { value: 'spam', label: '스팸과 광고' },
+  { value: 'abuse', label: '욕설과 괴롭힘' },
   { value: 'privacy', label: '개인정보 노출' },
   { value: 'copyright', label: '저작권 침해' },
   { value: 'other', label: '기타' },

@@ -48,7 +48,7 @@ test('받음 · 정답을 봐서 0 · 첫 시도에만 지급 0', () => {
   assert.deepEqual(r.stages.map((s) => s.label), ['받음', '정답을 봐서 0', '8']);
   assert.equal(r.left, 8);
   const pick = rewardOf('single', { 1: 'lost' }, member);
-  assert.equal(pick.stages[0].label, '첫 시도에만 지급 · 0');
+  assert.equal(pick.stages[0].label, '첫 시도에만 지급, 0');
   assert.equal(pick.left, 0);
 });
 

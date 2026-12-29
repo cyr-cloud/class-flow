@@ -33,7 +33,7 @@ export function Tidy({ item, busy, answer }: Props) {
     </div>
     {!done && item.hint && <p role="status" className="mt-3 rounded-2xl bg-mocha-tint px-4 py-3 text-sm"><b>🔁 한 번 더 골라 보세요.</b> {HINT[item.hint]} 이번에 맞히면 발자국 절반이에요.</p>}
     {!done && <button type="button" className={go} disabled={busy || !on || on === item.first} onClick={() => answer(on)}>{!on ? "줄을 눌러 모두 고르세요" : on === item.first ? "줄을 바꿔 골라 보세요" : `${n}줄 ${d.word}`}</button>}
-    {wrong.length > 0 && <ul className="mt-3 space-y-1 text-sm text-ink-soft">{wrong.map((i) => <li key={i}><b className="text-ink">{i + 1}번째 줄 · {mark.includes(i + 1) ? "골라야 해요" : "남겨야 해요"}</b> {item.notes?.[i]}</li>)}</ul>}
+    {wrong.length > 0 && <ul className="mt-3 space-y-1 text-sm text-ink-soft">{wrong.map((i) => <li key={i}><b className="text-ink">{i + 1}번째 줄, {mark.includes(i + 1) ? "골라야 해요" : "남겨야 해요"}</b> {item.notes?.[i]}</li>)}</ul>}
   </>;
 }
 
@@ -81,7 +81,7 @@ export function Join({ item, busy, answer }: Props) {
             </tr>))}</tbody>
         </table></div>
     </div>
-    <p className={label}>{done ? (d.goal ? `내 답 · ${d.goal}` : "내가 준비한 양") : d.goal ?? (item.topic === "더 살 것" ? `더 살 ${d.ing}` : `필요한 ${d.ing}`)}</p>
+    <p className={label}>{done ? (d.goal ? `내 답: ${d.goal}` : "내가 준비한 양") : d.goal ?? (item.topic === "더 살 것" ? `더 살 ${d.ing}` : `필요한 ${d.ing}`)}</p>
     <div className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-cream py-3 sm:gap-4">
       {[-5, -1].map((k) => <button key={k} type="button" className={btn} disabled={done || n <= 0} aria-label={`${-k}${d.unit} 줄이기`} onClick={() => add(k)}>−{-k}</button>)}
       <strong className="min-w-20 text-center text-3xl" aria-live="polite">{n}{d.unit}</strong>

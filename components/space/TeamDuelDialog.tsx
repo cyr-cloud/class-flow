@@ -115,7 +115,7 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
 
   const sides = duel ? teamDuelSides(duel) : null;
   const last = duel?.rounds.at(-1);
-  const names = (list: string[]) => (list.length ? list.join(" · ") : "아직 없어요");
+  const names = (list: string[]) => (list.length ? list.join(", ") : "아직 없어요");
   const score = duel && sides && (
     <div className={styles.hudScore} aria-label="점수">
       <span>{sides.ours.name ?? "우리 팀"} <strong>{sides.ours.score}</strong></span><em>:</em><span><strong>{sides.theirs.score}</strong> {sides.theirs.name ?? "상대 팀"}</span>
@@ -128,10 +128,10 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
     const mine = hits[duel.side - 1], yours = hits[2 - duel.side];
     return (
       <section className={styles.hud} role="status" aria-live="polite" onPointerDown={(e) => e.stopPropagation()}>
-        <b className={styles.hudTitle}>🥊 팀 타격 대결 · 한 사람 발자국 {duel.stake}</b>
+        <b className={styles.hudTitle}>🥊 팀 타격 대결, 한 사람 발자국 {duel.stake}</b>
         <div className={styles.hudScore}><span>{sides.ours.name} <strong>{mine}</strong></span><em>:</em><span><strong>{yours}</strong> {sides.theirs.name}</span></div>
         {phase === "ready" ? <><p className={styles.hudBig}>{Math.max(1, clock)}</p><p className={styles.hudNote}>{duel.joined ? "상대 팀 가까이로 가세요! 곧 시작해요." : "참가하지 않아서 구경만 해요."}</p></>
-          : phase === "strike" ? <><div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / TEAM_STRIKE_SECONDS) * 100)}%` }} /></div><p className={styles.hudNote}>{clock}초 · {duel.joined ? <>상대 팀 참가자 가까이 가서 <kbd>6</kbd>으로 치세요!</> : "구경 중"}</p></>
+          : phase === "strike" ? <><div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / TEAM_STRIKE_SECONDS) * 100)}%` }} /></div><p className={styles.hudNote}>{clock}초, {duel.joined ? <>상대 팀 참가자 가까이 가서 <kbd>6</kbd>으로 치세요!</> : "구경 중"}</p></>
           : <p className={styles.hudNote}>결과를 정리하는 중…</p>}
       </section>
     );
@@ -157,7 +157,7 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
         <p className={styles.label}>상대 팀</p>
         {teams.length === 0 ? <p className={styles.hint}>아직 다른 팀이 없어요. 다른 팀이 생기면 그 팀 사람의 캐릭터를 눌러 대결을 걸 수 있어요.</p> : (
           <div className={styles.picks} role="group" aria-label="상대 팀">
-            {teams.map((t) => <button key={t.tag} type="button" disabled={t.busy} aria-pressed={picked?.tag === t.tag} onClick={() => setTarget(t.tag)}>{t.name} <b>{t.members}명</b>{t.busy && " · 대결 중"}</button>)}
+            {teams.map((t) => <button key={t.tag} type="button" disabled={t.busy} aria-pressed={picked?.tag === t.tag} onClick={() => setTarget(t.tag)}>{t.name} <b>{t.members}명</b>{t.busy && ", 대결 중"}</button>)}
           </div>
         )}
         {mode === "quiz" && <>
@@ -170,11 +170,11 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
         <div className={styles.picks} role="group" aria-label="한 사람이 걸 발자국">
           {TEAM_DUEL_STAKES.map((n) => <button key={n} type="button" aria-pressed={stake === n} onClick={() => setStake(n)}><b>🐾 {n}</b></button>)}
         </div>
-        <p className={styles.hint}>🐾 내 발자국 {state.balance ?? 0} · 하루 판수 제한은 없어요. 레벨은 내려가지 않아요.</p>
+        <p className={styles.hint}>🐾 내 발자국 {state.balance ?? 0}, 하루 판수 제한은 없어요. 레벨은 내려가지 않아요.</p>
         <button type="button" className={styles.go} disabled={busy || !picked} onClick={() => picked && void send({ do: "ask", team: picked.tag, category, stake, mode })}>{busy ? "신청하는 중…" : picked ? `${picked.name}에 ${mode === "quiz" ? "퀴즈" : "타격"} 대결 신청` : "상대 팀을 골라 주세요"}</button>
       </>}
 
-      {duel && sides && <p className={styles.terms}>{duel.category === "strike" ? `🥊 타격 ${TEAM_STRIKE_SECONDS}초` : QUIZ_TOPICS[duel.category]} · 한 사람 발자국 {duel.stake}</p>}
+      {duel && sides && <p className={styles.terms}>{duel.category === "strike" ? `🥊 타격 ${TEAM_STRIKE_SECONDS}초` : QUIZ_TOPICS[duel.category]}, 한 사람 발자국 {duel.stake}</p>}
       {duel && sides && phase === "invite" && (duel.side === 1 ? <>
         <p className={styles.big}>{sides.theirs.name}의 답을 기다려요… {clock > 0 && `${clock}초`}</p>
         <p className={styles.hint}>우리 팀 참가: {names(sides.ours.players)}</p>
@@ -194,8 +194,8 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
       {duel && sides && phase === "gather" && <>
         <p className={styles.big}>참가할 사람은 지금 눌러 주세요! {clock}초</p>
         <div className={styles.tries}>
-          <div><b>{sides.ours.name} · {sides.ours.players.length}명</b><p>{names(sides.ours.players)}</p></div>
-          <div><b>{sides.theirs.name} · {sides.theirs.players.length}명</b><p>{names(sides.theirs.players)}</p></div>
+          <div><b>{sides.ours.name}, {sides.ours.players.length}명</b><p>{names(sides.ours.players)}</p></div>
+          <div><b>{sides.theirs.name}, {sides.theirs.players.length}명</b><p>{names(sides.theirs.players)}</p></div>
         </div>
         {duel.joined
           ? <><p className={styles.hint} role="status">참가했어요. 지면 발자국 {duel.stake}개를 잃고, 이기면 상대가 건 발자국을 나눠 받아요.</p><button type="button" className={styles.giveup} disabled={busy} onClick={() => void send({ do: "leave" })}>참가 취소</button></>
@@ -207,7 +207,7 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
       {duel && phase === "quiz" && <form onSubmit={answer}>
         {score}
         <div className={styles.bar}><i style={{ width: `${Math.min(100, (clock / TEAM_DUEL_SECONDS) * 100)}%` }} /></div>
-        <p className={styles.label}>{duel.no}번 문제 · 5문제 중</p>
+        <p className={styles.label}>{duel.no}번 문제, 5문제 중</p>
         <p className={styles.question}>{duel.question}</p>
         {duel.joined ? <>
           <div className={styles.line} key={`${duel.no}-${miss}`} data-miss={miss > 0}>
@@ -229,11 +229,11 @@ export default function TeamDuelDialog({ rival, strike, onTicket, onClose }: { /
         {score}
         <p className={styles.big}>{duel.result === "win" ? `🎉 우리 팀이 이겼어요!${duel.moved ? ` 발자국 +${duel.moved}` : ""}` : duel.result === "lose" ? `${sides.theirs.name}이(가) 이겼어요.${duel.moved ? ` 발자국 ${duel.moved}` : ""}` : "🤝 무승부! 발자국은 그대로예요."}</p>
         {!duel.joined && <p className={styles.hint}>참가하지 않아서 내 발자국은 그대로예요.</p>}
-        {isStrike && <p className={styles.hint}>때린 수 · 우리 팀 {sides.ours.score} : {sides.theirs.score} 상대 팀</p>}
+        {isStrike && <p className={styles.hint}>때린 수, 우리 팀 {sides.ours.score} : {sides.theirs.score} 상대 팀</p>}
         <ol className="mt-3 grid gap-1.5 text-left text-sm">
           {duel.rounds.map((r) => <li key={r.no} className="rounded-xl bg-gardenia px-3 py-2">
             <b>{r.no}. {r.question}</b>
-            <span className="block">정답 <b>{r.answer}</b> · {r.side === 0 ? "아무도 못 맞힘" : `${r.side === duel.side ? "우리 팀" : "상대 팀"} ${r.by ?? ""}`}</span>
+            <span className="block">정답 <b>{r.answer}</b>, {r.side === 0 ? "아무도 못 맞힘" : `${r.side === duel.side ? "우리 팀" : "상대 팀"} ${r.by ?? ""}`}</span>
           </li>)}
         </ol>
         <p className={styles.hint}>🐾 내 발자국 {state?.balance ?? 0}</p>
@@ -263,10 +263,10 @@ export function TeamDuelWatch({ duel, quiet, onOpen }: { duel: TeamDuel | null; 
   const key = `${duel.id}:${duel.phase === "invite" || duel.phase === "gather" ? duel.phase : "play"}:${duel.joined}`;
   if (closed === key) return null;
   const text = duel.phase === "invite"
-    ? (duel.side === 2 ? `⚔️ ${theirs.name}이(가) 팀 ${kind} 대결을 걸어 왔어요 · 한 사람 발자국 ${duel.stake}` : `⚔️ ${theirs.name}에 팀 ${kind} 대결을 걸었어요. 답을 기다려요`)
+    ? (duel.side === 2 ? `⚔️ ${theirs.name}이(가) 팀 ${kind} 대결을 걸어 왔어요. 한 사람 발자국 ${duel.stake}` : `⚔️ ${theirs.name}에 팀 ${kind} 대결을 걸었어요. 답을 기다려요`)
     : duel.phase === "gather"
       ? (duel.joined ? `⚔️ ${theirs.name}과(와) 팀 ${kind} 대결이 곧 시작돼요` : `⚔️ ${theirs.name}과(와) 팀 ${kind} 대결! 지금 참가할 수 있어요`)
-      : duel.mode === "strike" ? `🥊 ${theirs.name}과(와) 팀 타격 대결 중!` : `⚔️ 팀 퀴즈 대결 중 · ${ours.name} ${ours.score} : ${theirs.score} ${theirs.name}`;
+      : duel.mode === "strike" ? `🥊 ${theirs.name}과(와) 팀 타격 대결 중!` : `⚔️ 팀 퀴즈 대결 중, ${ours.name} ${ours.score} : ${theirs.score} ${theirs.name}`;
   // 답하거나 참가해야 하는 때는 가운데 큰 창으로(GAME-291). 겨루는 중이면(quiet) 띠로 둔다
   const call = !quiet && !duel.joined && (duel.phase === "gather" || (duel.phase === "invite" && duel.side === 2));
   if (call) return (

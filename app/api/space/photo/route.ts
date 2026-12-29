@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     if (!(file instanceof Blob) || file.size > PHOTO_MAX) return Response.json({ message: '사진이 너무 커요.' }, { status: 413 });
     if (typeof caption !== 'string' || caption.length > CAPTION_MAX || !isPhotoPlace(place)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const bytes = new Uint8Array(await file.arrayBuffer()), ext = detectImageType(bytes);
-    if (!ext) return Response.json({ message: 'webp·jpg·png 사진만 올릴 수 있어요.' }, { status: 415 });
+    if (!ext) return Response.json({ message: 'webp, jpg, png 사진만 올릴 수 있어요.' }, { status: 415 });
     const path = `${me.userId}/${randomUUID()}.${ext}`;
     const { error } = await (await createUserClient()).storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: IMAGE_CONTENT_TYPE[ext], upsert: false });
     if (error) {

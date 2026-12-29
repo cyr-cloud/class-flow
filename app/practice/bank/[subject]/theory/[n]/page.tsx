@@ -12,7 +12,7 @@ import { loadSet, setPart } from '@/lib/practice/sets';
 import { setQuery } from '@/lib/practice/setsModel';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '이론 정리 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '이론 정리 | 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ subject: string; n: string }>; searchParams: Promise<{ set?: string }> };
 

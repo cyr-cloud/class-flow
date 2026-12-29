@@ -14,9 +14,9 @@ export default function FeedbackLink() {
   if (pathname.startsWith("/space")) return null;
   return (
     <>
-      <span className="mx-2">·</span>
-      <button type="button" className="font-semibold text-mocha-deep underline-offset-2 hover:underline" onClick={() => setOpen(true)}>📮 의견 · 버그 신고</button>
-      {open && <MailDialog title="의견 · 버그 신고" page={pathname} onClose={() => setOpen(false)} />}
+      <span className="mx-2">|</span>
+      <button type="button" className="font-semibold text-mocha-deep underline-offset-2 hover:underline" onClick={() => setOpen(true)}>📮 의견과 버그 신고</button>
+      {open && <MailDialog title="의견과 버그 신고" page={pathname} onClose={() => setOpen(false)} />}
     </>
   );
 }

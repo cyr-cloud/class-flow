@@ -37,7 +37,7 @@ export default function ChannelBoard({ prop, version, onOpen }: { prop: { x: num
           <b className="min-w-0 flex-1 truncate">{channelTitle(t)}</b>
           <span className="shrink-0 tabular-nums text-ink-soft">{subsText(t.subs)}</span>
         </button>
-      )) : <button type="button" onClick={onOpen} className="text-center text-[22px] text-ink-soft">아직 채널이 없어요 · 눌러서 내 채널 열기</button>}
+      )) : <button type="button" onClick={onOpen} className="text-center text-[22px] text-ink-soft">아직 채널이 없어요. 눌러서 내 채널 열기</button>}
     </div>
   );
 }

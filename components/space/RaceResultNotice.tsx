@@ -94,7 +94,7 @@ export default function RaceResultNotice() {
     <dialog ref={ref} key={resultKey(now)} aria-labelledby="race-result-title" onCancel={(e) => { e.preventDefault(); close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
       className="m-auto w-[min(380px,calc(100vw-24px))] rounded-3xl border-0 bg-paper p-0 text-center text-ink shadow-2xl backdrop:bg-ink/55">
       <div className={`px-6 pb-5 pt-7 ${win ? "bg-[#fff3c4]" : "bg-[#efe9dc]"}`}>
-        <p className="text-xs font-bold text-mocha-deep">🐉 드래곤 경마장 · 경주 결과{queue.length > 1 ? ` (${queue.length}판)` : ""}</p>
+        <p className="text-xs font-bold text-mocha-deep">🐉 드래곤 경마장 경주 결과{queue.length > 1 ? ` (${queue.length}판)` : ""}</p>
         <p aria-hidden="true" className="mt-3 text-5xl motion-safe:animate-bounce">{win ? "🎉" : "😢"}</p>
         <h2 id="race-result-title" className="mt-2 text-2xl font-black">{win ? "땄어요!" : "잃었어요"}</h2>
         <p className={`mt-1 text-4xl font-black tabular-nums ${win ? "text-[#a0700e]" : "text-ink-soft"}`}>
@@ -102,11 +102,11 @@ export default function RaceResultNotice() {
         </p>
       </div>
       <div className="px-6 py-5 text-sm">
-        <p className="font-bold">{name} {now.rank ? `${now.rank}등` : ""} · {how}{win ? " 성공" : " 실패"}</p>
+        <p className="font-bold">{name} {now.rank ? `${now.rank}등` : ""}, {how}{win ? " 성공" : " 실패"}</p>
         <p className="mt-1 text-ink-soft">
           {win
             ? `건 ${now.amount.toLocaleString()}개 → 받은 ${(now.won ?? 0).toLocaleString()}개 (늘어난 발자국 +${Math.max(0, (now.won ?? 0) - now.amount).toLocaleString()})`
-            : `1등은 ${nameOf(now.winner)} · 건 발자국 ${now.amount.toLocaleString()}개를 잃었어요`}
+            : `1등은 ${nameOf(now.winner)}, 건 발자국 ${now.amount.toLocaleString()}개를 잃었어요`}
         </p>
         <div className="mt-5 flex justify-center gap-2">
           {open && <button type="button" onClick={() => { close(); open(); }} className="rounded-full border border-line-strong px-4 py-2.5 text-sm font-bold text-ink-soft">경마장 보기</button>}

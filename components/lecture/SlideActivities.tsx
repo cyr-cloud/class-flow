@@ -67,7 +67,7 @@ export default function SlideActivities({
             onClick={() => setOpenTab("gallery")}
             className="shrink-0 rounded-full bg-mocha px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
           >
-            결과물 올리기{postCount > 0 && ` · ${postCount}`}
+            결과물 올리기{postCount > 0 && `, ${postCount}`}
           </button>
         </div>
       )}

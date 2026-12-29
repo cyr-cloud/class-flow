@@ -13,7 +13,7 @@ export default function CourseHeader({ place, count, open, onToggle, controls }:
       <span aria-hidden className="text-lg">{place ? "📚" : "🗂️"}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] font-semibold tracking-wide text-mute">{place ? "과정" : "과정에 붙지 않은 수업"}</span>
-        <span className="block truncate text-[15px] font-bold text-ink">{place ? place.courseTitle : "따로 연 수업"} <span className="text-xs font-normal text-mute">· 수업 {count}개</span></span>
+        <span className="block truncate text-[15px] font-bold text-ink">{place ? place.courseTitle : "따로 연 수업"} <span className="text-xs font-normal text-mute">수업 {count}개</span></span>
       </span>
     </>
   );

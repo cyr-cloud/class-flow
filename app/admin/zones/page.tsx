@@ -60,11 +60,11 @@ export default async function AdminZonesPage() {
                 <span className="block h-3 rounded-full bg-mocha" style={{ width: `${Math.round((c.opened / maxOpened) * 100)}%` }} />
               </span>
               <span className="text-right text-xs tabular-nums text-ink-soft">
-                <b className="text-sm text-ink">{c.opened}</b> · {percentOf(c.opened, s.members)}% · 다 모음 {c.completed}
+                <b className="text-sm text-ink">{c.opened}</b>, {percentOf(c.opened, s.members)}%, 다 모음 {c.completed}
               </span>
               {c.who.length > 0 && (
                 <details className="col-span-3 -mt-1 mb-1 rounded-xl bg-paper px-3 py-2 text-xs text-ink-soft">
-                  <summary className="cursor-pointer select-none text-mute hover:text-mocha">누가 열었나 · {c.who.length}명</summary>
+                  <summary className="cursor-pointer select-none text-mute hover:text-mocha">누가 열었나, {c.who.length}명</summary>
                   <ul className="mt-2 flex flex-wrap gap-1.5">
                     {c.who.map((name, i) => (
                       <li key={`${name}-${i}`} className="rounded-full border border-line bg-white px-2 py-0.5 text-ink">

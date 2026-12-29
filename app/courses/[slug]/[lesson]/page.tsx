@@ -45,9 +45,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const total = counts.get(lesson.number) ?? 0;
   const guide = plainSummary(lesson.guide_md, 80);
   return shareMetadata({
-    title: `${lesson.number}차시 ${lesson.title} · ${course.title} — ClassFlow`,
+    title: `${lesson.number}차시 ${lesson.title}, ${course.title} — ClassFlow`,
     shareTitle: `${lesson.number}차시 ${lesson.title}`,
-    description: [course.title, total > 0 ? `결과물 ${total}개` : '첫 결과물을 올려 보세요', guide].filter(Boolean).join(' · '),
+    description: [course.title, total > 0 ? `결과물 ${total}개` : '첫 결과물을 올려 보세요', guide].filter(Boolean).join(', '),
     path: coursePath(course.slug, key, lesson.number),
     image: pickShareImage(featured && supabaseUrl ? galleryImageUrl(supabaseUrl, featured.images[0]) : null, lesson.example_image_url, course.cover_url),
     imageAlt: featured ? `${lesson.number}차시 결과물: ${featured.title}` : `${lesson.number}차시 ${lesson.title}`,
@@ -108,7 +108,7 @@ export default async function LessonPage(props: Props) {
         <Link href={newPostPath} className="block w-full rounded-2xl bg-ink px-6 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-mocha-deep">
           내 결과물 올리기
         </Link>
-        <p className="mt-2 text-center text-xs text-mute">로그인하면 HTML 파일·이미지·링크·글로 올릴 수 있어요.</p>
+        <p className="mt-2 text-center text-xs text-mute">로그인하면 HTML 파일, 이미지, 링크, 글로 올릴 수 있어요.</p>
       </section>
 
       {/* GAL-02 카드 목록: 최신순/인기순 + 더 보기. 정렬·쪽은 주소에 담는다. 상세는 GAL-상세에서 */}
@@ -162,7 +162,7 @@ export default async function LessonPage(props: Props) {
                   <span className="mt-auto block px-3 py-2.5">
                     <span className="block truncate text-sm font-medium text-ink">{p.title}</span>
                     <span className="mt-0.5 block truncate text-xs text-mute">
-                      {p.author}{p.images.length > 1 && ` · 사진 ${p.images.length}장`}{p.images.length > 0 && p.links.length > 0 && ` · 링크 ${p.links.length}`}{p.status === 'hidden' && ' · 숨김(신고)'}
+                      {p.author}{p.images.length > 1 && `, 사진 ${p.images.length}장`}{p.images.length > 0 && p.links.length > 0 && `, 링크 ${p.links.length}`}{p.status === 'hidden' && ', 숨김(신고)'}
                     </span>
                     <span className="mt-1 block text-xs text-mute">
                       <span aria-label={`좋아요 ${p.like_count}개${p.liked ? ", 내가 누름" : ""}`} className={p.liked ? "text-mocha-deep" : undefined}>{p.liked ? "♥" : "♡"} {p.like_count}</span>

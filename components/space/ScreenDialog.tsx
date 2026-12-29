@@ -41,7 +41,7 @@ export default function ScreenDialog({ screen, admin, name, near, send, onClose 
         {now && admin && <button type="button" className={styles.pill} onClick={() => void act("screen:pass")}>다음 곡</button>}
         {now && <button type="button" className={styles.pill} title={admin || now.by === name ? undefined : "노래를 켠 사람 절반이 누르면 다음 곡으로"} onClick={() => void act("screen:skip")}>{admin ? "내리기" : now.by === name ? "다음 곡" : `다음 곡 ${screen!.votes}/${screen!.need}`}</button>}
       </div>
-      {!!screen?.queue.length && <p className={styles.hint}>신청곡 목록 {screen.queue.length}/10 · 끝없이 돌려 틀어요</p>}
+      {!!screen?.queue.length && <p className={styles.hint}>신청곡 목록 {screen.queue.length}/10, 끝없이 돌려 틀어요</p>}
       {!!screen?.queue.length && (
         <ol className={styles.queue} aria-label="신청곡 목록">
           {screen.queue.map((q) => (

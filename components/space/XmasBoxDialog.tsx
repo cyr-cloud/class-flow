@@ -77,7 +77,7 @@ export default function XmasBoxDialog({ onClose, onLucky }: { onClose: () => voi
       className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f6e3dd] px-6 pb-4 pt-6">
         <div>
-          <p className="text-xs font-bold text-[#b3261e]">12월 한정 · 하루 한 번</p>
+          <p className="text-xs font-bold text-[#b3261e]">12월 한정, 하루 한 번</p>
           <h2 id="box-title" className="mt-1 text-2xl font-bold">🎁 오늘의 선물상자</h2>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
@@ -102,9 +102,9 @@ export default function XmasBoxDialog({ onClose, onLucky }: { onClose: () => voi
       <details className="border-t border-line px-6 py-3 text-xs text-ink-soft">
         <summary className="cursor-pointer font-semibold">무엇이 나오나요?</summary>
         <ul className="mt-2 grid gap-1">
-          <li>🎉 캐릭터 20% — 오피스 1~16번 · 중세 왕국 17~32번 중 한 명(기본 70% · 희귀 25% · 전설 5%, 등급 안에서 두 컬렉션 반씩)</li>
-          <li>👗 의상 10% — 내가 가진 캐릭터의 의상(크리스마스 1~6번 · 직업 1~16번). 이미 있는 의상이면 발자국 50개, 받을 수 있는 의상이 없으면(중세 왕국 캐릭터만 있을 때 등) 발자국 10개를 줘요</li>
-          <li>🐾 발자국 40% — 1~100개 중 하나(많을수록 드물게: 1~9개 약 50% · 10~49개 약 35% · 50~100개 약 15%, 평균 약 21개)</li>
+          <li>🎉 캐릭터 20% — 오피스 1~16번, 중세 왕국 17~32번 중 한 명(기본 70%, 희귀 25%, 전설 5%, 등급 안에서 두 컬렉션 반씩)</li>
+          <li>👗 의상 10% — 내가 가진 캐릭터의 의상(크리스마스 1~6번, 직업 1~16번). 이미 있는 의상이면 발자국 50개, 받을 수 있는 의상이 없으면(중세 왕국 캐릭터만 있을 때 등) 발자국 10개를 줘요</li>
+          <li>🐾 발자국 40% — 1~100개 중 하나(많을수록 드물게: 1~9개 약 50%, 10~49개 약 35%, 50~100개 약 15%, 평균 약 21개)</li>
           <li>💨 꽝 30%</li>
           <li>이미 가진 캐릭터면 발자국 50개로 바꿔 줘요. 상자 발자국은 레벨(경험치)에는 들어가지 않아요.</li>
         </ul>

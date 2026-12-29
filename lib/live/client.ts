@@ -131,7 +131,7 @@ function createClient(id: string) {
       }
       else if (res.status === 404) { fails = 0; wait = ABSENT_WAIT; update({ ...state, status: "수업 준비 대기", error: "" }); }
       else throw new Error();
-    } catch { wait = errorWait(++fails); update({ ...state, status: "연결 끊김 · 다시 연결 중…" }); }
+    } catch { wait = errorWait(++fails); update({ ...state, status: "연결 끊김, 다시 연결 중…" }); }
     finally {
       asking = false;
       // 오류가 이어질 때는 알림·전송이 와도 간격을 지킨다 — 막힌 서버를 계속 두드리지 않게

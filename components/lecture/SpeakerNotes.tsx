@@ -108,7 +108,7 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
 
   const text = notes?.find(note => note.slideNo === page)?.text.trim();
   const retry = () => { setError(""); setAttempt(a => a + 1); };
-  const state = added ? "추가한 참여형·이미지 페이지에는 발표자 노트가 없어요."
+  const state = added ? "추가한 참여형과 이미지 페이지에는 발표자 노트가 없어요."
     : source === "pdf" && !webDeckUrl ? "PDF에는 발표자 노트가 없어요. 대본이 포함된 PPTX를 올려 주세요."
     : error ? error
     : !notes ? "PPT에서 강의 대본을 불러오는 중이에요…"

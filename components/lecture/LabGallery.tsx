@@ -153,13 +153,13 @@ function FeedbackButton({ sessionId, slideNo, pending }: { sessionId: string; sl
               });
               const body = (await res.json()) as { done?: number; remaining?: number; error?: string };
               if (!res.ok) throw new Error(body.error ?? "피드백을 만들지 못했어요.");
-              setMessage(body.remaining ? `${body.done}건 완료 · ${body.remaining}건 남음` : `${body.done}건에 피드백을 달았어요`);
+              setMessage(body.remaining ? `${body.done}건 완료, ${body.remaining}건 남음` : `${body.done}건에 피드백을 달았어요`);
             } catch (e) { setMessage(e instanceof Error ? e.message : "피드백을 만들지 못했어요."); }
             finally { setBusy(false); }
           }}
           className="rounded-full border border-viola/50 bg-viola-tint px-4 py-1.5 text-sm text-viola-deep transition-colors hover:border-viola disabled:opacity-50"
         >
-          {busy ? "AI가 결과물을 읽는 중…" : `✦ AI 피드백 달기 · ${pending}`}
+          {busy ? "AI가 결과물을 읽는 중…" : `✦ AI 피드백 달기, ${pending}`}
         </button>
       )}
     </span>

@@ -138,12 +138,12 @@ export default function LabPanel({
               <button type="button" disabled={uploading} onClick={() => fileInput.current?.click()} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50">
                 {uploading ? "저장 중…" : slide.guide ? "마크다운 가이드 교체" : "마크다운 가이드 올리기"}
               </button>
-              <button type="button" disabled={uploading} onClick={() => { setNotice(""); setError(""); setTab("guide"); setEditing(true); }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50">가이드 편집 · 이미지 넣기</button>
+              <button type="button" disabled={uploading} onClick={() => { setNotice(""); setError(""); setTab("guide"); setEditing(true); }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50">가이드 편집, 이미지 넣기</button>
               {tab === "gallery" && <button type="button" disabled={!mine.some(p => p.createdAt !== 0)} onClick={() => {
                 setError("");
-                void printSubmissions(`실습 ${slide.labNo} · ${slide.title}`, mine).catch(e => setError(e instanceof Error ? e.message : "PDF 저장 창을 열지 못했어요."));
+                void printSubmissions(`실습 ${slide.labNo}, ${slide.title}`, mine).catch(e => setError(e instanceof Error ? e.message : "PDF 저장 창을 열지 못했어요."));
               }} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">제출물 PDF로 저장</button>}
-              <span className="text-xs text-mute">.md / .markdown · 최대 200KB · 편집에서 이미지 첨부 가능</span>
+              <span className="text-xs text-mute">.md / .markdown, 최대 200KB, 편집에서 이미지 첨부 가능</span>
             </div>
           )}
           {error && <p role="alert" className="pb-3 text-sm text-rosetan">{error}</p>}

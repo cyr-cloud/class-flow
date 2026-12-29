@@ -16,7 +16,7 @@ export default function VillageTeamCard({ state, invites, online, onOpen }: {
   const here = members.filter((m) => online(m.name)).length;
   return (
     <button type="button" className={styles.teamCard} aria-haspopup="dialog" onClick={onOpen}
-      aria-label={team ? `팀 ${team.name} · ${members.length}명 중 ${here}명 접속${invites ? ` · 받은 초대 ${invites}건` : ""}` : invites ? `팀 · 받은 초대 ${invites}건` : "팀"}
+      aria-label={team ? `팀 ${team.name}, ${members.length}명 중 ${here}명 접속${invites ? `, 받은 초대 ${invites}건` : ""}` : invites ? `팀, 받은 초대 ${invites}건` : "팀"}
       onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }}>
       <span className={styles.teamCardHead}>
         <span aria-hidden="true">👥</span>

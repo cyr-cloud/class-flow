@@ -21,7 +21,7 @@ function SourceLinks({ links }: { links: SourceLink[] }) {
             {copied === l.label ? '복사했어요' : `${l.label}용 복사`}
           </button>
           <span className="min-w-0 break-all font-mono text-mute">{l.url}</span>
-          <span className="text-mute">· {l.hint}</span>
+          <span className="text-mute">{l.hint}</span>
         </li>
       ))}
     </ul>

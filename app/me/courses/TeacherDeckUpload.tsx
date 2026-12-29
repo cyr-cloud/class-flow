@@ -61,8 +61,8 @@ export function TeacherDeckUpload({ slug, day }: { slug: string; day: string }) 
     <div className="rounded-xl border border-dashed border-line-strong bg-paper px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium text-ink">웹교안 zip 올리기</span>
-        <span className="text-xs text-mute">index.html + assets 폴더를 zip으로 · 50MB까지 · 올리면 이 차시 웹교안으로 바로 연결돼요</span>
-        <a href="/web-lecture-kit/classflow-web-lecture-kit.zip" download className="text-xs font-medium text-mocha-deep underline underline-offset-2">키트 받기(템플릿 · 프롬프트 · 예시)</a>
+        <span className="text-xs text-mute">index.html + assets 폴더를 zip으로, 50MB까지, 올리면 이 차시 웹교안으로 바로 연결돼요</span>
+        <a href="/web-lecture-kit/classflow-web-lecture-kit.zip" download className="text-xs font-medium text-mocha-deep underline underline-offset-2">키트 받기(템플릿, 프롬프트, 예시)</a>
         <button type="button" onClick={() => void copyPrompt()} className="text-xs font-medium text-mocha-deep underline underline-offset-2">{copied ? '프롬프트 복사됨 ✓' : '프롬프트 복사'}</button>
         <label className={`ml-auto cursor-pointer rounded-full border border-mocha px-4 py-1.5 text-sm font-medium text-mocha-deep hover:bg-mocha hover:text-white ${busy ? 'pointer-events-none opacity-50' : ''}`}>
           {busy ? '올리는 중…' : 'zip 고르기'}
@@ -73,9 +73,9 @@ export function TeacherDeckUpload({ slug, day }: { slug: string; day: string }) 
       {error && <p role="alert" className="mt-2 text-sm text-mocha-deep">{error}</p>}
       {result && (
         <div role="status" className="mt-2 text-sm text-ink">
-          <p><b>{result.title || '웹교안'}</b>을(를) 연결했어요 — 장 {result.slides}개 · 퀴즈 {result.quizzes}개 · 실습 {result.labs}개 · 파일 {result.files}개</p>
+          <p><b>{result.title || '웹교안'}</b>을(를) 연결했어요 — 장 {result.slides}개, 퀴즈 {result.quizzes}개, 실습 {result.labs}개, 파일 {result.files}개</p>
           {result.notesMissing.length > 0 && <p className="text-xs text-mute">대본이 없는 장: {result.notesMissing.slice(0, 20).join(', ')}{result.notesMissing.length > 20 ? ' …' : ''}</p>}
-          {result.skipped.length > 0 && <p className="text-xs text-mute">올리지 않은 파일(이름 · 종류 확인): {result.skipped.join(', ')}</p>}
+          {result.skipped.length > 0 && <p className="text-xs text-mute">올리지 않은 파일(이름, 종류 확인): {result.skipped.join(', ')}</p>}
           <p className="text-xs text-mute">실시간 수업은 다시 시작해야 새 교안이 떠요.</p>
         </div>
       )}

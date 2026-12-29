@@ -115,7 +115,7 @@ export const FANTASY_ZONES: FZone[] = [
   { id: 'spring', name: '정령의 샘', left: 1900, right: 3700, top: 300, bottom: 1300 },
   { id: 'campfire', name: '모닥불 광장', left: 1900, right: 3100, top: 1300, bottom: 2300 },
   { id: 'guild', name: '작전본부', left: 3100, right: 5280, top: 1300, bottom: 2400 },
-  { id: 'workshop', name: '정령 공방·상점', left: 1500, right: 3600, top: 2400, bottom: 3480 },
+  { id: 'workshop', name: '정령 공방과 상점', left: 1500, right: 3600, top: 2400, bottom: 3480 },
   { id: 'cave', name: '동굴 입구', left: 160, right: 1500, top: 2400, bottom: 3480 },
 ];
 export const fzoneOf = (p: Spot): FZone | null => FANTASY_ZONES.find((z) => p.x >= z.left && p.x < z.right && p.y >= z.top && p.y < z.bottom) ?? null;

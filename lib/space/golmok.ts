@@ -39,7 +39,7 @@ export const gzoneOf = (p: Spot): GZone | null => GOLMOK_ZONES.find((z) => p.x >
 /** 문을 연 가게(GAME-275). 문 앞에서 E를 누르면 GolmokShop 창이 열린다. char = 가게 주인 */
 export type GolmokShopId = 'bakery' | 'cafe' | 'flower' | 'book' | 'food' | 'garage' | 'detective' | 'puzzle';
 export const GOLMOK_SHOPS: Record<GolmokShopId, Spot & { label: string; lead: string; char: number }> = {
-  bakery: { x: 727, y: 865, label: '🥐 소라 빵집', lead: '예약 · 재료 · 판매표를 보고 빵집 계산을 도와요. 하루 세 문제예요.', char: 65 },
+  bakery: { x: 727, y: 865, label: '🥐 소라 빵집', lead: '예약, 재료, 판매표를 보고 빵집 계산을 도와요. 하루 세 문제예요.', char: 65 },
   cafe: { x: 1500, y: 855, label: '☕ 리키 카페', lead: '주문 기록을 골라내고 줄 세워 찾는 주문을 짚어요. 하루 세 문제예요.', char: 66 },
   flower: { x: 3281, y: 865, label: '💐 단비 꽃집', lead: '그래프를 그려 보고 부탁에 맞는 것을 골라요. 하루 세 문제예요.', char: 67 },
   book: { x: 3994, y: 865, label: '📚 태리 서점', lead: '장부와 책 기록을 살펴 해당하는 줄을 모두 골라요. 하루 세 문제예요.', char: 68 },
@@ -58,7 +58,7 @@ export function nightMarketOn(now: Date = new Date()): boolean {
   return (day === 5 || day === 6 || day === 0) && hour >= 18;
 }
 
-export const NIGHT_HOURS = '금 · 토 · 일 저녁 6시~자정';
+export const NIGHT_HOURS = '금, 토, 일 저녁 6시~자정';
 /** 다음에 여는 때를 글로: 「오늘 저녁 6시」 · 「1월 1일 금요일 저녁 6시」(한국 시간). 열려 있으면 「지금 열려 있어요」 */
 export function nightMarketNext(now: Date = new Date()): string {
   if (nightMarketOn(now)) return '지금 열려 있어요';

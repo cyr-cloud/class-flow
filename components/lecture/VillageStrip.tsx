@@ -21,7 +21,7 @@ export default function VillageStrip({ teacher = false }: { teacher?: boolean })
         <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-paper text-base">🏡</span>
         <span className="min-w-0 flex-1 truncate">
           <b className="font-bold">같이 공부하기 마을</b>
-          <span className="text-ink-soft"> · {teacher ? "쉬는 시간에 학생들과 캐릭터로 만나요" : "쉬는 시간엔 내 캐릭터로 모여 같이 공부해요"}</span>
+          <span className="text-ink-soft">, {teacher ? "쉬는 시간에 학생들과 캐릭터로 만나요" : "쉬는 시간엔 내 캐릭터로 모여 같이 공부해요"}</span>
         </span>
         <span className="shrink-0 rounded-full bg-mocha px-3.5 py-1.5 text-xs font-bold text-white transition-transform group-hover:translate-x-0.5">
           새 탭에서 마을 열기 ↗

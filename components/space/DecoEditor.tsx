@@ -13,7 +13,7 @@ import styles from "./DecoEditor.module.css";
 export interface DecoState { balance: number; owned: string[]; counts: Record<string, number>; wearing: string; shop: boolean; market: FriendDeco[] }
 /** 친구 스티커(GAME-245). lib/space/decos.ts FriendDeco와 같은 모양 */
 export interface FriendDeco { id: string; name: string; price: number; sales: number; status: "on" | "down"; mine: boolean; maker: string; reported: boolean; earned?: number; reports?: number }
-const REPORT_REASONS = [["copy", "남의 그림을 따라 그림"], ["bad", "나쁜 말 · 무서운 그림"], ["private", "얼굴 사진 · 개인정보"], ["etc", "그 밖에"]] as const;
+const REPORT_REASONS = [["copy", "남의 그림을 따라 그림"], ["bad", "나쁜 말과 무서운 그림"], ["private", "얼굴 사진과 개인정보"], ["etc", "그 밖에"]] as const;
 
 /** 서버가 준 꾸미기 상태를 화면 모양으로: 예전 DB면 counts · market이 없다 */
 function asState(s: DecoState, prev?: DecoState | null): DecoState {
@@ -233,14 +233,14 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
   /** 친구 스티커 칸의 아래쪽: 만든 사람 · 팔린 수, 사기 · 신고 · 내리기 */
   const friendCell = (f: FriendDeco, have: number) => (
     <>
-      <span className={styles.small}>{f.mine ? `내가 만듦 · ${f.sales}개 팔림 · 받은 👣 ${f.earned ?? 0}` : `${f.maker} · ${f.sales}개 팔림`}</span>
+      <span className={styles.small}>{f.mine ? `내가 만듦, ${f.sales}개 팔림, 받은 👣 ${f.earned ?? 0}` : `${f.maker}, ${f.sales}개 팔림`}</span>
       {f.status === "down" && <span className={styles.have}>내려감</span>}
       {shop && f.status === "on" && !f.mine && state.shop &&
-        <button type="button" className={styles.buy} disabled={busy || state.balance < f.price || have >= 8} onClick={() => void buy(f.id)}>{have ? `👣 ${f.price} · 하나 더` : `👣 ${f.price}`}</button>}
+        <button type="button" className={styles.buy} disabled={busy || state.balance < f.price || have >= 8} onClick={() => void buy(f.id)}>{have ? `👣 ${f.price}, 하나 더` : `👣 ${f.price}`}</button>}
       {shop && f.status === "on" && f.mine &&
         <button type="button" className={styles.danger} disabled={busy} onClick={() => { if (window.confirm(`「${f.name}」를 내릴까요? 상점에서 빠지고, 붙인 친구들 얼굴에서도 떼어져요.`)) void friendAct(f.id, () => downDeco(f.id), "스티커를 내렸어요."); }}>내리기</button>}
       {shop && f.status === "on" && !f.mine && f.reports !== undefined &&
-        <button type="button" className={styles.danger} disabled={busy} onClick={() => { if (window.confirm(`관리자로 「${f.name}」를 내릴까요? 그림 파일도 지워요.`)) void friendAct(f.id, () => downDeco(f.id), "관리자로 내렸어요."); }}>신고 {f.reports} · 내리기</button>}
+        <button type="button" className={styles.danger} disabled={busy} onClick={() => { if (window.confirm(`관리자로 「${f.name}」를 내릴까요? 그림 파일도 지워요.`)) void friendAct(f.id, () => downDeco(f.id), "관리자로 내렸어요."); }}>신고 {f.reports}, 내리기</button>}
       {shop && f.status === "on" && !f.mine && (f.reported
         ? <span className={styles.small}>신고함</span>
         : reporting === f.id
@@ -253,7 +253,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
   );
   return (
     <div className={`${styles.editor} ${shop ? "px-6 py-5" : ""}`}>
-      {shop && <p className={styles.note}>내 발자국 👣 {state.balance}개 · 꾸미기를 눌러 얼굴에 미리 붙여 보고, 자리 · 크기 · 기울기를 맞춘 뒤 사면 그 자리에 붙어요. 여러 개를 붙여 보고 아래에서 한 번에 살 수도 있어요.</p>}
+      {shop && <p className={styles.note}>내 발자국 👣 {state.balance}개, 꾸미기를 눌러 얼굴에 미리 붙여 보고, 자리, 크기, 기울기를 맞춘 뒤 사면 그 자리에 붙어요. 여러 개를 붙여 보고 아래에서 한 번에 살 수도 있어요.</p>}
       <DecoStage stand={stand} list={shown} selected={sel} onSelect={setSel} onMove={set} zoom={zoom} alt={`${name} 꾸민 모습`} />
       <div className={styles.actions}>
         <button type="button" aria-pressed={zoom} onClick={() => setZoom((v) => !v)}>{zoom ? "🧍 전체 보기" : "🔍 얼굴 크게"}</button>
@@ -297,7 +297,7 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
                 </button>
                 {have > 0 && <span className={styles.have}>{on} / {have}개 붙임</span>}
                 {f ? friendCell(f, have) : shop && (state.shop
-                  ? <button type="button" className={styles.buy} disabled={busy || state.balance < d.price || have >= 8} onClick={() => void buy(d.id)}>{have ? `👣 ${d.price} · 하나 더` : `👣 ${d.price}`}</button>
+                  ? <button type="button" className={styles.buy} disabled={busy || state.balance < d.price || have >= 8} onClick={() => void buy(d.id)}>{have ? `👣 ${d.price}, 하나 더` : `👣 ${d.price}`}</button>
                   : <span className={styles.have}>👣 {d.price}</span>)}
               </div>
             );
@@ -306,11 +306,11 @@ export default function DecoEditor({ stand, name, onSaved, shop = false }: { sta
       ) : <p className={styles.note}>{group === "friend"
           ? (shop ? "아직 친구가 올린 스티커가 없어요. 첫 스티커를 그려 올려 보세요!" : "아직 가진 친구 스티커가 없어요. 크리에이터 스튜디오 💄 분장실에서 살 수 있어요.")
           : "이 종류는 아직 가진 게 없어요. 크리에이터 스튜디오 💄 분장실에서 발자국으로 살 수 있어요."}</p>}
-      <p className={styles.note}>{list.length} / {DECO_MAX}개 붙임{trials.length ? ` · 미리 붙여 본 ${trials.length}개는 사야 남아요` : ""}</p>
+      <p className={styles.note}>{list.length} / {DECO_MAX}개 붙임{trials.length ? `, 미리 붙여 본 ${trials.length}개는 사야 남아요` : ""}</p>
       {shop && state.shop && trials.length > 0 && (
         <div className={styles.cart} role="group" aria-label="미리 붙인 꾸미기 한 번에 사기">
-          <span>{trials.map((t) => decoItem(t.id)?.name).join(" · ")}</span>
-          <button type="button" className={styles.save} disabled={busy || state.balance < trialTotal} onClick={() => void buyAll()}>{busy ? "사는 중…" : `👣 ${trialTotal} · ${trials.length}개 한 번에 사기`}</button>
+          <span>{trials.map((t) => decoItem(t.id)?.name).join(", ")}</span>
+          <button type="button" className={styles.save} disabled={busy || state.balance < trialTotal} onClick={() => void buyAll()}>{busy ? "사는 중…" : `👣 ${trialTotal}, ${trials.length}개 한 번에 사기`}</button>
           <button type="button" disabled={busy} onClick={() => { setTrials([]); setSel(null); }}>모두 빼기</button>
           {state.balance < trialTotal && <span className={styles.small}>발자국이 {trialTotal - state.balance}개 모자라요. 몇 개를 빼 주세요.</span>}
         </div>

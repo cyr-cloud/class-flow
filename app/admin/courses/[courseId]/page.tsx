@@ -60,7 +60,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
                 <span className="w-14 shrink-0 text-sm text-mute">{l.number}차시</span>
                 <Link href={`/admin/courses/${course.id}/lessons/${l.id}`} className="min-w-0 flex-1 truncate text-ink hover:text-mocha">
                   {l.title}
-                  {!l.guide_md && <span className="ml-2 text-xs text-mute">· 안내 없음</span>}
+                  {!l.guide_md && <span className="ml-2 text-xs text-mute">안내 없음</span>}
                   {l.short_code && <span className="ml-2 font-mono text-xs text-mute">/p/{l.short_code}</span>}
                 </Link>
                 <form action={moveLesson} className="flex gap-1">
@@ -79,7 +79,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
       <section className="mt-14 border-t border-line pt-10">
         <h2 className="text-lg font-semibold text-ink">운영자 {operators.length}명</h2>
         <p className="mt-1 text-sm text-mute">
-          여기 넣은 사람은 운영매니저로 이 과정의 수업 관리 페이지(차시 · 수업 홈 칸 · 수업 정보 · <b className="font-medium text-ink-soft">학생 정보</b> · 수업 참여 현황)를 볼 수만 있어요. 다른 과정 · 마을 · 가입자 정보는 못 봐요. 역할(보조강사 · 운영매니저)은 주강사가 수업 페이지 「운영자」 탭에서 바꿔요.
+          여기 넣은 사람은 운영매니저로 이 과정의 수업 관리 페이지(차시, 수업 홈 칸, 수업 정보, <b className="font-medium text-ink-soft">학생 정보</b>, 수업 참여 현황)를 볼 수만 있어요. 다른 과정, 마을, 가입자 정보는 못 봐요. 역할(보조강사와 운영매니저)은 주강사가 수업 페이지 「운영자」 탭에서 바꿔요.
           ClassFlow에 먼저 가입한 메일만 추가돼요.
         </p>
         {operators.length > 0 && (

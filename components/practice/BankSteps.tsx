@@ -144,7 +144,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
 
   return (
     <main className="min-w-0 py-2">
-      <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
+      <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5, ` : ""}출처 {item.origin}<span className="sr-only">, {subjectName}, {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl"><span className="mr-2 inline-block align-middle leading-none"><KindSticker kind="steps" big /></span>{item.title}</h1>
         <RewardBox kind="steps" earn={earn} fp={fp} />
@@ -163,7 +163,7 @@ export default function BankSteps({ item, subjectName, userId, prev, next, footp
             return (
               <button key={n} type="button" role="tab" aria-selected={stage === n} disabled={locked} onClick={() => goStage(n)}
                 className={`rounded-full px-3 py-1.5 text-sm font-semibold ${stage === n ? "bg-ink text-white" : "bg-cream text-ink"} disabled:opacity-40`}>
-                {locked ? "잠김 ·" : d ? (d.revealed ? "정답 봄 ·" : "완료 ·") : `${n}`} {s.name}
+                {locked ? "잠김, " : d ? (d.revealed ? "정답 봄, " : "완료, ") : `${n}`} {s.name}
               </button>
             );
           })}

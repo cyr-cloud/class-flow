@@ -69,7 +69,7 @@ function VillageLayer({ playing }: MapCtx) {
         </g>
       )}
       {/* 아직 지도가 없는 존(중세 왕국 등)은 흐리게 「준비 중」 — 열리지 않은 곳을 찾아 헤매지 않게 */}
-      {VILLAGE_GATES.map((g) => { const ready = g.id in MINIMAPS; return <g key={g.id} opacity={ready ? 1 : 0.5}><Gate x={g.x} y={g.y} icon={g.icon} name={ready ? g.name : `${g.name} · 준비 중`} size={110} side={g.side} /></g>; })}
+      {VILLAGE_GATES.map((g) => { const ready = g.id in MINIMAPS; return <g key={g.id} opacity={ready ? 1 : 0.5}><Gate x={g.x} y={g.y} icon={g.icon} name={ready ? g.name : `${g.name}, 준비 중`} size={110} side={g.side} /></g>; })}
     </>
   );
 }
@@ -85,7 +85,7 @@ function OfficeLayer({ art, teams }: MapCtx) {
         <rect key={z.id} className={styles.zone} data-kind={z.id.startsWith("team") ? "team" : z.id} x={z.left + 24} y={z.top + 24} width={z.right - z.left - 48} height={z.bottom - z.top - 48} rx="50" />
       ))}
       {OFFICE_ZONES.map((z) => (
-        <text key={`t${z.id}`} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{teams[z.id] ? `${z.name}·${teams[z.id]}` : z.name}</text>
+        <text key={`t${z.id}`} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{teams[z.id] ? `${z.name}, ${teams[z.id]}` : z.name}</text>
       ))}
       <Gate x={OFFICE_BOSS_SEAT.x} y={OFFICE_BOSS_SEAT.y - 40} icon="📢" name="대표 자리" size={90} />
       <Gate x={OFFICE_GATE.x} y={OFFICE_GATE.y} icon="🚪" name="게이트" size={90} />

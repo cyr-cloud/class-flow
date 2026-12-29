@@ -33,7 +33,7 @@ export async function renderAddedPage(slide: DeckSlide, responses: LiveState["wo
     ctx.drawImage(image, (1600 - width) / 2, (900 - height) / 2, width, height);
   } else {
     ctx.fillStyle = "#8b6755"; ctx.font = '28px "Malgun Gothic", sans-serif';
-    ctx.fillText("CLASSFLOW · 워드클라우드", 65, 65);
+    ctx.fillText("CLASSFLOW 워드클라우드", 65, 65);
     ctx.fillStyle = "#262626"; ctx.font = 'bold 40px "Malgun Gothic", sans-serif';
     const startY = wrapped(ctx, content.prompt, 65, 130, 1470, 52) + 20;
     const rows = (responses ?? []).filter(r => r.slideId === content.id);
@@ -54,7 +54,7 @@ export async function renderAddedPage(slide: DeckSlide, responses: LiveState["wo
     ctx.restore();
     if (!words.length) { ctx.textAlign = "center"; ctx.font = '32px "Malgun Gothic", sans-serif'; ctx.fillText("아직 참여한 단어가 없어요.", 800, 480); }
     ctx.textAlign = "left"; ctx.font = '24px "Malgun Gothic", sans-serif'; ctx.fillStyle = "#777777";
-    ctx.fillText(`${rows.length}명 참여 · 다운로드 시점의 결과`, 65, 855);
+    ctx.fillText(`${rows.length}명 참여, 다운로드 시점의 결과`, 65, 855);
   }
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("이미지 변환에 실패했어요.")), "image/png"));
   return new Uint8Array(await blob.arrayBuffer());

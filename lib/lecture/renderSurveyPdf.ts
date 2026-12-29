@@ -25,7 +25,7 @@ export async function renderSurveyPdf(content: SurveyContent, responses: SurveyR
     y = 65;
     for (const line of lines(content.prompt, 1470)) { ctx!.fillText(line, 65, y); y += 44; }
     ctx!.font = '24px "Malgun Gothic", sans-serif';
-    ctx!.fillText(`${rows.length}명 참여 · 다운로드 시점의 결과`, 65, 860);
+    ctx!.fillText(`${rows.length}명 참여, 다운로드 시점의 결과`, 65, 860);
     y += 20;
   }
   async function save() {
@@ -68,7 +68,7 @@ export async function renderSurveyPdf(content: SurveyContent, responses: SurveyR
     }
     if (y > 790) { await save(); start(); }
     ctx.fillStyle = '#777777'; ctx.font = '22px "Malgun Gothic", sans-serif';
-    ctx.fillText(content.multiple ? '복수 선택 · 비율은 전체 선택 수 기준' : '비율은 전체 응답 수 기준', 65, y);
+    ctx.fillText(content.multiple ? '복수 선택, 비율은 전체 선택 수 기준' : '비율은 전체 응답 수 기준', 65, y);
   }
   if (!rows.length) { ctx.fillStyle = '#777777'; ctx.fillText('아직 응답이 없습니다.', 65, y + 35); }
   await save(); return pages;

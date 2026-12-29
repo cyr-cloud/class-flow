@@ -39,7 +39,7 @@ export default function OnAirBubble({ x, y, nickname, mine, text, onSend }: { x:
   return (
     <div className={styles.onAir} style={{ left: x, top: y }} onPointerDown={(e) => e.stopPropagation()}>
       <b className={styles.onAirTag}>🔴 ON AIR</b>
-      <button type="button" className={styles.onAirName} disabled={!ch} onClick={() => ch && openChannel(ch.key)} title="채널 보기">{ch ? channelTitle(ch) : `${nickname}의 채널`}{ch ? <small> · 구독자 {subsText(ch.subs)} ›</small> : null}</button>
+      <button type="button" className={styles.onAirName} disabled={!ch} onClick={() => ch && openChannel(ch.key)} title="채널 보기">{ch ? channelTitle(ch) : `${nickname}의 채널`}{ch ? <small>, 구독자 {subsText(ch.subs)} ›</small> : null}</button>
       {text && <span className={styles.onAirText}>「{text}」</span>}
       <span className={styles.onAirCall}>지금 당장 좋댓구알~ 👍💬🔔</span>
       {mine ? (
@@ -62,7 +62,7 @@ export function OnAirNote({ nickname, text, onClose }: { nickname: string; text?
   const { ch, busy, msg, sub } = useChannelOf(nickname);
   return (
     <div className={styles.onAirNote} role="status" onPointerDown={(e) => e.stopPropagation()}>
-      <span>🔴 ON AIR · {nickname}님 방송 중!{text ? ` 「${text}」` : ""} 지금 당장 좋댓구알~ 👍🔔</span>
+      <span>🔴 ON AIR, {nickname}님 방송 중!{text ? ` 「${text}」` : ""} 지금 당장 좋댓구알~ 👍🔔</span>
       {ch && <button type="button" className={styles.onAirNoteBtn} onClick={() => openChannel(ch.key)}>채널 보기 ›</button>}
       {ch && !ch.mine && <button type="button" className={styles.onAirNoteBtn} data-on={ch.subscribed || undefined} disabled={busy} onClick={sub}>{ch.subscribed ? "구독 중 ✓" : "🔔 구독"}</button>}
       {msg && <small>{msg}</small>}

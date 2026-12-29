@@ -32,7 +32,7 @@ export const SPIRIT_BRIEF: Record<Spirit, string> = {
 export const spiritStars = (star: SpiritStar) => "★".repeat(star) + "☆".repeat(3 - star);
 export const SHARE_HOURS = 1;
 export const SHARE_PER_DAY = 3;
-export const shareEffect = (spirit: Spirit, star: SpiritStar = 1) => `${SHARE_HOURS}시간 동안 · ${spiritEffect(spirit, star)}`;
+export const shareEffect = (spirit: Spirit, star: SpiritStar = 1) => `${SHARE_HOURS}시간 동안, ${spiritEffect(spirit, star)}`;
 
 /** 불의 가호: 걸음·달리기·날기 배율. 마을 서버의 이동 한도도 이만큼 여유를 둔다 */
 export const FIRE_SPEED = [1, 1.1, 1.15, 1.2] as const;

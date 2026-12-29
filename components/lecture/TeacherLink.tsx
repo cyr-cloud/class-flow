@@ -116,7 +116,7 @@ export default function TeacherLink({ sessionId, open = false, onClose }: { sess
         </div>
       )}
       {isTeacher && (
-        <ToolDialog open={open} title="다른 기기에서 강사로 열기 · 강사용 링크" onClose={() => onClose?.()}>
+        <ToolDialog open={open} title="다른 기기에서 강사로 열기, 강사용 링크" onClose={() => onClose?.()}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <p className="min-w-0 flex-1 basis-72 text-sm leading-6 text-ink-soft">
               수업을 미리 만들어 두고 강의장 PC 같은 다른 기기에서 진행할 때 쓰세요.
@@ -128,7 +128,7 @@ export default function TeacherLink({ sessionId, open = false, onClose }: { sess
               aria-live="polite"
               className="shrink-0 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-mocha-deep"
             >
-              {copied === "copied" ? "복사됐어요!" : copied === "error" ? "복사 실패 · 재시도" : "강사용 링크 복사"}
+              {copied === "copied" ? "복사됐어요!" : copied === "error" ? "복사 실패, 재시도" : "강사용 링크 복사"}
             </button>
           </div>
           <p className="mt-3 rounded-xl bg-gardenia/60 px-4 py-3 text-xs leading-5 text-ink-soft">

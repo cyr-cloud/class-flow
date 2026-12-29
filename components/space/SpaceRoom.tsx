@@ -2128,7 +2128,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
-    if (p.kind === "fountain") return { title: "소원 분수 · 오늘의 운세 보기", go: () => setFortuneOpen(true) };
+    if (p.kind === "fountain") return { title: "소원 분수 오늘의 운세 보기", go: () => setFortuneOpen(true) };
     if (p.kind === "gallery") return { title: "마을 사진관 보기", go: () => setPhotosOpen(true) };
     if (p.kind === "board" && p.x === 1700 && p.y === 1080) return { title: "마을 게시판 보기", go: () => setBoardOpen(true) };
     if (p.kind === "kiosk" && p.x === 2480 && p.y === 1090) return { title: "발자국 상점 들어가기", go: () => setShopOpen(true) };
@@ -2142,13 +2142,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (p.kind === "fshop") return { title: "루루의 날개 상점", go: () => { setWingShopOpen(true); void wingApiRef.current?.({}).catch((e: Error) => tell(e.message)); } };
     if (p.kind === "alchemy") return { title: "정령 공방", go: openSpiritWorkshop };
     // 오방신수의 집도 그림을 누르면 열린다(2026-12-16 사용자 「오방신수 집은 왜 클릭이 안되냐는데」)
-    if (p.kind === "ghouse") return { title: "오방신수의 집 · 신수 모시기", go: () => setGuardianOpen(true) };
+    if (p.kind === "ghouse") return { title: "오방신수의 집: 신수 모시기", go: () => setGuardianOpen(true) };
     if (p.kind === "qboard" || p.kind === "questboard") return { title: "오늘의 의뢰판 보기", go: () => setQuestOpen(true) };
-    if (p.kind === "nest") return { title: "용 둥지 · 드래곤 알 사기", go: () => setNestOpen(true) };
-    if (p.kind === "stall") return { title: "시장 노점 · 펫 영양제 사기", go: () => setFeedOpen(true) };
+    if (p.kind === "nest") return { title: "용 둥지: 드래곤 알 사기", go: () => setNestOpen(true) };
+    if (p.kind === "stall") return { title: "시장 노점: 펫 영양제 사기", go: () => setFeedOpen(true) };
     // 경마장도 그림을 누르면 열린다(2026-12-16 사용자 「경마장 지금 안눌리는게 맞아?」)
-    if (p.kind === "racecourse") return { title: "드래곤 경마장 · 발자국 걸기", go: () => setRaceOpen(true) };
-    if (p.kind === "rack" || p.kind === "dummy") return { title: "훈련장 · 파이썬 훈련", go: () => setTrainOpen(true) };
+    if (p.kind === "racecourse") return { title: "드래곤 경마장: 발자국 걸기", go: () => setRaceOpen(true) };
+    if (p.kind === "rack" || p.kind === "dummy") return { title: "훈련장: 파이썬 훈련", go: () => setTrainOpen(true) };
     return null;
   }
   function speak(e: React.FormEvent) {
@@ -2224,7 +2224,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (!window.confirm("이 마을 방 사람 모두를 내 옆으로 부를까요? (30초에 한 번)")) return;
     socket.current?.emit("gather", (r: { ok: boolean; error?: string; moved?: number; door?: number }) => {
       if (!r.ok) return tell(r.error ?? "모으지 못했어요.");
-      tell(`📣 ${r.moved}명을 불렀어요${r.door ? ` · 오피스 컬렉션이 없는 ${r.door}명은 오피스 문 앞으로` : ""}`);
+      tell(`📣 ${r.moved}명을 불렀어요${r.door ? `, 오피스 컬렉션이 없는 ${r.door}명은 오피스 문 앞으로` : ""}`);
       setListOpen(false);
     });
   }
@@ -2533,7 +2533,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "golmok" && GOLMOK.props.filter((p) => p.kind.startsWith("gm-stall")).map((p) => {
           const id = (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => NIGHT_STALLS[k].kind === p.kind);
           if (!goodsOpen() && id !== "clothes") return <span key={p.kind} className={styles.stallSign} style={{ left: p.x, top: p.y - 128 }}>오픈 준비 중</span>;
-          if (!id) return <button key={p.kind} type="button" className={styles.stallSign} data-main="" data-apply="" tabIndex={-1} style={{ left: p.x, top: p.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 물건 팔기 · 눌러 보기</small></button>;
+          if (!id) return <button key={p.kind} type="button" className={styles.stallSign} data-main="" data-apply="" tabIndex={-1} style={{ left: p.x, top: p.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 물건 팔기, 눌러 보기</small></button>;
           const open = () => { keys.current.clear(); target.current = null; setNightOpen(id); };
           return gmNight
             ? <Fragment key={p.kind}>
@@ -2561,7 +2561,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-screen"); return g ? <ChannelBoard prop={g} version={todayVer} onOpen={() => setStudioOpen("channel")} /> : null; })()}
         {where === "creator" && CREATOR_ZONES.map((z) => <div key={`cz${z.id}`} className={styles.studioRoom} data-open={z.open || undefined} data-plain={village.cground ? undefined : true} aria-hidden="true" style={{ left: z.left, top: z.top, width: z.right - z.left, height: z.bottom - z.top, background: village.cground ? undefined : z.tint }} />)}
         {/* 방 이름표는 소품 위 칸에(2026-12-18 사용자 「옮겨줘」: 새 입구 아치 · 장비 선반이 「스튜디오 입구」 · 「촬영 세트장」 표지판을 가렸다) */}
-        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}{z.id === "stage" && <small>7번 춤 · 같이 추면 조명이 켜져요</small>}</div>)}
+        {where === "creator" && CREATOR_ZONES.map((z) => <div key={`ct${z.id}`} className={styles.studioTag} data-open={z.open || undefined} aria-hidden="true" style={{ left: z.left + 38, top: z.top + 32 }}><b>{z.icon} {z.name}</b>{!z.open && <small>촬영 준비 중</small>}{z.id === "stage" && <small>7번 춤: 같이 추면 조명이 켜져요</small>}</div>)}
         {where === "creator" && (() => {
           // 무대 조명(GAME-243): 무대 바닥에서 춤추는 사람 수만큼. 그림과 같은 자리 · 같은 깊이에 겹친다
           const st = CREATOR.props.find((p) => p.kind === "cr-stage2");
@@ -2601,7 +2601,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               <span className={courseBoardStyles.notes} aria-hidden="true"><span className={courseBoardStyles.note} /><span className={courseBoardStyles.note} /><span className={courseBoardStyles.note} /></span>
             </button>
           )}
-          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small> · {teams[z.id]}</small>}{shares[z.id] && <small> · 🖥️ 공유 중</small>}</span>)}
+          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small>, {teams[z.id]}</small>}{shares[z.id] && <small>, 🖥️ 공유 중</small>}</span>)}
         {traces.filter((trace) => trace.place === where && trace.expiresAt > nowMs).map((trace) => (
           <SpiritTraceMarker key={trace.id} trace={trace} now={nowMs} selected={selectedTrace === trace.id}
             onSelect={() => { keys.current.clear(); target.current = null; setSelectedTrace((id) => id === trace.id ? null : trace.id); }}
@@ -2643,7 +2643,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "fantasy" && FANTASY.props.filter((p) => p.kind === "cave").map((p) => (
           <button key="cave-label" type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: p.x, top: p.y - p.h - 16 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openStand("cave"); }}>🕳️ 동굴</button>
         ))}
-        {where === "medieval" && ([["nest", "nest", "🥚 용 둥지"], ["stall", "feed", "🧪 시장 노점 · 펫 영양제"], ["racecourse", "race", "🐉 드래곤 경마장"], ["rack", "train", "⚔️ 훈련장"]] as const).map(([kind, stand, label]) => MEDIEVAL.props.filter((p) => p.kind === kind).map((p, i) => (
+        {where === "medieval" && ([["nest", "nest", "🥚 용 둥지"], ["stall", "feed", "🧪 시장 노점: 펫 영양제"], ["racecourse", "race", "🐉 드래곤 경마장"], ["rack", "train", "⚔️ 훈련장"]] as const).map(([kind, stand, label]) => MEDIEVAL.props.filter((p) => p.kind === kind).map((p, i) => (
           <button key={`${kind}-label${i}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: p.x, top: p.y - p.h - 16 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openStand(stand); }}>{label}</button>
         )))}
         {where === "village" && VILLAGE.props.filter((p) => p.kind === "xmastree").map((p, i) => (
@@ -2841,7 +2841,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <p className={styles.boardHead}>📢 공지</p>
           <p className={styles.boardNotice}>{board?.notices[0]?.body ?? "게시판을 눌러 보세요"}</p>
           <p className={styles.boardHead}>🏆 {board?.month ?? ""}월 MVP</p>
-          <p className={styles.boardMvp}>🏅 {board?.mvp.study[0]?.name ?? "-"} · ✨ {board?.mvp.catch[0]?.name ?? "-"}</p>
+          <p className={styles.boardMvp}>🏅 {board?.mvp.study[0]?.name ?? "-"}, ✨ {board?.mvp.catch[0]?.name ?? "-"}</p>
         </div>
         <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: 2480, top: 1090 - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 발자국 상점{onSale && <em>파격세일</em>}</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: 1700, top: 1080 - 270 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setBoardOpen(true)}>📋 마을 게시판</button>
@@ -2864,7 +2864,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <div key={p.pid} className={styles.tag} data-me={p.pid === meId} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk} data-fly={(isFlying(p) && !!looks[lookOf(p)]?.sit && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")]) || undefined} data-wingfly={wingFlying(p) || undefined} style={petVars(p.pet, village)} ref={(el) => { const l = live.current.get(p.pid); if (l) l.tag = el; }}>
             {/* 희귀는 은색, 전설은 금색 테두리(GAME-94, 2026-12-06 사용자 「✨는 빼고 테두리만」), 유니크는 무지개 테두리 */}
             <span className={styles.name} data-grade={looks[lookOf(p)]?.grade} style={hiddenNames.has(p.pid) && p.pid !== meId ? { display: "none" } : undefined}>{titleOf(p.title) && <span className={styles.titleRibbon} data-grade={titleOf(p.title)?.grade} data-on-tag="true">{titleOf(p.title)?.icon} {titleOf(p.title)?.label}</span>}{king && king.pid === p.pid && king.until > nowMs && <span className={styles.crown} aria-label="왕">👑</span>}{(ghosts[p.pid] ?? 0) > nowMs && "👻 "}{!!p.home && <span className={styles.homeMark} data-gold={p.home >= 4 || undefined} title={`${p.home}등급 집에 살아요`} aria-label={`${p.home}등급 집`}>🏠</span>}{p.name}{liveBuffs(p).length > 0 && <span className={styles.buffs} data-tick={minute}
-              title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호 · ${b.from}님이 나눠줌 · ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_BRIEF[b.e]}`).join("\n\n")}>
+              title={liveBuffs(p).map((b) => `${SPIRIT_NAMES[b.e]}의 가호, ${b.from}님이 나눠줌, ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음\n${SPIRIT_BRIEF[b.e]}`).join("\n\n")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {liveBuffs(p).map((b) => <img key={b.e} src={spiritImage(b.e)} alt={`${SPIRIT_NAMES[b.e]}의 가호`} width={16} height={16} draggable={false} />)}
             </span>}</span>
@@ -2905,7 +2905,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         {wallet && walletLevel && (
-          <a className={`${styles.chip} ${styles.wallet}`} href="/me/footprints" target="_blank" rel="noopener" title="발자국 내역 · 레벨 올리는 법"
+          <a className={`${styles.chip} ${styles.wallet}`} href="/me/footprints" target="_blank" rel="noopener" title="발자국 내역, 레벨 올리는 법"
             aria-label={`레벨 ${walletLevel.level}, 경험치 ${walletLevel.need ? `${walletLevel.exp} / ${walletLevel.need}` : "최고"}, 발자국 ${wallet.balance.toLocaleString()}개`}>
             <b>Lv.{walletLevel.level}</b>
             <span className={styles.walletBar} aria-hidden="true"><i style={{ width: `${Math.round(walletLevel.progress * 100)}%` }} /></span>
@@ -2917,7 +2917,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
         <div className={styles.zoneWrap} data-zones>
-          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기 · 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서 · 포트폴리오" : where === "golmok" ? "데이터 읽기" : "퀴즈 · "}{where === "creator" || where === "golmok" ? "" : where === "fantasy" ? "AI 에이전트·프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
+          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기, 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서와 포트폴리오" : where === "golmok" ? "데이터 읽기" : "퀴즈, "}{where === "creator" || where === "golmok" ? "" : where === "fantasy" ? "AI 에이전트와 프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
               {/* 내 집으로 가기는 맨 위에 고정(2026-12-18 사용자 「내집으로 가기가 젤 위에 고정되어야하지 않을까?」) */}
@@ -2941,25 +2941,25 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               <button type="button" role="menuitem" disabled={!!hide && (hide.phase !== "gather" || hideMine)}
                 onClick={() => { setGamesOpen(false); hideAct(hide ? "hide:join" : "hide:open"); }}>
                 <b>🙈 숨바꼭질 {hide?.phase === "gather" && !hideMine ? "참가" : "열기"}</b>
-                <small>{hide?.phase === "gather" ? (hideMine ? "모집 중 · 참가했어요" : `모집 중 · ${hide.players.length}명`) : hide ? "지금 한 판이 진행 중이에요" : "3명부터 · 술래가 6번으로 쳐서 찾아요"}</small>
+                <small>{hide?.phase === "gather" ? (hideMine ? "모집 중: 참가했어요" : `모집 중: ${hide.players.length}명`) : hide ? "지금 한 판이 진행 중이에요" : "3명부터, 술래가 6번으로 쳐서 찾아요"}</small>
               </button>
               <button type="button" role="menuitem" disabled={!!drawView.v && (drawView.v.phase !== "gather" || drawView.v.players.some((x) => x.pid === meId))}
                 onClick={() => { setGamesOpen(false); socket.current?.emit(drawView.v ? "draw:join" : "draw:open", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); }); }}>
                 <b>🎨 그림으로 말해요 {drawView.v?.phase === "gather" && !drawView.v.players.some((x) => x.pid === meId) ? "참가" : "열기"}</b>
-                <small>{drawView.v?.phase === "gather" ? `모집 중 · ${drawView.v.players.length}명` : drawView.v ? "지금 한 판이 진행 중이에요" : "어느 존에서든 · 3~8명 · 10문제"}</small>
+                <small>{drawView.v?.phase === "gather" ? `모집 중: ${drawView.v.players.length}명` : drawView.v ? "지금 한 판이 진행 중이에요" : "어느 존에서든, 3~8명, 10문제"}</small>
               </button>
             </div>
           )}
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
         <button type="button" className={styles.chip} title={todayLeftCount ? `이 존에서 오늘 남은 미션 ${todayLeftCount}개` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
-        {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도 · 지금 할 일 · 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
+        {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도, 지금 할 일, 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
 
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
         {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
         <div className={styles.placeRow}>
-        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : myZone === "회의실" ? "💬 회의실 사람에게만 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone}: 오피스 전체에 말이 보여요${myTeam ? " · 팀끼리는 채팅창에서 「팀」을 골라요" : ""}`}</span>}
+        <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : myZone === "회의실" ? "💬 회의실 사람에게만 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone}: 오피스 전체에 말이 보여요${myTeam ? ", 팀끼리는 채팅창에서 「팀」을 골라요" : ""}`}</span>}
           {myTeam && <button type="button" className={styles.teamEdit} onClick={() => setRenaming((v) => (v ? null : myTeam.id))} aria-expanded={!!renaming}>✏️ 팀 이름</button>}
           {/* 팀 방 잠그기(2026-12-07 사용자 결정: 안에 있는 사람 누구나 잠그고 연다. 모두 나가면 저절로 열린다) */}
           {myTeam && <button type="button" className={styles.teamEdit} title={locks[myTeam.id] ? "누구나 들어올 수 있게 열어요" : teamView?.team?.mineLeader ? "지금 안에 있는 사람과 우리 팀원만 드나들 수 있게 잠가요" : "지금 안에 있는 사람만 드나들 수 있게 잠가요"} onClick={() => socket.current?.emit("team:lock", !locks[myTeam.id], (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "바꾸지 못했어요."); })}>{locks[myTeam.id] ? "🔓 열기" : "🔒 잠그기"}</button>}</div>
@@ -2972,7 +2972,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <label>{renameZone.name} 이름 <input name="name" maxLength={12} defaultValue={teams[renameZone.id] ?? ""} placeholder="예: 마케팅 드림팀" ref={renameInput} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setRenaming(null); } }} /></label>
             <button type="submit">바꾸기</button>
             <button type="button" onClick={() => setRenaming(null)}>닫기</button>
-            <small>오피스 누구나 바꿀 수 있어요 · 비우면 원래 이름</small>
+            <small>오피스 누구나 바꿀 수 있어요. 비우면 원래 이름</small>
           </form>
         )}
         {!simple && <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
@@ -3008,7 +3008,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {titleOf(cardOf.title) && <span className={styles.titleRibbon} data-grade={titleOf(cardOf.title)?.grade}>{titleOf(cardOf.title)?.icon} {titleOf(cardOf.title)?.label}</span>}
             <b>{cardOf.name}{cardOf.pid === meId && <em>나</em>}</b>
             {looks[lookOf(cardOf)]?.grade && <span className={styles.gradeBadge} data-grade={looks[lookOf(cardOf)]?.grade}>{looks[lookOf(cardOf)]?.grade} 캐릭터</span>}
-            <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"} · 캐릭터 {cardOf.n ?? 0}명</p>
+            <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"}, 캐릭터 {cardOf.n ?? 0}명</p>
             <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (roomHouse(cardOf.place) ? `🏠 ${roomName(cardOf.place)}` : cardOf.place === "office" ? "🏢 오피스" : cardOf.place === "medieval" ? "🏰 중세 왕국" : cardOf.place === "fantasy" ? "🗺️ 판타지 모험대" : cardOf.place === "creator" ? "🎬 크리에이터 스튜디오" : cardOf.place === "golmok" ? "🏮 골목 마을" : "마을")}</p>
             {/* 「내 채널」(GAME-238): 스튜디오가 열린 사람끼리 서로 구독 */}
             <CardChannel key={cardOf.pid} nickname={cardOf.name} />
@@ -3038,14 +3038,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       </div>}
       {hideAsk && hide && <BigCall icon="🙈" tab="🙈 숨바꼭질 모집 중" title="숨바꼭질 모집 중!" onClose={() => setHideCallOff(true)}
         actions={[{ label: "안 할래요", onClick: () => setHideCallOff(true) }, { label: "참가하기", main: true, onClick: () => hideAct("hide:join") }]}>
-        <p className="text-lg font-bold">{hide.players.length}명 참가 · 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{hideLeft}초</em></p>
+        <p className="text-lg font-bold">{hide.players.length}명 참가, 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{hideLeft}초</em></p>
         {where !== "village" && <p>참가하면 마을 광장으로 이동해요</p>}
       </BigCall>}
       {/* 가운데 모집 카드가 떠 있으면 위쪽 막대는 중복이라 숨긴다(2026-12-16 사용자 「위에뜨는건 없어도될듯, 중복이니까」) */}
       {hide && (where === "village" || hideMine || hide.phase === "gather") && !talk && !focusOpen && !hideAsk && <div className={styles.hideBar}>
-        {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중 · {hide.players.length}명 · {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</>}
-        {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질 · 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
-        {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래 · 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"} · 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
+        {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중: {hide.players.length}명, {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</>}
+        {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질, 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
+        {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래, 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"}, 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
       </div>}
       <DrawGame getSocket={getSocket} me={meId} view={drawView.v} viewAt={drawView.at} quiet={playing || !!mine?.focus} tell={tell} standOf={(pid) => { const x = people.find((q) => q.pid === pid); return x ? looks[lookOf(x)].stand : undefined; }} />
       {hideHome && !hide && where === "village" && <div className={styles.hideBar}>
@@ -3115,10 +3115,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {nearRoulette && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setLunchOpen(true); }}><kbd>E</kbd> 🎡 점심 메뉴 돌리기</button>}
       {seat && !nearRoulette && !nearMail && !nearHouse && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
-      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오 · 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label} · 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day} · 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기 · 표식 10개까지 (1시간)" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지 · 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장 · 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장 · 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집 · 신수 모시기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
+      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오, 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearHouse && !houseOpen && !door && !nearStand && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openHouse.current(nearHouse); }}><kbd>E</kbd> {houseHint(nearHouse, houseBoard)}</button>}
-      {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견 · 버그 신고 넣기</button>}
+      {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견과 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
       {wingShopOpen && where === "fantasy" && <WingShopPreview avatar={mine ? looks[lookOf(mine)]?.stand : undefined} shop={wingShop ?? undefined}
@@ -3133,7 +3133,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {mailOpen && <MailDialog image={village.mailbox} onClose={() => setMailOpen(false)} />}
       {fortuneOpen && <FortuneDialog image={village.fountain} onClose={() => setFortuneOpen(false)} />}
       {houseOpen && <HouseDialog house={houseOpen} board={houseBoard} art={village} onBoard={setHouseBoard} onClose={() => setHouseOpen(null)} />}
-      {decor?.model && !movingTo && roomHouse(where) && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setHouseOpen(roomHouse(where)); }}>🏡 모델하우스 · 이 집 입주하기</button>}
+      {decor?.model && !movingTo && roomHouse(where) && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setHouseOpen(roomHouse(where)); }}>🏡 모델하우스, 이 집 입주하기</button>}
       {decor?.mine && !decorOn && !movingTo && <button type="button" className={decorStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(false); setDecorOpen(true); }}>🛋️ 집 꾸미기</button>}
       {decor?.mine && !decorOn && !entryOpen && !movingTo && <button type="button" className={entryStyles.open} onClick={() => { keys.current.clear(); target.current = null; setEntryOpen(true); }}>🚪 집 출입</button>}
       {decor?.mine && entryOpen && !decorOn && <EntryPanel house={decor.house} onClose={() => setEntryOpen(false)}
@@ -3169,10 +3169,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
                   </span>
                 ))}
               </div>
-              <p>{chosen.lv ? `Lv.${chosen.lv}` : "Lv.-"} · 캐릭터 {chosen.n ?? 0}명</p>
+              <p>{chosen.lv ? `Lv.${chosen.lv}` : "Lv.-"}, 캐릭터 {chosen.n ?? 0}명</p>
               <p className={styles.cardWhere}>📍 {spots[chosen.pid] ?? (roomHouse(chosen.place) ? `🏠 ${roomName(chosen.place)}` : chosen.place === "office" ? "🏢 오피스" : chosen.place === "medieval" ? "🏰 중세 왕국" : chosen.place === "fantasy" ? "🗺️ 판타지 모험대" : chosen.place === "creator" ? "🎬 크리에이터 스튜디오" : "🌳 마을")}</p>
               {chosen.focus && <p>📖 {TOPICS[chosen.focus.topic]} 집중 중</p>}
-              {liveBuffs(chosen).map((b) => <p key={b.e} className={styles.cardBuff}>✨ <b>{SPIRIT_NAMES[b.e]}의 가호</b> · {b.from}님이 나눠줌 · {Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음<br /><span>{SPIRIT_BRIEF[b.e]}</span></p>)}
+              {liveBuffs(chosen).map((b) => <p key={b.e} className={styles.cardBuff}>✨ <b>{SPIRIT_NAMES[b.e]}의 가호</b>, {b.from}님이 나눠줌, {Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음<br /><span>{SPIRIT_BRIEF[b.e]}</span></p>)}
               {muted.has(chosen.name) && <p>🚫 차단한 사람</p>}
             </div>
           </div>
@@ -3180,7 +3180,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}
           {/* GAME-122 · 집중 중인 사람은 마을 서버가 신청을 막는다 — 고르기 전에 미리 알려 준다 */}
-          <button type="button" disabled={!!chosen.focus} title={chosen.focus ? "집중이 끝나면 신청할 수 있어요" : undefined} onClick={() => { keys.current.clear(); target.current = null; setInvite(null); myAsk.current = { to: chosen.pid, id: null }; setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>{chosen.focus ? "⚔️ 대결 (집중이 끝난 뒤에)" : "⚔️ 대결 (퀴즈·타격)"}</button>
+          <button type="button" disabled={!!chosen.focus} title={chosen.focus ? "집중이 끝나면 신청할 수 있어요" : undefined} onClick={() => { keys.current.clear(); target.current = null; setInvite(null); myAsk.current = { to: chosen.pid, id: null }; setDuel({ with: chosen.pid, name: chosen.name, id: null }); setMenu(null); }}>{chosen.focus ? "⚔️ 대결 (집중이 끝난 뒤에)" : "⚔️ 대결 (퀴즈와 타격)"}</button>
           <button type="button" onClick={() => { keys.current.clear(); target.current = null; setGift({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>🐾 선물</button>
           {!muted.has(chosen.name) && teamView?.team?.mineLeader !== false && (
             <button type="button" disabled={villageTeam.busy} onClick={() => void inviteVillageTeam(chosen.name)}>👥 팀 초대</button>
@@ -3188,16 +3188,16 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           {/* GAME-206 · 다른 팀 사람이면 그 팀에 팀 대결을 건다(팀 창 대신 프로필에서) */}
           {rival && rival.name === chosen.name && !muted.has(chosen.name) && (
             <button type="button" disabled={rival.team.busy && !villageTeam.duel} title={rival.team.busy ? "그 팀은 지금 다른 대결 중이에요" : undefined}
-              onClick={() => { keys.current.clear(); target.current = null; setTeamDuelTarget(rival.team.tag); setTeamDuelHidden(""); setTeamDuelOpen(true); setMenu(null); }}>⚔️ 팀 대결 · {rival.team.name}{rival.team.busy && " (대결 중)"}</button>
+              onClick={() => { keys.current.clear(); target.current = null; setTeamDuelTarget(rival.team.tag); setTeamDuelHidden(""); setTeamDuelOpen(true); setMenu(null); }}>⚔️ 팀 대결, {rival.team.name}{rival.team.busy && " (대결 중)"}</button>
           )}
-          {blessing?.element && <button type="button" onClick={() => { keys.current.clear(); target.current = null; setSharing({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>✨ {SPIRIT_NAMES[blessing.element]}의 가호 나눠주기{blessing.shareLeft !== undefined && ` · 오늘 ${Math.max(0, blessing.shareLeft)}/3`}</button>}
+          {blessing?.element && <button type="button" onClick={() => { keys.current.clear(); target.current = null; setSharing({ pid: chosen.pid, name: chosen.name }); setMenu(null); }}>✨ {SPIRIT_NAMES[blessing.element]}의 가호 나눠주기{blessing.shareLeft !== undefined && `, 오늘 ${Math.max(0, blessing.shareLeft)}/3`}</button>}
           <button type="button" onClick={() => {
             const n = new Set(muted), off = n.delete(chosen.name);
             if (!off) n.add(chosen.name);
             saveBlocked(n);
             setMuted(n);
             setMenu(null);
-            tell(off ? `${chosen.name}님 차단을 풀었어요.` : `${chosen.name}님을 차단했어요. 말·응원·선물 알림·대결 신청이 보이지 않아요.`);
+            tell(off ? `${chosen.name}님 차단을 풀었어요.` : `${chosen.name}님을 차단했어요. 말, 응원, 선물 알림, 대결 신청이 보이지 않아요.`);
           }}>{muted.has(chosen.name) ? "차단 풀기" : "차단"}</button>
           {admin && <button type="button" onClick={() => { if (confirm(`${chosen.name}님을 10분 동안 내보낼까요?`)) socket.current?.emit("kick", chosen.pid, () => {}); setMenu(null); }}>내보내기</button>}
           </div>
@@ -3225,7 +3225,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
           </div>)}
           {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && (panelsFold.is(folded, "today") ? (
-            <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? ` · 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
+            <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? `, 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
               📋 <small>오늘 할 일</small>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>} ▸
             </button>
           ) : (<div className={styles.foldBox}>
@@ -3239,7 +3239,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {!simple && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
         <button type="button" className={styles.simpleToggle} aria-pressed={simple} title={simple ? "숨긴 판을 모두 다시 보여요" : "옆 판들을 숨기고 지도만 크게 봐요"}
           onClick={() => { simpleView.set(!simple); setDockOpen(false); }}>{simple ? "👁️ 다 보기" : "👁️ 간단히"}</button>
-        <div className={styles.zoom} role="group" aria-label="지도와 확대·축소">
+        <div className={styles.zoom} role="group" aria-label="지도, 확대와 축소">
           <button type="button" aria-label="확대" title="확대 (스크롤)" onClick={() => zoomBy(ZOOM.step)}>＋</button>
           <button type="button" aria-label="원래 크기" title="원래 크기" onClick={() => zoomBy(0)}>1×</button>
           <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
@@ -3249,7 +3249,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <SpiritBlessingBadge spirit={spirit ?? null} stars={blessing?.preview && blessing.preview !== blessing.element ? 1 : blessing?.stars} preview={!!blessing?.preview} received={blessing?.received ?? []} />
           {spirit && tracesReady && (
             <div className={styles.spiritPlantRow}>
-              <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title={traceQuota?.remaining === 0 ? "C · 표식 심기 (가장 오래된 내 표식이 새 표식으로 바뀌어요)" : "C · 정령 표식 심기"}
+              <button type="button" className={styles.spiritPlant} onClick={() => void plantSpirit()} title={traceQuota?.remaining === 0 ? "C: 표식 심기 (가장 오래된 내 표식이 새 표식으로 바뀌어요)" : "C: 정령 표식 심기"}
                 onKeyDown={(event) => { if (event.key === " ") event.stopPropagation(); }}>
                 표식 심기<kbd className={styles.key} aria-hidden="true">C</kbd>
               </button>
@@ -3296,7 +3296,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
           <form ref={chatForm} onSubmit={speak} className={scopeNow === "notice" ? styles.noticing : scopeNow === "whisper" ? styles.whispering : scopeNow === "team" ? styles.teamTalking : undefined}>
             {/* 보낼 범위(CLS-105): 전체 · 팀 · 귓속말. 팀이 없으면 「팀」은 고를 수 없고 이유를 보여 준다 */}
-            <select className={styles.scopePick} value={scopeNow} aria-label="보낼 범위" title={hasTeam ? "누구에게 보낼지 골라요" : `누구에게 보낼지 골라요 · ${NO_TEAM}`}
+            <select className={styles.scopePick} value={scopeNow} aria-label="보낼 범위" title={hasTeam ? "누구에게 보낼지 골라요" : `누구에게 보낼지 골라요. ${NO_TEAM}`}
               onChange={(e) => { const v = e.target.value as ScopePick; setShout(v === "notice"); if (v === "notice") { setWhisperTo(null); setTimeout(() => input.current?.focus(), 0); return; } if (v !== "whisper") setWhisperTo(null); setChatScope(v); input.current?.focus(); }}>
               {scopeOptions({ hasTeam, admin }).map((o) => <option key={o.value} value={o.value} disabled={o.disabled} title={o.reason}>{o.label}</option>)}
             </select>
@@ -3314,25 +3314,25 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}
             {where === "village" && !mainSong && <button type="button" aria-label="도파민 클래스 다시 듣기" title="도파민 클래스 다시 듣기" onClick={() => { setMainSong(true); setMusic({ ...music, on: true }); }}>🎵</button>}
-            <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${where === "office" ? " · 오피스 출근송" : where === "medieval" ? " · 중세 왕국의 아침" : where === "fantasy" ? " · 유코와 함께하는 신비한 숲" : where === "creator" ? ` · ${CREATOR_SONG.title}` : where === "golmok" ? ` · ${(gmNight ? GOLMOK_NIGHT_SONG : GOLMOK_SONG).title}` : mainSong ? " · 도파민 클래스" : screen?.state.now ? ` · ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>
+            <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${where === "office" ? ", 오피스 출근송" : where === "medieval" ? ", 중세 왕국의 아침" : where === "fantasy" ? ", 유코와 함께하는 신비한 숲" : where === "creator" ? `, ${CREATOR_SONG.title}` : where === "golmok" ? `, ${(gmNight ? GOLMOK_NIGHT_SONG : GOLMOK_SONG).title}` : mainSong ? ", 도파민 클래스" : screen?.state.now ? `, ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>
             <input type="range" min={0} max={100} step={5} value={music.volume} disabled={!music.on} aria-label="노래 소리 크기" onChange={(e) => setMusic({ ...music, volume: e.target.valueAsNumber })} onPointerUp={(e) => e.currentTarget.blur()} />
           </div>
           <div className={styles.reacts} role="group" aria-label="감정 표현">
             {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}<kbd className={styles.key} aria-hidden="true">{i + 1}</kbd></button>)}
-            <button type="button" aria-label="가까운 사람 치기" title="6 · 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
-            <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7 · 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
+            <button type="button" aria-label="가까운 사람 치기" title="6: 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
+            <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7: 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
           {/* 날개 이륙·착지는 드래곤 타기 버튼 자리에(2026-12-14 사용자 「날개 착지 단축키로 드래곤 타기 버튼 위치로」). 날개를 달면 드래곤 버튼은 안 나온다 */}
-          {useTestWing && <button type="button" aria-pressed={testWingFlight} aria-keyshortcuts="Z" title={testWingFlight ? "Z · 날개를 접고 땅에 내려와요" : "Z · 날개로 날아올라요"} onClick={toggleFlight}>{testWingFlight ? "🪽 착지" : "🪽 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
-          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={vehicleNow ? (rideNow ? `Z · ${vehicleNow.name}에서 내려요` : `Z · ${vehicleNow.name}에 타요`) : rideNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 성인 드래곤에 올라타요"} onClick={toggleRide}>{vehicleNow?.icon ?? "🐉"} {rideNow ? "내리기" : "타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
-          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z · 드래곤에서 내려 옆에 데리고 다녀요" : "Z · 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
+          {useTestWing && <button type="button" aria-pressed={testWingFlight} aria-keyshortcuts="Z" title={testWingFlight ? "Z: 날개를 접고 땅에 내려와요" : "Z: 날개로 날아올라요"} onClick={toggleFlight}>{testWingFlight ? "🪽 착지" : "🪽 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
+          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={vehicleNow ? (rideNow ? `Z: ${vehicleNow.name}에서 내려요` : `Z: ${vehicleNow.name}에 타요`) : rideNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 성인 드래곤에 올라타요"} onClick={toggleRide}>{vehicleNow?.icon ?? "🐉"} {rideNow ? "내리기" : "타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
+          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
           {/* 야시장 가기(GAME-308): 열린 동안에는 골목을 안 연 사람도 노점 앞으로 바로 간다. 자정이 지나면 마을 서버가 마을로 돌려보낸다 */}
-          {gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" title="금 · 토 · 일 저녁 6시~자정 · 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>}
+          {gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" title="금, 토, 일 저녁 6시~자정, 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>}
           {mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
-            : <button type="button" className={styles.main} title="X · 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>}
+            : <button type="button" className={styles.main} title="X: 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>}
           {simple && <button type="button" aria-label="채팅과 버튼 접기" title="다시 💬 하나로 접어요" onClick={() => { setDockOpen(false); setWhisperTo(null); }}>▾ 접기</button>}
         </div>
         </>}

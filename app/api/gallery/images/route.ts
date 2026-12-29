@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     if (file.size > MAX_IMAGE_BYTES) return Response.json({ message: '이미지는 장당 5MB까지예요.' }, { status: 413 });
     const bytes = new Uint8Array(await file.arrayBuffer());
     const ext = detectImageType(bytes);
-    if (!ext) return Response.json({ message: 'webp·jpg·png 이미지만 올릴 수 있어요.' }, { status: 415 });
+    if (!ext) return Response.json({ message: 'webp, jpg, png 이미지만 올릴 수 있어요.' }, { status: 415 });
     const path = `${session.userId}/${randomUUID()}.${ext}`;
     const { error } = await session.client.storage.from(GALLERY_BUCKET).upload(path, bytes, { contentType: IMAGE_CONTENT_TYPE[ext], upsert: false, cacheControl: '31536000' });
     if (error) {

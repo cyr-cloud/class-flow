@@ -21,7 +21,7 @@ import styles from "./SpaceRoom.module.css";
 import AdminSpiritPicker from "./AdminSpiritPicker";
 import TitleShelf from "./TitleShelf";
 import DecoEditor from "./DecoEditor";
-import { isVehicle, VEHICLES, vehicleImage, type VehicleId } from "@/lib/space/vehicles";
+import { isVehicle, VEHICLES, vehicleImage, type VehicleId } from "@/lib/space/vehicles";
 import { DecoOnImage } from "./DecoLayer";
 import { announceNewTitles } from "@/components/TitleGotDialog";
 import DecorPanel from "./DecorPanel";
@@ -219,7 +219,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
               <input value={name} maxLength={NICKNAME_MAX} autoComplete="nickname" disabled={busy} onChange={(e) => setName(e.target.value)} />
               <small>갤러리와 댓글에도 이 이름으로 보여요.</small>
             </label>
-            {(
+            {(
 
               <div className={styles.lookKinds} role="group" aria-label="고를 것">
                 <button type="button" aria-pressed={kind === "char"} onClick={() => setKind("char")}>캐릭터</button>
@@ -318,7 +318,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             {/* 왼쪽에서 고른 캐릭터 · 옷으로 보여 준다(2026-12-29 사용자 「캐릭터를 고른후 꾸미기로 가면 그 캐릭터가 아닌 다른 캐릭터가 나옴」) */}
             {kind === "deco" && (picked || stand) && <DecoEditor stand={picked ? pictureOf(picked) : stand!} name={picked?.name ?? mine.name} onSaved={onSaved} />}
             {kind === "furniture" && <DecorPanel house={null} decor={null} art={petImages} picked={null} />}
-            {kind === "char" && (
+            {kind === "char" && (
 
             <div className={styles.lookGrid} role="group" aria-label="내 캐릭터">
               {!items && !message && <p>내 캐릭터를 불러오는 중이에요…</p>}
@@ -346,7 +346,7 @@ export default function LookDialog({ mine, pets: petImages = {}, onSaved, onClos
             <legend>가입 확인 (모두 필수)</legend>
             <label><input type="checkbox" checked={consents.age14} onChange={(e) => setConsents((c) => ({ ...c, age14: e.target.checked }))} /><span>만 {MIN_SIGNUP_AGE}세 이상이에요.</span></label>
             <label><input type="checkbox" checked={consents.terms} onChange={(e) => setConsents((c) => ({ ...c, terms: e.target.checked }))} /><span><a href="/terms" target="_blank" rel="noopener">이용약관</a>에 동의해요.</span></label>
-            <label><input type="checkbox" checked={consents.privacy} onChange={(e) => setConsents((c) => ({ ...c, privacy: e.target.checked }))} /><span><a href="/privacy" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의해요. (이메일·닉네임·올린 결과물 등, 탈퇴할 때까지 보관)</span></label>
+            <label><input type="checkbox" checked={consents.privacy} onChange={(e) => setConsents((c) => ({ ...c, privacy: e.target.checked }))} /><span><a href="/privacy" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의해요. (이메일, 닉네임, 올린 결과물 등, 탈퇴할 때까지 보관)</span></label>
           </fieldset>
         )}
         <div className={styles.lookEnd}>

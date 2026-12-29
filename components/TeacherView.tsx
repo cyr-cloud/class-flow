@@ -62,7 +62,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const [notice, setNotice] = useState("");
   // CLS-77: 테스트로 쌓인 학생 기록을 지운다(강사만). 되돌릴 수 없어서 두 번 묻는다
   async function clearStudents() {
-    if (!confirm("이 수업의 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈·설문·단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안·슬라이드·판서·수업 설정\n(채팅은 지워지지 않아요)")) return;
+    if (!confirm("이 수업의 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈, 설문, 단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안, 슬라이드, 판서, 수업 설정\n(채팅은 지워지지 않아요)")) return;
     if (prompt("되돌릴 수 없어요. 정말 지우려면 「지우기」라고 입력해 주세요.")?.trim() !== "지우기") { setNotice("학생 기록을 지우지 않았어요."); return; }
     setBusy("clear");
     try {
@@ -152,7 +152,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       // 다른 자료의 퀴즈와 가이드가 새 PDF에 잘못 연결되지 않게 새 덱으로 교체한다.
       await liveClient(sessionId).send({ action: "replaceMaterial", pdfKey: key, name, deck: { sessionId, classId: null,
         slides: deckFromTitles(titles.map((title, i) => title || `슬라이드 ${i + 1}`)), source: "pdf", updatedAt: Date.now() } });
-      setNotice(localUploads ? `${titles.length}쪽을 이 컴퓨터에 저장했어요. 같은 로컬 서버의 학생 화면에서도 볼 수 있어요. 발표자 노트 ${notes.length}쪽 · AI는 실행하지 않았어요.` : "PDF를 공유했어요. 학생도 같은 슬라이드를 볼 수 있습니다.");
+      setNotice(localUploads ? `${titles.length}쪽을 이 컴퓨터에 저장했어요. 같은 로컬 서버의 학생 화면에서도 볼 수 있어요. 발표자 노트 ${notes.length}쪽, AI는 실행하지 않았어요.` : "PDF를 공유했어요. 학생도 같은 슬라이드를 볼 수 있습니다.");
       return key;
     },
     [sessionId, localUploads],
@@ -335,7 +335,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       const slides = live.deck?.slides ?? [];
       const labs = slides.filter((s) => s.kind === "lab").length;
       const items = slides.reduce((n, s) => n + s.items.length, 0);
-      setNotice(`${live.session.pdfName ?? "샘플"} · ${slides.length}장 · 실습 ${labs}개 · 참여요소 ${items}문항을 준비했어요. 학생 입장 링크로 바로 참여할 수 있어요.`);
+      setNotice(`${live.session.pdfName ?? "샘플"}, ${slides.length}장, 실습 ${labs}개, 참여요소 ${items}문항을 준비했어요. 학생 입장 링크로 바로 참여할 수 있어요.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "샘플을 불러오지 못했어요.");
     } finally {
@@ -489,7 +489,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             >
               {state.ranking !== false ? "🏆 랭킹 켜짐" : "🏆 랭킹 꺼짐"}
             </button>
-            {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈·실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈·실습</button>}
+            {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈와 실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈와 실습</button>}
             {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">📱 학생 초대</button>}
             <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">🔑 강사용 링크</button>
             <LessonBackups sessionId={sessionId} ready={!!deck} />
@@ -499,7 +499,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             <button
               onClick={loadSample}
               disabled={busy !== ""}
-              title="준비된 강의자료 61장과 퀴즈·실습을 열어 체험합니다"
+              title="준비된 강의자료 61장과 퀴즈, 실습을 열어 체험합니다"
               className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-40"
             >
               샘플 수업 체험하기
@@ -539,7 +539,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 title={supportsPpt ? "PPTX는 기존 퀴즈를 AI로 읽어 참여 문항으로 불러옵니다. 새 문제를 만들지는 않습니다." : "학생과 공유할 PDF 파일을 업로드하세요."}
                 className="cursor-pointer rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
               >
-                {busy === "pdf" ? "자료 준비 중…" : supportsPpt ? "PPTX·PDF 올려 수업 시작" : "PDF 업로드"}
+                {busy === "pdf" ? "자료 준비 중…" : supportsPpt ? "PPTX, PDF 올려 수업 시작" : "PDF 업로드"}
                 <span className="ml-2 text-xs opacity-75">PDF 최대 200MB</span>
                 <input
                   type="file"
@@ -556,7 +556,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               {(isLocalPpt || isCloudPpt) && <button disabled={!!busy} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40" onClick={()=>void importExistingQuizzes()} title="이미 문항이 있는 페이지는 유지하고, 빈 퀴즈 페이지만 원본 PPT에서 읽습니다.">{busy==="import"?"PPT 퀴즈 불러오는 중…":"PPT 퀴즈 다시 불러오기"}</button>}
               {/* CLS-77 (2026-12-11 사용자 「테스트계정으로 들어간 학생들 기록이 남아있어서 그걸 지우고싶어」 → 「버튼 만들어」) */}
               <button disabled={!!busy} className="rounded-full border border-[#e0392b]/40 px-4 py-2 text-sm text-[#c0392b] hover:bg-[#fdecea] disabled:opacity-40" onClick={() => void clearStudents()}
-                title="퀴즈·설문 응답, 결과물, 반응, 학생 이름, AI 학생 분석을 지워요. 교안·판서·설정은 남아요.">{busy === "clear" ? "지우는 중…" : "🧹 학생 기록 모두 지우기"}</button>
+                title="퀴즈와 설문 응답, 결과물, 반응, 학생 이름, AI 학생 분석을 지워요. 교안, 판서, 설정은 남아요.">{busy === "clear" ? "지우는 중…" : "🧹 학생 기록 모두 지우기"}</button>
               </>;
               if (!state.pdfKey) return extra;
               return <details ref={moreRef} className="relative">
@@ -633,7 +633,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               aria-pressed={pen}
               disabled={!!slide?.content}
               onClick={() => setPen((v) => !v)}
-              title={slide?.content ? "참여 질문·이미지 페이지에는 판서할 수 없어요" : "슬라이드 위에 펜으로 쓰기"}
+              title={slide?.content ? "참여 질문과 이미지 페이지에는 판서할 수 없어요" : "슬라이드 위에 펜으로 쓰기"}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-30 ${
                 pen && !slide?.content ? "bg-mocha text-white" : "border border-line-strong text-ink-soft hover:border-mocha hover:text-mocha"
               }`}
@@ -690,7 +690,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         {state.pdfKey && <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2">
           <InsertSlide key={`before-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="before" disabled={!!busy}
           open={insertAt?.page === state.currentSlide && insertAt.side === "before"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "before" ? null : { page: state.currentSlide, side: "before" })} onClose={() => setInsertAt(null)} />
-          <span className="hidden text-xs text-mute sm:block">참여 질문·이미지 페이지를 끼워 넣어요</span>
+          <span className="hidden text-xs text-mute sm:block">참여 질문과 이미지 페이지를 끼워 넣어요</span>
           <InsertSlide key={`after-${state.currentSlide}`} sessionId={sessionId} page={state.currentSlide} side="after" disabled={!!busy}
           open={insertAt?.page === state.currentSlide && insertAt.side === "after"} onToggle={() => setInsertAt(insertAt?.page === state.currentSlide && insertAt.side === "after" ? null : { page: state.currentSlide, side: "after" })} onClose={() => setInsertAt(null)} />
         </div>}
@@ -713,7 +713,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
         <WebDeckConnect sessionId={sessionId} webDeck={state.webDeck} />
 
-        <ToolDialog open={tool === "compose"} title={`퀴즈·실습 추가 · ${state.currentSlide}번 슬라이드`} wide onClose={() => setTool(null)}>
+        <ToolDialog open={tool === "compose"} title={`퀴즈, 실습 추가, ${state.currentSlide}번 슬라이드`} wide onClose={() => setTool(null)}>
         <SlideComposer
           sessionId={sessionId}
           slideNo={state.currentSlide}
@@ -731,7 +731,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
         {/* 학생 링크 */}
         {studentUrl && (
-          <ToolDialog open={tool === "invite"} title="학생 초대 · 링크와 QR코드" wide onClose={() => setTool(null)}>
+          <ToolDialog open={tool === "invite"} title="학생 초대, 링크와 QR코드" wide onClose={() => setTool(null)}>
             <div className="flex flex-col items-center gap-6 sm:flex-row">
             <div className="w-full min-w-0 flex-1">
             <p className="eyebrow">학생 입장 링크</p>
@@ -744,7 +744,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 aria-live="polite"
                 className="shrink-0 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm text-ink-soft hover:border-mocha hover:text-mocha"
               >
-                {copyStatus === "copied" ? "복사됐어요!" : copyStatus === "error" ? "복사 실패 · 재시도" : "복사"}
+                {copyStatus === "copied" ? "복사됐어요!" : copyStatus === "error" ? "복사 실패, 재시도" : "복사"}
               </button>
             </div>
             <p className="mt-2 text-xs text-mute">

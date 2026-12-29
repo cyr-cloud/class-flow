@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { liveClient } from "@/lib/live/client";
 import type { BackupSummary } from "@/lib/live/backups";
 
-const NOT_TEACHER = "이 기기는 이 수업을 연 강사 기기가 아니라서 보기만 돼요. 수업을 연 기기에서 「🔑 강사용 링크」를 복사해 이 기기에서 열면 진행·백업을 할 수 있어요.";
+const NOT_TEACHER = "이 기기는 이 수업을 연 강사 기기가 아니라서 보기만 돼요. 수업을 연 기기에서 「🔑 강사용 링크」를 복사해 이 기기에서 열면 진행과 백업을 할 수 있어요.";
 
 export default function LessonBackups({ sessionId, ready }: { sessionId: string; ready: boolean }) {
   const [message, setMessage] = useState("");
@@ -26,7 +26,7 @@ export default function LessonBackups({ sessionId, ready }: { sessionId: string;
       } catch (e) {
         if (!active) return;
         if (/강사/.test((e as Error)?.message ?? "")) { setViewer(true); setMessage(NOT_TEACHER); return; }
-        setMessage("자동 백업 실패 · 연결을 확인해 주세요. 다음 주기에 다시 시도합니다."); setFailed(true);
+        setMessage("자동 백업 실패, 연결을 확인해 주세요. 다음 주기에 다시 시도합니다."); setFailed(true);
       }
     };
     void save();
@@ -49,13 +49,13 @@ export default function LessonBackups({ sessionId, ready }: { sessionId: string;
         setEntries(null);
         if (viewer) return;
         try { setEntries((await request()).backups); } catch (e) { setMessage((e as Error).message); }
-      }}>{failed ? "백업 오류 · 확인" : "백업 기록"}</button>
+      }}>{failed ? "백업 오류, 확인" : "백업 기록"}</button>
     <dialog ref={dialog} aria-label="수업 백업 기록" className="m-auto max-h-[85dvh] w-[min(92vw,720px)] overflow-auto rounded-2xl bg-paper p-6 text-sm text-ink-soft shadow-xl backdrop:bg-black/50">
     <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-ink">백업 기록</h2><form method="dialog"><button className="min-h-12 rounded-full border border-line-strong px-6 py-2">닫기</button></form></div>
-    <p className="mt-4">5분마다 변경 내용 자동 백업 · 자료 교체 전에도 보관</p>
+    <p className="mt-4">5분마다 변경 내용 자동 백업, 자료 교체 전에도 보관</p>
     <p role="status" className="mt-2 text-xs">{message}</p>
     {entries && <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">{entries.length ? entries.map(entry => <div key={entry.revision} className="flex flex-wrap justify-between gap-2 rounded-lg bg-white p-3">
-      <span>{new Date(entry.savedAt).toLocaleString("ko-KR")} · {entry.name} · 응답 {entry.answers}건</span>
+      <span>{new Date(entry.savedAt).toLocaleString("ko-KR")}, {entry.name}, 응답 {entry.answers}건</span>
       <button className="underline" onClick={async () => {
         try {
           const data = await request(entry.revision);

@@ -141,15 +141,15 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
 
       {message ? <p className={styles.note} data-warn role="alert">{message}</p>
         : house && tab === "item" && placed >= max ? <p className={styles.note} data-warn>
-          {`가구 ${placed}/${max} · 이 집 등급에서 놓을 수 있는 만큼 다 놓았어요. ${house.grade < 5 ? `집 등급을 올리면 ${FURNITURE_MAX[(house.grade + 1) as 2 | 3 | 4 | 5]}개까지 놓을 수 있어요. ` : ""}놓인 가구를 눌러 치우면 다른 가구를 놓을 수 있어요.`}</p>
-        : <p className={styles.note}>{house && tab === "item" && <b>{`가구 ${placed}/${max} · `}</b>}{house
+          {`가구 ${placed}/${max}, 이 집 등급에서 놓을 수 있는 만큼 다 놓았어요. ${house.grade < 5 ? `집 등급을 올리면 ${FURNITURE_MAX[(house.grade + 1) as 2 | 3 | 4 | 5]}개까지 놓을 수 있어요. ` : ""}놓인 가구를 눌러 치우면 다른 가구를 놓을 수 있어요.`}</p>
+        : <p className={styles.note}>{house && tab === "item" && <b>{`가구 ${placed}/${max}, `}</b>}{house
           ? (tab === "item" ? "「놓기」를 누르면 내가 선 자리에 놓여요. 놓인 가구는 끌어서 옮기고, 눌러서 치워요. 산 가구는 집이 비워져도 내 것으로 남아요." : "한 번 사면 계속 내 것이에요. 다음 집에서도 쓸 수 있어요.")
           : "집이 비워져도 가구는 여기 그대로 남아요. 집에 입주한 뒤 집 안에서 「집 꾸미기」를 누르면 놓을 수 있어요."}</p>}
 
       <ul className={styles.grid}>
         {tab === "floor" && ROOM_FLOORS.map((s) => skinTile("floor", s))}
         {tab === "wall" && ROOM_WALLS.map((s) => skinTile("wall", s))}
-        {tab === "item" && cat === "set" && <li style={{ gridColumn: "1 / -1" }}><small>{`${pickedSet.icon} ${pickedSet.name} 세트 ${setGot(pickedSet.id)}/${SET_PARTS.length} · 다 모으면 칭호 「${setTitle?.label ?? ""}」`}</small></li>}
+        {tab === "item" && cat === "set" && <li style={{ gridColumn: "1 / -1" }}><small>{`${pickedSet.icon} ${pickedSet.name} 세트 ${setGot(pickedSet.id)}/${SET_PARTS.length}, 다 모으면 칭호 「${setTitle?.label ?? ""}」`}</small></li>}
         {tab === "item" && shown.map((f) => {
           const own = owned[f.id] ?? 0, out = used[f.id] ?? 0;
           return (
@@ -157,7 +157,7 @@ export default function DecorPanel({ house, decor, art, picked, at, onDecor, onP
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={furnitureSrc(f.id)} alt="" loading="lazy" draggable={false} />
               <b>{f.name}</b>
-              <small>{own > 0 ? `보유 ${own}${out ? ` · 놓음 ${out}` : ""}` : `${PLACE_NAME[f.place]} · 👣 ${n(f.price)}`}</small>
+              <small>{own > 0 ? `보유 ${own}${out ? `, 놓음 ${out}` : ""}` : `${PLACE_NAME[f.place]}, 👣 ${n(f.price)}`}</small>
               <div>
                 {house && own - out > 0 && (
                   <button type="button" className={styles.put} disabled={busy || placed >= max} title={placed >= max ? `이 등급에서는 ${max}개까지 놓을 수 있어요` : undefined}

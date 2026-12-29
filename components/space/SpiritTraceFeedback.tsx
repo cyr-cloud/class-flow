@@ -20,7 +20,7 @@ export function SpiritTraceMarker({ trace, now, selected, onSelect, onClose }: {
       onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img alt="" draggable={false} style={{ animationDelay: `${-(trace.x % 7) / 3}s` }} src={`/media/spirit-traces/${trace.element}${trace.boosted ? "-boosted.webp" : ".png"}`} />
-      {trace.boosted && <span className={styles.traceBoosted} title="상생 강화 · 클릭하여 남은 시간 확인">✦ 강화</span>}
+      {trace.boosted && <span className={styles.traceBoosted} title="상생 강화: 클릭하여 남은 시간 확인">✦ 강화</span>}
     </button>
     <button type="button" className={styles.traceTimeButton} style={{ left: trace.x, top: trace.y + 48 }}
       aria-label={`${SPIRIT_NAMES[trace.element]} 표식 남은 시간`} aria-expanded={selected}
@@ -36,8 +36,8 @@ export function SpiritTraceMarker({ trace, now, selected, onSelect, onClose }: {
 export function SpiritTraceFeedback({ reaction }: { reaction: TraceReaction }) {
   const generate = reaction.kind === "generate";
   const sprite = `/media/spirit-traces/${reaction.element}${reaction.boosted ? "-boosted.webp" : ".png"}`;
-  const label = generate ? (reaction.bonus ? `상생 +${Math.round(reaction.bonus / 1000)}초` : "상생 · 최대 10분")
-    : reaction.kind === "control" ? "상극 · 제거" : "상극 · 심기 불가";
+  const label = generate ? (reaction.bonus ? `상생 +${Math.round(reaction.bonus / 1000)}초` : "상생: 최대 10분")
+    : reaction.kind === "control" ? "상극: 제거" : "상극: 심기 불가";
   return <div className={styles.traceReaction} data-kind={reaction.kind} style={{ left: reaction.x, top: reaction.y }}>
     <i className={styles.traceReactionRing} aria-hidden="true" />
     {reaction.kind === "control" && <>

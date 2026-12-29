@@ -109,7 +109,7 @@ export function TrailBand({ eyebrow, name, href, data, track }: { eyebrow: strin
             const p = trailPoint((u.from + u.to) / 2);
             const full = u.solved >= u.total, now = i === nextUnit;
             return (
-              <Link key={u.name} href={u.href} title={`${u.name} · ${u.total}문제 중 ${u.solved}문제`}
+              <Link key={u.name} href={u.href} title={`${u.name}, ${u.total}문제 중 ${u.solved}문제`}
                 className={`absolute -translate-x-1/2 truncate rounded-full border bg-paper/95 px-2 py-0.5 text-[11px] leading-tight tabular-nums shadow-sm hover:border-mocha ${full ? "border-tendril text-tendril-deep" : now ? "border-mocha font-semibold text-mocha-deep" : "border-line text-ink-soft"}`}
                 style={{ left: `${(p.x / TRAIL_W) * 100}%`, maxWidth: `min(10rem, ${Math.max(8, (u.to - u.from) * 190)}%)`, ...(i % 2 ? { bottom: 0 } : { top: 0 }) }}>
                 {u.name} {u.solved}/{u.total}
@@ -118,7 +118,7 @@ export function TrailBand({ eyebrow, name, href, data, track }: { eyebrow: strin
           })}
           {data.next && (
             // 「지금 여기」 표식(Codex 그림)
-            <Link href={data.next.href} aria-label={`지금 여기: ${data.next.title} 이어 풀기`} title={`지금 여기 · ${data.next.title}`}
+            <Link href={data.next.href} aria-label={`지금 여기: ${data.next.title} 이어 풀기`} title={`지금 여기: ${data.next.title}`}
               className="absolute w-[2.6%] min-w-6 -translate-x-1/2 -translate-y-1/2 transition-transform hover:scale-110"
               style={{ left: `${(here.x / TRAIL_W) * 100}%`, top: `${(here.y / TRAIL_H) * 100}%` }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 3KB 작은 그림 */}
@@ -152,7 +152,7 @@ export function BankTrail({ subject, units, userId, remember = true, theory = []
   const s = bankSubject(subject);
   const data = useBankTrail(subject, units, userId, theory);
   useEffect(() => { if (remember) rememberTrail(userId, "bank", subject); }, [remember, userId, subject]);
-  return <TrailBand eyebrow={`진도 · ${s ? groupName(s.group) : ""}`} name={s?.name ?? subject} href={bankPath(subject)} data={data} track={`bank:${subject}`} />;
+  return <TrailBand eyebrow={`진도: ${s ? groupName(s.group) : ""}`} name={s?.name ?? subject} href={bankPath(subject)} data={data} track={`bank:${subject}`} />;
 }
 
 export interface PyTrailItem { id: string; title: string; source: PracticeSource; chapter?: string | null; locked: boolean }
@@ -161,7 +161,7 @@ export function pyUnits(category: PracticeCategoryId, items: PyTrailItem[], done
   const out: TrailUnitIn[] = [];
   for (const x of items) {
     if (x.locked) continue;
-    const name = x.source === "train" ? `훈련장 · ${x.chapter || "훈련 문제"}` : "실습";
+    const name = x.source === "train" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습";
     if (out.at(-1)?.name !== name) out.push({ name, items: [] });
     out.at(-1)!.items.push({ id: x.id, title: x.title, href: practicePath(category, x.id), done: doneOf(x).length / 3 });
   }
@@ -172,7 +172,7 @@ export function PyTrail({ category, items, userId, trainDone, remember = true }:
   const doneOf = useDone(userId, trainDone);
   const data = buildTrail(pyUnits(category, items, doneOf));
   useEffect(() => { if (remember) rememberTrail(userId, "py", category); }, [remember, userId, category]);
-  return <TrailBand eyebrow="진도 · 코딩 / 파이썬 기초" name={practiceCategory(category).name} href={practicePath(category)} data={data} track={`py:${category}`} />;
+  return <TrailBand eyebrow="진도: 코딩 / 파이썬 기초" name={practiceCategory(category).name} href={practicePath(category)} data={data} track={`py:${category}`} />;
 }
 
 /** 첫 화면 맨 위: 마지막으로 걸은 소과목 하나 */

@@ -28,7 +28,7 @@ export default function WebStepDots({ max, now, dark = false }: { max: number; n
           <i key={i} className={`block h-2 w-2 rounded-full ${i < now ? (dark ? "bg-white" : "bg-current") : dark ? "bg-white/25" : "bg-current opacity-25"}`} />
         ))}
       </span>
-      {done ? "다 나옴 · 다음 → 다음 장" : `${left}번 더 눌러야 이 장 끝`}
+      {done ? "다 나옴, 다음 → 다음 장" : `${left}번 더 눌러야 이 장 끝`}
     </span>
   );
 }

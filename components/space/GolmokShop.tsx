@@ -68,7 +68,7 @@ function Order({ item, busy, answer }: { item: Item; busy: boolean; answer: (n: 
     <p className={label}>주문 {rows.length}건 <span className="font-normal text-mute">(전체 {d.rows.length}건)</span></p>
     <Table data={d} rows={rows} mark={item.mark} pick={pick} onPick={done ? undefined : setPick} />
     {rows.length === 0 && <p className="mt-2 text-sm text-mute">조건에 맞는 주문이 없어요.</p>}
-    {!done && <button type="button" className={go} disabled={busy || pick === null} onClick={() => pick !== null && answer(pick)}>{chosen ? `${chosen[0]} ${chosen[1]} · 이걸로 답하기` : "답이 되는 줄을 누르세요"}</button>}
+    {!done && <button type="button" className={go} disabled={busy || pick === null} onClick={() => pick !== null && answer(pick)}>{chosen ? `${chosen[0]} ${chosen[1]}, 이걸로 답하기` : "답이 되는 줄을 누르세요"}</button>}
   </>;
 }
 
@@ -157,18 +157,18 @@ export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onCl
       {!state ? <p className="px-6 py-6 text-sm text-ink-soft">{error || "가게 문을 여는 중…"}</p> : (
         <div className="px-6 py-5">
           <div className="flex flex-wrap items-center gap-2">
-            {today.map((i, n) => tab(n, `문제 ${n + 1}${i.pick !== undefined ? (i.correct ? " · ⭕" : " · ❌") : ""}`))}
+            {today.map((i, n) => tab(n, `문제 ${n + 1}${i.pick !== undefined ? (i.correct ? " ⭕" : " ❌") : ""}`))}
             {prac && tab(3, "연습")}
-            <span className="ml-auto text-xs text-mute">맞히면 발자국 {state.reward} · 오늘 {today.reduce((s, i) => s + (i.gained ?? 0), 0)}개</span>
+            <span className="ml-auto text-xs text-mute">맞히면 발자국 {state.reward}, 오늘 {today.reduce((s, i) => s + (i.gained ?? 0), 0)}개</span>
           </div>
           {item ? <>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-cream px-4 py-3">
               <span aria-hidden="true" className="h-20 w-[72px] shrink-0 bg-no-repeat" style={{ backgroundImage: `url(/space/golmok/kids/${shop}.webp)`, backgroundSize: "400% 400%", backgroundPosition: kidPosition(done && item.correct ? 3 : 0) }} />
-              <div><p className="text-xs font-bold text-mocha-deep">{kid?.name}{item.slot === 0 ? " · 연습(발자국 없음)" : ""}</p><p className="font-bold">{item.ask}</p></div>
+              <div><p className="text-xs font-bold text-mocha-deep">{kid?.name}{item.slot === 0 ? ", 연습(발자국 없음)" : ""}</p><p className="font-bold">{item.ask}</p></div>
             </div>
             <Play key={`${item.slot}${item.id}`} item={item} busy={busy} answer={answer} />
             {done && <div role="status" className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
-              <p className="font-bold">{item.correct ? "⭕" : "❌"} {verdict(shop, item)}{item.gained ? ` · 발자국 ${item.gained}개${item.again ? "(두 번째에 맞혀서 절반)" : ""}` : ""}</p>
+              <p className="font-bold">{item.correct ? "⭕" : "❌"} {verdict(shop, item)}{item.gained ? `, 발자국 ${item.gained}개${item.again ? "(두 번째에 맞혀서 절반)" : ""}` : ""}</p>
               {item.note && <p className="mt-1">{item.note}</p>}
               <p className="mt-1 text-ink-soft">{item.why}</p>
               {item.tip && <p className="mt-1 text-ink-soft">💡 {item.tip}</p>}

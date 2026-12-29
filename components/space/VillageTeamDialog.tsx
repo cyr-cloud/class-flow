@@ -42,7 +42,7 @@ export default function VillageTeamDialog({ state, busy, loadError, onClose, onA
           {member.leader && <small className="shrink-0 rounded-full bg-gardenia px-2 py-0.5 font-bold">팀장</small>}
         </li>)}
       </ul>
-      <p className="text-sm text-ink-soft">⚔️ 다른 팀 사람의 캐릭터를 누르면 팀 대결(퀴즈 · 타격)을 걸 수 있어요.</p>
+      <p className="text-sm text-ink-soft">⚔️ 다른 팀 사람의 캐릭터를 누르면 팀 대결(퀴즈, 타격)을 걸 수 있어요.</p>
       {state.team.mineLeader && <p className="text-sm text-ink-soft">캐릭터를 눌러 새 팀원을 초대할 수 있어요.</p>}
       {leaving ? <div className="flex flex-wrap items-center gap-2">
         <p className="w-full text-sm">팀에서 나갈까요?</p>

@@ -15,7 +15,7 @@ export function LiveJoin({ day }: { day: Pick<ClassDay, 'live_code'> }) {
       </span>
       <span className="min-w-0 flex-1">
         <b className="block text-[15px]">실시간 수업 들어가기</b>
-        <span className="text-sm text-white/70">강사님이 넘기는 대로 같이 넘어가고, 퀴즈·실습에 바로 참여해요</span>
+        <span className="text-sm text-white/70">강사님이 넘기는 대로 같이 넘어가고, 퀴즈와 실습에 바로 참여해요</span>
       </span>
       <span aria-hidden className="text-xl">›</span>
     </Link>

@@ -37,7 +37,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { slug, day } = await params;
   const data = await loadDay(slug, day, (await searchParams).key);
   if (!data) return { title: '차시를 찾을 수 없어요 — ClassFlow', robots: { index: false } };
-  return { title: `${data.day.title} · ${data.course.title} — ClassFlow`, robots: { index: data.course.visibility === 'public' } };
+  return { title: `${data.day.title}, ${data.course.title} — ClassFlow`, robots: { index: data.course.visibility === 'public' } };
 }
 
 // 학생 차시 페이지 (CLS-13·42). 노션 날짜 페이지처럼: 맨 위 교안(수업 화면), 아래 📝 실습가이드 목록
@@ -70,7 +70,7 @@ export default async function DayPage({ params, searchParams }: Props) {
     <PageContainer className="py-10 sm:py-14">
       <VisibilityNote course={course} />
       <Link href={coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {course.title}</Link>
-      <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? ` · ${day.time_text}` : ''}</p>
+      <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? `, ${day.time_text}` : ''}</p>
       <h1 className="mt-2 text-2xl font-bold tabular-nums text-ink sm:text-3xl">{day.title}</h1>
       {day.summary && <p className="mt-2 leading-relaxed text-ink-soft">{day.summary}</p>}
       {!day.visible && <p className="mt-3 text-xs text-mute">숨긴 차시예요. 강사에게만 보여요.</p>}
@@ -82,7 +82,7 @@ export default async function DayPage({ params, searchParams }: Props) {
           <Link href={reviewHref(live.code)} className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-6 text-white hover:bg-mocha-deep">
             <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg">▶</span>
             <span className="min-w-0 flex-1">
-              <b className="block text-lg">수업 화면 다시 보기 · 복습하기</b>
+              <b className="block text-lg">수업 화면 다시 보기, 복습하기</b>
               <span className="text-sm text-white/70">그날 교안을 혼자 넘겨 보면서 퀴즈를 다시 풀고, 실습 결과물을 올리고 봐요</span>
             </span>
             <span aria-hidden className="text-2xl">›</span>

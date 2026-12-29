@@ -28,7 +28,7 @@ export default function RankingHideToggle({ initial }: { initial: boolean }) {
         <input type="checkbox" role="switch" checked={hidden} disabled={busy} onChange={() => void toggle()} className="h-4 w-4 accent-mocha" />
         레벨 랭킹에 내 이름 숨기기
       </label>
-      <span className="text-xs text-mute">{hidden ? '지금 숨겨져 있어요. 내 등수는 나에게만 보여요.' : '로그인한 회원에게 닉네임·레벨·대표 캐릭터가 보여요.'}</span>
+      <span className="text-xs text-mute">{hidden ? '지금 숨겨져 있어요. 내 등수는 나에게만 보여요.' : '로그인한 회원에게 닉네임, 레벨, 대표 캐릭터가 보여요.'}</span>
       {message && <p role="alert" className="basis-full text-sm text-mocha-deep">{message}</p>}
     </div>
   );

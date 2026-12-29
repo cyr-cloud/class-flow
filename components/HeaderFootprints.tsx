@@ -80,7 +80,7 @@ export default function HeaderFootprints({ pathname, newTab }: { pathname: strin
     {show && createPortal(<LevelUpDialog level={show.level} up={show.up} got={show.got} bonus={show.bonus} earned={mine.earned} onClose={() => setShow(null)} />, document.body)}
     {/* 캐릭터 획득 창을 닫은 뒤에 존이 열린 창을 하나씩 */}
     {!show && zones[0] && createPortal(<ZoneOpenDialog key={zones[0]} zone={zones[0]} onClose={() => setZones((q) => q.slice(1))} />, document.body)}
-    <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 경험치 ${need ? `${exp} / ${need}` : "최고"}, 발자국 ${mine.balance.toLocaleString()}개 · 발자국 내역과 레벨 올리는 법 보기`} title="발자국 내역 · 레벨 올리는 법"
+    <Link href="/me/footprints" {...newTab} aria-label={`레벨 ${level}, 경험치 ${need ? `${exp} / ${need}` : "최고"}, 발자국 ${mine.balance.toLocaleString()}개, 발자국 내역과 레벨 올리는 법 보기`} title="발자국 내역, 레벨 올리는 법"
       className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-2.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mocha">
       {/* 레벨 칸을 경험치만큼 채운다(2026-12-02 사용자 요청): 진한 부분 = 이번 레벨에서 쌓은 만큼. 넓은 화면에서는 숫자도 */}
       <span className="relative overflow-hidden rounded-full bg-white/15 px-2 py-0.5 text-[11.5px] font-bold text-white">

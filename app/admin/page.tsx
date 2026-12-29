@@ -9,15 +9,15 @@ import PageContainer from '@/components/PageContainer';
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const SECTIONS = [
-  { id: 'COURSE', title: '강의 · 차시', body: '강의 만들기, 차시 추가·순서 변경, 실습 안내 작성', href: '/admin/courses' },
-  { id: 'ADM-02', title: '신고 처리', body: '결과물·댓글 숨김·복구·삭제, 글쓴이 이용 정지', href: '/admin/reports' },
+  { id: 'COURSE', title: '강의와 차시', body: '강의 만들기, 차시 추가와 순서 변경, 실습 안내 작성', href: '/admin/courses' },
+  { id: 'ADM-02', title: '신고 처리', body: '결과물, 댓글 숨김, 복구, 삭제, 글쓴이 이용 정지', href: '/admin/reports' },
   { id: 'GAL-10', title: '아지트에 올라온 결과물', body: '바로 공개된 프롬프트 결과물 보기, 내리기', href: '/admin/showcase' },
-  { id: 'SHARE', title: '링크 · QR 공유', body: '차시 짧은 링크(/p/코드)와 QR 이미지 내려받기', href: '/admin/share' },
+  { id: 'SHARE', title: '링크와 QR 공유', body: '차시 짧은 링크(/p/코드)와 QR 이미지 내려받기', href: '/admin/share' },
   { id: 'ADM-04', title: '가입자', body: '가입한 사람 목록과 찾기, 신고된 계정 이용 정지', href: '/admin/members' },
   { id: 'ADM-03', title: '현황', body: '새 가입자(날짜별)와 차시별 결과물 수', href: '/admin/stats' },
-  { id: 'GAME-92', title: '존 열림 현황', body: '회원이 어느 존·컬렉션까지 열었는지(다음 존 고르기)', href: '/admin/zones' },
-  { id: 'GAME-46', title: '캐릭터 · 마을 열기', body: '회원에게 여는 스위치(지금은 관리자만)', href: '/admin/game' },
-  { id: 'GAME-49', title: '강아지 퀴즈', body: '마을 퀴즈 문제 넣기, 확인하고 켜기·내리기', href: '/admin/quiz' },
+  { id: 'GAME-92', title: '존 열림 현황', body: '회원이 어느 존과 컬렉션까지 열었는지(다음 존 고르기)', href: '/admin/zones' },
+  { id: 'GAME-46', title: '캐릭터와 마을 열기', body: '회원에게 여는 스위치(지금은 관리자만)', href: '/admin/game' },
+  { id: 'GAME-49', title: '강아지 퀴즈', body: '마을 퀴즈 문제 넣기, 확인하고 켜기와 내리기', href: '/admin/quiz' },
   { id: 'GAME-62', title: '우편함', body: '회원이 보낸 버그 신고와 의견 읽기, 처리 표시', href: '/admin/feedback' },
   { id: 'LEGAL-10', title: '보관 기간 점검', body: '1년 지난 수업 기록과 신고를 세기(지우지 않음)', href: '/admin/retention' },
 ];
@@ -39,7 +39,7 @@ export default async function AdminHome() {
       <section aria-labelledby="report-alerts" className={`mt-8 rounded-2xl border px-5 py-5 ${hidden > 0 ? 'border-mocha bg-mocha-tint' : 'border-line bg-paper'}`}>
         <h2 id="report-alerts" className="font-semibold text-ink">
           {alerts.length === 0 ? '새 신고가 없어요' : `🚩 처리 안 한 신고 ${alerts.length}건`}
-          {hidden > 0 && <span className="ml-2 text-sm font-normal text-mocha-deep">· 자동으로 숨겨진 것 {hidden}건</span>}
+          {hidden > 0 && <span className="ml-2 text-sm font-normal text-mocha-deep">자동으로 숨겨진 것 {hidden}건</span>}
         </h2>
         {alerts.length > 0 && (
           <Link href="/admin/reports" className="mt-3 inline-block rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-mocha-deep">신고 처리하러 가기 →</Link>
@@ -55,12 +55,12 @@ export default async function AdminHome() {
                       {a.status === 'hidden' ? '자동 숨김' : `신고 ${a.report_count}/${REPORT_HIDE_AT}`}
                     </span>
                     <span>{a.target === 'post' ? '결과물' : '댓글'}</span>
-                    <span>· {a.reasons.map(reportReasonLabel).join(', ')}</span>
+                    <span>{a.reasons.map(reportReasonLabel).join(', ')}</span>
                     <span className="ml-auto">{timeFormat.format(new Date(a.last_reported_at))}</span>
                   </p>
                   <p className="mt-1.5 font-medium text-ink break-words">{a.target === 'comment' ? `“${a.excerpt}”` : a.title}</p>
                   <p className="mt-0.5 text-xs text-mute break-words">
-                    {a.author} · {a.course_title} {a.lesson_number}차시{a.target === 'comment' && ` · 「${a.title}」의 댓글`}
+                    {a.author}, {a.course_title} {a.lesson_number}차시{a.target === 'comment' && `, 「${a.title}」의 댓글`}
                   </p>
                   {a.target === 'post' && a.excerpt && <p className="mt-1 line-clamp-2 text-xs text-ink-soft break-words">{a.excerpt}</p>}
                   {(a.status === 'visible' || a.target === 'comment') && (

@@ -64,7 +64,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <RoleBadge role={role} />
         <span className="text-ink-soft">{roleNote(role)}</span>
         <Link href={`/me/courses/${course.slug}?tab=team`} className="text-xs text-mute underline-offset-2 hover:text-mocha hover:underline">
-          팀 {1 + assistants + managers}명 · 보조강사 {assistants} · 운영매니저 {managers}
+          팀 {1 + assistants + managers}명, 보조강사 {assistants}, 운영매니저 {managers}
         </Link>
       </p>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
@@ -88,9 +88,9 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
       {/* 수업을 막 만들었으면 다음 할 일(첫 차시 만들기)을 맨 앞에 보여 준다 (CLS-41) */}
       {firstStep && (
         <section aria-labelledby="first-day" className="mt-6 rounded-2xl border-2 border-mocha bg-mocha-tint px-5 py-5">
-          <p className="text-xs font-bold text-mocha">수업을 만들었어요 · 다음 단계</p>
+          <p className="text-xs font-bold text-mocha">수업을 만들었어요. 다음 단계</p>
           <h2 id="first-day" className="mt-1 text-lg font-bold text-ink">첫 차시 만들기</h2>
-          <p className="mt-1 text-sm leading-relaxed text-ink-soft">차시는 하루 수업이에요. 날짜를 고르면 그날의 교안 · 실습 · 갤러리를 넣는 차시 페이지로 바로 넘어가요.</p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-soft">차시는 하루 수업이에요. 날짜를 고르면 그날의 교안, 실습, 갤러리를 넣는 차시 페이지로 바로 넘어가요.</p>
           <div className="mt-4"><AddDayForm slug={course.slug} suggest={suggest} /></div>
         </section>
       )}
@@ -115,7 +115,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <h2 id="days" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">차시 <span className="font-normal text-mute">— 하루 수업 하나가 차시 하나</span></h2>
         {days.length === 0 ? (
           <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
-            아직 차시가 없어요. {firstStep ? '위' : '아래'}에서 날짜를 고르면 교안 · 실습가이드 · 실습갤러리가 들어갈 차시 페이지가 생겨요.
+            아직 차시가 없어요. {firstStep ? '위' : '아래'}에서 날짜를 고르면 교안, 실습가이드, 실습갤러리가 들어갈 차시 페이지가 생겨요.
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -143,10 +143,10 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
 
       {tab === 'blocks' && (
       <section aria-labelledby="blocks" className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-        <h2 id="blocks" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">수업 홈 칸 <span className="font-normal text-mute">— 공지 · 링크 묶음 · 커리큘럼 · 추가 학습자료</span></h2>
+        <h2 id="blocks" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">수업 홈 칸 <span className="font-normal text-mute">— 공지와 링크 묶음, 커리큘럼, 추가 학습자료</span></h2>
         {blocks.length === 0 ? (
           <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
-            노션 「학생 공유자료」 맨 위의 공지·링크 칸이에요. 「📌 수업 공지」부터 만들어 강의장·수업 시간·출결 안내를 적어 보세요.
+            노션 「학생 공유자료」 맨 위의 공지와 링크 칸이에요. 「📌 수업 공지」부터 만들어 강의장, 수업 시간, 출결 안내를 적어 보세요.
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -199,11 +199,11 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           {!canManage ? <ReadPanel heading="수업 정보" body={info} /> : <PencilPanel
             heading="수업 정보"
-            hint="강의장 · 매니저 · 소통 채널 · 제출 규칙처럼 운영에 필요한 것. 학생에게는 안 보이고, 이 수업 팀이 같이 봐요."
+            hint="강의장, 매니저, 소통 채널, 제출 규칙처럼 운영에 필요한 것. 학생에게는 안 보이고, 이 수업 팀이 같이 봐요."
             startOpen={!info.trim()}
             view={<MarkdownView body={info} empty="아직 적은 내용이 없어요. 연필을 눌러 적어 보세요." />}
           >
-            <NoteForm slug={course.slug} dayId={null} body={info} rows={14} placeholder={'예)\n- 매니저: 이름 · 연락 방법\n- 소통: 디스코드 채널\n- 제출: 이름_Day번호.zip, 당일 마감'} />
+            <NoteForm slug={course.slug} dayId={null} body={info} rows={14} placeholder={'예)\n- 매니저: 이름, 연락 방법\n- 소통: 디스코드 채널\n- 제출: 이름_Day번호.zip, 당일 마감'} />
           </PencilPanel>}
         </section>
       )}
@@ -212,7 +212,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           {!canManage ? <ReadPanel heading="학생 정보" body={roster} /> : <PencilPanel
             heading="학생 정보"
-            hint="조 · 이름 · 배경 · 관심사. 학생에게는 안 보이고, 이 수업 팀(보조강사 · 운영매니저)과 관리자가 봐요. 마크다운 표로 적으면 표로 보여요."
+            hint="조, 이름, 배경, 관심사. 학생에게는 안 보이고, 이 수업 팀(보조강사와 운영매니저)과 관리자가 봐요. 마크다운 표로 적으면 표로 보여요."
             startOpen={!roster.trim()}
             view={<MarkdownView body={roster} empty="아직 학생 정보가 없어요. 연필을 눌러 표로 적어 보세요." />}
           >
@@ -225,7 +225,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="border-b border-line px-5 py-3">
             <h2 className="text-sm font-bold text-ink">수업 참여 현황</h2>
-            <p className="mt-0.5 text-xs text-mute">날짜별 퀴즈 응답 · 실습 제출 · 복습 풀이와, 실시간 수업마다 참여 인원 · 학생별 참여 · 실습 결과물 · 채팅. 보기 전용이에요.</p>
+            <p className="mt-0.5 text-xs text-mute">날짜별 퀴즈 응답, 실습 제출, 복습 풀이와, 실시간 수업마다 참여 인원, 학생별 참여, 실습 결과물, 채팅. 보기 전용이에요.</p>
           </div>
           <CourseParticipation client={client} courseId={course.id} />
         </section>
@@ -235,7 +235,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="border-b border-line px-5 py-3">
             <h2 className="text-sm font-bold text-ink">수업 채팅 기록</h2>
-            <p className="mt-0.5 text-xs text-mute">실시간 수업 채팅을 날짜별로 시간순으로 봐요. 수업 중이면 학생 화면에 들어가지 않아도 위 칸에서 바로 보여요. 주강사 · 운영자만 봐요.</p>
+            <p className="mt-0.5 text-xs text-mute">실시간 수업 채팅을 날짜별로 시간순으로 봐요. 수업 중이면 학생 화면에 들어가지 않아도 위 칸에서 바로 보여요. 주강사와 운영자만 봐요.</p>
           </div>
           <CourseChatArchive client={client} slug={course.slug} courseId={course.id} canManage={canManage} chosen={typeof chatDay === 'string' ? chatDay : null} today={today} />
         </section>
@@ -244,8 +244,8 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
       {tab === 'team' && (
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="border-b border-line px-5 py-3">
-            <h2 className="text-sm font-bold text-ink">운영자 · 수업 팀</h2>
-            <p className="mt-0.5 text-xs text-mute">보조강사 · 운영매니저는 이 페이지(차시 · 수업 홈 칸 · 수업 정보 · 학생 정보 · 참여 현황 · 수업 채팅 기록)를 볼 수만 있어요. 고치기는 주강사만 해요.</p>
+            <h2 className="text-sm font-bold text-ink">운영자와 수업 팀</h2>
+            <p className="mt-0.5 text-xs text-mute">보조강사와 운영매니저는 이 페이지(차시, 수업 홈 칸, 수업 정보, 학생 정보, 참여 현황, 수업 채팅 기록)를 볼 수만 있어요. 고치기는 주강사만 해요.</p>
           </div>
           <ul className="divide-y divide-line">
             {team.map((m) => (

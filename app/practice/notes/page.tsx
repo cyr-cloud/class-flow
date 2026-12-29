@@ -5,7 +5,7 @@ import { listMistakes } from '@/lib/practice/mistakes';
 import { buildMistakeNote, type NoteGroup } from '@/lib/practice/mistakeNote';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '오답 노트 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '오답 노트 | 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
 // 배움 오솔길 오답 노트(PRAC-17, 2026-12-14 사용자 「틀린 문제만 따로 모아놓는 오답노트 같은 것도 있으면 좋겠어」).
 // 계정에 남은 틀린 문제·정답 본 문제를 대분류 > 과목으로 묶는다. 다시 풀어 맞히면 「다시 맞힌 문제」로 내려간다(발자국 추가 없음).
@@ -32,7 +32,7 @@ function Groups({ groups, fixed }: { groups: NoteGroup[]; fixed?: boolean }) {
                   <span className="flex flex-wrap items-center gap-1.5 text-xs">
                     {e.stages.map((st) => (
                       <span key={st.stage} className={`rounded-full px-2 py-0.5 ${st.fixed ? 'bg-tendril/15 text-ink-soft' : 'bg-mocha-tint text-mocha-deep'}`}>
-                        {e.stages.length > 1 || st.stage > 1 ? `${st.stage}단계 · ` : ''}{st.fixed ? '다시 맞힘' : st.wrong > 0 ? `${st.wrong}번 틀림${st.revealed ? ' · 정답 봄' : ''}` : '정답 봄'}
+                        {e.stages.length > 1 || st.stage > 1 ? `${st.stage}단계, ` : ''}{st.fixed ? '다시 맞힘' : st.wrong > 0 ? `${st.wrong}번 틀림${st.revealed ? ', 정답 봄' : ''}` : '정답 봄'}
                       </span>
                     ))}
                   </span>

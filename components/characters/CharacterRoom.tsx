@@ -61,10 +61,10 @@ const NO_COSTUMES: CostumeFile[] = [];
 
 /** 얻는 방법 글을 짧게: 가입 알 6명은 「가입 첫 알(6명 중 1명) · 못 받으면 Lv.2~6에 차례로」 */
 function gainText(how: string, id: number): string {
-  if (how.startsWith("가입 알")) return "가입 첫 알(6명 중 1명) · 못 받은 캐릭터는 Lv.2~6에 차례로";
+  if (how.startsWith("가입 알")) return "가입 첫 알(6명 중 1명), 못 받은 캐릭터는 Lv.2~6에 차례로";
   // 레벨로 주는 캐릭터(GAME-142): 함께 채울 조건은 아직 없어서 레벨만 보여 준다
   const lv = id <= LEVEL_GIVEN_LAST ? levelText(how) : null;
-  if (lv) return `${lv}에 받아요 · 발자국 상점에서 먼저 데려올 수도 있어요`;
+  if (lv) return `${lv}에 받아요. 발자국 상점에서 먼저 데려올 수도 있어요`;
   return how;
 }
 
@@ -213,9 +213,9 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
       </Link>
 
       {real?.egg && (real.signupOpened ? real.admin && (
-        <EggGift files={real.egg} kind="test" title="관리자 확인용 알" note="안 모은 캐릭터 중 1명 · 마스터 제외 · 컬렉션 열리는 모습 확인용, 학생에게는 없어요" onSeen={(r) => { setCol(r.character.col); setFilter("전체"); setFresh(r.opened); }} />
+        <EggGift files={real.egg} kind="test" title="관리자 확인용 알" note="안 모은 캐릭터 중 1명, 마스터 제외, 컬렉션 열리는 모습 확인용, 학생에게는 없어요" onSeen={(r) => { setCol(r.character.col); setFilter("전체"); setFresh(r.opened); }} />
       ) : (
-        <div className={styles.coached} data-coach={stepKey === "egg"}><EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" /></div>
+        <div className={styles.coached} data-coach={stepKey === "egg"}><EggGift files={real.egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명, 확률은 모두 1/6" /></div>
       ))}
 
       {(pets || canTryWings) && (
@@ -270,7 +270,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[c.id]} alt="" loading="lazy" />
                     <b>{c.name}</b>
-                    <span>{got ? c.job : g === "유니크" ? "주인 전용" : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알 · Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
+                    <span>{got ? c.job : g === "유니크" ? "주인 전용" : g === "마스터" ? "목표 달성" : (c.how.startsWith("가입 알") ? "알, Lv.2~6" : `${c.how.match(/Lv\.\d+/)?.[0] ?? `발자국 ${c.price}`}에 획득`)}</span>
                   </button>
                 );
               })}
@@ -287,7 +287,7 @@ export default function CharacterRoom({ roster, images: baseImages, held: baseHe
         </p>
       )}
 
-      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국은 마을 출석과 강아지 퀴즈로 모아요. 사는 것은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터·레벨·발자국·알·목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
+      <p className={styles.foot}>캐릭터를 누른 채 끌면 집어 들 수 있어요. {real ? "알과 모은 캐릭터는 실제 기록이에요. 발자국은 마을 출석과 강아지 퀴즈로 모아요. 사는 것은 준비 중이에요. " : "관리자 미리보기라 모은 캐릭터, 레벨, 발자국, 알, 목표 숫자는 예시예요. 대표 캐릭터와 의상은 실제로 저장돼요."}{real?.admin && <button type="button" className={styles.again} onClick={() => void reset()}>가입 첫날로 되돌리기 (관리자 확인용)</button>}</p>
       </>}
 
       {!finished || <button type="button" className={styles.guideAgain} onClick={() => { setAt(0); guideStore.write(""); }}>🐾 안내 다시 보기</button>}
@@ -403,7 +403,7 @@ export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAs
           {video && !broken && ready && (
             <>
               {/* AI로 만든 영상·목소리임을 눈에 보이게 알린다(LEGAL-17, 2026-12-02 사용자 요청) */}
-              <p className={styles.aiMark}>AI로 만든 영상·목소리</p>
+              <p className={styles.aiMark}>AI로 만든 영상과 목소리</p>
               {sound && line && <p className={styles.caption}>{line}</p>}
               <button type="button" className={styles.sound} aria-pressed={sound} onClick={toggleSound}>{sound ? "🔇 소리 끄기" : "🔊 목소리 듣기"}</button>
             </>
@@ -411,14 +411,14 @@ export function Detail({ c, got, points, isRep, image, video: clipUrl, videoOnAs
         </div>
         <div className={styles.text}>
           <button type="button" className={styles.close} aria-label="닫기" onClick={() => ref.current?.close()}>×</button>
-          <div className={styles.meta}>{c.col === c.g ? c.g : `${c.col} · ${c.g}`}</div>
+          <div className={styles.meta}>{c.col === c.g ? c.g : `${c.col}, ${c.g}`}</div>
           <h2>{c.name}</h2>
           <div className={styles.meta}>{cardMeta(c)}</div>
           {got ? <><p className={styles.say}>“{c.say}”</p><p>{c.story}</p></> : <p className={styles.meta}>데려오면 이야기가 열려요.</p>}
           <div className={styles.how} data-coach={!!coach}>
             {coach && <p className={styles.coachHere}><b>👇 {coach.title}</b>{coach.text}</p>}
             {/* 얻는 길을 줄마다 나눠 보여 준다(2026-12-02 사용자 요청: 획득 · 구매) */}
-            {master ? <><b>얻는 방법</b> · {c.how}</> : (
+            {master ? <><b>얻는 방법</b>: {c.how}</> : (
               <dl className={styles.ways}>
                 <dt>획득</dt><dd>{gainText(c.how, c.id)}</dd>
                 <dt>알</dt><dd>나올 확률 {c.odds}</dd>

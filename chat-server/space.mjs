@@ -332,7 +332,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     return got.length === want.length && timingSafeEqual(got, want);
   };
   // 그림으로 말해요(GAME-253): 방마다 한 판. 꼴등 얼굴 낙서는 계정마다 6시간(이 서버 메모리, 다시 켜면 지워진다)
-  const doodles = new Map(); // 계정 id → { strokes, until }
+  const doodles = new Map(); // 계정 id → { strokes, until, room }
   const doodleOf = (p) => { const d = doodles.get(p.id); if (!d) return null; if (d.until <= now()) { doodles.delete(p.id); return null; } return d; };
   const byPid = (room, pid) => [...room.people.values()].find((p) => p.pid === pid);
   for (const room of rooms) room.draw = createDraw({
@@ -346,7 +346,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     doodled: (pid, strokes, until) => {
       const p = byPid(room, pid);
       if (!p) return;
-      if (strokes.length) doodles.set(p.id, { strokes, until }); else doodles.delete(p.id);
+      // 새 꼴등에게 낙서하면 이 방에서 전에 낙서당한 사람은 깨끗해진다(2026-12-29 사용자 「다음 사람 얼굴에 낙서하면 그전사람 얼굴 낙서 사라지는거 아니었어?」)
+      if (strokes.length) for (const [id, d] of doodles) {
+        if (id === p.id || d.room !== room.key) continue;
+        doodles.delete(id);
+        for (const r of rooms) for (const q of r.people.values()) if (q.id === id) space.to(r.key).emit('doodle', { pid: q.pid, strokes: [], until: 0 });
+      }
+      if (strokes.length) doodles.set(p.id, { strokes, until, room: room.key }); else doodles.delete(p.id);
       space.to(room.key).emit('doodle', { pid, strokes, until });
     },
     badWord: (t) => hasBadWord(t),
@@ -602,7 +608,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
           result.absorbed && '새 기운이 기존 표식에 흡수됐어요.',
           reactions.some((r) => r.kind === 'control') && '상극으로 상대 표식을 지웠어요.',
           reactions.some((r) => r.kind === 'generate' && r.bonus > 0) && '상생으로 표식 시간이 늘었어요.',
-          reactions.some((r) => r.kind === 'generate' && r.bonus === 0) && '상생 · 최대 수명 10분에 도달했어요.',
+          reactions.some((r) => r.kind === 'generate' && r.bonus === 0) && '상생: 최대 수명 10분에 도달했어요.',
         ].filter(Boolean).join(' ');
       }
       // The planter also receives authoritative state in the acknowledgement.
@@ -907,6 +913,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('draw:clear', () => { if (room.draw.clear(me.pid)) space.to(room.key).emit('draw:clear'); });
     socket.on('draw:erase', (ids) => { const gone = allowed() ? room.draw.erase(me.pid, ids) : []; if (gone.length) socket.to(room.key).emit('draw:erased', gone); });
     socket.on('draw:move', (m) => { const moved = allowed() && room.draw.move(me.pid, m?.ids, m?.dx, m?.dy); if (moved) socket.to(room.key).emit('draw:moved', moved); });
+    socket.on('draw:restore', (ids) => { const back = allowed() ? room.draw.restore(me.pid, ids) : []; if (back.length) socket.to(room.key).emit('draw:restored', back); });
     socket.on('draw:edit', (m) => { const v = allowed() && room.draw.edit(me.pid, m); if (v) socket.to(room.key).emit('draw:edited', v); });
     socket.on('draw:sync', (ack) => drawAck(ack, { strokes: room.draw.strokes() }));
     socket.on('draw:guess', (text, ack) => {
@@ -1143,7 +1150,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('market:go', (ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed()) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
-      if (!marketOn(now())) return ack({ ok: false, error: '야시장은 금 · 토 · 일 저녁 6시부터 자정까지 열려요.' });
+      if (!marketOn(now())) return ack({ ok: false, error: '야시장은 금, 토, 일 저녁 6시부터 자정까지 열려요.' });
       if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
       if (now() - (me.marketAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.marketAt = now();

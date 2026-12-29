@@ -130,7 +130,7 @@ function Hatch({ files, kind, href, onSeen, onClose }: Pick<Props, "files" | "ki
           </>
         ) : shown ? (
           <>
-            <span>{shown.character.col} · {shown.character.g}</span>
+            <span>{shown.character.col}, {shown.character.g}</span>
             <h2>{shown.character.name}</h2>
             <p>{cardMeta({ ...shown.character, age: "" })}</p>
             <p>“{shown.character.say}”</p>

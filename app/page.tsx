@@ -28,7 +28,7 @@ export default async function Home() {
         <p className="mt-1 text-sm text-ink-soft">차시마다 실습 안내를 보고, 내 결과물을 올리고, 다른 사람 결과물을 구경해요.</p>
         {courses.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-sm text-mute">
-            공개 강의를 준비하고 있어요. 영상이나 수업에서 받은 링크·QR로 들어오면 바로 볼 수 있어요.
+            공개 강의를 준비하고 있어요. 영상이나 수업에서 받은 링크, QR로 들어오면 바로 볼 수 있어요.
           </p>
         ) : (
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -47,7 +47,7 @@ export default async function Home() {
                     <p className="text-xs text-mute">{CHANNELS[c.channel] ?? ''}</p>
                     <h3 className="mt-1 font-semibold text-ink">{c.title}</h3>
                     {c.description && <p className="mt-1 line-clamp-2 flex-1 text-sm text-ink-soft">{plainSummary(c.description, 90)}</p>}
-                    <p className="mt-3 text-xs text-ink-soft">차시 {c.lesson_count}개 · 결과물 {c.post_count}개</p>
+                    <p className="mt-3 text-xs text-ink-soft">차시 {c.lesson_count}개, 결과물 {c.post_count}개</p>
                   </div>
                 </Link>
               </li>
@@ -75,7 +75,7 @@ export default async function Home() {
                   )}
                   <div className="p-3">
                     <p className="line-clamp-1 text-sm font-medium text-ink">{p.title}</p>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-mute">{p.author} · {p.course_title} {p.lesson_number}차시</p>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-mute">{p.author}, {p.course_title} {p.lesson_number}차시</p>
                     {p.like_count > 0 && <p className="mt-0.5 text-xs text-mocha-deep">♥ {p.like_count}</p>}
                   </div>
                 </Link>

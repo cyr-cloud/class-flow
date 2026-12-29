@@ -75,7 +75,7 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
         <h2 id="spirit-workshop-title" className="text-xl font-bold">정령 공방</h2>
         <button type="button" onClick={() => dialog.current?.close()} aria-label="닫기" className="grid h-9 w-9 place-items-center rounded-full hover:bg-gardenia">✕</button>
       </header>
-      {offer && <p className="mb-3 text-sm text-ink-soft">보유 발자국 {offer.balance.toLocaleString("ko-KR")}개{offer.element && ` · 내 가호 ${SPIRIT_NAMES[offer.element]}`}</p>}
+      {offer && <p className="mb-3 text-sm text-ink-soft">보유 발자국 {offer.balance.toLocaleString("ko-KR")}개{offer.element && `, 내 가호 ${SPIRIT_NAMES[offer.element]}`}</p>}
       {!offerReady ? (
         <div className="grid gap-3 text-sm text-ink-soft">
           <p role="status">{offerFailed ? "가호 정보를 불러오지 못했어요." : "가호를 확인하고 있어요…"}</p>
@@ -90,13 +90,13 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
         <div className="grid justify-items-center gap-3 py-4" role="status">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={spiritImage(result)} alt="" width={88} height={88} draggable={false} />
-          <p className="text-lg font-bold">가장 강한 속성 · {SPIRIT_NAMES[result]}</p>
-          <section className="w-full rounded-2xl border border-line p-3 text-left text-sm" aria-label="가호 효과"><b>{SPIRIT_NAMES[result]}의 가호 · 신수 단계마다 이렇게 세져요</b><SpiritStarList element={result} star={alreadyOwned ? toStar(offer?.stars) : null} /></section>
+          <p className="text-lg font-bold">가장 강한 속성: {SPIRIT_NAMES[result]}</p>
+          <section className="w-full rounded-2xl border border-line p-3 text-left text-sm" aria-label="가호 효과"><b>{SPIRIT_NAMES[result]}의 가호, 신수 단계마다 이렇게 세져요</b><SpiritStarList element={result} star={alreadyOwned ? toStar(offer?.stars) : null} /></section>
           {alreadyOwned ? <p className="text-sm text-ink-soft">이미 이 정령과 동행하고 있어요.</p> :
             cost !== undefined && offer ? <>
               <button type="button" onClick={() => void purchase()} disabled={busy || offer.balance < cost}
                 className="rounded-xl bg-mocha px-4 py-2.5 font-bold text-paper disabled:opacity-50">
-                {busy ? "처리 중…" : `${offer.element ? "가호 교체하기" : "첫 가호 받기"} · 발자국 ${cost}개`}
+                {busy ? "처리 중…" : `${offer.element ? "가호 교체하기" : "첫 가호 받기"}, 발자국 ${cost}개`}
               </button>
               {offer.balance < cost && <p className="text-sm text-mocha-deep">발자국이 {cost - offer.balance}개 모자라요.</p>}
             </> : <p className="text-sm text-mocha-deep">구매 정보를 불러오지 못했어요.</p>}
@@ -104,7 +104,7 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
         </div>
       ) : offer?.element && !reselect ? (
         <div className="grid gap-3">
-          <section className="w-full rounded-2xl border border-line p-3 text-left text-sm" aria-label="가호 효과"><b>{SPIRIT_NAMES[offer.element]}의 가호 · 신수 단계마다 이렇게 세져요</b><SpiritStarList element={offer.element} star={toStar(offer.stars)} /></section>
+          <section className="w-full rounded-2xl border border-line p-3 text-left text-sm" aria-label="가호 효과"><b>{SPIRIT_NAMES[offer.element]}의 가호, 신수 단계마다 이렇게 세져요</b><SpiritStarList element={offer.element} star={toStar(offer.stars)} /></section>
           <p className="text-lg font-bold">정령을 다시 선택하시겠어요?</p>
           <p className="text-sm text-ink-soft">현재 {SPIRIT_NAMES[offer.element]}의 정령과 함께하고 있어요. 다른 정령으로 교체할 때 발자국 {offer.changeCost}개가 필요해요.</p>
           <div className="mt-1 flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
             <input ref={date} type="date" min="1900-01-01" required className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
             <span className="text-xs font-normal text-ink-soft">숫자를 직접 입력하거나 달력 아이콘으로 골라 주세요.</span>
           </label>
-          <label className="grid gap-1 text-sm font-bold"><span>태어난 시·분 <span className="font-normal text-ink-soft">(선택)</span></span>
+          <label className="grid gap-1 text-sm font-bold"><span>태어난 시와 분 <span className="font-normal text-ink-soft">(선택)</span></span>
             <input ref={time} type="time" step={60} className="min-w-0 rounded-xl border border-line bg-cream p-2.5 text-base" />
             <span className="text-xs font-normal text-ink-soft">모르면 비워 두세요. 태어난 날까지만으로 알아봐요. 시간을 넣으면 더 정확해요.</span>
           </label>
@@ -132,8 +132,8 @@ export default function SpiritWorkshopDialog({ onClose, offer, onOffer, onGuardi
         <button type="button" onClick={onGuardian} className="mt-4 w-full rounded-xl border border-mocha px-4 py-2.5 font-bold text-mocha-deep">🐉 오방신수 모시기</button>
       )}
       <details className="mt-5 border-t border-line pt-3 text-xs leading-6 text-ink-soft">
-        <summary className="cursor-pointer font-bold">오행 표식의 상생·상극</summary>
-        <p>목(나무) · 화(불) · 토(흙) · 금(쇠) · 수(물)</p>
+        <summary className="cursor-pointer font-bold">오행 표식의 상생과 상극</summary>
+        <p>목(나무), 화(불), 토(흙), 금(쇠), 수(물)</p>
         <p>상생: 목 → 화 → 토 → 금 → 수 → 목</p>
         <p>상극: 목 → 토 → 수 → 화 → 금 → 목</p>
         <p>겹치는 표식끼리 작용해요. 상생은 한 방향이에요. 새로 심은 기운이 기존 표식을 키우는 관계(물→나무→불→흙→쇠→물)일 때만 기존 표식이 1분 늘고 더 크게 자라요. 새 기운은 흡수되어 따로 남지 않아요. 거꾸로(나무 옆에 불)는 아무 일 없이 둘 다 남아요. 기본 5분, 처음 심은 때부터 최대 10분이라 그 뒤로는 더 늘지 않아요.</p>

@@ -97,7 +97,7 @@ const SAMPLE = {
   deck: "data/samples/jeonju-day-02.md",
   pdf: SAMPLE_PDF,
   name: "ICT 전주 바이브코딩 2회차 (샘플)",
-  intro: ["출석 확인 · 접속 직후 할 일", "DAY 2 — Claude 데스크탑 앱으로 문서 작업하기"],
+  intro: ["출석 확인, 접속 직후 할 일", "DAY 2 — Claude 데스크탑 앱으로 문서 작업하기"],
 } as const;
 
 export function validId(id: string) { return /^[a-zA-Z0-9_-]{1,64}$/.test(id); }

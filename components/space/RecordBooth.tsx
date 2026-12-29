@@ -78,8 +78,8 @@ export default function RecordBooth() {
 
   return (
     <div className="px-6 py-5">
-      <p className="text-sm text-ink-soft">카드 영상 속 목소리를 1초만 듣고 누구인지 맞혀요. 틀리면 2초 · 3초로 늘려 들려 드려요.</p>
-      <p className="mt-1 text-xs text-mute">발자국: 1초에 맞히면 {state.reward[0]} · 2초 {state.reward[1]} · 3초 {state.reward[2]} · 오늘 {won}개 받음</p>
+      <p className="text-sm text-ink-soft">카드 영상 속 목소리를 1초만 듣고 누구인지 맞혀요. 틀리면 2초, 3초로 늘려 들려 드려요.</p>
+      <p className="mt-1 text-xs text-mute">발자국: 1초에 맞히면 {state.reward[0]}, 2초 {state.reward[1]}, 3초 {state.reward[2]}, 오늘 {won}개 받음</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="문제">
         {today.map((i, n) => (
@@ -102,7 +102,7 @@ export default function RecordBooth() {
             </button>
             <div>
               <p className="text-lg font-bold">{done ? "3초 다시 듣기" : `${item.heard}초 듣기`}</p>
-              <p className="text-xs text-mute">{item.slot === 0 ? "연습 문제 · 발자국 없음" : done ? "" : `지금 맞히면 발자국 ${state.reward[item.heard - 1]}`}</p>
+              <p className="text-xs text-mute">{item.slot === 0 ? "연습 문제, 발자국 없음" : done ? "" : `지금 맞히면 발자국 ${state.reward[item.heard - 1]}`}</p>
             </div>
           </div>
 

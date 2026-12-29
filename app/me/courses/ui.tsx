@@ -26,19 +26,19 @@ export function MyCourseForm({ course }: { course?: Course }) {
   return (
     <form action={action} className="grid gap-5">
       {course && <input type="hidden" name="id" value={course.id} />}
-      <Field label="수업 이름" name="title" error={e.title} hint="예: 새싹 2기 AX 플래너 · AI 프로덕트 매니저 1회차">
+      <Field label="수업 이름" name="title" error={e.title} hint="예: 새싹 2기 AX 플래너, AI 프로덕트 매니저 1회차">
         <input
           id="title" name="title" required maxLength={80} defaultValue={course?.title} className={inputClass}
           onChange={(ev) => { if (!slugTouched) setSlug(suggestSlug(ev.target.value)); }}
         />
       </Field>
-      <Field label="주소" name="slug" error={e.slug} hint={`/courses/${slug || '주소'} — 영문 소문자·숫자·하이픈. 학생에게 링크를 보낸 뒤에는 바꾸지 않는 게 좋아요.`}>
+      <Field label="주소" name="slug" error={e.slug} hint={`/courses/${slug || '주소'} — 영문 소문자, 숫자, 하이픈. 학생에게 링크를 보낸 뒤에는 바꾸지 않는 게 좋아요.`}>
         <input
           id="slug" name="slug" required maxLength={60} value={slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="sesac-ax-planner-2" className={inputClass}
           onChange={(ev) => { setSlugTouched(true); setSlug(ev.target.value.toLowerCase()); }}
         />
       </Field>
-      <Field label="기관" name="org" error={e.org} hint="비워도 돼요. 예: 업스테이지 · 멀티캠퍼스">
+      <Field label="기관" name="org" error={e.org} hint="비워도 돼요. 예: 업스테이지, 멀티캠퍼스">
         <input id="org" name="org" maxLength={60} defaultValue={course?.org ?? ''} className={inputClass} />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -49,7 +49,7 @@ export function MyCourseForm({ course }: { course?: Course }) {
           <input id="ends_on" name="ends_on" type="date" defaultValue={course?.ends_on ?? ''} className={inputClass} />
         </Field>
       </div>
-      <Field label="공개 범위" name="visibility" error={e.visibility} hint="국비·기업 수업은 「링크 있는 사람만」을 권해요. 링크를 받은 수강생만 열 수 있어요.">
+      <Field label="공개 범위" name="visibility" error={e.visibility} hint="국비와 기업 수업은 「링크 있는 사람만」을 권해요. 링크를 받은 수강생만 열 수 있어요.">
         <select id="visibility" name="visibility" defaultValue={course?.visibility ?? 'draft'} className={inputClass}>
           {Object.entries(VISIBILITIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>

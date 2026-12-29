@@ -63,7 +63,7 @@ export async function runRetentionPurge() {
     records = { reports: result.reports, letters: result.letters, letterImages: images.length };
   } catch (error) {
     console.error('[retention] records', error);
-    failures.push('신고·우편함: ' + (error instanceof Error ? error.message : '실패'));
+    failures.push('신고와 우편함: ' + (error instanceof Error ? error.message : '실패'));
   }
 
   // 3) 학생 「내 강의실」 계정 기록: 마지막으로 참여한 날부터 1년 (CLS-43b · LEGAL-23)

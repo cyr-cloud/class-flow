@@ -35,7 +35,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
       <p className="eyebrow mt-4">ADM-04</p>
       <h1 className="mt-2 text-2xl font-bold text-ink">가입자</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 레벨은 퀴즈·출석으로 쌓은 공부 경험치로 계산하고, 보유 발자국은 지금 가진 발자국(얻은 것에서 쓴 것을 뺀 값)이에요. 캐릭터 수는 관리자용 캐릭터를 빼고 세요. 정지하면 결과물·댓글·이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">로그인 계정은 유코스토어와 함께 써요. 가입일이 비어 있으면 아직 클래스플로우 약관에 동의하지 않은 계정이에요. 이메일은 가려서 보이지만 전체 주소로 찾을 수 있어요. 레벨은 퀴즈와 출석으로 쌓은 공부 경험치로 계산하고, 보유 발자국은 지금 가진 발자국(얻은 것에서 쓴 것을 뺀 값)이에요. 캐릭터 수는 관리자용 캐릭터를 빼고 세요. 정지하면 결과물, 댓글, 이미지를 올리지 못하고 캐릭터와 마을을 쓰지 못해요. 로그인과 수업 보기는 그대로예요.</p>
 
       {teacherAsks.length > 0 && <TeacherRequests rows={teacherAsks} />}
 
@@ -93,7 +93,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
                     <td className={`${cell} text-right tabular-nums ${m.open_reports ? 'font-semibold text-mocha-deep' : 'text-ink-soft'}`}>{m.open_reports ? <Link href="/admin/reports" className="underline underline-offset-2">{m.open_reports}건 처리 전</Link> : m.reports ? `지난 ${m.reports}건` : '—'}</td>
                     <td className={cell}>
                       {m.id === userId || m.roles.includes('admin') ? <span className="text-xs text-mute">관리자</span> : <BanControls userId={m.id} nickname={m.nickname ?? '이름 없는 회원'} banned={m.banned} compact />}
-                      {m.banned && <p className="mt-1 max-w-[16rem] whitespace-normal text-xs text-mute">{m.banned_until ? `${day(m.banned_until)}까지` : '풀 때까지'}{m.ban_reason ? ` · ${m.ban_reason}` : ''}</p>}
+                      {m.banned && <p className="mt-1 max-w-[16rem] whitespace-normal text-xs text-mute">{m.banned_until ? `${day(m.banned_until)}까지` : '풀 때까지'}{m.ban_reason ? `, ${m.ban_reason}` : ''}</p>}
                     </td>
                   </tr>
                 ))}

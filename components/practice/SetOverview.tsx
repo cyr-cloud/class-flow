@@ -69,7 +69,7 @@ export default function SetOverview({ setId, title, label, userId, items, theory
             <h2 className="text-base font-bold text-ink">{g.name}</h2>
             <p className="text-xs text-mute">
               {g.count < g.total ? `과목 전체 ${g.total}문제 중 이 범위 ${g.count}문제` : `과목 전체 ${g.total}문제`}
-              {" · "}<Link href={bankPath(g.id)} className="text-mocha-deep underline underline-offset-2 hover:text-ink">과목 전체 보기</Link>
+              {", "}<Link href={bankPath(g.id)} className="text-mocha-deep underline underline-offset-2 hover:text-ink">과목 전체 보기</Link>
             </p>
           </div>
           <ol className="mt-2 divide-y divide-line rounded-2xl border border-line bg-paper">
@@ -82,7 +82,7 @@ export default function SetOverview({ setId, title, label, userId, items, theory
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{u.name}</p>
                     <p className="text-xs tabular-nums text-mute">
-                      {u.ids.length}문제 · 푼 문제 {n}{t ? (ready && read.has(theoryKey(g.id, t.n)) ? " · 이론 읽음" : " · 이론 정리 있음") : ""}
+                      {u.ids.length}문제, 푼 문제 {n}{t ? (ready && read.has(theoryKey(g.id, t.n)) ? ", 이론 읽음" : ", 이론 정리 있음") : ""}
                     </p>
                   </div>
                   {t && <Link href={theoryPath(g.id, t.n) + q} className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-soft hover:border-mocha hover:text-mocha-deep">이론 읽기</Link>}

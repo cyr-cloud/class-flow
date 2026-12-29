@@ -28,7 +28,7 @@ const SLIDES = [
   },
   {
     icon: "🎁",
-    title: "무료 · 1분이면 시작",
+    title: "무료, 1분이면 시작",
     body: "가진 계정이나 이메일로 바로 시작해요. 수업에만 참여할 거라면 로그인 없이 첫 화면에서 참여 코드로 들어가도 돼요.",
     art: (
       <div className="flex h-full items-end justify-center bg-mocha-tint">
@@ -60,7 +60,7 @@ export default function WelcomeIntro({ skip = false }: { skip?: boolean }) {
       <div className="mx-auto my-[max(1rem,calc(50vh-17rem))] w-full max-w-md overflow-hidden rounded-3xl border border-line bg-paper shadow-xl">
         <div className="aspect-[16/9] w-full overflow-hidden bg-cream">{s.art}</div>
         <div className="p-6 sm:p-7">
-          <p className="eyebrow">CLASSFLOW · {i + 1}/{SLIDES.length}</p>
+          <p className="eyebrow">CLASSFLOW {i + 1}/{SLIDES.length}</p>
           <h2 id="welcome-title" className="mt-3 text-2xl font-bold text-ink"><span aria-hidden="true">{s.icon} </span>{s.title}</h2>
           <p className="mt-3 text-sm leading-6 text-ink-soft">{s.body}</p>
           <div className="mt-6 flex items-center justify-center gap-2" aria-hidden="true">

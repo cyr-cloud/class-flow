@@ -15,8 +15,8 @@ export type FurniturePlace = "floor" | "rug" | "wall";
 export type Furniture = { id: string; name: string; cat: FurnitureCat; place: FurniturePlace; w: number; h: number; price: number };
 
 export const FURNITURE_CATS: Record<FurnitureCat, string> = {
-  rest: "쉬는 곳", study: "공부", storage: "수납", kitchen: "주방 · 식탁", light: "조명", plant: "식물",
-  wall: "벽 장식", rug: "깔개", hobby: "취미 · 놀이", pet: "친구 자리", theme: "테마", set: "세트",
+  rest: "쉬는 곳", study: "공부", storage: "수납", kitchen: "주방, 식탁", light: "조명", plant: "식물",
+  wall: "벽 장식", rug: "깔개", hobby: "취미, 놀이", pet: "친구 자리", theme: "테마", set: "세트",
 };
 
 type Row = [id: string, name: string, place: FurniturePlace, w: number, h: number, price: number];
@@ -202,8 +202,8 @@ export const ROOM_FLOORS: RoomSkin[] = [
 export const ROOM_WALLS: RoomSkin[] = [
   { id: 1, name: '크림 벽', price: 0 }, { id: 2, name: '민트 줄무늬', price: 300 }, { id: 3, name: '하늘 물방울', price: 300 },
   { id: 4, name: '나무 징두리', price: 400 }, { id: 5, name: '살구 꽃무늬', price: 400 }, { id: 6, name: '연보라 벽', price: 300 },
-  { id: 7, name: '흰 판자 · 세이지 벽', price: 400 }, { id: 8, name: '하트 분홍 벽', price: 300 }, { id: 9, name: '성 돌벽', price: 500 }, { id: 10, name: '덩굴잎 벽', price: 400 },
-  { id: 11, name: '하늘 줄무늬 벽', price: 300 }, { id: 12, name: '별밤 벽', price: 500 }, { id: 13, name: '민트 · 나무 징두리', price: 400 }, { id: 14, name: '장지문 벽', price: 500 },
+  { id: 7, name: '흰 판자, 세이지 벽', price: 400 }, { id: 8, name: '하트 분홍 벽', price: 300 }, { id: 9, name: '성 돌벽', price: 500 }, { id: 10, name: '덩굴잎 벽', price: 400 },
+  { id: 11, name: '하늘 줄무늬 벽', price: 300 }, { id: 12, name: '별밤 벽', price: 500 }, { id: 13, name: '민트, 나무 징두리', price: 400 }, { id: 14, name: '장지문 벽', price: 500 },
   { id: 15, name: '궁전 금테 벽', price: 700 },
   { id: 0, name: '이 집의 옛 벽', price: 0 },
 ];

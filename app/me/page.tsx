@@ -60,7 +60,7 @@ export default async function MePage() {
     { label: '닉네임', value: nickname ?? '불러오지 못했어요', action: { href: '/me/nickname', text: '바꾸기' } },
     { label: '모드', value: TEACHER_STATUS_TEXT[mode], ...(mode === 'teacher' ? {} : { action: { href: '/me/courses', text: mode === 'pending' ? '신청 보기' : '강사 신청' } }) },
     { label: '이메일', value: email || '이메일 없음' },
-    ...(providers.length ? [{ label: '로그인 방법', value: providers.join(' · ') }] : []),
+    ...(providers.length ? [{ label: '로그인 방법', value: providers.join(', ') }] : []),
   ];
   return (
     <PageContainer className="py-16">
@@ -80,12 +80,12 @@ export default async function MePage() {
           </ol>
         </section>
       )}
-      {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명 · 확률은 모두 1/6" href="/me/characters?view=start" />}
+      {egg && <EggGift files={egg} kind="signup" title="첫 캐릭터 알이 도착했어요" note="시작 캐릭터 6명 중 1명, 확률은 모두 1/6" href="/me/characters?view=start" />}
 
       {(state === 'paused' || state === 'banned') && (
         <section aria-label="캐릭터와 마을" className="mt-6 flex items-center gap-4 rounded-2xl border border-line-strong bg-gardenia px-5 py-4">
           <span aria-hidden="true" className="text-2xl">{GAME_NOTICE[state].icon}</span>
-          <p className="text-sm leading-relaxed text-ink-soft"><b className="block text-[15px] text-ink">캐릭터 · 마을 — {GAME_NOTICE[state].title}</b>{GAME_NOTICE[state].text}</p>
+          <p className="text-sm leading-relaxed text-ink-soft"><b className="block text-[15px] text-ink">캐릭터와 마을 — {GAME_NOTICE[state].title}</b>{GAME_NOTICE[state].text}</p>
         </section>
       )}
       {/* 넓은 화면에서는 레벨 · 내 캐릭터를 한 줄로(CLS-62). 마을(같이 공부하기)은 2026-12-14부터 아래 학생 구역 바로 가기에 있다 */}
@@ -101,7 +101,7 @@ export default async function MePage() {
           <p className="basis-full text-sm text-ink-soft">마을에 출석하고 강아지의 퀴즈를 맞히거나 작전본부 의뢰를 끝내면 발자국과 경험치가 함께 쌓여요. 발자국은 쓰는 것, 경험치는 레벨을 올리는 것이라 발자국을 써도 레벨은 내려가지 않아요. 발자국으로 의상과 캐릭터를 사는 것은 준비 중이에요.</p>
           <Link href="/me/footprints" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">발자국 내역</Link>
         </section>
-        <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터 · 옷장 · 대표 정하기" />
+        <MenuLink href="/me/characters" title="내 캐릭터" text="모은 캐릭터, 옷장, 대표 정하기" />
       </div>
       )}
       {open && (
@@ -126,7 +126,7 @@ export default async function MePage() {
             <Link href="/me/courses/new" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-mocha-deep">+ 수업 만들기</Link>
           </div>
           {myCourses.length === 0 ? (
-            <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 수업이 없어요. 수업을 만들고 차시(하루 수업)마다 교안 · 실습 · 갤러리를 모아 둘 수 있어요.</p>
+            <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 수업이 없어요. 수업을 만들고 차시(하루 수업)마다 교안, 실습, 갤러리를 모아 둘 수 있어요.</p>
           ) : (
             <ul className="divide-y divide-line">
               {myCourses.map((c) => (
@@ -135,7 +135,7 @@ export default async function MePage() {
                     <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
                     <span className="text-xs text-mute">{SHORT_VISIBILITY[c.visibility]}</span>
                     <span className="basis-full text-sm text-ink-soft">
-                      {[c.org, periodText(c.starts_on, c.ends_on), `차시 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(' · ')}
+                      {[c.org, periodText(c.starts_on, c.ends_on), `차시 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(', ')}
                     </span>
                   </Link>
                 </li>
@@ -153,14 +153,14 @@ export default async function MePage() {
 
       {teamCourses.length > 0 && (
         <section aria-labelledby="team-courses-title" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-          <h2 id="team-courses-title" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">함께하는 수업 <span className="font-normal text-mute">— 보조강사 · 운영매니저로 참여 중</span></h2>
+          <h2 id="team-courses-title" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">함께하는 수업 <span className="font-normal text-mute">— 보조강사와 운영매니저로 참여 중</span></h2>
           <ul className="divide-y divide-line">
             {teamCourses.map(({ course: c, role }) => (
               <li key={c.id}>
                 <Link href={`/me/courses/${c.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 hover:bg-gardenia">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${role === 'assistant' ? 'bg-ink text-white' : 'border border-line-strong bg-gardenia text-ink'}`}>{ROLE_LABEL[role]}</span>
                   <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
-                  <span className="basis-full text-sm text-ink-soft">{[c.org, periodText(c.starts_on, c.ends_on)].filter(Boolean).join(' · ')} · 차시 · 수업 정보 · 학생 정보 · 참여 현황 보기</span>
+                  <span className="basis-full text-sm text-ink-soft">{[c.org, periodText(c.starts_on, c.ends_on)].filter(Boolean).join(', ')}, 차시, 수업 정보, 학생 정보, 참여 현황 보기</span>
                 </Link>
               </li>
             ))}

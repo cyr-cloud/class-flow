@@ -65,7 +65,7 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
           🎲 다른 이름
         </button>
       </div>
-      <p className="mt-2 text-xs text-mute">추천 이름을 그대로 써도 되고, 직접 고쳐도 돼요 · 2~{NICKNAME_MAX}자 · 한글·영문·숫자, 공백·점·밑줄·하이픈</p>
+      <p className="mt-2 text-xs text-mute">추천 이름을 그대로 써도 되고, 직접 고쳐도 돼요. 2~{NICKNAME_MAX}자, 한글, 영문, 숫자, 공백, 점, 밑줄, 하이픈</p>
 
       {first && (
         <fieldset className="mt-6" disabled={busy}>
@@ -114,7 +114,7 @@ export default function NicknameForm({ initial, next, first, needConsent, staff 
             </label>
             <label className="flex items-start gap-2.5">
               <input type="checkbox" className="mt-0.5 h-4 w-4 accent-mocha" checked={consents.privacy} onChange={(e) => setConsents((c) => ({ ...c, privacy: e.target.checked }))} />
-              <span>(필수) <a href="/privacy" target="_blank" rel="noopener" className="text-mocha underline underline-offset-2">개인정보 수집·이용</a>에 동의해요. (이메일·닉네임·올린 결과물 등, 탈퇴할 때까지 보관)</span>
+              <span>(필수) <a href="/privacy" target="_blank" rel="noopener" className="text-mocha underline underline-offset-2">개인정보 수집·이용</a>에 동의해요. (이메일, 닉네임, 올린 결과물 등, 탈퇴할 때까지 보관)</span>
             </label>
           </div>
         </fieldset>

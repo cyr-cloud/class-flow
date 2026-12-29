@@ -35,7 +35,7 @@ export default function TeamInvitePopup({ invite, more, busy, onAction, onLater 
     <h2 id="team-invite-title" className="mt-2 break-words text-2xl font-bold leading-snug">
       <b className="text-mocha-deep">{invite.name}</b>님이<br />{invite.team ? <>「{invite.team}」 팀에 </> : "팀에 "}초대했어요
     </h2>
-    <p className="mt-3 text-sm text-ink-soft">수락하면 같은 팀이 되어 팀 퀴즈 대결 · 동굴 보스에 함께 나가요.</p>
+    <p className="mt-3 text-sm text-ink-soft">수락하면 같은 팀이 되어 팀 퀴즈 대결과 동굴 보스에 함께 나가요.</p>
     {more > 0 && <p className="mt-1 text-sm text-ink-soft">기다리는 초대가 {more}건 더 있어요.</p>}
     {error && <p role="alert" className="mt-3 text-sm text-mocha-deep">{error}</p>}
     <div className="mt-6 grid grid-cols-2 gap-2">

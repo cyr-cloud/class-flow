@@ -78,7 +78,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={open.url} alt={open.caption || `${open.nickname ?? "누군가"}가 찍은 ${PLACE_NAME[open.place]} 사진`} className="w-full rounded-2xl border border-line" />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p><b>{open.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">· {PLACE_NAME[open.place]} · {when(open.createdAt)}</span>{open.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? ` · 신고 ${open.reportCount}` : ""}</em>}</p>
+              <p><b>{open.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">{PLACE_NAME[open.place]}, {when(open.createdAt)}</span>{open.status === "hidden" && <em className="ml-2 rounded-full bg-mocha-tint px-2 py-0.5 text-xs not-italic text-mocha-deep">숨김{admin ? `, 신고 ${open.reportCount}` : ""}</em>}</p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" disabled={busy} onClick={() => void download(open)} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:bg-cream">⬇️ 내려받기</button>
                 {(open.mine || admin) && <button type="button" disabled={busy} onClick={() => act({ do: "delete", id: open.id }, "이 사진을 지울까요? 지우면 되돌릴 수 없어요.")} className="rounded-full bg-[#e5342a] px-3 py-1.5 text-xs font-bold text-paper hover:bg-[#c92a21] disabled:opacity-50">🗑️ 지우기</button>}
@@ -94,7 +94,7 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
               onChange={(v) => setPhotos((ps) => ps && ps.map((p) => (p.id === open.id ? { ...p, ...v } : p)))} />
             {reporting && (
               <div className="rounded-2xl border border-line p-3">
-                <p className="mb-2 text-xs font-bold text-mute">어떤 문제인가요? 내 얼굴·닉네임이 원치 않게 찍혔다면 「개인정보·초상」을 골라 주세요.</p>
+                <p className="mb-2 text-xs font-bold text-mute">어떤 문제인가요? 내 얼굴과 닉네임이 원치 않게 찍혔다면 「개인정보와 초상」을 골라 주세요.</p>
                 <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(PHOTO_REASONS) as PhotoReason[]).map((k) => (
                     <button key={k} type="button" disabled={busy} onClick={() => act({ do: "report", id: open.id, reason: k })} className="rounded-full bg-gardenia px-3 py-1.5 text-xs font-semibold hover:bg-mocha-tint">{PHOTO_REASONS[k]}</button>
@@ -110,10 +110,10 @@ export default function PhotoDialog({ image, onClose, onShoot }: { image?: strin
                 <button type="button" onClick={() => setOpen(p)} className="block w-full rounded-2xl bg-white p-2 pb-3 text-left shadow-[0_2px_10px_#0001] ring-1 ring-line transition hover:-rotate-1 hover:shadow-md">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.url} alt="" loading="lazy" className={`aspect-video w-full rounded-lg object-cover ${p.status === "hidden" ? "opacity-40" : ""}`} />
-                  <p className="mt-2 truncate text-xs"><b>{p.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">· {when(p.createdAt)}</span></p>
+                  <p className="mt-2 truncate text-xs"><b>{p.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">{when(p.createdAt)}</span></p>
                   {p.caption && <p className="truncate text-xs text-ink-soft">{p.caption}</p>}
-                  <p className="mt-1 text-[11px] tabular-nums text-mute"><span aria-hidden="true">{p.liked ? "❤️" : "🤍"}</span> <span className="sr-only">좋아요</span>{p.likes} · <span aria-hidden="true">💬</span> <span className="sr-only">댓글</span>{p.comments}</p>
-                  {p.status === "hidden" && <p className="text-[11px] text-mocha-deep">숨김{admin ? ` · 신고 ${p.reportCount}` : ""}</p>}
+                  <p className="mt-1 text-[11px] tabular-nums text-mute"><span aria-hidden="true">{p.liked ? "❤️" : "🤍"}</span> <span className="sr-only">좋아요</span>{p.likes}, <span aria-hidden="true">💬</span> <span className="sr-only">댓글</span>{p.comments}</p>
+                  {p.status === "hidden" && <p className="text-[11px] text-mocha-deep">숨김{admin ? `, 신고 ${p.reportCount}` : ""}</p>}
                 </button>
               </li>
             ))}

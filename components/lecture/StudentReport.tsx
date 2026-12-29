@@ -74,7 +74,7 @@ function ReportModal({ sessionId, onClose }: { sessionId: string; onClose: () =>
       <div className="px-6 py-6">
         <div className="flex items-start gap-3">
           <div>
-            <p className="eyebrow text-mute">학생 리포트 · 강사 화면 전용</p>
+            <p className="eyebrow text-mute">학생 리포트, 강사 화면 전용</p>
             <h2 className="mt-1 text-xl font-bold text-ink">누가 얼마나 참여했을까</h2>
           </div>
           <button onClick={onClose} className="ml-auto rounded-full border border-line-strong px-3 py-1 text-sm text-ink-soft hover:border-mocha hover:text-mocha">닫기</button>
@@ -110,7 +110,7 @@ function ReportModal({ sessionId, onClose }: { sessionId: string; onClose: () =>
                 <th className="py-2 pr-2 font-medium">퀴즈 정답</th>
                 <th className="py-2 pr-2 font-medium">결과물</th>
                 <th className="py-2 pr-2 font-medium">채팅</th>
-                <th className="py-2 font-medium">설문·단어</th>
+                <th className="py-2 font-medium">설문과 단어</th>
               </tr>
             </thead>
             <tbody>
@@ -131,7 +131,7 @@ function ReportModal({ sessionId, onClose }: { sessionId: string; onClose: () =>
           </table>
         </div>
         <p className="mt-2 text-xs leading-5 text-mute">
-          참여율은 지금까지 진행된 참여 활동 {summary.activitiesRun}개(누군가 한 명이라도 답한 퀴즈·설문·워드클라우드) 기준이에요.
+          참여율은 지금까지 진행된 참여 활동 {summary.activitiesRun}개(누군가 한 명이라도 답한 퀴즈, 설문, 워드클라우드) 기준이에요.
           채팅은 이 화면이 불러온 최근 {loaded}개 메시지로 셉니다. 이름이 같으면 한 사람으로 합칩니다.
         </p>
 
@@ -156,7 +156,7 @@ function ReportModal({ sessionId, onClose }: { sessionId: string; onClose: () =>
               <p className="text-xs text-mute">
                 {new Date(report.createdAt).toLocaleString("ko-KR")} 기록 기준
                 {/* 리포트를 저장하는 쓰기 자체가 revision을 하나 올린다 */}
-                {report.basedOnRevision + 1 < live.revision && " · 이후 참여는 반영되지 않았어요"}
+                {report.basedOnRevision + 1 < live.revision && ", 이후 참여는 반영되지 않았어요"}
               </p>
               <p className="rounded-xl bg-paper px-4 py-3 text-sm leading-6 text-ink-soft">{report.overview}</p>
               {students.filter((s) => journals.has(s.key)).map((s) => (
@@ -208,7 +208,7 @@ function JournalCard({ sessionId, journal: j, chat }: { sessionId: string; journ
 
   const field = "mt-1 w-full resize-y rounded-lg border border-line bg-cream px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-mocha";
   const stamp = [j.editedAt && `강사 편집 ${new Date(j.editedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`,
-    j.refinedAt && `AI 다듬기 ${new Date(j.refinedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`].filter(Boolean).join(" · ");
+    j.refinedAt && `AI 다듬기 ${new Date(j.refinedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`].filter(Boolean).join(", ");
 
   return (
     <article className="rounded-xl bg-paper px-4 py-4">
@@ -252,10 +252,10 @@ function JournalCard({ sessionId, journal: j, chat }: { sessionId: string; journ
         <>
           <p className="mt-2 text-sm leading-6 text-ink-soft">{j.summary}</p>
           {j.strengths.length > 0 && (
-            <p className="mt-2 text-sm leading-6"><span className="font-medium text-tendril-deep">잘한 점</span> <span className="text-ink-soft">{j.strengths.join(" · ")}</span></p>
+            <p className="mt-2 text-sm leading-6"><span className="font-medium text-tendril-deep">잘한 점</span> <span className="text-ink-soft">{j.strengths.join(", ")}</span></p>
           )}
           {j.watch.length > 0 && (
-            <p className="mt-1 text-sm leading-6"><span className="font-medium text-rosetan-deep">살펴볼 점</span> <span className="text-ink-soft">{j.watch.join(" · ")}</span></p>
+            <p className="mt-1 text-sm leading-6"><span className="font-medium text-rosetan-deep">살펴볼 점</span> <span className="text-ink-soft">{j.watch.join(", ")}</span></p>
           )}
           <p className="mt-1 text-sm leading-6"><span className="font-medium text-mocha-deep">다음 수업</span> <span className="text-ink-soft">{j.suggestion}</span></p>
           {j.teacherNote && (

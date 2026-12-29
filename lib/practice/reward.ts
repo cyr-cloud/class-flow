@@ -37,7 +37,7 @@ export interface Reward {
 export const stateLabel = (s: EarnState) =>
   s === 'got' ? '받음'
   : s === 'revealed' ? '정답을 봐서 0'
-  : s === 'lost' ? '첫 시도에만 지급 · 0'
+  : s === 'lost' ? '첫 시도에만 지급, 0'
   : '풀었지만 0';
 
 /** 문제 하나의 발자국. fp가 없으면(DB 함수 없음) null */

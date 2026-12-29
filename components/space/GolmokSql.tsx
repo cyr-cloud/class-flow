@@ -69,7 +69,7 @@ export function Detective({ item, busy, answer }: Props) {
     <p className={label}>기록 두 개 (누르면 내용이 보여요)</p>
     <Tables data={d} onPeek={(t) => setOut(exec(`SELECT * FROM ${t}`))} />
     <Wait state={state} />
-    <p className={label}>쿼리 쓰기 · {item.topic}</p>
+    <p className={label}>쿼리 쓰기, {item.topic}</p>
     <div className="mt-1.5 flex flex-wrap gap-1">{KEYS.map((k) => <button key={k} type="button" onClick={() => add(k)} className="rounded-md bg-mocha-tint px-2 py-1 font-mono text-xs text-mocha-deep">{k}</button>)}</div>
     <textarea ref={area} value={q} onChange={(e) => setQ(e.target.value)} rows={5} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="SQL 쿼리" className="mt-2 w-full rounded-xl border border-line-strong bg-paper p-3 font-mono text-base sm:text-sm" />
     <div className="mt-1 flex flex-wrap gap-2">
@@ -104,11 +104,11 @@ export function Puzzle({ item, busy, answer }: Props) {
   };
   const arrow = "grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-paper text-ink disabled:opacity-30";
   return <>
-    <p className={label}>표 · {item.topic}</p>
+    <p className={label}>표, {item.topic}</p>
     <Tables data={d} />
     <Wait state={state} />
     {!done && <>
-      <p className={label}>조각 (누르면 아래에 놓여요{d.extra ? ` · 안 쓰는 조각이 ${d.extra}개 있어요` : ""})</p>
+      <p className={label}>조각 (누르면 아래에 놓여요{d.extra ? `, 안 쓰는 조각이 ${d.extra}개 있어요` : ""})</p>
       <div className="mt-1.5 flex min-h-14 flex-wrap gap-2 rounded-2xl bg-cream p-2.5">
         {tray.map((b, i) => at.includes(i) ? null : <button key={i} type="button" onClick={() => change([...at, i])} className={`${block} border-line-strong bg-paper hover:border-mocha`}>{b}</button>)}
         {at.length === tray.length && <span className="self-center text-sm text-mute">조각을 모두 놓았어요.</span>}

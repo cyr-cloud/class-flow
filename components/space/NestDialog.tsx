@@ -98,7 +98,7 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
             {hatch.done ? <>
               <p className="text-sm font-bold text-mocha-deep">알이 깨어났어요!</p>
               <h3 className="text-2xl font-black">{petName(hatch.pet)} <span className="text-sm font-bold text-mute">{petKind(hatch.pet)}</span></h3>
-              <p className="text-sm text-ink-soft">{PETS.find((p) => p.id === hatch.pet)?.about} · 지금부터 나를 따라다녀요</p>
+              <p className="text-sm text-ink-soft">{PETS.find((p) => p.id === hatch.pet)?.about}, 지금부터 나를 따라다녀요</p>
               <button type="button" autoFocus onClick={() => setHatch(null)} className="mt-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">좋아요!</button>
             </> : <>
               <p className="text-sm text-mute">알이 깨어나고 있어요…</p>
@@ -131,9 +131,9 @@ export default function NestDialog({ images, admin = false, onFollow, onClose }:
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {petImage(images, "stand", p.id, stage(p.id)) && <img src={petImage(images, "stand", p.id, stage(p.id))} alt="" className={`h-20 w-20 object-contain ${got ? "" : "brightness-0 opacity-20"}`} />}
                   <b className="text-xs">{got ? p.name : "???"}</b>
-                  {got && <span className="text-[10px] text-mute">{p.kind} · {PET_STAGES[stage(p.id)]}</span>}
+                  {got && <span className="text-[10px] text-mute">{p.kind}, {PET_STAGES[stage(p.id)]}</span>}
                   {got && (following === p.id
-                    ? <button type="button" disabled={busy} onClick={() => void follow(null)} className="mt-1 rounded-full bg-paper px-2.5 py-1 text-[11px] font-bold text-mocha-deep ring-1 ring-mocha">따라다니는 중 · 둥지에 두기</button>
+                    ? <button type="button" disabled={busy} onClick={() => void follow(null)} className="mt-1 rounded-full bg-paper px-2.5 py-1 text-[11px] font-bold text-mocha-deep ring-1 ring-mocha">따라다니는 중, 둥지에 두기</button>
                     : <button type="button" disabled={busy} onClick={() => void follow(p.id)} className="mt-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white disabled:bg-gardenia">데리고 다니기</button>)}
                   {got && <button type="button" aria-expanded={peek === p.id} onClick={() => setPeek(peek === p.id ? null : p.id)} className="mt-1 text-[11px] font-semibold text-mocha-deep underline-offset-2 hover:underline">🔍 자라는 모습</button>}
                 </li>

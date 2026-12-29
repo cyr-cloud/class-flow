@@ -4,7 +4,7 @@
 // 어느 존에서든 참가한다. 참가한 사람에게는 화면 가운데 큰 창이 뜨고(「작게」로 접을 수 있다), 안 한 사람은 모집 카드만 본다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { DOODLE_COLORS, DOODLE_WIDTHS, ERASER_SIZES, StrokeSvg, doodleBox, eraserHits, shiftBy, stickerSize, type Stroke } from "./Doodle";
+import { DOODLE_COLORS, DOODLE_WIDTHS, ERASER_SIZES, StrokeSvg, doodleBox, eraserHits, putBack, shiftBy, stickerSize, takeOut, type Stroke, type Taken } from "./Doodle";
 import { DOODLE_STICKERS, STICKER_MAX, STICKER_MIN, StickerIcon } from "./DoodleStickers";
 import BigCall from "./BigCall";
 import { useStandEyes } from "./DecoLayer";
@@ -19,6 +19,9 @@ type Tool = "pen" | "erase" | "move" | number;
 /** 앞 8자는 한 획(또는 스티커 하나)의 이름, 뒤는 나뉜 토막 번호: 지우개는 토막만, 옮기기는 획 전체를 잡는다 */
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
 const GROUP = 8;
+/** 이전 · 다음 버튼이 되돌리는 한 번의 동작(내가 한 것만). lines의 add: 그린 것이면 true, 지운 것이면 false */
+type Did = { t: "lines"; add: boolean; ids: string[]; items: Taken[] } | { t: "move"; ids: string[]; dx: number; dy: number } | { t: "edit"; i: string; from: { s?: number; r?: number }; to: { s?: number; r?: number } };
+const DID_MAX = 80;
 interface Rank { pid: string; name: string; score: number; rank: number }
 interface Line { id: number; name: string; text: string; kind: "say" | "hit" | "close" | "info" }
 
@@ -43,6 +46,8 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   const [width, setWidth] = useState(1);
   const [tool, setTool] = useState<Tool>("pen");
   const [now, setNow] = useState(() => Date.now());
+  const [past, setPast] = useState<Did[]>([]), [future, setFuture] = useState<Did[]>([]);
+  const did = (d: Did) => { setPast((v) => [...v.slice(1 - DID_MAX), d]); setFuture([]); };
   const counter = useRef(0), says = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = says.current; if (el) el.scrollTop = el.scrollHeight; }, [lines]);
   const mine = !!view?.players.some((p) => p.pid === me);
@@ -54,7 +59,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   const [seenKey, setSeenKey] = useState("");
   if (phaseKey !== seenKey) {
     setSeenKey(phaseKey);
-    if (view?.phase === "pick" || view?.phase === "doodle") { setStrokes([]); setTool("pen"); }
+    if (view?.phase === "pick" || view?.phase === "doodle") { setStrokes([]); setTool("pen"); setPast([]); setFuture([]); }
     if (view?.phase === "pick") { setRightWord(null); if (view.drawer !== me) { setWords(null); setMyWord(null); } }
     if (view?.phase === "gather") { setRanks(null); setCallOff(false); setSmall(false); setLines([]); }
   }
@@ -91,12 +96,15 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     const onMoved = ({ ids, dx, dy }: { ids: string[]; dx: number; dy: number }) => setStrokes((v) => shiftBy(v, ids, dx, dy)?.list ?? v);
     const onEdited = ({ i, ...v }: { i: string; s?: number; r?: number }) => setStrokes((l) => l.map((x) => (x.i === i ? { ...x, ...v } : x)));
     const onPassed = ({ name }: { name: string }) => add({ name, text: "모르는 단어라 패스! 새 단어를 골라요 🙋", kind: "info" });
+    const onRestored = (items: Taken[]) => setStrokes((v) => putBack(v, items));
+    s.on("draw:restored", onRestored);
     s.on("draw:passed", onPassed);
     s.on("draw:edited", onEdited);
     s.on("draw:moved", onMoved);
     s.on("draw:line", onLine); s.on("draw:clear", onClear); s.on("draw:erased", onErased); s.on("draw:pick", onPick); s.on("draw:say", onSay); s.on("draw:hit", onHit);
     s.on("draw:right", onRight); s.on("draw:end", onEnd); s.on("draw:reward", onReward); s.on("draw:doodled", onDoodled);
     return () => {
+      s.off("draw:restored", onRestored);
       s.off("draw:passed", onPassed);
       s.off("draw:edited", onEdited);
       s.off("draw:moved", onMoved);
@@ -117,6 +125,39 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   const left = secondsOf(view, viewAt, now);
   const drawing = !!view && mine && ((view.phase === "draw" && view.drawer === me) || (view.phase === "doodle" && view.loser !== me));
 
+  // 이전(back) · 다음: 2026-12-29 사용자 「스티커랑 그리기 할때 이전/다음 버튼도 있음 좋을거같대」
+  const step = (back: boolean) => {
+    const d = (back ? past : future).at(-1);
+    if (!d || !drawing) return;
+    let next = d;
+    if (d.t === "lines") {
+      if (back === d.add) {
+        next = { ...d, items: takeOut(strokes, d.ids) };
+        getSocket()?.emit("draw:erase", d.ids);
+        setStrokes((v) => v.filter((l) => !l.i || !d.ids.includes(l.i)));
+      } else { getSocket()?.emit("draw:restore", d.ids); setStrokes((v) => putBack(v, d.items)); }
+    } else if (d.t === "move") {
+      const dx = back ? -d.dx : d.dx, dy = back ? -d.dy : d.dy;
+      getSocket()?.emit("draw:move", { ids: d.ids, dx, dy });
+      setStrokes((v) => shiftBy(v, d.ids, dx, dy)?.list ?? v);
+    } else {
+      const v = back ? d.from : d.to;
+      getSocket()?.emit("draw:edit", { i: d.i, ...v });
+      setStrokes((l) => l.map((x) => (x.i === d.i ? { ...x, ...v } : x)));
+    }
+    if (back) { setPast((v) => v.slice(0, -1)); setFuture((v) => [...v, next]); } else { setFuture((v) => v.slice(0, -1)); setPast((v) => [...v, next]); }
+  };
+  useEffect(() => {
+    if (!drawing || small) return;
+    const key = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey) || k !== "z" && k !== "y" || (e.target as HTMLElement | null)?.closest?.("input, textarea")) return;
+      e.preventDefault(); step(k === "z" && !e.shiftKey);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
   // 결과 카드(판이 끝난 뒤 잠깐)
   if (!view && ranks) return (
     <div className="fixed left-1/2 top-1/2 z-[60] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 rounded-3xl border-4 border-[#e4cf93] bg-[#fff8e6] p-5 text-ink shadow-2xl" role="dialog" aria-label="그림으로 말해요 결과" onPointerDown={(e) => e.stopPropagation()}>
@@ -124,7 +165,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
       <ol className="mt-3 space-y-1.5">
         {ranks.map((r, i) => (
           <li key={r.pid} className={`flex items-center justify-between rounded-2xl px-3 py-2 ${r.pid === me ? "bg-mocha-tint font-bold" : "bg-paper"}`}>
-            <span>{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : `${r.rank}등`} {r.name}{i === ranks.length - 1 && ranks.length >= 3 ? " · 꼴등 😵" : ""}</span><span className="tabular-nums text-ink-soft">{r.score}점</span>
+            <span>{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : `${r.rank}등`} {r.name}{i === ranks.length - 1 && ranks.length >= 3 ? ", 꼴등 😵" : ""}</span><span className="tabular-nums text-ink-soft">{r.score}점</span>
           </li>
         ))}
       </ol>
@@ -137,18 +178,18 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   if (view.phase === "gather") {
     if (!mine) return callOff || quiet ? (
       <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
-        🎨 그림으로 말해요 모집 중 · {view.players.length}명 · {left}초 <button type="button" className="rounded-full bg-mocha px-3 py-1 text-xs text-white" onClick={() => act("draw:join")}>참가</button>
+        🎨 그림으로 말해요 모집 중: {view.players.length}명, {left}초 <button type="button" className="rounded-full bg-mocha px-3 py-1 text-xs text-white" onClick={() => act("draw:join")}>참가</button>
       </div>
     ) : (
       <BigCall icon="🎨" tab="🎨 그림으로 말해요 모집 중" title="그림으로 말해요 모집 중!" onClose={() => setCallOff(true)}
         actions={[{ label: "안 할래요", onClick: () => setCallOff(true) }, { label: "참가하기", main: true, onClick: () => act("draw:join") }]}>
-        <p className="text-lg font-bold">{view.players.length}명 참가 · 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{left}초</em></p>
-        <p>한 명씩 돌아가며 그리고 맞혀요 · 10문제 · 1~3등 발자국, 꼴등은 얼굴 낙서 6시간!</p>
+        <p className="text-lg font-bold">{view.players.length}명 참가, 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{left}초</em></p>
+        <p>한 명씩 돌아가며 그리고 맞혀요. 10문제, 1~3등 발자국, 꼴등은 얼굴 낙서 6시간!</p>
       </BigCall>
     );
     return (
       <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
-        🎨 그림으로 말해요 모집 중 · {view.players.length}명 · {left}초 <button type="button" className="rounded-full border border-line px-3 py-1 text-xs" onClick={() => act("draw:leave")}>참가 취소</button>
+        🎨 그림으로 말해요 모집 중: {view.players.length}명, {left}초 <button type="button" className="rounded-full border border-line px-3 py-1 text-xs" onClick={() => act("draw:leave")}>참가 취소</button>
       </div>
     );
   }
@@ -159,7 +200,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   // 참가하지 않은 사람: 위쪽 막대만
   if (!mine || small) return (
     <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
-      🎨 그림으로 말해요 {view.phase === "doodle" ? `· ${loserName}님 얼굴 낙서 중` : view.phase === "reveal" ? `· 정답 「${view.word}」` : `· 문제 ${Math.min(view.round, view.rounds)}/${view.rounds}`} · {left}초
+      🎨 그림으로 말해요{view.phase === "doodle" ? `: ${loserName}님 얼굴 낙서 중` : view.phase === "reveal" ? `: 정답 「${view.word}」` : `: 문제 ${Math.min(view.round, view.rounds)}/${view.rounds}`}, {left}초
       {mine && <button type="button" className="rounded-full bg-mocha px-3 py-1 text-xs text-white" onClick={() => setSmall(false)}>크게 보기</button>}
     </div>
   );
@@ -177,7 +218,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     ? (view.loser === me ? "😵 꼴등! 친구들이 내 얼굴에 낙서하고 있어요" : `😈 꼴등 ${loserName}님 얼굴에 낙서해요!`)
     : view.phase === "pick" ? (iDraw ? "✏️ 그릴 제시어를 골라요" : `✏️ ${drawerName}님이 제시어를 고르는 중`)
     : view.phase === "reveal" ? "정답 공개!"
-    : iDraw ? `✏️ 내가 그릴 차례 · 「${myWord ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중 · ${"○".repeat(view.len ?? 0)}${view.hint ? ` · 초성 「${view.hint}」` : ` (${view.len}글자)`}`;
+    : iDraw ? `✏️ 내가 그릴 차례: 「${myWord ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중, ${"○".repeat(view.len ?? 0)}${view.hint ? `, 초성 「${view.hint}」` : ` (${view.len}글자)`}`;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-2" role="dialog" aria-label="그림으로 말해요" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -195,7 +236,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
               onPlaced={() => setTool("move")} onEdit={(i, v) => setStrokes((l) => l.map((x) => (x.i === i ? { ...x, ...v } : x)))}
               onMove={(ids, dx, dy) => setStrokes((v) => shiftBy(v, ids, dx, dy)?.list ?? v)}
               onErase={(ids) => setStrokes((v) => v.filter((l) => !l.i || !ids.includes(l.i)))}
-              face={view.phase === "doodle" && view.loser ? standOf(view.loser) : undefined} />
+              onDid={did} face={view.phase === "doodle" && view.loser ? standOf(view.loser) : undefined} />
             {/* 정답은 그림판 한가운데에 크게(2026-12-29 사용자 「맞췄으면 뭔지도 보여줘야지 … 가운데 떠야지」) */}
             {view.phase === "reveal" && (
               <div className="pointer-events-none absolute inset-0 grid place-items-center p-4" role="status">
@@ -213,10 +254,14 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
                 <span className="mx-1 hidden h-6 w-px bg-line md:block" />
                 {DOODLE_WIDTHS.map((w, i) => <button key={w} type="button" aria-label={`굵기 ${i + 1}`} onClick={() => setWidth(i)} className={`grid h-8 w-8 place-items-center rounded-full border-2 ${width === i ? "border-ink" : "border-line"}`}><span className="rounded-full bg-ink" style={{ width: 4 + i * 4, height: 4 + i * 4 }} /></button>)}
                 <span className="flex gap-1">
+                <button type="button" disabled={!past.length} title="이전으로 되돌리기 (Ctrl+Z)" onClick={() => step(true)} className="rounded-full border-2 border-line px-2.5 py-1 text-xs font-bold disabled:opacity-40">↩ 이전</button>
+                <button type="button" disabled={!future.length} title="되돌린 것을 다시 하기 (Ctrl+Y)" onClick={() => step(false)} className="rounded-full border-2 border-line px-2.5 py-1 text-xs font-bold disabled:opacity-40">↪ 다음</button>
+                </span>
+                <span className="flex gap-1">
                 <button type="button" aria-pressed={tool === "move"} onClick={() => setTool(tool === "move" ? "pen" : "move")} className={`rounded-full border-2 px-2.5 py-1 text-xs font-bold ${tool === "move" ? "border-ink bg-mocha-tint" : "border-line"}`}>✋ 옮기기</button>
                 <button type="button" aria-pressed={tool === "erase"} onClick={() => setTool(tool === "erase" ? "pen" : "erase")} className={`rounded-full border-2 px-2.5 py-1 text-xs font-bold ${tool === "erase" ? "border-ink bg-mocha-tint" : "border-line"}`}>🧽 지우개</button>
                 </span>
-                {view.phase === "draw" && <button type="button" className="ml-1 rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={() => { getSocket()?.emit("draw:clear"); setStrokes([]); }}>전체 지우기</button>}
+                {view.phase === "draw" && <button type="button" className="ml-1 rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={() => { if (!strokes.length) return; const ids = strokes.flatMap((l) => l.i ?? []); did({ t: "lines", add: false, ids, items: takeOut(strokes, ids) }); getSocket()?.emit("draw:clear"); setStrokes([]); }}>전체 지우기</button>}
                 {view.phase === "draw" && passLeft > 0 && <button type="button" className="rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={pass}>🙋 패스 ({passLeft}번)</button>}
               </div>
             )}
@@ -227,7 +272,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
               </div>
             )}
             {view.phase === "pick" && iDraw && (
-              <div className="flex flex-wrap justify-center gap-2">{words ? words.map((w) => <button key={w.word} type="button" className="rounded-full bg-ink px-6 py-3 text-lg font-black text-paper" onClick={() => choose(w)}>{w.word}</button>) : <span className="text-sm text-mute">제시어를 가져오는 중…</span>}{words && passLeft > 0 && <button type="button" className="rounded-full border-2 border-line-strong bg-paper px-4 py-3 font-bold" onClick={pass}>🙋 둘 다 몰라요 · 패스 ({passLeft}번)</button>}</div>
+              <div className="flex flex-wrap justify-center gap-2">{words ? words.map((w) => <button key={w.word} type="button" className="rounded-full bg-ink px-6 py-3 text-lg font-black text-paper" onClick={() => choose(w)}>{w.word}</button>) : <span className="text-sm text-mute">제시어를 가져오는 중…</span>}{words && passLeft > 0 && <button type="button" className="rounded-full border-2 border-line-strong bg-paper px-4 py-3 font-bold" onClick={pass}>🙋 둘 다 몰라요. 패스 ({passLeft}번)</button>}</div>
             )}
           </div>
           <div className="flex min-h-0 w-full flex-col gap-2 md:w-72">
@@ -257,14 +302,14 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
 }
 
 /** 그림판(0~1000 칸). 그리는 사람은 손가락을 따라 선을 만들고 조금씩 나눠 보낸다 */
-function Board({ tall, strokes, drawing, color, width, tool, getSocket, onLocal, onErase, onMove, onPlaced, onEdit, face }: {
-  tall: boolean; tool: Tool; onErase: (ids: string[]) => void; onMove: (ids: string[], dx: number, dy: number) => void; /** 스티커를 붙였다 */ onPlaced: () => void; onEdit: (i: string, v: { s?: number; r?: number }) => void;
+function Board({ tall, strokes, drawing, color, width, tool, getSocket, onLocal, onErase, onMove, onPlaced, onEdit, onDid, face }: {
+  tall: boolean; tool: Tool; onErase: (ids: string[]) => void; onMove: (ids: string[], dx: number, dy: number) => void; /** 스티커를 붙였다 */ onPlaced: () => void; onEdit: (i: string, v: { s?: number; r?: number }) => void; onDid: (d: Did) => void;
   strokes: readonly Stroke[]; drawing: boolean; color: number; width: number; getSocket: () => Socket | null; onLocal: (s: Stroke) => void; face?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const cur = useRef<number[] | null>(null);
   const [live, setLive] = useState<number[] | null>(null);
-  const wiped = useRef(new Set<string>());
+  const wiped = useRef(new Set<string>()), before = useRef<readonly Stroke[]>([]);
   const wipe = ([x, y]: number[]) => {
     const ids = strokes.filter((l) => l.i && !wiped.current.has(l.i) && eraserHits(l, x, y, ERASER_SIZES[width])).map((l) => l.i!);
     if (!ids.length) return;
@@ -283,7 +328,7 @@ function Board({ tall, strokes, drawing, color, width, tool, getSocket, onLocal,
     const [x, y] = point(e), dx = x - t.p[0], dy = y - t.p[1];
     setFix(e.currentTarget.dataset.fix === "s" ? { ...fix, s: Math.round(Math.max(STICKER_MIN, Math.min(STICKER_MAX, Math.hypot(dx, dy) * Math.SQRT2))) } : { ...fix, r: Math.round((Math.atan2(dy, dx) * 180) / Math.PI + 90) });
   };
-  const fixUp = (e: React.PointerEvent<HTMLElement>) => { e.stopPropagation(); if (!fix || !sel) return; const v = e.currentTarget.dataset.fix === "s" ? { s: fix.s } : { r: fix.r }; getSocket()?.emit("draw:edit", { i: sel, ...v }); onEdit(sel, v); setFix(null); };
+  const fixUp = (e: React.PointerEvent<HTMLElement>) => { e.stopPropagation(); const t = strokes.find((l) => l.i === sel); if (!fix || !sel || !t) return; const v = e.currentTarget.dataset.fix === "s" ? { s: fix.s } : { r: fix.r }; getSocket()?.emit("draw:edit", { i: sel, ...v }); onEdit(sel, v); onDid({ t: "edit", i: sel, from: v.s === undefined ? { r: t.r ?? 0 } : { s: stickerSize(t) }, to: v }); setFix(null); };
   const strokeId = useRef(""), part = useRef(0);
   const grab = ([x, y]: number[]) => {
     const top = [...strokes].reverse().find((l) => l.i && (tool === "move" || l.k !== undefined) && eraserHits(l, x, y, tool === "move" ? 24 : 0));
@@ -303,7 +348,7 @@ function Board({ tall, strokes, drawing, color, width, tool, getSocket, onLocal,
     if (tool === "move") { setSel(null); return; }
     strokeId.current = newId(); part.current = 0;
     cur.current = at; setLive([...at]);
-    if (tool === "erase") wipe(at);
+    if (tool === "erase") { wiped.current = new Set(); before.current = strokes; wipe(at); }
   };
   const move = (e: React.PointerEvent) => {
     if (held) { const [x, y] = point(e); setHeld({ ...held, dx: x - held.x, dy: y - held.y }); return; }
@@ -317,12 +362,19 @@ function Board({ tall, strokes, drawing, color, width, tool, getSocket, onLocal,
   };
   const up = () => {
     if (held) {
-      if (held.dx || held.dy) { getSocket()?.emit("draw:move", { ids: held.ids, dx: held.dx, dy: held.dy }); onMove(held.ids, held.dx, held.dy); }
+      if (held.dx || held.dy) { getSocket()?.emit("draw:move", { ids: held.ids, dx: held.dx, dy: held.dy }); onMove(held.ids, held.dx, held.dy); const r = shiftBy(strokes, held.ids, held.dx, held.dy); if (r && (r.dx || r.dy)) onDid({ t: "move", ids: held.ids, dx: r.dx, dy: r.dy }); }
       setHeld(null);
       return;
     }
-    if (tool === "erase") { cur.current = null; setLive(null); return; }
+    if (tool === "erase") {
+      const ids = [...wiped.current];
+      if (cur.current && ids.length) onDid({ t: "lines", add: false, ids, items: takeOut(before.current, ids) });
+      wiped.current = new Set(); cur.current = null; setLive(null);
+      return;
+    }
+    if (!cur.current) return;
     flush(true);
+    onDid({ t: "lines", add: true, items: [], ids: typeof tool === "number" ? [strokeId.current] : Array.from({ length: part.current }, (_, n) => strokeId.current + n.toString(36)) });
   };
   const point = (e: React.PointerEvent) => {
     const r = box.current!.getBoundingClientRect();

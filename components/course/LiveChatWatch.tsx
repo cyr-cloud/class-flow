@@ -40,7 +40,7 @@ export default function LiveChatWatch({ dayId }: { dayId: string }) {
       <p className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 text-sm">
         <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-medium text-white">진행 중</span>
         <b className="text-ink">실시간 수업 채팅</b>
-        <span className="text-xs text-mute">{live ? `5초마다 새로 읽어요 · 최근 100개${at ? ` · ${seoulTime(at)} 기준` : ''}` : '지금 진행 중인 수업이 없어요'}</span>
+        <span className="text-xs text-mute">{live ? `5초마다 새로 읽어요. 최근 100개${at ? `, ${seoulTime(at)} 기준` : ''}` : '지금 진행 중인 수업이 없어요'}</span>
       </p>
       {error && <p role="status" className="px-4 pt-2 text-xs text-mocha-deep">{error}</p>}
       <ol ref={box} aria-live="polite" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}

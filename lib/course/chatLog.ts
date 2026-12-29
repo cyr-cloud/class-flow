@@ -52,7 +52,7 @@ export function chatCsv(lines: readonly ChatLine[]): string {
 /** 메모장으로 보는 글. 첫 줄은 제목 */
 export function chatTxt(title: string, lines: readonly ChatLine[]): string {
   const body = lines.map((m) => `[${seoulTime(m.createdAt)}] ${m.name}${m.role === 'teacher' ? '(강사)' : ''}: ${m.text.replace(/\r?\n/g, '\n    ')}`);
-  return [`${title} · 수업 채팅 기록 (${lines.length}개)`, '', ...body, ''].join('\r\n');
+  return [`${title}, 수업 채팅 기록 (${lines.length}개)`, '', ...body, ''].join('\r\n');
 }
 
 /** 내려받는 파일 이름: 「2026-12-24-수업채팅.csv」. 경로 · 따옴표에 쓰이는 글자는 뺀다 */

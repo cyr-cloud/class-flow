@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const file = (await request.formData()).get('file');
     if (!(file instanceof Blob) || file.size > MAX) return Response.json({ message: '사진은 장당 4MB까지예요.' }, { status: 413 });
     const bytes = new Uint8Array(await file.arrayBuffer()), ext = detectImageType(bytes);
-    if (!ext) return Response.json({ message: 'webp·jpg·png 사진만 넣을 수 있어요.' }, { status: 415 });
+    if (!ext) return Response.json({ message: 'webp, jpg, png 사진만 넣을 수 있어요.' }, { status: 415 });
     const path = `${me.userId}/${randomUUID()}.${ext}`;
     const { error } = await (await createUserClient()).storage.from(FEEDBACK_BUCKET).upload(path, bytes, { contentType: IMAGE_CONTENT_TYPE[ext], upsert: false });
     if (error) {

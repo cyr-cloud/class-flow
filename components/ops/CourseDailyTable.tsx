@@ -82,7 +82,7 @@ export default function CourseDailyTable({ daily, practiceReady }: { daily: Cour
       <div className="px-4">
         <h3 className="font-semibold text-ink">일자별 한눈에</h3>
         <p className="mt-1 text-xs leading-relaxed text-mute">
-          「학생 보기」를 누르면 그날 학생별 퀴즈 응답 · 실습 제출 · 복습 단계가 열려요. 복습 단계는 배움 오솔길에서 맞힌 단계 수예요.
+          「학생 보기」를 누르면 그날 학생별 퀴즈 응답, 실습 제출, 복습 단계가 열려요. 복습 단계는 배움 오솔길에서 맞힌 단계 수예요.
           {practiceReady ? ' 복습은 그 과정 실시간 수업에 로그인해서 들어온 학생만 세요.' : ' 복습 기록은 아직 연결 전이에요.'}
         </p>
       </div>

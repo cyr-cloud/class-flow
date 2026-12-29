@@ -179,13 +179,13 @@ export default function TeamShare({ actRef, getSocket, me, zone, zoneName, share
   return (
     <div ref={box} className={styles.share} data-big={isBig || undefined} onPointerDown={(e) => e.stopPropagation()}>
       {sharing ? (
-        <div className={styles.shareBar}><span>🖥️ 내 화면 공유 중 · 보는 사람 <b>{count}</b>/{VIEWERS}</span><button type="button" onClick={stop}>공유 끝내기</button></div>
+        <div className={styles.shareBar}><span>🖥️ 내 화면 공유 중, 보는 사람 <b>{count}</b>/{VIEWERS}</span><button type="button" onClick={stop}>공유 끝내기</button></div>
       ) : other ? (
         watching ? (
           <div className={styles.shareView}>
-            <div className={styles.shareBar}><span>📺 {sharerName}님 화면</span><button type="button" onClick={() => setBig((v) => !v)}>{big ? "작게" : "크게"}</button>{big && <button type="button" onClick={full} title="모니터 전체를 채워요 · Esc로 돌아와요">⛶ 전체화면</button>}<button type="button" onClick={() => { setWatchFor(null); setBig(false); }}>닫기</button></div>
+            <div className={styles.shareBar}><span>📺 {sharerName}님 화면</span><button type="button" onClick={() => setBig((v) => !v)}>{big ? "작게" : "크게"}</button>{big && <button type="button" onClick={full} title="모니터 전체를 채워요. Esc로 돌아와요">⛶ 전체화면</button>}<button type="button" onClick={() => { setWatchFor(null); setBig(false); }}>닫기</button></div>
             <video ref={video} autoPlay playsInline muted />
-            {link !== "on" && <p className={styles.shareNote} role="status">{link === "fail" ? "연결하지 못했어요. 두 사람 네트워크(학교·회사 와이파이 등)가 막고 있을 수 있어요." : link === "connecting" ? "화면을 잇는 중…" : `${sharerName}님 응답을 기다리는 중…`}</p>}
+            {link !== "on" && <p className={styles.shareNote} role="status">{link === "fail" ? "연결하지 못했어요. 두 사람 네트워크(학교와 회사 와이파이 등)가 막고 있을 수 있어요." : link === "connecting" ? "화면을 잇는 중…" : `${sharerName}님 응답을 기다리는 중…`}</p>}
           </div>
         ) : (
           <div className={styles.shareBar}><span>📺 {sharerName}님이 화면을 공유하고 있어요</span><button type="button" onClick={watch}>보기</button></div>

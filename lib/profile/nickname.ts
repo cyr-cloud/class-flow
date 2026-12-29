@@ -21,7 +21,7 @@ export function checkNickname(raw: unknown, staff = false): NicknameResult {
   if (length < NICKNAME_MIN) return { ok: false, message: `닉네임은 ${NICKNAME_MIN}자 이상으로 적어주세요.` };
   if (length > NICKNAME_MAX) return { ok: false, message: `닉네임은 ${NICKNAME_MAX}자까지 쓸 수 있어요.` };
   // \p{L} 같은 유니코드 속성 정규식은 빌드 변환에서 깨질 수 있어 범위를 직접 쓴다(한글 음절·자모, 영문, 숫자).
-  if (!/^[가-힣ㄱ-ㆎa-zA-Z0-9 ._-]+$/.test(value)) return { ok: false, message: '한글·영문·숫자와 공백, 점(.), 밑줄(_), 하이픈(-)만 쓸 수 있어요.' };
+  if (!/^[가-힣ㄱ-ㆎa-zA-Z0-9 ._-]+$/.test(value)) return { ok: false, message: '한글, 영문, 숫자와 공백, 점(.), 밑줄(_), 하이픈(-)만 쓸 수 있어요.' };
   if (!/[가-힣ㄱ-ㆎa-zA-Z0-9]/.test(value)) return { ok: false, message: '글자나 숫자를 하나 이상 넣어주세요.' };
   const squashed = value.toLowerCase().replace(/[\s._-]/g, '');
   if (!staff && RESERVED.some((word) => squashed.includes(word))) return { ok: false, message: '운영자로 오해할 수 있는 이름은 쓸 수 없어요.' };

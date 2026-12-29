@@ -154,11 +154,11 @@ export const isLookKey = (key: unknown): key is string => typeof key === 'string
 export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.mark))?.costume ?? null;
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
-  [XMAS]: { name: '크리스마스', icon: '🎄', how: '발자국 상점 · 선물상자' },
+  [XMAS]: { name: '크리스마스', icon: '🎄', how: '발자국 상점, 선물상자' },
   [JOB]: { name: '직업 의상', icon: '💼', how: '발자국 상점에서 사요' },
-  [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지 · 발자국 상점' },
-  [NIGHT]: { name: '네온 야시장', icon: '🏮', how: '골목 야시장 · 발자국 상점' },
-  [FIRE]: { name: '새해 불꽃놀이', icon: '🎆', how: '골목 야시장 · 발자국 상점' },
+  [SHEEP]: { name: '붉은 양', icon: '🐑', how: '1월 첫 알 쪽지, 발자국 상점' },
+  [NIGHT]: { name: '네온 야시장', icon: '🏮', how: '골목 야시장, 발자국 상점' },
+  [FIRE]: { name: '새해 불꽃놀이', icon: '🎆', how: '골목 야시장, 발자국 상점' },
 };
 /** 의상 인기투표 선물 쪽지(GAME-205): 투표한 캐릭터의 붉은 양 의상. 알림 키이고, 의상 이름은 SHEEP이다 */
 export const SHEEP_VOTE = 'sheepvote2027';
@@ -236,7 +236,7 @@ const FEMALE = new Set(FEMALE_IDS);
 export const sexMark = (id: number) => (FEMALE.has(id) ? '♀' : '♂');
 /** 카드 한 줄 설명: 나이 · 성별 · 직업 · MBTI */
 export function cardMeta(c: { id: number; age?: string; job?: string; mbti?: string }): string {
-  return [c.age && `${c.age}세`, sexMark(c.id), c.job, c.mbti].filter(Boolean).join(' · ');
+  return [c.age && `${c.age}세`, sexMark(c.id), c.job, c.mbti].filter(Boolean).join(', ');
 }
 
 export function parseRoster(text: string): Character[] | null {

@@ -7,7 +7,7 @@ import { compressImage } from "@/lib/board/image";
 import { useTouch } from "./touch";
 import styles from "./Mail.module.css";
 
-const KINDS = [{ id: "bug", name: "🐞 버그 신고", hint: "무엇을 했을 때 어떻게 됐는지 적어 주세요. 예) 광장에서 대결 신청을 눌렀는데 창이 안 떠요." }, { id: "idea", name: "💡 의견 · 바라는 점", hint: "이런 기능이 있으면 좋겠어요, 이건 불편해요 같은 이야기를 들려주세요." }, { id: "etc", name: "✉️ 기타", hint: "하고 싶은 말을 적어 주세요." }];
+const KINDS = [{ id: "bug", name: "🐞 버그 신고", hint: "무엇을 했을 때 어떻게 됐는지 적어 주세요. 예) 광장에서 대결 신청을 눌렀는데 창이 안 떠요." }, { id: "idea", name: "💡 의견, 바라는 점", hint: "이런 기능이 있으면 좋겠어요, 이건 불편해요 같은 이야기를 들려주세요." }, { id: "etc", name: "✉️ 기타", hint: "하고 싶은 말을 적어 주세요." }];
 
 /** image: 마을 우편함 그림(사이트 다른 화면에서는 없음). page: 사이트 어디서나 쓰는 「의견 · 버그 신고」(HOME-20)에서 지금 보던 화면 주소 */
 export default function MailDialog({ image, onClose, title = "우편함", page }: { image?: string; onClose: () => void; title?: string; page?: string }) {
@@ -41,9 +41,9 @@ export default function MailDialog({ image, onClose, title = "우편함", page }
     setBusy(true);
     setMessage("");
     try {
-      const ua = device ? `${window.innerWidth}x${window.innerHeight} · ${navigator.userAgent}` : "";
+      const ua = device ? `${window.innerWidth}x${window.innerHeight}, ${navigator.userAgent}` : "";
       // 서버가 200자에서 자른다 → 화면 주소를 맨 앞에 둔다
-      const info = [page ? `화면 ${page.slice(0, 80)}` : "", ua].filter(Boolean).join(" · ").slice(0, 200);
+      const info = [page ? `화면 ${page.slice(0, 80)}` : "", ua].filter(Boolean).join(", ").slice(0, 200);
       const images: string[] = [];
       for (const p of pics) {
         // 다시 보낼 때 이미 올린 사진은 또 올리지 않는다
@@ -89,7 +89,7 @@ export default function MailDialog({ image, onClose, title = "우편함", page }
             <label><input type="checkbox" checked={device} onChange={(e) => setDevice(e.target.checked)} /> 브라우저 종류와 화면 크기도 함께 보내기</label>
             <span>{text.length}/1000</span>
           </div>
-          <p className={styles.note}>{page ? "지금 보던 화면 주소와 " : ""}닉네임과 함께 전해지고 사진은 만든 사람만 봐요. 비밀번호·전화번호 같은 개인정보는 적거나 찍지 마세요.</p>
+          <p className={styles.note}>{page ? "지금 보던 화면 주소와 " : ""}닉네임과 함께 전해지고 사진은 만든 사람만 봐요. 비밀번호와 전화번호 같은 개인정보는 적거나 찍지 마세요.</p>
           {message && <p className={styles.note} role="alert">{message}</p>}
           <button type="submit" className={styles.go} disabled={busy || text.trim().length < 2}>{busy ? "보내는 중…" : page ? "보내기" : "우편함에 넣기"}</button>
         </form>

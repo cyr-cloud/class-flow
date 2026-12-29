@@ -33,7 +33,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
   return (
     <PageContainer className="py-16">
       <Link href={`/me/courses/${course.slug}`} className="text-sm text-mute hover:text-mocha">← {course.title}</Link>
-      <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? ` · ${day.time_text}` : ''}</p>
+      <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? `, ${day.time_text}` : ''}</p>
       <h1 className="mt-2 text-2xl font-bold tabular-nums text-ink">{day.title}</h1>
       {day.summary && <p className="mt-2 text-ink-soft">{day.summary}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
@@ -69,7 +69,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
       </section>
 
       <section aria-labelledby="practice" className="mt-6 overflow-hidden rounded-2xl border border-line-strong bg-paper">
-        <h2 id="practice" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">📝 실습가이드 · 🖼️ 실습갤러리</h2>
+        <h2 id="practice" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">📝 실습가이드, 🖼️ 실습갤러리</h2>
         {lessons.length === 0 ? (
           <p className="px-5 py-4 text-sm text-ink-soft">아직 붙인 실습이 없어요. 실습 하나가 학생 화면의 실습가이드 한 줄과 갤러리 한 칸이 돼요.</p>
         ) : (
@@ -98,7 +98,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
       </section>
 
       <section aria-labelledby="day-info" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
-        <h2 id="day-info" className="mb-5 text-sm font-bold text-ink">교안 · 차시 정보</h2>
+        <h2 id="day-info" className="mb-5 text-sm font-bold text-ink">교안과 차시 정보</h2>
         <DayForm key={day.updated_at} slug={course.slug} day={day} />
       </section>
 

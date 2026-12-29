@@ -18,7 +18,7 @@ export default function InstallApp() {
     track("app_add", { how: "guide" }); setSteps(INSTALL_STEPS[installWay(navigator.userAgent, navigator.maxTouchPoints)]);
   };
   return <>
-    <span className="mx-2">·</span>
+    <span className="mx-2">|</span>
     <button type="button" onClick={() => void add()} className="font-semibold text-mocha-deep underline-offset-2 hover:underline">📱 홈 화면에 추가</button>
     {!closed && cardPath(path) && <aside aria-label="홈 화면에 추가 안내" className="fixed inset-x-3 bottom-3 z-40 hidden items-center gap-3 rounded-2xl border border-line-strong bg-paper p-3 text-left text-ink shadow-lg [@media(pointer:coarse)_and_(max-width:820px)]:flex">
       {/* eslint-disable-next-line @next/next/no-img-element */}

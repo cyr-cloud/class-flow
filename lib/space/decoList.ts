@@ -70,7 +70,7 @@ export const decoBackImage = (id: string): string | null => {
   return g !== 'head' && g !== 'ear' ? null : DECO_BACK_DRAWN.includes(id) ? `/space/deco/back/${id}.webp` : decoImage(id);
 };
 export const DECO_GROUPS: readonly { id: DecoGroup; name: string }[] = [
-  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점 · 수염' }, { id: 'blush', name: '볼터치' }, { id: 'prop', name: '안경 · 얼굴 소품' }, { id: 'head', name: '모자 · 왕관' }, { id: 'ear', name: '동물 귀' }, { id: 'friend', name: '친구 스티커' },
+  { id: 'sticker', name: '스티커' }, { id: 'face', name: '점, 수염' }, { id: 'blush', name: '볼터치' }, { id: 'prop', name: '안경, 얼굴 소품' }, { id: 'head', name: '모자, 왕관' }, { id: 'ear', name: '동물 귀' }, { id: 'friend', name: '친구 스티커' },
 ];
 
 /** 한 번에 붙일 수 있는 수. 마을 서버(chat-server/space.mjs DECO_RE)와 DB(wear_deco)도 같은 수로 막는다 */

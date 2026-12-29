@@ -10,7 +10,7 @@ import { loadPractice } from '@/lib/practice/load';
 import { listPyTheory, pyTheory } from '@/lib/practice/pyTheory';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '이론 정리 · 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: '이론 정리 | 배움 오솔길 — ClassFlow', robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ category: string; n: string }> };
 

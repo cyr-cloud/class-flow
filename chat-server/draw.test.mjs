@@ -73,6 +73,15 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
   for (let i = 0; i < DRAW.STICKERS; i++) assert.ok(d.stroke(other, { p: [1, 1], k: 0, i: `s${i}` }));
   assert.equal(d.stroke(other, { p: [1, 1], k: 0 }), null, '스티커 수 제한');
   assert.equal(d.erase(other, Array.from({ length: DRAW.STICKERS }, (_, i) => `s${i}`)).length, DRAW.STICKERS);
+  // 이전 · 다음 버튼: 지운 것이 원래 순서로 돌아온다
+  for (const i of ['u1', 'u2', 'u3']) d.stroke(other, { p: [1, 1, 5, 5], i });
+  const order = () => d.strokes().map((l) => l.i).filter(Boolean);
+  d.erase(other, ['u1']); d.erase(other, ['u2']);
+  assert.deepEqual(d.restore(loser, ['u1', 'u2']), [], '꼴등은 못 되살린다');
+  assert.equal(d.restore(other, ['u1', 'u2', '없음']).length, 2);
+  assert.deepEqual(order(), ['u1', 'u2', 'u3']);
+  assert.deepEqual(d.restore(other, ['u1']), [], '이미 있는 것은 그대로');
+  d.erase(other, ['u1', 'u2', 'u3']);
   step(DRAW.DOODLE);
   assert.deepEqual(doodle, [[loser, 1]]);
   assert.equal(d.view(), null);
@@ -98,6 +107,21 @@ test('모르는 단어는 한 차례에 두 번까지 패스한다', () => {
   assert.equal(d.guess(other, '사과').right, false, '앞 단어는 정답이 아니다');
   d.guess(other, '포도'); step(DRAW.REVEAL);
   assert.equal(d.view().passLeft, DRAW.PASS, '다음 차례에는 다시 두 번');
+});
+
+test('전체 지우기도 되돌린다. 다음 차례에는 앞 그림을 못 살린다', () => {
+  const { d, step } = setup(3);
+  d.open({ pid: 'p0', name: '이름0' }); d.join({ pid: 'p1', name: '이름1' }); d.join({ pid: 'p2', name: '이름2' });
+  step(DRAW.GATHER);
+  const drawer = d.view().drawer;
+  d.choose(drawer, '사과', 'ok');
+  for (const i of ['a', 'b', 'c']) d.stroke(drawer, { p: [1, 1, 5, 5], i });
+  assert.ok(d.clear(drawer));
+  assert.equal(d.restore('p9', ['a']).length, 0);
+  assert.deepEqual(d.restore(drawer, ['a', 'b', 'c']).map((x) => x.at), [null, 'a', 'b']);
+  assert.deepEqual(d.strokes().map((l) => l.i), ['a', 'b', 'c']);
+  d.clear(drawer); d.pass(drawer); d.choose(drawer, '포도', 'ok');
+  assert.deepEqual(d.restore(drawer, ['a']), []);
 });
 
 test('3명이 안 되면 시작하지 않는다', () => {

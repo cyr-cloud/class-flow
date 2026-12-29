@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (crossSite) return crossSite;
   const type = request.headers.get("content-type") ?? "";
   const ext = Object.keys(TYPES).find((k) => type === TYPES[k]);
-  if (!ext) return Response.json({ error: "webp·jpeg·png 이미지만 올릴 수 있어요." }, { status: 400 });
+  if (!ext) return Response.json({ error: "webp, jpeg, png 이미지만 올릴 수 있어요." }, { status: 400 });
 
   // 한 반 40명이 학교 IP 하나를 같이 쓴다
   const limited = await limitPerHour(request, "image", "IMAGE_RATE_PER_HOUR", 300);

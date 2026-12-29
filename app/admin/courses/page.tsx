@@ -31,7 +31,7 @@ export default async function AdminCourses() {
               <Link href={`/admin/courses/${c.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-cream">
                 <div className="min-w-0">
                   <p className="truncate font-medium text-ink">{c.title}</p>
-                  <p className="mt-0.5 text-xs text-mute">/courses/{c.slug} · {CHANNELS[c.channel]} · 차시 {c.lesson_count}개</p>
+                  <p className="mt-0.5 text-xs text-mute">/courses/{c.slug}, {CHANNELS[c.channel]}, 차시 {c.lesson_count}개</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${c.visibility === 'public' ? 'bg-mocha-tint text-mocha-deep' : 'bg-gardenia text-ink-soft'}`}>
                   {c.visibility === 'public' ? '공개' : c.visibility === 'unlisted' ? '링크 공개' : '준비 중'}

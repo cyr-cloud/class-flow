@@ -52,7 +52,7 @@ export default function NightMarketDialog({ stall = "clothes", onClose }: { stal
         <div>
           <p className="text-xs font-bold text-[#7df0dc]">골목 마을 야시장</p>
           <h2 id="night-title" className="mt-1 text-2xl font-bold">{NIGHT_STALLS[stall].label}</h2>
-          <p className="mt-1 text-sm text-white/80">금 · 토 · 일 저녁 6시부터 자정까지만 <b className="text-[#ff8fc4]">반값</b>이에요. {LEAD[stall]}</p>
+          <p className="mt-1 text-sm text-white/80">금, 토, 일 저녁 6시부터 자정까지만 <b className="text-[#ff8fc4]">반값</b>이에요. {LEAD[stall]}</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-white/15">✕</button>
       </div>

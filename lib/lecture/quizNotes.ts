@@ -14,7 +14,7 @@ export function quizFromNotes(notes:string) {
   try {raw=JSON.parse(notes.slice(at+start.length,stop).trim());}
   catch {throw Error("발표자 노트의 퀴즈 원문 JSON을 확인해 주세요.");}
   const result=ImportedQuizResult.safeParse(raw);
-  if(!result.success) throw Error("발표자 노트의 질문·선택지·정답 형식을 확인해 주세요.");
+  if(!result.success) throw Error("발표자 노트의 질문, 선택지, 정답 형식을 확인해 주세요.");
   for(const item of result.data.items) {
     if(!item.question.trim()||item.options.some(o=>!o.trim())||new Set(item.answers).size!==item.answers.length||item.answers.some(a=>a<0||a>=item.options.length)) throw Error("발표자 노트의 선택지와 정답 번호를 확인해 주세요.");
   }

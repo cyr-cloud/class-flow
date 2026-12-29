@@ -10,7 +10,7 @@ export const MEMBER_PAGE = 30;
 const PROVIDERS: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
 const ROLES: Record<string, string> = { admin: '관리자', instructor: '강사', operator: '운영' };
 
-export const providerText = (list: string[]) => list.map((p) => PROVIDERS[p] ?? p).join(' · ') || '알 수 없음';
+export const providerText = (list: string[]) => list.map((p) => PROVIDERS[p] ?? p).join(', ') || '알 수 없음';
 /** 학생은 기본이라 적지 않는다 */
 export const roleText = (list: string[]) => list.flatMap((r) => (ROLES[r] ? [ROLES[r]] : []));
 

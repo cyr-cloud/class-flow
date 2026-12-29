@@ -40,7 +40,7 @@ export default function CameraDialog({ photo, place, onClose, studio = false }: 
       className="m-auto max-h-[92dvh] w-[min(var(--space-dialog-w),calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50">
       <div className="sticky top-0 z-10 flex items-start justify-between bg-cream px-6 pb-4 pt-6">
         <div>
-          <p className="text-xs font-bold text-mocha-deep">{studio ? "크리에이터 스튜디오 · 촬영 세트장" : PLACE_NAME[place]}</p>
+          <p className="text-xs font-bold text-mocha-deep">{studio ? "크리에이터 스튜디오 촬영 세트장" : PLACE_NAME[place]}</p>
           <h2 id="camera-title" className="mt-1 text-2xl font-bold">{studio ? "📸 찰칵! 내 화보" : "📷 찰칵! 마을 사진"}</h2>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
@@ -55,7 +55,7 @@ export default function CameraDialog({ photo, place, onClose, studio = false }: 
           <>
             <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-xs leading-5 text-ink-soft">
               {studio ? <>화보에는 <b className="text-ink">내 캐릭터만</b> 나와요. 사진관에 올리면 마을 회원 모두가 볼 수 있어요.</>
-                : <>화면에 보이는 <b className="text-ink">다른 사람의 캐릭터·닉네임·말풍선도 그대로</b> 찍혀요. 마을 회원 모두가 보게 되니, 친구가 싫어할 만한 사진은 올리지 말아 주세요.</>}
+                : <>화면에 보이는 <b className="text-ink">다른 사람의 캐릭터, 닉네임, 말풍선도 그대로</b> 찍혀요. 마을 회원 모두가 보게 되니, 친구가 싫어할 만한 사진은 올리지 말아 주세요.</>}
               {" "}올린 사진은 내가 언제든 지울 수 있고, 신고가 {PHOTO_HIDE_AT}번 쌓이면 저절로 숨겨져요.
             </p>
             <label className="block">

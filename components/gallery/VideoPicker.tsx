@@ -45,7 +45,7 @@ export default function VideoPicker({ value, onChange, onBusy }: { value: Picked
 
   async function pick(file: File) {
     setMessage('');
-    if (!Object.hasOwn(VIDEO_EXT, file.type)) { setMessage('mp4 · webm 영상만 올릴 수 있어요. 아이폰 영상은 mp4로 바꿔서 올려 주세요.'); return; }
+    if (!Object.hasOwn(VIDEO_EXT, file.type)) { setMessage('mp4, webm 영상만 올릴 수 있어요. 아이폰 영상은 mp4로 바꿔서 올려 주세요.'); return; }
     if (file.size > MAX_VIDEO_BYTES) { setMessage('30MB가 넘는 영상은 올릴 수 없어요.'); return; }
     setPercent(0); onBusy(true);
     try {
@@ -87,7 +87,7 @@ export default function VideoPicker({ value, onChange, onBusy }: { value: Picked
         </button>
       )}
       <input ref={input} type="file" accept="video/mp4,video/webm" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pick(f); }} />
-      <p className="mt-2 text-xs text-mute">{MAX_VIDEO_SECONDS}초 · 30MB까지 한 개. 표지 그림은 영상에서 자동으로 만들어요.</p>
+      <p className="mt-2 text-xs text-mute">{MAX_VIDEO_SECONDS}초, 30MB까지 한 개. 표지 그림은 영상에서 자동으로 만들어요.</p>
       {message && <p role="alert" className="mt-1 text-xs text-mocha-deep">{message}</p>}
     </div>
   );

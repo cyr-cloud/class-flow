@@ -58,7 +58,7 @@ export default function SocialBar({ kind, id, likes, liked, comments, locked = f
               {list.map((c) => (
                 <li key={c.id} className={`rounded-xl bg-paper px-3 py-2 ${c.status === "hidden" ? "opacity-60" : ""}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <p className="min-w-0 text-xs"><b>{c.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">· {when(c.createdAt)}</span>{c.status === "hidden" && <em className="ml-1.5 rounded-full bg-mocha-tint px-1.5 py-0.5 text-[11px] not-italic text-mocha-deep">숨김{admin ? ` · 신고 ${c.reportCount}` : ""}</em>}</p>
+                    <p className="min-w-0 text-xs"><b>{c.nickname ?? "탈퇴한 회원"}</b> <span className="text-mute">{when(c.createdAt)}</span>{c.status === "hidden" && <em className="ml-1.5 rounded-full bg-mocha-tint px-1.5 py-0.5 text-[11px] not-italic text-mocha-deep">숨김{admin ? `, 신고 ${c.reportCount}` : ""}</em>}</p>
                     <span className="flex shrink-0 gap-2 text-[11px] font-semibold text-mute">
                       {(c.mine || admin) && <button type="button" disabled={busy} onClick={() => { if (confirm("이 댓글을 지울까요?")) void act({ do: "uncomment", comment: c.id }); }} className="hover:text-ink">지우기</button>}
                       {admin && <button type="button" disabled={busy} onClick={() => void act({ do: c.status === "hidden" ? "show" : "hide", comment: c.id })} className="hover:text-ink">{c.status === "hidden" ? "다시 보이기" : "숨기기"}</button>}

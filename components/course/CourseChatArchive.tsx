@@ -39,7 +39,7 @@ export default async function CourseChatArchive({ client, slug, courseId, canMan
         {days.map((d) => (
           <Link key={d.id} href={href(d.id)} aria-current={d.id === day.id ? 'page' : undefined}
             className={`rounded-full border px-3 py-1 text-xs tabular-nums ${d.id === day.id ? 'border-mocha bg-mocha text-white' : 'border-line-strong text-ink-soft hover:text-mocha'}`}>
-            {d.day.slice(5).replace('-', '.')} {d.title}{d.chat_public ? ' · 공개' : ''}
+            {d.day.slice(5).replace('-', '.')} {d.title}{d.chat_public ? ', 공개' : ''}
           </Link>
         ))}
       </nav>
@@ -73,7 +73,7 @@ export default async function CourseChatArchive({ client, slug, courseId, canMan
         <>
           {failed > 0 && <p className="text-xs text-mocha-deep">채팅 서버에 닿지 못해 수업 {failed}개의 기록을 못 읽었어요. 잠시 뒤 새로고침해 주세요.</p>}
           {logs.some((l) => l.cut) && <p className="text-xs text-mute">기록이 길어 앞부분 일부는 빠졌을 수 있어요.</p>}
-          <p className="text-xs text-mute">{live ? '지금까지 남은 채팅' : '그날 남은 채팅'} {lines.length}개 · 시간순 · 1년 동안 보관돼요.</p>
+          <p className="text-xs text-mute">{live ? '지금까지 남은 채팅' : '그날 남은 채팅'} {lines.length}개, 시간순, 1년 동안 보관돼요.</p>
           <ChatLogList lines={lines} />
         </>
       )}

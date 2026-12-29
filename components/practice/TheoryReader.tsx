@@ -13,7 +13,7 @@ export default function TheoryReader({ userId, readKey, title, unit, body, first
   useEffect(() => { markTheoryRead(userId, readKey); }, [userId, readKey]);
   return (
     <main className="min-w-0 py-2">
-      <p className="eyebrow text-mocha-deep">이론 정리 · {unit}</p>
+      <p className="eyebrow text-mocha-deep">이론 정리: {unit}</p>
       <h1 className="mt-1 text-xl font-bold sm:text-2xl">{title}</h1>
       <p className="mt-1 text-xs text-mute">문제를 풀기 전에 읽어 두면 좋은 한 쪽 정리예요. 채점이나 발자국은 없어요.</p>
       <article className="mt-5 rounded-2xl border border-line bg-paper p-5 sm:p-7">

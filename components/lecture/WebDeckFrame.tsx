@@ -220,7 +220,7 @@ export default function WebDeckFrame({
         <iframe
           ref={frameRef}
           src={src}
-          title={`${deck.title} · ${page}장`}
+          title={`${deck.title}, ${page}장`}
           onLoad={() => { hostSent.current = null; watchClicks(); send(); sendQuiz(); tellTocHost(); }}
           // 학생은 보기만 — 단, 퀴즈 장에서는 선택지를 누를 수 있게 연다
           className={`block h-full w-full border-0 ${interactive || quiz?.canPick || linkPage === page ? "" : "pointer-events-none"}`}

@@ -48,7 +48,7 @@ export default function HtmlPicker({ onChange, error }: { onChange: (file: HtmlF
             <button type="button" onClick={clear} aria-label="HTML 파일 빼기" className="text-mute hover:text-mocha">×</button>
           </span>
         ) : (
-          <span className="text-sm text-mute">.html 파일 한 개 · 2MB까지 · 끌어다 놓아도 돼요</span>
+          <span className="text-sm text-mute">.html 파일 한 개, 2MB까지, 끌어다 놓아도 돼요</span>
         )}
       </div>
       {shown && <p className="text-xs text-mocha-deep">{shown}</p>}

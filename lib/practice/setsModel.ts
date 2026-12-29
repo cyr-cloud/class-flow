@@ -33,7 +33,7 @@ export function checkSets(sets: readonly PracticeSet[], rows: readonly Row[], su
   const warnings: string[] = [];
   const ids = new Set<string>();
   for (const s of sets) {
-    if (!isSetId(s.id)) errors.push(`${s.id}: 묶음 id는 영문 소문자·숫자·하이픈`);
+    if (!isSetId(s.id)) errors.push(`${s.id}: 묶음 id는 영문 소문자, 숫자, 하이픈`);
     if (ids.has(s.id)) errors.push(`${s.id}: 묶음 id가 겹쳐요`);
     ids.add(s.id);
     if (!s.title?.trim()) errors.push(`${s.id}: 제목이 없어요`);
@@ -41,7 +41,7 @@ export function checkSets(sets: readonly PracticeSet[], rows: readonly Row[], su
     for (const inc of s.include ?? []) {
       const state = subjectState(inc.subject);
       if (state === 'missing') { errors.push(`${s.id}: 없는 과목 ${inc.subject}`); continue; }
-      if (state === 'hidden') warnings.push(`${s.id}: ${inc.subject}는 운영에서 열려 있지 않아요(숨김·준비 중) — 묶음에서도 안 보여요`);
+      if (state === 'hidden') warnings.push(`${s.id}: ${inc.subject}는 운영에서 열려 있지 않아요(숨김과 준비 중) — 묶음에서도 안 보여요`);
       const mine = rows.filter((r) => r.subject === inc.subject);
       for (const u of inc.units ?? []) if (!mine.some((r) => r.unit === u)) errors.push(`${s.id}: ${inc.subject}에 없는 단원 「${u}」`);
       for (const id of inc.ids ?? []) if (!mine.some((r) => r.id === id)) errors.push(`${s.id}: ${inc.subject}에 없는 문제 ${id}`);

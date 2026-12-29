@@ -13,11 +13,11 @@ export interface PracticeCategory {
 }
 
 export const PRACTICE_CATEGORIES: readonly PracticeCategory[] = [
-  { id: 'basics', name: '출력·변수·자료형', blurb: 'print · 변수 · 자료형 · 연산자', locked: false },
-  { id: 'collections', name: '문자열·컬렉션', blurb: '문자열 · 리스트 · 튜플 · 딕셔너리 · 집합', locked: false },
-  { id: 'flow', name: '조건·반복', blurb: 'if · for · while', locked: false },
-  { id: 'functions', name: '함수', blurb: 'def · return · lambda · map · filter', locked: false },
-  { id: 'modules', name: '모듈·파일·객체', blurb: '클래스 · 상속 · 예외 · 모듈 · 심화 문법 · 종합 응용', locked: false },
+  { id: 'basics', name: '출력, 변수, 자료형', blurb: 'print, 변수, 자료형, 연산자', locked: false },
+  { id: 'collections', name: '문자열과 컬렉션', blurb: '문자열, 리스트, 튜플, 딕셔너리, 집합', locked: false },
+  { id: 'flow', name: '조건과 반복', blurb: 'if, for, while', locked: false },
+  { id: 'functions', name: '함수', blurb: 'def, return, lambda, map, filter', locked: false },
+  { id: 'modules', name: '모듈, 파일, 객체', blurb: '클래스, 상속, 예외, 모듈, 심화 문법, 종합 응용', locked: false },
 ];
 
 export const isPracticeCategory = (v: unknown): v is PracticeCategoryId => PRACTICE_CATEGORIES.some((c) => c.id === v);

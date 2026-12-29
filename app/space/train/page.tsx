@@ -7,7 +7,7 @@ import { readTrain } from '@/lib/space/train';
 import { characterFiles } from '@/lib/characters/files';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '훈련장 · 파이썬 훈련 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = { title: '훈련장: 파이썬 훈련 — ClassFlow', robots: { index: false } };
 
 // 중세 왕국 훈련장 파이썬 단계형 훈련(GAME-88, 2026-12-03). 마을 훈련장에서 E로 들어온다. 마을과 같은 사람만 연다.
 export default async function TrainPage() {

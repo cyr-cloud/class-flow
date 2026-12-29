@@ -36,8 +36,8 @@ export const DECOR_CSS = `
 html.cf-student .cflive:not(.pickable) .opts .opt{opacity:.55;cursor:not-allowed;box-shadow:none}
 html.cf-student .cflive:not(.pickable) .opts .opt:hover{transform:none}
 html.cf-student .cflive:not(.pickable) .qtag{font-size:0;background:#ecebf3;box-shadow:none}
-html.cf-student .cflive:not(.pickable) .qtag::before{content:"잠김 · 실시간 수업에서 강사님이 이 장을 띄웠을 때 답해요";font-size:16px;color:var(--soft)}
-html.cf-student .cflive:not(.pickable) .gdone .gd-h::before{content:"잠김 · 실시간 수업에서 강사님이 이 장을 띄웠을 때 눌러요";font-weight:800}
+html.cf-student .cflive:not(.pickable) .qtag::before{content:"잠김, 실시간 수업에서 강사님이 이 장을 띄웠을 때 답해요";font-size:16px;color:var(--soft)}
+html.cf-student .cflive:not(.pickable) .gdone .gd-h::before{content:"잠김, 실시간 수업에서 강사님이 이 장을 띄웠을 때 눌러요";font-weight:800}
 /* 정답 공개된 보기는 흐리게 하지 않는다(복습 때도 정답을 본다) */
 html.cf-student .cflive.revealed:not(.pickable) .opts .opt{opacity:1}
 /* ── 가이드 단계(들여쓰기) ── */

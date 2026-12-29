@@ -25,7 +25,7 @@ export default function TrainDialog({ onClose }: { onClose: () => void }) {
       <div className="sticky top-0 z-10 flex items-start justify-between bg-[#f3e6cf] px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">중세 왕국</p>
-          <h2 id="train-title" className="mt-1 text-2xl font-bold">🗡️ 훈련장 · 파이썬 훈련</h2>
+          <h2 id="train-title" className="mt-1 text-2xl font-bold">🗡️ 훈련장: 파이썬 훈련</h2>
           <p className="mt-1 text-sm text-ink-soft">빈칸 채우기 → 한 줄 쓰기 → 코드 전부 쓰기</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
@@ -35,8 +35,8 @@ export default function TrainDialog({ onClose }: { onClose: () => void }) {
         {!train && !error && <p className="text-mute">훈련 기록을 펼치는 중…</p>}
         {train && (
           <>
-            <p>오늘 받은 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b>{train.today >= train.cap && " · 오늘 한도 끝(계속 연습할 수 있어요)"}</p>
-            <p className="text-ink-soft">단계마다 {TRAIN_STAGES.map((s) => `${s.name} ${s.reward * (train.bonus ? 2 : 1)}`).join(" · ")}{train.bonus ? " (대표 캐릭터가 중세 왕국 캐릭터라 2배)" : ""}</p>
+            <p>오늘 받은 발자국 <b className="tabular-nums">🐾 {train.today} / {train.cap}</b>{train.today >= train.cap && ", 오늘 한도 끝(계속 연습할 수 있어요)"}</p>
+            <p className="text-ink-soft">단계마다 {TRAIN_STAGES.map((s) => `${s.name} ${s.reward * (train.bonus ? 2 : 1)}`).join(", ")}{train.bonus ? " (대표 캐릭터가 중세 왕국 캐릭터라 2배)" : ""}</p>
             <p className="text-ink-soft">끝까지 푼 문제 {done} / {train.problems.length}</p>
           </>
         )}

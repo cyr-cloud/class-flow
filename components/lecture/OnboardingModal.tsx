@@ -101,7 +101,7 @@ function RoleGuide({ role, open, onOpenChange, onStartSample, loading }: Props) 
         <header className="shrink-0 border-b border-line px-5 pb-4 pt-5 sm:px-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold tracking-widest text-mocha">CLASSFLOW · {role === "teacher" ? "강사용" : "학생용"} 사용법</p>
+              <p className="text-xs font-bold tracking-widest text-mocha">CLASSFLOW {role === "teacher" ? "강사용" : "학생용"} 사용법</p>
               <h2 id={`${id}-title`} className="mt-1 text-xl font-bold text-ink sm:text-2xl">{role === "teacher" ? "수업을 열고 학생과 함께하는 방법" : "수업에 들어가 퀴즈와 실습에 참여하는 방법"}</h2>
             </div>
             <button type="button" aria-label="사용법 닫기" onClick={close} className="h-10 w-10 shrink-0 rounded-full border border-line text-2xl text-ink-soft hover:bg-gardenia">×</button>

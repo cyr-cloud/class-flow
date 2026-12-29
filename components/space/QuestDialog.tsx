@@ -151,19 +151,19 @@ export default function QuestDialog({ image, onClose, onGo }: { image?: string; 
         {error && <p role="alert" className="text-mocha-deep">{error}</p>}
         {!board && !error && <p className="text-center text-mute">의뢰서를 펼치는 중…</p>}
         {board && shown === "day" && <>
-          <p className="text-xs text-mute">매일 바뀌어요 · 의뢰마다 발자국 {board.reward}, 셋 다 받으면 {board.bonus} 더</p>
+          <p className="text-xs text-mute">매일 바뀌어요. 의뢰마다 발자국 {board.reward}, 셋 다 받으면 {board.bonus} 더</p>
           {board.quests.map((q) => card(q, board.reward))}
           <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{board.bonusClaimed || all ? `🎉 오늘의 의뢰 완료! 보너스 ${board.bonus} 받음` : `세 의뢰를 모두 받으면 보너스 발자국 ${board.bonus}`}</p>
           <p className="text-center text-xs text-mute">오늘(한국 시간) 한 일로 세요.</p>
         </>}
         {shown === "week" && week?.quests?.length ? <>
-          <p className="text-xs text-mute">{md(week.start)}~{md(week.end)} · 의뢰마다 발자국 {week.reward}, 모두 받으면 {week.bonus} 더</p>
+          <p className="text-xs text-mute">{md(week.start)}~{md(week.end)}, 의뢰마다 발자국 {week.reward}, 모두 받으면 {week.bonus} 더</p>
           {week.quests.map((q) => card(q, week.reward))}
           <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{week.bonusClaimed || weekAll ? `🎉 이번 주 의뢰 완료! 보너스 ${week.bonus} 받음` : `이번 주 의뢰를 모두 받으면 보너스 발자국 ${week.bonus}`}</p>
           <p className="text-center text-xs text-mute">월요일부터 한 일로 세요.</p>
         </> : null}
         {shown === "team" && team && (team.team ? <>
-          <p className="text-xs text-mute">{team.team.name} · {team.team.members}명 · {md(team.start)}~{md(team.end)} · 의뢰마다 발자국 {team.reward}, 모두 받으면 {team.bonus} 더</p>
+          <p className="text-xs text-mute">{team.team.name}, {team.team.members}명, {md(team.start)}~{md(team.end)}, 의뢰마다 발자국 {team.reward}, 모두 받으면 {team.bonus} 더</p>
           {(team.quests ?? []).map((q) => teamCard(q, team.reward))}
           <p className="rounded-2xl bg-gardenia px-4 py-2.5 text-center text-xs">{team.bonusClaimed || teamAll ? `🎉 이번 주 팀 의뢰 완료! 보너스 ${team.bonus} 받음` : `팀 의뢰를 모두 받으면 보너스 발자국 ${team.bonus}`}</p>
           <p className="text-center text-xs text-mute">팀마다 매주 다른 의뢰가 붙어요. 팀원이 늘면 목표도 함께 커져요. 한 번이라도 함께한 팀원이 각자 보상을 받아요.</p>

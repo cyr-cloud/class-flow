@@ -307,7 +307,7 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
           )}
         </div>
       )}
-      {timer && <p className="mb-1.5 border-t border-line pt-2 text-xs font-bold text-mute">새 타이머 · 공지로 바꾸기</p>}
+      {timer && <p className="mb-1.5 border-t border-line pt-2 text-xs font-bold text-mute">새 타이머, 공지로 바꾸기</p>}
 
       {/* 이름 */}
       <div className="mb-2 flex flex-wrap gap-1">
@@ -330,14 +330,14 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
           <>
             <input
               type="url" value={musicUrl} onChange={e => setMusicUrl(e.target.value)}
-              placeholder="유튜브 플레이리스트 · 영상 주소"
+              placeholder="유튜브 플레이리스트, 영상 주소"
               aria-label="유튜브 음악 주소"
               className="mt-1.5 w-full rounded-lg border border-line-strong px-2 py-1.5 text-xs"
             />
             <p className={`mt-1 text-[11px] ${musicUrl.trim() && !music ? "text-rosetan-deep" : "text-mute"}`}>
               {!musicUrl.trim() ? "주소를 넣으면 다음에도 기억해요. 음반사 뮤직비디오는 막힐 수 있어요."
                 : !music ? "유튜브 주소가 아니에요."
-                : music.list ? "플레이리스트 ✓ · 강사 화면에서만 나와요" : "영상 ✓ · 강사 화면에서만 나와요"}
+                : music.list ? "플레이리스트 ✓, 강사 화면에서만 나와요" : "영상 ✓, 강사 화면에서만 나와요"}
             </p>
           </>
         )}
@@ -345,7 +345,7 @@ function TimerPanel({ timer, done, paused, onSet, onBig, onClose }: {
 
       {/* 공지 (TIMER-06) */}
       <div className="mb-2 rounded-lg border border-line p-2">
-        <label className="text-xs font-bold" htmlFor="timer-notice">📢 공지 <span className="font-normal text-mute">(선택 · 타이머와 같이 떠요)</span></label>
+        <label className="text-xs font-bold" htmlFor="timer-notice">📢 공지 <span className="font-normal text-mute">(선택, 타이머와 같이 떠요)</span></label>
         <textarea
           id="timer-notice" value={notice} onChange={e => setNotice(e.target.value)} maxLength={NOTICE_MAX} rows={2}
           placeholder="예: 내려오실 때 노트북 가지고 오세요"
@@ -424,7 +424,7 @@ function MusicPlayer({ music, anchor, onStop }: { music: TimerMusic; anchor: HTM
         className="min-h-0 w-full flex-1"
       />
       <div className="flex h-7 shrink-0 items-center justify-between px-2 text-[11px] text-white/70">
-        <span>안 나오면 ▶ · 막히면 다른 영상으로</span>
+        <span>안 나오면 ▶, 막히면 다른 영상으로</span>
         <button type="button" onClick={onStop} className="font-bold text-white hover:underline">음악 끄기</button>
       </div>
     </div>

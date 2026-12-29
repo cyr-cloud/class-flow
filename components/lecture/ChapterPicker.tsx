@@ -33,7 +33,7 @@ export default function ChapterPicker({ chapters, current, onPick, children, lab
   const pick = (no: number) => { setOpen(false); setQuery(""); onPick(no); };
   return (
     <div className={`relative ${className}`}>
-      <button type="button" aria-expanded={open} aria-haspopup="dialog" aria-label={label} title="눌러서 장 목록 · 장 번호로 바로 가기"
+      <button type="button" aria-expanded={open} aria-haspopup="dialog" aria-label={label} title="눌러서 장 목록, 장 번호로 바로 가기"
         onClick={(e) => { setUp(e.currentTarget.getBoundingClientRect().top > window.innerHeight / 2); setOpen((v) => !v); }}
         className={`rounded-full border px-3 py-2 tabular-nums sm:px-4 ${dark ? "border-white/25 text-white hover:border-white" : "border-line-strong bg-paper text-ink hover:border-mocha"}`}>
         {children}

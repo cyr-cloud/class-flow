@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const q = request.nextUrl.searchParams;
   if (q.get('recent') === '1') {
     const live = access.codes.find((c) => c.live);
-    if (!access.staff) return NextResponse.json({ error: '수업 중 채팅은 강사 · 운영자만 볼 수 있어요.' }, { status: 403, headers });
+    if (!access.staff) return NextResponse.json({ error: '수업 중 채팅은 강사와 운영자만 볼 수 있어요.' }, { status: 403, headers });
     if (!live) return NextResponse.json({ live: false, messages: [] }, { headers });
     const messages = await readRecent(live.code);
     if (!messages) return NextResponse.json({ error: '채팅 서버에 닿지 못했어요. 잠시 뒤 다시 읽어요.' }, { status: 502, headers });

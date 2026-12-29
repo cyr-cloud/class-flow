@@ -104,7 +104,7 @@ export default function CaveBossDialog({ initial, visit, onClose, onCallTeam }: 
     onClose={() => { void caveRequest({ action: "leave", visit }).catch(() => {}); onClose(); }}
     onKeyDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
     <header className={styles.header}>
-      <div><h2 id="cave-boss-title">바위 괴물의 동굴</h2><p>{state.team} · 오늘 도전 {state.attemptsLeft}/{DAY_LIMIT}판 남음</p></div>
+      <div><h2 id="cave-boss-title">바위 괴물의 동굴</h2><p>{state.team}, 오늘 도전 {state.attemptsLeft}/{DAY_LIMIT}판 남음</p></div>
       <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label="동굴 나가기">✕</button>
     </header>
     <div className={styles.arena}>
@@ -122,11 +122,11 @@ export default function CaveBossDialog({ initial, visit, onClose, onCallTeam }: 
           <ul className={styles.choices} aria-label="보기 단어">
             {match.choices.map((choice) => <li key={choice}>{choice}</li>)}
           </ul>
-          {match.choice ? <p className={styles.hint}>제출한 답 · {match.choice} · 팀의 결과를 기다리고 있어요.</p>
+          {match.choice ? <p className={styles.hint}>제출한 답: {match.choice}, 팀의 결과를 기다리고 있어요.</p>
             : <CaveAnswerForm key={`${match.id}-${match.round}`} disabled={busy || seconds === 0} onSubmit={submit} />}
           {!match.choice && seconds === 0 && <p className={styles.hint}>팀의 결과를 기다리고 있어요.</p>}
           {match.answers && match.answers.length > 0 && <ul className={styles.party} aria-label="팀원이 답을 냈는지">
-            {match.answers.map((a, i) => <li key={i} data-done={a.done || undefined} data-away={(!a.done && a.here === false) || undefined}>{a.done ? "✅" : a.here === false ? "💤" : "⏳"} {a.name}{a.me ? " (나)" : ""}{!a.done && a.here === false ? " · 나감" : ""}</li>)}
+            {match.answers.map((a, i) => <li key={i} data-done={a.done || undefined} data-away={(!a.done && a.here === false) || undefined}>{a.done ? "✅" : a.here === false ? "💤" : "⏳"} {a.name}{a.me ? " (나)" : ""}{!a.done && a.here === false ? ", 나감" : ""}</li>)}
           </ul>}
         </> : <p>이미 시작한 판을 보고 있어요. 다음 도전부터 함께할 수 있어요.</p>}
       </> : match?.phase === "review" ? <>
@@ -140,7 +140,7 @@ export default function CaveBossDialog({ initial, visit, onClose, onCallTeam }: 
           {match.weeklyClear && <p>이번 주 첫 동굴 클리어를 기록했어요.</p>}
           <Review match={match} />
         </div>}
-        <p className={styles.hint}>함께 입장한 팀원 {state.present.length}명{state.present.length > 0 && ` · ${state.present.join(", ")}`}</p>
+        <p className={styles.hint}>함께 입장한 팀원 {state.present.length}명{state.present.length > 0 && `, ${state.present.join(", ")}`}</p>
         <button className={styles.primary} type="button" disabled={busy || state.present.length < 2 || state.attemptsLeft === 0}
           onClick={() => void submit()}>{match ? "다시 도전" : "보스전 시작"}</button>
         {onCallTeam && state.attemptsLeft > 0 && <button className={styles.secondary} type="button" disabled={busy}
@@ -179,10 +179,10 @@ function CaveAnswerForm({ disabled, onSubmit }: { disabled: boolean; onSubmit: (
 function Review({ match }: { match: NonNullable<CaveState["match"]> }) {
   return match.answer && <div className={styles.review}>
     <p>{match.prompt}</p>
-    <b>정답 · {match.answer}</b>
+    <b>정답: {match.answer}</b>
     {match.explanation && <p>{match.explanation}</p>}
     {match.answers && match.answers.length > 0 && <ul className={styles.party} aria-label="팀원별 결과">
-      {match.answers.map((a, i) => <li key={i} data-ok={a.ok || undefined} data-miss={!a.ok || undefined}>{a.ok ? "⭕" : "❌"} {a.name}{a.me ? " (나)" : ""}{a.choice ? ` · ${a.choice}` : " · 내지 않음"}</li>)}
+      {match.answers.map((a, i) => <li key={i} data-ok={a.ok || undefined} data-miss={!a.ok || undefined}>{a.ok ? "⭕" : "❌"} {a.name}{a.me ? " (나)" : ""}{a.choice ? `, ${a.choice}` : ", 내지 않음"}</li>)}
     </ul>}
   </div>;
 }

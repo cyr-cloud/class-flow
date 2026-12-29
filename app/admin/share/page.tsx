@@ -33,9 +33,9 @@ export default async function AdminSharePage({ searchParams }: { searchParams: P
   return (
     <PageContainer className="py-16">
       <Link href="/admin" className="text-sm text-mute hover:text-mocha">← 관리자</Link>
-      <p className="eyebrow mt-4">SHARE-01 · 02</p>
-      <h1 className="mt-2 text-2xl font-bold text-ink">링크 · QR 공유</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-soft">차시마다 짧은 주소(<span className="font-mono">/p/코드</span>)와 QR 이미지를 내려받아 영상 설명란·인프런 자료·수업 화면에 넣어요. 유튜브·인프런에는 각각의 <b className="text-ink">…용 복사</b> 주소를 넣으면 <Link href="/admin/stats" className="text-mocha underline">현황</Link>에서 어디서 들어왔는지 나눠 볼 수 있어요.</p>
+      <p className="eyebrow mt-4">SHARE-01, 02</p>
+      <h1 className="mt-2 text-2xl font-bold text-ink">링크와 QR 공유</h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">차시마다 짧은 주소(<span className="font-mono">/p/코드</span>)와 QR 이미지를 내려받아 영상 설명란, 인프런 자료, 수업 화면에 넣어요. 유튜브와 인프런에는 각각의 <b className="text-ink">…용 복사</b> 주소를 넣으면 <Link href="/admin/stats" className="text-mocha underline">현황</Link>에서 어디서 들어왔는지 나눠 볼 수 있어요.</p>
       {devSite && (
         <p role="note" className="mt-4 rounded-xl border border-mocha bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">
           지금 주소가 개발용(<span className="font-mono">{siteUrl}</span>)이에요. 배포해서 <span className="font-mono">class.yuniq-coding.shop</span>이 연결된 뒤에 다시 내려받아야 학생이 열 수 있어요.
@@ -58,7 +58,7 @@ export default async function AdminSharePage({ searchParams }: { searchParams: P
           {course && (
             <section className="mt-8" aria-labelledby="course-share">
               <h2 id="course-share" className="font-semibold text-ink">{course.title}</h2>
-              <p className="mt-1 text-xs text-mute">공개 범위: {VISIBILITIES[course.visibility]}{course.visibility === 'unlisted' && ' — 링크·QR에 열쇠가 들어가요. 열쇠를 바꾸면 다시 내려받아야 해요.'}</p>
+              <p className="mt-1 text-xs text-mute">공개 범위: {VISIBILITIES[course.visibility]}{course.visibility === 'unlisted' && ' — 링크, QR에 열쇠가 들어가요. 열쇠를 바꾸면 다시 내려받아야 해요.'}</p>
 
               {course.visibility === 'draft' && (
                 <p className="mt-4 rounded-xl border border-dashed border-line-strong px-4 py-4 text-sm text-mute">
@@ -84,11 +84,11 @@ export default async function AdminSharePage({ searchParams }: { searchParams: P
                       })) : [];
                       return (
                         <li key={l.id} className="rounded-2xl border border-line bg-paper px-4 py-4">
-                          <p className="mb-3 text-sm font-medium text-ink">{l.number}차시 · {l.title}</p>
+                          <p className="mb-3 text-sm font-medium text-ink">{l.number}차시, {l.title}</p>
                           {url ? (
                             <ShareQr url={url} fileName={`ClassFlow-${l.short_code}-QR.png`} label={`${l.number}차시`} sources={sources} />
                           ) : l.short_code ? (
-                            <p className="font-mono text-xs text-ink-soft">/p/{l.short_code} <span className="font-sans text-mute">(공개하면 QR이 생겨요 · 관리자는 지금도 열 수 있어요)</span></p>
+                            <p className="font-mono text-xs text-ink-soft">/p/{l.short_code} <span className="font-sans text-mute">(공개하면 QR이 생겨요. 관리자는 지금도 열 수 있어요)</span></p>
                           ) : (
                             <p className="text-xs text-mute">짧은 코드가 없어요. 위에서 한 번에 만들거나 <Link href={`/admin/courses/${course.id}/lessons/${l.id}`} className="text-mocha underline">차시 편집</Link>에서 정해 주세요.</p>
                           )}

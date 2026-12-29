@@ -67,14 +67,14 @@ export default function MyChannel() {
   const p = ch.parts;
   const rows = [
     { label: "👥 구독한 사람", value: p.fans, note: `${p.followers}명 × 1,000` },
-    { label: "🎬 오늘 촬영", value: p.mission, note: "맞히면 50 · 틀려도 10" },
-    { label: "✂️ 편집실", value: p.edit, note: "맞히면 50 · 틀려도 10" },
-    { label: "🎙️ 녹음 부스", value: p.booth ?? 0, note: "맞히면 50 · 틀려도 10" },
-    { label: "🎤 인터뷰 부스", value: p.interview ?? 0, note: "맞힌 질문 20 · 틀려도 5" },
-    { label: "📇 매니저 데스크", value: p.manager ?? 0, note: "맞힘 50 · 틀려도 10" },
-    { label: "🖼️ AI 갤러리", value: p.gallery, note: `출품 ${p.entries}번 × 300 · 받은 표 ${p.votes}개 × 100` },
-    { label: "📝 게시글 좋아요 · 댓글", value: p.posts ?? 0, note: `좋아요 ${p.likes ?? 0}개 × 20 · 댓글 ${p.comments ?? 0}개 × 30` },
-    { label: "🏆 주제전 순위", value: p.rank, note: `1등 3,000 · 2등 1,500 · 3등 800${p.wins ? ` · 1등 ${p.wins}번` : ""}` },
+    { label: "🎬 오늘 촬영", value: p.mission, note: "맞히면 50, 틀려도 10" },
+    { label: "✂️ 편집실", value: p.edit, note: "맞히면 50, 틀려도 10" },
+    { label: "🎙️ 녹음 부스", value: p.booth ?? 0, note: "맞히면 50, 틀려도 10" },
+    { label: "🎤 인터뷰 부스", value: p.interview ?? 0, note: "맞힌 질문 20, 틀려도 5" },
+    { label: "📇 매니저 데스크", value: p.manager ?? 0, note: "맞힘 50, 틀려도 10" },
+    { label: "🖼️ AI 갤러리", value: p.gallery, note: `출품 ${p.entries}번 × 300, 받은 표 ${p.votes}개 × 100` },
+    { label: "📝 게시글 좋아요와 댓글", value: p.posts ?? 0, note: `좋아요 ${p.likes ?? 0}개 × 20, 댓글 ${p.comments ?? 0}개 × 30` },
+    { label: "🏆 주제전 순위", value: p.rank, note: `1등 3,000, 2등 1,500, 3등 800${p.wins ? `, 1등 ${p.wins}번` : ""}` },
   ];
   const [, mm] = ch.month.split("-");
 
@@ -85,15 +85,15 @@ export default function MyChannel() {
           <ChannelFace c={{ ...ch.me, photo: ch.me.realPhoto, name: ch.me.realName }} size={56} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold">{channelTitle({ name: ch.me.realName, nickname: ch.me.nickname })}</p>
-            <p className="text-xs text-paper/70">구독한 사람 {ch.me.followers}명{ch.me.hiddenByReports ? " · 신고가 쌓여 남에게는 이름 · 사진이 숨겨져 보여요" : ""}</p>
+            <p className="text-xs text-paper/70">구독한 사람 {ch.me.followers}명{ch.me.hiddenByReports ? ", 신고가 쌓여 남에게는 이름과 사진이 숨겨져 보여요" : ""}</p>
           </div>
           <button type="button" onClick={() => setEdit((v) => !v)} className="shrink-0 rounded-full bg-paper/15 px-3 py-1.5 text-xs font-bold hover:bg-paper/25">{edit ? "닫기" : "채널 꾸미기"}</button>
         </div>
         <p className="mt-3 text-xs font-bold text-paper/70">구독자</p>
         <p className="text-4xl font-bold tabular-nums">{ch.subs.toLocaleString("ko-KR")}<span className="ml-1 text-lg font-bold text-paper/70">명</span></p>
         <p className="mt-1 text-sm text-paper/80">
-          {got.length ? got.map((b) => `${b.icon} ${b.name}`).join(" · ") : "아직 받은 버튼이 없어요"}
-          {` · 이번 달 +${ch.monthSubs.toLocaleString("ko-KR")}`}{ch.rank ? ` · ${Number(mm)}월 ${ch.rank}위 / ${ch.total}채널` : ""}
+          {got.length ? got.map((b) => `${b.icon} ${b.name}`).join(", ") : "아직 받은 버튼이 없어요"}
+          {`, 이번 달 +${ch.monthSubs.toLocaleString("ko-KR")}`}{ch.rank ? `, ${Number(mm)}월 ${ch.rank}위 / ${ch.total}채널` : ""}
         </p>
         {next ? (
           <div className="mt-3">
@@ -115,7 +115,7 @@ export default function MyChannel() {
       {tab === "posts" && <ChannelPosts channelKey={ch.me.key} showHead={false} />}
       {tab === "rank" && (
         <section>
-          <h3 className="text-sm font-bold">📺 {Number(mm)}월 인기 채널 <span className="text-xs font-normal text-mute">이번 달 늘어난 구독자 · 매달 1일 새로 시작</span></h3>
+          <h3 className="text-sm font-bold">📺 {Number(mm)}월 인기 채널 <span className="text-xs font-normal text-mute">이번 달 늘어난 구독자, 매달 1일 새로 시작</span></h3>
           {ch.top.length ? (
             <ol className="mt-2 space-y-1">
               {ch.top.map((t) => (
@@ -123,7 +123,7 @@ export default function MyChannel() {
                   <div className="flex items-center gap-2">
                     <span className="w-6 shrink-0 tabular-nums text-mute">{t.rank}</span>
                     <ChannelFace c={t} size={32} />
-                    <button type="button" onClick={() => openChannel(t.key)} className="min-w-0 flex-1 text-left hover:underline" title="채널 보기"><b className="block truncate">{channelTitle(t)}{t.mine ? " (나)" : ""}</b><span className="text-xs text-mute">{t.nickname} · 구독한 사람 {t.followers}명</span></button>
+                    <button type="button" onClick={() => openChannel(t.key)} className="min-w-0 flex-1 text-left hover:underline" title="채널 보기"><b className="block truncate">{channelTitle(t)}{t.mine ? " (나)" : ""}</b><span className="text-xs text-mute">{t.nickname}, 구독한 사람 {t.followers}명</span></button>
                     <span className="shrink-0 tabular-nums">+{subsText(t.subs)}</span>
                     {!t.mine && (
                       <button type="button" disabled={busy} onClick={() => void run({ do: "subscribe", key: t.key })}
@@ -150,7 +150,7 @@ export default function MyChannel() {
         <section>
           <h3 className="text-sm font-bold">👥 나를 구독한 사람</h3>
           {ch.fans.length
-            ? <p className="mt-2 text-sm text-ink-soft">{ch.fans.map((f) => f.nickname).join(" · ")}</p>
+            ? <p className="mt-2 text-sm text-ink-soft">{ch.fans.map((f) => f.nickname).join(", ")}</p>
             : <p className="mt-2 text-sm text-mute">아직 없어요. 마을에서 캐릭터를 누르면 나오는 카드에서도 서로 구독할 수 있어요.</p>}
         </section>
       )}
@@ -201,7 +201,7 @@ function ChannelEditor({ ch, busy, onSave }: { ch: ChannelState; busy: boolean; 
       {file && (
         <label className="flex items-start gap-2 text-xs text-ink-soft">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
-          <span>내가 찍었거나 써도 되는 사진이에요. 다른 사람 얼굴 · 남의 캐릭터 · 상표는 올리지 않아요. 스튜디오에 오는 사람 모두에게 보이고, 신고가 3번 쌓이면 숨겨져요.</span>
+          <span>내가 찍었거나 써도 되는 사진이에요. 다른 사람 얼굴, 남의 캐릭터, 상표는 올리지 않아요. 스튜디오에 오는 사람 모두에게 보이고, 신고가 3번 쌓이면 숨겨져요.</span>
         </label>
       )}
       {msg && <p className="text-xs font-bold text-mocha-deep">{msg}</p>}

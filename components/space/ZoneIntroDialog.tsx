@@ -39,7 +39,7 @@ export default function ZoneIntroDialog({ zone, onClose }: { zone: string; onClo
       className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] max-h-[94dvh] overflow-y-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/70">
       <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
         <h2 id="zone-intro-title" className="text-lg font-black">{ZONE_INFO[zone].icon} {v.title}</h2>
-        <span className="text-xs text-ink-soft">{v.length} · AI로 만든 영상·목소리</span>
+        <span className="text-xs text-ink-soft">{v.length}, AI로 만든 영상, 목소리</span>
       </div>
       <div className="relative px-5">
         <video ref={clip} src={v.src} poster={v.poster} controls playsInline preload="auto" aria-label={`${v.title} 영상`} onError={() => setFailed(true)} onEnded={close}

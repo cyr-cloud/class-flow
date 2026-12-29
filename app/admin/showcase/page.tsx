@@ -36,7 +36,7 @@ export default async function AdminShowcasePage() {
             <ul className="mt-4 grid gap-4 sm:grid-cols-2">
               {items.map((i) => (
                 <li key={i.post_id} className={`rounded-2xl border bg-paper p-5 text-sm ${i.state === 'declined' ? 'border-mocha' : 'border-line'}`}>
-                  <p className="text-xs text-mute">{i.lesson_title} · {SHOWCASE_LABEL[i.state]}</p>
+                  <p className="text-xs text-mute">{i.lesson_title}, {SHOWCASE_LABEL[i.state]}</p>
                   <p className="mt-1 font-medium text-ink break-words">{i.title}</p>
                   <p className="text-xs text-mute">{i.author}</p>
                   {i.images.length > 0 && (

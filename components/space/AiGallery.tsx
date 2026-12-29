@@ -20,7 +20,7 @@ async function call(body: Record<string, unknown>): Promise<{ gallery?: AiGaller
   return d ?? {};
 }
 
-const SCHEDULE = "한 달 내내 출품 · 투표 · 다음 달 1일 발표";
+const SCHEDULE = "한 달 내내 출품, 투표, 다음 달 1일 발표";
 
 export default function AiGallery() {
   const [g, setG] = useState<AiGalleryState | null>(null);
@@ -68,17 +68,17 @@ export default function AiGallery() {
       {g.theme ? (
         <section className="space-y-2 rounded-2xl border border-line bg-cream p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold text-mocha-deep">이번 달 주제 · {Number(g.week.slice(5, 7))}월</p>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${g.phase === "entry" ? "bg-[#eef6e8] text-[#4e6b3a]" : "bg-mocha-tint text-mocha-deep"}`}>{g.phase === "entry" ? "출품 · 투표 중" : "지금은 투표 기간"}</span>
+            <p className="text-xs font-bold text-mocha-deep">이번 달 주제: {Number(g.week.slice(5, 7))}월</p>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${g.phase === "entry" ? "bg-[#eef6e8] text-[#4e6b3a]" : "bg-mocha-tint text-mocha-deep"}`}>{g.phase === "entry" ? "출품, 투표 중" : "지금은 투표 기간"}</span>
           </div>
           <h3 className="text-lg font-bold">🖼️ {g.theme.title}</h3>
           <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-paper p-3 font-sans text-[13px] leading-6 text-ink-soft">{g.theme.prompt}</pre>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={copy} className="rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-paper">{copied ? "복사했어요 ✓" : "📋 프롬프트 복사"}</button>
-            <p className="text-xs text-mute">ChatGPT · Gemini 같은 AI에 {g.theme.face ? "내 사진과 함께 " : ""}붙여 넣고, 나온 그림을 아래에 올려요.</p>
+            <p className="text-xs text-mute">ChatGPT, Gemini 같은 AI에 {g.theme.face ? "내 사진과 함께 " : ""}붙여 넣고, 나온 그림을 아래에 올려요.</p>
           </div>
           {g.theme.tip && <p className="text-xs text-ink-soft">💡 {g.theme.tip}</p>}
-          <p className="text-xs text-mute">{SCHEDULE} · 출품하면 🐾 {AI_ENTRY_PAWS} · 1~3등 🐾 {AI_PRIZES.join(" · ")} · 1등은 칭호 「👑 이달의 주인공」</p>
+          <p className="text-xs text-mute">{SCHEDULE}, 출품하면 🐾 {AI_ENTRY_PAWS}, 1~3등 🐾 {AI_PRIZES.join(", ")}, 1등은 칭호 「👑 이달의 주인공」</p>
         </section>
       ) : (
         <p className="rounded-2xl bg-gardenia px-4 py-3 text-ink-soft">이번 달 주제를 준비하고 있어요. 곧 새 프롬프트와 함께 열려요.</p>
@@ -93,8 +93,8 @@ export default function AiGallery() {
       )}
       {g.theme && !linked && g.phase === "entry" && !mine && <EntryForm face={g.theme.face} onDone={async () => { await load(); footprintsChanged(); }} />}
       {g.theme && !linked && g.phase === "entry" && mine && <p className="rounded-2xl bg-[#eef6e8] px-4 py-2.5 text-xs text-[#4e6b3a]">이번 달 작품을 냈어요! 바꾸려면 내 작품을 열어 지우고 다시 올려 주세요. 다른 사람 작품에는 지금 바로 투표할 수 있어요.</p>}
-      {linked && g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 좋아요를 눌러 주세요 · 여러 작품에 누를 수 있어요</p>}
-      {!linked && g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 투표해요 · 남은 표 {g.votesLeft} / {AI_VOTES} · 누가 올렸는지는 발표 때 공개돼요</p>}
+      {linked && g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 좋아요를 눌러 주세요. 여러 작품에 누를 수 있어요</p>}
+      {!linked && g.entries.some((e) => !e.mine) && <p className="text-xs font-semibold text-mocha-deep">마음에 드는 작품에 투표해요. 남은 표 {g.votesLeft} / {AI_VOTES}, 누가 올렸는지는 발표 때 공개돼요</p>}
       {message && <p role="status" className="text-xs text-mocha-deep">{message}</p>}
 
       {g.entries.length > 0 ? (
@@ -111,7 +111,7 @@ export default function AiGallery() {
                   <button type="button" disabled={busy || (!e.post && !e.voted && g.votesLeft <= 0)} aria-pressed={e.voted} onClick={() => load({ do: "vote", id: e.id })}
                     className={`w-full rounded-full py-1 text-xs font-bold disabled:opacity-40 ${e.voted ? "bg-mocha text-paper" : "border border-line-strong text-ink-soft"}`}>{e.post ? (e.voted ? "❤️ 좋아요 누름" : "🤍 좋아요") : e.voted ? "❤️ 투표함 (다시 누르면 취소)" : "🤍 투표"}</button>
                 )}
-                {e.votes !== null && <p className="text-[11px] text-mute">{e.post ? `${e.post.author} · ♥ ${e.votes} · 댓글 ${e.post.comments}` : `받은 표 ${e.votes}`}{e.reports ? ` · 신고 ${e.reports}` : ""}</p>}
+                {e.votes !== null && <p className="text-[11px] text-mute">{e.post ? `${e.post.author}, ♥ ${e.votes}, 댓글 ${e.post.comments}` : `받은 표 ${e.votes}`}{e.reports ? `, 신고 ${e.reports}` : ""}</p>}
               </div>
             </li>
           ))}
@@ -120,7 +120,7 @@ export default function AiGallery() {
 
       {g.last && g.last.ranks.length > 0 && (
         <section className="space-y-2">
-          <h3 className="font-bold">🏆 지난 달 결과 · {g.last.title}</h3>
+          <h3 className="font-bold">🏆 지난 달 결과: {g.last.title}</h3>
           <ol className="grid grid-cols-3 gap-2">
             {g.last.ranks.map((r) => (
               <li key={r.rank} className="overflow-hidden rounded-2xl border border-line bg-cream text-center">
@@ -191,7 +191,7 @@ function EntryForm({ face, onDone }: { face: boolean; onDone: () => Promise<void
       <input value={caption} maxLength={AI_CAPTION_MAX} onChange={(e) => setCaption(e.target.value)} placeholder="한 줄 설명 (선택) 예) 저는 수달이 나왔어요!" className="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-mocha" />
       <label className="flex items-start gap-2 rounded-xl bg-gardenia px-3 py-2.5 text-xs leading-5 text-ink-soft">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
-        <span><b className="text-ink">{face ? "그림 속 얼굴은 내 얼굴이에요." : "내 얼굴이거나 얼굴이 없는 그림이에요."}</b> 친구 · 가족 · 연예인 등 다른 사람의 얼굴이나 남의 캐릭터는 올리지 않아요.
+        <span><b className="text-ink">{face ? "그림 속 얼굴은 내 얼굴이에요." : "내 얼굴이거나 얼굴이 없는 그림이에요."}</b> 친구, 가족, 연예인 등 다른 사람의 얼굴이나 남의 캐릭터는 올리지 않아요.
           올린 그림은 스튜디오 회원 모두가 보고, 신고가 3번 쌓이면 숨겨지며, 내가 언제든 지울 수 있어요.</span>
       </label>
       {message && <p role="alert" className="text-xs text-rosetan">{message}</p>}

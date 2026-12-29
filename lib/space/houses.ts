@@ -117,7 +117,7 @@ export const nearHouseOf = (zone: string, p: { x: number; y: number }): House | 
 /** E 안내 글: 빈 집은 입주 창, 사는 집은 안으로 들어간다(GAME-212). 집 창(월세 · 등급 · 인사말)은 집을 누르면 열린다 */
 export const houseHint = (h: House, board: { houses: { id: string; owner: string; mine: boolean }[] } | null): string => {
   const s = board?.houses.find((x) => x.id === h.id);
-  return !s ? '🏠 빈 집 보기 · 입주하기' : s.mine ? '🏠 내 집 들어가기' : `🏠 ${s.owner}의 집 들어가기`;
+  return !s ? '🏠 빈 집 보기, 입주하기' : s.mine ? '🏠 내 집 들어가기' : `🏠 ${s.owner}의 집 들어가기`;
 };
 export const HOUSE_GREET_MAX = 30;
 export const greetText = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, HOUSE_GREET_MAX) : '');
@@ -139,4 +139,4 @@ export function leftText(ms: number): string {
   const h = Math.floor(ms / 3600000), d = Math.floor(h / 24);
   return d ? `${d}일 ${h % 24}시간` : h ? `${h}시간 ${Math.floor((ms % 3600000) / 60000)}분` : `${Math.max(1, Math.floor(ms / 60000))}분`;
 }
-export const houseTitle = (h: House) => `${h.zone === 'fantasy' ? '판타지 모험대' : '중세 왕국'} · ${HOUSE_NAMES[h.style]}`;
+export const houseTitle = (h: House) => `${h.zone === 'fantasy' ? '판타지 모험대' : '중세 왕국'}, ${HOUSE_NAMES[h.style]}`;

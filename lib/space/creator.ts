@@ -40,20 +40,20 @@ export const czoneOf = (p: Spot): CZone | null => CREATOR_ZONES.find((z) => p.x 
 /** E로 여는 자리. 그림이 없는 동안에는 화면이 이 자리에 간판을 세운다 */
 export type CreatorStand = 'pd' | 'set' | 'edit' | 'aigallery' | 'channel' | 'booth' | 'interview' | 'manager' | 'dress';
 export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
-  pd: { x: 2700, y: 1800, label: '🎬 PD 데스크 · 오늘 촬영' },
+  pd: { x: 2700, y: 1800, label: '🎬 PD 데스크: 오늘 촬영' },
   set: { x: 1075, y: 1610, label: '📸 촬영 세트장' },
   edit: { x: 4290, y: 1680, label: '✂️ 편집실' },
-  aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리 · 이달의 주제전' },
+  aigallery: { x: 2700, y: 780, label: '🖼️ AI 갤러리: 이달의 주제전' },
   // 로비 전광판 앞(GAME-236 내 채널)
-  channel: { x: 2700, y: 1480, label: '📺 내 채널 · 구독자 전광판' },
+  channel: { x: 2700, y: 1480, label: '📺 내 채널: 구독자 전광판' },
   // 녹음 부스(GAME-239, 2026-12-20): 1초 듣고 맞히기
-  booth: { x: 1412, y: 2080, label: '🎙️ 녹음 부스 · 1초 듣고 맞히기' },
+  booth: { x: 1412, y: 2080, label: '🎙️ 녹음 부스: 1초 듣고 맞히기' },
   // 인터뷰 부스(GAME-240, 2026-12-20): 내가 면접관, 이어지는 꼬리 질문 고르기
-  interview: { x: 4852, y: 2080, label: '🎤 인터뷰 부스 · 내가 면접관' },
+  interview: { x: 4852, y: 2080, label: '🎤 인터뷰 부스: 내가 면접관' },
   // 매니저 데스크(GAME-242, 2026-12-21): 공고에 맞는 경험 카드 고르기
-  manager: { x: 4008, y: 2080, label: '📇 매니저 데스크 · 공고 맞춤 카드' },
+  manager: { x: 4008, y: 2080, label: '📇 매니저 데스크: 공고 맞춤 카드' },
   // 분장실(GAME-244, 2026-12-22): 얼굴 꾸미기 스티커 · 모자 · 동물 귀를 발자국으로 사기
-  dress: { x: 548, y: 2080, label: '💄 분장실 · 얼굴 꾸미기' },
+  dress: { x: 548, y: 2080, label: '💄 분장실: 얼굴 꾸미기' },
 };
 export const CREATOR_STAND_NEAR = 170;
 /** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).

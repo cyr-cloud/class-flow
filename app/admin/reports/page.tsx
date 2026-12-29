@@ -42,13 +42,13 @@ export default async function AdminReportsPage() {
                     {a.status === 'hidden' ? '숨겨짐' : `신고 ${a.report_count}/${REPORT_HIDE_AT}`}
                   </span>
                   <span>{a.target === 'post' ? '결과물' : '댓글'}</span>
-                  <span>· {a.reasons.map(reportReasonLabel).join(', ')}</span>
+                  <span>{a.reasons.map(reportReasonLabel).join(', ')}</span>
                   <span className="ml-auto">{timeFormat.format(new Date(a.last_reported_at))}</span>
                 </p>
 
                 <p className="mt-2 font-medium text-ink break-words">{a.target === 'comment' ? `“${a.excerpt}”` : a.title}</p>
                 <p className="mt-0.5 text-xs text-mute break-words">
-                  {a.author} · {a.course_title} {a.lesson_number}차시{a.target === 'comment' && ` · 「${a.title}」의 댓글`}
+                  {a.author}, {a.course_title} {a.lesson_number}차시{a.target === 'comment' && `, 「${a.title}」의 댓글`}
                 </p>
                 {a.target === 'post' && a.excerpt && <p className="mt-2 whitespace-pre-line text-sm text-ink-soft break-words">{a.excerpt}</p>}
                 {a.images.length > 0 && (
@@ -97,8 +97,8 @@ export default async function AdminReportsPage() {
               <li key={b.user_id} className="rounded-xl border border-line bg-paper px-4 py-3 text-sm">
                 <p className="font-medium text-ink">{b.nickname}</p>
                 <p className="mt-0.5 text-xs text-mute">
-                  {b.until ? `${timeFormat.format(new Date(b.until))}까지` : '풀 때까지'} · 정지한 때 {timeFormat.format(new Date(b.created_at))}
-                  {b.reason && ` · 사유: ${b.reason}`}
+                  {b.until ? `${timeFormat.format(new Date(b.until))}까지` : '풀 때까지'}, 정지한 때 {timeFormat.format(new Date(b.created_at))}
+                  {b.reason && `, 사유: ${b.reason}`}
                 </p>
                 <div className="mt-2"><BanControls userId={b.user_id} nickname={b.nickname} banned /></div>
               </li>

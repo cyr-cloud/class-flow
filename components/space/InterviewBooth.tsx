@@ -91,13 +91,13 @@ export default function InterviewBooth() {
           return (
             <button key={i.slot} type="button" role="tab" aria-selected={n === idx} onClick={() => setAt(n)}
               className={`rounded-full border px-3 py-1 text-xs font-bold ${n === idx ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>
-              면접 {n + 1}{i.done ? ` · ${right}/3` : ""}
+              면접 {n + 1}{i.done ? `, ${right}/3` : ""}
             </button>
           );
         })}
         {prac && <button type="button" role="tab" aria-selected={idx === 2} onClick={() => setAt(2)}
           className={`rounded-full border px-3 py-1 text-xs font-bold ${idx === 2 ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper text-ink-soft"}`}>연습</button>}
-        <span className="ml-auto text-xs text-mute">맞힌 질문마다 발자국 {state.reward} · 오늘 {won}개</span>
+        <span className="ml-auto text-xs text-mute">맞힌 질문마다 발자국 {state.reward}, 오늘 {won}개</span>
       </div>
 
       {item ? (
@@ -105,8 +105,8 @@ export default function InterviewBooth() {
           <div className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2">
             {item.who?.image ? <img src={item.who.image} alt="" className="h-14 w-14 shrink-0 object-contain" /> : null}
             <div className="text-sm">
-              <p className="font-bold">{item.who?.name ?? "지원자"} · {item.role} 지원</p>
-              <p className="text-xs text-mute">{[item.who?.age && `${item.who.age}세`, item.who?.job].filter(Boolean).join(" · ")}{item.slot === 0 ? " · 연습 면접(발자국 없음)" : ""}</p>
+              <p className="font-bold">{item.who?.name ?? "지원자"}, {item.role} 지원</p>
+              <p className="text-xs text-mute">{[item.who?.age && `${item.who.age}세`, item.who?.job].filter(Boolean).join(", ")}{item.slot === 0 ? ", 연습 면접(발자국 없음)" : ""}</p>
             </div>
           </div>
 
@@ -131,7 +131,7 @@ export default function InterviewBooth() {
 
           {current && (
             <div className="mt-3">
-              <p className="text-xs font-bold text-mocha-deep">꼬리 질문 {current.n}/3 · 이 답에 무엇을 물을까요?</p>
+              <p className="text-xs font-bold text-mocha-deep">꼬리 질문 {current.n}/3, 이 답에 무엇을 물을까요?</p>
               <div className="mt-2 grid gap-2">
                 {current.options.map((o, n) => (
                   <button key={n} type="button" disabled={busy} onClick={() => choose(n + 1)}
@@ -143,7 +143,7 @@ export default function InterviewBooth() {
 
           {item.done && (
             <div className="mt-3 rounded-2xl bg-cream px-4 py-3 text-sm">
-              <p className="font-bold">면접 끝! 좋은 꼬리 질문 {item.turns.filter((t) => t.pick === t.answer).length}/3{item.gained ? ` · 발자국 ${item.gained}개` : ""}</p>
+              <p className="font-bold">면접 끝! 좋은 꼬리 질문 {item.turns.filter((t) => t.pick === t.answer).length}/3{item.gained ? `, 발자국 ${item.gained}개` : ""}</p>
               {item.tip && <p className="mt-1 text-ink-soft">💡 {item.tip}</p>}
             </div>
           )}

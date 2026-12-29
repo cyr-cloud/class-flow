@@ -109,7 +109,7 @@ export async function POST(request: Request) {
         if (pic.size > CHANNEL_PHOTO_MAX) return Response.json({ message: '사진이 너무 커요.' }, { status: 413 });
         if (!ok) return Response.json({ message: '내가 찍었거나 써도 되는 사진인지 확인해 주세요.' }, { status: 400 });
         const bytes = new Uint8Array(await pic.arrayBuffer()), ext = detectImageType(bytes);
-        if (!ext) return Response.json({ message: 'webp·jpg·png 사진만 올릴 수 있어요.' }, { status: 415 });
+        if (!ext) return Response.json({ message: 'webp, jpg, png 사진만 올릴 수 있어요.' }, { status: 415 });
         path = `${me.userId}/${randomUUID()}.${ext}`;
         const { error } = await (await createUserClient()).storage.from(CHANNEL_BUCKET).upload(path, bytes, { contentType: IMAGE_CONTENT_TYPE[ext], upsert: false });
         if (error) {
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
     if (typeof name !== 'string' || name.length > CHANNEL_NAME_MAX + 5) return bad();
     if (!agree) return Response.json({ message: '내가 찍었거나 써도 되는 사진인지 확인해 주세요.' }, { status: 400 });
     const bytes = new Uint8Array(await file.arrayBuffer()), ext = detectImageType(bytes);
-    if (!ext) return Response.json({ message: 'webp·jpg·png 사진만 올릴 수 있어요.' }, { status: 415 });
+    if (!ext) return Response.json({ message: 'webp, jpg, png 사진만 올릴 수 있어요.' }, { status: 415 });
     const path = `${me.userId}/${randomUUID()}.${ext}`;
     const { error } = await (await createUserClient()).storage.from(CHANNEL_BUCKET).upload(path, bytes, { contentType: IMAGE_CONTENT_TYPE[ext], upsert: false });
     if (error) {

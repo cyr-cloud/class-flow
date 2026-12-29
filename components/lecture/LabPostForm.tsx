@@ -145,7 +145,7 @@ export default function LabPostForm({
         <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-cream p-2">
           <Image src={attachment.preview} alt="첨부할 화면 캡처 미리보기" width={800} height={450}
             unoptimized className="max-h-52 w-full object-contain" />
-          <figcaption role="status" className="mt-2 text-xs text-ink-soft">이미지 1장 첨부됨 · ‘올리기’를 누르면 공유됩니다.</figcaption>
+          <figcaption role="status" className="mt-2 text-xs text-ink-soft">이미지 1장 첨부됨, ‘올리기’를 누르면 공유됩니다.</figcaption>
         </figure>
       )}
 

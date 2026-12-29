@@ -25,7 +25,7 @@ export default function SpiritBlessingBadge({ spirit, stars, preview, received }
     <div className={styles.spiritBadge}
       onPointerEnter={(event) => { if (event.pointerType === "mouse") setOpen(true); }}
       onPointerLeave={(event) => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":has(:focus-visible)")) setOpen(false); }}>
-      <button type="button" className={styles.spiritBadgeButton} aria-label={`정령의 가호 · ${[spirit, ...live.map((r) => r.element)].filter(Boolean).map((s) => SPIRIT_NAMES[s as Spirit]).join(", ")}`}
+      <button type="button" className={styles.spiritBadgeButton} aria-label={`정령의 가호: ${[spirit, ...live.map((r) => r.element)].filter(Boolean).map((s) => SPIRIT_NAMES[s as Spirit]).join(", ")}`}
         aria-describedby={description} aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
         onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setOpen(true); }}
@@ -42,13 +42,13 @@ export default function SpiritBlessingBadge({ spirit, stars, preview, received }
       <div id={description} className={styles.spiritTooltip} role="tooltip" hidden={!open}>
         {spirit && <>
           <strong>{SPIRIT_NAMES[spirit]}의 가호 {spiritStars(toStar(stars))}</strong>
-          {preview && <p>테스트 · 실제 효과는 보유 가호 기준</p>}
+          {preview && <p>테스트, 실제 효과는 보유 가호 기준</p>}
           <SpiritStarList element={spirit} star={toStar(stars)} how={toStar(stars) < 3} />
         </>}
         {live.map((r) => (
           <div key={r.element}>
-            <strong>{SPIRIT_NAMES[r.element]}의 가호 {spiritStars(toStar(r.stars))} · 받음</strong>
-            <p>{r.from}님이 나눠줬어요 · {Math.max(1, Math.ceil((Date.parse(r.expiresAt) - now) / 60_000))}분 남음<br />{spiritEffect(r.element, toStar(r.stars))}</p>
+            <strong>{SPIRIT_NAMES[r.element]}의 가호 {spiritStars(toStar(r.stars))}, 받음</strong>
+            <p>{r.from}님이 나눠줬어요. {Math.max(1, Math.ceil((Date.parse(r.expiresAt) - now) / 60_000))}분 남음<br />{spiritEffect(r.element, toStar(r.stars))}</p>
           </div>
         ))}
       </div>

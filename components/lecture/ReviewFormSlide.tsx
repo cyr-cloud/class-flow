@@ -33,7 +33,7 @@ function SummaryCard({ n, item, sum, total, reveal, opened, onOpen }: { n: numbe
   const head = <span className="ml-auto text-xs text-mute">응답 {sum.answered}개</span>;
   return <article className="rounded-2xl border border-line bg-white p-5 shadow-sm">
     <ItemHead n={n} item={item} right={<>
-      {sum.kind === "choice" && sum.right !== null && reveal && <span className="rounded-full bg-[#e6f2ea] px-2.5 py-0.5 text-xs font-semibold text-[#2f6e44]">정답률 {pct(sum.right, sum.answered)}% · {sum.right}/{sum.answered}명</span>}
+      {sum.kind === "choice" && sum.right !== null && reveal && <span className="rounded-full bg-[#e6f2ea] px-2.5 py-0.5 text-xs font-semibold text-[#2f6e44]">정답률 {pct(sum.right, sum.answered)}%, {sum.right}/{sum.answered}명</span>}
       {sum.kind === "scale" && sum.average !== null && <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-mocha-deep">평균 {sum.average} / {item.kind === "scale" ? item.max : ""}</span>}
       {head}</>} />
     <div className="mt-4 pl-10">
@@ -41,7 +41,7 @@ function SummaryCard({ n, item, sum, total, reveal, opened, onOpen }: { n: numbe
         const right = reveal && item.a === i; const p = pct(sum.counts[i], sum.answered);
         const color = reveal && item.a !== undefined ? (right ? RIGHT : "#c9c5bf") : SURVEY_COLORS[i % SURVEY_COLORS.length];
         return <li key={i}>
-          <div className="flex items-baseline justify-between gap-3 text-sm sm:text-base"><span className={`min-w-0 [overflow-wrap:anywhere] ${right ? "font-bold text-[#2f6e44]" : "text-ink-soft"}`}>{right && "✓ "}{label}</span><span className="shrink-0 tabular-nums text-ink"><b>{sum.counts[i]}</b>명 <span className="text-mute">· {p}%</span></span></div>
+          <div className="flex items-baseline justify-between gap-3 text-sm sm:text-base"><span className={`min-w-0 [overflow-wrap:anywhere] ${right ? "font-bold text-[#2f6e44]" : "text-ink-soft"}`}>{right && "✓ "}{label}</span><span className="shrink-0 tabular-nums text-ink"><b>{sum.counts[i]}</b>명 <span className="text-mute">{p}%</span></span></div>
           <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#efece7]"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${p}%`, background: color }} /></div>
         </li>; })}</ul>}
       {sum.kind === "scale" && item.kind === "scale" && (() => { const max = Math.max(1, ...sum.counts); return <div>
@@ -84,7 +84,7 @@ export default function ReviewFormSlide({ sessionId, content, teacher }: { sessi
     const s = formSummary(content, responses);
     return <section aria-label="복습폼 응답 요약" className="flex h-full min-h-80 min-w-0 flex-col rounded-xl bg-[#faf7f2] text-ink">
       <header className="border-b border-line px-5 pb-4 pt-5 sm:px-8">
-        <p className="text-xs font-semibold tracking-wide text-mocha">📝 복습폼 · 응답 요약</p>
+        <p className="text-xs font-semibold tracking-wide text-mocha">📝 복습폼, 응답 요약</p>
         <h2 className="mt-1 break-words text-xl font-bold sm:text-3xl">{content.prompt}</h2>
         <div className="mt-4 flex flex-wrap items-stretch gap-3">
           <div className="rounded-2xl bg-white px-5 py-3 shadow-sm"><p className="text-xs text-mute">제출</p><p className="text-3xl font-bold tabular-nums" aria-live="polite">{s.count}<span className="ml-1 text-base font-medium text-mute">명</span></p></div>
@@ -105,9 +105,9 @@ export default function ReviewFormSlide({ sessionId, content, teacher }: { sessi
   const score = reveal ? formScore(content, mine?.answers) : null;
   return <section aria-label="복습폼" className="flex h-full min-h-80 min-w-0 flex-col rounded-xl bg-[#faf7f2] text-ink">
     <header className="border-b border-line px-5 pb-4 pt-5 sm:px-8">
-      <p className="text-xs font-semibold tracking-wide text-mocha">📝 복습폼 · 혼자 풀고 제출해요</p>
+      <p className="text-xs font-semibold tracking-wide text-mocha">📝 복습폼, 혼자 풀고 제출해요</p>
       <h2 className="mt-1 break-words text-xl font-bold sm:text-3xl">{content.prompt}</h2>
-      <p className="mt-2 text-sm text-ink-soft">문항 {content.items.length}개 · 🔒 표시는 강사님만 봐요. 다른 사람의 답은 보이지 않아요.</p>
+      <p className="mt-2 text-sm text-ink-soft">문항 {content.items.length}개, 🔒 표시는 강사님만 봐요. 다른 사람의 답은 보이지 않아요.</p>
     </header>
     <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-8">
       {!showForm && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#cfe3d6] bg-[#eef6f0] px-5 py-4">
@@ -137,7 +137,7 @@ export default function ReviewFormSlide({ sessionId, content, teacher }: { sessi
                   <div className="flex flex-wrap gap-1.5">{Array.from({ length: it.max }, (_, k) => k + 1).map(k => <button key={k} type="button" aria-pressed={v === k} onClick={() => set(i, v === k ? null : k)} className={`h-11 min-w-11 flex-1 rounded-xl border text-sm font-semibold tabular-nums transition-colors ${v === k ? "border-[#795442] bg-[#795442] text-white" : "border-line bg-white text-ink-soft hover:bg-[#f3ece2]"}`}>{k}</button>)}</div>
                   <div className="mt-1.5 flex justify-between text-xs text-mute"><span>← {it.low}</span><span>{it.high} →</span></div>
                 </div>}
-                {it.kind === "text" && <label className="block"><textarea value={typeof v === "string" ? v : ""} onChange={e => set(i, e.target.value)} maxLength={500} rows={3} placeholder={it.private ? "강사님만 보는 칸이에요. 편하게 적어 주세요." : "생각나는 대로 편하게 적어 주세요."} className="w-full resize-y rounded-xl border border-line-strong bg-white p-3 text-sm sm:text-base" /><span className="text-xs text-mute">{typeof v === "string" ? v.length : 0}/500자{it.private ? " · 🔒 강사님만 봐요" : ""}</span></label>}
+                {it.kind === "text" && <label className="block"><textarea value={typeof v === "string" ? v : ""} onChange={e => set(i, e.target.value)} maxLength={500} rows={3} placeholder={it.private ? "강사님만 보는 칸이에요. 편하게 적어 주세요." : "생각나는 대로 편하게 적어 주세요."} className="w-full resize-y rounded-xl border border-line-strong bg-white p-3 text-sm sm:text-base" /><span className="text-xs text-mute">{typeof v === "string" ? v.length : 0}/500자{it.private ? ", 🔒 강사님만 봐요" : ""}</span></label>}
               </div>
             </article>;
           })}

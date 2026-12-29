@@ -59,7 +59,7 @@ export default function PetCollection({ nest: first, images, bg }: { nest: Nest 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={petImage(images, "stand", p.id, stage(p.id))} alt="" loading="lazy" />
               <b>{got ? p.name : "???"}</b>
-              {got && <small className={styles.petKind}>{p.kind} · {PET_STAGES[stage(p.id)]}</small>}
+              {got && <small className={styles.petKind}>{p.kind}, {PET_STAGES[stage(p.id)]}</small>}
               <span title={got ? p.about : undefined}>{got ? p.about : "용 둥지의 알에서"}</span>
               {got && (
                 <button type="button" disabled={busy} className={styles.petFollow} data-on={on} onClick={() => void follow(on ? null : p.id)}>

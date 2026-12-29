@@ -36,7 +36,7 @@ export default function LiveReward({ sessionId, slide, responses, reveal }: {
   if (!notice) return null;
   return (
     <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-lg">
-      🐾 {notice.what} · 발자국 +{notice.paid}
+      🐾 {notice.what}, 발자국 +{notice.paid}
     </div>
   );
 }

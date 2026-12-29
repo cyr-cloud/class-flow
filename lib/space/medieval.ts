@@ -61,7 +61,7 @@ export const MEDIEVAL_ZONES: MZone[] = [
   { id: 'library', name: '왕립 도서관', left: 300, right: 1760, top: 300, bottom: 1760 },
   { id: 'plaza', name: '분수 광장', left: 1850, right: 3500, top: 420, bottom: 2000 },
   { id: 'training', name: '훈련장', left: 3500, right: 5000, top: 420, bottom: 1300 },
-  { id: 'market', name: '시장·경마장', left: 3500, right: 5100, top: 1300, bottom: 2420 },
+  { id: 'market', name: '시장과 경마장', left: 3500, right: 5100, top: 1300, bottom: 2420 },
   { id: 'nest', name: '용 둥지', left: 4300, right: 5280, top: 2900, bottom: 3500 },
   { id: 'throne', name: '왕좌의 뜰', left: 1000, right: 4300, top: 2420, bottom: 3500 },
 ];

@@ -34,7 +34,7 @@ export default async function NicknamePage({ searchParams }: { searchParams: Pro
         {first && ' 나중에 마이페이지에서 바꿀 수 있어요.'}
       </p>
       {!first && needConsent && (
-        <p className="mt-3 rounded-xl bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">결과물·댓글을 올리려면 아래 내용을 확인하고 동의해 주세요. 한 번만 하면 돼요.</p>
+        <p className="mt-3 rounded-xl bg-mocha-tint px-4 py-3 text-sm text-mocha-deep">결과물과 댓글을 올리려면 아래 내용을 확인하고 동의해 주세요. 한 번만 하면 돼요.</p>
       )}
       <NicknameForm initial={initial} next={next} first={first} needConsent={needConsent} staff={(await checkAdmin()).access === 'admin'} />
     </PageContainer>

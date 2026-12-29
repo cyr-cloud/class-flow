@@ -21,15 +21,15 @@ interface MissionItem { slot: number; id: string; kind: string; question: string
 interface Mission { day: string; reward: number; right: number; items: MissionItem[] }
 
 const ROOMS: Record<CreatorStand, { title: string; lead: string; lines: string[] }> = {
-  pd: { title: "🎬 PD 데스크 · 오늘 촬영", lead: "신인들의 면접 답 · 자소서를 PD 눈으로 봐 주세요. 하루 세 컷이에요.", lines: [] },
+  pd: { title: "🎬 PD 데스크: 오늘 촬영", lead: "신인들의 면접 답과 자소서를 PD 눈으로 봐 주세요. 하루 세 컷이에요.", lines: [] },
   set: { title: "📸 촬영 세트장", lead: "세트와 자세를 골라 내 캐릭터 화보를 찍어요.", lines: [] },
-  edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서 · 포트폴리오를 직접 손으로 고쳐요. 책상마다 하루 세 원고예요.", lines: [] },
-  aigallery: { title: "🖼️ AI 갤러리 · 이달의 주제전", lead: "매달 새 프롬프트로 AI 그림을 만들어 걸고, 한 달 내내 투표해요. 1~3등은 다음 달 1일에 발표해요.", lines: [] },
-  booth: { title: "🎙️ 녹음 부스 · 1초 듣고 맞히기", lead: "캐릭터 목소리를 1초만 듣고 누구인지 맞혀요. 하루 다섯 문제예요.", lines: [] },
-  interview: { title: "🎤 인터뷰 부스 · 내가 면접관", lead: "지원자의 답을 듣고 가장 좋은 꼬리 질문을 골라 면접을 이어 가요. 하루 두 명이에요.", lines: [] },
-  dress: { title: "💄 분장실 · 얼굴 꾸미기", lead: "스티커 · 점 · 수염 · 볼터치 · 안경 · 모자 · 동물 귀를 발자국으로 사요. 눌러서 미리 걸쳐 볼 수 있어요.", lines: [] },
-  manager: { title: "📇 매니저 데스크 · 공고 맞춤 카드", lead: "내가 맡은 신인의 경험 카드 넷 중, 이 공고에 가장 먼저 내세울 카드를 골라요. 하루 세 장이에요.", lines: [] },
-  channel: { title: "📺 내 채널", lead: "스튜디오에서 무엇을 하든 구독자가 늘어요. 1천 · 1만 · 10만에 버튼 칭호를 받아요.", lines: [] },
+  edit: { title: "✂️ 편집실", lead: "신인 캐릭터의 자소서와 포트폴리오를 직접 손으로 고쳐요. 책상마다 하루 세 원고예요.", lines: [] },
+  aigallery: { title: "🖼️ AI 갤러리: 이달의 주제전", lead: "매달 새 프롬프트로 AI 그림을 만들어 걸고, 한 달 내내 투표해요. 1~3등은 다음 달 1일에 발표해요.", lines: [] },
+  booth: { title: "🎙️ 녹음 부스: 1초 듣고 맞히기", lead: "캐릭터 목소리를 1초만 듣고 누구인지 맞혀요. 하루 다섯 문제예요.", lines: [] },
+  interview: { title: "🎤 인터뷰 부스: 내가 면접관", lead: "지원자의 답을 듣고 가장 좋은 꼬리 질문을 골라 면접을 이어 가요. 하루 두 명이에요.", lines: [] },
+  dress: { title: "💄 분장실: 얼굴 꾸미기", lead: "스티커, 점, 수염, 볼터치, 안경, 모자, 동물 귀를 발자국으로 사요. 눌러서 미리 걸쳐 볼 수 있어요.", lines: [] },
+  manager: { title: "📇 매니저 데스크: 공고 맞춤 카드", lead: "내가 맡은 신인의 경험 카드 넷 중, 이 공고에 가장 먼저 내세울 카드를 골라요. 하루 세 장이에요.", lines: [] },
+  channel: { title: "📺 내 채널", lead: "스튜디오에서 무엇을 하든 구독자가 늘어요. 1천, 1만, 10만에 버튼 칭호를 받아요.", lines: [] },
 };
 
 export default function StudioDialog({ kind, onClose, look = null, extras = {}, onShot, onSaved }: { kind: CreatorStand; onClose: () => void; look?: PhotoLook | null; extras?: PhotoExtras; onShot?: (photo: Blob) => void; /** 분장실에서 꾸미기를 저장하면 새 입장권으로 마을에 바로 보이게 한다 */ onSaved?: (ticket: string) => Promise<void> }) {
@@ -51,7 +51,7 @@ export default function StudioDialog({ kind, onClose, look = null, extras = {}, 
       </div>
       {kind === "pd" ? <TodayShoot /> : kind === "edit" ? <EditRoom /> : kind === "aigallery" ? <AiGallery /> : kind === "channel" ? <MyChannel /> : kind === "booth" ? <RecordBooth /> : kind === "interview" ? <InterviewBooth /> : kind === "manager" ? <ManagerDesk /> : kind === "dress" ? <DressShop stand={look?.stand} onSaved={onSaved} /> : kind === "set" && onShot ? <PhotoSet look={look} extras={extras} onShot={(b) => { ref.current?.close(); onShot(b); }} /> : (
         <div className="space-y-2 px-6 py-5 text-sm">
-          {room.lines.map((l) => <p key={l} className="text-ink-soft">· {l}</p>)}
+          {room.lines.map((l) => <p key={l} className="text-ink-soft">{l}</p>)}
           <p className="pt-2 text-xs text-mute">아직 준비 중이에요. 곧 여기서 바로 할 수 있어요.</p>
         </div>
       )}
@@ -122,7 +122,7 @@ function TodayShoot() {
             {n + 1}컷 {i.choice === undefined ? "" : i.correct ? "⭕" : "❌"}
           </button>
         ))}
-        <span className="ml-auto text-xs text-mute">맞힌 컷마다 🐾 {mission.reward} · 오늘 {mission.right} / {items.length}</span>
+        <span className="ml-auto text-xs text-mute">맞힌 컷마다 🐾 {mission.reward}, 오늘 {mission.right} / {items.length}</span>
       </div>
 
       <p className="mt-4 text-xs font-bold text-mocha-deep">{item.kind}</p>

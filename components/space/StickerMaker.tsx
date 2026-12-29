@@ -10,7 +10,7 @@ import styles from "./DecoEditor.module.css";
 
 /** 올리기 약속(LEGAL-35). 화면과 DB 동의 기록(agreed_at)이 같은 내용을 가리킨다 */
 export const STICKER_RULES = [
-  "내가 직접 그린 그림만 올려요. 만화 · 게임 캐릭터, 연예인, 회사 그림을 따라 그리거나 가져오면 안 돼요.",
+  "내가 직접 그린 그림만 올려요. 만화와 게임 캐릭터, 연예인, 회사 그림을 따라 그리거나 가져오면 안 돼요.",
   "얼굴 사진, 이름, 학교, 전화번호처럼 누구인지 알 수 있는 것은 넣지 않아요.",
   "욕설, 놀리는 글, 무섭거나 불쾌한 그림은 안 돼요.",
   "친구 3명이 신고하면 바로 내려가고, 두 번 내려가면 더 올릴 수 없어요.",
@@ -100,7 +100,7 @@ export default function StickerMaker({ onDone, onClose }: { onDone: (made: Stick
         </>
       ) : (
         <label className={styles.file}>
-          <span>내가 그린 그림(png · jpg · webp)을 고르면 배경을 지우고 작게 줄여요.</span>
+          <span>내가 그린 그림(png, jpg, webp)을 고르면 배경을 지우고 작게 줄여요.</span>
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => void pickFile(e.target.files?.[0])} />
         </label>
       )}

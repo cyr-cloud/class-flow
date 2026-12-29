@@ -170,7 +170,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
 
   return (
     <main className="min-w-0 py-2">
-      <p className="eyebrow text-mocha-deep">{isTrain ? `훈련장${p.chapter ? ` · ${p.chapter}` : ""}` : fp ? "실습" : "실습 · 발자국 없음"}</p>
+      <p className="eyebrow text-mocha-deep">{isTrain ? `훈련장${p.chapter ? `, ${p.chapter}` : ""}` : fp ? "실습" : "실습, 발자국 없음"}</p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl">{p.title}</h1>
         <RewardBox kind="steps" earn={earn} fp={fp} train={isTrain} />
@@ -188,7 +188,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
             return (
               <button key={n} type="button" role="tab" aria-selected={stage === n} disabled={locked} onClick={() => goStage(n)}
                 className={`rounded-full px-3 py-1.5 text-sm font-semibold ${stage === n ? "bg-ink text-white" : "bg-cream text-ink"} disabled:opacity-40`}>
-                {locked ? "잠김 ·" : d ? (d.revealed ? "정답 봄 ·" : "✓") : `${n}`} {s.name}
+                {locked ? "잠김, " : d ? (d.revealed ? "정답 봄, " : "✓") : `${n}`} {s.name}
               </button>
             );
           })}
@@ -196,7 +196,7 @@ export default function PracticeSolver({ item: p, userId, trainDone, footprints:
         <p className="mt-2 text-xs text-mute">
           {mine ? (mine.revealed ? "정답을 본 단계예요. 다시 풀어 볼 수 있어요." : "이미 푼 단계예요. 다시 풀어 봐도 돼요.")
             : !isTrain && fp && fp.cap <= 0 ? "마을 회원은 맞히면 발자국을 받아요."
-            : fp ? (full ? "오늘 발자국 한도 끝 · 발자국 없이 계속 풀 수 있어요" : `맞히면 발자국 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
+            : fp ? (full ? "오늘 발자국 한도 끝, 발자국 없이 계속 풀 수 있어요" : `맞히면 발자국 ${Math.min(reward, (fp?.cap ?? 0) - (fp?.today ?? 0))}개`)
             : "앞 단계를 풀면 다음 단계가 열려요."}
         </p>
 

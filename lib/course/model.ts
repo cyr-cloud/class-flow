@@ -4,7 +4,7 @@
 export const CHANNELS = { youtube: '유튜브', inflearn: '인프런', live: '실시간 수업', other: '기타' } as const;
 export type Channel = keyof typeof CHANNELS;
 // unlisted: 목록·검색에는 안 나오고, 열쇠가 든 링크를 받은 사람만 본다(기업교육·국비과정용). 202611160005
-export const VISIBILITIES = { draft: '준비 중 (관리자·강의 주인만)', unlisted: '링크 있는 사람만', public: '공개' } as const;
+export const VISIBILITIES = { draft: '준비 중 (관리자와 강의 주인만)', unlisted: '링크 있는 사람만', public: '공개' } as const;
 export type Visibility = keyof typeof VISIBILITIES;
 
 export interface Course {
@@ -73,7 +73,7 @@ export function parseCourseInput(f: Fields): Parsed<CourseInput> {
   const cover = optionalHttpsUrl(f.cover_url);
   const external = optionalHttpsUrl(f.external_url);
 
-  if (slug.length < 2 || slug.length > 60 || !SLUG_PATTERN.test(slug)) errors.slug = '주소는 영문 소문자·숫자와 하이픈(-)으로 2~60자. 예: python-basic';
+  if (slug.length < 2 || slug.length > 60 || !SLUG_PATTERN.test(slug)) errors.slug = '주소는 영문 소문자, 숫자와 하이픈(-)으로 2~60자. 예: python-basic';
   if (!title || [...title].length > 80) errors.title = '강의 이름은 1~80자로 적어주세요.';
   if ([...description].length > 2000) errors.description = '소개는 2000자까지 쓸 수 있어요.';
   if (!(channel in CHANNELS)) errors.channel = '채널을 골라주세요.';
@@ -96,7 +96,7 @@ export function parseLessonInput(f: Fields): Parsed<LessonInput> {
 
   if (!title || [...title].length > 80) errors.title = '차시 제목은 1~80자로 적어주세요.';
   if (guide.length > 20000) errors.guide_md = '실습 안내는 20000자까지 쓸 수 있어요.';
-  if (shortCode && !SHORT_CODE_PATTERN.test(shortCode)) errors.short_code = '짧은 코드는 영문 소문자·숫자 3~16자. 예: py03';
+  if (shortCode && !SHORT_CODE_PATTERN.test(shortCode)) errors.short_code = '짧은 코드는 영문 소문자와 숫자 3~16자. 예: py03';
   if (!image.ok) errors.example_image_url = '예시 이미지는 https:// 로 시작하는 주소만 넣을 수 있어요.';
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { title, guide_md: guide, short_code: shortCode || null, example_image_url: image.ok ? image.value : null } };

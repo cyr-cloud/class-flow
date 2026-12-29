@@ -114,14 +114,14 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
 
   return (
     <main className="min-w-0 py-2">
-      <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5 · ` : ""}출처 {item.origin}<span className="sr-only"> · {subjectName} · {item.unit}</span></p>
+      <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5, ` : ""}출처 {item.origin}<span className="sr-only">, {subjectName}, {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl"><span className="mr-2 inline-block align-middle leading-none"><KindSticker kind={item.kind} mode={item.mode} big /></span>{item.title}</h1>
         <RewardBox kind={rewardKind(item.kind)} earn={earn} fp={fp} firstTry={firstTry} />
       </div>
       <p className="mt-1 text-xs text-mute">
-        {item.kind === "order" ? "카드를 알맞은 순서로 놓고 채점해 보세요." : item.kind === "match" ? (item.mode === "ox" ? "문장마다 O나 X를 고른 뒤 채점해 보세요." : item.mode === "pair" ? "항목마다 짝이 되는 ㄱ · ㄴ · ㄷ을 고른 뒤 채점해 보세요." : "카드마다 들어갈 칸을 고른 뒤 채점해 보세요.") : item.kind === "spot" ? (multi ? `문제가 되는 줄을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "문제가 되는 줄 하나를 고른 뒤 채점해 보세요.") : item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
-        {state ? (state.ok ? " · 풀었어요" : " · 정답을 봤어요") : ""}
+        {item.kind === "order" ? "카드를 알맞은 순서로 놓고 채점해 보세요." : item.kind === "match" ? (item.mode === "ox" ? "문장마다 O나 X를 고른 뒤 채점해 보세요." : item.mode === "pair" ? "항목마다 짝이 되는 ㄱ, ㄴ, ㄷ을 고른 뒤 채점해 보세요." : "카드마다 들어갈 칸을 고른 뒤 채점해 보세요.") : item.kind === "spot" ? (multi ? `문제가 되는 줄을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "문제가 되는 줄 하나를 고른 뒤 채점해 보세요.") : item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
+        {state ? (state.ok ? ", 풀었어요" : ", 정답을 봤어요") : ""}
       </p>
 
       {item.sections
@@ -210,7 +210,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
 
       {answer !== null && (
         <section className="mt-5 rounded-2xl border border-line bg-cream p-5" aria-label="정답과 해설">
-          <p className="eyebrow text-mocha-deep">정답 · 해설</p>
+          <p className="eyebrow text-mocha-deep">정답과 해설</p>
           {answer ? <div className="mt-2"><GuideMarkdown source={answer} /></div> : <p className="mt-2 text-sm text-mute">해설이 없어요.</p>}
         </section>
       )}
