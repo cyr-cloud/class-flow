@@ -107,3 +107,13 @@ test('최고 난이도(GAME-312): 등불 3개, 추리는 다 채운 뒤 한꺼�
   const old = fresh({ ...doc, stars: 3 });
   assert.equal(act('b', { ...doc, stars: 3 }, old, { do: 'claim', claim: 'p', option: 0, evidence: ['x'] }).ok, true, '다른 난이도는 그대로');
 });
+
+test('사건이 열리는 존: 가는 곳 가운데 가장 나중에 열리는 존이고, 앱의 모든 존에 이름표가 있다', async () => {
+  const { caseZone } = await import('../lib/space/caseZone.ts');
+  assert.equal(caseZone(['village']), 'village');
+  assert.equal(caseZone(['village', 'office']), 'office');
+  assert.equal(caseZone(['medieval', 'village']), 'medieval');
+  const { COLLECTIONS } = await import('../lib/characters/model.ts'), ui = (await import('node:fs')).readFileSync('components/space/CaseFiles.tsx', 'utf8');
+  const [names, icons] = ['ZONE:', 'ZONE_ICON:'].map((k) => ui.slice(ui.indexOf(`const ${k}`)).split('\n')[0]);
+  for (const c of COLLECTIONS) if (c.space) { assert.equal(caseZone(['village', c.space]), c.space, `${c.name} 존이 순서에 없다`); assert.ok(names.includes(`${c.space}:`) && icons.includes(`${c.space}:`), `${c.name} 이름표가 없다`); }
+});

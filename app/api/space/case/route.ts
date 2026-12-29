@@ -4,6 +4,7 @@ import { checkGame } from '@/lib/auth/game';
 import { createUserClient } from '@/lib/supabase/server';
 import { readFootprints } from '@/lib/footprints/store';
 import { actScene, canOpen, enterSpot, newState, sceneView, settleRooms, shownCases, starsOf, viewCase, type CaseDoc, type CaseState } from '@/lib/space/caseEngine';
+import { caseZone } from '@/lib/space/caseZone';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,8 +38,8 @@ export async function POST(req: Request) {
     if (f.error || p.error) return no('사건 파일을 불러오지 못했어요.', 503);
     const files = f.data as FileRow[], prog = new Map((p.data as ProgressRow[]).map((r) => [r.case_id, r])), locked = await lockedOf(files);
     const shown = shownCases(files.map((x) => ({ id: x.id, job: x.doc.job, solved: !!prog.get(x.id)?.solved_at, locked: x.zones.some((z) => locked.includes(z)) })));
-    // 아직 안 보이는 사건은 제목도 보내지 않고 직무마다 몇 개 남았는지만 알린다
-    const later = files.filter((x) => !shown.has(x.id)).map((x) => ({ job: x.doc.job, card: !!x.doc.card }));
+    // 아직 안 보이는 사건은 제목도 보내지 않고 직무와 열리는 존만 알린다
+    const later = files.filter((x) => !shown.has(x.id)).map((x) => ({ job: x.doc.job, card: !!x.doc.card, zone: caseZone(x.zones) }));
     return Response.json({ later, cases: files.filter((x) => shown.has(x.id)).map((x) => {
       const r = prog.get(x.id), lock = x.zones.filter((z) => locked.includes(z)), v = viewCase(x.id, x.doc, settleRooms(x.doc, r?.state ?? newState(x.doc)), !!r?.solved_at);
       return { ...v, who, boss, reward: x.reward, best: r?.best ?? 0, zones: x.zones, locked: lock, ...(lock.length ? { spots: [], todo: [] } : {}) };
