@@ -18,7 +18,7 @@ export default function PrivacyPage() {
               <tr><td className={cell}>로그인</td><td className={cell}>구글·네이버가 주는 이메일, 이름(별명), 계정 식별값, 로그인 시각</td><td className={cell}>본인 확인, 로그인 유지</td><td className={cell}>탈퇴할 때까지</td></tr>
               <tr><td className={cell}>가입</td><td className={cell}>닉네임, 만 {MIN_SIGNUP_AGE}세 이상 확인·약관·처리방침 동의 기록(판·시각)</td><td className={cell}>결과물·댓글에 이름 표시, 동의 증거</td><td className={cell}>탈퇴할 때까지</td></tr>
               <tr><td className={cell}>강사 신청</td><td className={cell}>직접 적은 실명, 강의 분야, 소속·하고 싶은 말(선택), 신청 시각과 심사 결과</td><td className={cell}>강사 승인 심사(본인 확인). 운영자만 봐요</td><td className={cell}>탈퇴할 때까지</td></tr>
-              <tr><td className={cell}>결과물·댓글</td><td className={cell}>올린 이미지·링크·제목·소개, 댓글, 좋아요</td><td className={cell}>다른 사람에게 보여 주기</td><td className={cell}>지울 때까지(지운 결과물은 30일 뒤 완전 삭제, 안 쓰이는 이미지는 하루 뒤 삭제)</td></tr>
+              <tr><td className={cell}>결과물·댓글</td><td className={cell}>올린 이미지·영상·링크·제목·소개, 댓글, 좋아요</td><td className={cell}>다른 사람에게 보여 주기</td><td className={cell}>지울 때까지(지운 결과물은 30일 뒤 완전 삭제, 안 쓰이는 이미지·영상은 하루 뒤 삭제)</td></tr>
               <tr><td className={cell}>신고·운영</td><td className={cell}>신고 사유·내용, 업로드 정지 기록</td><td className={cell}>문제 콘텐츠 처리, 도배 방지</td><td className={cell}>처리한 날부터 1년(신고한 사람이 탈퇴하면 그 신고는 바로 삭제)</td></tr>
               <tr><td className={cell}>실시간 수업</td><td className={cell}>수업에 들어갈 때 적은 이름(실명 아니어도 됨), 참여자 식별값, 퀴즈·투표 응답, 채팅, 실습 결과물(글·이미지), 칭찬 뽑기 결과(이름·상품·뽑은 시각)</td><td className={cell}>수업 진행, 수업 뒤 다시 보기, 강사의 학생별 정리, 참여 랭킹(강사가 켠 수업에서만 — 적은 이름·참여 점수, 로그인한 회원은 마을 대표 캐릭터 얼굴이 같은 수업 참여자에게 보여요), 칭찬 뽑기(강사가 열었을 때만 — 뽑힌 학생의 이름과 결과가 같은 수업 참여자에게 보여요)와 선물 전달 확인</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년(채팅은 쓴 날부터 1년)</td></tr>
               <tr><td className={cell}>내 강의실(로그인 저장)</td><td className={cell}>로그인한 상태로 실시간 수업에 참여하거나 마이페이지에서 「이 브라우저 기록 가져오기」를 누를 때: 내 계정과 수업의 연결(수업 코드·제목, 처음·마지막 참여 시각, 그 수업에서 쓴 참여자 식별값, 수업에서 적은 이름)</td><td className={cell}>다른 기기에서 로그인해도 마이페이지 「내 강의실」에서 지난 수업의 교안·내 답·내 결과물을 다시 보기. 강사에게는 보이지 않아요</td><td className={cell}>「목록에서 지우기」를 누르거나 탈퇴할 때까지. 마지막으로 참여한 날부터 1년이 지나면 지워요</td></tr>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       </Section>
       <Section title="3. 맡기는 곳(처리 위탁·국외 이전)">
         <ul className="list-disc pl-5">
-          <li>Supabase(미국 회사) — 회원·결과물 데이터베이스와 이미지 저장. 저장 위치는 서울(ap-northeast-2). 회사의 유지보수 접근이 있을 수 있어 아래 국외 이전 표에도 적어요</li>
+          <li>Supabase(미국 회사) — 회원·결과물 데이터베이스와 이미지·영상 저장. 저장 위치는 서울(ap-northeast-2). 회사의 유지보수 접근이 있을 수 있어 아래 국외 이전 표에도 적어요</li>
           <li>Vercel(미국 회사) — 웹사이트 운영(접속 기록), 수업 PDF·PPT 파일 저장. 화면 서버는 주로 서울, 파일은 미국 데이터센터</li>
           <li>Upstash — 실시간 수업 기록(이름·응답·실습 결과물) 저장. 해외 데이터센터</li>
           <li>Amazon Web Services — 수업 채팅, 같이 공부하기 마을(위치·대화 전달, 전광판 신청곡 목록), PPT 변환. 서버 위치는 서울</li>
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
         <p>국외 이전을 원하지 않으면 탈퇴하거나 해당 기능(AI 기능, 같이 듣기)을 쓰지 않으면 돼요. 방문 통계는 6번의 방법으로 거부할 수 있어요. 다만 데이터베이스·웹사이트 운영에 필요한 이전을 거부하면 서비스를 쓸 수 없어요.</p>
       </Section>
       <Section title="4. 지우는 방법">
-        <p>보관 기간이 끝나거나 탈퇴하면 바로 지워요. 이미지 파일은 매일 한 번 도는 정리 작업이 지워요. 백업에 남은 정보는 백업 보관 기간(최대 30일)이 지나면 함께 지워져요.</p>
+        <p>보관 기간이 끝나거나 탈퇴하면 바로 지워요. 이미지·영상 파일은 매일 한 번 도는 정리 작업이 지워요. 백업에 남은 정보는 백업 보관 기간(최대 30일)이 지나면 함께 지워져요.</p>
       </Section>
       <Section title="5. 내 정보에 대한 권리">
         <p>내 정보를 보거나 고치거나 지워 달라고 하거나, 처리를 멈춰 달라고 할 수 있어요. 닉네임은 마이페이지에서 바꾸고, 결과물·댓글은 직접 고치거나 지울 수 있어요. 마이페이지 「내 강의실」의 수업은 「목록에서 지우기」로 이 브라우저에서 지울 수 있어요(수업 안에 남은 답·결과물은 1번 「실시간 수업」 보관 기간을 따르고, 강사에게 지워 달라고 하거나 아래 메일로 요청할 수 있어요). <b className="text-ink">마이페이지 &gt; 탈퇴하기</b>로 모든 정보를 바로 지울 수 있어요(유코스토어 구매 기록이 있으면 구매 기록과 로그인 계정은 법정 보관 기간 동안 남아요). 그 밖의 요청: <a href={`mailto:${OPERATOR.email}`} className="underline underline-offset-2 hover:text-mocha">{OPERATOR.email}</a></p>
