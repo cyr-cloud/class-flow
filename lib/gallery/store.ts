@@ -24,6 +24,8 @@ export interface GalleryPost {
   liked: boolean;
   /** HTML 파일 결과물(GAL-09). 옛 DB 함수에는 없어서 선택 */
   has_html?: boolean;
+  /** 영상 결과물(GAL-12). 표지는 images[0] */
+  video?: string | null;
 }
 
 export async function postsForViewer(client: SupabaseClient, slug: string, key: string | null, lesson: number,
@@ -91,6 +93,15 @@ export async function postHtmlForViewer(client: SupabaseClient, slug: string, ke
   const { data, error } = await client.rpc('post_html_for_viewer', { p_slug: slug, p_key: key, p_lesson: lesson, p_post: postId });
   const row = error ? null : (data as { file_name: string; content: string }[] | null)?.[0];
   return row ? { name: row.file_name, content: row.content } : null;
+}
+
+// 영상 결과물 올리기(GAL-12). create_post와 같은 검사를 거친 뒤 영상을 붙인다.
+export async function createVideoPost(client: SupabaseClient, slug: string, key: string | null, lesson: number, input: PostInput, video: string): Promise<CreateResult> {
+  const { data, error } = await client.rpc('create_video_post', {
+    p_slug: slug, p_key: key, p_lesson: lesson, p_title: input.title, p_body: input.body, p_images: input.images, p_video: video,
+  });
+  if (!error && typeof data === 'string') return { ok: true, id: data };
+  return error?.code === '23514' ? { ok: false, message: '영상을 다시 올려 주세요.', field: 'video' } : createError(error?.code);
 }
 
 export async function createPost(client: SupabaseClient, slug: string, key: string | null, lesson: number, input: PostInput): Promise<CreateResult> {

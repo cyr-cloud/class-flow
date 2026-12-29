@@ -2,10 +2,11 @@
 // 결과물 올리기 (GAL-01). Next가 Origin을 검사하고, DB 함수 create_post가 강의 접근·닉네임·하루 3개를 확인한다.
 import { redirect } from 'next/navigation';
 import { cleanAccessKey, coursePath, parseLessonNumber, SLUG_PATTERN } from '@/lib/course/model';
-import { isPostId, parseComment, parseHtmlFile, parsePostInput, parseReport, postPath } from '@/lib/gallery/model';
-import { BANNED_MESSAGE, CONSENT_MESSAGE, createHtmlPost, createPost, deletePost as deletePostRow, postForViewer, updatePost } from '@/lib/gallery/store';
+import { isOwnVideoPath, isPostId, parseComment, parseHtmlFile, parsePostInput, parseReport, postPath } from '@/lib/gallery/model';
+import { BANNED_MESSAGE, CONSENT_MESSAGE, createHtmlPost, createPost, createVideoPost, deletePost as deletePostRow, postForViewer, updatePost } from '@/lib/gallery/store';
 import { azitPromptUrl, PROMPT_COURSE, type ShowcaseState } from '@/lib/azit/model';
 import { setShowcase } from '@/lib/azit/store';
+import { isRealVideo } from '@/lib/gallery/videoCheck';
 import { createUserClient } from '@/lib/supabase/server';
 
 export interface PostFormState { message?: string; errors?: Record<string, string> }
@@ -45,7 +46,13 @@ export async function submitPost(_prev: PostFormState, form: FormData): Promise<
     redirect(path + (key ? '&' : '?') + 'updated=1');
   }
 
-  const result = html?.ok
+  // 영상(GAL-12): 프롬프트 따라 하기에서 새로 올릴 때만. 표지 그림이 함께 있어야 한다.
+  const video = promptShare && form.get('video') ? String(form.get('video')) : null;
+  if (video && (!isOwnVideoPath(video, data.user.id) || !parsed.value.images.length || !(await isRealVideo(video)))) return { message: '영상을 다시 올려 주세요.' };
+
+  const result = video
+    ? await createVideoPost(client, slug, key, lesson, parsed.value, video)
+    : html?.ok
     ? await createHtmlPost(client, slug, key, lesson, parsed.value, html.value)
     : await createPost(client, slug, key, lesson, parsed.value);
   if (!result.ok) return { message: result.message, errors: result.field ? { [result.field]: result.message } : undefined };

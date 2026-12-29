@@ -30,6 +30,23 @@ export function galleryImageUrl(supabaseUrl: string, path: string): string {
   return `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${GALLERY_BUCKET}/${path}`;
 }
 
+// 영상 (GAL-12): 프롬프트 따라 하기에서만, 결과물 하나에 하나. 버킷 gallery-video(30MB · mp4/webm)와 같은 규칙.
+export const GALLERY_VIDEO_BUCKET = 'gallery-video';
+export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+export const MAX_VIDEO_SECONDS = 60;
+export const VIDEO_EXT: Record<string, 'mp4' | 'webm'> = { 'video/mp4': 'mp4', 'video/webm': 'webm' };
+export function isOwnVideoPath(path: unknown, userId: string): path is string {
+  return typeof path === 'string' && /^[0-9a-f-]{36}\/[0-9a-z-]{8,64}\.(mp4|webm)$/.test(path) && path.startsWith(userId + '/');
+}
+export function galleryVideoUrl(supabaseUrl: string, path: string): string {
+  return `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${GALLERY_VIDEO_BUCKET}/${path}`;
+}
+// 파일 앞부분: mp4는 4번째 바이트부터 "ftyp", webm은 1A 45 DF A3
+export function isVideoHead(b: Uint8Array, ext: 'mp4' | 'webm'): boolean {
+  const want = ext === 'mp4' ? [0x66, 0x74, 0x79, 0x70] : [0x1a, 0x45, 0xdf, 0xa3], at = ext === 'mp4' ? 4 : 0;
+  return b.length >= at + 4 && want.every((v, i) => b[at + i] === v);
+}
+
 export const MAX_LINKS = 3;
 export const LINK_MAX = 500;
 

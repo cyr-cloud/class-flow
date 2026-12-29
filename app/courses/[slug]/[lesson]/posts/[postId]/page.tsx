@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { coursePath, parseLessonNumber } from '@/lib/course/model';
-import { galleryImageUrl, htmlPreviewPath, isPostId, linkLabel, postPath } from '@/lib/gallery/model';
+import { galleryImageUrl, galleryVideoUrl, htmlPreviewPath, isPostId, linkLabel, postPath } from '@/lib/gallery/model';
 import { BANNED_MESSAGE, commentsForViewer, isUploadBanned, postForViewer } from '@/lib/gallery/store';
 import Comments from '@/components/gallery/Comments';
 import DeletePostButton from '@/components/gallery/DeletePostButton';
@@ -121,7 +121,12 @@ export default async function PostPage(props: Props) {
           </section>
         )}
 
-        {post.images.length > 0 && (
+        {post.video && (
+          <video src={galleryVideoUrl(supabaseUrl, post.video)} poster={post.images[0] ? galleryImageUrl(supabaseUrl, post.images[0]) : undefined}
+            controls playsInline preload="metadata" className="mx-auto mt-6 max-h-[80vh] max-w-full rounded-2xl border border-line bg-ink" />
+        )}
+
+        {!post.video && post.images.length > 0 && (
           <div className="mt-6 grid gap-3">
             {post.images.map((path, i) => {
               const src = galleryImageUrl(supabaseUrl, path);

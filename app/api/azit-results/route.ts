@@ -8,7 +8,7 @@ import { galleryImageUrl } from '@/lib/gallery/model';
 // 로그인 정보를 쓰지 않고(누가 불러도 같은 값) 5초만 저장해 둔다 → 올리거나 지운 것이 새로고침하면 거의 바로 보인다(아지트 쪽에서도 5초 더 저장될 수 있다).
 export const dynamic = 'force-dynamic';
 
-interface Row { code: string; lesson: number; id: string; title: string; body: string; image: string | null; likes: number; comments?: number; author: string; prize?: number | null }
+interface Row { code: string; lesson: number; id: string; title: string; body: string; image: string | null; video?: boolean; likes: number; comments?: number; author: string; prize?: number | null }
 
 export async function GET() {
   const env = authConfig();

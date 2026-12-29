@@ -146,8 +146,11 @@ export default async function LessonPage(props: Props) {
                       <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-semibold text-white">HTML</span>
                     </span>
                   ) : p.images[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Storage 공개 주소
-                    <img src={galleryImageUrl(supabaseUrl, p.images[0])} alt="" loading="lazy" className="aspect-[4/3] w-full bg-cream object-cover" />
+                    <span className="relative block">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Storage 공개 주소 */}
+                      <img src={galleryImageUrl(supabaseUrl, p.images[0])} alt="" loading="lazy" className="aspect-[4/3] w-full bg-cream object-cover" />
+                      {p.video && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-semibold text-white">▶ 영상</span>}
+                    </span>
                   ) : p.links[0] ? (
                     <span className="grid aspect-[4/3] place-items-center bg-cream px-3 text-center text-xs text-mocha-deep">
                       <span className="min-w-0 break-all">🔗<br />{linkLabel(p.links[0])}</span>

@@ -2,7 +2,7 @@ import { AI_GALLERY_BUCKET } from '@/lib/space/aiGallery';
 import { CHANNEL_BUCKET } from '@/lib/space/channel';
 import { FEEDBACK_BUCKET } from '@/lib/feedback';
 import { authConfig } from '@/lib/auth/config';
-import { GALLERY_BUCKET } from '@/lib/gallery/model';
+import { GALLERY_BUCKET, GALLERY_VIDEO_BUCKET } from '@/lib/gallery/model';
 import { PHOTO_BUCKET } from '@/lib/space/photos';
 import { deleteMyAccount } from '@/lib/profile/store';
 import { checkWithdrawPhrase, WITHDRAW_PHRASE } from '@/lib/profile/withdraw';
@@ -36,6 +36,13 @@ export async function POST(request: Request) {
       const { data: files } = await client.storage.from(GALLERY_BUCKET).list(folder, { limit: 100 });
       if (!files?.length) break;
       await client.storage.from(GALLERY_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
+      if (files.length < 100) break;
+    }
+    // 결과물 영상(GAL-12)
+    for (let round = 0; round < 50; round++) {
+      const { data: files } = await client.storage.from(GALLERY_VIDEO_BUCKET).list(folder, { limit: 100 });
+      if (!files?.length) break;
+      await client.storage.from(GALLERY_VIDEO_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
     for (let round = 0; round < 50; round++) {

@@ -1,13 +1,13 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { GALLERY_BUCKET } from './model';
+import { GALLERY_BUCKET, GALLERY_VIDEO_BUCKET } from './model';
 
 // 결과물 정리 작업 (GAL-05). 하루 한 번:
 // 1) 지운 지 30일 지난 결과물을 표에서 완전히 지운다(purge_deleted_posts, 댓글·좋아요도 같이 지워진다)
 // 2) 어떤 결과물에도 안 걸린 하루 지난 이미지를 Storage에서 지운다(gallery_orphan_images)
 // 둘 다 service_role 전용이라 SUPABASE_SERVICE_ROLE_KEY가 있어야 한다. 이 키는 서버 환경 변수에만 둔다.
 
-export async function runGalleryCleanup(): Promise<{ releasedImages: number; removedImages: number }> {
+export async function runGalleryCleanup(): Promise<{ releasedImages: number; removedImages: number; removedVideos: number }> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY가 설정되지 않았어요.');
@@ -31,5 +31,15 @@ export async function runGalleryCleanup(): Promise<{ releasedImages: number; rem
     }
     if (names.length < 500) break;
   }
-  return { releasedImages, removedImages };
+  // 3) 어떤 결과물에도 안 걸린 하루 지난 영상(GAL-12)
+  const orphans = await admin.rpc('gallery_orphan_videos', { p_limit: 500 });
+  if (orphans.error) throw new Error('안 쓰이는 영상 찾기 실패: ' + orphans.error.message);
+  const videos = ((orphans.data as { name: string }[] | null) ?? []).map((r) => r.name);
+  let removedVideos = 0;
+  for (let i = 0; i < videos.length; i += 100) {
+    const removed = await admin.storage.from(GALLERY_VIDEO_BUCKET).remove(videos.slice(i, i + 100));
+    if (removed.error) throw new Error('영상 지우기 실패: ' + removed.error.message);
+    removedVideos += removed.data?.length ?? 0;
+  }
+  return { releasedImages, removedImages, removedVideos };
 }
