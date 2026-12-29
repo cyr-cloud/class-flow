@@ -174,7 +174,7 @@ export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
   return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
 }
 
-export interface ActOut { ok?: boolean; text?: string; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
+export interface ActOut { ok?: boolean; text?: string; /** 틀린 카드, 줄, 칸(최고 난이도는 알려 주지 않는다) */ wrong?: string[]; /** 같은 카드를 두 번 틀리면 맞는 곳 */ fix?: Record<string, string>; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
 const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
 const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
 /** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
@@ -188,7 +188,9 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
   const c = doc.scenes[id], got: string[] = [];
   const give = (l?: string[]) => (l ?? []).forEach((x) => { if (!s.ev.includes(x)) { s.ev.push(x); got.push(x); } });
   const end = (more: ActOut = {}): ActOut => { add(s.done, id); give(c.give); return { ...more, ok: true, end: true, got, next: c.next, say: c.say }; };
-  const bad = (text: string): ActOut => { s.miss++; return { ok: false, text }; };
+  const bad = (text: string, more: ActOut = {}): ActOut => { s.miss++; return { ok: false, text, ...more }; };
+  // 무엇이 틀렸는지 알려 준다(2026-12-30 사용자 「뭐가 틀렸는지도 말을안해줘?」). 최고 난이도는 맞은 수만
+  const open = !isTop(doc);
   switch (c.kind) {
     case 'story': return a.do === 'end' ? end() : null;
     // 쉬어 가는 퍼즐은 점수에 들지 않아 화면의 완성을 그대로 믿는다. 건너뛰면 표시만 남는다
@@ -270,11 +272,14 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       if (a.do === 'hint') { const n = s.hints[q.ok] ?? 0; if (n < q.hints.length) { s.hints[q.ok] = n + 1; s.hint++; } return { redo: true }; }
       if (a.do !== 'answer') return null;
       const l = [...new Set(strs(a.rows))], n = q.rows ? l.filter((x) => q.rows!.includes(x)).length : 0;
-      if (q.rows ? n !== q.rows.length || l.length !== n : a.answer === '' || Number(a.answer) !== q.num) return bad(q.miss.replace('{n}', String(n)));
+      if (q.rows ? n !== q.rows.length || l.length !== n : a.answer === '' || Number(a.answer) !== q.num) return bad(q.miss.replace('{n}', String(n)), open && q.rows && q.rows.length > 1 ? { wrong: l.filter((x) => !q.rows!.includes(x)) } : {});
       add(s.done, q.ok); give(q.give);
       return c.asks.every((x) => s.done.includes(x.ok)) ? end() : { ok: true, got, redo: true };
     }
-    case 'sort': { const w = (a.where && typeof a.where === 'object' ? a.where : {}) as Record<string, unknown>, n = c.cards.filter((x) => w[x.id] === x.bin).length; return n === c.cards.length ? end() : bad(`${c.cards.length}장 가운데 ${n}장이 맞아요.`); }
+    case 'sort': { const w = (a.where && typeof a.where === 'object' ? a.where : {}) as Record<string, unknown>, n = c.cards.filter((x) => w[x.id] === x.bin).length; if (n === c.cards.length) return end();
+      const wrong = c.cards.filter((x) => w[x.id] !== x.bin), text = `${c.cards.length}장 가운데 ${n}장이 맞아요.`; if (!open) return bad(text);
+      const fix: Record<string, string> = {}; for (const x of wrong) { const k = `${id}:${x.id}`; s.hints[k] = (s.hints[k] ?? 0) + 1; if (s.hints[k] > 1) fix[x.id] = x.bin; }
+      return bad(`${text} 표시된 카드를 다시 골라 보세요.`, { wrong: wrong.map((x) => x.id), fix }); }
     case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(c.miss);
     case 'board': {
       if (a.do === 'done') return c.claims.every((q) => s.claims[q.id]) ? end() : null;
@@ -294,7 +299,7 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       if (o === q.a && good) { s.claims[q.id] = { option: q.options[o], evidence: l }; return { ok: true, text: '' }; }
       return bad(o === q.a ? '답은 그럴듯한데, 이은 증거가 그 답을 받쳐 주지 못해요.' : good ? '증거는 좋아요. 그 증거가 정말 그 답을 가리키나요?' : '답도 증거도 아직 약해요.');
     }
-    case 'form': { const v = nums(a.pick), n = c.rows.filter((r, i) => v[i] === r.a).length; return n === c.rows.length ? end() : bad(c.miss.replace('{n}', String(n))); }
+    case 'form': { const v = nums(a.pick), n = c.rows.filter((r, i) => v[i] === r.a).length; return n === c.rows.length ? end() : bad(c.miss.replace('{n}', String(n)), open ? { wrong: c.rows.flatMap((r, i) => (v[i] === r.a ? [] : [String(i)])) } : {}); }
     case 'report': return a.do === 'end' ? { ok: true, end: true } : null;
   }
 }

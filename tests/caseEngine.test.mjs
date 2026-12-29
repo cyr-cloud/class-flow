@@ -119,3 +119,16 @@ test('사건이 열리는 존: 가는 곳 가운데 가장 나중에 열리는 �
   const [names, icons] = ['ZONE:', 'ZONE_ICON:'].map((k) => ui.slice(ui.indexOf(`const ${k}`)).split('\n')[0]);
   for (const c of COLLECTIONS) if (c.space) { assert.equal(caseZone(['village', c.space]), c.space, `${c.name} 존이 순서에 없다`); assert.ok(names.includes(`${c.space}:`) && icons.includes(`${c.space}:`), `${c.name} 이름표가 없다`); }
 });
+
+test('나누기와 고르기: 틀린 곳을 알려 주고, 두 번 틀린 카드는 맞는 칸도 알려 준다(최고 난이도는 수만)', () => {
+  const doc = (stars) => ({ title: '', job: '', stars, intro: '', faces: {}, start: [], evidence: [], spots: [], scenes: {
+    s: { kind: 'sort', title: '', bg: '', need: [], cards: [{ id: 'a', text: '', bin: 'x' }, { id: 'b', text: '', bin: 'y' }], bins: [{ id: 'x', name: '', desc: '' }, { id: 'y', name: '', desc: '' }] },
+    f: { kind: 'form', title: '', help: '', bg: '', need: [], miss: '{n}칸', rows: [{ name: '', a: 1, list: ['', ''] }, { name: '', a: 0, list: ['', ''] }] } } });
+  const d = doc(2), s = newState(d), no = { do: 'sort', where: { a: 'x', b: 'x' } };
+  const one = actScene('s', d, s, no); assert.deepEqual([one.ok, one.wrong, one.fix], [false, ['b'], {}]);
+  assert.deepEqual(actScene('s', d, s, no).fix, { b: 'y' }); assert.equal(s.miss, 2); assert.equal(s.hint, 0);
+  assert.deepEqual(actScene('f', d, s, { do: 'pick', pick: [0, 0] }).wrong, ['0']);
+  assert.equal(actScene('s', d, s, { do: 'sort', where: { a: 'x', b: 'y' } }).end, true);
+  const t = doc(5), u = newState(t), top = actScene('s', t, u, no); actScene('s', t, u, no);
+  assert.equal(top.wrong, undefined); assert.equal(actScene('s', t, u, no).fix, undefined); assert.equal(actScene('f', t, u, { do: 'pick', pick: [0, 0] }).wrong, undefined);
+});

@@ -72,6 +72,8 @@ export function PictureSudoku({ puzzle, icons, names, boxW, boxH, mark = [], onD
   </div>;
 }
 
+/** 틀린 곳이 화면 밖에 있으면 보이게 옮긴다 */
+export const showWrong = () => setTimeout(() => document.querySelector("main [data-wrong]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
 /** 다 맞춘 모습을 잠깐 보여 준 뒤 한 번만 알린다(화면이 다시 그려져도 놓치지 않게) */
 export function useDone(ok: boolean, onDone: () => void) {
   const call = useRef(onDone);
@@ -152,11 +154,13 @@ export function PushBoxes({ map, onDone }: { map: string[]; onDone: (steps: numb
 
 export interface SortCard { id: string; text: string }
 /** 카드를 칸으로 나눈다. 몇 장이 맞았는지만 알려 준다 */
-export function SortBoard({ cards, bins, onCheck }: { cards: SortCard[]; bins: { id: string; name: string; desc: string }[]; onCheck: (where: Record<string, string>) => string | Promise<string> }) {
-  const [w, setW] = useDraft<Record<string, string>>("sort", {}, cards.map((c) => c.id)), [msg, setMsg] = useState("");
+export function SortBoard({ cards, bins, onCheck }: { cards: SortCard[]; bins: { id: string; name: string; desc: string }[]; /** 틀리면 이유. wrong 은 틀린 카드, fix 는 두 번 틀린 카드의 맞는 곳 */ onCheck: (where: Record<string, string>) => Promise<{ text: string; wrong?: string[]; fix?: Record<string, string> }> }) {
+  const [w, setW] = useDraft<Record<string, string>>("sort", {}, cards.map((c) => c.id)), [msg, setMsg] = useState(""), [wrong, setWrong] = useState<string[]>([]), [fix, setFix] = useState<Record<string, string>>({});
+  // 틀린 카드에는 고른 칸의 뜻을 다시 보여 주고, 두 번 틀리면 맞는 칸과 뜻을 알려 준다
+  const why = (id: string) => { const right = bins.find((b) => b.id === fix[id]), mine = bins.find((b) => b.id === w[id]); return right ? `❌ 맞는 곳은 「${right.name}」이에요. ${right.desc}` : mine ? `❌ 「${mine.name}」의 뜻은 「${mine.desc}」예요. 이 카드에도 맞는 말인지 다시 보세요.` : ""; };
   return <div>
     <div className={css.bins} style={{ ["--n" as string]: bins.length }}>{bins.map((b) => <div key={b.id}><b>{b.name}</b><small>{b.desc}</small></div>)}</div>
-    <ul className={css.cards}>{cards.map((c) => <li key={c.id}><span className="whitespace-pre-line">{c.text}</span><div role="group" aria-label={c.text}>{bins.map((b) => <button key={b.id} type="button" aria-pressed={w[c.id] === b.id} onClick={() => { setW({ ...w, [c.id]: b.id }); setMsg(""); }}>{b.name}</button>)}</div></li>)}</ul>
-    <div className={css.row}><button type="button" className={css.go} disabled={cards.some((c) => !w[c.id])} onClick={async () => setMsg(await onCheck(w))}>이렇게 나눌게요</button><p role="status" className={css.msg}>{msg}</p></div>
+    <ul className={css.cards}>{cards.map((c) => <li key={c.id} data-wrong={wrong.includes(c.id) || undefined}><span className="whitespace-pre-line">{c.text}{wrong.includes(c.id) && <small>{why(c.id)}</small>}</span><div role="group" aria-label={c.text}>{bins.map((b) => <button key={b.id} type="button" aria-pressed={w[c.id] === b.id} onClick={() => { setW({ ...w, [c.id]: b.id }); setMsg(""); setWrong(wrong.filter((x) => x !== c.id)); }}>{b.name}</button>)}</div></li>)}</ul>
+    <div className={css.row}><button type="button" className={css.go} disabled={cards.some((c) => !w[c.id])} onClick={async () => { const r = await onCheck(w); setMsg(r.text); setWrong(r.wrong ?? []); setFix(r.fix ?? {}); if (r.wrong?.length) showWrong(); }}>이렇게 나눌게요</button><p role="status" className={css.msg}>{msg}</p></div>
   </div>;
 }

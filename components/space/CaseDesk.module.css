@@ -1,8 +1,10 @@
 /* 분석 도구 화면. 실제 도구의 배치를 따르고(왼쪽 메뉴 · 위 기간 · 카드 · 선 · 표), 도구마다 머리 색만 다르다 */
-.desk { --tool: #1a66c9; --soft: #e8f0fc; width: min(1180px, 100%); margin: 0 auto; overflow: hidden; border-radius: 18px; background: #fff; color: #23272e; font-size: 15px; word-break: keep-all; }
+/* 창 안에서 스크롤한다. 넓은 화면은 문제를 위에 둔 채 메뉴와 보고서만, 좁거나 낮은 화면은 머리만 두고 창 전체가 움직인다 */
+.desk { --tool: #1a66c9; --soft: #e8f0fc; display: flex; flex-direction: column; width: min(1180px, 100%); margin: 0 auto; overflow: hidden; border-radius: 18px; background: #fff; color: #23272e; font-size: 15px; word-break: keep-all; }
 .desk[data-skin="tags"] { --tool: #22687f; --soft: #e2f1f5; }
 .desk[data-skin="pay"] { --tool: #5a4bb0; --soft: #edebfa; }
 .desk[data-skin="data"] { --tool: #a14f12; --soft: #fbeee2; }
+.top, .ask { flex: none; }
 .top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #dfe3e8; }
 .top b { font-size: 17px; }
 .top span { margin-left: auto; padding: 5px 12px; border: 1px solid #ccd2d9; border-radius: 8px; font-size: 14px; }
@@ -15,10 +17,12 @@
 .answer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .answer input { width: 120px; padding: 8px 10px; border: 2px solid #d6cabb; border-radius: 10px; background: #fff; font-size: 18px; }
 .chip { padding: 7px 12px; border-radius: 10px; background: var(--tool); color: #fff; font-weight: 700; font-size: 14px; }
+.chip[data-wrong] { background: #fdf1ee; color: #a2382c; box-shadow: inset 0 0 0 2px #c2554a; }
 .go { min-height: 42px; padding: 8px 18px; border-radius: 10px; background: #855e4c; color: #fff; font-weight: 800; }
 .go:disabled, .hint:disabled { background: #e6ded5; border-color: #e6ded5; color: #5e554d; }
 .ask .bad { min-height: 22px; color: #a2382c; font-weight: 700; }
-.body { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+.body { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.body nav, .main { overflow-y: auto; overscroll-behavior: contain; }
 .body nav { padding: 12px 8px; border-right: 1px solid #dfe3e8; background: #f8f9fb; }
 .body nav small { display: block; padding: 8px 10px 4px; color: #5a626c; font-weight: 700; }
 .body nav button { display: flex; width: 100%; gap: 8px; padding: 9px 12px; border-radius: 999px; text-align: left; }
@@ -53,13 +57,19 @@
 .more dt { color: #4b535d; }
 .more dd { font-weight: 700; overflow-wrap: anywhere; }
 .tail { margin-top: 12px; color: #4b535d; font-size: 14px; }
+@media (max-width: 760px), (max-height: 640px) {
+  .desk { overflow-y: auto; }
+  .top { position: sticky; top: 0; z-index: 2; background: #fff; }
+  .body { flex: none; grid-template-rows: none; } .body nav, .main { overflow-y: visible; }
+}
 @media (max-width: 760px) {
   .body { grid-template-columns: minmax(0, 1fr); }
   .body nav { display: flex; overflow-x: auto; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid #dfe3e8; }
   .body nav > div { display: flex; flex: none; }
   .body nav small { display: none; }
   .body nav button { width: auto; white-space: nowrap; }
-  .top { flex-wrap: wrap; } .main { padding: 12px; }
+  .top { gap: 8px; padding: 8px 12px; } .top b { font-size: 16px; } .top span { padding: 4px 8px; font-size: 13px; white-space: nowrap; } .top button { flex: none; padding: 8px 10px; }
+  .main { padding: 12px; }
   .table td, .table th { padding: 8px 9px; font-size: 14px; }
 }
 @media (max-width: 560px) { .cards > div { padding: 9px 10px; min-width: 0; } .cards dd { font-size: 19px; } }

@@ -11,11 +11,12 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
   view: TalkView; evidence: Evidence[]; /** 처음 만났을 때의 말 */ intro?: Beat[];
   /** 처음 해 보는 심문. 할 일을 하나씩 알려 준다 */ coach?: boolean;
   /** 몽타주 · 기록 조회처럼 말 대신 손으로 하는 판. 말이 끝나면 나타난다 */ panel?: ReactNode; paused?: boolean;
-  onAct: (act: TalkAct) => TalkReply | Promise<TalkReply>; /** 말풍선이 모두 끝났을 때 */ onIdle?: () => void; onLeave: () => void;
+  onAct: (act: TalkAct) => TalkReply | Promise<TalkReply>; /** 말풍선이 모두 끝났을 때. 다음 장면을 불러오면 Promise 를 돌려준다. true 면 마지막 말을 그대로 둔다(넘어가거나, 실패해서 다시 누를 때) */ onIdle?: () => void | Promise<boolean>; onLeave: () => void;
 }) {
   const [queue, setQueue] = useState<Beat[]>(intro ?? []), [at, setAt] = useState(0), [n, setN] = useState(0), [bag, setBag] = useState(false), [pick, setPick] = useState<string | null>(null), [proof, setProof] = useState<Evidence | null>(null);
   const [mood, setMood] = useState<{ who: string; mood: Mood }>({ who: view.who, mood: "calm" });
   const [asked, setAsked] = useState(false), [moved, setMoved] = useState(false), step = !coach ? 0 : !asked ? 1 : !moved ? 2 : 3;
+  const [leaving, setLeaving] = useState(false);
   const busy = useRef(false), now = queue[0], line = view.lines?.list[Math.min(at, view.lines.list.length - 1)];
   const text = now?.text ?? line?.text ?? "", typed = n >= text.length;
   const face = now && now.who !== "나" && view.faces[now.who] ? { who: now.who, mood: now.mood ?? "calm" } : now?.hit ? { who: view.who, mood: "shock" as Mood } : now ? mood : { who: view.who, mood: "calm" as Mood };
@@ -34,12 +35,16 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
   const art = [...new Set([...Object.values(view.faces[view.who] ?? {}), ...queue.flatMap((b) => [b.img, view.faces[b.who]?.[b.mood ?? "calm"]])])].filter(Boolean).join("|");
   useEffect(() => { for (const src of art.split("|")) if (src) { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); } }, [art]);
   const next = useCallback(() => {
-    if (!now) return;
+    if (!now || leaving) return;
     if (!typed) { setN(text.length); return; }
     if (now.who !== "나") setMood({ who: now.who, mood: now.mood ?? "calm" });
-    setN(0); setQueue((q) => q.slice(1));
-    if (queue.length === 1) { setProof(null); onIdle?.(); }
-  }, [now, typed, text, queue.length, onIdle]);
+    const clear = () => { setN(0); setQueue((q) => q.slice(1)); setProof(null); };
+    if (queue.length > 1) { setN(0); setQueue((q) => q.slice(1)); return; }
+    // 다음 장면을 불러오는 동안 심문 문장이 잠깐 보이지 않게 마지막 말을 그대로 둔다(2026-12-30 사용자 「코디가 또 무슨 말을 하는 화면이 잠깐 나왔다가 사라짐」)
+    const wait = onIdle?.();
+    if (!wait) { clear(); return; }
+    setLeaving(true); void wait.then((stay) => { setLeaving(false); if (!stay) clear(); });
+  }, [now, typed, text, queue.length, onIdle, leaving]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (paused || (e.target as HTMLElement)?.closest?.("input,textarea,button,dialog")) return;
@@ -78,7 +83,7 @@ export default function CaseTalk({ view, evidence, intro, panel, paused = false,
           <p aria-live="polite" aria-label={text}>{text.slice(0, n)}</p>
           {!now && <p className={css.guide} data-step={step || undefined}>{["한 문장씩 따로 캐묻거나 증거를 내밀어요. 이상한 문장이 나올 때까지 넘겨 보세요.", "① 먼저 「🗣️ 캐묻기」를 눌러 더 물어보세요. 아무리 물어도 점수는 깎이지 않아요.", "② 증언은 여러 문장이에요. 「뒤 문장 ▶」을 눌러 다른 문장도 들어 보세요.", "③ 모은 증거와 안 맞는 문장을 찾으면, 그 문장에서 「📒 증거 내밀기」를 누르세요."][step]}</p>}
           <div className={css.row}>
-            {now ? <><button type="button" onClick={onLeave}>나가기</button><button type="button" className={css.go} onClick={next}>{typed ? "다음 ▶" : "바로 보기"}</button></> : <>
+            {now ? <><button type="button" onClick={onLeave}>나가기</button><button type="button" className={css.go} aria-busy={leaving} onClick={next}>{typed ? "다음 ▶" : "바로 보기"}</button></> : <>
               <button type="button" onClick={() => move(-1)}>◀ 앞 문장</button><span>문장 {at + 1} / {view.lines!.list.length}</span><button type="button" data-tip={step === 2 || undefined} onClick={() => move(1)}>뒤 문장 ▶</button>
               <button type="button" className={css.press} data-tip={step === 1 || undefined} onClick={() => act({ do: "press", line: line!.id })}>🗣️ 캐묻기</button><button type="button" className={css.show} disabled={step === 1} data-tip={step === 3 || undefined} onClick={() => setBag(true)}>📒 증거 내밀기</button>
               <button type="button" onClick={onLeave}>나가기</button></>}

@@ -56,6 +56,8 @@
 .bins div { padding: 10px 12px; border-radius: 14px; background: #f3ebe6; } .bins b { display: block; font-size: 16px; } .bins small { font-size: 13px; line-height: 1.45; display: block; }
 .cards { display: grid; gap: 6px; margin-top: 12px; }
 .cards li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid #e8e0d6; border-radius: 14px; background: #fff; font-size: 16px; }
+.cards li[data-wrong] { border: 2px solid #c2554a; background: #fdf1ee; }
+.cards li small { display: block; margin-top: 4px; color: #a2382c; font-size: 14px; font-weight: 700; line-height: 1.5; }
 .cards li div { display: flex; gap: 4px; flex: none; }
 .cards button { min-height: 40px; padding: 6px 12px; border: 1px solid #d6cabb; border-radius: 10px; font-size: 14px; font-weight: 700; background: #fff; }
 .cards button[aria-pressed="true"] { background: #855e4c; border-color: #855e4c; color: #fff; }
