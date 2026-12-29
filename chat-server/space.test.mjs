@@ -31,11 +31,11 @@ async function refuse(s) { const r = once(s, 'connect_error'); s.connect(); retu
 test('ticket: only a fresh, well formed space ticket with the right key', () => {
   assert.equal(verifySpaceTicket(sign(actor(1)), secret).char, 4);
   const chatStyle = (a) => { const d = Buffer.from(JSON.stringify(a)).toString('base64url'); return `${d}.${createHmac('sha256', secret).update(d).digest('base64url')}`; };
-  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 102 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { pet: '../x' })), sign(actor(1, { pet: 3 })), sign(actor(1, { pet: 'mars5' })), sign(actor(1, { pet: 'mars33' })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
+  for (const bad of [undefined, '', 'a.b', chatStyle(actor(1)), sign(actor(1), 'x'.repeat(40)), sign(actor(1, { char: 0 })), sign(actor(1, { char: 118 })), sign(actor(1, { name: ' ' })), sign(actor(1, { costume: '../x' })), sign(actor(1, { pet: '../x' })), sign(actor(1, { pet: 3 })), sign(actor(1, { pet: 'mars5' })), sign(actor(1, { pet: 'mars33' })), sign(actor(1, { admin: 'yes' })), sign(actor(1, { exp: Date.now() - 1 }))]) {
     assert.throws(() => verifySpaceTicket(bad, secret));
   }
   // 101 테리(주인 전용 마스터)도 들어온다
-  assert.equal(verifySpaceTicket(sign(actor(1, { char: 101 })), secret).char, 101);
+  assert.equal(verifySpaceTicket(sign(actor(1, { char: 117 })), secret).char, 117);
   // 열린 공간: 예전 입장권은 빈 목록, 이상한 값은 거절
   assert.deepEqual(verifySpaceTicket(sign(actor(1)), secret).spaces, []);
   assert.deepEqual(verifySpaceTicket(sign(actor(1, { spaces: ['office'] })), secret).spaces, ['office']);
