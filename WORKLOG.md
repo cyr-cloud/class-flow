@@ -1126,3 +1126,6 @@
 - 운영: 03d11e05 배포, classflow-prod에 수업 5개를 SQL로 만듦(글 md5 같음). 로그인 없이 37쪽 200 · 파일 243개 200, 열쇠 없거나 다른 달 열쇠면 404. guide_md는 20000자까지라 9월 · 11월 가이드 0은 표와 그림 설명 표기만 줄였다
 - 교안 PDF 미리보기가 X-Frame-Options DENY에 막혀 `samples/guides/*.pdf`만 같은 사이트 끼워 넣기를 허용(next.config.ts)
 - 12월(yuko-azit) 교안 PDF `muse2612-deck.pdf`(29장, 12/29 13:06 PPT 기준)를 올리고 일자에 연결
+- 12월 웹교안(12/29): 저장소 `lecture-decks/muse-2612`(파일 75개, 35장 = 슬라이드 29 + 실습 가이드 6)를 만들고 일자의 html_url에 연결. DB 제약 때문에 `/lectures/muse-2612/index.html` 형식으로 넣는다. 생성기는 class-flow-merged `content/lectures/muse-2612/src/build.py`(git 제외)
+- 가이드 요청문에 복사 버튼. stage가 `.gdoc` 안 누르기를 먼저 막아서 document 캡처 단계에서 받는다. 저장소의 `index-old1.html`은 복사 버튼이 안 되던 첫 판(쓰지 않음)
+- 확인: 로그인 없이 휴대폰 · PC에서 35장, 영상 2개, 복사 버튼 6개 장. 강사 화면에서 실시간 수업을 시작하는 것은 확인하지 않음
