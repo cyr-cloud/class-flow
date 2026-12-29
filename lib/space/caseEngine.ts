@@ -18,7 +18,7 @@ export interface DeskRow { id: string; cells: (string | number)[]; more?: [strin
 export interface DeskPage { id: string; group: string; icon: string; name: string; note?: string; cards?: [name: string, value: string, diff?: string][]; line?: { labels: string[]; series: [name: string, values: number[]][] }; /** 둘 이상이면 위에서 고르는 「측정기준」이 된다. bar 는 막대로도 보일 칸 */ tables: { name: string; heads: string[]; bar?: number; rows: DeskRow[] }[] }
 /** 분석 도구에서 찾을 것. rows 를 고르거나(여러 화면에 걸쳐도 된다) num 을 적는다 */
 interface DeskAsk { ok: string; title: string; text?: string; rows?: string[]; num?: number; unit?: string; hints: string[]; miss: string; give: string[] }
-interface Claim { id: string; question: string; options: string[]; need: number; a: number; ev: string[] }
+interface Claim { id: string; question: string; options: string[]; need: number; a: number; ev: string[]; /** 답은 맞고 증거만 틀렸을 때 보여 줄 도움말. 화면에 미리 보내지 않는다 */ tip?: string }
 export type SceneDoc = Base & (
   | { kind: 'story'; who: string; role: string; beats: Beat[] }
   | { kind: 'talk'; who: string; role: string; intro: Beat[]; wrong: string; stages: StageDoc[] }
@@ -299,7 +299,10 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       if (!q || s.claims[q.id] || !q.options[o] || l.length !== q.need || l.some((x) => !s.ev.includes(x))) return null;
       const good = l.every((x) => q.ev.includes(x));
       if (o === q.a && good) { s.claims[q.id] = { option: q.options[o], evidence: l }; return { ok: true, text: '' }; }
-      return bad(o === q.a ? '답은 그럴듯한데, 이은 증거가 그 답을 받쳐 주지 못해요.' : good ? '증거는 좋아요. 그 증거가 정말 그 답을 가리키나요?' : '답도 증거도 아직 약해요.');
+      // 어느 쪽이 틀렸는지, 어느 증거가 안 이어지는지 알려 준다. 세 번 틀리면 정답도(2026-12-30 사용자 「명확하지 않은 문제들은 명확하게수정해야할듯, 증거 연결하는것도 그렇고」)
+      const name = (x: string) => `「${doc.evidence[x]?.name ?? x}」`, weak = l.filter((x) => !q.ev.includes(x));
+      if (tired(`claim:${q.id}`)) { const can = q.ev.filter((x) => s.ev.includes(x)); return bad(`정답: ${q.options[q.a]}. 이을 증거: ${can.map(name).join(', ')}${can.length > q.need ? ` 가운데 ${q.need}개` : ''}. 왜 그런지 읽어 보고 이어 주세요.`, { wrong: weak }); }
+      return o === q.a ? bad(`답은 맞았어요! 다시 고를 증거: ${weak.map(name).join(', ')}. ${q.tip ?? ''}`.trim(), { wrong: weak }) : bad(good ? '이은 증거는 좋아요. 그런데 답이 달라요. 증거를 다시 읽고 답을 바꿔 보세요.' : '답이 달라요. 증거를 다시 읽고 답부터 골라 보세요.');
     }
     case 'form': { const v = nums(a.pick), n = c.rows.filter((r, i) => v[i] === r.a).length; return n === c.rows.length ? end() : bad(c.miss.replace('{n}', String(n)), open ? { wrong: c.rows.flatMap((r, i) => (v[i] === r.a ? [] : [String(i)])) } : {}); }
     case 'report': return a.do === 'end' ? { ok: true, end: true } : null;

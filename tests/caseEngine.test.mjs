@@ -134,3 +134,13 @@ test('나누기와 고르기: 틀린 곳을 알려 주고, 두 번 틀린 카드
   const t = doc(5), u = newState(t), top = actScene('s', t, u, no); actScene('s', t, u, no);
   assert.equal(top.wrong, undefined); assert.equal(actScene('s', t, u, no).fix, undefined); assert.equal(actScene('f', t, u, { do: 'pick', pick: [0, 0] }).wrong, undefined);
 });
+
+test('추리판: 답과 증거 중 무엇이 틀렸는지 알려 주고, 세 번 틀리면 정답과 이을 증거를 알려 준다. 도움말은 미리 보내지 않는다', () => {
+  const E = (id) => ({ id, icon: '', name: `증거${id}`, desc: '' });
+  const d = { title: '', job: '', stars: 2, intro: '', faces: {}, start: ['p', 'q', 'r'], evidence: { p: E('p'), q: E('q'), r: E('r') }, spots: [], scenes: { b: { kind: 'board', bg: '', need: [], claims: [{ id: 'c', question: '?', options: ['가', '나'], need: 1, a: 1, ev: ['p', 'q'], tip: '비밀도움' }] } } };
+  const s = newState(d), go = (option, ...evidence) => actScene('b', d, s, { do: 'claim', claim: 'c', option, evidence });
+  assert.doesNotMatch(JSON.stringify(sceneView('b', d, s)), /비밀도움/);
+  const half = go(1, 'r'); assert.deepEqual([half.ok, half.wrong], [false, ['r']]); assert.match(half.text, /답은 맞았어요.*증거r.*비밀도움/);
+  assert.match(go(0, 'p').text, /답이 달라요/); assert.match(go(0, 'r').text, /정답: 나\. 이을 증거: 「증거p」, 「증거q」 가운데 1개/);
+  assert.equal(go(1, 'q').ok, true);
+});
