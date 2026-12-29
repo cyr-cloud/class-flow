@@ -191,6 +191,8 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
   const bad = (text: string, more: ActOut = {}): ActOut => { s.miss++; return { ok: false, text, ...more }; };
   // 무엇이 틀렸는지 알려 준다(2026-12-30 사용자 「뭐가 틀렸는지도 말을안해줘?」). 최고 난이도는 맞은 수만
   const open = !isTop(doc);
+  /** 숫자 문제를 세 번째 틀리면 정답을 알려 준다(막혀서 다음으로 못 가는 일이 없게) */
+  const tired = (k: string) => { s.hints[k] = (s.hints[k] ?? 0) + 1; return open && s.hints[k] > 2; };
   switch (c.kind) {
     case 'story': return a.do === 'end' ? end() : null;
     // 쉬어 가는 퍼즐은 점수에 들지 않아 화면의 완성을 그대로 믿는다. 건너뛰면 표시만 남는다
@@ -280,7 +282,7 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       const wrong = c.cards.filter((x) => w[x.id] !== x.bin), text = `${c.cards.length}장 가운데 ${n}장이 맞아요.`; if (!open) return bad(text);
       const fix: Record<string, string> = {}; for (const x of wrong) { const k = `${id}:${x.id}`; s.hints[k] = (s.hints[k] ?? 0) + 1; if (s.hints[k] > 1) fix[x.id] = x.bin; }
       return bad(`${text} 표시된 카드를 다시 골라 보세요.`, { wrong: wrong.map((x) => x.id), fix }); }
-    case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(c.miss);
+    case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(tired(id) ? `${c.miss} 정답: ${c.answer.toLocaleString('ko-KR')}${c.unit}. 왜 그런지 확인하고 적어 보세요.` : c.miss);
     case 'board': {
       if (a.do === 'done') return c.claims.every((q) => s.claims[q.id]) ? end() : null;
       if (isTop(doc)) {

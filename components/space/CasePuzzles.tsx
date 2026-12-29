@@ -6,11 +6,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDraft } from "./caseDraft";
 import css from "./CasePuzzles.module.css";
 
-/** 퍼즐 틀. 오래 막히면 넘어갈 수 있다(점수에는 안 들어간다) */
-export function PuzzleFrame({ title, help, skipAfter = 180, onSkip, onBack, children }: { title: string; help: ReactNode; /** 초 */ skipAfter?: number; onSkip?: () => void; /** 이 퍼즐을 연 방으로 돌아가기 */ onBack?: () => void; children: ReactNode }) {
-  const [late, setLate] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setLate(true), skipAfter * 1000); return () => clearTimeout(t); }, [skipAfter]);
-  return <section className={css.frame} aria-label={title}>{onBack && <button type="button" className={css.back} onClick={onBack}>← 방으로 돌아가기</button>}<h2>{title}</h2><p className={css.help}>{help}</p>{children}{late && onSkip && <button type="button" className={css.skip} onClick={onSkip}>많이 막혔나요? 이 퍼즐 넘어가기</button>}</section>;
+/** 퍼즐 틀. 막히면 넘어갈 수 있다(점수에는 안 들어간다). 처음부터 버튼을 보여 주고 1분 뒤에 열린다(2026-12-30 사용자 「이런데서 막혀서 다음 문제 못풀면 어떻게해?」). 나갔다 와도 시간은 이어진다 */
+export function PuzzleFrame({ title, help, skipAfter = 60, onSkip, onBack, children }: { title: string; help: ReactNode; /** 초 */ skipAfter?: number; onSkip?: () => void; /** 이 퍼즐을 연 방으로 돌아가기 */ onBack?: () => void; children: ReactNode }) {
+  const [spent, setSpent] = useDraft("spent", 0), left = Math.max(0, skipAfter - spent), late = left === 0;
+  useEffect(() => { if (late) return; const t = setInterval(() => setSpent((n) => n + 1), 1000); return () => clearInterval(t); }, [late, setSpent]);
+  return <section className={css.frame} aria-label={title}>{onBack && <button type="button" className={css.back} onClick={onBack}>← 방으로 돌아가기</button>}<h2>{title}</h2><p className={css.help}>{help}</p>{children}{onSkip && <div className={css.skip}><p>{late ? "막혔다면 건너뛰어도 괜찮아요. 점수는 깎이지 않아요." : "어려우면 잠시 뒤에 건너뛸 수 있어요. 점수는 깎이지 않아요."}</p><button type="button" disabled={!late} onClick={onSkip}>{late ? "이 퍼즐 건너뛰기" : `건너뛰기 (${left}초 뒤)`}</button></div>}</section>;
 }
 
 /** 그림 스도쿠. boxW x boxH 가 한 묶음. 0은 빈칸 */
