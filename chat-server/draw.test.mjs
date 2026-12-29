@@ -39,13 +39,15 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
     assert.ok(d.stroke(drawer, { p: [0, 0, 10, 10] }));
     assert.equal(d.stroke('p9', { p: [0, 0, 10, 10] }), null);
     const others = ['p0', 'p1', 'p2'].filter((p) => p !== drawer);
+    if (r % 2) { step(DRAW.HINT_AT); assert.equal(d.view().hint, 'ㅅㄱ', '시간이 지나면 초성'); } else assert.equal(d.view().hint, null);
+    assert.equal(d.stroke(drawer, { p: [5, 5], k: 0 }), null, '문제 그림에는 스티커를 못 쓴다');
     assert.equal(d.guess(others[0], '바나나').right, false);
     assert.equal(d.guess(others[0], '사 과').right, true);
     assert.equal(d.view().phase, 'reveal', '한 명이 맞히면 바로 끝난다');
     assert.deepEqual(d.view().guessed, [others[0]]);
     assert.equal(d.guess(others[1], '사과').ok, false, '두 번째 사람은 점수를 못 받는다');
     const got = (p) => d.view().players.find((x) => x.pid === p).score - before(p);
-    assert.deepEqual([got(others[0]), got(drawer), got(others[1])], [DRAW.HIT, DRAW.DRAWER, 0]);
+    assert.deepEqual([got(others[0]), got(drawer), got(others[1])], [DRAW.HIT + (r % 2 ? 0 : DRAW.FAST_BONUS), DRAW.DRAWER, 0]);
     step(DRAW.REVEAL);
   }
   const end = sent.find(([e]) => e === 'draw:end')[1];
@@ -56,6 +58,17 @@ test('모집 → 고르기 → 그리기 → 맞히기 → 10문제 → 순위 �
   const other = ['p0', 'p1', 'p2'].find((p) => p !== loser);
   assert.ok(d.stroke(other, { p: [100, 100, 200, 200] }));
   assert.equal(d.stroke(loser, { p: [100, 100, 200, 200] }), null);
+  assert.deepEqual(d.stroke(other, { p: [300, 300, 9, 9], w: 2, k: 1, i: 'a1' }), { p: [300, 300], c: 0, w: 2, k: 1, i: 'a1' });
+  assert.equal(d.stroke(other, { p: [1, 1], k: DRAW.STICKER_KINDS }), null, '없는 스티커');
+  assert.equal(d.move(loser, ['a1'], 5, 5), null, '꼴등은 못 옮긴다');
+  assert.deepEqual(d.move(other, ['a1'], 50, -900), { ids: ['a1'], dx: 50, dy: -300 }, '밖으로는 안 나간다');
+  assert.deepEqual(d.strokes().find((l) => l.i === 'a1').p, [350, 0]);
+  assert.equal(d.move(other, ['없음'], 5, 5), null);
+  assert.deepEqual(d.erase(loser, ['a1']), [], '꼴등은 못 지운다');
+  assert.deepEqual(d.erase(other, ['a1', 'zz']), ['a1']);
+  for (let i = 0; i < DRAW.STICKERS; i++) assert.ok(d.stroke(other, { p: [1, 1], k: 0, i: `s${i}` }));
+  assert.equal(d.stroke(other, { p: [1, 1], k: 0 }), null, '스티커 수 제한');
+  assert.equal(d.erase(other, Array.from({ length: DRAW.STICKERS }, (_, i) => `s${i}`)).length, DRAW.STICKERS);
   step(DRAW.DOODLE);
   assert.deepEqual(doodle, [[loser, 1]]);
   assert.equal(d.view(), null);
@@ -68,4 +81,10 @@ test('3명이 안 되면 시작하지 않는다', () => {
   step(DRAW.GATHER);
   assert.equal(d.view(), null);
   assert.equal(sent.at(-2)[1].why, 'few');
+});
+
+test('스티커 수가 화면과 같다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../components/space/DoodleStickers.tsx', import.meta.url), 'utf8');
+  assert.equal(src.split('export const DOODLE_STICKERS')[1].split('\n];')[0].match(/\{ name: "/g).length, DRAW.STICKER_KINDS);
 });

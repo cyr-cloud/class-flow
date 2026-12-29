@@ -1202,7 +1202,11 @@
 /* 왼쪽 패널 묶음(팀 · 오늘 할 일)과 한 번에 접기(2026-12-22) */
 .leftStack { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100% - 180px); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; padding: 2px 4px 6px 2px; } /* 2026-12-22 숫자가 오른쪽에서 잘리던 것: 세로 스크롤바가 폭을 먹어 가로로 넘쳤다 */
 .leftStack .teamCard { position: static; transform: none; width: 216px; } /* 2026-12-22 「가로로 좀더 넓혀야해」 */
-.panelsFold { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--color-line-strong); background: #fffffff0; font-size: 11.5px; font-weight: 700; color: var(--color-ink-soft); }
+.foldBox { position: relative; }
+.foldBox .teamCardHead { padding-right: 28px; min-width: 0; }
+.teamCardHead small, .teamCardHead em { flex: none; white-space: nowrap; }
+.panelsFold { position: absolute; z-index: 2; top: 5px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 11px; color: var(--color-ink-soft); } /* 판 제목 오른쪽 */
+.panelsFold:hover { background: var(--color-mocha-tint); color: var(--color-ink); }
 .panelsIcon { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 16px; border: 1px solid var(--color-line-strong); background: #fffffff0; box-shadow: 0 2px 8px #0000001a; font-size: 18px; color: var(--color-ink); } /* 2026-12-22 「따로따로 접을수있게」: 왼쪽 줄 안에 쌓인다 */
 .panelsIcon small { font-size: 12.5px; font-weight: 700; }
 .todayPanel { width: 216px; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--color-line-strong); border-radius: 16px; background: #fffffff0; box-shadow: 0 2px 8px #0000001a; color: var(--color-ink); }

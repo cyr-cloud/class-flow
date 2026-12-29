@@ -3219,19 +3219,19 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <div className={styles.leftStack} onPointerDown={(e) => e.stopPropagation()}>
           {panelsFold.is(folded, "team") ? (
             <button type="button" className={styles.panelsIcon} title="팀 펼치기" aria-label="팀 패널 펼치기" onClick={() => panelsFold.set("team", false)}>👥 <small>팀</small> ▸</button>
-          ) : (<>
-            <button type="button" className={styles.panelsFold} title="팀 패널 접기" onClick={() => panelsFold.set("team", true)}>◀ 팀 접기</button>
+          ) : (<div className={styles.foldBox}>{/* 접기 버튼은 판 제목 오른쪽에 둔다(2026-12-29 사용자 「같은 패널에서 접게」) */}
+            <button type="button" className={styles.panelsFold} title="팀 접기" aria-label="팀 접기" onClick={() => panelsFold.set("team", true)}>◀</button>
             <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
               onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
-          </>)}
+          </div>)}
           {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && (panelsFold.is(folded, "today") ? (
             <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? ` · 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
               📋 <small>오늘 할 일</small>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>} ▸
             </button>
-          ) : (<>
-            <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" onClick={() => panelsFold.set("today", true)}>◀ 오늘 할 일 접기</button>
+          ) : (<div className={styles.foldBox}>
+            <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" aria-label="오늘 할 일 접기" onClick={() => panelsFold.set("today", true)}>◀</button>
             <TodayPanel key={zoneOfWhere(where)} today={studioToday} here={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
-          </>))}
+          </div>))}
         </div>
       )}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>

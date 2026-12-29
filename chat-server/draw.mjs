@@ -9,9 +9,11 @@ export const DRAW = {
   GATHER: 30000, // 모집
   PICK: 12000, // 그리는 사람이 제시어 고르기
   ROUND: 70000, // 그리기
-  HINT_AT: 35000, // 이만큼 지나면 첫 글자를 보여 준다
+  HINT_AT: 35000, // 이만큼 지나면 초성을 보여 준다
   REVEAL: 5000, // 정답 공개
   HIT: 100, // 맞힌 사람 점수
+  FAST: 30000, // 이 안에 맞히면
+  FAST_BONUS: 50, // 더 받는 점수
   DRAWER: 50, // 맞히게 그린 사람 점수
   ROUNDS: 10,
   MIN: 3,
@@ -22,18 +24,35 @@ export const DRAW = {
   STROKES: 600, // 한 그림에 남기는 선 수
   POINTS: 400, // 선 하나의 점 수
   DOODLE_STROKES: 300,
+  STICKER_KINDS: 18, // components/space/DoodleStickers.tsx의 스티커 수
+  STICKERS: 40, // 한 얼굴에 붙이는 스티커 수
 };
+
+const CHO = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
+/** 초성 힌트: 사과 → ㅅㄱ. 한글이 아닌 글자는 그대로 */
+export const initials = (word) => [...String(word)].map((ch) => { const n = ch.charCodeAt(0) - 0xac00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : ch; }).join('');
 
 /** 맞히기 비교: 띄어쓰기 · 대소문자 · 끝의 문장부호를 무시한다 */
 export const normWord = (s) => String(s ?? '').toLowerCase().replace(/[\s.,!?~·'"]/g, '');
 
-/** 선 하나: { p: [x0,y0,x1,y1,…] 0~1000 정수, c: 색 번호 0~9, w: 굵기 번호 0~3 } */
+/** 선 하나: { p: [x0,y0,x1,y1,…] 0~1000 정수, c: 색 번호 0~9, w: 굵기 번호 0~3, i: 지우개가 쓰는 이름 }. 스티커는 { p: [x,y], k: 스티커 번호, w: 크기 } */
 export function cleanStroke(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.p)) return null;
   const p = s.p.slice(0, DRAW.POINTS * 2).map((v) => Math.max(0, Math.min(1000, Math.round(Number(v)))));
   if (p.length < 2 || p.length % 2 || p.some((v) => !Number.isFinite(v))) return null;
   const c = Number.isInteger(s.c) && s.c >= 0 && s.c <= 9 ? s.c : 0, w = Number.isInteger(s.w) && s.w >= 0 && s.w <= 3 ? s.w : 1;
-  return { p, c, w };
+  const id = typeof s.i === 'string' && /^[a-z0-9]{1,16}$/.test(s.i) ? { i: s.i } : {};
+  if (s.k !== undefined) return Number.isInteger(s.k) && s.k >= 0 && s.k < DRAW.STICKER_KINDS ? { p: p.slice(0, 2), c: 0, w, k: s.k, ...id } : null;
+  return { p, c, w, ...id };
+}
+
+/** 고른 것들을 (dx, dy)만큼 옮긴다. 그림판 밖으로는 나가지 않게 줄인 이동량을 함께 돌려준다. components/space/Doodle.tsx의 shiftBy와 같다 */
+export function shiftBy(list, ids, dx, dy) {
+  const want = new Set(ids), hit = list.filter((l) => l.i && want.has(l.i));
+  if (!hit.length) return null;
+  const xs = hit.flatMap((l) => l.p.filter((_, i) => i % 2 === 0)), ys = hit.flatMap((l) => l.p.filter((_, i) => i % 2 === 1));
+  const x = Math.round(Math.max(-Math.min(...xs), Math.min(1000 - Math.max(...xs), dx))), y = Math.round(Math.max(-Math.min(...ys), Math.min(1000 - Math.max(...ys), dy)));
+  return { dx: x, dy: y, list: list.map((l) => (l.i && want.has(l.i) ? { ...l, p: l.p.map((v, i) => v + (i % 2 ? y : x)) } : l)) };
 }
 
 /**
@@ -51,11 +70,13 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
   const view = () => g && {
     id: g.id, phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, players: players(),
     round: g.turn + 1, rounds: DRAW.ROUNDS, drawer: g.drawer,
-    ...(g.phase === 'draw' ? { len: [...g.word].length, hint: now() - g.startedAt >= DRAW.HINT_AT ? [...g.word][0] : null, guessed: [...g.guessed] } : {}),
-    ...(g.phase === 'reveal' ? { word: g.word, guessed: [...g.guessed] } : {}),
+    ...(g.phase === 'draw' ? { len: [...g.word].length, hint: now() - g.startedAt >= DRAW.HINT_AT ? initials(g.word) : null, guessed: [...g.guessed] } : {}),
+    ...(g.phase === 'reveal' ? { word: g.word, guessed: [...g.guessed], fast: !!g.fast } : {}),
     ...(g.phase === 'doodle' ? { loser: g.loser } : {}),
   };
   const tell = () => send('draw', view());
+  /** 이 사람이 지금 고칠 수 있는 그림 */
+  const editing = (pid) => (g.phase === 'draw' && pid === g.drawer ? 'strokes' : g.phase === 'doodle' && g.players.has(pid) && pid !== g.loser ? 'doodle' : null);
   const here = () => new Set(people().map((p) => p.pid));
   function stop() { g = null; coolUntil = now() + DRAW.COOL; send('draw', null); }
   function nextDrawer() {
@@ -75,7 +96,7 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
     sendTo(pid, 'draw:pick', { game: g.id, round: g.turn + 1, ticket: pickTicket(pid, g.id, g.turn + 1) });
   }
   function startDraw(word) {
-    Object.assign(g, { phase: 'draw', word, startedAt: now(), endsAt: now() + DRAW.ROUND, hinted: false });
+    Object.assign(g, { phase: 'draw', word, startedAt: now(), endsAt: now() + DRAW.ROUND, hinted: false, fast: false });
     tell();
   }
   function reveal() {
@@ -157,9 +178,28 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       if (!g) return null;
       const line = cleanStroke(s);
       if (!line) return null;
-      if (g.phase === 'draw' && pid === g.drawer) { if (g.strokes.length >= DRAW.STROKES) return null; g.strokes.push(line); return line; }
-      if (g.phase === 'doodle' && g.players.has(pid) && pid !== g.loser) { if (g.doodle.length >= DRAW.DOODLE_STROKES) return null; g.doodle.push(line); return line; }
+      if (g.phase === 'draw' && pid === g.drawer && line.k === undefined) { if (g.strokes.length >= DRAW.STROKES) return null; g.strokes.push(line); return line; }
+      if (g.phase === 'doodle' && g.players.has(pid) && pid !== g.loser) { if (g.doodle.length >= DRAW.DOODLE_STROKES || line.k !== undefined && g.doodle.filter((x) => x.k !== undefined).length >= DRAW.STICKERS) return null; g.doodle.push(line); return line; }
       return null;
+    },
+    /** 끌어서 옮기기(2026-12-29 사용자 「그린다음 이동도 가능하게 드래그해서」) */
+    move(pid, ids, dx, dy) {
+      if (!g || !Array.isArray(ids) || !Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+      const key = editing(pid);
+      if (!key) return null;
+      const clean = ids.slice(0, DRAW.STROKES).filter((x) => typeof x === 'string'), r = shiftBy(g[key], clean, dx, dy);
+      if (!r || !r.dx && !r.dy) return null;
+      g[key] = r.list;
+      return { ids: clean, dx: r.dx, dy: r.dy };
+    },
+    /** 지우개(2026-12-29 사용자 「얼굴 낙서하는거 지우개도」). 지운 이름만 돌려준다 */
+    erase(pid, ids) {
+      if (!g || !Array.isArray(ids)) return [];
+      const key = editing(pid);
+      if (!key) return [];
+      const want = new Set(ids.slice(0, DRAW.STROKES).filter((x) => typeof x === 'string')), gone = g[key].filter((l) => l.i && want.has(l.i)).map((l) => l.i);
+      if (gone.length) g[key] = g[key].filter((l) => !l.i || !want.has(l.i));
+      return gone;
     },
     clear(pid) {
       if (!g || g.phase !== 'draw' || pid !== g.drawer) return false;
@@ -173,10 +213,11 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       if (!t) return { ok: false };
       if (normWord(t) === normWord(g.word)) {
         g.guessed.add(pid);
-        g.players.get(pid).score += DRAW.HIT;
+        g.fast = now() - g.startedAt < DRAW.FAST; // 빨리 맞히면 점수를 더 준다(2026-12-29 사용자 「30초 이전에 맞추면 점수 더」)
+        g.players.get(pid).score += DRAW.HIT + (g.fast ? DRAW.FAST_BONUS : 0);
         const d = g.players.get(g.drawer);
         if (d) d.score += DRAW.DRAWER;
-        send('draw:hit', { pid, name: g.players.get(pid).name });
+        send('draw:hit', { pid, name: g.players.get(pid).name, fast: g.fast });
         sendTo(pid, 'draw:right', { word: g.word });
         // 한 명이 맞히면 그 문제는 바로 끝난다(2026-12-29 사용자 「한명만 맞춰도 끝나야지 왜 다맞출때까지 진행해?」)
         g.played++;
