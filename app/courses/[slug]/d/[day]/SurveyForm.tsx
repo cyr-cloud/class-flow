@@ -7,7 +7,7 @@ const box = 'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 
 const SENT = 'cf-day-survey-sent';
 
 /** 사후 설문 (CLS-117). 이름과 이메일은 받지 않는다 */
-export function SurveyForm({ slug, day, accessKey }: { slug: string; day: string; accessKey: string | null }) {
+export function SurveyForm({ slug, day, accessKey, preview = false }: { slug: string; day: string; accessKey: string | null; preview?: boolean }) {
   const [state, action, pending] = useActionState(sendDaySurvey, {});
   // 잘못 보내도 쓴 글이 지워지지 않게 값을 들고 있는다
   const [v, setV] = useState({ rating: '', helpful: '', improve: '', next_topic: '' });
@@ -19,7 +19,7 @@ export function SurveyForm({ slug, day, accessKey }: { slug: string; day: string
   );
   return (
     // action={…}로 보내면 React가 보낸 뒤 칸을 비워 고른 점수가 사라진다 — 직접 보낸다
-    <form onSubmit={(e) => { e.preventDefault(); sessionStorage.setItem(SENT, '1'); const f = new FormData(e.currentTarget); startTransition(() => action(f)); }} className="mt-4 grid gap-5">
+    <form onSubmit={(e) => { e.preventDefault(); if (preview) return; sessionStorage.setItem(SENT, '1'); const f = new FormData(e.currentTarget); startTransition(() => action(f)); }} className="mt-4 grid gap-5">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="key" value={accessKey ?? ''} />
@@ -40,10 +40,21 @@ export function SurveyForm({ slug, day, accessKey }: { slug: string; day: string
       {area('next_topic', '다음에 듣고 싶은 주제가 있나요?')}
       <p className="text-xs leading-relaxed text-mute">답은 다음 수업을 준비하고, 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.</p>
       <div>
-        <button disabled={pending} className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white hover:bg-mocha-deep disabled:opacity-60">{pending ? '보내는 중이에요' : '설문 보내고 자료 열기'}</button>
+        <button disabled={pending || preview} className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white hover:bg-mocha-deep disabled:opacity-60">{pending ? '보내는 중이에요' : '설문 보내고 자료 열기'}</button>
+        {preview && <p className="mt-2 text-sm text-mute">미리보기라서 답이 저장되지 않아요.</p>}
         {state.message && <p role="alert" className="mt-2 text-sm text-mocha-deep">{state.message}</p>}
       </div>
     </form>
+  );
+}
+
+/** 강사가 설문이 열리기 전에도 학생 화면 그대로 보는 칸 (CLS-119) */
+export function SurveyPreview({ when }: { when: string }) {
+  return (
+    <details className="group rounded-2xl border border-line-strong bg-cream px-5 py-4">
+      <summary className="cursor-pointer font-semibold text-ink">📮 설문 미리보기 <span className="ml-1 text-sm font-normal text-ink-soft">{when}</span></summary>
+      <SurveyForm slug="" day="" accessKey={null} preview />
+    </details>
   );
 }
 

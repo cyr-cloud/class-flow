@@ -1,6 +1,7 @@
 // 강사 차시 화면의 「사후 설문」 칸: 설정과 받은 답 (CLS-117). 답은 RLS로 이 수업을 관리하는 사람만 읽는다
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { seoulText, toSeoulInput } from '@/lib/course/daySurvey';
+import { SurveyPreview } from '@/app/courses/[slug]/d/[day]/SurveyForm';
 import { DayOpenButtons } from './DayOpenButtons';
 import { SurveySettings } from './SurveySettings';
 
@@ -30,6 +31,7 @@ export async function DaySurvey({ client, slug, day }: { client: SupabaseClient;
       <h2 id="survey-title" className="text-sm font-bold text-ink">📮 사후 설문</h2>
       <p className="mt-1 mb-4 text-sm text-ink-soft">설문을 켜면 교안과 실습가이드가 잠겨서 수업 시간과 설문을 보낸 사람에게만 열려요. 나중에 모두에게 열고 싶으면 위 공개 버튼을 켜세요.</p>
       <SurveySettings key={JSON.stringify(initial)} slug={slug} day={day.day} initial={initial} />
+      <div className="mt-6"><SurveyPreview when="눌러서 학생에게 보일 문항을 확인해요" /></div>
       <div className="mt-6 border-t border-line pt-4">
         <h3 className="text-sm font-bold text-ink">받은 답 {answers.length}개{answers.length > 0 && <span className="ml-2 text-mocha">평균 {avg.toFixed(1)}점</span>}</h3>
         {answers.length === 0 ? <p className="mt-2 text-sm text-mute">아직 받은 답이 없어요.</p> : (

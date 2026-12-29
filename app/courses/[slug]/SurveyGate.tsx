@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import type { DayGate } from '@/lib/course/daySurveyStore';
 import { seoulText } from '@/lib/course/daySurvey';
-import { CopyMyLink, SurveyForm } from './d/[day]/SurveyForm';
+import { CopyMyLink, SurveyForm, SurveyPreview } from './d/[day]/SurveyForm';
 
 export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: string; day: string; accessKey: string | null }) {
   if (!g.gate) return null;
@@ -29,16 +29,23 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
   }
   if (manager) {
     const hidden = [g.deck.why === 'manager' && '교안', g.guide.why === 'manager' && '실습가이드'].filter(Boolean).join('과 ');
-    return <p className="rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">지금 학생에게는 {hidden}{hidden === '교안' ? '이' : '가'} 잠겨 있고, 강사에게만 보여요. 학생 화면은 시크릿 창에서 확인할 수 있어요.</p>;
+    return (
+      <div id="survey" className="grid scroll-mt-28 gap-3">
+        <p className="rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">지금 학생에게는 {hidden}{hidden === '교안' ? '이' : '가'} 잠겨 있고, 강사에게만 보여요. 학생 화면은 시크릿 창에서 확인할 수 있어요.</p>
+        {g.gate.enabled && <SurveyPreview when={g.surveyOpen ? '지금 학생에게 열려 있어요' : g.surveySoon ? `학생에게는 ${seoulText(g.gate.survey_from!)}에 열려요` : '설문 기간이 끝났어요'} />}
+      </div>
+    );
   }
-  if (!shut) return null;
+  const soon = g.surveySoon && <>📮 사후 설문은 <b className="text-ink">{seoulText(g.gate.survey_from!)}</b>에 이 자리에서 열려요.</>;
+  if (!shut) return soon ? <p id="survey" className="scroll-mt-28 rounded-2xl border border-line-strong bg-cream px-5 py-4 text-ink-soft">{soon}</p> : null;
   const why = g.deck.open ? g.guide.why : g.deck.why;
   return (
-    <p id="survey" className="rounded-2xl border border-line-strong bg-cream px-5 py-4 text-ink-soft">
+    <p id="survey" className="scroll-mt-28 rounded-2xl border border-line-strong bg-cream px-5 py-4 text-ink-soft">
       {why === 'before'
         ? <>🔒 {shut}{shut === '교안' ? '은' : '는'} <b className="text-ink">{seoulText(g.gate.guide_from!)}</b>에 열려요.</>
         : why === 'private' ? `🔒 강사가 지금은 ${shut === '교안' ? '교안을' : `${shut}를`} 공개하지 않았어요.`
         : '🔒 설문 기간이 끝나서 자료를 열 수 없어요. 자료가 필요하면 강사에게 알려 주세요.'}
+      {soon && <span className="mt-1 block">{soon}</span>}
     </p>
   );
 }
