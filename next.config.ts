@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
       // /preview-html/ 은 학생이 올린 HTML(GAL-09) — 라우트가 sandbox·같은 사이트만 끼워 넣기 헤더를 직접 붙인다
       { source: "/((?!lectures/|preview-html/).*)", headers: securityHeaders },
       { source: "/lectures/:path*", headers: securityHeaders.filter((h) => !framing.has(h.key)) },
+      // 교안 PDF(CLS-116)는 일자 화면이 같은 사이트에서 끼워 보여 준다. 다른 사이트는 그대로 막는다(같은 키는 뒤 규칙이 이긴다)
+      { source: "/samples/guides/:file(.*\\.pdf)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
     ];
   },
   // 로컬 변환의 동적 파일 경로가 시험 자료/환경 파일을 배포 번들로 끌어들이지 않게 한다.

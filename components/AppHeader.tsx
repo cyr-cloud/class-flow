@@ -10,6 +10,7 @@ import { notePage } from "@/lib/space/villageExit";
 import { rememberSession, useLastSession } from "@/lib/lastSession";
 import { useDeckState } from "@/lib/lecture/useDeck";
 import HeaderAccount from "./HeaderAccount";
+import AppModeButtons from "./pwa/AppModeButtons";
 import { accountStatus } from "@/lib/auth/statusStore";
 import { chooseRole, useChosenRole } from "@/lib/nav/role";
 import { navTabs, roleOfPath } from "@/lib/nav/tabs";
@@ -66,6 +67,7 @@ export default function AppHeader() {
     // 이름표 줄. 수업 내내 위에 붙어 있으므로 여기가 이 앱의 얼굴이다
     <header className="app-header sticky top-0 z-40 border-b border-line-strong bg-ink text-white">
       <div className="page-x flex h-14 items-center gap-1">
+        <AppModeButtons />
         <Link
           href="/"
           aria-label="ClassFlow 첫 화면"

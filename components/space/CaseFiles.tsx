@@ -45,7 +45,7 @@ type Scene = Common & (
   | { kind: "diff"; title: string; help: string; names: [string, string]; cols: number; cells: [string, string][] }
   | { kind: "links"; title: string; help: string; words: string[]; got: WordGroup[] }
   | { kind: "cipher"; title: string; help: string; items: WheelItem[] }
-  | { kind: "room"; map: CaseRoomMap; seen: string[]; light: boolean }
+  | { kind: "room"; map: CaseRoomMap; seen: string[]; light: boolean; /** 이 방의 증거를 다 찾았다 */ full: boolean }
   | { kind: "count"; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[] }
   | { kind: "tape"; title: string; help: string; from: number; to: number; frames: { i: number; at: number; img: string; got: boolean }[] }
   | { kind: "sql"; title: string; db: string; tables: [string, string][]; items: [string, string][]; cols?: Record<string, string>; help?: string; ask: { talk?: AskTalk; id: string; type: "nums" | "pairs"; label: string; title: string; hints: string[]; max: number } }
@@ -159,7 +159,9 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
   }, [caseId, go, seen, was]);
   const open = async (id: string) => { try { const r = await call({ do: "scene", case: caseId, scene: id }); seen(r.view); go(r); } catch (e) { setToast((e as Error).message); } };
 
-  const bar = view && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[#241a2e] px-4 py-2.5 text-white"><b className="text-lg">🗂️ {view.title}</b><span role="status" className="text-[15px] text-[#ffe9a8] max-sm:order-last max-sm:w-full"><Counts v={view} /></span><span className="ml-auto flex gap-2"><SoundButton className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold" /><button type="button" onClick={() => setBag(true)} className="rounded-xl bg-white px-4 py-2 font-bold text-ink">📒 증거</button><button type="button" onClick={() => onClose()} className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold">나가기</button></span></div>;
+  // 방을 다 살펴보고 나가면 다음에 갈 곳을 알려 준다
+  const quit = () => { if (scene?.kind === "room" && scene.full) void send(scene.id, { do: "leave" }); else onClose(); };
+  const bar = view && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[#241a2e] px-4 py-2.5 text-white"><b className="text-lg">🗂️ {view.title}</b><span role="status" className="text-[15px] text-[#ffe9a8] max-sm:order-last max-sm:w-full"><Counts v={view} /></span><span className="ml-auto flex gap-2"><SoundButton className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold" /><button type="button" onClick={() => setBag(true)} className="rounded-xl bg-white px-4 py-2 font-bold text-ink">📒 증거</button><button type="button" onClick={quit} className="rounded-xl border-2 border-white/70 px-3 py-1.5 font-bold">나가기</button></span></div>;
   const tail = <>{toast && <p role="status" style={{ zIndex: 100001 }} className="fixed bottom-14 left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-2xl bg-white px-5 py-3 text-[15px] font-bold text-ink shadow-2xl ring-2 ring-[#a47864]">{toast}</p>}{bag && view && <Pop title="📒 모은 증거" wide onClose={() => setBag(false)}><Bag list={view.evidence} /></Pop>}</>;
   const wrap = (bg: string, body: ReactNode) => <main style={{ ...FULL, backgroundImage: `linear-gradient(#0007,#0007), url(${bg})`, backgroundSize: "cover", backgroundPosition: "center" }} className="overflow-auto">{bar}<div className="p-4 py-6">{body}</div>{tail}</main>;
   const note = (who: string, text: string) => <main style={FULL} className="grid place-items-center bg-black/55 p-4" onClick={() => onClose()}><section className={`${SHEET} w-[min(520px,100%)]`} onClick={(e) => e.stopPropagation()}><b className="text-lg text-[#855e4c]">{who}</b><p className="mt-2 text-lg">{text}</p><button type="button" autoFocus onClick={() => onClose()} className={`${BTN} mt-4`}>알겠어요</button></section></main>;
@@ -194,13 +196,13 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
           const st = s.map.stations.find((x) => x.things.some((y) => y.id === t.id)); if (st) setFrom(st.at);
           const r = await send(s.id, { do: "look", thing: t.id, tool }, true), l = r?.out?.look;
           if (!l) return { text: "잠깐 놓쳤어요. 다시 살펴봐요." };
-          setScene((x) => (x?.kind === "room" ? { ...x, seen: [...new Set([...x.seen, t.id])], light: x.light || !!r?.out?.light } : x));
+          setScene((x) => (x?.kind === "room" ? { ...x, seen: [...new Set([...x.seen, t.id])], light: x.light || !!r?.out?.light, full: x.full || !!r?.out?.full } : x));
           const m = l.more;
           return { text: l.text, good: l.good, img: l.img, note: l.note, noteAt: l.noteAt, more: m && <>
             {m.rows && <ul className="mt-3 space-y-2">{m.rows.map(([n, k]) => <li key={n} className="flex items-center gap-3 rounded-xl bg-white/90 px-3 py-2 text-ink"><b className="w-32 shrink-0 text-sm">{n}</b><span className="flex flex-wrap gap-1" role="img" aria-label={`${k}덩이`}>{Array.from({ length: k }, (_, i) => <i key={i} className="h-5 w-5 rounded border border-[#8a6a4e] bg-[#e2bd8a]" />)}</span></li>)}</ul>}
             {m.list && <ul className="mt-3 space-y-1.5">{m.list.map((x, i) => <li key={i} className="rounded-lg bg-white/90 px-3 py-1.5 text-ink">{x}</li>)}</ul>}
             {m.open?.map((o) => <button key={o.scene} type="button" onClick={() => open(o.scene)} className={`${BTN} mt-3 block`}>{o.name}</button>)}</> };
-        }} /></div><p className="px-4 py-2 text-center text-sm text-white/80">방향키 · 바닥 누르기로 걷기 · Shift 달리기 · E 살펴보기 · 자리마다 도구를 바꿔 보세요</p>{tail}</main>;
+        }} /></div>{s.full ? <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 break-keep bg-[#ffe9a8] px-4 py-3 text-base font-bold text-ink"><span>✅ 이곳의 증거를 다 찾았어요!{view.todo[0] && ` 다음: ${view.todo[0].text}`}</span><button type="button" onClick={quit} className="min-h-11 rounded-xl bg-[#855e4c] px-5 py-2 text-white">🚪 나가서 계속하기</button></div> : <p className="px-4 py-2 text-center text-sm text-white/80">방향키 · 바닥 누르기로 걷기 · Shift 달리기 · E 살펴보기 · 자리마다 도구를 바꿔 보세요</p>}{tail}</main>;
       case "count": return wrap(s.bg, <CountSheet key={key} s={s} act={act} onBack={() => open("room")} />);
       case "tape": return wrap(s.bg, <Tape key={s.id} s={s} act={act} onBack={() => open("room")} />);
       case "sql": return wrap(s.bg, <SqlDesk key={s.ask.id} s={s} act={act} onBack={() => onClose()} />);

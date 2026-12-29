@@ -6,6 +6,7 @@ import { hasLecturePdf } from '@/lib/lecture/hasLecturePdf';
 import { lecturePassUrl } from '@/lib/lecture/passUrl';
 import { daysForViewer } from '@/lib/course/dayStore';
 import { coursePath } from '@/lib/course/model';
+import { namesItself } from '@/lib/course/guideParts';
 import { lessonPostCounts } from '@/lib/gallery/store';
 import { createUserClient } from '@/lib/supabase/server';
 import { dayLive, reviewHref } from '@/lib/live/dayLive';
@@ -54,7 +55,7 @@ export default async function DayPage({ params, searchParams }: Props) {
   const liveLabs = live?.labs.length ? live.labs : null;
   // 실시간 수업이 붙은 차시는 교안 입구를 수업 화면 하나로 — 교안만 보이는 미리보기·웹교안 버튼은 뺀다(CLS-69)
   const classScreen = !!live && (live.live || live.deck);
-  const label = (l: { code?: string | null; number: number }) => l.code || `실습 ${l.number}`;
+  const label = (l: { code?: string | null; number: number; title: string }) => l.code || (namesItself(l.title) ? '' : `실습 ${l.number}`);
   // PDF 칸이 비어도 웹교안 폴더에 lecture.pdf가 있으면 그것을 교안으로 보여 준다(CLS-63c)
   const webFolder = liveWebDeck(day.html_url);
   const webPdf = !day.deck_url && webFolder && await hasLecturePdf(webFolder.split('/')[2]).catch(() => false)
@@ -116,7 +117,7 @@ export default async function DayPage({ params, searchParams }: Props) {
           실습가이드·실습갤러리 두 칸을 실습 목록 하나로 — 가이드를 연 화면에서 결과물도 올리고 본다 */}
       <section aria-labelledby="labs" className="mt-6 overflow-hidden rounded-2xl border border-line bg-paper">
         <h2 id="labs" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
-          📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] ? ` ${label(dayLessons[0])}~` : ''}
+          📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] && label(dayLessons[0]) ? ` ${label(dayLessons[0])}~` : ''}
           <span className="ml-2 font-normal text-ink-soft">가이드를 열면 그 화면에서 결과물을 올리고 봐요</span>
         </h2>
         {live && liveLabs ? (
@@ -169,7 +170,7 @@ function LabRow({ href, tag, title, count }: { href: string; tag: string; title:
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
-        <span className="w-12 shrink-0 text-xs font-bold text-mocha">{tag}</span>
+        {tag && <span className="w-12 shrink-0 text-xs font-bold text-mocha">{tag}</span>}
         <span className="min-w-0 flex-1 text-ink">{title}</span>
         {count > 0 && <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-ink">결과물 {count}</span>}
         <span aria-hidden className="text-mute">›</span>

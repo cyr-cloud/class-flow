@@ -1,3 +1,4 @@
+import FamilySites from '@/components/site/FamilySites';
 import Link from 'next/link';
 import EventSlider from '@/components/home/EventSlider';
 import HomeEntry from '@/components/home/HomeEntry';
@@ -83,6 +84,7 @@ export default async function Home() {
           </ul>
         </section>
       )}
+      <FamilySites />
     </main>
   );
 }

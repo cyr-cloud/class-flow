@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { DAY_KINDS, dayPath, scheduleDate, seoulToday, splitDays, TOP_BLOCK_KINDS, type ClassDay } from '@/lib/course/days';
 import { blocksForViewer, daysForViewer } from '@/lib/course/dayStore';
 import { CHANNELS, coursePath } from '@/lib/course/model';
+import { namesItself } from '@/lib/course/guideParts';
 import { lessonPostCounts } from '@/lib/gallery/store';
 import { pickShareImage, plainSummary, shareMetadata } from '@/lib/share/meta';
 import { createUserClient } from '@/lib/supabase/server';
@@ -165,7 +166,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             {lessons.map((l) => (
               <li key={l.id}>
                 <Link href={coursePath(course.slug, key, l.number)} className="flex items-center gap-3 px-4 py-4 hover:bg-cream">
-                  <span className="w-12 shrink-0 text-sm tabular-nums text-mute">{l.number}번</span>
+                  {!namesItself(l.title) && <span className="w-12 shrink-0 text-sm tabular-nums text-mute">{l.number}번</span>}
                   <span className="min-w-0 flex-1 truncate text-ink">{l.title}</span>
                   {(counts.get(l.number) ?? 0) > 0 && <span className="shrink-0 text-xs text-mute">결과물 {counts.get(l.number)}</span>}
                   <span aria-hidden className="text-mute">›</span>

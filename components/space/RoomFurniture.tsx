@@ -2,6 +2,7 @@
 // 집 안에 놓인 가구(GAME-212 2단계). 누구에게나 보이고, 집주인이 꾸미기를 켜면 끌어서 옮긴다.
 // 자리는 가구 바닥 가운데. 바닥 가구는 발 줄(y)대로 사람과 앞뒤가 섞이고, 깔개 · 벽 장식은 늘 사람 뒤다.
 // 친구 자리(방석 · 친구 집 · 둥지 · 제단)에는 집주인이 고른 드래곤 · 신수가 와 있다(사용자 「놓으면 내 펫이 와 있게」).
+import { seenRect } from "@/lib/space/zoom";
 import { Fragment, useRef, useState } from "react";
 import { LIE_SPOTS, PET_SPOTS, furnitureOf, furnitureSrc } from "@/lib/space/furniture";
 import { ADULT_STAGE, parsePetTag, petImage } from "@/lib/space/pets";
@@ -48,7 +49,7 @@ export default function RoomFurniture({ decor, art, edit, picked, onPick, onMove
               e.stopPropagation();
               const world = e.currentTarget.parentElement;
               // 마을 판은 화면에 맞춰 줄여 그리므로(0.5배 등) 손가락이 간 만큼을 판의 길이로 바꾼다
-              const scale = world && world.offsetWidth ? world.getBoundingClientRect().width / world.offsetWidth : 1;
+              const scale = world && world.offsetWidth ? seenRect(world).width / world.offsetWidth : 1;
               from.current = { id: p.id, px: e.clientX, py: e.clientY, x: p.x, y: p.y, scale: scale || 1, moved: false };
               e.currentTarget.setPointerCapture(e.pointerId);
             } : undefined}

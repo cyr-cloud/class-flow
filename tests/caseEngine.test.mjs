@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, shownCases, viewCase } from '../lib/space/caseEngine.ts';
+import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, settleRooms, shownCases, viewCase } from '../lib/space/caseEngine.ts';
 // 진짜 사건이 아니라 시험용 가짜 이야기
 const room = { id: 'r', name: '방', img: '/r.webp', width: 100, height: 100, floor: [[0, 0], [100, 0], [100, 100], [0, 100]], blocks: [], fronts: [], start: { x: 50, y: 50 }, exits: [{ id: 'out', name: '나가기', at: { x: 50, y: 90 } }], stations: [{ id: 'a', name: '책상', at: { x: 50, y: 50 }, crop: [0, 0, 50, 50], things: [{ id: 'box', name: '상자', box: [0, 0, 9, 9] }, { id: 'lamp', name: '서랍', box: [10, 0, 9, 9] }] }] };
 const doc = {
@@ -78,4 +78,12 @@ test('심문: 증거는 맞고 문장만 틀리면 틀림으로 세지 않는다
   assert.match(actScene('kim', d, s, { do: 'show', line: 'r', evidence: 'a' }).beats[0].text, /다른 문장/); assert.equal(s.miss, 0); assert.equal(s.talk.kim.lamps, 5);
   assert.ok(actScene('kim', d, s, { do: 'show', line: 'p', evidence: 'a' }).beats[0].hit); assert.equal(sceneView('kim', d, s).coach, false);
   assert.equal(actScene('kim', d, s, { do: 'show', line: 'r', evidence: 'a' }).text, '4'); assert.equal(s.miss, 1);
+});
+
+test('증거를 다 찾으면 문까지 걸어가지 않아도 조사가 끝나고, 예전에 멈춘 기록도 풀린다', () => {
+  const s = newState(doc); act(s, 'in', { do: 'end' }); act(s, 'door', { do: 'end' }); act(s, 'room', { do: 'look', thing: 'lamp', tool: 'look' });
+  assert.equal(sceneView('room', doc, s).full, false); assert.equal(act(s, 'room', { do: 'look', thing: 'box', tool: 'light' }).full, true);
+  assert.ok(s.done.includes('room')); assert.equal(sceneView('room', doc, s).full, true); assert.ok(act(s, 'room', { do: 'leave' }).end);
+  const old = { ...structuredClone(s), done: s.done.filter((x) => x !== 'room') }; assert.ok(settleRooms(doc, old).done.includes('room'));
+  assert.ok(!settleRooms(doc, newState(doc)).done.includes('room'));
 });

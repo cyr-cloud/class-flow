@@ -85,7 +85,8 @@ import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, typ
 import { modelDecor } from "@/lib/space/modelHouse";
 import TeamShare from "./TeamShare";
 import { holdCat } from "@/lib/space/cats";
-import { ZOOM, clampZoom, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
+import { nearKid } from "@/lib/space/kids";
+import { ZOOM, bakeScale, bakedTransform, checkBake, resetBake, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
 import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
@@ -158,6 +159,7 @@ const GolmokShop = dynamic(() => import("./GolmokShop"));
 const NightMarketDialog = dynamic(() => import("./NightMarketDialog"));
 const Dusk = dynamic(() => import("./Dusk"), { ssr: false });
 const GolmokCats = dynamic(() => import("./GolmokCats"), { ssr: false });
+const GolmokKids = dynamic(() => import("./GolmokKids"), { ssr: false });
 const NeonGlow = dynamic(() => import("./NeonGlow"), { ssr: false });
 const StudioStaff = dynamic(() => import("./StudioStaff"), { ssr: false });
 const GalleryWall = dynamic(() => import("./GalleryWall"), { ssr: false });
@@ -434,6 +436,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [admin, setAdmin] = useState(false);
   const [studioOpen, setStudioOpen] = useState<CreatorStand | null>(null);
   const [gmShop, setGmShop] = useState<GolmokShopId | null>(null);
+  const [kidNear, setKidNear] = useState<GolmokShopId | null>(null);
   /** AI 갤러리 벽 액자를 다시 읽을 때 올린다(갤러리 창을 닫을 때) */
   const [galleryVer, setGalleryVer] = useState(0);
   /** 스튜디오 방마다 오늘 푼 수(이름표 위 「? 1/3」 · 할 거리). 들어올 때 · 방 창을 닫을 때만 읽는다 */
@@ -965,7 +968,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
   /** 지금 존 전체가 보이는 배율(가장 많이 줄인 값) */
   const lowest = useRef(() => { const b = view.current; return b ? fitZoom({ width: b.clientWidth, height: b.clientHeight }, sizeOf(whereRef.current)) : ZOOM.min; });
-  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0 });
+  const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0, /** 아이폰: 판을 줄여 둔 크기 */ bake: 0, /** 아이폰인지(처음 그릴 때 한 번 잰다) */ apple: null as boolean | null, /** 판을 바꾼 뒤 자리를 재야 하는지 */ check: false, /** 사진 찍는 중 */ plain: false, /** 지금 화면에 보이는 자리와 배율 */ x: 0, y: 0, z: 1 });
   const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
@@ -1542,10 +1545,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearCourseBoard(whereRef.current === "office" && !mine.focus && nearCourseBoard(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? (gmNightRef.current && nearNightStall(mine) ? "night" : golmokShopAt(mine)) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? (gmNightRef.current && nearNightStall(mine) ? "night" : golmokShopAt(mine) ?? nearKid(mine)?.id ?? null) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
+          setKidNear(whereRef.current === "golmok" && !mine.focus ? nearKid(mine)?.id ?? null : null);
           const here = npcsOf(whereRef.current), npc = nearNpc(mine, undefined, here);
           setClose(npc?.id ?? null);
           // 강아지를 눌러 걸어왔으면 도착했을 때 말을 건다
@@ -1568,10 +1572,21 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           // 축소해도 전광판은 유튜브가 정한 크기보다 작아지지 않게 한다
           map.style.setProperty("--fit", String(Math.max(1, Math.min(2.2, 1 / z))));
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
-          map.style.transform = `translate3d(${-cam(mine.x + zm.lx, full.width, box.clientWidth)}px, ${-cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight)}px, 0) scale(${z})`;
+          const mx = -cam(mine.x + zm.lx, full.width, box.clientWidth), my = -cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight);
+          zm.apple ??= isAppleTouch();
+          zm.x = mx; zm.y = my; zm.z = z;
+          const small = zm.apple && !zm.plain; // 사진을 찍는 동안에는 판을 원래 크기로 둔다
+          if (small) { const b = bakeScale(zm.bake, z, shouldRebake(zm, t)); if (b !== zm.bake || !map.style.zoom) { zm.bake = b; map.style.zoom = String(b); zm.check = true; } }
+          else if (map.style.zoom) { map.style.zoom = ""; zm.bake = 0; resetBake(); }
+          map.style.transform = small ? bakedTransform(mx, my, z, zm.bake) : `translate3d(${mx}px, ${my}px, 0) scale(${z})`;
+          if (small && zm.check) {
+            const ok = checkBake(map.getBoundingClientRect(), { left: box.getBoundingClientRect().left + mx, width: full.width * z }, zm.bake);
+            if (ok !== "wait") zm.check = false;
+            if (ok === false) zm.apple = false;
+          }
           // will-change 판은 처음 배율로 구운 그림을 늘려 보여 준다. 걷는 중에 확대하면 흐려지므로,
           // 확대가 멈추면 한 프레임 꺼서 새 배율로 다시 굽게 한다. 두 손가락으로 줄이는 중에는 굽지 않는다(휴대폰 깜빡임)
-          if (shouldRebake(zm, t) && map.dataset.z !== String(z)) {
+          if (!zm.apple && shouldRebake(zm, t) && map.dataset.z !== String(z)) {
             map.dataset.z = String(z);
             map.style.willChange = "auto";
             requestAnimationFrame(() => { map.style.willChange = ""; });
@@ -1585,7 +1600,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         const f = Math.min(1, dt * 9);
         ai.x += (ai.tx - ai.x) * f;
         ai.y += (ai.ty - ai.y) * f;
-        botEl.current.style.transform = `translate3d(${ai.x}px, ${ai.y}px, 0)`;
+        botEl.current.style.transform = zoom.current.apple ? `translate(${ai.x}px, ${ai.y}px)` : `translate3d(${ai.x}px, ${ai.y}px, 0)`;
         // 떠다니므로 나무와 지붕 위에 보인다
         botEl.current.style.zIndex = "90000";
         botEl.current.dataset.left = String(ai.left);
@@ -1602,7 +1617,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         // 날고 있으면(드래곤·날개) 바위·건물 같은 물체보다 위에 그린다(2026-12-14 폭포 바위 위를 날 때 몸이 가려졌다). 다리 높이도 안 탄다
         const aloft = isFlying(p) || wingFlying(p) || (p.pid === me.current && flying.current);
         const bridgeLift = p.place === "fantasy" && !p.fly && !aloft ? fantasyBridgeLift(p) : 0;
-        p.el.style.transform = `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
+        // 아이폰은 3D로 옮기는 것마다, 또 그 위에 겹친 소품마다 겹이 따로 생긴다. 판 하나에 같이 그리게 2D로 옮긴다
+        p.el.style.transform = zoom.current.apple ? `translate(${p.x}px, ${p.y - bridgeLift}px)` : `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
         if (p.tag) p.tag.style.transform = p.el.style.transform;
         p.el.style.zIndex = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
         // 신수를 타고 물체에 겹치면 반투명(GAME-188). 남의 신수도 각자 화면이 같은 지도로 잰다
@@ -1852,10 +1868,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     setMenu(null);
     goal.current = null;
     input.current?.blur();
-    const map = world.current;
-    if (!map) return;
-    const r = map.getBoundingClientRect(), z = r.width / sizeOf(whereRef.current).width;
-    const point = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+    const b = view.current?.getBoundingClientRect(), { x, y, z } = zoom.current;
+    if (!b) return;
+    const point = { x: (e.clientX - b.left - x) / z, y: (e.clientY - b.top - y) / z };
     target.current = whereRef.current === "fantasy" && !flying.current ? fantasyBridgeTarget(point) : point;
   }
   // 사건 상태는 골목 마을을 연 사람만(DB escape_open_for_me), 들어올 때 한 번 받는다. 관리자만 받던 것을 2026-12-24 야시장 점검에서 고침
@@ -2062,10 +2077,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   async function shoot() {
     if (shooting || !view.current || !world.current) return;
     keys.current.clear(); target.current = null;
-    setShooting(true);
-    try { setShot(await captureVillage(view.current, world.current, styles.trail)); }
+    setShooting(true); zoom.current.plain = true;
+    try { if (zoom.current.apple) await new Promise((r) => setTimeout(r, 120)); setShot(await captureVillage(view.current, world.current, styles.trail)); }
     catch (e) { tell(e instanceof Error && e.message.includes("오래") ? e.message : "사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요."); }
-    finally { setShooting(false); }
+    finally { zoom.current.plain = false; setShooting(false); }
   }
   /** 눌러서 여는 그림: 우편함 · 트리 밑 선물 · 도서관 · 라이브 강의실 */
   function propOpen(p: { kind: string; x: number; y: number }): { title: string; go: () => void } | null {
@@ -2412,11 +2427,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (event !== "hide:leave") { keys.current.clear(); target.current = null; setHideHome(null); }
     socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
   };
-  /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 마을과 지금 있는 존에서 오늘 다 못 한 미션 수 */
+  /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 지금 있는 존에서 오늘 다 못 한 미션 수
+   *  (GAME-300, 2026-12-28 「지금 존만 세기」: 오늘 할 일 판과 같게 마을 미션은 섞지 않는다) */
   const todayLeftCount = (() => {
     if (!studioToday) return 0;
     const z: GuidePlace = zoneOfWhere(where);
-    const items = [...ZONE_GUIDE.village, ...(z !== "village" && ZONE_GUIDE[z] ? ZONE_GUIDE[z] : [])];
+    const items = ZONE_GUIDE[z] ?? [];
     return items.filter((it) => { const v = it.room ? studioToday[it.room as TodayKey] : undefined; return v && v.done < v.total; }).length;
   })();
   const hideBack = () => { setHideHome(null); keys.current.clear(); target.current = null; socket.current?.timeout(5000).emit("hide:back", (err: Error | null, r?: { ok: boolean; error?: string }) => { if (err || !r?.ok) tell(r?.error ?? "돌아가지 못했어요."); }); };
@@ -2453,7 +2469,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 크리에이터 스튜디오(GAME-215): 지도 그림이 생기기 전까지 방마다 색 바닥 · 이름 · 간판 */}
         {where === "golmok" && gmNight && <NeonGlow />}
         {where === "golmok" && gmNight && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: NIGHT_STALL.x, top: NIGHT_STALL.y - 330 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setNightOpen(true); }}>{NIGHT_STALL.label}</button>}
-        {where === "golmok" && (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).map((k) => <button key={`gs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GOLMOK_SHOPS[k].x, top: GOLMOK_SHOPS[k].y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setGmShop(k); }}>{GOLMOK_SHOPS[k].label}{leftLabel(studioToday, k) && <span className={styles.todayLeft} title={`오늘 아직 남은 문제 ${leftLabel(studioToday, k)}`}>퀴즈 <b>?</b></span>}</button>)}
+        {/* 오늘 남은 퀴즈 표시는 가게가 아니라 그 가게 꼬마 머리 위에만(GAME-301, 2026-12-29 사용자 「같은 퀴즈면 집에 있는 퀴즈표시는 빼야지」) */}
+        {where === "golmok" && (Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).map((k) => <button key={`gs${k}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GOLMOK_SHOPS[k].x, top: GOLMOK_SHOPS[k].y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setGmShop(k); }}>{GOLMOK_SHOPS[k].label}</button>)}
         {where === "creator" && <StudioStaff art={village} />}
         {where === "creator" && golmokOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: GOLMOK_DOOR.x - 120, top: GOLMOK_DOOR.y - 200 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("golmok")}>🏮 골목 마을</button>}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
@@ -2684,6 +2701,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         ))}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
+        {where === "golmok" && <GolmokKids busy={gmShop} near={kidNear} left={(Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).filter((k) => leftLabel(studioToday, k))} onVisit={(k) => { keys.current.clear(); target.current = null; setGmShop(k.id); }} />}
         {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} onVisit={visit} />}
         {where !== "golmok" && npcsOf(where).map((n, i) => (
           <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
@@ -2852,7 +2870,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           )}
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
-        <button type="button" className={styles.chip} title={todayLeftCount ? `오늘 남은 미션 ${todayLeftCount}개 (마을 · 지금 있는 존)` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
+        <button type="button" className={styles.chip} title={todayLeftCount ? `이 존에서 오늘 남은 미션 ${todayLeftCount}개` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
         {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도 · 지금 할 일 · 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
 

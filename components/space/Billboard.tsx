@@ -3,6 +3,7 @@
 // 발표 무대 전광판 (GAME-60). 마을에 들어오면 노래가 흐르고(끌 수 있다), 유튜브 공식 재생기 하나가
 // 전광판이 보이면 전광판 자리에, 안 보이면 구석 작은 화면에 있다. 유튜브 규정에 따라 재생 중에는 숨기지 않는다(200px 이상).
 
+import { seenRect } from "@/lib/space/zoom";
 import { useEffect, useRef, useState } from "react";
 import { BOARD, type ScreenState } from "@/lib/space/screen";
 import styles from "./Billboard.module.css";
@@ -111,7 +112,7 @@ export function ScreenPlayer({ screen, at, volume, slot, onEnd, onWatch, onClose
       frame = requestAnimationFrame(place);
       const el = box.current, to = slot.current, room = el?.parentElement;
       if (!el || !to || !room) return;
-      const r = to.getBoundingClientRect(), b = room.getBoundingClientRect();
+      const r = seenRect(to), b = room.getBoundingClientRect();
       const inX = Math.min(r.right, b.right) - Math.max(r.left, b.left), inY = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
       const full = inX > r.width * 0.7 && inY > r.height * 0.7;
       const css = full ? `left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px` : "";

@@ -171,6 +171,8 @@
 .village .cat, .village .cat:hover, .village .cat:active { position: absolute; left: 0; top: 0; padding: 0; background: none; box-shadow: none; filter: none; transform: translate(-50%, -96%); }
 .village .cat:focus-visible { outline: none; }
 .cat span { position: absolute; inset: 0; background-size: 600% 100%; background-repeat: no-repeat; }
+.village .cat .kidPic { background-size: 400% 400%; }
+.tag .kidSay { width: max-content; max-width: 200px; word-break: keep-all; text-align: center; }
 .cat i { position: absolute; left: 20%; right: 20%; bottom: 0; height: 12%; border-radius: 50%; background: #3b22051f; }
 .catTag em { display: none; position: absolute; left: 18px; color: #6b4a14; font-size: 15px; font-weight: 900; font-style: normal; text-shadow: 0 0 3px #fff, 0 0 3px #fff; animation: catZ 2.4s ease-in-out infinite; }
 .catTag[data-pose="sleep"] em { display: block; }
@@ -1180,6 +1182,9 @@
 .todayItems li > button { font-size: 11.5px; color: var(--color-ink-soft); }
 .todayItems li[data-done] > button { color: var(--color-mute); text-decoration: line-through; }
 .todayItems li:not([data-done]) small { color: #d9432f; }
+.todayNone { padding: 2px 0; font-size: 11.5px; color: var(--color-mute); }
+.todayOthers { margin-top: 3px; padding-top: 4px; border-top: 1px dashed var(--color-line-strong); }
+.todayOthers > button { font-size: 11.5px !important; color: var(--color-ink-soft) !important; }
 /* 스튜디오 PD 의자 ON AIR 말풍선(2026-12-22) — 마을 화면이 작게 보이므로 글자를 크게 */
 .onAir { position: absolute; z-index: 5200; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 22px 16px; border-radius: 26px; background: #fff; border: 4px solid #e5342a; box-shadow: 0 4px 14px #0004; color: var(--color-ink); white-space: nowrap; text-align: center; }
 .onAir::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% 0; border: 14px solid transparent; border-top-color: #e5342a; }

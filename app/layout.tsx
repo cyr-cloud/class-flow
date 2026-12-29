@@ -1,7 +1,9 @@
 import FeedbackLink from "@/components/FeedbackLink";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import AppHeader from "@/components/AppHeader";
+import { FAMILY } from "@/lib/family";
+import InstallApp from "@/components/pwa/InstallApp";
 import AuthKeepAlive from "@/components/AuthKeepAlive";
 import SiteBanner from "@/components/notices/SiteBanner";
 import GoogleTagManager from "@/components/analytics/GoogleTagManager";
@@ -26,6 +28,9 @@ export const metadata: Metadata = {
   metadataBase: siteBase(process.env.NEXT_PUBLIC_SITE_URL),
   title: "ClassFlow — 보여주는 수업에서, 함께하는 수업으로",
   description: "AI 퀴즈, 실시간 참여, 실습 공유까지. 강사와 학생이 같은 슬라이드에서 함께하는 수업을 시작하세요.",
+  // 아이폰에서 홈 화면에 추가했을 때의 이름과 전체 화면(APP-01)
+  applicationName: "ClassFlow",
+  appleWebApp: { capable: true, title: "ClassFlow", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     locale: "ko_KR",
@@ -41,6 +46,9 @@ export const metadata: Metadata = {
     images: ["/classflow-share.png"],
   },
 };
+
+/** 휴대폰 위쪽 띠 색을 머리말과 맞춘다(APP-01) */
+export const viewport: Viewport = { themeColor: "#262626" };
 
 export default function RootLayout({
   children,
@@ -67,6 +75,11 @@ export default function RootLayout({
           <span className="mx-2">·</span><a href="/terms" className="hover:text-mocha">이용약관</a>
           <span className="mx-2">·</span><a href="/privacy" className="hover:text-mocha">개인정보처리방침</a>
           <FeedbackLink />
+          <InstallApp />
+          <p className="mt-3 break-keep">
+            유코가 만든 다른 곳
+            {FAMILY.map((s) => <span key={s.id}>{" "}<span className="mx-2">·</span><a href={s.url} target="_blank" rel="noopener" className="whitespace-nowrap font-semibold text-mocha-deep underline-offset-2 hover:underline">{s.name} ↗</a></span>)}
+          </p>
         </footer>
       </body>
     </html>

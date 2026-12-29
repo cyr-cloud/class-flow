@@ -7,10 +7,9 @@ import { authConfig, enabledOAuthProviders } from '@/lib/auth/config';
 import { safeReturnPath } from '@/lib/auth/input';
 import { currentUser } from '@/lib/supabase/server';
 import LoginForm from './LoginForm';
-import OAuthButtons from './OAuthButtons';
+import LoginSocial from './LoginSocial';
 import WelcomeIntro from '@/components/auth/WelcomeIntro';
 import PageContainer from '@/components/PageContainer';
-import InAppNotice from '@/components/auth/InAppNotice';
 import LoginView from '@/components/auth/LoginView';
 import { APP_LABEL, detectInApp, externalOpenUrl } from '@/lib/auth/inApp';
 
@@ -39,8 +38,6 @@ export default async function LoginPage({
   const ua = (await headers()).get('user-agent');
   const device = detectInApp(ua);
   const allSocial = enabledOAuthProviders();
-  // 앱 안 브라우저에서는 구글이 로그인을 막는다(403 disallowed_useragent) → 구글 단추를 빼고 네이버를 앞에(AUTH-07c)
-  const social = device.inApp ? allSocial.filter((p) => p !== 'google') : allSocial;
   const site = authConfig()?.NEXT_PUBLIC_SITE_URL ?? 'https://class.yuniq-coding.shop';
   const pageUrl = new URL('/login?next=' + encodeURIComponent(next), site).href;
   const alert = oauth_error
@@ -65,18 +62,8 @@ export default async function LoginPage({
           {alert}
         </p>
       )}
-      {device.inApp && device.app && (
-        <InAppNotice appLabel={APP_LABEL[device.app]} os={device.os} openUrl={externalOpenUrl(device, pageUrl)}
-          pageUrl={pageUrl} googleOn={allSocial.includes('google')} kakao={device.app === 'kakao'} />
-      )}
-      {social.length > 0 && (
-        <>
-          <OAuthButtons providers={social} next={next} />
-          <div className="mt-8 flex items-center gap-3 text-xs text-mute" aria-hidden>
-            <span className="h-px flex-1 bg-line" />또는 이메일로<span className="h-px flex-1 bg-line" />
-          </div>
-        </>
-      )}
+      <LoginSocial providers={allSocial} next={next} os={device.os} app={device.inApp ? device.app : null}
+        appLabel={device.app ? APP_LABEL[device.app] : ''} openUrl={externalOpenUrl(device, pageUrl)} pageUrl={pageUrl} />
       <LoginForm configured={configured} next={next} inApp={device.inApp} />
       <p className="mt-10 text-sm text-mute">
         <Link href="/" className="transition-colors hover:text-mocha">← 처음 화면으로</Link>
