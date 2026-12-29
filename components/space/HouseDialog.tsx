@@ -96,7 +96,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
         {board && info?.mine && (
           <>
             <div className="grid grid-cols-2 gap-2 text-center">
-              <p className={`rounded-2xl px-2 py-2.5 ${left < RENT_WARN_MS && balance < rent ? "bg-[#fde3dc] text-[#a3301a]" : "bg-gardenia"}`}><b className="block text-[11px] text-mute">다음 월세까지</b>{leftText(left)}</p>
+              <p className={`rounded-2xl px-2 py-2.5 ${left < RENT_WARN_MS && balance < rent ? "bg-[#fde3dc] text-[#a3301a]" : "bg-gardenia"}`}><b className="block text-[11px] text-mute">다음 월세까지</b><span className={left < RENT_WARN_MS ? "font-bold text-[#a3301a]" : ""}>{leftText(left)}</span></p>
               <p className="rounded-2xl bg-gardenia px-2 py-2.5"><b className="block text-[11px] text-mute">내 발자국</b>👣 {n(balance)}</p>
             </div>
             <p className="text-center text-xs text-mute">{balance >= rent ? `마감 때 👣 ${n(rent)}이 자동으로 빠져요.` : `👣 ${n(rent - balance)}이 모자라요. 마감까지 못 채우면 집이 비고 등급이 사라져요.`}</p>
@@ -205,7 +205,7 @@ export function HouseNotice({ board, onSeen, onClose }: { board: HouseBoard; onS
       </div>
       <div className="space-y-3 px-6 py-5 text-base">
         {board.lost.map((l) => <p key={l.id} className="rounded-2xl bg-cream px-4 py-3 leading-relaxed"><b>{name(l.house)}</b> ({l.grade}등급)<br />월세를 내지 못해 집이 비워졌어요. 다시 입주하면 1등급부터 시작해요.</p>)}
-        {due.map((h) => <p key={h.id} className="rounded-2xl bg-cream px-4 py-3 leading-relaxed"><b>{name(h.id)}</b> ({h.grade}등급)<br />마감까지 <b>{leftText(new Date(h.paidUntil).getTime() - now)}</b> · 다음 주 월세 👣 {n(HOUSE_RENT[HOUSES.find((x) => x.id === h.id)!.zone])}</p>)}
+        {due.map((h) => <p key={h.id} className="rounded-2xl bg-cream px-4 py-3 leading-relaxed"><b>{name(h.id)}</b> ({h.grade}등급)<br /><b className="text-lg text-[#a3301a]">⏰ 마감까지 {leftText(new Date(h.paidUntil).getTime() - now)}</b><br />다음 주 월세 👣 {n(HOUSE_RENT[HOUSES.find((x) => x.id === h.id)!.zone])}</p>)}
         {due.length > 0 && (
           <p className={`text-center leading-relaxed ${short > 0 ? "font-bold text-[#a3301a]" : "text-ink-soft"}`}>
             내 발자국 👣 {n(board.balance)}<br />
