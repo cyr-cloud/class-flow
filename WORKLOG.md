@@ -1153,7 +1153,7 @@
 ## CLS-130 설문 문항, 설문 결과 페이지, Q&A, 수업 페이지 정리 (2026-12-30)
 
 - SQL: `docs/sql/20261230_day_survey_classflow.sql`(운영, 개발 적용). 예전 7칸 제출도 그대로 받는다
-- 결과: `/courses/<수업>/d/<날짜>/results` — 설문을 보낸 사람과 강사만. 신청자 통계는 `lib/course/preSurvey.ts`
+- 결과: `/courses/<수업>/d/<날짜>/results` — 사전 설문(신청 때 받은 답)만 보여 준다. 사후 설문 답은 강사 관리 화면에서만. 자료는 `lib/course/preSurvey.ts`
 - 수업 페이지: 실시간 수업 중 미리보기 제거, zip 버튼, Q&A와 설문 결과 칸, 설문은 맨 아래에 접음
 - 가이드 끝 이동 버튼은 교안이 `cf-go`를 보내고 StudentView가 혼자 넘겨 보기로 연다
 - 강사 화면에도 `LabBoardButton`(role=teacher)

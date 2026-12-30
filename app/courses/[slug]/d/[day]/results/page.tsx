@@ -2,18 +2,15 @@ import 'server-only';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
 import PageContainer from '@/components/PageContainer';
 import { loadCourse } from '@/app/courses/data';
 import { dayPath, parseDate } from '@/lib/course/days';
 import { daysForViewer } from '@/lib/course/dayStore';
-import { realAnswers, scoreRows, type SurveyResult } from '@/lib/course/daySurvey';
-import { dayGate, surveySecret } from '@/lib/course/daySurveyStore';
-import { PRE_SURVEY, type CountRow } from '@/lib/course/preSurvey';
+import { PRE_SURVEY, PRE_SURVEY_WORDS, type CountRow } from '@/lib/course/preSurvey';
 import { createUserClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '설문 결과 — ClassFlow', robots: { index: false } };
+export const metadata: Metadata = { title: '사전 설문 결과 — ClassFlow', robots: { index: false } };
 
 type Props = { params: Promise<{ slug: string; day: string }>; searchParams: Promise<{ key?: string | string[] }> };
 
@@ -34,21 +31,6 @@ function Bars({ rows }: { rows: CountRow[] }) {
 
 const card = 'rounded-2xl border border-line-strong bg-paper px-5 py-5';
 
-function Score({ title, values }: { title: string; values: number[] }) {
-  const { average, rows } = scoreRows(values);
-  return (
-    <section className={card}>
-      <h2 className="font-bold text-ink">{title}</h2>
-      {values.length === 0 ? <p className="mt-3 text-sm text-mute">아직 답이 없어요.</p> : (
-        <>
-          <p className="mt-2 text-ink-soft"><b className="text-4xl font-bold tabular-nums text-mocha">{average}</b> / 10점, {values.length}명</p>
-          <Bars rows={rows} />
-        </>
-      )}
-    </section>
-  );
-}
-
 function Words({ title, list }: { title: string; list: string[] }) {
   if (list.length === 0) return null;
   return (
@@ -61,7 +43,8 @@ function Words({ title, list }: { title: string; list: string[] }) {
   );
 }
 
-/** 설문 결과 (CLS-130): 설문을 보낸 사람과 강사만 본다. 이메일과 소식 받기는 DB 함수가 아예 돌려주지 않는다 */
+/** 사전 설문 결과 (CLS-130): 신청할 때 받은 답만 보여 준다. 사후 설문 답은 강사 관리 화면에서만 본다
+    (2026-12-30 사용자 「사후설문까지 보여주면 안되지, 사전설문한걸 학생들한테 미리 보여달라는건데」) */
 export default async function ResultsPage({ params, searchParams }: Props) {
   const { slug, day: raw } = await params;
   const date = parseDate(raw);
@@ -69,49 +52,18 @@ export default async function ResultsPage({ params, searchParams }: Props) {
   if (!data) notFound();
   const client = await createUserClient({ readOnly: true });
   const day = (await daysForViewer(client, data.course.slug, data.key)).find((d) => d.day === date);
-  if (!day) notFound();
-  const back = dayPath(data.course.slug, data.key, day.day);
-  const { gate, token } = await dayGate(client, { day: day.id });
-  if (!gate?.enabled) notFound();
-  const manager = !token && (await client.rpc('can_manage_course', { target: gate.course_id })).data === true;
-  const head = (
-    <>
-      <Link href={back} className="inline-block text-sm text-mute hover:text-mocha">← {data.course.title}</Link>
-      <h1 className="mt-3 text-2xl font-bold text-ink sm:text-3xl">📊 설문 결과</h1>
-    </>
-  );
-  if (!token && !manager) {
-    return (
-      <PageContainer className="py-10 sm:py-14">
-        {head}
-        <p className="mt-6 rounded-2xl border border-line-strong bg-cream px-5 py-5 text-ink-soft">설문을 보내면 다른 분들의 답을 볼 수 있어요.</p>
-        <Link href={`${back}#survey`} className="mt-4 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-mocha-deep">설문하러 가기</Link>
-      </PageContainer>
-    );
-  }
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const { data: rows, error } = url && surveySecret()
-    ? await createClient(url, surveySecret(), { auth: { persistSession: false, autoRefreshToken: false } }).rpc('day_survey_results', { p_day: day.id })
-    : { data: null, error: { message: 'no key' } };
-  if (error) console.error('day_survey_results', error.message);
-  const answers = (rows as SurveyResult[] | null) ?? [];
-  const pre = PRE_SURVEY[`${data.course.slug}/${day.day}`] ?? [];
+  const id = `${data.course.slug}/${day?.day}`;
+  const pre = PRE_SURVEY[id];
+  if (!day || !pre) notFound();
   return (
     <PageContainer className="py-10 sm:py-14">
-      {head}
-      <p className="mt-2 text-ink-soft">지금까지 {answers.length}명이 답했어요. 이름과 이메일은 보이지 않아요. 새로고침하면 새 답이 더해져요.</p>
-      {error && <p role="alert" className="mt-4 text-sm text-mocha-deep">답을 불러오지 못했어요. 잠시 뒤에 새로고침해 주세요.</p>}
+      <Link href={dayPath(data.course.slug, data.key, day.day)} className="inline-block text-sm text-mute hover:text-mocha">← {data.course.title}</Link>
+      <h1 className="mt-3 text-2xl font-bold text-ink sm:text-3xl">📊 사전 설문 결과</h1>
+      <p className="mt-2 text-ink-soft">신청하실 때 남겨 주신 답이에요. 누가 적었는지는 보이지 않아요.</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Score title="오늘 어떠셨나요?" values={answers.map((a) => a.rating)} />
-        <Score title="클래스플로우로 수업한 경험은 어땠나요?" values={answers.flatMap((a) => a.tool_rating ?? [])} />
-        {pre.map((p) => <section key={p.title} className={card}><h2 className="font-bold text-ink">{p.title}</h2><p className="mt-1 text-xs text-mute">신청할 때 받은 답</p><Bars rows={p.rows} /></section>)}
+        {pre.map((p) => <section key={p.title} className={card}><h2 className="font-bold text-ink">{p.title}</h2><Bars rows={p.rows} /></section>)}
       </div>
-      <div className="mt-10 grid gap-10">
-        <Words title="가장 도움이 되었던 내용" list={realAnswers(answers.map((a) => a.helpful))} />
-        <Words title="다음에 듣고 싶은 주제" list={realAnswers(answers.map((a) => a.next_topic))} />
-        <Words title="클래스플로우에 있으면 좋겠는 기능" list={realAnswers(answers.map((a) => a.wish))} />
-        <Words title="아쉬웠던 점" list={realAnswers(answers.map((a) => a.improve))} />
-      </div>
+      <div className="mt-10"><Words title="가장 기대하는 내용과 궁금한 점" list={PRE_SURVEY_WORDS[id] ?? []} /></div>
     </PageContainer>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PRE_SURVEY } from '@/lib/course/preSurvey';
 import { DAY_KINDS, dayPath, resultsPath, lectureIndex, liveWebDeck, parseDate } from '@/lib/course/days';
 import { hasLecturePdf } from '@/lib/lecture/hasLecturePdf';
 import { lecturePassUrl } from '@/lib/lecture/passUrl';
@@ -150,18 +151,18 @@ export default async function DayPage({ params, searchParams }: Props) {
         )}
       </section>
 
-      {(qna.length > 0 || gate.gate?.enabled) && (
-        <section aria-label="Q&A와 설문 결과" className="mt-6 grid gap-3 sm:grid-cols-2">
+      {(qna.length > 0 || PRE_SURVEY[`${course.slug}/${day.day}`]) && (
+        <section aria-label="Q&A와 사전 설문 결과" className="mt-6 grid gap-3 sm:grid-cols-2">
           {qna.map((l) => (
             <Link key={l.id} href={coursePath(course.slug, key, l.number)} className="rounded-2xl border border-line-strong bg-paper px-5 py-5 hover:border-mocha">
               <b className="block text-ink">💬 Q&A 보기</b>
               <span className="mt-1 block text-sm text-ink-soft">{gate.locks(l.number) ? '🔒 설문을 보내면 열려요' : l.title.replace(/^Q&A:\s*/, '')}</span>
             </Link>
           ))}
-          {gate.gate?.enabled && (
+          {PRE_SURVEY[`${course.slug}/${day.day}`] && (
             <Link href={resultsPath(course.slug, key, day.day)} className="rounded-2xl border border-line-strong bg-paper px-5 py-5 hover:border-mocha">
-              <b className="block text-ink">📊 설문 결과 보기</b>
-              <span className="mt-1 block text-sm text-ink-soft">설문을 보내면 다른 분들의 답을 그래프로 볼 수 있어요</span>
+              <b className="block text-ink">📊 사전 설문 결과 보기</b>
+              <span className="mt-1 block text-sm text-ink-soft">어떤 분들이 신청했고, 무엇을 궁금해했는지 볼 수 있어요</span>
             </Link>
           )}
         </section>
