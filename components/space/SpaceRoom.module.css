@@ -77,11 +77,14 @@
 @keyframes fxBow { 0%, 100% { rotate: x 0deg; } 35%, 70% { rotate: x -30deg; } }
 .person[data-fx="bow"], .person[data-fx="bow"] .body { perspective: 330px; }
 @media (prefers-reduced-motion: reduce) { .person[data-fx] .body, .person[data-fx] .body .rider { animation: none !important; } }
+.body .airDance { position: absolute; left: 0; bottom: -3%; width: 100%; aspect-ratio: 1; background-size: 100% 100%; pointer-events: none; }
+.person[data-airdance]:not([data-go="true"]) .body > :not(.airDance):not(.shadow):not(.testWing) { display: none !important; }
+.person[data-airdance][data-go="true"] .airDance { display: none; }
 .person[data-cast] .body > :not(.casting):not(.shadow):not(.testWing) { display: none !important; }
 /* 타거나 앉아 있어도 일어나서 한다(2026-12-30 사용자 「앉아있음 8눌렀을때 적용안돼?」). 자리는 탄 그림, 나는 그림과 같은 곳 */
-.person[data-ride="true"]:not([data-rest="true"]) .body .casting { transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
-.person[data-fly="true"]:not([data-rest="true"]) .body .casting { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
-.body[data-test-wing-flight=true] .casting { translate: 0 -64px; }
+.person[data-ride="true"]:not([data-rest="true"]) .body :is(.casting, .airDance) { transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
+.person[data-fly="true"]:not([data-rest="true"]) .body :is(.casting, .airDance) { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
+.body[data-test-wing-flight=true] :is(.casting, .airDance) { translate: 0 -64px; z-index: 2; } /* 날개보다 앞 */
 .person[data-lie="true"][data-cast] .body { clip-path: none !important; transform: none !important; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .dancing { display: block; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .stand { display: none; }

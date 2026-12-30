@@ -34,7 +34,7 @@ export const CHARM_NEAR = 170, CHARM_AGAIN = 60_000, CHARM_MS = 3500;
 /** 가까운 사람에게 거는 효과는 여덟 명까지(휴대폰이 느려지지 않게) */
 export const NEAR_MAX = 8;
 /** 눈에 씌우는 꾸미기 글자(lib/space/decoList.ts encodeDeco 모양). 얼굴 꾸미기와 같은 길로 그려 눈 자리를 따라간다 */
-export const EYES_OF: Partial<Record<SkillKind, string>> = { solve: 'sunglass:0:2:225:0', blade: 'fx-x:-50:0:80:0,fx-x:50:0:80:0', roses: 'hat-flower:0:-150:240:0', charm: 'heart:-50:0:74:0,heart:50:0:74:0', frog: 'hat-frog:0:-140:240:0', fire: 'fx-soot:0:36:190:0,fx-burnt:0:-150:225:0', sepia: 'monocle:55:18:110:0,stache-curl:0:56:100:0' };
+export const EYES_OF: Partial<Record<SkillKind, string>> = { solve: 'sunglass:0:2:225:0', blade: 'fx-x:-50:0:80:0,fx-x:50:0:80:0', roses: 'hat-flower:0:-150:240:0', charm: 'heart:-50:0:74:0,heart:50:0:74:0', frog: 'hat-frog:0:-140:240:0', fire: 'fx-soot:0:26:190:0,fx-burnt:0:-150:225:0', sepia: 'monocle:55:18:110:0,stache-curl:0:34:100:0' };
 /** 걸린 사람의 몸에 씌우는 효과(색, 움직임). SpaceRoom.module.css의 data-fx */
 export const BODY_FX: readonly SkillKind[] = ['spotlight', 'frog', 'fire', 'film', 'wave', 'sepia', 'float', 'aurora', 'bow'];
 /** 쓴 사람 머리 위 팻말과 둘레에 떠오르는 것 */

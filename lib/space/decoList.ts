@@ -14,9 +14,10 @@ export interface DecoPlaced { id: string; x: number; y: number; s: number; r: nu
 const S = 10, P = 20, H = 30; // 질문지 「모두 발자국」: 얼굴에 붙이는 것 10, 머리 위(모자 · 귀) 30
 const sticker = (id: string, name: string, x = 75, y = 45, s = 35): DecoItem => ({ id, name, group: 'sticker', price: S, layer: 'front', x, y, s });
 const face = (id: string, name: string, x: number, y: number, s: number): DecoItem => ({ id, name, group: 'face', price: S, layer: 'front', x, y, s });
+/** 얼굴에 붙는 기본 높이는 26 · 51번 등 24명 얼굴에 얹어 보고 정했다(2026-12-30 사용자 「콧수염이 왜 턱에 있어」): 코 20~24, 콧수염 34, 턱 58. 이미 붙여 저장한 것은 그대로 */
 /** 안경 · 얼굴 소품(2026-12-23 사용자 「고양이수염, 안경, 뱅글뱅글 안경, 선글라스 등 다양한건 추가」, 질문지 「새 탭, 20발자국」) */
 const prop = (id: string, name: string, x: number, y: number, s: number): DecoItem => ({ id, name, group: 'prop', price: P, layer: 'front', x, y, s });
-const blush = (id: string, name: string): DecoItem => ({ id, name, group: 'blush', price: S, layer: 'blend', x: -60, y: 42, s: 79 });
+const blush = (id: string, name: string): DecoItem => ({ id, name, group: 'blush', price: S, layer: 'blend', x: -55, y: 32, s: 79 });
 const head = (id: string, name: string, y = -165, s = 200, x = 0): DecoItem => ({ id, name, group: 'head', price: H, layer: 'front', x, y, s });
 const ear = (id: string, name: string, layer: DecoLayer = 'back', y = -150, s = 260): DecoItem => ({ id, name, group: 'ear', price: H, layer, x: 0, y, s });
 
@@ -27,18 +28,18 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   sticker('swirl', '크레용 소용돌이'), sticker('smiley', '웃는 얼굴 낙서'), sticker('whisker', '고양이 수염 낙서', 95, 55, 45), sticker('heart-crayon', '크레용 하트'),
   sticker('pixel-star', '도트 별'), sticker('watercolor', '수채화 꽃'), sticker('cloud', '구름 낙서'), sticker('holo', '홀로그램'),
   sticker('txt-choigo', '최고', 0, -110, 110), sticker('txt-kk', 'ㅋㅋ', 0, -110, 110), sticker('txt-wow', 'WOW!', 0, -110, 120), sticker('txt-100', '100점', 0, -110, 110),
-  face('mole', '점', 45, 50, 12), face('mole-sm', '작은 점', 45, 50, 12), face('mole-xs', '아주 작은 점', 45, 50, 12), face('mole-heart', '하트 점', 45, 50, 18), face('mole-hair', '털 난 점', 50, 50, 22), face('mole-3dots', '점 셋', 70, 50, 40),
-  face('stache-curl', '꼬불 콧수염', 0, 56, 100), face('stache-walrus', '덥수룩 콧수염', 0, 58, 100), face('stache-pencil', '얇은 콧수염', 0, 54, 90),
-  face('stache-doodle', '낙서 콧수염', 0, 56, 100), face('stache-pink', '분홍 콧수염', 0, 56, 100), face('goatee', '염소수염', 0, 82, 42),
+  face('mole', '점', 45, 34, 12), face('mole-sm', '작은 점', 45, 34, 12), face('mole-xs', '아주 작은 점', 45, 34, 12), face('mole-heart', '하트 점', 45, 34, 18), face('mole-hair', '털 난 점', 50, 34, 22), face('mole-3dots', '점 셋', 70, 34, 40),
+  face('stache-curl', '꼬불 콧수염', 0, 34, 100), face('stache-walrus', '덥수룩 콧수염', 0, 36, 100), face('stache-pencil', '얇은 콧수염', 0, 32, 90),
+  face('stache-doodle', '낙서 콧수염', 0, 34, 100), face('stache-pink', '분홍 콧수염', 0, 34, 100), face('goatee', '염소수염', 0, 58, 42),
   // 2026-12-23 사용자 「빗금 볼은 왜 쌍으로 … 다 한쪽씩 통일성 잇게 해줘」: 쌍이던 것(눈썹 · 빗금 볼 · 은은한 볼터치)을 한쪽 그림으로 바꿈
-  face('brows-angry', '마커 눈썹', -35, -42, 62), face('cheek-hatch', '빗금 볼', -57, 45, 78),
+  face('brows-angry', '마커 눈썹', -35, -42, 62), face('cheek-hatch', '빗금 볼', -57, 30, 78),
   blush('soft-pink', '은은한 볼터치 핑크'), blush('soft-coral', '은은한 볼터치 코랄'), blush('soft-peach', '은은한 볼터치 피치'),
   prop('glass-round', '동그란 안경', 0, 2, 220), prop('glass-square', '뿔테 안경', 0, 2, 225), prop('glass-swirl', '뱅글뱅글 안경', 0, 2, 225), prop('sunglass', '도트 선글라스', 0, 2, 225),
-  prop('sunglass-heart', '하트 선글라스', 0, 2, 235), prop('sunglass-star', '별 선글라스', 0, 4, 235), prop('whisker-cat', '고양이 수염', -95, 50, 75), prop('face-cat', '고양이 코', 0, 48, 48),
-  prop('face-dog', '강아지 코', 0, 50, 55), prop('face-bunny', '토끼 코와 앞니', 0, 54, 45), prop('face-pig', '돼지 코', 0, 44, 70), prop('face-bear', '곰 코', 0, 50, 85),
-  prop('glass-groucho', '코주부 안경', 0, 25, 225), prop('monocle', '외알 안경', 55, 18, 110), prop('eyepatch', '안대', 45, 2, 200), prop('nose-clown', '광대 코', 0, 40, 45),
-  prop('mask', '마스크', 0, 62, 200), prop('rose', '입에 문 장미', -25, 72, 120), prop('sweat', '땀 한 방울', 118, -35, 32), prop('anger', '화난 표시', 100, -90, 50),
-  prop('darkcircle', '다크서클', -50, 26, 70), prop('tears', '반짝이는 눈물', -52, 48, 36), prop('snot', '콧물', 8, 56, 20), prop('zzz', '졸린 Zzz', 85, -100, 80),
+  prop('sunglass-heart', '하트 선글라스', 0, 2, 235), prop('sunglass-star', '별 선글라스', 0, 4, 235), prop('whisker-cat', '고양이 수염', -95, 32, 75), prop('face-cat', '고양이 코', 0, 24, 48),
+  prop('face-dog', '강아지 코', 0, 28, 55), prop('face-bunny', '토끼 코와 앞니', 0, 34, 45), prop('face-pig', '돼지 코', 0, 24, 70), prop('face-bear', '곰 코', 0, 32, 85),
+  prop('glass-groucho', '코주부 안경', 0, 14, 225), prop('monocle', '외알 안경', 55, 18, 110), prop('eyepatch', '안대', 45, 2, 200), prop('nose-clown', '광대 코', 0, 20, 45),
+  prop('mask', '마스크', 0, 46, 200), prop('rose', '입에 문 장미', -25, 50, 120), prop('sweat', '땀 한 방울', 118, -35, 32), prop('anger', '화난 표시', 100, -90, 50),
+  prop('darkcircle', '다크서클', -50, 22, 70), prop('tears', '반짝이는 눈물', -52, 32, 36), prop('snot', '콧물', 8, 34, 20), prop('zzz', '졸린 Zzz', 85, -100, 80),
   head('hat-crown', '왕관', -175, 150), head('hat-tiara', '티아라', -170, 180), head('hat-party', '고깔모자', -200, 110), head('hat-frog', '개구리 모자', -140, 250),
   head('hat-chick', '병아리 모자', -140, 250), head('hat-flower', '화관', -150, 240), head('hat-top', '실크햇', -190, 150), head('hat-cap', '야구모자', -135, 250),
   head('hat-bow', '리본', -175, 150), head('mask-fox', '여우 가면', -105, 150, 92), head('pin-lantern', '청사초롱 머리 장식', -52, 92, 108), head('hat-candy', '솜사탕 모자', -132, 262), head('hat-crown-doodle', '낙서 왕관', -175, 170),
@@ -47,7 +48,7 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
 ];
 /** 팔지 않는 것: 전설 스킬에 걸렸을 때만 잠깐 보인다(GAME-326) */
-const FX_ITEMS: readonly DecoItem[] = [prop('fx-x', 'X 눈', 0, 0, 80), prop('fx-soot', '검댕', 0, 36, 190), head('fx-burnt', '탄 머리', -150, 225)];
+const FX_ITEMS: readonly DecoItem[] = [prop('fx-x', 'X 눈', 0, 0, 80), prop('fx-soot', '검댕', 0, 26, 190), head('fx-burnt', '탄 머리', -150, 225)];
 const BY_ID = new Map([...DECO_ITEMS, ...FX_ITEMS].map((d) => [d.id, d]));
 
 // 친구 스티커(GAME-245): 학생이 그려 올린 스티커. id는 'u' + 번호(DB deco_user_items), 그림은 공개 보관함 deco-user/u<번호>.webp.
