@@ -9,6 +9,6 @@ export const remoteDeckStore: DeckStore = {
   clearDeck: id => sendLive(id, { action: "deck", deck: null }),
   linkBoard: (id, slideNo, boardId) => sendLive(id, { action: "board", slideNo, boardId }),
   setClassId: (id, classId) => sendLive(id, { action: "class", classId }),
-  respond: (id, itemId, choiceIndex) => liveClient(id).send({ action: "respond", itemId, choiceIndex, responderId: responderId() }),
+  respond: (id, itemId, choiceIndex, choices) => liveClient(id).send({ action: "respond", itemId, choiceIndex: choices?.[0] ?? choiceIndex, ...(choices ? { choiceIndices: choices } : {}), responderId: responderId() }),
   resetItem: (id, itemId) => sendLive(id, { action: "reset", itemId }),
 };

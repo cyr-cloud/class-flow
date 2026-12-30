@@ -15,6 +15,7 @@ import SlideActivities from "./SlideActivities";
 import StrollCharacter, { StrollToggle } from "./StrollCharacter";
 import LiveTimer from "./LiveTimer";
 import LiveRanking from "./LiveRanking";
+import GuideTocCard from "./GuideTocCard";
 import { liveClient } from "@/lib/live/client";
 import { takeFullscreenDrop } from "@/lib/lecture/keepFullscreen";
 import { ChatToggle, ChatPanel, useChat } from "../chat/ChatRoom";
@@ -285,6 +286,8 @@ export default function PresentView({
         {!reviewing && (chatOpen
           ? <div className="min-h-0 shrink-0 overflow-y-auto empty:hidden lg:max-h-[35%]"><LiveRanking sessionId={sessionId} teacher={isTeacher} inline /></div>
           : <LiveRanking sessionId={sessionId} teacher={isTeacher} inline />)}
+        {/* 실습 가이드 장이면 Step마다 끝낸 사람과 막힌 사람 수(CLS-129). 다른 장에서는 아무것도 그리지 않는다 */}
+        <div className={`hidden lg:block lg:empty:hidden ${chatOpen ? "max-h-[30%] min-h-0 shrink-0 overflow-y-auto" : "shrink-0"}`}><GuideTocCard inline /></div>
         {chatOpen && <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong shadow-md"><ChatPanel card /></div>}
       </aside>}
       {isTeacher && studentUrl && <dialog ref={qrDialogRef} aria-label="학생 입장 QR코드 크게 보기" className="m-auto max-h-[94dvh] w-[min(92vw,600px)] overflow-auto rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/70">

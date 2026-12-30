@@ -12,6 +12,9 @@ import { clickedJustNow } from "@/lib/lecture/deckClick";
 import { decorateDeck } from "@/lib/lecture/deckDecor";
 import { TEACHER_DECK_IFRAME_SANDBOX } from "@/lib/lecture/teacherDeck";
 
+/** 지금 화면에 떠 있는 교안 창 수(전체화면을 열면 둘) */
+let frames = 0;
+
 export default function WebDeckFrame({
   sessionId,
   deck,
@@ -161,8 +164,10 @@ export default function WebDeckFrame({
   // 목차 카드 쪽 — 장이 바뀌면 지난 장 목차를 지우고, 카드에서 누른 자리는 교안에 보낸다
   useEffect(() => {
     const off = guideToc.onGo((go) => frameRef.current?.contentWindow?.postMessage({ type: "cf-toc-go", slide: page, go }, target));
-    return () => { off(); guideToc.set(null); };
+    return () => { off(); if (frames <= 1) guideToc.set(null); };
   }, [page, target]);
+  // 전체화면을 닫을 때 뒤에 있던 교안의 목차까지 지우지 않는다(CLS-129). 위 정리보다 늦게 세도록 아래에 둔다
+  useEffect(() => { frames += 1; return () => { frames -= 1; }; }, []);
   // 카드가 생기거나 없어지면 교안 안 목차를 숨기거나 되살린다
   useEffect(() => guideToc.subscribe(tellTocHost), [tellTocHost]);
 

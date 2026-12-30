@@ -28,8 +28,9 @@ export const DECOR_CSS = `
 .cflive .gdone .opt.gd-stuck b::before{content:"!";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:10px;border-radius:50%;background:var(--coral,#ff6b5a);color:#fff;font-size:15px;vertical-align:-3px}
 .pickable .gdone .opt{box-shadow:0 3px 0 #dcd9fb,0 8px 18px #5b52ff14;cursor:pointer}
 /* 완료 버튼 안내 글(교안 원문은 ⭕ ❌ 글자를 가리킨다)을 체크 상자 말로 */
+html.docmode .gnav a.n1:has(.nc):not(:has(.nh))::after{content:"❌0";order:3;flex:none;font-size:.8em;font-weight:900;color:#ffd2d2;background:#e0555544;border-radius:999px;padding:.05em .6em}
 .cflive .gdone .gd-h{font-size:0}
-.cflive .gdone .gd-h::before{content:"다 했으면 「끝났어요」, 하다가 막히면 「막혔어요」를 눌러요 — 강사님 화면에 내가 어디까지 했는지 보여요. 해결되면 「끝났어요」를 다시 눌러요";font-size:15px}
+.cflive .gdone .gd-h::before{content:"다 했으면 「끝났어요」, 하다가 막히면 「막혔어요」를 눌러요 — 강사님 화면에 내가 어디까지 했는지 보여요. 잘못 눌렀으면 한 번 더 눌러 해제해요";font-size:15px}
 /* ── 「눌러서 참여」 꼬리표: 교안 퀴즈 장 오른쪽 위 꼬리표(qtag)를 눌리는 모양으로, 답할 수 없을 때는 잠김 글로 ── */
 .pickable .qtag{box-shadow:0 3px 0 #3d35c9}
 /* ── 학생이 지금 답할 수 없을 때: 같은 모양을 흐리게 + 잠김 글 ── */

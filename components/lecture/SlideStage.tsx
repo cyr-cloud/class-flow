@@ -13,6 +13,7 @@ import WordCloudSlide from "./WordCloudSlide";
 import SurveySlide from "./SurveySlide";
 import ReviewFormSlide from "./ReviewFormSlide";
 import WebDeckFrame from "./WebDeckFrame";
+import { progressPick } from "@/lib/lecture/progressPick";
 import { webPage, type WebDeck } from "@/lib/lecture/webDeck";
 
 const TOOLS: { tool: InkTool; label: string; title: string }[] = [
@@ -103,8 +104,10 @@ export default function SlideStage({
   })() : null;
   const onPick = useCallback((choice: number) => {
     if ((readOnly && !reviewing) || !webItem || choice < 0 || choice >= webItem.options.length) return;
-    void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice)).catch(() => {});
-  }, [sessionId, webItem, readOnly, reviewing]);
+    // 실습 진행 체크는 다시 누르면 해제된다(CLS-129)
+    const choices = webItem.progress ? progressPick(tallyOf(webItem, responses, me).mineChoices, choice) : undefined;
+    void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice, choices)).catch(() => {});
+  }, [sessionId, webItem, readOnly, reviewing, responses, me]);
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));

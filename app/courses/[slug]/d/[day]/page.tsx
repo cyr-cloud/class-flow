@@ -127,6 +127,10 @@ export default async function DayPage({ params, searchParams }: Props) {
         </h2>
         {live && liveLabs ? (
           <ol className="divide-y divide-line">
+            {/* 미리 해 오는 가이드는 수업 화면에 없어서 목록 맨 위에 따로 남긴다(CLS-129) */}
+            {dayLessons.filter((l) => /미리 해 오기/.test(l.title)).map((l) => (
+              <LabRow key={l.id} href={coursePath(course.slug, key, l.number)} tag={label(l)} title={l.title} count={counts.get(l.number) ?? 0} locked={gate.locks(l.number)} />
+            ))}
             {liveLabs.map((l) => (
               <LabRow key={l.slideNo} href={reviewHref(live.code, l.slideNo)} tag={`실습 ${l.labNo ?? ''}`} title={l.title} count={l.count} />
             ))}

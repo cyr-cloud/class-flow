@@ -28,7 +28,8 @@ export interface DeckStore {
   setClassId(sessionId: string, classId: string | null): void;
 
   /** 한 문항에 한 표. 다시 누르면 선택이 바뀐다 */
-  respond(sessionId: string, itemId: string, choiceIndex: number): void | Promise<void>;
+  /** choices를 주면 그대로 고른 것으로 넣는다. 빈 배열이면 내 응답을 지운다 */
+  respond(sessionId: string, itemId: string, choiceIndex: number, choices?: number[]): void | Promise<void>;
   /** 한 문항의 응답 전부 지우기 (다시 풀리고 싶을 때) */
   resetItem(sessionId: string, itemId: string): void;
 }
@@ -191,13 +192,13 @@ export const localDeckStore: DeckStore = {
     withDeck(sessionId, (deck) => ({ ...deck, classId }));
   },
 
-  respond(sessionId, itemId, choiceIndex) {
+  respond(sessionId, itemId, choiceIndex, choices) {
     const state = fresh(sessionId);
     const me = localDeckStore.responderId();
     const rest = state.responses.filter((r) => !(r.itemId === itemId && r.responderId === me));
     persist(sessionId, {
       ...state,
-      responses: [...rest, { itemId, responderId: me, choiceIndex, createdAt: Date.now() }],
+      responses: choices && !choices.length ? rest : [...rest, { itemId, responderId: me, choiceIndex: choices?.[0] ?? choiceIndex, createdAt: Date.now() }],
     });
   },
 
