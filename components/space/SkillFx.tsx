@@ -18,6 +18,8 @@ export function SkillUnder({ fx }: { fx: Fx }) {
 /** posed: 칼을 쥔 동작 그림이 있어서 칼을 따로 그리지 않는다 */
 export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   const { kind, from } = fx;
+  if ((kind === "starlight" || kind === "quake") && from) return null; // 땅과 화면은 WideFx.tsx
+  if (kind === "starlight") return <span aria-hidden="true"><span className={styles.pillar} /><span className={styles.bulb}>💡</span>{fx.say && <span className={styles.bought} data-kind={kind}>{fx.say}</span>}</span>;
   if (kind === "aurora" && from) return <span className={styles.aurora} aria-hidden="true"><i /><i /><i /></span>;
   // 드라코의 친구 용(2026-12-30 사용자 「용의 불꽃은 용이 등장해서 불뿜는게 좋지않나?」): 네 장면을 이은 그림
   if (kind === "fire" && from) return <span className={styles.dragonBox} data-left={fx.left || undefined} aria-hidden="true"><span className={styles.dragon} /></span>;

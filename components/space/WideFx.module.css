@@ -1,0 +1,53 @@
+/* 유니크 스킬(GAME-332). 땅은 위에서 비스듬히 본 모양이라 세로를 0.46으로 눌러 그린다 */
+.ground { position: absolute; width: 0; height: 0; z-index: 1; pointer-events: none; }
+.ground > * { position: absolute; left: 0; top: 0; }
+.circle { width: 960px; height: 960px; max-width: none; margin: -480px 0 0 -480px; transform: scaleY(0.46); overflow: visible; animation: circleIn 7s ease-out forwards; }
+.circle g { fill: none; stroke: #fff2a8; stroke-width: 8; transform-origin: 500px 500px; filter: drop-shadow(0 0 6px #ff9d00); }
+.circle text { fill: #fffbe0; stroke: none; font: 900 46px ui-monospace, Consolas, monospace; }
+.disc { fill: #ffcf3e; fill-opacity: 0.34; stroke: #ffb300; stroke-width: 20; stroke-opacity: 0.55; }
+.dot { fill: #fff; stroke: #ffb300; }
+.turn { animation: turn 16s linear infinite; }
+.turnBack { animation: turn 11s linear infinite reverse; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes circleIn { 0% { transform: scaleY(0.46) scale(0); opacity: 0; } 11% { transform: scaleY(0.46) scale(1.06); opacity: 1; } 15%, 84% { transform: scaleY(0.46) scale(1); opacity: 1; } to { transform: scaleY(0.46) scale(1.12); opacity: 0; } }
+.wave { width: 2200px; height: 1012px; margin: -506px 0 0 -1100px; border: 26px solid #fff; border-radius: 50%; box-shadow: 0 0 0 10px #c98b4a99, inset 0 0 0 10px #c98b4a66; opacity: 0; animation: wave 1.5s 0.68s cubic-bezier(0.1, 0.7, 0.4, 1) forwards; }
+.wave:nth-of-type(2) { animation-delay: 0.9s; }
+.wave:nth-of-type(3) { animation-delay: 1.15s; }
+.wave:nth-of-type(4) { animation-delay: 1.45s; }
+.wave[data-tone="gold"] { border-width: 16px; border-color: #ffe98a; box-shadow: 0 0 0 8px #ffb30066; }
+.wave[data-tone="gold"]:nth-of-type(2) { animation-delay: 2s; }
+.wave[data-tone="gold"]:nth-of-type(3) { animation-delay: 3.6s; }
+@keyframes wave { 0% { transform: scale(0.04); opacity: 0.95; } 70% { opacity: 0.7; } to { transform: scale(1); opacity: 0; } }
+.cracks { width: 1000px; height: 1000px; max-width: none; margin: -500px 0 0 -500px; transform: scaleY(0.46); overflow: visible; opacity: 0; animation: crackIn 5s 0.68s ease-out forwards; }
+.cracks path { fill: none; stroke: #6b4021; stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 3px 0 #ffb04a) drop-shadow(0 0 8px #ff8a1f); }
+@keyframes crackIn { 0% { clip-path: circle(0% at 50% 50%); opacity: 1; } 9% { clip-path: circle(75% at 50% 50%); } 75% { opacity: 1; } to { clip-path: circle(75% at 50% 50%); opacity: 0; } }
+.dust i { position: absolute; width: 120px; height: 92px; margin: -60px; border-radius: 50%; background: radial-gradient(#f3e2c4, #dcc19a 60%, #dcc19a00 72%); opacity: 0; animation: dust 1.7s 0.7s ease-out forwards; }
+@keyframes dust { 0% { transform: scale(0.3); opacity: 0.95; } to { transform: translate(var(--dx), var(--dy)) scale(1.7); opacity: 0; } }
+
+.sky { position: absolute; inset: 0; /* 마을 바로 다음에 그려 메뉴보다 아래에 놓인다 */ overflow: hidden; pointer-events: none; }
+.sky::before { content: ""; position: absolute; inset: 0; }
+.sky[data-kind="starlight"]::before { background: radial-gradient(#2b1f6a14 18%, #1a1150a6 75%, #120a3acc); animation: tint 7s ease-in-out forwards; }
+.sky[data-kind="quake"]::before { background: radial-gradient(#ffe9b800 40%, #6b2b0a80); animation: tint 4.4s ease-in-out forwards; }
+@keyframes tint { 0% { opacity: 0; } 10%, 80% { opacity: 1; } to { opacity: 0; } }
+.rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax; background: repeating-conic-gradient(#ffe98a26 0 7deg, #ffe98a00 7deg 20deg); mask-image: radial-gradient(#000 5%, #0000 60%); animation: turn 24s linear infinite, tint 7s ease-in-out forwards; }
+.meteor { position: absolute; top: -12%; width: 150px; height: 5px; border-radius: 9px; background: linear-gradient(90deg, #fff0, #ffe98a 70%, #fff); box-shadow: 0 0 10px #ffd75a; opacity: 0; scale: var(--s); animation: meteor 1.5s linear 2; }
+.meteor::after { content: "★"; position: absolute; right: -13px; top: -17px; color: #fff6c2; font: 900 27px/1.4 sans-serif; text-shadow: 0 0 10px #ffb300; }
+@keyframes meteor { 0% { transform: translate(-20vw, -10vh) rotate(52deg); opacity: 0; } 12%, 80% { opacity: 1; } to { transform: translate(38vw, 118vh) rotate(52deg); opacity: 0; } }
+.glyph { position: absolute; bottom: -6%; color: #fff; font-family: ui-monospace, Consolas, monospace; font-weight: 900; text-shadow: 0 0 8px #ffb300, 0 0 18px #7c5cff; opacity: 0; animation: rise 3s ease-out 2; }
+@keyframes rise { 0% { transform: translateY(0) rotate(-12deg); opacity: 0; } 18%, 70% { opacity: 1; } to { transform: translateY(-96vh) rotate(16deg); opacity: 0; } }
+.twinkle { position: absolute; color: #fffbe0; font-style: normal; font-size: 26px; text-shadow: 0 0 12px #ffd75a; opacity: 0; animation: twinkle 1.3s ease-in-out 4; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0); } 50% { opacity: 1; transform: scale(1.3) rotate(45deg); } }
+.title { position: absolute; left: 50%; top: 19%; white-space: nowrap; color: #fff8d6; font-size: clamp(38px, 8vw, 92px); font-weight: 900; letter-spacing: 0.06em; -webkit-text-stroke: 10px #6b3d00; paint-order: stroke fill; filter: drop-shadow(0 5px 0 #3b2100) drop-shadow(0 0 18px #ffb300); transform: translateX(-50%); animation: title 3.4s 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.sky[data-kind="quake"] .title { color: #ffd75a; -webkit-text-stroke-color: #7a1f0c; filter: drop-shadow(0 6px 0 #3b0f05); rotate: -4deg; }
+@keyframes title { 0% { transform: translateX(-50%) scale(3); opacity: 0; } 12% { transform: translateX(-50%) scale(1); opacity: 1; } 84% { transform: translateX(-50%) scale(1.04); opacity: 1; } to { transform: translateX(-50%) scale(1.25); opacity: 0; } }
+.lines { position: absolute; inset: -20%; background: repeating-conic-gradient(#fff0 0 5deg, #fff9 5deg 6.2deg, #fff0 6.2deg 11deg); mask-image: radial-gradient(#0000 36%, #000 78%); opacity: 0; animation: lines 1.3s 0.66s ease-out forwards; }
+@keyframes lines { 0% { opacity: 1; transform: scale(0.8); } to { opacity: 0; transform: scale(1.3); } }
+.bolt { position: absolute; top: -2%; height: 58%; width: auto; max-width: none; overflow: visible; opacity: 0; animation: bolt 0.75s ease-out forwards; }
+.bolt path { fill: #fffbe0; stroke: #ffb300; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 10px #ffd75a); }
+@keyframes bolt { 0% { opacity: 0; clip-path: inset(0 -40px 100% -40px); } 16% { opacity: 1; clip-path: inset(0 -40px -10px -40px); } 60% { opacity: 1; } to { opacity: 0; clip-path: inset(0 -40px -10px -40px); } }
+.rock { position: absolute; bottom: -7%; width: 38px; height: 32px; scale: var(--k); border-radius: 38% 54% 42% 58%; background: linear-gradient(150deg, #cfa67a 45%, #8a5f3c 46%); border: 3px solid #4a2d18; animation: rock 1.7s cubic-bezier(0.2, 0.7, 0.5, 1) both; }
+@keyframes rock { 0% { transform: none; opacity: 0; } 4% { opacity: 1; } 50% { transform: translateY(var(--h)) rotate(calc(var(--r) / 2)); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); } to { transform: translateY(6vh) rotate(var(--r)); opacity: 1; } }
+/* 휴대폰은 조각을 절반으로 */
+@media (max-width: 720px) { .meteor:nth-of-type(2n), .glyph:nth-of-type(2n), .twinkle:nth-of-type(2n), .rock:nth-of-type(2n), .dust i:nth-child(2n) { display: none; } .circle { width: 760px; height: 760px; margin: -380px 0 0 -380px; } .title { -webkit-text-stroke-width: 7px; } }
+/* 움직임 줄이기: 땅의 무늬와 이름만 */
+@media (prefers-reduced-motion: reduce) { .wave, .dust, .rays, .meteor, .glyph, .twinkle, .lines, .bolt, .rock { display: none; } .turn, .turnBack { animation: none; } .title { animation: tint 3.4s both; } }

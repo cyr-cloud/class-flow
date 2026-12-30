@@ -98,6 +98,7 @@ import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
 import GatherNames from "./GatherNames";
 import { useBackGuard } from "./useBackGuard";
+import { WideGround, WideSky, type Wide } from "./WideFx";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
@@ -1063,6 +1064,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }, []);
   /** 같은 존에 있고 효과를 받아도 되는 사람. 집중 중이거나 숨바꼭질을 하는 사람은 뺀다(숨은 자리가 드러나지 않게) */
   const skillCrowd = useCallback(() => [...live.current.values()].filter((p) => (p.place ?? "village") === whereRef.current && !p.focus && !hidingRef.current.includes(p.pid)), []);
+  /** 유니크 스킬(GAME-332): 땅과 화면 전체. 이미 펼쳐져 있으면 그대로 두어 번쩍임이 이어지지 않게 한다 */
+  const [wides, setWides] = useState<Wide[]>([]);
   const showSkill = useCallback((pid: string, seed = 0) => {
     const p = live.current.get(pid), skill = p && SKILLS[p.char];
     if (!p || !skill || (p.place ?? "village") !== whereRef.current || (skillOffRef.current && pid !== me.current)) return;
@@ -1070,10 +1073,15 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const cast = { id: ++counter.current, left: p.left };
     setCasts((v) => ({ ...v, [pid]: cast }));
     setTimeout(() => setCasts((v) => { if (v[pid]?.id !== cast.id) return v; const n = { ...v }; delete n[pid]; return n; }), CAST_MS);
+    if (skill.wide) {
+      const id = ++counter.current;
+      setWides((v) => (v.some((x) => x.pid === pid) ? v : [...v, { id, pid, kind: skill.kind, x: p.x, y: p.y }]));
+      setTimeout(() => setWides((v) => v.filter((x) => x.id !== id)), skill.ms);
+    }
     const reach = skill.near, delay = skill.delay ?? 0;
     // 가까운 사람에게 거는 것도 화면 효과일 뿐이다. 그 사람의 자리, 말, 점수는 그대로
     if (reach) setTimeout(() => {
-      const near = nearOf(p, skillCrowd(), reach);
+      const near = nearOf(p, skillCrowd(), reach, skill.max);
       addFx(near.map((q, order) => ({ pid: q.pid, kind: skill.kind, from: false, order, left: q.x > p.x, say: sayOf(skill.kind, q.pid, q.name, seed) })), skill.ms - delay);
       if (skill.kind === "blade") for (const q of near) { const id = ++counter.current; setHits((v) => ({ ...v, [q.pid]: id })); setTimeout(() => setHits((v) => { if (v[q.pid] !== id) return v; const n = { ...v }; delete n[q.pid]; return n; }), 650); }
       if (skill.kind === "royal") kings.current.set(pid, { until: Date.now() + skill.ms, reach });
@@ -2605,7 +2613,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
   return (
     <div className={`${styles.village} village-full`} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
-      <div ref={world} className={styles.world} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
+      <div ref={world} className={styles.world} data-quake={wides.some((x) => x.kind === "quake") || undefined} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
           const h = roomHouse(where)!, g = houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1, f = roomFloor(g), old = roomArt(h.style), w = f.right - f.left;
@@ -2763,6 +2771,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         ); }) : null; })()}
         <RoseTrail list={roses} />
+        {wides.map((x) => <WideGround key={x.id} fx={x} />)}
         {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
           <div key={p.pid} className={styles.person} data-cast={!!castOf(p) || undefined} data-fx={bodyFx(p.pid)?.kind} data-bow={!!bowOf(p) || undefined} data-airdance={!!airDance(p) || undefined} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
@@ -3013,6 +3022,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {music.on && where === "golmok" && !introZone && <ZoneSong key={gmNight ? "night" : "day"} song={gmNight ? GOLMOK_NIGHT_SONG : GOLMOK_SONG} volume={music.volume} />}
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
+      {wides.map((x) => <WideSky key={x.id} fx={x} />)}
       <div className={styles.top} ref={topBar}>
         <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>

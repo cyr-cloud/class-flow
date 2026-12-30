@@ -58,6 +58,12 @@
 @keyframes fxSway { from { rotate: -9deg; translate: -4px 0; } to { rotate: 9deg; translate: 4px -7px; } }
 .person[data-fx="frog"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="frog"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.7s ease-out infinite; }
 .person[data-fx="wave"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="wave"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.75s var(--fo, 0s) ease-out 3; }
+.person[data-fx="quake"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="quake"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxLaunch 1.05s calc(var(--fo, 0s) * 0.35) cubic-bezier(0.2, 0.7, 0.4, 1) 2; }
+@keyframes fxLaunch { 0%, 100% { translate: 0 0; rotate: 0deg; } 45% { translate: 0 -150px; rotate: 14deg; } 60% { translate: 0 -146px; rotate: -12deg; } }
+/* 테리가 땅을 내리치면 마을이 흔들린다 */
+.world[data-quake] { animation: worldQuake 0.95s 0.68s linear; }
+@keyframes worldQuake { 0%, 100% { translate: 0 0; } 10% { translate: -14px 10px; } 22% { translate: 13px -9px; } 36% { translate: -10px 7px; } 52% { translate: 8px -5px; } 68% { translate: -5px 3px; } 84% { translate: 3px -2px; } }
+@media (prefers-reduced-motion: reduce) { .world[data-quake] { animation: none; } }
 .person[data-fx="float"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="float"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxFloat 6s ease-in-out both; }
 @keyframes fxHue { 0%, 100% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3df0a0); } 33% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3fb4ff); } 66% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #b565ff); } }
 @keyframes fxHop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -26px; } }
