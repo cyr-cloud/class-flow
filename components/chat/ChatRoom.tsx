@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import { accountStatus } from '@/lib/auth/statusStore';
 import { liveClient, emptyLive, responderId, sendLive } from '@/lib/live/client';
 import styles from './ChatMessage.module.css';
+import { chatChoice } from '@/lib/lecture/chatQuiz';
 import { ONBOARDING_CLOSED } from '../lecture/OnboardingModal';
 
 const EMOJIS = ['👍', '✅', '❤️', '👏', '😂', '🙋'];
@@ -117,6 +118,13 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
       await send({ type: 'message', ...pending.current });
       setDraft(current => current.trim() === text ? '' : current);
       pending.current = null;
+      // CLS-128: 채팅으로 답하는 퀴즈 장이면 적은 글을 퀴즈 응답으로도 넣는다. 정답 공개 뒤에는 서버가 받지 않는다
+      if (role === 'student') {
+        const now = client.snapshot();
+        const item = now.deck?.slides.find(s => s.slideNo === now.session.currentSlide)?.items.find(i => chatChoice(i, text) !== null);
+        const choiceIndex = chatChoice(item, text);
+        if (item && choiceIndex !== null && !now.session.revealAnswer) void client.send({ action: 'respond', itemId: item.id, choiceIndex, responderId: responderId() }).catch(() => {});
+      }
     } finally { sending.current = false; setBusy(false); }
   };
   const history = async () => {
