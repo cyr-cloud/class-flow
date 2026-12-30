@@ -15,9 +15,11 @@ const DESK_SIZE = 2;
 // 강의 대본. 화면을 공유해도 보이지 않게 별도 창으로 떼어낼 수 있다.
 // 움직이는 교안이 붙어 있으면 교안 장마다 넣어 둔 대본(<template class="notes">, PPT 대본에서 뽑은 것)을 쓴다.
 // 교안에 장을 끼우면(실습 가이드 등) PPT 쪽 번호와 교안 장 위치가 어긋나기 때문이다 (2026-12-07)
-export default function SpeakerNotes({ sessionId, page, slideNo, total, added, source, onStep, webDeckUrl }: {
+export default function SpeakerNotes({ sessionId, page, slideNo, total, added, source, onStep, webDeckUrl, presentSlot }: {
   sessionId: string; page: number; slideNo: number; total: number; added: boolean; source: "sample" | "cloud" | "local" | "pdf"; onStep: (delta: number) => void;
   webDeckUrl?: string | null;
+  /** 전체화면 조작 바의 빈자리. 있으면 거기에 「대본 띄우기」 버튼을 넣는다 (CLS-123) */
+  presentSlot?: HTMLElement | null;
 }) {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<SlideNote[] | null>(null);
@@ -87,8 +89,7 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
     };
   }, [popup]);
 
-  const detach = useCallback(() => {
-    const win = window.open("", "", "popup=yes,width=560,height=720");
+  const show = useCallback((win: Window | null) => {
     if (!win) { setBlocked(true); return; }
     setBlocked(false);
     const phone = Math.min(win.screen?.width || 9999, window.innerWidth) < 700;
@@ -100,6 +101,13 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
     setPopup(win);
     setOpen(false);
   }, []);
+  const detach = () => show(window.open("", "", "popup=yes,width=560,height=720"));
+  // CLS-123: 전체화면에서 window.open을 쓰면 크롬이 전체화면을 푼다. 항상 위에 뜨는 작은 창(Document PiP)은 풀지 않고, 전체화면 뒤로 숨지도 않는다
+  const floatOverPresentation = async () => {
+    const pip = (window as { documentPictureInPicture?: { requestWindow(o: { width: number; height: number }): Promise<Window> } }).documentPictureInPicture;
+    if (!pip) { detach(); return; }
+    try { show(await pip.requestWindow({ width: 520, height: 560 })); } catch { detach(); }
+  };
   const resize = (delta: number) => setSize((s) => {
     const next = Math.max(0, Math.min(SIZES.length - 1, s + delta));
     try { localStorage.setItem(SIZE_KEY, String(next)); } catch { /* 이번만 쓴다 */ }
@@ -131,6 +139,12 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
         ? <p role={error ? "alert" : "status"} className="text-ink-soft">{state}{error && !added && <button className="ml-2 underline" onClick={retry}>다시 불러오기</button>}</p>
         : <p className="whitespace-pre-wrap break-words text-lg leading-loose text-ink">{text}</p>}
     </div>}
+    {presentSlot && createPortal(
+      <button type="button" title="탭이나 창만 공유하면 대본은 보이지 않아요. 전체 화면을 공유하면 보여요."
+        onClick={(e) => { e.currentTarget.blur(); if (popup) { popup.close(); setPopup(null); } else void floatOverPresentation(); }}
+        className="rounded-full border border-white/25 px-4 py-2 text-sm text-white transition-colors hover:border-white">
+        {popup ? "대본 닫기" : blocked ? "대본 창이 막혔어요" : "대본 띄우기 ↗"}
+      </button>, presentSlot)}
     {popup && createPortal(
       <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", background: "#3a322d", fontSize: 14 }}>

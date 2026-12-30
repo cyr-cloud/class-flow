@@ -35,6 +35,7 @@ export default function PresentView({
   onPrev,
   onNext,
   nav,
+  notesSlot,
   onToggleReveal,
   onClose,
   webDeck,
@@ -56,6 +57,8 @@ export default function PresentView({
   onNext?: () => void;
   /** 강사 화면만: 장 이동 줄(처음 · ← 이전 · 장 목록 · 다음 → · 끝, CLS-99 · CLS-100). 학생 혼자 넘겨 보기와 같은 ReviewNav */
   nav?: React.ReactNode;
+  /** 강사 화면만: 대본 버튼이 들어올 자리 (CLS-123) */
+  notesSlot?: (el: HTMLElement | null) => void;
   onToggleReveal?: () => void;
   webDeck?: import("@/lib/lecture/webDeck").WebDeck | null;
   webStep?: number;
@@ -201,6 +204,8 @@ export default function PresentView({
               {reveal ? "정답 숨기기" : "정답 공개"}
             </button>
           )}
+
+          {isTeacher && notesSlot && <span ref={notesSlot} className="contents" />}
 
           {hasSide && !chatOpen && (
             <button type="button" aria-expanded={sideOpen} onClick={() => setSideOpen((v) => !v)}

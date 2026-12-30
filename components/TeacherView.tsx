@@ -89,6 +89,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const [pen, setPen] = useState(false);
   const moreRef = useRef<HTMLDetailsElement>(null);
   const [presenting, setPresenting] = useState(false);
+  const [notesSlot, setNotesSlot] = useState<HTMLElement | null>(null);
   const [insertAt, setInsertAt] = useState<{ page: number; side: "before" | "after" } | null>(null);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   useEffect(() => () => { if (exportUrl) URL.revokeObjectURL(exportUrl); }, [exportUrl]);
@@ -705,7 +706,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           reveal={state.revealAnswer}
         />
 
-        {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${sessionId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} sessionId={sessionId}
+        {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${sessionId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} presentSlot={notesSlot} sessionId={sessionId}
           webDeckUrl={state.webDeck?.url ?? null}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
@@ -772,6 +773,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           onPrev={() => go(-1)}
           onNext={() => go(1)}
           nav={chapterNav}
+          notesSlot={setNotesSlot}
           webDeck={state.webDeck}
           webStep={state.webStep ?? 0}
           onToggleReveal={toggleReveal}
