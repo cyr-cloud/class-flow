@@ -520,6 +520,10 @@
 .stallSign[data-brand="long"] b { font-size: 18px; }
 .stallSign[data-brand] img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
 .stallSign[data-apply] b { font-size: 38px; line-height: 1.15; }
+.village .stallSign[data-market] { padding: 9px 16px 10px; background: #1b1836; border: 3px solid #ffcf5a; box-shadow: 0 0 0 3px #1b1836, 0 0 26px 6px #ffb84db3, 0 4px 10px #0007; color: #fff; }
+.stallSign[data-market] b { font-size: 34px; line-height: 1.2; color: #ffe08a; }
+.stallSign[data-market] em { display: block; font-style: normal; font-size: 27px; line-height: 1.25; }
+.stallSign[data-market="open"] em { margin-top: 5px; padding: 3px 12px; border-radius: 99px; font-size: 21px; background: #ffcf5a; color: #1b1836; }
 .stallSign b, .stallSign small { display: block; }
 .stallSign small { margin-top: 2px; font-size: 15.5px; font-weight: 700; color: #ffd98a; }
 .village .mailLabel { position: absolute; z-index: 99990; transform: translate(-50%, -100%); padding: 2px 11px; border-radius: 99px; background: #fffdf5; border: 1.5px solid #c96a3b; font-size: 13px; font-weight: 800; white-space: nowrap; color: #7a3517; }

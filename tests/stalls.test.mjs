@@ -24,7 +24,7 @@ test('입점은 세 개 세트: 하나라도 팔려야 만들고, 만든 사람�
 });
 test('입점 신청은 받는 동안 광장 천막과 위쪽 버튼으로 알린다', () => {
   const room = read('components/space/SpaceRoom.tsx');
-  assert.match(room, /applyAsk && <button/); assert.match(room, /where === "village" && applyTill &&/); assert.match(room, /k === "apply"\) setApplyOpen\(true\)/);
+  assert.match(room, /applyAsk && <button/); assert.match(room, /where === "village" && applyTill && !marketDay &&/); assert.match(room, /where === "village" && marketDay && goodsOpen\(\)/); assert.match(room, /k === "apply"\) setApplyOpen\(true\)/);
 });
 test('입점 알림: DB가 넣는 종류마다 글이 있고, 마을은 관리자와 신청자만 이따금 묻는다', async () => {
   const model = read('lib/notices/model.ts');
@@ -39,4 +39,10 @@ test('다음 신청서에는 저장된 브랜드 이름, 소개, 로고가 채�
   const form = read('components/space/StallForm.tsx');
   assert.match(form, /useState\(board\.brand\?\.name \?\? ""\)/); assert.match(form, /useState\(board\.brand\?\.about \?\? ""\)/); assert.match(form, /saved=\{board\.brand\?\.logoImage\}/);
   assert.match(read('lib/space/stalls.ts'), /board\.brand\.logoImage = url\.get/);
+});
+
+test('야시장 팻말은 금, 토, 일에만 걸리고 6시 전에는 여는 때를 알린다(GAME-338)', async () => {
+  const { nightMarketDay, nightMarketNext } = await import('../lib/space/golmok.ts'), at = (s) => new Date(`${s}+09:00`);
+  assert.deepEqual(['2026-12-31T23:59:00', '2027-01-01T00:00:00', '2027-01-03T23:59:00', '2027-01-04T00:00:00'].map((s) => nightMarketDay(at(s))), [false, true, true, false]);
+  assert.equal(nightMarketNext(at('2027-01-01T17:59:00')), '오늘 저녁 6시'); assert.equal(nightMarketNext(at('2027-01-01T18:00:00')), '지금 열려 있어요');
 });

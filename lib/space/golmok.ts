@@ -58,6 +58,9 @@ export function nightMarketOn(now: Date = new Date()): boolean {
   return (day === 5 || day === 6 || day === 0) && hour >= 18;
 }
 
+/** 야시장이 서는 날(금, 토, 일, 한국 시간). 마을의 입점 신청 자리에 야시장 팻말을 거는 날이다(GAME-338) */
+export const nightMarketDay = (now: Date = new Date()): boolean => [5, 6, 0].includes(new Date(now.getTime() + 9 * 3600 * 1000).getUTCDay());
+
 export const NIGHT_HOURS = '금, 토, 일 저녁 6시~자정';
 /** 다음에 여는 때를 글로: 「오늘 저녁 6시」 · 「1월 1일 금요일 저녁 6시」(한국 시간). 열려 있으면 「지금 열려 있어요」 */
 export function nightMarketNext(now: Date = new Date()): string {
