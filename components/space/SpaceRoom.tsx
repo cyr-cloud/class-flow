@@ -98,6 +98,8 @@ import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
 import GatherNames from "./GatherNames";
 import { useBackGuard } from "./useBackGuard";
+import { askStall } from "./stallClient";
+import type { StallBoard } from "@/lib/space/stallModel";
 import { WideGround, WideSky, type Wide } from "./WideFx";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
@@ -167,7 +169,10 @@ const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
 const GolmokShop = dynamic(() => import("./GolmokShop"));
 const NightMarketDialog = dynamic(() => import("./NightMarketDialog"));
 const StallApplyDialog = dynamic(() => import("./StallApplyDialog"));
+const StallDialog = dynamic(() => import("./StallDialog"));
 /** 야시장 꾸미기 · 탈것 천막을 보일 사람인가: 학생에게 열기 전에는 관리자만 */
+/** 학생 천막: 1번 빨강, 2번 노랑, 3번 보라(DB stall_items.slot) */
+const STUDENT_STALLS: string[] = ["gm-stall-red", "gm-stall-yellow", "gm-stall-purple"];
 const goodsOpen = () => nightGoodsOpen() || !!accountStatus.read()?.admin;
 const RideTrails = dynamic(() => import("./RideTrails"), { ssr: false });
 const Dusk = dynamic(() => import("./Dusk"), { ssr: false });
@@ -470,6 +475,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [gmNight, setGmNight] = useState(false);
   const [applyOpen, setApplyOpen] = useState(false); // 빈 노점의 입점 신청 안내(GAME-309)
   const [nightOpen, setNightOpen] = useState<NightStallId | null>(null);
+  /** 학생 천막(GAME-309). 아직 안 열렸으면 null: 빈 노점에 안내만 보인다. 골목에 들어오거나 밤이 될 때, 할 거리를 열 때만 읽는다 */
+  const [stalls, setStalls] = useState<StallBoard | null>(null);
+  const [stallOpen, setStallOpen] = useState<number | null>(null);
   useEffect(() => {
     const read = () => { const q = new URLSearchParams(window.location.search).get("night"); setGmNight(q === "1" ? true : q === "0" ? false : nightMarketOn()); };
     read(); const t = window.setInterval(read, 60_000); return () => window.clearInterval(t);
@@ -2598,6 +2606,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (event !== "hide:leave") { keys.current.clear(); target.current = null; setHideHome(null); }
     socket.current?.emit(event, (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 할 수 없어요."); });
   };
+  const stallAsk = where === "golmok" || guideOpen;
+  useEffect(() => { if (stallAsk) void askStall({}).then((d) => setStalls(d.board)).catch(() => {}); }, [stallAsk, gmNight]);
   /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 지금 있는 존에서 오늘 다 못 한 미션 수
    *  (GAME-300, 2026-12-28 「지금 존만 세기」: 오늘 할 일 판과 같게 마을 미션은 섞지 않는다) */
   const todayLeftCount = (() => {
@@ -2643,6 +2653,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "golmok" && GOLMOK.props.filter((p) => p.kind.startsWith("gm-stall")).map((p) => {
           const id = (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => NIGHT_STALLS[k].kind === p.kind);
           if (!goodsOpen() && id !== "clothes") return <span key={p.kind} className={styles.stallSign} style={{ left: p.x, top: p.y - 128 }}>오픈 준비 중</span>;
+          const shop = id ? null : stalls?.stalls.find((s) => s.slot === STUDENT_STALLS.indexOf(p.kind) + 1);
+          if (shop) return <Fragment key={p.kind}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {shop.image && <img className={styles.stallGood} src={shop.image} alt="" aria-hidden="true" draggable={false} style={{ left: p.x, top: p.y - 104, width: 92, height: 92, objectFit: "contain", zIndex: Math.round(p.y) + 1 }} />}
+            <button type="button" className={styles.stallSign} data-main="" data-brand={shop.brand.length > 7 ? "long" : ""} tabIndex={-1} style={{ left: p.x, top: p.y - 226 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStallOpen(shop.id); }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <b>{shop.logoImage ? <img src={shop.logoImage} alt="" /> : "🐾"}{shop.brand}</b><small>{gmNight ? `예약받는 중, ${shop.price}개` : "오픈 준비 중"}</small></button>
+          </Fragment>;
           if (!id) return <button key={p.kind} type="button" className={styles.stallSign} data-main="" data-apply="" tabIndex={-1} style={{ left: p.x, top: p.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 물건 팔기, 눌러 보기</small></button>;
           const open = () => { keys.current.clear(); target.current = null; setNightOpen(id); };
           return gmNight
@@ -3490,7 +3508,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {telepathy && <TelepathyDialog initial={telepathy} onStarted={() => socket.current?.emit("telepathy:call")} onClose={(game) => { telepathySkip.current = skipTelepathy(game, Date.now()); setTelepathy(null); }} />}
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
-      {applyOpen && where === "golmok" && <StallApplyDialog onClose={() => setApplyOpen(false)} />}
+      {applyOpen && <StallApplyDialog onBoard={setStalls} onClose={() => setApplyOpen(false)} />}
+      {stallOpen !== null && stalls && where === "golmok" && <StallDialog key={stallOpen} id={stallOpen} board={stalls} onBoard={setStalls} onClose={() => setStallOpen(null)} />}
       {nightOpen && where === "golmok" && <NightMarketDialog key={nightOpen} stall={nightOpen} onClose={() => setNightOpen(null)} />}
       {gmShop && where === "golmok" && <GolmokShop shop={gmShop} onClose={() => { setGmShop(null); setTodayVer((v) => v + 1); }} />}
       {studioOpen && where === "creator" && <StudioDialog kind={studioOpen} onClose={() => { if (studioOpen === "aigallery") setGalleryVer((v) => v + 1); else setTodayVer((v) => v + 1); setStudioOpen(null); }} onShot={(b) => { setShotFromSet(true); setShot(b); }} onSaved={applyLook}
@@ -3516,7 +3535,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
       {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
       {notebook && <CaseNotebook cases={cases} later={casesLater} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) jumpTo(zone as Where, () => setCaseWay(null)); }} onClose={() => setNotebook(false)} />}
-      {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
+      {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onApply={stalls ? () => { setGuideOpen(false); setApplyOpen(true); } : undefined} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}

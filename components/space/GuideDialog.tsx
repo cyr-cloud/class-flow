@@ -14,7 +14,7 @@ export function GuideKeys() {
   ))}</dl>;
 }
 
-export default function GuideDialog({ where, creatorOn = false, golmokOn = false, onGo, onClose }: { where: GuidePlace; creatorOn?: boolean; golmokOn?: boolean; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
+export default function GuideDialog({ where, creatorOn = false, golmokOn = false, onApply, onGo, onClose }: { where: GuidePlace; creatorOn?: boolean; golmokOn?: boolean; /** 입점 신청이 열렸을 때만(GAME-309) */ onApply?: () => void; onGo: (p: { x: number; y: number }) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<GuidePlace>(where);
   /** 오늘 미션 진행(2026-12-22). 창을 열 때 한 번 읽는다 */
@@ -56,6 +56,7 @@ export default function GuideDialog({ where, creatorOn = false, golmokOn = false
         </div>
       </div>
       <div className="px-6 pb-6 pt-4">
+        {onApply && <button type="button" onClick={onApply} className="mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-mocha bg-mocha-tint px-4 py-3 text-left"><span aria-hidden="true" className="text-2xl">🎪</span><span><b className="block">야시장 입점 신청</b><small className="text-ink-soft">내가 만든 옷과 탈것을 내 브랜드로 팔아요. 월요일부터 목요일까지 받아요.</small></span></button>}
         {!here && <p className="mb-3 rounded-2xl bg-gardenia px-4 py-2.5 text-sm text-ink-soft">{zone.enter}</p>}
         <ul className="grid gap-2 sm:grid-cols-2">
           {GUIDE[tab].map((it) => (

@@ -1,8 +1,11 @@
 "use client";
 
 // 빈 노점의 「입점 신청」 안내(GAME-309, 2026-12-29 사용자 「비어있는 노점에는 큼지막하게 입점신청 적어놔 사용법 잘 알려주고」).
-// 신청을 받는 기능은 아직 없다: 만들면 STALL_APPLY_OPEN과 함께 아래 단추를 신청 창으로 잇는다.
+// 신청이 열렸으면(DB stall_open) 아래에 신청서와 내 신청 목록이 나오고, 아니면 「곧 열려요」만 보인다
 import { useEffect, useRef, useState } from "react";
+import type { StallBoard } from "@/lib/space/stallModel";
+import StallForm from "./StallForm";
+import { askStall } from "./stallClient";
 
 const STEPS: { icon: string; title: string; text: string }[] = [
   { icon: "🎨", title: "그림 준비하기", text: "직접 그리거나 GPT로 만든 옷과 탈것 그림 한 장을 첨부해요. 옷은 어느 캐릭터의 옷인지도 골라요." },
@@ -20,10 +23,12 @@ const SAMPLES = [
     ask: "귀여운 만화 그림체로 [타고 싶은 것 설명] 탈것을 그려 줘. 오른쪽을 보는 옆모습이고, 한 명이 앉을 자리가 위에 보이게. 탄 사람은 그리지 말고, 배경은 흰색, 글자와 상표는 넣지 마." },
 ];
 
-export default function StallApplyDialog({ onClose }: { onClose: () => void }) {
+export default function StallApplyDialog({ onClose, onBoard }: { onClose: () => void; onBoard?: (b: StallBoard | null) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
+  /** undefined 확인 중, null 아직 안 열림 */
+  const [board, setBoard] = useState<StallBoard | null | undefined>(undefined), [bad, setBad] = useState("");
+  useEffect(() => { ref.current?.showModal(); askStall({}).then((d) => setBoard(d.board)).catch((e: Error) => { setBad(e.message); setBoard(null); }); }, []);
   const copy = async (s: (typeof SAMPLES)[number]) => { try { await navigator.clipboard.writeText(s.ask); setCopied(s.name); } catch { setCopied(null); } };
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="apply-title"
@@ -67,9 +72,9 @@ export default function StallApplyDialog({ onClose }: { onClose: () => void }) {
         ))}
       </ol>
       <p className="mx-6 mt-3 text-sm leading-relaxed text-white/75">⚠️ 이미 있는 캐릭터나 상표, 다른 사람의 그림을 따라 한 것과 실제 사람 얼굴은 팔 수 없어요. GPT로 만든 그림도 똑같아요.</p>
-      <div className="px-6 pb-6 pt-4">
-        <p className="rounded-full bg-white/15 px-4 py-3 text-center text-base font-bold">신청은 곧 열려요. 그림부터 준비해 두세요!</p>
-      </div>
+      {board ? <StallForm key={board.applied.length} board={board} onBoard={(b) => { setBoard(b); onBoard?.(b); }} /> : <div className="px-6 pb-6 pt-4">
+        <p role={bad ? "alert" : undefined} className="rounded-full bg-white/15 px-4 py-3 text-center text-base font-bold">{bad || (board === undefined ? "신청할 수 있는지 확인하는 중…" : "신청은 곧 열려요. 그림부터 준비해 두세요!")}</p>
+      </div>}
     </dialog>
   );
 }
