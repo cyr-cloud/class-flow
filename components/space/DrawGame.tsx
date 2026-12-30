@@ -279,7 +279,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
             )}
             {drawing && view.phase === "doodle" && tool === "move" && <p className="text-center text-xs font-bold text-mocha-deep">스티커를 누르면 나오는 네모의 귀퉁이로 크기, ↻로 기울기를 바꿔요</p>}
             {drawing && view.phase === "doodle" && (
-              <div className="flex max-w-[min(560px,calc(100vw-40px))] shrink-0 flex-wrap justify-center gap-1.5" role="group" aria-label="스티커">
+              <div className="grid max-w-[min(600px,calc(100vw-40px))] shrink-0 auto-cols-max grid-flow-col grid-rows-2 gap-1.5 overflow-x-auto pb-1 md:flex md:max-h-[92px] md:flex-wrap md:justify-center md:overflow-y-auto" role="group" aria-label="스티커, 옆으로 넘기면 더 있어요">
                 {DOODLE_STICKERS.map((s, i) => <button key={s.name} type="button" title={s.name} aria-label={`${s.name} 스티커`} aria-pressed={tool === i} onClick={() => setTool(tool === i ? "pen" : i)} className={`h-9 w-9 shrink-0 rounded-xl border-2 p-0.5 md:h-10 md:w-10 ${tool === i ? "border-ink bg-mocha-tint" : "border-line bg-paper"}`}><StickerIcon index={i} /></button>)}
               </div>
             )}

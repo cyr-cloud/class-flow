@@ -27,7 +27,7 @@ export const DRAW = {
   STROKES: 600, // 한 그림에 남기는 선 수
   POINTS: 400, // 선 하나의 점 수
   DOODLE_STROKES: 300,
-  STICKER_KINDS: 19, // components/space/DoodleStickers.tsx의 스티커 수
+  STICKER_KINDS: 39, // components/space/DoodleStickers.tsx의 스티커 수
   STICKER_MIN: 60, // 스티커 크기(그림판 1000 칸 가운데)
   STICKER_MAX: 800,
   STICKERS: 40, // 한 얼굴에 붙이는 스티커 수

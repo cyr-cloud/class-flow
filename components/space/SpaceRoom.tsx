@@ -2793,6 +2793,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
                 )}
                 <PersonDeco deco={p.deco} stand={looks[lookOf(p)].stand} hasFront={false} hasSit={false} hasFloor={false} hasBackStand={!!(looks[lookOf(p)].backStand ?? looks[lookOf(p)].back)} layer="front" classes={WING_DECO_CLASSES} />
                 {eyesFx(p.pid) && <PersonDeco deco={eyesFx(p.pid)} stand={looks[lookOf(p)].stand} hasFront={false} hasSit={false} hasFloor={false} hasBackStand={!!(looks[lookOf(p)].backStand ?? looks[lookOf(p)].back)} layer="front" classes={WING_DECO_CLASSES} />}
+                {/* 날개로 날 때도 얼굴 낙서(2026-12-30 사용자 「날때도 얼굴에 낙서한거 보이게」) */}
+                <PersonDoodle strokes={doodles[p.pid]?.until > Date.now() ? doodles[p.pid].strokes : undefined} stand={looks[lookOf(p)].stand} hasFront={false} hasSit={false} hasFloor={false} classes={WING_DECO_CLASSES} />
               </>}
               {!wingFlying(p) && looks[lookOf(p)] && <>
                 {/* 얼굴 꾸미기(GAME-244): 솟은 동물 귀는 그림 뒤, 나머지는 앞. 앞모습(서기 · 앞으로 걷기 · 앉기)에서만 보인다 */}

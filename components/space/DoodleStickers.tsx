@@ -102,6 +102,30 @@ export const DOODLE_STICKERS: { name: string; art: React.ReactNode }[] = [
   { name: "먹물", art: photo("ink") },
   { name: "화남", art: <path d="M40 10c2 18-6 28-28 28M60 10c-2 18 6 28 28 28M40 90c2-18-6-28-28-28M60 90c-2-18 6-28 28-28" fill="none" stroke="#e5322d" strokeWidth="10" strokeLinecap="round" /> },
   { name: "턱 혹", art: <ChinBump /> },
+  // 2026-12-30 사용자 「얼굴에 붙일수있는 스티커도 종류 더 늘려줘」
+  { name: "인형 눈", art: photo("googly") },
+  { name: "돼지 코", art: photo("pig") },
+  { name: "앞니 빠진 입", art: photo("grin") },
+  { name: "메롱", art: photo("tongue") },
+  { name: "일자 눈썹", art: photo("brow") },
+  { name: "고양이 수염", art: photo("whisker") },
+  { name: "나무 코", art: photo("longnose") },
+  { name: "밥풀과 김", art: photo("rice") },
+  { name: "산타 수염", art: photo("beard") },
+  { name: "유니콘 뿔", art: photo("horn") },
+  { name: "계란프라이", art: photo("egg") },
+  { name: "세 번째 눈", art: photo("thirdeye") },
+  { name: "번진 립스틱", art: photo("smear") },
+  { name: "순정만화 눈", art: photo("sparkle") },
+  { name: "콧김", art: photo("steam") },
+  { name: "픽셀 불꽃", art: photo("flame") },
+  { name: "뱅글뱅글 볼", art: photo("spiral") },
+  { name: "꼬마 문어", art: photo("octopus") },
+  { name: "꼴등 쪽지", art: <>
+    <path d="M12 14 86 8l6 66-18 18-56 3z" fill="#ffe66b" {...line} /><path d="m92 74-20 1 2 17z" fill="#e8c93f" {...line} />
+    <text x="50" y="62" transform="rotate(-5 50 55)" textAnchor="middle" fontSize="34" fontWeight="900" fill="#d9332b">꼴등</text>
+  </> },
+  { name: "쿨쿨", art: <g fill="#5b8def" {...line} strokeWidth={3}><path d="M8 60h30v7L22 86h17v9H7v-7l16-19H8z" /><path d="M42 34h24v6L54 55h13v8H41v-6l13-15H42z" /><path d="M70 10h20v5L80 28h11v7H69v-5l10-13h-9z" /></g> },
 ];
 /** 붙인 뒤 바꿀 수 있는 크기. chat-server/draw.mjs와 같다 */
 export const STICKER_MIN = 60, STICKER_MAX = 800;
