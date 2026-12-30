@@ -14,6 +14,14 @@ test('구미호: 가까운 사람만, 같은 사람은 1분에 한 번 반한다
   assert.deepEqual(S.charmed([fox], all, last, 59_000), []);
   assert.deepEqual(S.charmed([fox], all, last, 60_000), ['a']);
 });
+test('옆 사람에게 씌우는 것: 선글라스는 쓴 사람도, 나머지는 걸린 사람만. 그림이 모두 있다', async () => {
+  const { decodeDeco, DECO_ITEMS } = await import('../lib/space/decoList.ts');
+  assert.equal(S.wearsFx('solve', true), true);
+  for (const k of ['blade', 'charm', 'roses']) { assert.equal(S.wearsFx(k, true), false); assert.equal(S.wearsFx(k, false), true); }
+  for (const text of Object.values(S.EYES_OF)) for (const d of decodeDeco(text)) readFileSync(new URL(`../public/space/deco/${d.id}.webp`, import.meta.url));
+  assert.ok(!DECO_ITEMS.some((d) => d.id === 'fx-x'), 'X 눈은 상점에 없다');
+  assert.equal(S.echoOf('안녕'), '👑 안녕'); assert.equal(S.echoOf('가'.repeat(60)).length, 44);
+});
 test('가까운 사람은 여덟 명까지, 가까운 순서로', () => {
   const all = Array.from({ length: 12 }, (_, i) => ({ pid: `p${i}`, x: 120 - i * 10, y: 0 }));
   const near = S.nearOf({ pid: 'me', x: 0, y: 0 }, all, 300);

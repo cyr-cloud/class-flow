@@ -153,7 +153,7 @@ const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
-import { charmed, CHARM_MS, EYES_OF, nearOf, SKILLS } from "@/lib/space/skills";
+import { charmed, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
 import { RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
 /** 남의 전설 스킬 효과 끄기(GAME-326). 이 기기에만 기억한다 */
 const SKILL_OFF = "classflow-skill-off";
@@ -1056,6 +1056,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }, []);
   // 전설 전용 스킬(GAME-326): 지금 보이는 효과와 땅에 남은 장미
   const [skillFx, setSkillFx] = useState<Fx[]>([]), [roses, setRoses] = useState<{ id: number; x: number; y: number }[]>([]), [skillAt, setSkillAt] = useState(0), [skillOff, setSkillOff] = useState(false);
+  /** 지금 행차 중인 왕(레오). 이때 한 말은 가까운 사람이 따라 한다 */
+  const kings = useRef(new Map<string, { until: number; reach: number }>());
   const skillOffRef = useRef(false), hidingRef = useRef<readonly string[]>([]);
   useEffect(() => { try { skillOffRef.current = localStorage.getItem(SKILL_OFF) === "1"; } catch { /* 켠 채로 둔다 */ } setSkillOff(skillOffRef.current); }, []);
   const addFx = useCallback((list: Omit<Fx, "id">[], ms: number) => {
@@ -1069,7 +1071,15 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const showSkill = useCallback((pid: string) => {
     const p = live.current.get(pid), skill = p && SKILLS[p.char];
     if (!p || !skill || (p.place ?? "village") !== whereRef.current || (skillOffRef.current && pid !== me.current)) return;
-    addFx([{ pid, kind: skill.kind, from: true, left: p.left }, ...(skill.near ? nearOf(p, skillCrowd(), skill.near).map((q) => ({ pid: q.pid, kind: skill.kind, from: false })) : [])], skill.ms);
+    addFx([{ pid, kind: skill.kind, from: true, left: p.left }], skill.ms);
+    const reach = skill.near, delay = skill.delay ?? 0;
+    // 가까운 사람에게 거는 것도 화면 효과일 뿐이다. 그 사람의 자리, 말, 점수는 그대로
+    if (reach) setTimeout(() => {
+      const near = nearOf(p, skillCrowd(), reach);
+      addFx(near.map((q) => ({ pid: q.pid, kind: skill.kind, from: false })), skill.ms - delay);
+      if (skill.kind === "blade") for (const q of near) { const id = ++counter.current; setHits((v) => ({ ...v, [q.pid]: id })); setTimeout(() => setHits((v) => { if (v[q.pid] !== id) return v; const n = { ...v }; delete n[q.pid]; return n; }), 650); }
+      if (skill.kind === "royal") kings.current.set(pid, { until: Date.now() + skill.ms, reach });
+    }, delay);
     if (skill.kind !== "roses") return;
     let last = { x: Infinity, y: 0 };
     const drop = () => {
@@ -1085,6 +1095,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     setTimeout(() => clearInterval(timer), skill.ms);
   }, [addFx, skillCrowd]);
   const showSkillRef = useRef(showSkill);
+  /** 왕의 말을 따라 하기: 말풍선만 띄우고 대화 기록에는 남기지 않는다 */
+  const echoKing = useCallback((pid: string, text: string) => {
+    const k = kings.current.get(pid), p = live.current.get(pid);
+    if (!k || !p || (skillOffRef.current && pid !== me.current)) return;
+    if (k.until < Date.now()) { kings.current.delete(pid); return; }
+    nearOf(p, skillCrowd(), k.reach).forEach((q, i) => setTimeout(() => bubble(q.pid, echoOf(text), ++counter.current), 700 + i * 180));
+  }, [bubble, skillCrowd]);
+  const echoKingRef = useRef(echoKing);
   // 구미호(도화)는 다가가기만 해도 상대의 눈이 하트가 된다
   useEffect(() => {
     const last = new Map<string, number>();
@@ -1380,6 +1398,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (!mutedRef.current.has(all.get(pid)?.name ?? "")) setLogOpen(true);
       // 회의실 안에서 한 말은 그 구역 사람에게만 갔으니(CLS-105부터 팀 구역 · 라운지는 오피스 전체) 대화 기록에 [3팀]처럼 구역 이름을 붙인다(GAME-159, 보낸 사람 화면 포함).
       // 복도(hall)는 오피스 전체라 붙이지 않는다. 머리 위 말풍선은 같은 구역 사람에게만 뜨니 그대로 둔다
+      echoKingRef.current(pid, text);
       if (zone !== "boss") { say(pid, text, zone && zone !== "hall" ? OFFICE_ZONES.find((z) => z.id === zone)?.name : undefined); return; }
       // 대표 자리 공지: 말풍선에 더해 화면 가운데 공지로도 띄운다(말한 사람 화면 포함, 2026-12-03 사용자 「한가운데 공지는 안 돼」)
       say(pid, `📢 ${text}`);
@@ -2544,9 +2563,11 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const hideSeeker = hide && hide.phase !== "gather" ? hide.seeker : null;
   // 숨는 사람은 펫·날개·정령·가호까지 가린다(GAME-196, 2026-12-16 사용자 「숨는 사람들은 펫같은것도 다 숨겨줘야」). 화면에서만 가리고 실제 상태는 그대로
   const veil = (p: Person): Person => hiddenNames.has(p.pid) ? { ...p, pet: "", wing: undefined, fly: false, buffs: undefined, spirit: null } : p;
-  const shown = people.map(veil);
+  /** 스텔라의 무대 조명에 걸린 사람은 잠깐 춤추는 모습으로 보인다 */
+  const dancers = new Set(skillFx.filter((x) => x.kind === "spotlight" && !x.from).map((x) => x.pid));
+  const shown = people.map(veil).map((p) => (dancers.has(p.pid) && !p.dance ? { ...p, dance: true } : p));
   /** 스킬 때문에 눈에 씌운 것(하트 눈, 선글라스) */
-  const eyesFx = (pid: string) => { const x = skillFx.find((v) => v.pid === pid && EYES_OF[v.kind] && v.from === (v.kind === "solve")); return x && EYES_OF[x.kind]; };
+  const eyesFx = (pid: string) => { const x = skillFx.find((v) => v.pid === pid && wearsFx(v.kind, v.from)); return x && EYES_OF[x.kind]; };
   const hideMine = !!hide?.players.includes(meId);
   useEffect(() => { hidingRef.current = hide && hide.phase !== "gather" ? hide.players : []; }, [hide]);
   /** 숨바꼭질을 하는 존과 그 이름(2026-12-30 사용자 「모집한 사람이 있는 존에서 시작하게」) */

@@ -16,12 +16,15 @@ export function SkillUnder({ fx }: { fx: Fx }) {
 
 export function SkillOver({ fx }: { fx: Fx }) {
   const { kind, from } = fx;
-  if (kind === "solve") return <span className={styles.stamp} aria-hidden="true">해결!</span>;
+  if (kind === "solve") return !from ? null : <span className={styles.stamp} aria-hidden="true">해결!</span>;
   if (kind === "stars") return from ? <span className={styles.sign} data-tone="star" aria-hidden="true">오늘의 별점</span>
     : <span className={styles.stars} aria-hidden="true">{seq(5).map((i) => <i key={i} style={{ animationDelay: `${i * 0.16}s` }}>★</i>)}</span>;
+  if (kind === "soldout" && !from) return <span className={styles.bought} aria-hidden="true">🛍️ 샀어요!</span>;
   if (kind === "soldout") return <span aria-hidden="true"><span className={styles.sign}>완판!</span><span className={styles.confetti}>{seq(16).map((i) => <i key={i} style={{ "--a": `${(i % 8) * 22 - 77}px`, "--b": `${-70 - (i * 37) % 70}px`, "--c": ["#e5484d", "#f5a524", "#46a758", "#3e8ed0", "#8e4ec6"][i % 5], animationDelay: `${(i % 4) * 0.09}s` } as React.CSSProperties} />)}</span></span>;
   // eslint-disable-next-line @next/next/no-img-element
   if (kind === "royal") return from ? null : <img className={styles.crown} src="/space/deco/hat-crown.webp" alt="" aria-hidden="true" draggable={false} />;
+  if (!from && (kind === "roses" || kind === "spotlight")) return null;
+  if (kind === "blade" && !from) return <span className={styles.dizzy} aria-hidden="true"><i>💫</i></span>;
   if (kind === "roses") return <span className={styles.petals} aria-hidden="true">{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 26 - 65}px`, animationDelay: `${i * 0.35}s` } as React.CSSProperties}>🌹</i>)}</span>;
   if (kind === "spotlight") return <span className={styles.beam} aria-hidden="true">{seq(8).map((i) => <i key={i} style={{ left: `${18 + (i * 29) % 66}%`, top: `${22 + (i * 41) % 66}%`, animationDelay: `${i * 0.24}s` }}>✦</i>)}</span>;
   if (kind === "blade") return (

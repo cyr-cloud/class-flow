@@ -31,8 +31,8 @@ const SLIDES: Slide[] = [
   {
     // 전설 전용 스킬(GAME-326, 2026-12-30 사용자 「이대로 만들어」). 키, 쉬는 시간, 스킬 이름은 lib/space/skills.ts 그대로. 도화와 설화는 학생에게 공개하기 전이라 뺀다
     id: "legend-skill", posted: "2026-12-30", tag: "NEW 전설 스킬", title: "전설 캐릭터만 쓰는 스킬이 생겼어요", village: true, tone: "bg-[#fbf0d3]",
-    text: "마을에서 8번을 누르면 캐릭터마다 다른 스킬이 나와요. 20초 뒤에 다시 쓸 수 있어요.",
-    chips: ["🕶️ 태오: 해결! 도장", "⭐ 도하: 오늘의 별점", "🎉 로지: 완판! 색종이", "👑 레오: 왕의 행차", "🌹 루네: 장미 길", "🎤 스텔라: 무대 조명"],
+    text: "마을에서 8번을 누르면 캐릭터마다 다른 스킬이 나와요. 가까운 사람에게도 효과가 걸려요. 20초 뒤에 다시 쓸 수 있어요.",
+    chips: ["🕶️ 태오: 모두 선글라스", "⭐ 도하: 오늘의 별점", "🎉 로지: 모두 「샀어요!」", "👑 레오: 내 말을 따라 해요", "🌹 루네: 장미 길과 화관", "🎤 스텔라: 다 같이 춤"],
     art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-4">{[["014", "태오", "🕶️"], ["015", "도하", "⭐"], ["016", "로지", "🎉"], ["030", "레오", "👑"], ["031", "루네", "🌹"], ["032", "스텔라", "🎤"]].map(([n, name, icon]) => <span key={n} className="flex min-w-0 flex-1 flex-col items-center"><span className="text-xl sm:text-2xl" aria-hidden="true">{icon}</span><Image src={`/home/legend-${n}.webp`} alt={name} width={240} height={300} unoptimized className="h-auto max-h-36 w-full object-contain drop-shadow-md" /></span>)}</div>,
   },
   {

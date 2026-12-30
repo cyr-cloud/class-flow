@@ -46,7 +46,9 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   ear('ear-fox', '여우 귀'), ear('ear-bunny', '토끼 귀', 'back', -190, 230), ear('ear-mouse', '쥐 귀'), ear('ear-panda', '판다 귀'),
   ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
 ];
-const BY_ID = new Map(DECO_ITEMS.map((d) => [d.id, d]));
+/** 팔지 않는 것: 전설 스킬에 걸렸을 때만 잠깐 보인다(GAME-326) */
+const FX_ITEMS: readonly DecoItem[] = [prop('fx-x', 'X 눈', 0, 0, 80)];
+const BY_ID = new Map([...DECO_ITEMS, ...FX_ITEMS].map((d) => [d.id, d]));
 
 // 친구 스티커(GAME-245): 학생이 그려 올린 스티커. id는 'u' + 번호(DB deco_user_items), 그림은 공개 보관함 deco-user/u<번호>.webp.
 // 이름 · 값은 상점 목록(deco_market)에서 알게 되면 registerFriendDecos로 채운다. 모르는 동안은 「친구 스티커」로 보인다
