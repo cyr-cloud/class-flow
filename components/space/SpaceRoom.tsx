@@ -1083,7 +1083,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     // 기다림 없이 이어 쓰면 같은 사람에게 걸린 같은 효과는 새것으로 바꾼다(겹쳐 쌓이지 않게)
     const again = new Set(list.map((v) => `${v.pid} ${v.kind} ${v.from}`));
     setSkillFx((v) => [...v.filter((x) => !again.has(`${x.pid} ${x.kind} ${x.from}`)).slice(-40), ...made]);
-    for (const v of list) if (!v.from) playMove(live.current.get(v.pid)?.el, v.kind, v.order ?? 0, styles as { body: string; rider: string });
+    // 광대 코처럼 함께 도는 소품이 그려진 다음에 움직인다
+    setTimeout(() => { for (const v of list) if (!v.from) playMove(live.current.get(v.pid)?.el, v.kind, v.order ?? 0, styles as { body: string; rider: string }); }, 40);
     setTimeout(() => setSkillFx((v) => v.filter((x) => !ids.has(x.id))), ms);
   }, []);
   /** 같은 존에 있고 효과를 받아도 되는 사람. 집중 중이거나 숨바꼭질을 하는 사람은 뺀다(숨은 자리가 드러나지 않게) */
