@@ -25,6 +25,11 @@ export interface LiveState {
 
 export type LiveCommand =
   | { action: "backup" }
+  // 교시(CLS-137, 강사만). 수업 코드로 보낸다
+  | { action: "addPeriod"; label?: string }
+  | { action: "openPeriod"; periodId: string }
+  | { action: "renamePeriod"; periodId: string; label: string }
+  | { action: "removePeriod"; periodId: string }
   | { action: "importQuiz"; slideNo: number; pdfPage: number; pdfKey: string; items: {question:string;options:string[];answers:number[]}[] }
   | ({ action: "surveyRespond" } & import("../lecture/survey").SurveyResponse)
   | { action: "replaceMaterial"; deck: Deck; pdfKey: string; name: string }

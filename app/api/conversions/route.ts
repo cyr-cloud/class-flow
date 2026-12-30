@@ -3,6 +3,7 @@ import { z } from "zod";
 import { blobInfo, isOwnBlobUrl } from "@/lib/conversion/blobInfo";
 import { ConversionQueue, conversionEnabled, INPUT_LIMIT, publicJob } from "@/lib/conversion/queue";
 import { readSession, isTeacher } from "@/lib/live/server";
+import { storeIdOf } from "@/lib/live/periods";
 import { checkAdmin } from "@/lib/auth/admin";
 import networking from "@/data/events/networking-20260923.json";
 import { reconcileConversionStorage } from "@/lib/conversion/maintenance";
@@ -24,12 +25,12 @@ export async function POST(request: Request) {
     const queue = new ConversionQueue();
     if (body.action === "prepare") {
       await reconcileConversionStorage(queue);
-      const job = await queue.prepare(sessionId, body.name, body.key, body.iv, body.inputBytes);
+      const job = await queue.prepare(storeIdOf(sessionId), body.name, body.key, body.iv, body.inputBytes);
       const token = await generateClientTokenFromReadWriteToken({ pathname: job.sourcePath, allowedContentTypes: ["application/octet-stream"], maximumSizeInBytes: job.inputBytes, addRandomSuffix: false, allowOverwrite: false, validUntil: Date.now() + 15 * 60_000 });
       return Response.json({ id: job.id, pathname: job.sourcePath, token }, { headers: { "Cache-Control": "no-store" } });
     }
     const job = await queue.get(body.id);
-    if (!job || job.sessionId !== sessionId) return Response.json({ error: "작업을 찾지 못했어요." }, { status: 404 });
+    if (!job || job.sessionId !== storeIdOf(sessionId)) return Response.json({ error: "작업을 찾지 못했어요." }, { status: 404 });
     if (body.action === "cancel") { await queue.cancelUpload(job.id); return Response.json({ ok: true }); }
     const source = await blobInfo(job.sourcePath, isOwnBlobUrl(body.url, job.sourcePath) ? body.url : null);
     if (source.size !== job.inputBytes || source.contentType !== "application/octet-stream") throw new Error("업로드 파일을 확인해 주세요.");
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
   // 그것만으로는 원본을 줄 수 없다 — 관리자로 로그인한 강사만 받는다.
   const materialSession = params.get("material") === "1" && state.session.pdfKey === networking.pdfKey
     && (await checkAdmin({ readOnly: false })).access === "admin"
-    ? networking.sourceSession : sessionId;
+    ? networking.sourceSession : storeIdOf(sessionId);
   const job = params.get("material") === "1" ? await queue.material(materialSession, state.session.pdfKey ?? "") : await queue.get(params.get("id") ?? "");
   if (!job || job.sessionId !== materialSession) return Response.json({ error: "자료를 찾지 못했어요." }, { status: 404 });
   // Only the authenticated teacher can decrypt/download the original PPT and its notes.

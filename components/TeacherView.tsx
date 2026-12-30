@@ -40,6 +40,8 @@ import LessonBackups from "./lecture/LessonBackups";
 import StudentJoinQr from "./lecture/StudentJoinQr";
 import TeacherLink from "./lecture/TeacherLink";
 import ToolDialog from "./lecture/ToolDialog";
+import PeriodBar from "./lecture/PeriodBar";
+import { isPeriod, parentOf, storeIdOf } from "@/lib/live/periods";
 import LecturePdfLink from "./lecture/LecturePdfLink";
 import VillageStrip from "./lecture/VillageStrip";
 import StudentReport from "./lecture/StudentReport";
@@ -59,11 +61,22 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const labSlides = useLabSlides(sessionId);
 
+  // 교시(CLS-137): 파일·대본·백업은 지금 교시 것을 쓴다. 교시를 쓰지 않는 수업은 수업 코드와 같다
+  const docId = state.periodId ?? sessionId;
+  const joinCode = parentOf(sessionId);
+  const preparing = isPeriod(sessionId);
+  const periodIds = (state.periods ?? []).map((p) => p.id).join(",");
+  useEffect(() => {
+    // 같은 수업이라 강사 열쇠도 같다 — 준비 화면(새 탭)과 파일 올리기가 교시 이름으로 열쇠를 찾는다
+    const token = localStorage.getItem(`classflow:teacher:${sessionId}`);
+    if (token) for (const id of periodIds.split(",")) if (id) localStorage.setItem(`classflow:teacher:${id}`, token);
+  }, [periodIds, sessionId]);
+
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   // CLS-77: 테스트로 쌓인 학생 기록을 지운다(강사만). 되돌릴 수 없어서 두 번 묻는다
   async function clearStudents() {
-    if (!confirm("이 수업의 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈, 설문, 단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안, 슬라이드, 판서, 수업 설정\n(채팅은 지워지지 않아요)")) return;
+    if (!confirm(`${state.periods ? (preparing ? "이 교시의" : "모든 교시의") : "이 수업의"} 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈, 설문, 단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안, 슬라이드, 판서, 수업 설정\n(채팅은 지워지지 않아요)`)) return;
     if (prompt("되돌릴 수 없어요. 정말 지우려면 「지우기」라고 입력해 주세요.")?.trim() !== "지우기") { setNotice("학생 기록을 지우지 않았어요."); return; }
     setBusy("clear");
     try {
@@ -77,7 +90,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const isLocalPpt = localUploads && !!state.pdfKey?.startsWith("/api/local-material/") && /\.pptx$/i.test(state.pdfName ?? "");
   const isCloudPpt = cloudConversion && !localUploads && /\.pptx$/i.test(state.pdfName ?? "");
   const supportsPpt = localUploads || cloudConversion;
-  const pendingConversion = useSyncExternalStore(noSubscribe, useCallback(() => localStorage.getItem(`classflow:conversion:${sessionId}`) ?? "", [sessionId]), emptyString);
+  const pendingConversion = useSyncExternalStore(noSubscribe, useCallback(() => localStorage.getItem(`classflow:conversion:${docId}`) ?? "", [docId]), emptyString);
 
   /**
    * 올린 슬라이드가 학생 기기까지 갔는지.
@@ -105,7 +118,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   // location은 React 밖의 값이라 외부 스토어로 읽는다 (effect 안 setState 회피)
   const studentUrl = useSyncExternalStore(
     noSubscribe,
-    useCallback(() => `${window.location.origin}/student/${sessionId}`, [sessionId]),
+    useCallback(() => `${window.location.origin}/student/${joinCode}`, [joinCode]),
     emptyString,
   );
 
@@ -127,24 +140,24 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
    * 학생 화면에 안 보이므로, 아래 canShareSlides로 강사에게 알려준다.
    */
   const storeAndUse = useCallback(
-      async (buf: ArrayBuffer, name: string, notes: { slideNo: number; text: string }[] = [], original?: File) => {
+      async (buf: ArrayBuffer, name: string, notes: { slideNo: number; text: string }[] = [], original?: File, to = docId) => {
       if (!buf.byteLength || buf.byteLength > PDF_UPLOAD_MAX_BYTES) throw new Error(PDF_UPLOAD_SIZE_ERROR);
       if (!new TextDecoder().decode(buf.slice(0, 5)).startsWith("%PDF-")) throw new Error("올바른 PDF 파일을 선택해 주세요.");
-      await liveClient(sessionId).send({ action: "patch", partial: {} });
-      const token = localStorage.getItem(`classflow:teacher:${sessionId}`) ?? "";
+      await liveClient(to).send({ action: "patch", partial: {} });
+      const token = localStorage.getItem(`classflow:teacher:${to}`) ?? "";
       let key: string;
       if (localUploads) {
         const form = new FormData();
         form.append("pdf", new Blob([buf], { type: "application/pdf" }), "lesson.pdf");
           form.append("notes", JSON.stringify(notes));
           if (original) form.append("original", original);
-        const response = await fetch(`/api/local-material?sessionId=${encodeURIComponent(sessionId)}`, { method: "POST", headers: { "x-teacher-token": token }, body: form });
+        const response = await fetch(`/api/local-material?sessionId=${encodeURIComponent(to)}`, { method: "POST", headers: { "x-teacher-token": token }, body: form });
         const body = await response.json();
         if (!response.ok || !body.url) throw new Error(body.error ?? "로컬에 저장하지 못했어요.");
         key = body.url;
       } else {
-      const blob = await upload(`decks/${sessionId}/${crypto.randomUUID()}.pdf`, new Blob([buf], { type: "application/pdf" }), {
-        access: "public", handleUploadUrl: "/api/slides", clientPayload: JSON.stringify({ sessionId }),
+      const blob = await upload(`decks/${storeIdOf(to)}/${crypto.randomUUID()}.pdf`, new Blob([buf], { type: "application/pdf" }), {
+        access: "public", handleUploadUrl: "/api/slides", clientPayload: JSON.stringify({ sessionId: storeIdOf(to) }),
         headers: { "x-teacher-token": token }, multipart: true,
         onUploadProgress: ({ percentage }) => setNotice(`PDF 공유 저장소에 올리는 중… ${Math.round(percentage)}%`),
       });
@@ -152,78 +165,113 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       }
       const titles = await extractTitles(key);
       // 다른 자료의 퀴즈와 가이드가 새 PDF에 잘못 연결되지 않게 새 덱으로 교체한다.
-      await liveClient(sessionId).send({ action: "replaceMaterial", pdfKey: key, name, deck: { sessionId, classId: null,
+      await liveClient(to).send({ action: "replaceMaterial", pdfKey: key, name, deck: { sessionId: storeIdOf(to), classId: null,
         slides: deckFromTitles(titles.map((title, i) => title || `슬라이드 ${i + 1}`)), source: "pdf", updatedAt: Date.now() } });
       setNotice(localUploads ? `${titles.length}쪽을 이 컴퓨터에 저장했어요. 같은 로컬 서버의 학생 화면에서도 볼 수 있어요. 발표자 노트 ${notes.length}쪽, AI는 실행하지 않았어요.` : "PDF를 공유했어요. 학생도 같은 슬라이드를 볼 수 있습니다.");
       return key;
     },
-    [sessionId, localUploads],
+    [docId, localUploads],
   );
 
-  const applyConvertedPdf = useCallback(async (key: string, name: string) => {
+  const applyConvertedPdf = useCallback(async (key: string, name: string, to = docId) => {
     setNotice("변환한 PDF의 페이지를 읽고 수업을 준비하고 있어요…");
     const titles = await extractTitles(key);
-    await liveClient(sessionId).send({ action: "replaceMaterial", pdfKey: key, name, deck: { sessionId, classId: null,
+    await liveClient(to).send({ action: "replaceMaterial", pdfKey: key, name, deck: { sessionId: storeIdOf(to), classId: null,
       slides: deckFromTitles(titles.map((title, i) => title || `슬라이드 ${i + 1}`)), source: "pdf", updatedAt: Date.now() } });
-    localStorage.removeItem(`classflow:conversion:${sessionId}`);
+    localStorage.removeItem(`classflow:conversion:${to}`);
     setNotice(`${titles.length}쪽 PPT를 불러왔어요. 기존 퀴즈 페이지를 확인합니다.`);
-  }, [sessionId]);
+  }, [docId]);
 
-  const importExistingQuizzes = useCallback(async (file?: File) => {
+  const importExistingQuizzes = useCallback(async (file?: File, to = docId) => {
     setBusy("import");
     try {
+      // 이 화면이 보고 있지 않은 교시면 지금 내용을 먼저 받아 둔다
+      if (to !== sessionId) await liveClient(to).send({ action: "patch", partial: {} });
       const {extractNotes}=await import("@/lib/lecture/pptxNotes");
       let notes;
       if(file) notes=extractNotes(await file.arrayBuffer());
       else if(cloudConversion && !localUploads) {
         const {originalSharedPpt}=await import("@/lib/conversion/client");
-        notes=extractNotes(await originalSharedPpt(sessionId));
+        notes=extractNotes(await originalSharedPpt(to));
       } else {
-        const response=await fetch(`/api/local-material?sessionId=${encodeURIComponent(sessionId)}`,{headers:{"x-teacher-token":localStorage.getItem(`classflow:teacher:${sessionId}`)??""}});
+        const response=await fetch(`/api/local-material?sessionId=${encodeURIComponent(to)}`,{headers:{"x-teacher-token":localStorage.getItem(`classflow:teacher:${to}`)??""}});
         const body=await response.json();
         if(!response.ok) throw Error(body.error??"발표자 노트를 읽지 못했어요.");
         notes=body.notes;
       }
       const {importPptQuizzes}=await import("@/lib/lecture/importPptQuizzes");
-      setNotice(await importPptQuizzes(sessionId,notes,setNotice));
+      setNotice(await importPptQuizzes(to,notes,setNotice));
     } catch(error) {setNotice(error instanceof Error?error.message:"PPT 퀴즈를 불러오지 못했어요. 다시 불러오기를 눌러 주세요.");}
     finally {setBusy("");}
-  },[sessionId,cloudConversion,localUploads]);
+  },[sessionId,docId,cloudConversion,localUploads]);
 
   /** 대용량 PPT는 암호화 후 Blob으로 직접 업로드한다. */
-  const onSlideFile = useCallback(async (file: File) => {
+  const onSlideFile = useCallback(async (file: File, to = docId): Promise<boolean> => {
     setBusy("pdf");
     setNotice("");
     try {
       if (cloudConversion && !localUploads && /\.pptx$/i.test(file.name)) {
-        await liveClient(sessionId).send({ action: "patch", partial: {} });
+        await liveClient(to).send({ action: "patch", partial: {} });
         const { convertSharedPpt } = await import("@/lib/conversion/client");
-        const result = await convertSharedPpt(sessionId, file, setNotice);
-        await applyConvertedPdf(result.url, result.name);
-        await importExistingQuizzes(file);
+        const result = await convertSharedPpt(to, file, setNotice);
+        await applyConvertedPdf(result.url, result.name, to);
+        await importExistingQuizzes(file, to);
       } else if (localUploads && /\.pptx$/i.test(file.name)) {
         if (file.size > 200 * 1024 * 1024) throw new Error("200MB 이하 PPTX를 선택해 주세요.");
         setNotice("PPT의 발표자 노트를 읽고 있어요. AI를 호출하지 않습니다.");
         const { extractNotes } = await import("@/lib/lecture/pptxNotes");
         const notes = extractNotes(await file.arrayBuffer());
-        await liveClient(sessionId).send({ action: "patch", partial: {} });
-        const token = localStorage.getItem(`classflow:teacher:${sessionId}`) ?? "";
+        await liveClient(to).send({ action: "patch", partial: {} });
+        const token = localStorage.getItem(`classflow:teacher:${to}`) ?? "";
         const form = new FormData(); form.append("file", file);
         setNotice("PPT를 PDF로 변환 중이에요. 자료 크기에 따라 최대 3분 정도 걸릴 수 있어요.");
-        const response = await fetch(`/api/convert?sessionId=${encodeURIComponent(sessionId)}`, { method: "POST", headers: { "x-teacher-token": token }, body: form, signal: AbortSignal.timeout(200000) });
+        const response = await fetch(`/api/convert?sessionId=${encodeURIComponent(to)}`, { method: "POST", headers: { "x-teacher-token": token }, body: form, signal: AbortSignal.timeout(200000) });
         if (!response.ok) { const body = await response.json(); throw new Error(body.error ?? "PPT 변환에 실패했어요."); }
         setNotice("변환한 PDF를 저장하고 페이지를 읽는 중이에요…");
-        await storeAndUse(await response.arrayBuffer(), file.name, notes, file);
-        await importExistingQuizzes(file);
+        await storeAndUse(await response.arrayBuffer(), file.name, notes, file, to);
+        await importExistingQuizzes(file, to);
       } else {
         if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") throw new Error(localUploads ? "PPTX 또는 PDF 파일을 선택해 주세요." : "PDF 파일만 업로드할 수 있습니다.");
         if (!file.size || file.size > PDF_UPLOAD_MAX_BYTES) throw new Error(PDF_UPLOAD_SIZE_ERROR);
-        await storeAndUse(await file.arrayBuffer(), file.name);
+        await storeAndUse(await file.arrayBuffer(), file.name, [], undefined, to);
       }
+      return true;
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "PDF를 업로드하지 못했어요.");
+      return false;
     } finally { setBusy(""); }
-  }, [storeAndUse, localUploads, cloudConversion, sessionId, applyConvertedPdf, importExistingQuizzes]);
+  }, [storeAndUse, localUploads, cloudConversion, docId, applyConvertedPdf, importExistingQuizzes]);
+
+  /** 파일마다 교시를 하나씩 만들어 차례로 올린다(CLS-137). 지금 교시와 학생 화면은 그대로다 */
+  const addPeriods = useCallback(async (files: File[]) => {
+    const token = localStorage.getItem(`classflow:teacher:${sessionId}`) ?? "";
+    const done: string[] = [], failed: string[] = [];
+    for (const file of files) {
+      setBusy("pdf");
+      try {
+        await liveClient(sessionId).send({ action: "addPeriod" });
+        const made = liveClient(sessionId).snapshot().session.periods?.at(-1);
+        if (!made) throw new Error("교시를 만들지 못했어요.");
+        localStorage.setItem(`classflow:teacher:${made.id}`, token);
+        if (await onSlideFile(file, made.id)) done.push(`${made.label}(${file.name})`);
+        else failed.push(`${made.label}(${file.name})`);
+      } catch (error) { failed.push(`${file.name}: ${error instanceof Error ? error.message : "올리지 못했어요."}`); }
+      finally { setBusy(""); }
+    }
+    // 방금 올린 교시의 이름과 장 수를 바로 받아 온다
+    await liveClient(sessionId).send({ action: "patch", partial: {} }).catch(() => {});
+    setNotice([done.length ? `준비를 마쳤어요: ${done.join(", ")}. 교시를 눌러 바꾸면 학생 화면도 함께 바뀌어요.` : "",
+      failed.length ? `올리지 못한 자료가 있어요: ${failed.join(", ")}. 그 교시의 「미리 준비하기」에서 다시 올려 주세요.` : ""].filter(Boolean).join(" "));
+  }, [sessionId, onSlideFile]);
+
+  /** 자료 올리기 단추. 이미 받은 답이 있으면 지워진다고 먼저 알린다 */
+  const pickFiles = useCallback(async (files: File[]) => {
+    const live = liveClient(sessionId).snapshot();
+    const records = live.responses.length + live.posts.length + (live.surveyResponses?.length ?? 0) + (live.wordResponses?.length ?? 0);
+    if (records && !confirm("새 자료를 올리면 지금 교시에서 받은 답과 결과물이 지워져요.\n\n남겨 두려면 취소를 누르고 「＋ 교시 추가」로 올려 주세요. 그래도 바꿀까요?")) return;
+    const [first, ...rest] = files;
+    if (await onSlideFile(first) && rest.length && !preparing) await addPeriods(rest);
+  }, [sessionId, onSlideFile, addPeriods, preparing]);
 
   /**
    * 슬라이드 한 장의 발표자 노트(강의 대본)를 읽어 문항을 만든다.
@@ -236,7 +284,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       else if (isCloudPpt) {
         const { originalSharedPpt } = await import("@/lib/conversion/client");
         const { extractNotes } = await import("@/lib/lecture/pptxNotes");
-        const notes = extractNotes(await originalSharedPpt(sessionId)).filter(n => n.slideNo === slideNo && n.text.trim());
+        const notes = extractNotes(await originalSharedPpt(docId)).filter(n => n.slideNo === slideNo && n.text.trim());
         if (!notes.length) throw new Error("이 슬라이드에는 발표자 노트가 없어요. 노트가 있는 페이지를 선택해 주세요.");
         form.append("notes", JSON.stringify(notes));
       } else {
@@ -268,7 +316,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       if (!res.ok || !body.items) throw new Error(body.error ?? "문항을 뽑지 못했어요.");
       return body.items;
     },
-    [deck, isSample, isCloudPpt, sessionId],
+    [deck, isSample, isCloudPpt, sessionId, docId],
   );
 
   /** 만든 문항을 그 슬라이드에만 얹는다 */
@@ -467,7 +515,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             <LabBoardButton role="teacher" sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} currentLabNo={slide?.labNo ?? null} />
             {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈와 실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈와 실습</button>}
             {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">학생 초대</button>}
-            <LessonBackups sessionId={sessionId} ready={!!deck} />
+            <LessonBackups key={docId} sessionId={docId} ready={!!deck} />
             <ChatToggle />
             {(() => {
               // 처음 여는 빈 화면에서는 이 둘만 앞에 둔다 — 무엇부터 할지 바로 보이게(CLS-134)
@@ -483,9 +531,10 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                   disabled={busy !== ""}
                   accept={supportsPpt ? ".pptx,.pdf,application/pdf" : ".pdf,application/pdf"}
                   className="hidden"
+                  multiple={!state.pdfKey && !preparing}
                   onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void onSlideFile(f);
+                    const files = [...(e.target.files ?? [])];
+                    if (files.length) void pickFiles(files);
                     e.target.value = "";
                   }}
                 />
@@ -500,7 +549,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             </button>
               </>;
               const extra = <>
-            <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">강사용 링크</button>
+            {!preparing && <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">강사용 링크</button>}
             <button
               type="button"
               onClick={() => setOnboardingOpen(true)}
@@ -535,7 +584,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 let original: Blob;
                 if (isCloudPpt) {
                   const { originalSharedPpt } = await import("@/lib/conversion/client");
-                  original = new Blob([await originalSharedPpt(sessionId)], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+                  original = new Blob([await originalSharedPpt(docId)], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
                 } else {
                   const token = localStorage.getItem(`classflow:teacher:${sessionId}`) ?? "";
                   const response = await fetch(`/api/local-material?sessionId=${encodeURIComponent(sessionId)}&download=pptx`, { headers: { "x-teacher-token": token } });
@@ -579,7 +628,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 setBusy("pdf");
                 try {
                   const { waitForConversion } = await import("@/lib/conversion/client");
-                  const result = await waitForConversion(sessionId, pendingConversion, setNotice);
+                  const result = await waitForConversion(docId, pendingConversion, setNotice);
                   await applyConvertedPdf(result.url, result.name);
                   await importExistingQuizzes();
                 } catch (error) { setNotice(error instanceof Error ? error.message : "변환 결과를 확인하지 못했어요."); }
@@ -590,6 +639,12 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
         </div>
       </header>
       <VillageStrip teacher />
+      {preparing
+        ? <p className="border-b border-line bg-gardenia"><span className="page-x page-rail flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm text-ink-soft">
+            <span><b className="text-ink">{state.periods?.find((p) => p.id === docId)?.label ?? "교시"} {state.periods?.find((p) => p.id === docId)?.opened ? "따로 보기" : "준비"} 화면</b>이에요. {state.periods?.find((p) => p.id === docId)?.current ? "지금 진행 중인 교시라 여기서 넘기면 학생 화면도 넘어가요." : "여기서 넘기거나 고쳐도 학생 화면은 바뀌지 않아요."}</span>
+            <a href={`/teacher/${joinCode}`} className="font-medium text-mocha underline underline-offset-2">수업 화면으로</a>
+          </span></p>
+        : (state.pdfKey || state.periods) && <PeriodBar sessionId={sessionId} periods={state.periods} disabled={busy !== ""} accept={supportsPpt ? ".pptx,.pdf,application/pdf" : ".pdf,application/pdf"} onFiles={(files) => void addPeriods(files)} onNotice={setNotice} />}
 
         {/* 강의 구성 요약 */}
         {deck && (
@@ -704,6 +759,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
         {/* 실습 바(결과물 올리기)·퀴즈 카드는 슬라이드 바로 밑에 — 가이드 장이면 문서 끝 바로 아래 (2026-12-07 사용자 「결과물 올리기도 가이드 밑에다」) */}
         <SlideActivities
+          key={docId}
           boardCard
           sessionId={sessionId}
           slide={slide}
@@ -713,7 +769,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           reveal={state.revealAnswer}
         />
 
-        {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${sessionId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} presentSlot={notesSlot} sessionId={sessionId}
+        {state.pdfKey && (!webOnly || !!state.webDeck) && <SpeakerNotes key={`${docId}:${state.pdfKey}:${state.webDeck?.url ?? ""}:${state.webDeck?.steps.length ?? 0}`} presentSlot={notesSlot} sessionId={docId}
           webDeckUrl={state.webDeck?.url ?? null}
           page={slide?.pdfPage ?? state.currentSlide} added={!!slide?.content} slideNo={state.currentSlide} total={state.totalSlides || 1} onStep={go}
           source={isSample ? "sample" : isCloudPpt ? "cloud" : isLocalPpt ? "local" : "pdf"} />}
@@ -759,7 +815,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               링크를 보내거나 QR코드를 보여 주세요. 학생은 가입 없이 수업에 참여할 수 있어요.
             </p>
             </div>
-            <StudentJoinQr url={studentUrl} sessionId={sessionId} />
+            <StudentJoinQr url={studentUrl} sessionId={joinCode} />
             </div>
           </ToolDialog>
         )}

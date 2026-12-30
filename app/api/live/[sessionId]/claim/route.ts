@@ -1,6 +1,7 @@
 import { checkAdmin } from "@/lib/auth/admin";
 import { courseOwnersOf } from "@/lib/live/claimOwners";
 import { mayClaim } from "@/lib/live/claimRule";
+import { parentOf } from "@/lib/live/periods";
 import { teacherTokenOf, validId } from "@/lib/live/server";
 
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ export async function POST(_request: Request, context: Context) {
   if (!validId(sessionId)) return Response.json({ error: "잘못된 세션 코드입니다." }, { status: 400, headers: noStore });
   const who = await checkAdmin({ readOnly: false });
   if (who.access === "anonymous") return Response.json({ error: "로그인한 뒤에 진행권을 가져올 수 있어요." }, { status: 401, headers: noStore });
-  const owners = who.access === "admin" ? [] : await courseOwnersOf(sessionId);
+  const owners = who.access === "admin" ? [] : await courseOwnersOf(parentOf(sessionId));
   if (!mayClaim(who, owners)) return Response.json({ error: "관리자나 이 과정의 강사만 진행권을 가져올 수 있어요." }, { status: 403, headers: noStore });
   const token = await teacherTokenOf(sessionId);
   if (!token) return Response.json({ error: "열린 수업을 찾지 못했어요." }, { status: 404, headers: noStore });

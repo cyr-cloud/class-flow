@@ -1,7 +1,8 @@
 import { currentUser, createUserClient } from "@/lib/supabase/server";
-import { readSession, validId } from "@/lib/live/server";
+import { readPublicState, readSession, validId } from "@/lib/live/server";
+import { isPeriod, periodNumber } from "@/lib/live/periods";
 import { validResponder } from "@/lib/live/pseudonym";
-import { rewardRef, signReward, type RewardAsk } from "@/lib/live/reward";
+import { periodRef, rewardRef, signReward, type RewardAsk } from "@/lib/live/reward";
 
 // 실시간 수업 발자국 받기 (CLS-45). 로그인한 학생만, 정답 공개 뒤 맞힌 퀴즈 · 올린 실습 결과마다 한 번.
 // 받지 못하는 경우(로그인 안 함 · 정식 수업이 아님 · 이미 받음)는 오류가 아니라 paid 0으로 돌려준다.
@@ -12,7 +13,7 @@ type Context = { params: Promise<{ sessionId: string }> };
 export async function POST(request: Request, context: Context) {
   const { sessionId } = await context.params;
   const responderId = request.headers.get("x-responder-id") ?? "";
-  if (!validId(sessionId) || !validResponder(responderId)) return Response.json({ error: "요청을 확인해 주세요." }, { status: 400 });
+  if (!validId(sessionId) || isPeriod(sessionId) || !validResponder(responderId)) return Response.json({ error: "요청을 확인해 주세요." }, { status: 400 });
   let ask: RewardAsk;
   try {
     const body = await request.json();
@@ -25,7 +26,9 @@ export async function POST(request: Request, context: Context) {
   const user = await currentUser();
   if (!user) return Response.json({ paid: 0, reason: "login" });
   const state = await readSession(sessionId, true);
-  const ref = state && rewardRef(state, responderId, ask);
+  const found = state && rewardRef(state, responderId, ask);
+  const now = found ? await readPublicState(sessionId, "", responderId) : null;
+  const ref = found && periodRef(found, now && typeof now === "object" ? periodNumber(now.session.periodId ?? "") : 0);
   if (!ref) return Response.json({ paid: 0, reason: "not_yet" });
   try {
     const { data, error } = await (await createUserClient()).rpc("claim_class_reward", {

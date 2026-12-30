@@ -127,7 +127,7 @@ export default async function DayPage({ params, searchParams }: Props) {
           실습가이드·실습갤러리 두 칸을 실습 목록 하나로 — 가이드를 연 화면에서 결과물도 올리고 본다 */}
       <section aria-labelledby="labs" className="mt-6 scroll-mt-28 overflow-hidden rounded-2xl border border-line bg-paper">
         <h2 id="labs" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
-          📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] && label(dayLessons[0]) ? ` ${label(dayLessons[0])}~` : ''}
+          📝 실습가이드{liveLabs ? (liveLabs.some((l) => l.period) ? ` ${liveLabs.length}개` : ` 실습 1~${liveLabs.length}`) : dayLessons[0] && label(dayLessons[0]) ? ` ${label(dayLessons[0])}~` : ''}
           <span className="ml-2 font-normal text-ink-soft">가이드를 열면 그 화면에서 결과물을 올리고 봐요</span>
         </h2>
         {live && liveLabs ? (
@@ -137,7 +137,7 @@ export default async function DayPage({ params, searchParams }: Props) {
               <LabRow key={l.id} href={coursePath(course.slug, key, l.number)} tag={label(l)} title={l.title} count={counts.get(l.number) ?? 0} locked={gate.locks(l.number)} />
             ))}
             {liveLabs.map((l) => (
-              <LabRow key={l.slideNo} href={reviewHref(live.code, l.slideNo)} tag={`실습 ${l.labNo ?? ''}`} title={l.title} count={l.count} />
+              <LabRow key={`${l.code}-${l.slideNo}`} href={reviewHref(l.code, l.slideNo)} tag={`${l.period ? `${l.period} ` : ''}실습 ${l.labNo ?? ''}`} title={l.title} count={l.count} />
             ))}
           </ol>
         ) : dayLessons.length === 0 ? (
@@ -203,7 +203,7 @@ function LabRow({ href, tag, title, count, locked = false }: { href: string; tag
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 px-5 py-3.5 hover:bg-cream">
-        {tag && <span className="w-12 shrink-0 text-xs font-bold text-mocha">{tag}</span>}
+        {tag && <span className="min-w-12 shrink-0 whitespace-nowrap text-xs font-bold text-mocha">{tag}</span>}
         <span className="min-w-0 flex-1 text-ink">{title}</span>
         {count > 0 && <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-ink">결과물 {count}</span>}
         {locked ? <span className="text-xs text-mute">🔒 잠김</span> : <span aria-hidden className="text-mute">›</span>}

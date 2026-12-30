@@ -2,7 +2,7 @@
 // 정답·응답·결과물은 클래스플로우 서버의 수업 상태에만 있으므로, 여기서 확인한 뒤 서명하고
 // DB 함수 claim_class_reward가 같은 비밀값으로 서명을 다시 확인해 장부에 넣는다(퀴즈 정답 10 · 실습 결과 20).
 // 'server-only'를 붙이지 않은 건 node 테스트에서 바로 부르려고다. 화면 코드에서는 부르지 않는다.
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 export type RewardAsk = { kind: "quiz"; itemId: string } | { kind: "lab"; slideNo: number };
 
@@ -35,6 +35,19 @@ export function rewardRef(state: StateLike, responderId: string, ask: RewardAsk)
   const slide = state.deck?.slides.find((s) => s.slideNo === ask.slideNo);
   if (!slide || slide.kind !== "lab") return null;
   return state.posts.some((p) => p.slideNo === ask.slideNo && p.ownerId === responderId) ? `lab:${ask.slideNo}` : null;
+}
+
+/**
+ * 교시마다 장부 이름을 다르게(CLS-137) — 1교시와 2교시의 5번 장 실습이 같은 것으로 세어지지 않게.
+ * DB가 받는 모양(q:글자 40자 안, lab:숫자 네 자리 안)을 지킨다. 1교시(0)는 예전 이름 그대로
+ */
+export function periodRef(ref: string, period: number): string {
+  if (!period) return ref;
+  if (ref.startsWith("lab:")) {
+    const no = Number(ref.slice(4));
+    return no < 1000 ? `lab:${period * 1000 + no}` : ref;
+  }
+  return `q:p${period}_${createHash("sha256").update(ref).digest("hex").slice(0, 24)}`;
 }
 
 /** DB claim_class_reward가 확인하는 서명(hex) */

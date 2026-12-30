@@ -22,7 +22,8 @@ export const rankScore = (s: Pick<StudentStat, "quizAnswered" | "quizCorrect" | 
 
 type RankInput = Pick<LiveState, "session" | "deck" | "responses" | "posts" | "surveyResponses" | "wordResponses" | "roster">;
 
-export function liveRanking(state: RankInput, viewerId = "", limit = 5): RankRow[] {
+/** extra: 다른 교시에서 모은 이름별 점수(CLS-137) */
+export function liveRanking(state: RankInput, viewerId = "", limit = 5, extra: Record<string, number> = {}): RankRow[] {
   const { currentSlide, revealAnswer } = state.session;
   const deck = state.deck && { ...state.deck, slides: state.deck.slides.map(slide =>
     slide.slideNo === currentSlide && !revealAnswer
@@ -37,9 +38,9 @@ export function liveRanking(state: RankInput, viewerId = "", limit = 5): RankRow
   const lookOf = new Map<string, string>();
   for (const v of Object.values(state.roster ?? {}).sort((a, b) => a.at - b.at)) if (v.look && v.name?.trim()) lookOf.set(v.name.trim(), v.look);
   const myName = (viewerId && state.roster?.[viewerId]?.name?.trim()) || "";
-  const rows = students
-    .filter(s => s.named)
-    .map(s => ({ name: s.name, score: rankScore(s) }))
+  const total = new Map<string, number>(Object.entries(extra));
+  for (const s of students) if (s.named) total.set(s.name, (total.get(s.name) ?? 0) + rankScore(s));
+  const rows = [...total].map(([name, score]) => ({ name, score }))
     .filter(r => r.score > 0)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "ko"));
   // 동점은 같은 등수

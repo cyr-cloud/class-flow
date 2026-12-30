@@ -25,7 +25,8 @@ import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
 import { buildWebSlides, cleanWebParts, cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
-import { SAMPLE_PDF, summarizeMine, type MineSummary } from "./mine";
+import { SAMPLE_PDF, mergeMines, summarizeMine, type MineSummary } from "./mine";
+import { MAX_PERIODS, SEP, cleanLabel, isPeriod, nextNumber, otherScores, ownPeriod, parentOf, storeIdOf, viewRevision, type PeriodMeta } from "./periods";
 
 /** 학생도 보낼 수 있는 명령. 나머지는 수업을 연 강사만 */
 const STUDENT_ACTIONS: ReadonlySet<LiveCommand["action"]> = new Set(["respond", "addPost", "removePost", "likePost", "react", "wordRespond", "surveyRespond", "identify"]);
@@ -37,7 +38,13 @@ const MAX_STATE_BYTES = 3 * 1024 * 1024;
 /** 교안·응답을 지우거나 바꾸는 강사 명령 — 직전 상태를 남겨 둔다 */
 const DESTRUCTIVE: ReadonlySet<LiveCommand["action"]> = new Set(["sample", "replaceMaterial", "deck", "reset", "removeItem", "removePost", "guide"]);
 
-interface Stored extends LiveState { teacherToken: string; backupAt?: number; backupRevision?: number }
+interface Stored extends LiveState {
+  teacherToken: string; backupAt?: number; backupRevision?: number;
+  /** 교시(CLS-137) — 원래 수업에만 있다 */
+  periods?: PeriodMeta[]; currentPeriod?: string; switchNo?: number;
+}
+/** 부른 이름이 실제로 가리키는 자리. main은 교시를 쓰는 수업일 때만 */
+interface Place { store: string; doc: string; main: Stored | null; state: Stored }
 
 const INK_TOOLS: ReadonlySet<string> = new Set(["pen", "highlighter", "line", "arrow", "rect", "ellipse"]);
 const INK_MAX_POINTS = 2000;
@@ -153,31 +160,62 @@ function forget(id: string) {
   cachedReads.delete(id);
 }
 
+/** 수업 코드 → 지금 교시, 교시 이름 → 그 교시(CLS-137). 교시를 쓰지 않는 수업은 자기 자신 */
+async function locate(id: string, read: (store: string) => Promise<Stored | null>): Promise<Place | null> {
+  const mainId = parentOf(id);
+  const main = await read(mainId);
+  if (!main) return null;
+  if (!main.periods?.length) return id === mainId ? { store: id, doc: id, main: null, state: main } : null;
+  const own: Place = { store: mainId, doc: ownPeriod(mainId), main, state: main };
+  const doc = id === mainId ? main.currentPeriod ?? own.doc : id;
+  if (!main.periods.some(p => p.id === doc)) return null;
+  if (doc === own.doc) return own;
+  const state = await read(doc);
+  if (state) return { store: doc, doc, main, state };
+  return id === mainId ? own : null; // 교시 기록이 사라졌으면 1교시를 보여 준다
+}
+const placeOf = (id: string, maxAge = CACHE_MS) => locate(id, store => readParsed(store, maxAge));
+const freshPlace = (id: string) => locate(id, async store => parse(await kv().get(key(store))));
+const revisionOf = (place: Pick<Place, "main" | "state">) => (place.main ? viewRevision(place.main.switchNo, place.state.revision) : place.state.revision);
+/** 학생이 콕 집어 열 수 있는 교시인가 — 강사가 한 번이라도 연 교시만 */
+const openedFor = (place: Place) => !place.main || place.main.periods!.some(p => p.id === place.doc && p.openedAt !== null);
+
 /** 다른 API·페이지가 읽는 수업. 참여자 식별자는 강사용 가명으로 바뀌어 있다 (원본은 이 파일 밖으로 나가지 않는다) */
 export async function readSession(id: string, fresh = false): Promise<Stored | null> {
   if (!validId(id)) return null;
-  const state = parse(await (fresh ? kv().get(key(id)) : readRaw(id)));
-  return state && { ...state, ...hideIds(state, state.teacherToken, true) };
+  const state = (await (fresh ? freshPlace(id) : placeOf(id)))?.state;
+  return !state ? null : { ...state, ...hideIds(state, state.teacherToken, true) };
 }
 
 /** 학생 「내 강의실」(CLS-43) — 내 탭 식별자로 남긴 응답·진행·결과물만 추린다. 다른 학생 것은 나가지 않는다 */
 export async function readMine(id: string, ids: string[]): Promise<MineSummary | null> {
   if (!validId(id) || ids.length === 0) return null;
-  const state = await readParsed(id);
-  return state && summarizeMine(state, ids);
+  const views = await readPeriods(id);
+  return views && mergeMines(views.map(v => ({ label: v.label, mine: summarizeMine(v.state, ids) })));
+}
+
+/** 학생에게 연 교시 전부(순서대로). 교시를 쓰지 않으면 수업 하나 — label이 비어 있다. code는 복습 화면 주소에 쓴다 */
+export async function readPeriods(id: string): Promise<{ code: string; label: string; state: Stored }[] | null> {
+  if (!validId(id)) return null;
+  const place = await placeOf(id);
+  if (!place) return null;
+  if (!place.main || isPeriod(id)) return [{ code: id, label: "", state: place.state }];
+  const opened = place.main.periods!.filter(p => p.openedAt !== null);
+  const read = await Promise.all(opened.map(async p => ({ code: p.id, label: p.label, state: (await placeOf(p.id))?.state ?? null })));
+  return read.filter((v): v is { code: string; label: string; state: Stored } => v.state !== null);
 }
 
 /** 이 열쇠를 가진 사람이 수업을 연 강사인가 */
 /** 진행권 가져오기(CLS-76)용: 저장된 강사 열쇠. 권한 확인은 부른 쪽(claim 라우트)이 먼저 한다 */
 export async function teacherTokenOf(id: string): Promise<string | null> {
   if (!validId(id)) return null;
-  const state = parse(await kv().get(key(id)));
+  const state = parse(await kv().get(key(storeIdOf(id))));
   return state && typeof state.teacherToken === "string" && state.teacherToken ? state.teacherToken : null;
 }
 
 export async function isTeacherOf(id: string, token: string): Promise<boolean> {
   if (!validId(id) || !token) return false;
-  const state = await readParsed(id, 20_000);
+  const state = (await placeOf(id, 20_000))?.state;
   return !!state && isTeacher(state, token);
 }
 
@@ -187,12 +225,15 @@ export async function isTeacherOf(id: string, token: string): Promise<boolean> {
  */
 export async function readPublicState(id: string, token: string, viewerId: string, want = 0, have?: number): Promise<LiveState | number | null> {
   if (!validId(id)) return null;
-  let state = await readParsed(id);
-  if (state && state.revision < want) state = await readParsed(id, 100);
-  if (!state) return null;
+  let place = await placeOf(id);
+  if (place && revisionOf(place) < want) place = await placeOf(id, 100);
+  if (!place) return null;
+  const teacher = isTeacher(place.state, token);
+  if (!teacher && !openedFor(place)) return null;
+  const revision = revisionOf(place);
   // 이미 가진 것과 같으면 화면용으로 다시 만들지 않고 번호만 돌려준다(204) — OPS-07
-  if (have === state.revision) return state.revision;
-  return publicState(state, isTeacher(state, token), viewerId);
+  if (have === revision) return revision;
+  return publicState(place.state, teacher, viewerId, place);
 }
 
 export function isTeacher(state: Stored, token: string) {
@@ -202,7 +243,22 @@ export function isTeacher(state: Stored, token: string) {
   return timingSafeEqual(digest(state.teacherToken), digest(token));
 }
 
-export function publicState(state: Stored, teacher: boolean, viewerId = ""): LiveState {
+/** 교시 목록과 지금 보는 교시. 학생에게는 연 교시만, 점수표는 내려가지 않는다 */
+function periodView(place: Pick<Place, "main" | "doc"> | undefined, teacher: boolean) {
+  const main = place?.main;
+  if (!place || !main?.periods) return {};
+  const own = main.periods[0]?.id;
+  return {
+    periodId: place.doc,
+    periods: main.periods.filter(p => teacher || p.openedAt !== null).map(p => ({
+      id: p.id, label: p.label, opened: p.openedAt !== null, current: p.id === (main.currentPeriod ?? own),
+      // 1교시는 이 기록 안에 있으니 늘 최신 값
+      name: p.id === own ? main.session.pdfName : p.name, slides: p.id === own ? main.session.totalSlides : p.slides,
+    })),
+  };
+}
+
+export function publicState(state: Stored, teacher: boolean, viewerId = "", place?: Pick<Place, "main" | "doc">): LiveState {
   // CLS-108 강사만 보는 서술형 카드(건의 · 어려웠던 점) — 학생에게는 본인 답만 내려준다(화면 숨김이 아니라 여기서 뺀다)
   // CLS-109 복습폼도 학생에게는 본인 답만(의견 · 점수가 남에게 보이지 않게)
   const privateIds = new Set((state.deck?.slides ?? []).flatMap(s => (s.content?.type === "survey" && s.content.private) || s.content?.type === "form" ? [s.content.id] : []));
@@ -215,7 +271,7 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
   const answered = new Set(viewerId && !teacher ? state.responses.filter(r => r.responderId === viewerId).map(r => r.itemId) : []);
 
   return {
-    session: state.session, revision: state.revision, responses: safe.responses,
+    session: { ...state.session, ...periodView(place, teacher) }, revision: revisionOf({ main: place?.main ?? null, state }), responses: safe.responses,
     posts: safe.posts,
     surveyResponses: safe.surveyResponses,
     wordResponses: safe.wordResponses,
@@ -225,7 +281,7 @@ export function publicState(state: Stored, teacher: boolean, viewerId = ""): Liv
     // 학생 이름과 AI 일지는 강사 화면에서만 본다
     ...(teacher ? { roster: safe.roster ?? {}, studentReport: safe.studentReport ?? null } : {}),
     // 랭킹엔 이름과 점수만 담긴다 — 탭 식별자는 내려가지 않는다
-    ...(state.session.ranking === false ? {} : { ranking: liveRanking(state, viewerId, teacher ? 10 : 5) }),
+    ...(state.session.ranking === false ? {} : { ranking: liveRanking(state, viewerId, teacher ? 10 : 5, otherScores(place?.main?.periods, place?.doc ?? "")) }),
     deck: state.deck && { ...state.deck, slides: state.deck.slides.map(slide => ({
       guide: sample && slide.kind === "lab" && slide.labNo !== null ? guideFor(slide.labNo) : slide.guide ?? null,
       // 파서를 고치기 전에 저장된 수업에는 퀴즈가 아닌 슬라이드에도 문항이 남아 있다.
@@ -295,7 +351,9 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         typeof command.pdfKey !== "string" || !(/^(https:\/\/|\/api\/local-material\/)/.test(command.pdfKey))) throw new Error("교안 정보를 확인해 주세요.");
       state.deck = { ...command.deck, sessionId: id, updatedAt: Date.now() };
       state.responses = []; state.posts = []; state.reactions = []; state.wordResponses = []; state.surveyResponses = [];
-      state.ink = {}; state.studentReport = null; state.roster = {};
+      state.ink = {}; state.studentReport = null;
+      // 교시를 쓰는 수업은 이름을 남긴다 — 다른 교시에 참여한 학생이 이름을 다시 적지 않게
+      if (!isPeriod(id) && !state.periods?.length) state.roster = {};
       state.session = { ...initialSessionState, pdfKey: command.pdfKey, pdfName: command.name.slice(0, 200), totalSlides: command.deck.slides.length, currentSlide: 1 };
       break;
     }
@@ -701,15 +759,155 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
   }
 }
 
+/** 지난 교시에서 학생이 할 수 있는 것 — 복습 답·결과물과 그 뒷정리만 */
+const isReviewAction = (c: LiveCommand) =>
+  c.action === "likePost" || c.action === "removePost" || c.action === "identify" || ((c.action === "respond" || c.action === "addPost") && c.review === true);
+
+/** 원래 수업(교시 목록이 있는 기록)을 고친다. change가 false를 주면 저장하지 않는다 */
+async function changeMain(mainId: string, change: (main: Stored) => boolean | void): Promise<Stored> {
+  for (let attempt = 0; attempt < RETRIES; attempt += 1) {
+    const raw = await kv().get(key(mainId));
+    const main = parse(raw);
+    if (!main) throw new Error("열린 수업을 찾지 못했습니다.");
+    if (change(main) === false) return main;
+    main.switchNo = (main.switchNo ?? 0) + 1;
+    if (await kv().compareAndSet(key(mainId), raw, JSON.stringify(main))) { forget(mainId); return main; }
+  }
+  throw new Error("같은 순간에 요청이 몰렸어요. 다시 한 번 눌러 주세요.");
+}
+
+const recordsOf = (s: Stored) => s.responses.length + (s.posts?.length ?? 0) + (s.surveyResponses?.length ?? 0) + (s.wordResponses?.length ?? 0);
+/** 그 교시에서 이름별로 모은 점수 — 지나간 교시라 정답이 모두 공개된 것으로 센다 */
+const scoresOf = (s: Stored) => Object.fromEntries(liveRanking({ ...s, session: { ...s.session, revealAnswer: true } }, "", Infinity).map(r => [r.name, r.score]));
+
+type PeriodCommand = Extract<LiveCommand, { action: "addPeriod" | "openPeriod" | "renamePeriod" | "removePeriod" }>;
+const PERIOD_ACTIONS: ReadonlySet<LiveCommand["action"]> = new Set(["addPeriod", "openPeriod", "renamePeriod", "removePeriod"]);
+
+async function changePeriods(id: string, token: string, command: PeriodCommand): Promise<void> {
+  const mainId = parentOf(id), own = ownPeriod(mainId);
+  const first = parse(await kv().get(key(mainId)));
+  if (!first || !isTeacher(first, token)) throw new Error("이 수업을 연 강사 화면에서만 변경할 수 있습니다.");
+  const known = (main: Stored, periodId: string) => {
+    const found = main.periods?.find(p => p.id === periodId);
+    if (!found) throw new Error("교시를 찾지 못했어요. 새로고침 후 다시 시도해 주세요.");
+    return found;
+  };
+
+  switch (command.action) {
+    case "addPeriod": {
+      if (mainId.length > 40) throw new Error("이 수업 코드에는 교시를 더할 수 없어요.");
+      const label = command.label === undefined ? null : cleanLabel(command.label);
+      if ((first.periods?.length ?? 1) >= MAX_PERIODS) throw new Error(`교시는 ${MAX_PERIODS}개까지 만들 수 있어요.`);
+      const start = (main: Stored): PeriodMeta[] => main.periods?.length ? main.periods
+        : [{ id: own, label: "1교시", name: main.session.pdfName, slides: main.session.totalSlides, openedAt: Date.now() }];
+      const number = nextNumber(start(first));
+      const made = `${mainId}${SEP}${number}${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+      // 자리를 먼저 만들고 목록에 올린다 — 목록에는 있는데 열리지 않는 교시가 생기지 않게
+      await kv().compareAndSet(key(made), null, JSON.stringify(blankPeriod(first)));
+      try {
+        await changeMain(mainId, main => {
+          const periods = start(main);
+          if (nextNumber(periods) !== number) throw new Error("다른 화면에서도 교시를 만들고 있어요. 다시 한 번 눌러 주세요.");
+          main.periods = [...periods, { id: made, label: label ?? `${periods.length + 1}교시`, name: null, slides: 0, openedAt: null }];
+          main.currentPeriod ??= own;
+        });
+      } catch (error) { await kv().del([key(made)]); throw error; }
+      return;
+    }
+    case "renamePeriod": {
+      const label = cleanLabel(command.label);
+      await changeMain(mainId, main => { known(main, command.periodId).label = label; });
+      return;
+    }
+    case "removePeriod": {
+      const { periodId } = command;
+      if (periodId === own) throw new Error("첫 교시는 지울 수 없어요.");
+      known(first, periodId);
+      const doc = parse(await kv().get(key(periodId)));
+      if (doc && recordsOf(doc) > 0) throw new Error("학생 답이나 결과물이 있는 교시는 지울 수 없어요.");
+      await changeMain(mainId, main => {
+        if ((main.currentPeriod ?? own) === periodId) throw new Error("지금 진행 중인 교시는 지울 수 없어요. 다른 교시로 바꾼 뒤 지워 주세요.");
+        main.periods = main.periods?.filter(p => p.id !== periodId);
+      });
+      await kv().del([...await kv().keys(`backup:${periodId}:`), `backup-index:${periodId}`, key(periodId)]);
+      forget(periodId);
+      return;
+    }
+    case "openPeriod": {
+      const { periodId } = command;
+      known(first, periodId);
+      const from = await freshPlace(mainId);
+      if (!from) throw new Error("열린 수업을 찾지 못했습니다.");
+      if (from.doc === periodId) return;
+      const left = from.state, scores = scoresOf(left);
+      // 수업 전체에 걸린 설정과 학생 이름은 새 교시로 이어 준다
+      const carry = (to: Stored) => {
+        if (!to.session.pdfKey) throw new Error("이 교시에는 아직 자료가 없어요. 자료를 먼저 올려 주세요.");
+        const { title = null, ranking, unlisted, timer } = left.session;
+        to.session = { ...to.session, title, revealAnswer: false, activeActivityId: null, updatedAt: Date.now(),
+          ...(ranking === undefined ? {} : { ranking }), ...(unlisted === undefined ? {} : { unlisted }), timer: timer ?? null };
+        to.roster = { ...to.roster, ...left.roster };
+        to.reactions = [];
+        to.revision += 1;
+      };
+      if (periodId !== own) {
+        let saved = false;
+        for (let attempt = 0; attempt < RETRIES && !saved; attempt += 1) {
+          const raw = await kv().get(key(periodId));
+          const to = parse(raw);
+          if (!to) throw new Error("이 교시에는 아직 자료가 없어요. 자료를 먼저 올려 주세요.");
+          carry(to);
+          saved = await kv().compareAndSet(key(periodId), raw, JSON.stringify(to));
+        }
+        forget(periodId);
+        if (!saved) throw new Error("같은 순간에 요청이 몰렸어요. 다시 한 번 눌러 주세요.");
+      }
+      const main = await changeMain(mainId, m => {
+        const next = known(m, periodId), prev = m.periods!.find(p => p.id === from.doc);
+        if (periodId === own) carry(m);
+        if (prev) prev.scores = scores;
+        next.openedAt ??= Date.now();
+        m.currentPeriod = periodId;
+      });
+      const now = await freshPlace(mainId);
+      await ringBell(mainId, now ? revisionOf(now) : viewRevision(main.switchNo, 0), true);
+      return;
+    }
+  }
+}
+
+function blankPeriod(main: Stored): Stored {
+  return { session: { ...initialSessionState, title: main.session.title ?? null }, deck: null, responses: [], posts: [], revision: 0, teacherToken: main.teacherToken };
+}
+
 /** trusted: 서버가 계정에서 직접 읽어 만든 명령(지금은 «look»만). 학생 요청 본문으로는 만들 수 없다 */
 export async function execute(id: string, token: string, command: LiveCommand, viewerId = "", { trusted = false } = {}): Promise<LiveState> {
   if (!validId(id)) throw new Error("올바르지 않은 세션 코드입니다.");
+  if (PERIOD_ACTIONS.has(command.action)) {
+    await changePeriods(id, token, command as PeriodCommand);
+    const place = await freshPlace(parentOf(id));
+    if (!place) throw new Error("열린 수업을 찾지 못했습니다.");
+    return publicState(place.state, true, viewerId, place);
+  }
+  // 수업 화면에서 학생 기록을 지우면 모든 교시에서 지운다(CLS-137)
+  if (command.action === "clearStudents" && !isPeriod(id)) {
+    const main = parse(await kv().get(key(id)));
+    if (main?.periods?.length && isTeacher(main, token)) {
+      let last: LiveState | null = null;
+      const now = main.currentPeriod ?? ownPeriod(id);
+      for (const p of [...main.periods.filter(x => x.id !== now), ...main.periods.filter(x => x.id === now)]) last = await execute(p.id, token, command, viewerId);
+      return last!;
+    }
+  }
 
   // 다른 응답이 먼저 저장되면 우리 쓰기가 거절된다 — 최신 상태를 다시 읽어 얹고 재시도한다.
   for (let attempt = 0; attempt < RETRIES; attempt += 1) {
-    const raw = await kv().get(key(id));
-    const state: Stored = parse(raw) ?? (() => {
-      if (STUDENT_ACTIONS.has(command.action) || !/^[a-zA-Z0-9_-]{20,100}$/.test(token))
+    const raws = new Map<string, string | null>();
+    const place = await locate(id, async k => { const r = await kv().get(key(k)); raws.set(k, r); return parse(r); });
+    const store = place?.store ?? id;
+    const raw = raws.get(store) ?? null;
+    const state: Stored = place?.state ?? (() => {
+      if (isPeriod(id) || STUDENT_ACTIONS.has(command.action) || !/^[a-zA-Z0-9_-]{20,100}$/.test(token))
         throw new Error("열린 수업을 찾지 못했습니다.");
       return { session: { ...initialSessionState }, deck: null, responses: [], posts: [], revision: 0, teacherToken: token } satisfies Stored;
     })();
@@ -725,16 +923,22 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     const actor = actorOf(command);
     if (!teacher && (!validResponder(actor) || reservedResponder(actor))) throw new Error("참여자 정보를 확인해 주세요.");
     const viewer = viewerId || (typeof actor === "string" ? actor : "");
+    const main = place?.main ?? null;
+    // 지금 교시가 아니면 학생은 복습만 할 수 있다. 아직 열지 않은 교시는 볼 수도 없다
+    if (!teacher && main && place && (!openedFor(place) || (place.doc !== (main.currentPeriod ?? ownPeriod(parentOf(id))) && !isReviewAction(command))))
+      throw new Error("지금 진행 중인 교시가 아니에요.");
+    const view = () => publicState(state, teacher, viewer, place ? { doc: place.doc, main: main && (store === parentOf(id) ? state : main) } : undefined);
 
-    if (command.action === "backup" && (!state.deck || state.backupRevision === state.revision)) return publicState(state, teacher, viewer);
+    if (command.action === "backup" && (!state.deck || state.backupRevision === state.revision)) return view();
     // 먼저 메모리에서만 적용해 본다 — 틀린 명령은 여기서 던져지고, 백업도 남지 않는다
-    apply(id, state, command, teacher);
+    apply(store, state, command, teacher);
+    if (command.action === "clearStudents" && main && store === parentOf(id)) state.periods?.forEach(p => { if (p.id === place!.doc) delete p.scores; });
     // 자료를 바꿔도 «마을에서 숨기기»는 그대로 둔다
     if (before.session.unlisted && state.session.unlisted === undefined) state.session.unlisted = true;
     const changed = JSON.stringify(state) !== JSON.stringify(before);
     if (!teacher) {
       // 바꾼 게 없으면(없는 글 지우기 등) 저장하지 않는다
-      if (!changed) return publicState(state, teacher, viewer);
+      if (!changed) return view();
       // 줄이는 명령(지우기·취소)은 가득 찬 뒤에도 된다
       const size = stateBytes(state);
       if (size > MAX_STATE_BYTES && size > stateBytes(before)) throw new Error("이 수업에 모인 내용이 가득 찼어요. 강사님께 알려 주세요.");
@@ -743,7 +947,7 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     const destructive = teacher && changed && DESTRUCTIVE.has(command.action);
     if (before.deck && (destructive || command.action === "backup" || Date.now() - (before.backupAt ?? 0) >= BACKUP_INTERVAL)) {
       // Await durable storage BEFORE the change is stored. A failed backup blocks the reset.
-      await saveBackup(id, before, destructive ? `변경 전: ${command.action}` : "자동 저장");
+      await saveBackup(store, before, destructive ? `변경 전: ${command.action}` : "자동 저장");
       state.backupAt = Date.now();
       state.backupRevision = command.action === "backup" ? state.revision + 1 : state.revision;
     }
@@ -751,13 +955,27 @@ export async function execute(id: string, token: string, command: LiveCommand, v
     state.session.updatedAt = Date.now();
 
     const next = JSON.stringify(state);
-    if (await kv().compareAndSet(key(id), raw, next)) {
+    if (await kv().compareAndSet(key(store), raw, next)) {
       // 방금 쓴 값을 그대로 기억해 둔다 — 바로 뒤에 오는 폴링이 저장소를 또 열지 않게
-      cachedReads.set(id, { at: Date.now(), raw: next });
-      await ringBell(id, state.revision, teacher);
-      return publicState(state, teacher, viewer);
+      cachedReads.set(store, { at: Date.now(), raw: next });
+      if (!main || !place) { await ringBell(id, state.revision, teacher); return view(); }
+      // 교시 목록에 보이는 자료 이름·장 수가 달라졌으면 목록도 고친다. 기록을 지웠으면 점수도 지운다
+      const mainId = parentOf(id);
+      const row = main.periods!.find(p => p.id === place.doc);
+      const cleared = command.action === "clearStudents" && !!row?.scores;
+      if (store !== mainId && row && (row.name !== state.session.pdfName || row.slides !== state.session.totalSlides || cleared)) {
+        place.main = await changeMain(mainId, m => {
+          const mine = m.periods?.find(p => p.id === place.doc);
+          if (!mine) return false;
+          mine.name = state.session.pdfName; mine.slides = state.session.totalSlides;
+          if (cleared) delete mine.scores;
+        });
+      }
+      const now = { state, main: store === mainId ? state : place.main };
+      if (place.doc === (now.main!.currentPeriod ?? ownPeriod(mainId))) await ringBell(mainId, revisionOf(now), teacher);
+      return publicState(state, teacher, viewer, { doc: place.doc, main: now.main });
     }
-    forget(id);
+    forget(store);
   }
 
   throw new Error("같은 순간에 요청이 몰렸어요. 다시 한 번 눌러 주세요.");

@@ -9,6 +9,7 @@ export const SHOTS: Record<string, [number, number]> = {
   "host-more": [806, 470],
   "host-overview": [1366, 768],
   "host-present": [1366, 768],
+  "host-periods": [1090, 352],
   "host-report": [850, 748],
   "host-timer": [273, 335],
   "join-home": [1400, 393],

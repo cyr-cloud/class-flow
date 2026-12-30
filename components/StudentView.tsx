@@ -29,6 +29,8 @@ import { useDragMove } from "@/lib/ui/useDragMove";
 
 import LiveReward from "./lecture/LiveReward";
 import ReviewNav from "./lecture/ReviewNav";
+import PeriodTabs from "./lecture/PeriodTabs";
+import { isPeriod } from "@/lib/live/periods";
 import ChapterPicker, { chapterList } from "./lecture/ChapterPicker";
 
 // CLS-62 · 2026-12-07 사용자 「내 강의실에선 복습용이 나와야지 사실」 — reviewStart면 처음부터 혼자 넘겨 보기로 연다
@@ -57,7 +59,8 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
   const joinedTitle = state.title || state.pdfName || "";
-  const joinable = state.totalSlides > 0;
+  // 교시 복습 주소(CLS-137)는 따로 참여한 수업으로 남기지 않는다 — 수업 코드로 한 번만
+  const joinable = state.totalSlides > 0 && !isPeriod(sessionId);
   const [accountJoin, setAccountJoin] = useState<"saved" | "guest" | null>(null);
   const [joinNoteHidden, setJoinNoteHidden] = useState(false);
   useEffect(() => {
@@ -185,7 +188,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
     {/* 따라가는 중에도 장 목록을 열 수 있다 — 고르면 혼자 넘겨 보기로 그 장을 연다(CLS-85) */}
     {!alone && !!total && <ChapterPicker chapters={chapters} current={page} onPick={goToSlide} label="장 목록 열기, 고르면 혼자 넘겨 보기로 그 장을 열어요">장 목록</ChapterPicker>}
     {alone && !reviewStart && <span className="text-mute">강사님은 {state.currentSlide}장</span>}
-    <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>
+    {!isPeriod(sessionId) && <button type="button" aria-pressed={alone} onClick={toggleReview} className="rounded-full border px-4 py-2 text-ink-soft">{alone ? (reviewStart ? "실시간 수업 따라가기" : "강사님 화면으로 돌아가기") : "혼자 넘겨 보기"}</button>}
   </div>;
 
   return (
@@ -271,7 +274,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         </div>
         {/* CLS-83 · 2026-12-16 사용자 「이전/다음/처음/끝 버튼은 fixed된 부분에 넣어야 할 것 같아. 가이드 같은 경우 스크롤하면 다음 버튼이 안 보여」
             — 이동 줄을 위에 붙은 머리글 안으로. 오른쪽 카드 열과 겹치지 않게 넓은 화면에서는 그 자리를 비운다 */}
-        {reviewControls && <div className="page-x page-rail border-t border-line pb-3 pt-2">{reviewControls}</div>}
+        {reviewControls && <div className="page-x page-rail border-t border-line pb-3 pt-2"><PeriodTabs sessionId={sessionId} periods={state.periods} periodId={state.periodId} review={reviewStart} />{reviewControls}</div>}
       </header>
       <VillageStrip />
 
@@ -337,6 +340,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={reveal} />
 
         {(canAnswer || reviewStart) && <SlideActivities
+          key={state.periodId ?? "one"}
           boardCard
           sessionId={sessionId}
           slide={slide}

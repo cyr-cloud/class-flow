@@ -63,6 +63,22 @@ export function pdfUrlOf(session: MineInput["session"]): string | null {
   return null;
 }
 
+/** 교시마다 추린 것을 한 수업으로 합친다(CLS-137). 교시가 하나면 그대로 */
+export function mergeMines(parts: { label: string; mine: MineSummary }[]): MineSummary | null {
+  if (parts.length <= 1) return parts[0]?.mine ?? null;
+  const last = parts.reduce((a, b) => (b.mine.updatedAt > a.mine.updatedAt ? b : a)).mine;
+  const sum = (pick: (m: MineSummary) => number) => parts.reduce((n, p) => n + pick(p.mine), 0);
+  return {
+    ...last,
+    totalSlides: sum((m) => m.totalSlides),
+    quiz: { total: sum((m) => m.quiz.total), answered: sum((m) => m.quiz.answered), correct: sum((m) => m.quiz.correct) },
+    labs: { total: sum((m) => m.labs.total), posted: sum((m) => m.labs.posted) },
+    progress: parts.flatMap((p) => p.mine.progress.map((x) => ({ ...x, question: `${p.label}, ${x.question}` }))),
+    posts: parts.flatMap((p) => p.mine.posts.map((x) => ({ ...x, slideTitle: `${p.label}, ${x.slideTitle}` }))).sort((a, b) => a.createdAt - b.createdAt),
+    sample: parts.every((p) => p.mine.sample),
+  };
+}
+
 export function summarizeMine(state: MineInput, ids: string[]): MineSummary {
   const me = new Set(ids);
   const slides = state.deck?.slides ?? [];

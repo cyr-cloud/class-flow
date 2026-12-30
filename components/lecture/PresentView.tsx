@@ -13,6 +13,7 @@ import { DeckSlide, LabPost, QuizResponse } from "@/lib/types";
 import SlideStage from "./SlideStage";
 import SlideActivities from "./SlideActivities";
 import StrollCharacter, { StrollToggle } from "./StrollCharacter";
+import { parentOf } from "@/lib/live/periods";
 import LiveTimer from "./LiveTimer";
 import LiveRanking from "./LiveRanking";
 import GuideTocCard from "./GuideTocCard";
@@ -86,8 +87,9 @@ export default function PresentView({
     useCallback((l: () => void) => liveClient(sessionId).subscribe(l), [sessionId]),
     useCallback(() => !!liveClient(sessionId).snapshot().ranking, [sessionId]),
     noRanking);
+  const joinCode = parentOf(sessionId);
   const studentUrl = useSyncExternalStore(noSubscribe,
-    useCallback(() => `${window.location.origin}/student/${sessionId}`, [sessionId]), emptyUrl);
+    useCallback(() => `${window.location.origin}/student/${joinCode}`, [joinCode]), emptyUrl);
 
   const isTeacher = role === "teacher";
   // 웹교안 퀴즈(web-)는 교안 안에서 답하고 응답 수·정답도 거기 보인다 — 패널에 또 띄우지 않는다
@@ -258,7 +260,7 @@ export default function PresentView({
             <div className="min-w-0">
               <p className="text-xs font-bold">스캔하고 수업 참여</p>
               <button type="button" onClick={() => qrDialogRef.current?.showModal()} className="mt-1 text-xs text-mocha underline">크게 보기</button>
-              <p className="mt-1 break-all text-xs text-ink-soft">{sessionId}</p>
+              <p className="mt-1 break-all text-xs text-ink-soft">{joinCode}</p>
             </div>
           </div>
         ) : <div id="presentation-join-qr" className="h-fit w-28 shrink-0 rounded-xl border border-line bg-white p-2 text-center text-ink shadow-lg lg:w-full">
@@ -267,7 +269,7 @@ export default function PresentView({
             <QRCodeSVG value={studentUrl} size={192} level="M" marginSize={4} className="h-auto w-full" role="img" aria-label="학생 입장 QR코드" />
             <span className="block pb-2 text-xs text-mocha underline">크게 보기</span>
           </button>
-          <p className="break-all px-1 pb-1 text-xs text-ink-soft">{sessionId}</p>
+          <p className="break-all px-1 pb-1 text-xs text-ink-soft">{joinCode}</p>
         </div>)}
         {panelOpen && !chatOpen && (
           <div className="shrink-0 [&>div]:mt-0">
@@ -293,7 +295,7 @@ export default function PresentView({
       {isTeacher && studentUrl && <dialog ref={qrDialogRef} aria-label="학생 입장 QR코드 크게 보기" className="m-auto max-h-[94dvh] w-[min(92vw,600px)] overflow-auto rounded-3xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-black/70">
         <h2 className="text-xl font-bold">QR코드를 찍고 수업에 참여하세요</h2>
         <QRCodeSVG value={studentUrl} size={512} level="M" marginSize={4} className="mx-auto my-3 h-auto max-h-[60dvh] w-full" role="img" aria-label="학생 입장 QR코드" />
-        <p className="break-all text-sm text-ink-soft">참여 코드: <strong>{sessionId}</strong></p>
+        <p className="break-all text-sm text-ink-soft">참여 코드: <strong>{joinCode}</strong></p>
         <form method="dialog" className="mt-4 flex justify-center"><button autoFocus className="min-h-12 min-w-32 rounded-full bg-ink px-8 py-3 text-base font-semibold text-white hover:bg-mocha-deep">닫기</button></form>
       </dialog>}
     </div>

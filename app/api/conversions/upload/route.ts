@@ -1,5 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { ConversionQueue, conversionEnabled } from "@/lib/conversion/queue";
+import { storeIdOf } from "@/lib/live/periods";
 import { isTeacher, readSession, validId } from "@/lib/live/server";
 
 export const runtime = "nodejs";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
         const session = await readSession(sessionId, true);
         if (!session || !isTeacher(session, request.headers.get("x-teacher-token") ?? "")) throw new Error("강사 권한이 필요합니다.");
         const job = await new ConversionQueue().get(id);
-        if (!job || job.sessionId !== sessionId || job.status !== "uploading" || pathname !== job.sourcePath) throw new Error("잘못된 업로드 요청이에요.");
+        if (!job || job.sessionId !== storeIdOf(sessionId) || job.status !== "uploading" || pathname !== job.sourcePath) throw new Error("잘못된 업로드 요청이에요.");
         return { allowedContentTypes: ["application/octet-stream"], maximumSizeInBytes: job.inputBytes, addRandomSuffix: false, allowOverwrite: true, validUntil: Date.now() + 15 * 60_000 };
       },
     });
