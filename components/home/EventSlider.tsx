@@ -29,6 +29,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 희귀 캐릭터 스킬(GAME-333, 2026-12-30 사용자 「공지와 메인 배너 둘 다」). 키와 스킬 이름은 lib/space/skills.ts 그대로
+    id: "rare-skill", posted: "2026-12-30", tag: "NEW 희귀 스킬", title: "희귀 캐릭터도 스킬이 생겼어요", village: true, tone: "bg-[#e6f1ec]",
+    text: "희귀 캐릭터 열 명을 고르고 마을에서 8번을 눌러 보세요. 가장 가까운 한 사람에게만 걸려요. 칭찬 도장을 찍어 주거나, 함께 춤추거나, 친구를 금빛 액자 속 그림으로 만들 수 있어요.",
+    chips: ["💮 온유: 참 잘했어요", "💃 가온: 둘이 함께 춤", "🖼️ 나비: 친구의 초상화", "👍 토리: 좋아요 폭탄", "🌠 별이: 소원 별", "🤡 잭: 빨간 코"],
+    art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-4">{[["010", "온유", "💮"], ["025", "가온", "💃"], ["029", "나비", "🖼️"], ["011", "토리", "👍"], ["026", "별이", "🌠"], ["027", "잭", "🤡"]].map(([n, name, icon]) => <span key={n} className="flex min-w-0 flex-1 flex-col items-center"><span className="text-xl sm:text-2xl" aria-hidden="true">{icon}</span><Image src={`/home/rare-${n}.webp`} alt={name} width={240} height={300} unoptimized className="h-auto max-h-36 w-full object-contain drop-shadow-md" /></span>)}</div>,
+  },
+  {
     // 전설 전용 스킬(GAME-326, 2026-12-30 사용자 「이대로 만들어」). 키와 스킬 이름은 lib/space/skills.ts 그대로. 도화와 설화는 학생에게 공개하기 전이라 뺀다
     id: "legend-skill", posted: "2026-12-30", tag: "NEW 전설 스킬", title: "전설 캐릭터만 쓰는 스킬이 생겼어요", village: true, tone: "bg-[#fbf0d3]",
     text: "마을에서 8번을 누르면 캐릭터마다 다른 스킬이 나와요. 가까운 사람에게도 효과가 걸려요.",
