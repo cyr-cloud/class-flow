@@ -17,6 +17,7 @@ export default function SlideActivities({
   reveal,
   publicScreen = false,
   reviewing = false,
+  boardCard = false,
 }: {
   sessionId: string;
   slide: DeckSlide | null;
@@ -28,6 +29,8 @@ export default function SlideActivities({
   publicScreen?: boolean;
   /** CLS-91: 복습 화면 — 퀴즈는 혼자 풀고 «정답 확인»으로 맞춰 본다(랭킹에는 안 들어간다) */
   reviewing?: boolean;
+  /** 같은 화면에 결과물 카드(LabBoardButton)가 있으면 그 창을 연다 — 뒤로 가기로 창만 닫힌다(CLS-131) */
+  boardCard?: boolean;
 }) {
   const [openTab, setOpenTab] = useState<"guide" | "gallery" | null>(null);
 
@@ -64,7 +67,7 @@ export default function SlideActivities({
           )}
           <button
             type="button"
-            onClick={() => setOpenTab("gallery")}
+            onClick={() => (boardCard ? window.dispatchEvent(new Event("cf-open-lab")) : setOpenTab("gallery"))}
             className="shrink-0 rounded-full bg-mocha px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
           >
             결과물 올리기{postCount > 0 && `, ${postCount}`}

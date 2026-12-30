@@ -337,6 +337,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
         <LiveReward sessionId={sessionId} slide={slide} responses={responses} reveal={reveal} />
 
         {(canAnswer || reviewStart) && <SlideActivities
+          boardCard
           sessionId={sessionId}
           slide={slide}
           posts={posts}

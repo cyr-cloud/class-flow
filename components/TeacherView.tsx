@@ -700,6 +700,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
 
         {/* 실습 바(결과물 올리기)·퀴즈 카드는 슬라이드 바로 밑에 — 가이드 장이면 문서 끝 바로 아래 (2026-12-07 사용자 「결과물 올리기도 가이드 밑에다」) */}
         <SlideActivities
+          boardCard
           sessionId={sessionId}
           slide={slide}
           posts={posts}
