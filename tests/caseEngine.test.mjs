@@ -144,3 +144,10 @@ test('추리판: 답과 증거 중 무엇이 틀렸는지 알려 주고, 세 번
   assert.match(go(0, 'p').text, /답이 달라요/); assert.match(go(0, 'r').text, /정답: 나\. 이을 증거: 「증거p」, 「증거q」 가운데 1개/);
   assert.equal(go(1, 'q').ok, true);
 });
+
+test('나누기: 안내와 비교표는 보내고, 도움말과 이유는 틀린 카드에만 보낸다(GAME-340)', () => {
+  const d = structuredClone(doc); d.scenes.sorting = { kind: 'sort', bg: '', title: '나누기', help: '무엇을 고르는지', heads: ['명단', '카드'], cards: [{ id: '1', text: '하나', bin: 'x', rows: [['이름', '가', '가']], hint: '여기를 보세요', why: '이래서예요' }, { id: '2', text: '둘', bin: 'y' }], bins: [{ id: 'x', name: 'X', desc: 'dx' }, { id: 'y', name: 'Y', desc: 'dy' }] };
+  const s = newState(d), v = sceneView('sorting', d, s), play = () => actScene('sorting', d, s, { do: 'sort', where: { 1: 'y', 2: 'y' } });
+  assert.equal(v.help, '무엇을 고르는지'); assert.deepEqual(v.cards[0], { id: '1', text: '하나', rows: [['이름', '가', '가']] }); assert.doesNotMatch(JSON.stringify(v), /여기를|이래서|"bin"/);
+  assert.deepEqual(play().notes, { 1: '여기를 보세요' }); const again = play(); assert.deepEqual(again.notes, { 1: '이래서예요' }); assert.deepEqual(again.fix, { 1: 'x' });
+});

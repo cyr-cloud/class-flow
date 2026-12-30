@@ -52,7 +52,7 @@ type Scene = Common & (
   | { kind: "tape"; title: string; help: string; from: number; to: number; frames: { i: number; at: number; img: string; got: boolean }[] }
   | { kind: "sql"; title: string; db: string; tables: [string, string][]; items: [string, string][]; cols?: Record<string, string>; help?: string; ask: { talk?: AskTalk; id: string; type: "nums" | "pairs"; label: string; title: string; hints: string[]; max: number } }
   | DeskScene
-  | { kind: "sort"; title: string; cards: SortCard[]; bins: { id: string; name: string; desc: string }[] }
+  | { kind: "sort"; title: string; help?: string; info?: string[]; heads?: [string, string]; cards: SortCard[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: "number"; title: string; text: string; question: string; unit: string }
   | { kind: "board"; /** 한꺼번에 채점 */ all?: boolean; claims: CaseClaim[] }
   | { kind: "form"; title: string; help: string; rows: { name: string; list: string[] }[] }
@@ -215,7 +215,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       case "tape": return wrap(s.bg, <Tape key={s.id} s={s} act={act} onBack={() => open("room")} />);
       case "sql": return wrap(s.bg, <SqlDesk key={s.ask.id} s={s} act={act} onBack={() => onClose()} />);
       case "desk": return wrap(s.bg, <CaseDesk key={s.ask.id} s={s} act={act} onBack={() => (s.back ? open(s.back) : onClose())} />);
-      case "sort": return wrap(s.bg, <section className={`${SHEET} w-[min(920px,100%)]`}><h2 className="mb-3 text-2xl font-extrabold">{s.title}</h2><SortBoard key={key} cards={s.cards} bins={s.bins} onCheck={async (where) => { const r = await act({ do: "sort", where }); return r?.out?.ok ? { text: "" } : { text: r?.out?.text ?? "", wrong: r?.out?.wrong, fix: r?.out?.fix }; }} /></section>);
+      case "sort": return wrap(s.bg, <section className={`${SHEET} w-[min(920px,100%)]`}><h2 className="mb-3 text-2xl font-extrabold">{s.title}</h2><SortBoard key={key} help={s.help} info={s.info} heads={s.heads} cards={s.cards} bins={s.bins} onCheck={async (where) => { const r = await act({ do: "sort", where }); return r?.out?.ok ? { text: "" } : { text: r?.out?.text ?? "", wrong: r?.out?.wrong, fix: r?.out?.fix, notes: r?.out?.notes }; }} /></section>);
       case "number": return wrap(s.bg, <NumberSheet key={key} s={s} act={act} />);
       case "form": return wrap(s.bg, <FormSheet key={key} s={s} act={act} />);
       case "board": return wrap(s.bg, <div className="mx-auto w-full max-w-6xl p-3"><CaseBoard claims={s.claims} evidence={view.evidence} onJudge={s.all ? async (all) => { const r = await send(s.id, { do: "judge", all }, true); if (!r?.out?.ok) return r?.out?.text ?? ""; setScene({ ...s, claims: s.claims.map((c) => ({ ...c, solved: { option: c.options[all[c.id].option], evidence: all[c.id].evidence } })) }); return ""; } : undefined} onCheck={async (claim, option, evidence) => { const r = await send(s.id, { do: "claim", claim, option, evidence }, true); if (r?.out?.ok) setScene({ ...s, claims: s.claims.map((c) => (c.id === claim ? { ...c, solved: { option: c.options[option], evidence } } : c)) }); return { ok: !!r?.out?.ok, text: r?.out?.text ?? "", wrong: r?.out?.wrong }; }}>{s.claims.every((c) => c.solved) && <button type="button" onClick={() => void act({ do: "done" })} className="w-full rounded-2xl bg-[#c2336b] px-6 py-4 text-xl font-extrabold text-white">추리를 들고 이야기하러 가기</button>}</CaseBoard></div>);

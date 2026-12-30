@@ -56,7 +56,7 @@ export type SceneDoc = Base & (
   | { kind: 'sql'; title: string; db: string; tables: [string, string][]; items: [string, string][]; /** 표 칸의 우리말 이름 */ cols?: Record<string, string>; help?: string; asks: Ask[] }
   /** GA4 · 태그 관리자 · 결제 관리자 같은 화면을 실제처럼 돌아다니며 증거를 찾는다(2026-12-28 사용자 「실제 ga4 화면이나 이런걸 이용해서 풀수있음 더 좋을듯」) */
   | { kind: 'desk'; title: string; help: string; app: string; /** 나가면 돌아갈 방. 없으면 마을로 */ back?: string; skin: 'analytics' | 'tags' | 'pay' | 'data'; period: string; pages: DeskPage[]; asks: DeskAsk[] }
-  | { kind: 'sort'; title: string; cards: { id: string; text: string; bin: string }[]; bins: { id: string; name: string; desc: string }[] }
+  | { kind: 'sort'; title: string; /** 무엇을 보고 무엇을 고르는지 */ help?: string; /** 풀 때 필요한 자료 */ info?: string[]; /** 줄마다 비교할 때 두 칸의 이름 */ heads?: [string, string]; cards: { id: string; text: string; bin: string; /** [항목, 왼쪽, 오른쪽] */ rows?: [string, string, string][]; /** 한 번 틀리면 어디를 볼지 */ hint?: string; /** 두 번 틀리면 이유 */ why?: string }[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: 'number'; title: string; text: string; question: string; unit: string; answer: number; miss: string }
   | { kind: 'board'; claims: Claim[] }
   | { kind: 'form'; title: string; help: string; rows: { name: string; a: number; list: string[] }[]; miss: string }
@@ -145,7 +145,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
     case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, cols: c.cols, help: c.help, ask: { talk: a.talk, id: a.ok, type: a.type, label: a.label, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
     case 'desk': { const i = Math.max(0, c.asks.findIndex((a) => !s.done.includes(a.ok))), a = c.asks[i], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, help: c.help, back: c.back, app: c.app, skin: c.skin, period: c.period, pages: c.pages, step: [i + 1, c.asks.length], ask: { id: a.ok, title: a.title, text: a.text, pick: a.rows?.length ?? 0, unit: a.unit, hints: a.hints.slice(0, n), max: a.hints.length } }; }
-    case 'sort': return { ...b, kind: c.kind, title: c.title, cards: c.cards.map(({ id: k, text }) => ({ id: k, text })), bins: c.bins };
+    case 'sort': return { ...b, kind: c.kind, title: c.title, help: c.help, info: c.info, heads: c.heads, cards: c.cards.map(({ id: k, text, rows }) => ({ id: k, text, ...(rows ? { rows } : {}) })), bins: c.bins };
     case 'number': return { ...b, kind: c.kind, title: c.title, text: c.text, question: c.question, unit: c.unit };
     case 'board': return { ...b, kind: c.kind, ...(isTop(doc) ? { all: true } : {}), claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };
     case 'form': return { ...b, kind: c.kind, title: c.title, help: c.help, rows: c.rows.map(({ name, list }) => ({ name, list })) };
@@ -174,7 +174,7 @@ export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
   return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
 }
 
-export interface ActOut { ok?: boolean; text?: string; /** 틀린 카드, 줄, 칸(최고 난이도는 알려 주지 않는다) */ wrong?: string[]; /** 같은 카드를 두 번 틀리면 맞는 곳 */ fix?: Record<string, string>; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
+export interface ActOut { ok?: boolean; text?: string; /** 틀린 카드, 줄, 칸(최고 난이도는 알려 주지 않는다) */ wrong?: string[]; /** 같은 카드를 두 번 틀리면 맞는 곳 */ fix?: Record<string, string>; /** 틀린 카드마다 어디를 볼지, 두 번 틀리면 이유 */ notes?: Record<string, string>; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
 const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
 const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
 /** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
@@ -280,8 +280,8 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
     }
     case 'sort': { const w = (a.where && typeof a.where === 'object' ? a.where : {}) as Record<string, unknown>, n = c.cards.filter((x) => w[x.id] === x.bin).length; if (n === c.cards.length) return end();
       const wrong = c.cards.filter((x) => w[x.id] !== x.bin), text = `${c.cards.length}장 가운데 ${n}장이 맞아요.`; if (!open) return bad(text);
-      const fix: Record<string, string> = {}; for (const x of wrong) { const k = `${id}:${x.id}`; s.hints[k] = (s.hints[k] ?? 0) + 1; if (s.hints[k] > 1) fix[x.id] = x.bin; }
-      return bad(`${text} 표시된 카드를 다시 골라 보세요.`, { wrong: wrong.map((x) => x.id), fix }); }
+      const fix: Record<string, string> = {}, notes: Record<string, string> = {}; for (const x of wrong) { const k = `${id}:${x.id}`; s.hints[k] = (s.hints[k] ?? 0) + 1; if (s.hints[k] > 1) fix[x.id] = x.bin; const note = s.hints[k] > 1 ? x.why : x.hint; if (note) notes[x.id] = note; }
+      return bad(`${text} 표시된 카드를 다시 골라 보세요.`, { wrong: wrong.map((x) => x.id), fix, notes }); }
     case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(tired(id) ? `${c.miss} 정답: ${c.answer.toLocaleString('ko-KR')}${c.unit}. 왜 그런지 확인하고 적어 보세요.` : c.miss);
     case 'board': {
       if (a.do === 'done') return c.claims.every((q) => s.claims[q.id]) ? end() : null;

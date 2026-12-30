@@ -163,6 +163,7 @@ const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
 import { BODY_FX, CAST_MS, charmed, sayOf, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
 import { sheepOn } from "@/lib/space/sheep";
+const Barkers = dynamic(() => import("./Barkers"), { ssr: false });
 const SheepFlock = dynamic(() => import("./SheepFlock"), { ssr: false });
 /** 붉은 양이 나오는 달인지. 켜 둔 채 새해가 되어도 30초 안에 나타난다 */
 const watchSheep = (tell: () => void) => { const t = setInterval(tell, 30_000); return () => clearInterval(t); };
@@ -489,6 +490,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [stalls, setStalls] = useState<StallBoard | null>(null);
   const [stallOpen, setStallOpen] = useState<number | null>(null);
   const applyRef = useRef(false);
+  /** 천막 앞 E: 요일과 시간에 따라 하는 일이 바뀌어서 늘 지금 것을 부른다 */
+  const tentRef = useRef<() => void>(() => {});
   useEffect(() => {
     const read = () => { const q = new URLSearchParams(window.location.search).get("night"); setGmNight(q === "1" ? true : q === "0" ? false : nightMarketOn()); setMarketDay(nightMarketDay()); };
     read(); const t = window.setInterval(read, 60_000); return () => window.clearInterval(t);
@@ -1938,7 +1941,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       tell("💧 정령의 샘의 기운을 받았어요. 1시간 동안 표식을 10개까지 둘 수 있어요.");
     });
   }, [tell]);
-  const openStand = useCallback((k: Stand) => { if (k.startsWith("night-")) setNightOpen(k.slice(6) as NightStallId); else if (k === "spirit") openSpiritWorkshop(); else if (k === "spring") askSpring(); else if (k === "cave") void enterCave(); else if (k === "apply" && marketDay) marketSign(); else if (k === "apply") setApplyOpen(true); else if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "race") setRaceOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else if (k === "wings") openWingShop(); else if (k === "guardian") setGuardianOpen(true); else if (k in GOLMOK_SHOPS) setGmShop(k as GolmokShopId); else if (k in CREATOR_STANDS) setStudioOpen(k as CreatorStand); else setShopOpen(true); }, [openSpiritWorkshop, askSpring, enterCave]);
+  const openStand = useCallback((k: Stand) => { if (k.startsWith("night-")) setNightOpen(k.slice(6) as NightStallId); else if (k === "spirit") openSpiritWorkshop(); else if (k === "spring") askSpring(); else if (k === "cave") void enterCave(); else if (k === "apply") tentRef.current(); else if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "race") setRaceOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else if (k === "wings") openWingShop(); else if (k === "guardian") setGuardianOpen(true); else if (k in GOLMOK_SHOPS) setGmShop(k as GolmokShopId); else if (k in CREATOR_STANDS) setStudioOpen(k as CreatorStand); else setShopOpen(true); }, [openSpiritWorkshop, askSpring, enterCave]);
 
   // 가까이 지나가면 강아지가 혼잣말을 한다
   useEffect(() => {
@@ -2487,6 +2490,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   };
   /** 금, 토, 일 팻말: 열렸으면 바로 가고, 아니면 여는 때를 알린다 */
   const marketSign = () => { if (gmNight) void goMarket(); else tell(`🏮 야시장은 ${nightMarketNext()}에 열려요. 자정까지 누구나 갈 수 있어요.`); };
+  useEffect(() => { tentRef.current = () => { if (marketDay) marketSign(); else setApplyOpen(true); }; });
   const toggleFlight = () => {
     const t = performance.now();
     if (t - lastRide.current < RIDE_GAP) return;
@@ -2979,6 +2983,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             })()}
           </div>
         ))}
+        {/* 천막 앞 호객꾼 둘(GAME-339): 월~목은 입점 신청, 금~일은 야시장. 누르면 천막과 같다 */}
+        {where === "village" && ((marketDay && goodsOpen()) || applyTill) && (() => { const mode = marketDay && goodsOpen() ? (gmNight ? "open" as const : "soon" as const) : "apply" as const; return <Barkers mode={mode} title={mode === "apply" ? "입점 신청" : mode === "soon" ? "야시장" : "야시장 열렸어요!"} text={mode === "apply" ? `${applyTill}까지 받아요` : mode === "soon" ? `${nightMarketNext()} 오픈!` : "오늘 자정까지"} me={() => { const p = live.current.get(me.current); return p && !p.focus ? p : null; }}
+          onPick={() => { keys.current.clear(); target.current = null; if (mode === "apply") setApplyOpen(true); else marketSign(); }} />; })()}
         {where === "village" && sheepMonth && <SheepFlock me={() => live.current.get(me.current) ?? null} caught={sheepGot} onNear={setSheepNear}
           onCatch={(id) => { if (sheepNear === id) catchSheep(id); else { const el = live.current.get(me.current); if (el) tell("🐑 붉은 양에게 더 가까이 다가가서 잡아 보세요."); } }} />}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
