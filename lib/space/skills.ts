@@ -1,6 +1,7 @@
 // 전설 캐릭터 전용 스킬(GAME-326, 2026-12-30 사용자 「전설 캐릭터에만 전용 스킬을 줄까?」, 질문지 「학생이 가진 6명 + 도화, 설화」).
 // 보이는 재미만 준다: 발자국 · 점수 · 속도에는 아무 이득이 없다. 기다림 없이 다시 쓴다. 캐릭터 번호와 겹침을 막는 1초는 chat-server/space.mjs의 SKILL_CHARS · SKILL_REST와 같다(tests/skills.test.mjs)
-export type SkillKind = 'solve' | 'stars' | 'soldout' | 'royal' | 'roses' | 'spotlight' | 'blade' | 'charm';
+export type SkillKind = 'solve' | 'stars' | 'soldout' | 'royal' | 'roses' | 'spotlight' | 'blade' | 'charm'
+  | 'frog' | 'fire' | 'fortune' | 'film' | 'story' | 'wave' | 'alibi' | 'sepia' | 'shop' | 'float' | 'halo' | 'aurora' | 'bow';
 export interface Skill { kind: SkillKind; icon: string; name: string; how: string; /** 보이는 시간(ms) */ ms: number; /** 이 거리 안 사람에게도 효과가 보인다 */ near?: number; /** 쓴 사람에게 보이는 시간이 다르면 */ self?: number; /** 다른 사람에게는 이만큼 뒤에 걸린다(칼이 닿는 순간) */ delay?: number }
 export const SKILLS: Readonly<Record<number, Skill>> = {
   14: { kind: 'solve', icon: '🕶️', name: '해결!', how: '「해결!」 도장을 찍고 가까운 사람까지 모두 선글라스를 써요', ms: 4000, near: 300 },
@@ -9,6 +10,19 @@ export const SKILLS: Readonly<Record<number, Skill>> = {
   30: { kind: 'royal', icon: '👑', name: '왕의 행차', how: '15초 동안 가까운 사람이 왕관을 쓰고 내가 한 말을 따라 해요', ms: 15000, near: 300 },
   31: { kind: 'roses', icon: '🌹', name: '장미 길', how: '8초 동안 지나간 자리에 장미가 피고 가까운 사람은 화관을 써요', ms: 8000, near: 300 },
   32: { kind: 'spotlight', icon: '🎤', name: '무대 조명', how: '조명이 켜지고 가까운 사람이 모두 춤을 춰요', ms: 7000, near: 300 },
+  46: { kind: 'frog', icon: '🐸', name: '개구리 마법', how: '지팡이를 휘두르면 가까운 사람이 개구리가 돼요', ms: 5000, near: 300, delay: 700 },
+  47: { kind: 'fire', icon: '🔥', name: '용의 불꽃', how: '불을 뿜으면 가까운 사람이 「앗 뜨거!」 하고 뛰어요', ms: 3600, near: 260, delay: 700 },
+  48: { kind: 'fortune', icon: '🔮', name: '오늘의 예언', how: '가까운 사람 머리 위에 엉뚱한 예언이 떠요', ms: 6000, near: 300, delay: 600 },
+  62: { kind: 'film', icon: '🎬', name: '레디, 액션!', how: '슬레이트를 치면 가까운 사람이 흑백 영화 속으로 들어가요', ms: 6000, near: 320, delay: 700 },
+  63: { kind: 'story', icon: '📖', name: '이야기 속으로', how: '가까운 사람에게 이야기 속 배역을 줘요', ms: 6000, near: 300, delay: 600 },
+  64: { kind: 'wave', icon: '👏', name: '파도타기', how: '신호를 주면 가까운 사람이 차례로 뛰어올라요', ms: 4500, near: 340, delay: 700 },
+  78: { kind: 'alibi', icon: '🔍', name: '범인은 이 안에', how: '돋보기를 들면 가까운 사람이 저마다 변명해요', ms: 5000, near: 300, delay: 700 },
+  79: { kind: 'sepia', icon: '🏮', name: '옛날 사진', how: '등불을 비추면 가까운 사람이 옛날 사진처럼 바뀌어요', ms: 6000, near: 300, delay: 700 },
+  80: { kind: 'shop', icon: '✂️', name: '가게 열기', how: '가까운 사람 머리 위에 그 사람 이름의 가게 간판이 걸려요', ms: 6000, near: 300, delay: 700 },
+  94: { kind: 'float', icon: '🚀', name: '무중력', how: '가까운 사람이 둥둥 떠올라요', ms: 6000, near: 320, delay: 700 },
+  95: { kind: 'halo', icon: '🕊️', name: '평화의 고리', how: '가까운 사람 머리 위에 빛나는 고리가 떠요', ms: 6000, near: 320, delay: 600 },
+  96: { kind: 'aurora', icon: '🌌', name: '오로라', how: '오로라가 흐르고 가까운 사람의 몸에서 오로라 빛이 나요', ms: 7000, near: 320, delay: 600 },
+  115: { kind: 'bow', icon: '🌙', name: '세자 저하 납시오', how: '등불이 떠오르고 가까운 사람이 허리 숙여 인사해요', ms: 5000, near: 320, delay: 600 },
   116: { kind: 'blade', icon: '⚔️', name: '눈꽃 검', how: '칼을 휘두르면 가까운 사람의 눈이 X가 돼요', ms: 4200, self: 1900, near: 190, delay: 450 },
   117: { kind: 'charm', icon: '💘', name: '구미호의 매력', how: '다가가기만 해도 상대의 눈이 하트가 돼요', ms: 4500, near: 320 },
 };
@@ -20,7 +34,27 @@ export const CHARM_NEAR = 170, CHARM_AGAIN = 60_000, CHARM_MS = 3500;
 /** 가까운 사람에게 거는 효과는 여덟 명까지(휴대폰이 느려지지 않게) */
 export const NEAR_MAX = 8;
 /** 눈에 씌우는 꾸미기 글자(lib/space/decoList.ts encodeDeco 모양). 얼굴 꾸미기와 같은 길로 그려 눈 자리를 따라간다 */
-export const EYES_OF: Partial<Record<SkillKind, string>> = { solve: 'sunglass:0:2:225:0', blade: 'fx-x:-50:0:80:0,fx-x:50:0:80:0', roses: 'hat-flower:0:-150:240:0', charm: 'heart:-50:0:74:0,heart:50:0:74:0' };
+export const EYES_OF: Partial<Record<SkillKind, string>> = { solve: 'sunglass:0:2:225:0', blade: 'fx-x:-50:0:80:0,fx-x:50:0:80:0', roses: 'hat-flower:0:-150:240:0', charm: 'heart:-50:0:74:0,heart:50:0:74:0', frog: 'hat-frog:0:-140:240:0', sepia: 'monocle:55:18:110:0,stache-curl:0:56:100:0' };
+/** 걸린 사람의 몸에 씌우는 효과(색, 움직임). SpaceRoom.module.css의 data-fx */
+export const BODY_FX: readonly SkillKind[] = ['spotlight', 'frog', 'fire', 'film', 'wave', 'sepia', 'float', 'aurora', 'bow'];
+/** 쓴 사람 머리 위 팻말과 둘레에 떠오르는 것 */
+export const SIGNS: Partial<Record<SkillKind, readonly [text: string, emit: string]>> = {
+  frog: ['개구리가 되어라!', '✨'], fire: ['크아앙!', '🔥'], fortune: ['오늘의 예언', '🔮'], film: ['레디, 액션!', '🎬'], story: ['옛날 옛적에', '📖'], wave: ['다 같이!', '👏'],
+  alibi: ['범인은 이 안에 있다!', '👣'], sepia: ['그때 그 시절', '🏮'], shop: ['가게 열어요!', '🎊'], float: ['중력 끄기!', '🚀'], halo: ['우리 친구해요', '🕊️'], bow: ['세자 저하 납시오!', '🏮'],
+};
+/** 걸린 사람이 하는 말. 그 사람이 쓴 채팅이 아니라 효과라서 말풍선 모양이 다르고 대화 기록에도 남지 않는다 */
+const SAYS: Partial<Record<SkillKind, readonly string[]>> = {
+  frog: ['개굴!', '개굴개굴!', '개굴?'], fire: ['앗 뜨거!', '물! 물!', '바삭해졌어요!'], wave: ['와아!'], float: ['둥둥', '어어?', '내려 주세요!'], halo: ['친구해요!', '평화!'], bow: ['저하, 납시었사옵니까'],
+  fortune: ['오늘 양말이 짝짝이예요', '10분 뒤 하품을 해요', '곧 배가 고파져요', '길고양이가 좋아해요', '간식을 나눠 받아요', '곧 칭찬을 들어요', '지금 저장하세요', '오늘 잠이 잘 와요'],
+  story: ['잠꾸러기 용', '비밀 많은 빵집 주인', '달에서 온 우체부', '세계 최강 고구마', '용을 키우는 요리사', '투명해진 마법사', '천 년을 잔 거북이', '사라진 열쇠의 주인'],
+  alibi: ['저 아니에요!', '전 자고 있었어요!', '고양이가 그랬어요!', '과자만 먹었어요!', '저는 지나가던 길인데요?', '증거 있어요?'],
+};
+/** seed는 마을 서버가 스킬을 쓸 때마다 보내는 수라서 모두의 화면에 같은 말이 나온다 */
+export function sayOf(kind: SkillKind, pid: string, name: string, seed: number): string | undefined {
+  if (kind === 'shop') return `${[...name].slice(0, 8).join('')}네 가게`;
+  const list = SAYS[kind];
+  return list?.[([...pid].reduce((a, c) => a + c.charCodeAt(0), 0) + seed) % list.length];
+}
 
 /** 스킬을 쓴 사람도 같이 쓰는 것. 나머지는 걸린 사람에게만 보인다 */
 export const wearsFx = (kind: SkillKind, from: boolean) => !!EYES_OF[kind] && (!from || kind === 'solve');

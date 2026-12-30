@@ -47,7 +47,30 @@
 .body .casting { position: absolute; left: 50%; bottom: 0; width: 166.667%; aspect-ratio: 600 / 440; margin-left: -83.333%; background-size: 400% 100%; background-repeat: no-repeat; pointer-events: none; animation: casting 1.6s step-end forwards; }
 .body .casting[data-left] { scale: -1 1; }
 @keyframes casting { 0% { background-position: 0 0; } 19% { background-position: 33.333% 0; } 42% { background-position: 66.667% 0; } 62%, 100% { background-position: 100% 0; } }
-.person[data-cast] .body > :not(.casting):not(.shadow) { display: none !important; }
+/* 전설 스킬에 걸린 사람(GAME-326): 색과 움직임만 잠깐 바뀐다. 자리는 그대로 */
+.person[data-fx="film"] .body { filter: grayscale(1) contrast(1.15); }
+.person[data-fx="sepia"] .body { filter: sepia(0.95) contrast(0.95); }
+.person[data-fx="aurora"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="aurora"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHue 2.4s linear infinite; }
+.person[data-fx="fire"] .body { filter: brightness(0.72) sepia(0.45); }
+.person[data-fx="fire"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="fire"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.42s ease-out 5; }
+/* 무대 조명: 서 있는 사람은 춤 그림이 나오고, 앉거나 탄 사람은 그 자리에서 흔들흔들 */
+.person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"])[data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.55s ease-in-out infinite alternate; }
+@keyframes fxSway { from { rotate: -9deg; translate: -4px 0; } to { rotate: 9deg; translate: 4px -7px; } }
+.person[data-fx="frog"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="frog"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.7s ease-out infinite; }
+.person[data-fx="wave"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="wave"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.75s var(--fo, 0s) ease-out 3; }
+.person[data-fx="float"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="float"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxFloat 6s ease-in-out both; }
+.person[data-fx="bow"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="bow"][data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxBow 2.4s ease-in-out 2; }
+@keyframes fxHue { 0%, 100% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3df0a0); } 33% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3fb4ff); } 66% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #b565ff); } }
+@keyframes fxHop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -26px; } }
+@keyframes fxFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 18% { translate: 0 -38px; rotate: -9deg; } 45% { translate: 6px -50px; rotate: 8deg; } 75% { translate: -6px -40px; rotate: -7deg; } }
+@keyframes fxBow { 0%, 100% { scale: 1 1; rotate: 0deg; } 30%, 70% { scale: 1 0.8; rotate: 16deg; } }
+@media (prefers-reduced-motion: reduce) { .person[data-fx] .body, .person[data-fx] .body .rider { animation: none !important; } }
+.person[data-cast] .body > :not(.casting):not(.shadow):not(.testWing) { display: none !important; }
+/* 타거나 앉아 있어도 일어나서 한다(2026-12-30 사용자 「앉아있음 8눌렀을때 적용안돼?」). 자리는 탄 그림, 나는 그림과 같은 곳 */
+.person[data-ride="true"]:not([data-rest="true"]) .body .casting { transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
+.person[data-fly="true"]:not([data-rest="true"]) .body .casting { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
+.body[data-test-wing-flight=true] .casting { translate: 0 -64px; }
+.person[data-lie="true"][data-cast] .body { clip-path: none !important; transform: none !important; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .dancing { display: block; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .stand { display: none; }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .stand { display: none; }

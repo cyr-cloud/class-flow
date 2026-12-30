@@ -17,7 +17,8 @@ test('구미호: 가까운 사람만, 같은 사람은 1분에 한 번 반한다
 test('옆 사람에게 씌우는 것: 선글라스는 쓴 사람도, 나머지는 걸린 사람만. 그림이 모두 있다', async () => {
   const { decodeDeco, DECO_ITEMS } = await import('../lib/space/decoList.ts');
   assert.equal(S.wearsFx('solve', true), true);
-  for (const k of ['blade', 'charm', 'roses']) { assert.equal(S.wearsFx(k, true), false); assert.equal(S.wearsFx(k, false), true); }
+  for (const k of ['blade', 'charm', 'roses', 'frog', 'sepia']) { assert.equal(S.wearsFx(k, true), false); assert.equal(S.wearsFx(k, false), true); }
+  for (const text of Object.values(S.EYES_OF)) assert.equal(decodeDeco(text).length, text.split(',').length, text);
   for (const text of Object.values(S.EYES_OF)) for (const d of decodeDeco(text)) readFileSync(new URL(`../public/space/deco/${d.id}.webp`, import.meta.url));
   assert.ok(!DECO_ITEMS.some((d) => d.id === 'fx-x'), 'X 눈은 상점에 없다');
   assert.equal(S.echoOf('안녕'), '👑 안녕'); assert.equal(S.echoOf('가'.repeat(60)).length, 44);
@@ -32,4 +33,10 @@ test('스킬 동작 그림: 스킬이 있는 캐릭터가 가진 옷마다 하�
   assert.deepEqual(Object.keys(SKILL_POSES), Object.keys(S.SKILLS));
   for (const [id, looks] of Object.entries(SKILL_POSES)) assert.deepEqual([...looks].sort(), ['', ...(JOB_IDS.includes(+id) ? ['job'] : []), ...SEASONS.filter((s) => s.ids.includes(+id)).map((s) => s.costume)].sort(), id);
   assert.equal(skillPath(116), 'skill/116.webp'); assert.equal(skillPath(32, 'nightmarket2026'), 'nightmarket2026/skill/032.webp');
+});
+test('걸린 사람이 하는 말: 같은 수면 모두 같고, 가게 간판에는 이름이 들어간다', () => {
+  assert.equal(S.sayOf('alibi', 'p1', '하늘', 7), S.sayOf('alibi', 'p1', '하늘', 7));
+  assert.notEqual(S.sayOf('story', 'p1', '하늘', 1), S.sayOf('story', 'p1', '하늘', 2));
+  assert.equal(S.sayOf('shop', 'p1', '하늘', 0), '하늘네 가게'); assert.equal(S.sayOf('shop', 'p1', '가나다라마바사아자차', 0), '가나다라마바사아네 가게');
+  assert.equal(S.sayOf('film', 'p1', '하늘', 0), undefined);
 });

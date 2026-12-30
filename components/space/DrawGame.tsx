@@ -11,7 +11,7 @@ import { useStandEyes } from "./DecoLayer";
 
 export interface DrawView {
   id: string; phase: "gather" | "pick" | "draw" | "reveal" | "doodle"; left: number; host: string;
-  players: { pid: string; name: string; score: number }[]; round: number; rounds: number; drawer: string | null;
+  players: { pid: string; name: string; score: number; /** 접속이 끊겨 돌아오기를 기다리는 중 */ away?: boolean }[]; round: number; rounds: number; drawer: string | null;
   len?: number; hint?: string | null; guessed?: string[]; word?: string; /** 영어 단어 */ en?: boolean; /** 정답을 공개할 때: 다른 이름과 뜻 */ also?: string; mean?: string; loser?: string; fast?: boolean; /** 이번 차례에 남은 패스 */ passLeft?: number;
 }
 /** 펜 · 지우개 · 스티커 번호 */
@@ -99,6 +99,12 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     const onEdited = ({ i, ...v }: { i: string; s?: number; r?: number }) => setStrokes((l) => l.map((x) => (x.i === i ? { ...x, ...v } : x)));
     const onPassed = ({ name }: { name: string }) => add({ name, text: "모르는 단어라 패스! 새 단어를 골라요 🙋", kind: "info" });
     const onRestored = (items: Taken[]) => setStrokes((v) => putBack(v, items));
+    // 접속이 끊겼다가 돌아왔다: 못 받은 그림을 다시 받고, 그리는 사람이면 제 단어를 다시 받는다
+    const onResume = ({ word, mean }: { word?: string; mean?: string }) => {
+      if (word) setMyWord({ word, sig: "", mean });
+      s.timeout(4000).emit("draw:sync", (err: Error | null, r?: { strokes?: Stroke[] }) => { if (!err && Array.isArray(r?.strokes)) setStrokes(r.strokes); });
+    };
+    s.on("draw:resume", onResume);
     s.on("draw:restored", onRestored);
     s.on("draw:passed", onPassed);
     s.on("draw:edited", onEdited);
@@ -106,6 +112,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     s.on("draw:line", onLine); s.on("draw:clear", onClear); s.on("draw:erased", onErased); s.on("draw:pick", onPick); s.on("draw:say", onSay); s.on("draw:hit", onHit);
     s.on("draw:right", onRight); s.on("draw:end", onEnd); s.on("draw:reward", onReward); s.on("draw:doodled", onDoodled);
     return () => {
+      s.off("draw:resume", onResume);
       s.off("draw:restored", onRestored);
       s.off("draw:passed", onPassed);
       s.off("draw:edited", onEdited);
@@ -223,7 +230,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     : iDraw ? `✏️ 내가 그릴 차례: 「${myWord?.word ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중, ${"○".repeat(view.len ?? 0)}${view.hint ? `, ${view.en ? "첫 글자" : "초성"} 「${view.hint}」` : ` (${view.en ? "영어 " : ""}${view.len}글자)`}`;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-2" role="dialog" aria-label="그림으로 말해요" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+    <div data-keys-off="" className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-2" role="dialog" aria-label="그림으로 말해요" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <div className="flex max-h-full w-[min(980px,100%)] flex-col overflow-hidden rounded-3xl bg-paper text-ink shadow-2xl">
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 bg-mocha-tint px-4 py-2.5 md:flex-nowrap">
           <b className="shrink-0">🎨 {view.phase === "doodle" ? "벌칙 타임" : `문제 ${Math.min(view.round, view.rounds)}/${view.rounds}`}</b>
@@ -284,7 +291,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
             <ol className="space-y-1 text-sm">
               {[...view.players].sort((a, b) => b.score - a.score).map((p) => (
                 <li key={p.pid} className={`flex justify-between rounded-xl px-2.5 py-1 ${p.pid === me ? "bg-mocha-tint font-bold" : "bg-cream"}`}>
-                  <span className="truncate">{p.pid === view.drawer ? "✏️ " : view.guessed?.includes(p.pid) ? "✅ " : ""}{p.name}</span><span className="tabular-nums">{p.score}</span>
+                  <span className="truncate">{p.pid === view.drawer ? "✏️ " : view.guessed?.includes(p.pid) ? "✅ " : ""}{p.name}{p.away && <small className="font-normal text-mute"> 다시 오는 중</small>}</span><span className="tabular-nums">{p.score}</span>
                 </li>
               ))}
             </ol>

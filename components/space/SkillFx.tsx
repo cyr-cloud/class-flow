@@ -1,11 +1,12 @@
 "use client";
 
 // 전설 스킬 효과(GAME-326). 발밑 층(under)은 사람 칸에, 머리 위 층(over)은 이름표 칸에 그린다. 눈에 씌우는 것은 PersonDeco가 맡는다
-import type { SkillKind } from "@/lib/space/skills";
+import { SIGNS, SKILLS, type SkillKind } from "@/lib/space/skills";
 import styles from "./SkillFx.module.css";
 
 /** from: 스킬을 쓴 사람인지, 곁에서 걸린 사람인지 */
-export interface Fx { id: number; pid: string; kind: SkillKind; from: boolean; left?: boolean }
+export interface Fx { id: number; pid: string; kind: SkillKind; from: boolean; left?: boolean; /** 걸린 사람이 하는 말 */ say?: string; /** 가까운 순서(파도타기) */ order?: number }
+const ICON = Object.fromEntries(Object.values(SKILLS).map((s) => [s.kind, s.icon])) as Record<SkillKind, string>;
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 export function SkillUnder({ fx }: { fx: Fx }) {
@@ -17,6 +18,11 @@ export function SkillUnder({ fx }: { fx: Fx }) {
 /** posed: 칼을 쥔 동작 그림이 있어서 칼을 따로 그리지 않는다 */
 export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   const { kind, from } = fx;
+  if (kind === "aurora" && from) return <span className={styles.aurora} aria-hidden="true"><i /><i /><i /></span>;
+  if (SIGNS[kind] && from) return <span aria-hidden="true"><span className={styles.sign} data-tone="star">{SIGNS[kind][0]}</span><span className={styles.petals}>{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 30 - 75}px`, animationDelay: `${i * 0.3}s` } as React.CSSProperties}>{SIGNS[kind]![1]}</i>)}</span></span>;
+  if (!from && (kind === "halo" || fx.say)) return <span aria-hidden="true">{kind === "halo" && <svg className={styles.halo} viewBox="0 0 80 28"><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#8a5a00" strokeWidth="9" /><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#ffd84d" strokeWidth="5.5" /></svg>}
+    {fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;
+  if (!from && (kind === "film" || kind === "sepia" || kind === "aurora")) return null;
   if (kind === "solve") return !from ? null : <span className={styles.stamp} aria-hidden="true">해결!</span>;
   if (kind === "stars") return from ? <span className={styles.sign} data-tone="star" aria-hidden="true">오늘의 별점</span>
     : <span className={styles.stars} aria-hidden="true">{seq(5).map((i) => <i key={i} style={{ animationDelay: `${i * 0.16}s` }}>★</i>)}</span>;

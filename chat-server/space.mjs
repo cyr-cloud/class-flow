@@ -220,7 +220,7 @@ export function readBuffs(list, t) {
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
 /** 전설 전용 스킬(GAME-326): lib/space/skills.ts와 같은 값 */
-const SKILL_CHARS = new Set([14, 15, 16, 30, 31, 32, 116, 117]), SKILL_REST = 1_000; // 기다림 없이 쓴다(2026-12-30 사용자 「초 제한 없애줘」). 1초는 누르고 있을 때 마을이 느려지지 않게 하는 것뿐
+const SKILL_CHARS = new Set([14, 15, 16, 30, 31, 32, 46, 47, 48, 62, 63, 64, 78, 79, 80, 94, 95, 96, 115, 116, 117]), SKILL_REST = 1_000; // 기다림 없이 쓴다(2026-12-30 사용자 「초 제한 없애줘」). 1초는 누르고 있을 때 마을이 느려지지 않게 하는 것뿐
 const view = (p) => ({ ...(p.onair ? { onair: p.onair } : {}), ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
@@ -381,12 +381,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     wordOk: (game, round, word, sig, also = [], mean = '') => oxOk(also.length || mean ? `space:draww2:${game}:${round}:${JSON.stringify([word, also, mean])}` : `space:draww:${game}:${round}:${word}`, sig),
     rewardTicket: (pid, game, rank) => oxSign('drawrank', { id: byPid(room, pid)?.id, game, rank, exp: now() + 600000 }),
     doodled: (pid, strokes, until, players) => {
-      const p = byPid(room, pid);
+      const who = (x) => byPid(room, x) ?? [...drawAway.values()].find((w) => w.room === room && w.pid === x), p = who(pid);
       if (!p) return;
       // 앞 꼴등이 이 판에 참가했으면 그 낙서는 지운다. 참가하지 않은 사람의 낙서는 6시간까지 그대로 둔다
       // (2026-12-29 사용자 「같은 사람이 다른 판에 참여했을때만 지워지게 해야할듯, 그 사람이 참여하지 않은 판이 열리면 그땐 지워지면 안되지」)
       for (const other of players) {
-        const q = other !== pid && byPid(room, other);
+        const q = other !== pid && who(other);
         if (q && doodles.delete(q.id)) space.to(room.key).emit('doodle', { pid: other, strokes: [], until: 0 });
       }
       if (strokes.length) doodles.set(p.id, { strokes, until }); else doodles.delete(p.id);
@@ -439,6 +439,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const roomOf = (id) => rooms.find((r) => r.people.has(id));
   const free = () => rooms.find((r) => r.people.size < roomSize);
   // 숨바꼭질 중에 접속이 끊긴 사람을 잠깐 기억한다(GAME-197). 20초 안에 돌아오면 같은 번호·같은 자리로 판에 그대로 남는다
+  const drawAway = new Map(); // 그림으로 말해요 중에 끊긴 사람: 계정 id → { room, pid, id }. 그 판이 끝날 때까지 남는다
   const HIDE_AWAY_MS = 20000;
   const hideAway = new Map(); // 계정 id → { room, pid, x, y, until }
   const today = () => new Date(now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -510,8 +511,11 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     endFocus(room, p);
     if (room.hide.has(p.pid) && p.place === room.hide.zone()) hideAway.set(p.id, { room, pid: p.pid, place: p.place, x: p.x, y: p.y, from: p.hideFrom, guest: p.guest, market: p.market, hideGuest: p.hideGuest, until: now() + HIDE_AWAY_MS });
     else room.hide.drop(p.pid);
-    room.draw.drop(p.pid);
+    // 그림으로 말해요: 접속이 잠깐 끊긴 것이면 자리를 남겨 두고 돌아오면 이어서 한다(2026-12-30 사용자 「왜 자꾸 그림그리기 게임하다가 중간에 나가져?」)
+    if (room.draw.has(p.pid) && room.draw.view()?.phase !== 'gather') drawAway.set(p.id, { room, pid: p.pid, id: p.id });
+    else room.draw.drop(p.pid);
     room.people.delete(p.id);
+    if (drawAway.has(p.id)) room.draw.away(p.pid);
     room.screen.leave(p.id);
     for (const [id, f] of room.fights) if ((f.a === p.pid || f.b === p.pid) && !f.strike) endFight(room, id);
     room.dirty.delete(p);
@@ -544,13 +548,18 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     hideAway.delete(a.id);
     const rejoin = away && away.until > now() && away.room.hide.has(away.pid) && away.room.people.size < roomSize ? away : null;
     if (away && !rejoin) away.room.hide.drop(away.pid);
-    const room = rejoin ? rejoin.room : free();
+    const drew = drawAway.get(a.id);
+    drawAway.delete(a.id);
+    const redraw = drew && drew.room.draw.has(drew.pid) && drew.room.people.size < roomSize && (!rejoin || rejoin.room === drew.room) ? drew : null;
+    if (drew && !redraw) drew.room.draw.drop(drew.pid);
+    const room = rejoin ? rejoin.room : redraw ? redraw.room : free();
     if (!room) { socket.emit('bye', '마을이 가득 찼어요. 잠시 뒤 다시 와 주세요.'); socket.disconnect(true); return; }
     const me = {
       socket, id: a.id, pid: randomBytes(6).toString('hex'), name: a.name.trim(), char: a.char, costume: a.costume, pet: a.pet, wing: a.wing, deco: a.deco, spaces: a.spaces, admin: a.admin, title: a.title, home: a.home, lv: a.lv, n: a.n, team: a.team, tname: a.tname, crs: a.crs ?? [], ops: a.ops ?? [], lead: a.lead === true,
       x: START.x + Math.random() * 360 - 180, y: START.y + Math.random() * 180 - 90, place: 'village', left: false, go: false, sit: false, focus: null, since: 0,
       at: now(), budget: 20, budgetAt: now(), says: [], cheers: [], changes: [], asks: [], gifts: [],
     };
+    if (redraw) me.pid = redraw.pid;
     // 새로 고침해도 같은 장소로(2026-12-02 사용자 「새로 고침하면 마을로 가네, 똑같은 존 유지」). 들어갈 수 있는 장소일 때만, 그 장소 입구에서 시작
     const back = socket.handshake.auth?.place;
     if (rejoin) Object.assign(me, { pid: rejoin.pid, place: rejoin.place, x: rejoin.x, y: rejoin.y, hideFrom: rejoin.from ?? null, ...(rejoin.guest !== undefined && { guest: rejoin.guest }), ...(rejoin.market && { market: true }), ...(rejoin.hideGuest && { hideGuest: true }) });
@@ -570,6 +579,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     { const d = doodleOf(me); if (d) space.to(room.key).emit('doodle', { pid: me.pid, strokes: d.strokes, until: d.until }); }
     for (const p of room.people.values()) { const d = p !== me && doodleOf(p); if (d) socket.emit('doodle', { pid: p.pid, strokes: d.strokes, until: d.until }); }
     if (room.draw.view()) socket.emit('draw', room.draw.view());
+    if (redraw) setTimeout(() => { if (room.people.get(a.id) === me) room.draw.resume(me.pid); }, 800); // 화면이 소식을 들을 준비를 한 뒤에
     tellStats(room);
 
     // 1초에 20번까지
@@ -1419,7 +1429,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (now() - (me.skillAt ?? -1e12) < SKILL_REST) return ack({ ok: false });
       me.skillAt = now();
       ack({ ok: true });
-      space.to(room.key).emit('skill', { pid: me.pid, char: me.char });
+      space.to(room.key).emit('skill', { pid: me.pid, char: me.char, n: Math.floor(Math.random() * 1000) }); // n: 걸린 사람이 하는 말이 모두의 화면에서 같게
     });
     socket.on('punch', () => {
       if (!allowed()) return;
@@ -1566,6 +1576,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       for (const [id, w] of hideAway) if (w.room === room && w.until <= t) { hideAway.delete(id); room.hide.drop(w.pid); }
       room.hide.tick(t);
       room.draw.tick(t);
+      for (const [id, w] of drawAway) if (w.room === room && !room.draw.has(w.pid)) drawAway.delete(id);
     }
     if (++turn % 10 === 0) {
       if (!marketOn(t)) for (const room of rooms) for (const p of [...room.people.values()]) if (p.market) warp(room, p, 'village', START.x + (Math.random() - 0.5) * 160, START.y + Math.random() * 60, 'market-end'); // 야시장이 끝났다

@@ -1761,14 +1761,14 @@ test('hide and seek (2026-12-30): 모집한 사람의 존에서 하고, 아직 �
   } finally { await t.stop(); }
 });
 
-test('skill (GAME-326): 전설 여덟 명만 쓰고, 기다림 없이 다시 쓴다(1초 안에 겹친 것만 버린다)', async () => {
+test('skill (GAME-326): 전설 캐릭터만 쓰고, 기다림 없이 다시 쓴다(1초 안에 겹친 것만 버린다)', async () => {
   let clock = Date.now();
   const t = await start({ now: () => clock });
   try {
     const a = await t.enter(actor('sk', { char: 14 })), b = await t.enter(actor('sl'));
     const seen = once(b.s, 'skill');
     assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true });
-    assert.deepEqual(await seen, { pid: a.me, char: 14 });
+    const { n, ...got } = await seen; assert.deepEqual(got, { pid: a.me, char: 14 }); assert.ok(Number.isInteger(n) && n >= 0 && n < 1000);
     assert.deepEqual(await a.s.emitWithAck('skill'), { ok: false });
     clock += 1000;
     assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true });
@@ -1940,5 +1940,37 @@ test('그림으로 말해요: 앞 꼴등의 낙서는 그 사람이 참가한 �
       const x = late.open(sign(actor(`낙서${names[0]}`, { exp: clock + 60000 }))), seen = []; x.on('doodle', (v) => seen.push(v)); const w2 = once(x, 'welcome'); x.connect(); await w2; await wait(150);
       assert.equal(seen.length, 0);
     } finally { await late.stop(); }
+  } finally { await t.stop(); }
+});
+
+test('그림으로 말해요: 잠깐 끊겼다 돌아오면 같은 번호로 이어서 하고, 그리던 사람은 제 단어를 다시 받는다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const acts = [0, 1, 2, 3].map((i) => actor(`끊김${i}`, { exp: clock + 10 * 60000 })), all = [];
+    for (const a of acts) all.push(await t.enter(a));
+    const of = (pid) => all.findIndex((x) => x.me === pid);
+    await all[0].s.emitWithAck('draw:open'); for (const x of all.slice(1)) await x.s.emitWithAck('draw:join');
+    const watch = (seat, ok) => once(all[seat].s, 'draw', ok);
+    const picking = watch(0, (d) => d?.phase === 'pick'); clock += 30001; const v = await picking;
+    const d = of(v.drawer), w = (d + 1) % 4, x = (d + 2) % 4; // d: 그리는 사람, w: 지켜보는 사람, x: 끝내 안 돌아오는 사람
+    const drawn = watch(w, (q) => q?.phase === 'draw');
+    await all[d].s.emitWithAck('draw:choose', { word: '사과', sig: createHmac('sha256', secret).update(`space:draww:${v.id}:1:사과`).digest('base64url') });
+    await drawn;
+    const gone = once(all[w].s, 'leave'); all[d].s.disconnect(); await gone;
+    const again = await t.enter(acts[d]);
+    assert.equal(again.me, v.drawer);
+    assert.equal((await once(again.s, 'draw:resume')).word, '사과');
+    assert.equal((await all[w].s.emitWithAck('draw:guess', '배')).ok, true, '판이 이어진다');
+    const gone2 = once(all[w].s, 'leave'); all[x].s.disconnect(); await gone2;
+    // 한참 뒤에 돌아와도 그 판이 끝나기 전이면 점수와 자리가 그대로다
+    clock += 60000;
+    const here = watch(w, (q) => q?.players.every((p) => !p.away)), late = await t.enter(acts[x]);
+    assert.equal(late.me, all[x].me);
+    assert.equal((await here).players.length, 4);
+    // 그리던 사람이 안 돌아오면 15초 뒤 다음 사람이 그린다
+    const left = once(all[w].s, 'leave'); again.s.disconnect(); await left;
+    const next = watch(w, (q) => q?.phase === 'pick' && q.round === 2); clock += 1; await new Promise((r) => setTimeout(r, 700)); clock += 15001;
+    const n = await next; assert.notEqual(n.drawer, v.drawer); assert.ok(n.players.find((p) => p.pid === v.drawer).away);
   } finally { await t.stop(); }
 });

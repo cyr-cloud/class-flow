@@ -99,7 +99,7 @@ export const floorPath = (id: number) => `floor/${number3(id)}.webp`;
 export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), ...CREATOR_IDS, ...GOLMOK_IDS, ...JOSEON_IDS, 97, 101];
 export const dancePath = (id: number) => `dance/${number3(id)}.webp`;
 /** 스킬 동작을 따로 그린 캐릭터(GAME-326, 2026-12-30 사용자 「설화 동작을 별도로 만드는게 좋지 않아?」): 네 장면을 가로로 이은 그림. 뒤는 그 캐릭터가 가진 옷(''는 기본 옷) */
-export const SKILL_POSES: Readonly<Record<number, readonly string[]>> = { 14: ['', 'job'], 15: ['', 'job'], 16: ['', 'job'], 30: ['', 'job'], 31: ['', 'job', 'sheep2027'], 32: ['', 'job', 'nightmarket2026'], 116: ['', 'job'], 117: ['', 'job'] };
+export const SKILL_POSES: Readonly<Record<number, readonly string[]>> = { 14: ['', 'job'], 15: ['', 'job'], 16: ['', 'job'], 30: ['', 'job'], 31: ['', 'job', 'sheep2027'], 32: ['', 'job', 'nightmarket2026'], 46: ['', 'job', 'newyear2027'], 47: ['', 'job'], 48: ['', 'job'], 62: ['', 'job'], 63: ['', 'job'], 64: ['', 'job'], 78: ['', 'job'], 79: ['', 'job'], 80: ['', 'job'], 94: ['', 'job'], 95: ['', 'job'], 96: ['', 'job'], 115: ['', 'job'], 116: ['', 'job'], 117: ['', 'job'] };
 export const skillPath = (id: number, costume = '') => `${costume ? `${costume}/` : ''}skill/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;

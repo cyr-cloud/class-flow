@@ -15,6 +15,8 @@ export const DRAW = {
   FAST: 30000, // 이 안에 맞히면
   FAST_BONUS: 50, // 더 받는 점수
   DRAWER: 50, // 맞히게 그린 사람 점수
+  AWAY: 15000, // 그리는 사람이 이만큼 안 돌아오면 다음 사람으로
+  LONE: 30000, // 남은 사람이 한 명뿐인 채로 이만큼 지나면 끝낸다
   PASS: 2, // 한 차례에 단어를 바꿀 수 있는 횟수
   ROUNDS: 10,
   MIN: 3,
@@ -84,7 +86,7 @@ export function putBack(list, items) {
  */
 export function createDraw({ now = Date.now, random = Math.random, people, send, sendTo, pickTicket, wordOk, rewardTicket, doodled, badWord = () => false }) {
   let g = null, coolUntil = 0;
-  const players = () => [...g.players.entries()].map(([pid, v]) => ({ pid, name: v.name, score: v.score }));
+  const players = () => { const in_ = here(); return [...g.players.entries()].map(([pid, v]) => ({ pid, name: v.name, score: v.score, ...(in_.has(pid) ? {} : { away: true }) })); };
   const view = () => g && {
     id: g.id, phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, players: players(),
     round: g.turn + 1, rounds: DRAW.ROUNDS, drawer: g.drawer, passLeft: DRAW.PASS - (g.passes ?? 0),
@@ -172,7 +174,17 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       this.drop(pid);
       return { ok: true };
     },
-    /** 방을 떠났다 */
+    /** 접속이 끊겼다가 돌아온 사람에게 하던 것을 다시 준다(그리는 사람의 제시어) */
+    resume(pid) {
+      if (!g || !g.players.has(pid)) return;
+      tell();
+      const mine = pid === g.drawer && g.phase === 'draw';
+      sendTo(pid, 'draw:resume', mine ? { word: g.word, mean: g.mean } : {});
+      if (pid === g.drawer && g.phase === 'pick') sendTo(pid, 'draw:pick', { game: g.id, round: g.turn + 1, ticket: pickTicket(pid, g.id, g.turn + 1) });
+    },
+    /** 접속이 끊겼다. 판이 끝날 때까지 점수와 자리를 남겨 둔다(2026-12-30 사용자 「중간에 나가져도 다시 참여할수있게 해줘」) */
+    away(pid) { if (g?.players.has(pid)) tell(); },
+    /** 판에서 뺀다 */
     drop(pid) {
       if (!g || !g.players.has(pid)) return;
       if (g.phase === 'gather') {
@@ -290,6 +302,13 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       return { ok: true, right: false, text: t, close };
     },
     tick(t = now()) {
+      if (g && g.phase !== 'gather') {
+        const in_ = here(), n = [...g.players.keys()].filter((pid) => in_.has(pid)).length;
+        g.lone = n < 2 ? g.lone ?? t : null;
+        if (g.lone !== null && t - g.lone >= DRAW.LONE) return g.phase === 'doodle' ? endDoodle() : finish();
+        g.gone = (g.phase === 'pick' || g.phase === 'draw') && !in_.has(g.drawer) ? g.gone ?? t : null;
+        if (g.gone !== null && t - g.gone >= DRAW.AWAY) { g.gone = null; g.turn++; return startPick(); }
+      }
       if (!g || t < g.endsAt) {
         if (g?.phase === 'draw' && !g.hinted && t - g.startedAt >= DRAW.HINT_AT) { g.hinted = true; tell(); }
         return;

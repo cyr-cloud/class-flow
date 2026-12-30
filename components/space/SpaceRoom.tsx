@@ -153,7 +153,7 @@ const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
-import { CAST_MS, charmed, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
+import { BODY_FX, CAST_MS, charmed, sayOf, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
 import { RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
 /** 남의 전설 스킬 효과 끄기(GAME-326). 이 기기에만 기억한다 */
 const SKILL_OFF = "classflow-skill-off";
@@ -1061,7 +1061,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   }, []);
   /** 같은 존에 있고 효과를 받아도 되는 사람. 집중 중이거나 숨바꼭질을 하는 사람은 뺀다(숨은 자리가 드러나지 않게) */
   const skillCrowd = useCallback(() => [...live.current.values()].filter((p) => (p.place ?? "village") === whereRef.current && !p.focus && !hidingRef.current.includes(p.pid)), []);
-  const showSkill = useCallback((pid: string) => {
+  const showSkill = useCallback((pid: string, seed = 0) => {
     const p = live.current.get(pid), skill = p && SKILLS[p.char];
     if (!p || !skill || (p.place ?? "village") !== whereRef.current || (skillOffRef.current && pid !== me.current)) return;
     addFx([{ pid, kind: skill.kind, from: true, left: p.left }], skill.self ?? skill.ms);
@@ -1072,7 +1072,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     // 가까운 사람에게 거는 것도 화면 효과일 뿐이다. 그 사람의 자리, 말, 점수는 그대로
     if (reach) setTimeout(() => {
       const near = nearOf(p, skillCrowd(), reach);
-      addFx(near.map((q) => ({ pid: q.pid, kind: skill.kind, from: false })), skill.ms - delay);
+      addFx(near.map((q, order) => ({ pid: q.pid, kind: skill.kind, from: false, order, say: sayOf(skill.kind, q.pid, q.name, seed) })), skill.ms - delay);
       if (skill.kind === "blade") for (const q of near) { const id = ++counter.current; setHits((v) => ({ ...v, [q.pid]: id })); setTimeout(() => setHits((v) => { if (v[q.pid] !== id) return v; const n = { ...v }; delete n[q.pid]; return n; }), 650); }
       if (skill.kind === "royal") kings.current.set(pid, { until: Date.now() + skill.ms, reach });
     }, delay);
@@ -1422,7 +1422,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (!mutedRef.current.has(name)) setLogOpen(true);
     });
     s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });
-    s.on("skill", ({ pid }: { pid: string }) => { if (!blocked(pid)) showSkillRef.current(pid); });
+    s.on("skill", ({ pid, n }: { pid: string; n?: number }) => { if (!blocked(pid)) showSkillRef.current(pid, n); });
     s.on("punch", ({ from, to }: { from: string; to: string | null }) => {
       if (blocked(from)) return;
       const a = live.current.get(from), b = to ? live.current.get(to) : null;
@@ -1918,7 +1918,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
   useEffect(() => {
     const NAMES: Record<string, string> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right", ShiftLeft: "run", ShiftRight: "run" };
-    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !!document.querySelector("dialog[open]") || "casefile" in document.body.dataset /* 사건을 푸는 동안 방향키 · 숫자 · Z가 마을에 새지 않게 */;
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !!document.querySelector("dialog[open], [data-keys-off]") /* 그림으로 말해요 창: 답 칸이 사라진 순간 친 글자(ㄷ = E)가 마을로 새어 훈련장이 열렸다(2026-12-30 사용자 「훈련장으로 나가진다는데」) */ || "casefile" in document.body.dataset /* 사건을 푸는 동안 방향키 · 숫자 · Z가 마을에 새지 않게 */;
     const down = (e: KeyboardEvent) => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const name = NAMES[e.code];
@@ -2562,10 +2562,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 스텔라의 무대 조명에 걸린 사람은 잠깐 춤추는 모습으로 보인다 */
   const dancers = new Set(skillFx.filter((x) => x.kind === "spotlight" && !x.from).map((x) => x.pid));
   const shown = people.map(veil).map((p) => (dancers.has(p.pid) && !p.dance ? { ...p, dance: true } : p));
-  /** 스킬 동작을 하는 중이고 그 옷의 동작 그림이 있으면 그 동작. 타거나 앉아 있으면 자세가 달라 효과만 보인다 */
-  const castOf = (p: Person) => (looks[lookOf(p)]?.skill && !p.sit && !p.focus && (p.walk || !parsePetTag(p.pet) || (parsePetTag(p.pet)?.stage ?? 0) < ADULT_STAGE) && !wingFlying(p) ? casts[p.pid] : undefined);
+  /** 스킬 동작을 하는 중이고 그 옷의 동작 그림이 있으면 그 동작. 타거나 앉아 있어도 일어나서 한다 */
+  const castOf = (p: Person) => (looks[lookOf(p)]?.skill && !p.focus ? casts[p.pid] : undefined);
   /** 스킬 때문에 눈에 씌운 것(하트 눈, 선글라스) */
   const eyesFx = (pid: string) => { const x = skillFx.find((v) => v.pid === pid && wearsFx(v.kind, v.from)); return x && EYES_OF[x.kind]; };
+  /** 스킬에 걸려 몸 색이나 움직임이 바뀐 것. 여러 개면 마지막에 걸린 것 */
+  const bodyFx = (pid: string) => skillFx.findLast((x) => x.pid === pid && !x.from && BODY_FX.includes(x.kind));
   const hideMine = !!hide?.players.includes(meId);
   useEffect(() => { hidingRef.current = hide && hide.phase !== "gather" ? hide.players : []; }, [hide]);
   /** 숨바꼭질을 하는 존과 그 이름(2026-12-30 사용자 「모집한 사람이 있는 존에서 시작하게」) */
@@ -2753,10 +2755,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         ); }) : null; })()}
         <RoseTrail list={roses} />
         {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-cast={!!castOf(p) || undefined} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
+          <div key={p.pid} className={styles.person} data-cast={!!castOf(p) || undefined} data-fx={bodyFx(p.pid)?.kind} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
             data-awake={(() => { const t = parsePetTag(p.pet); return t?.awake && isGuardian(t.id) ? t.awake : undefined; })()}
-            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars, "--gd": `${-([...p.pid].reduce((a, c) => a + c.charCodeAt(0), 0) % 80) / 10}s` } as React.CSSProperties} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
+            data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars, "--fo": `${(bodyFx(p.pid)?.order ?? 0) * 0.16}s`, "--gd": `${-([...p.pid].reduce((a, c) => a + c.charCodeAt(0), 0) % 80) / 10}s` } as React.CSSProperties} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
             <span className={styles.dust} aria-hidden="true"><i /><i /><i /></span>
             {/* 날 때 땅에 남는 그림자(2026-12-09 「그림자라도 넣어서 날고있다는거 티나게」) */}
             <span className={styles.flyShadow} aria-hidden="true" />
