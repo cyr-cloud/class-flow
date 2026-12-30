@@ -6,7 +6,7 @@ export const VEHICLES = [
   { id: 'scooter', name: '네온 스쿠터', icon: '🛵', about: '뒤에서 매연이 뽀글뽀글 피어올라요.' },
 ] as const;
 /** 야시장 꾸미기 · 탈것을 학생에게 보이는 때(DB night_goods.starts와 함께 연다). 그 전에는 관리자만 */
-export const NIGHT_GOODS_FROM: string | null = null;
+export const NIGHT_GOODS_FROM: string | null = '2027-01-01T18:00:00+09:00';
 export const nightGoodsOpen = (now = Date.now()) => NIGHT_GOODS_FROM !== null && now >= Date.parse(NIGHT_GOODS_FROM);
 export const NIGHT_DECOS: readonly string[] = ['mask-fox', 'pin-lantern', 'hat-candy'];
 export type VehicleId = (typeof VEHICLES)[number]['id'];
