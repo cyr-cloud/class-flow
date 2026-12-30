@@ -11,9 +11,18 @@ test('입점(GAME-309): 그림은 다시 검사하고, 신청 전에 동의를 �
 test('입점: 화면에 적힌 값과 날짜가 규칙과 같다', () => {
   const model = read('lib/space/stallModel.ts');
   assert.match(model, /costume: 50, ride: 250/); assert.match(model, /stallDay\(friday, 10\)/);
-  assert.match(read('components/space/StallApplyDialog.tsx'), /옷은 발자국 50개, 탈것은 250개/);
+  assert.match(read('components/space/StallApplyDialog.tsx'), /옷은 하나에 발자국 50개, 탈것은 250개/);
   assert.match(read('components/space/SpaceRoom.tsx'), /\["gm-stall-red", "gm-stall-yellow", "gm-stall-purple"\]/);
 });
 test('입점: 실명이 학생 화면으로 가지 않는다', () => {
   for (const f of ['components/space/StallDialog.tsx', 'components/space/StallForm.tsx']) assert.doesNotMatch(read(f), /\bwho\b|display_name|email/);
+});
+test('입점은 세 개 세트: 하나라도 팔려야 만들고, 만든 사람도 그때 받는다고 적는다', () => {
+  assert.match(read('app/api/space/stall/route.ts'), /\[1, 2, 3\]\.map/);
+  for (const f of ['components/space/StallApplyDialog.tsx', 'components/space/StallForm.tsx', 'app/(legal)/terms/page.tsx']) assert.match(read(f), /하나라도 팔리면[^.]*세 개를 모두 만들/, f);
+  assert.match(read('components/space/StallForm.tsx'), /하나도 안 팔리면 만들지 않고, 나도 받지 못해요/);
+});
+test('입점 신청은 받는 동안 광장 천막과 위쪽 버튼으로 알린다', () => {
+  const room = read('components/space/SpaceRoom.tsx');
+  assert.match(room, /applyAsk && <button/); assert.match(room, /where === "village" && applyTill &&/); assert.match(room, /k === "apply"\) setApplyOpen\(true\)/);
 });

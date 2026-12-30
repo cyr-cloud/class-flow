@@ -12,7 +12,7 @@ export function StallButtons({ id, status }: { id: number; status: StallStatus }
   const run = (act: StallAct, ask?: string) => { if (ask && !window.confirm(ask)) return; setMessage(''); start(async () => { const r = await handleStall(id, act).catch(() => null); setMessage(r?.message ?? '처리하지 못했어요.'); if (r?.ok) router.refresh(); }); };
   return (
     <div className="mt-3 grid gap-2">
-      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} aria-label={status === 'wait' ? '돌려보내는 이유' : '취소 이유 또는 물건 이름'} placeholder={status === 'wait' ? '돌려보낼 때 이유(학생에게 보여요)' : '전달할 때는 상점에 올린 의상이나 탈것 이름, 취소할 때는 이유'} className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm" />
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} aria-label={status === 'wait' ? '돌려보내는 이유' : '취소 이유 또는 물건 이름'} placeholder={status === 'wait' ? '돌려보낼 때 이유(학생에게 보여요)' : '전달: 상점에 올린 이름 세 개를 쉼표로 / 취소: 이유'} className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm" />
       <div className="flex flex-wrap items-center gap-2">
         {status === 'wait' ? <>
           <button type="button" disabled={pending} onClick={() => run({ do: 'ok' })} className={`${button} border-mocha bg-mocha text-white`}>승인</button>

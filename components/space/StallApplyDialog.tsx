@@ -8,11 +8,11 @@ import StallForm from "./StallForm";
 import { askStall } from "./stallClient";
 
 const STEPS: { icon: string; title: string; text: string }[] = [
-  { icon: "🎨", title: "그림 준비하기", text: "직접 그리거나 GPT로 만든 옷과 탈것 그림 한 장을 첨부해요. 옷은 어느 캐릭터의 옷인지도 골라요." },
+  { icon: "🎨", title: "그림 준비하기", text: "옷 세 벌이나 탈것 세 개를 한 세트로 내요. 직접 그리거나 GPT로 만든 그림을 하나씩 첨부하고, 옷은 캐릭터 세 명을 골라요." },
   { icon: "🏷️", title: "브랜드 이름 정하기", text: "2~12자로 지어요. 로고는 있으면 넣고, 없어도 괜찮아요. 천막 간판과 물건에 「만든 사람」으로 나와요." },
   { icon: "📮", title: "월~목요일에 신청하기", text: "선생님이 그림을 확인하고, 뽑힌 세 명이 그 주말의 천막 주인이 돼요." },
-  { icon: "🏮", title: "금, 토, 일 저녁에 팔기", text: "저녁 6시부터 자정까지 예약을 받아요. 옷은 발자국 50개, 탈것은 250개예요. 팔린 값의 절반이 내 발자국이 돼요." },
-  { icon: "🎁", title: "한 주 뒤 월요일에 받기", text: "한 명이라도 사면 걷고 앉고 춤추는 모습까지 만들어서 나와 산 사람에게 보내요. 만든 사람은 공짜예요." },
+  { icon: "🏮", title: "금, 토, 일 저녁에 팔기", text: "저녁 6시부터 자정까지 예약을 받아요. 친구들이 마음에 드는 것만 골라 사요. 옷은 하나에 발자국 50개, 탈것은 250개예요. 팔린 값의 절반이 내 발자국이 돼요." },
+  { icon: "🎁", title: "한 주 뒤 월요일에 받기", text: "하나라도 팔리면 세 개를 모두 만들고, 나도 세 개를 공짜로 받아요. 하나도 안 팔리면 만들지 않고, 나도 받지 못해요." },
 ];
 
 // 예시 그림(2026-12-29 사용자 「예시 그림을 보여줘야할거같아」 「그리거나 혹은 직접 GPT로 생성해서 첨부하게」): 낸 그림 → 완성된 물건
@@ -32,10 +32,10 @@ export default function StallApplyDialog({ onClose, onBoard }: { onClose: () => 
   const copy = async (s: (typeof SAMPLES)[number]) => { try { await navigator.clipboard.writeText(s.ask); setCopied(s.name); } catch { setCopied(null); } };
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="apply-title"
-      className="m-auto max-h-[88dvh] w-[min(560px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
+      className="m-auto max-h-[88dvh] w-[min(720px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
       <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-6">
         <div>
-          <p className="text-xs font-bold text-[#7df0dc]">골목 마을 야시장 빈 노점</p>
+          <p className="text-xs font-bold text-[#7df0dc]">야시장 입점 신청</p>
           <h2 id="apply-title" className="mt-1 text-2xl font-bold">🙋 여기서 내 물건 팔기</h2>
           <p className="mt-1 text-sm text-white/80">내가 만든 옷과 탈것을 내 브랜드로 팔 수 있어요.</p>
         </div>

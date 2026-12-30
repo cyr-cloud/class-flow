@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) return no('사이트에서 다시 시도해주세요.', 403);
   if (!authConfig()) return no('준비 중입니다.', 503);
-  if (Number(request.headers.get('content-length') ?? 0) > STALL_ART.BYTES * 2 + 32 * 1024) return no('그림이 너무 커요.', 413);
+  if (Number(request.headers.get('content-length') ?? 0) > STALL_ART.BYTES * 4 + 32 * 1024) return no('그림이 너무 커요.', 413);
   const form = request.headers.get('content-type')?.startsWith('multipart/form-data');
   try {
     if (form) {
@@ -30,9 +30,9 @@ export async function POST(request: Request) {
       const kind = text('kind'), logoIn = f.get('logo');
       if (kind !== 'costume' && kind !== 'ride') return no('옷과 탈것 중에 골라 주세요.', 400);
       if (text('agree') !== 'yes') return no('약속에 동의해 주세요.', 400);
-      const [image, logo] = await Promise.all([art(f.get('file'), STALL_ART.MAX), art(logoIn, STALL_ART.LOGO)]);
-      if (!image || (logoIn && !logo)) return no('그림을 다시 골라 주세요.', 415);
-      const bad = await applyStall({ brand: text('brand'), brandAbout: text('brandAbout'), kind, character: kind === 'costume' ? Number(text('character')) || null : null, title: text('title'), about: text('about'), art: image, logo }, me.userId);
+      const [arts, logo] = await Promise.all([Promise.all([1, 2, 3].map((n) => art(f.get(`file${n}`), STALL_ART.MAX))), art(logoIn, STALL_ART.LOGO)]);
+      if (arts.some((a) => !a) || (logoIn && !logo)) return no('그림을 다시 골라 주세요.', 415);
+      const bad = await applyStall({ brand: text('brand'), brandAbout: text('brandAbout'), kind, pieces: arts.map((a, i) => ({ art: a!, title: text(`title${i + 1}`), character: kind === 'costume' ? Number(text(`character${i + 1}`)) || null : null })), title: text('title'), about: text('about'), logo }, me.userId);
       return bad ? no(bad, 409) : yes({ board: await readStalls() });
     }
     const b = await request.json().catch(() => null) as { do?: string; id?: unknown; expected?: unknown; user?: unknown } | null;
