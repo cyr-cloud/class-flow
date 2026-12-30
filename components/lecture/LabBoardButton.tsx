@@ -22,6 +22,7 @@ export default function LabBoardButton({
   onGoTo,
   currentLabNo,
   startOpen,
+  role = "student",
 }: {
   sessionId: string;
   posts: LabPost[];
@@ -34,6 +35,8 @@ export default function LabBoardButton({
   currentLabNo?: number | null;
   /** 이 장의 실습 결과물 창을 처음에 한 번 연다 — 차시 페이지 실습갤러리에서 올 때(CLS-65) */
   startOpen?: number;
+  /** 강사 화면도 같은 자리에 같은 카드를 둔다(CLS-130). 강사는 뒤로 가기 기록을 쓰지 않는다 */
+  role?: "student" | "teacher";
 }) {
   const labs = useLabSlides(sessionId);
   const [listOpen, setListOpen] = useState(false);
@@ -48,14 +51,12 @@ export default function LabBoardButton({
     return () => window.removeEventListener("popstate", onPop);
   }, [anyOpen]);
   const openList = () => {
-    markPage(viewPage ?? 0);
-    pushMark({ cfModal: true });
+    if (role === "student") { markPage(viewPage ?? 0); pushMark({ cfModal: true }); }
     setListOpen(true);
   };
   // CLS-62c · 2026-12-07 사용자 「갤러리 올리기가 오른쪽 배너쪽에 계속 떠있으면 좋을듯」
   const openPanel = (lab: DeckSlide) => {
-    markPage(viewPage ?? 0);
-    pushMark({ cfModal: true });
+    if (role === "student") { markPage(viewPage ?? 0); pushMark({ cfModal: true }); }
     setOpen(lab);
   };
   const started = useRef(false);
@@ -71,7 +72,7 @@ export default function LabBoardButton({
   }, [startOpen, labs, viewPage]);
   const closeAll = () => {
     setListOpen(false); setOpen(null);
-    if (isModalEntry()) window.history.back();
+    if (role === "student" && isModalEntry()) window.history.back();
   };
   const goTo = (slideNo: number) => {
     setListOpen(false); setOpen(null);
@@ -196,7 +197,7 @@ export default function LabBoardButton({
           sessionId={sessionId}
           slide={opened}
           posts={posts}
-          role="student"
+          role={role}
           startOn="gallery"
           onClose={closeAll}
         />,

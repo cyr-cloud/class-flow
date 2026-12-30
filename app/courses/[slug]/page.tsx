@@ -12,7 +12,7 @@ import { loadCourse } from '../data';
 import { VisibilityNote } from '../ui';
 import { FoldArrow, FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
 import ScheduleCalendar from './ScheduleCalendar';
-import { DeckEmbed, LiveJoin } from './deck';
+import { DeckEmbed, PracticeZip, LiveJoin } from './deck';
 import { dayGate } from '@/lib/course/daySurveyStore';
 import PageContainer from '@/components/PageContainer';
 
@@ -52,7 +52,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
   // 노션 「이전 수업자료」처럼: 오늘(또는 가장 가까운 다음) 수업을 맨 위에, 지난 수업은 접는다 (CLS-07)
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
-  const focusOpen = focus?.day === today && (await dayGate(client, { day: focus.id })).deck.open; // CLS-117 잠긴 교안은 끼워 넣지 않는다
+  const focusGate = focus ? await dayGate(client, { day: focus.id }) : null;
+  const focusOpen = focus?.day === today && !!focusGate?.deck.open && !focus.live_code; // 실시간 수업 중에는 들어가는 버튼만 둔다(CLS-130). // CLS-117 잠긴 교안은 끼워 넣지 않는다
   const focusLabel = focus ? (focus.day === today ? '오늘 수업' : focus.day > today ? '다음 수업' : '최근 수업') : '';
   const dayLink = (d: ClassDay) => dayPath(course.slug, key, d.day);
 
@@ -121,6 +122,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <div className="mt-4 grid gap-3">
               <LiveJoin day={focus} />
               {focusOpen && <DeckEmbed day={focus} course={course.slug} accessKey={key} />}
+              {focusGate?.guide.open && <PracticeZip day={focus} />}
             </div>
           )}
           <Link href={dayLink(focus)} className="mt-4 flex items-center gap-4 rounded-2xl border border-mocha bg-mocha-tint px-5 py-4 hover:bg-gardenia">
@@ -128,6 +130,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
               <span className="rounded-full bg-mocha px-2 py-0.5 text-xs font-bold text-white">{focusLabel}</span>
               <span className="mt-2 block text-lg font-bold tabular-nums text-ink">{focus.title}{focus.kind !== 'class' && <span className="ml-2 align-middle text-xs font-normal text-ink-soft">{DAY_KINDS[focus.kind]}</span>}</span>
               {focus.summary && <span className="mt-1 block text-sm text-ink-soft">{focus.summary}</span>}
+              <span className="mt-2 block text-sm font-semibold text-mocha-deep">실습가이드와 자료 모두 보기</span>
             </span>
             <span aria-hidden className="text-xl text-mocha">›</span>
           </Link>

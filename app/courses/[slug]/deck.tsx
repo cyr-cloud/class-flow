@@ -22,6 +22,18 @@ export function LiveJoin({ day }: { day: Pick<ClassDay, 'live_code'> }) {
   );
 }
 
+/** 실습 파일 받기 (CLS-130): 추가 자료 가운데 zip은 눈에 띄는 버튼으로. 사용자 「zip 받는 버튼이 어디있어?」 */
+export const isZip = (x: { url: string }) => /\.zip(\?|$)/i.test(x.url);
+export function PracticeZip({ day }: { day: Pick<ClassDay, 'extras'> }) {
+  return day.extras.filter(isZip).map((x) => (
+    <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 rounded-2xl border-2 border-mocha bg-paper px-5 py-4 hover:bg-mocha-tint">
+      <span aria-hidden className="text-2xl">📦</span>
+      <b className="min-w-0 flex-1 text-[15px] text-ink">{x.label}</b>
+      <span className="shrink-0 rounded-full bg-mocha px-4 py-2 text-sm font-semibold text-white">받기 ↓</span>
+    </a>
+  ));
+}
+
 /** 교안 미리보기. 끼워 넣을 수 없는 주소면 아무것도 그리지 않는다(아래 교안 링크로 연다).
  *  sandbox는 두지 않는다: 크롬 PDF 보기가 sandbox 안에서는 막힌다. 다른 사이트 화면이라 우리 페이지에는 손대지 못한다 */
 // CLS-60 · 2026-12-07 사용자 「복습할땐」 — live 없이 열되 과정·일자 권한 확인은 그대로 거친다.

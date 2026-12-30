@@ -5,7 +5,7 @@ import { seoulText } from '@/lib/course/daySurvey';
 import { resultsPath } from '@/lib/course/days';
 import { CopyMyLink, SurveyForm, SurveyPreview } from './d/[day]/SurveyForm';
 
-export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: string; day: string; accessKey: string | null }) {
+export function SurveyCard({ g, slug, day, accessKey, folded = false }: { g: DayGate; slug: string; day: string; accessKey: string | null; folded?: boolean }) {
   if (!g.gate) return null;
   if (g.token) {
     const q = new URLSearchParams({ course: slug, day, ...(accessKey ? { key: accessKey } : {}), t: g.token });
@@ -20,6 +20,14 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
   const shut = [!g.deck.open && '교안', !g.guide.open && '실습가이드'].filter(Boolean).join('과 ');
   const manager = g.deck.why === 'manager' || g.guide.why === 'manager';
   if (g.surveyOpen && !manager) {
+    if (folded) {
+      return (
+        <details id="survey" className="group scroll-mt-28 rounded-2xl border-2 border-mocha bg-cream px-5 py-4">
+          <summary className="cursor-pointer font-bold text-ink">📮 사후 설문 쓰기 <span className="ml-1 text-sm font-normal text-ink-soft">끝나면 눌러서 적어 주세요</span></summary>
+          <SurveyForm slug={slug} day={day} accessKey={accessKey} contact={!!g.gate.ask_contact} />
+        </details>
+      );
+    }
     return (
       <section id="survey" aria-labelledby="survey-title" className="scroll-mt-28 rounded-2xl border-2 border-mocha bg-cream px-5 py-5">
         <h2 id="survey-title" className="text-lg font-bold text-ink">오늘 수업 어떠셨어요?</h2>
