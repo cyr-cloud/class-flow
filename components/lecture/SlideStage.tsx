@@ -95,19 +95,25 @@ export default function SlideStage({
   const webItem = web !== null ? slide?.items.find((i) => i.id.startsWith("web-")) ?? null : null;
   // 실습 가이드 장은 이모지 반응 대신 Step별 진행 체크를 쓴다 (CLS-58, 2026-12-07 사용자 「가이드 페이지에선 이거 빼주고 대신 step별로」)
   const guidePage = !!slide?.items.some((i) => i.progress);
+  // 진행 체크는 누르는 순간 앞 Step까지 켠다(CLS-132) — 서버 답이 오면(내 답이 from에서 바뀌면) 그쪽을 따른다
+  const [tapped, setTapped] = useState<{ item: string; from: string; choices: number[] } | null>(null);
+  const saved = webItem?.progress ? tallyOf(webItem, responses, me).mineChoices : [];
+  const progressMine = webItem && tapped?.item === webItem.id && tapped.from === saved.join() ? tapped.choices : saved;
+  const savedKey = saved.join();
   const webQuiz = webItem ? (() => {
     const { counts, total, mineChoices } = tallyOf(webItem, responses, me);
     const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
     const shown = reveal || (reviewing && mineChoices.length > 0);
     const open = canDraw || !hasAnswer || shown;
-    return { picked: webItem.progress ? progressShown(mineChoices) : mineChoices, counts: open ? counts : null, total, reveal: shown && hasAnswer, canPick: (!readOnly || reviewing) && !canDraw && !(shown && hasAnswer) };
+    return { picked: webItem.progress ? progressShown(progressMine) : mineChoices, counts: open ? counts : null, total, reveal: shown && hasAnswer, canPick: (!readOnly || reviewing) && !canDraw && !(shown && hasAnswer) };
   })() : null;
   const onPick = useCallback((choice: number) => {
     if ((readOnly && !reviewing) || !webItem || choice < 0 || choice >= webItem.options.length) return;
     // 실습 진행 체크는 다시 누르면 해제된다(CLS-129)
-    const choices = webItem.progress ? progressPick(tallyOf(webItem, responses, me).mineChoices, choice) : undefined;
-    void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice, choices)).catch(() => {});
-  }, [sessionId, webItem, readOnly, reviewing, responses, me]);
+    const choices = webItem.progress ? progressPick(progressMine, choice) : undefined;
+    if (choices) setTapped({ item: webItem.id, from: savedKey, choices });
+    void Promise.resolve(deckStore.respond(sessionId, webItem.id, choice, choices)).catch(() => setTapped(null));
+  }, [sessionId, webItem, readOnly, reviewing, progressMine, savedKey, setTapped]);
 
   const onSize = useCallback((w: number, h: number) => {
     setSize((prev) => (Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
