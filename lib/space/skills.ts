@@ -11,7 +11,7 @@ export const SKILLS: Readonly<Record<number, Skill>> = {
   31: { kind: 'roses', icon: '🌹', name: '장미 길', how: '8초 동안 지나간 자리에 장미가 피고 가까운 사람은 화관을 써요', ms: 8000, near: 300 },
   32: { kind: 'spotlight', icon: '🎤', name: '무대 조명', how: '조명이 켜지고 가까운 사람이 모두 춤을 춰요', ms: 7000, near: 300 },
   46: { kind: 'frog', icon: '🐸', name: '개구리 마법', how: '지팡이를 휘두르면 가까운 사람이 개구리가 돼요', ms: 5000, near: 300, delay: 700 },
-  47: { kind: 'fire', icon: '🔥', name: '용의 불꽃', how: '불을 뿜으면 가까운 사람이 「앗 뜨거!」 하고 뛰어요', ms: 3600, near: 260, delay: 700 },
+  47: { kind: 'fire', icon: '🔥', name: '용의 불꽃', how: '친구 용이 날아와 불을 뿜으면 가까운 사람이 「앗 뜨거!」 하고 뛰어요', ms: 4000, self: 3000, near: 260, delay: 950 },
   48: { kind: 'fortune', icon: '🔮', name: '오늘의 예언', how: '가까운 사람 머리 위에 엉뚱한 예언이 떠요', ms: 6000, near: 300, delay: 600 },
   62: { kind: 'film', icon: '🎬', name: '레디, 액션!', how: '슬레이트를 치면 가까운 사람이 흑백 영화 속으로 들어가요', ms: 6000, near: 320, delay: 700 },
   63: { kind: 'story', icon: '📖', name: '이야기 속으로', how: '가까운 사람에게 이야기 속 배역을 줘요', ms: 6000, near: 300, delay: 600 },
@@ -39,12 +39,12 @@ export const EYES_OF: Partial<Record<SkillKind, string>> = { solve: 'sunglass:0:
 export const BODY_FX: readonly SkillKind[] = ['spotlight', 'frog', 'fire', 'film', 'wave', 'sepia', 'float', 'aurora', 'bow'];
 /** 쓴 사람 머리 위 팻말과 둘레에 떠오르는 것 */
 export const SIGNS: Partial<Record<SkillKind, readonly [text: string, emit: string]>> = {
-  frog: ['개구리가 되어라!', '✨'], fire: ['크아앙!', '🔥'], fortune: ['오늘의 예언', '🔮'], film: ['레디, 액션!', '🎬'], story: ['옛날 옛적에', '📖'], wave: ['다 같이!', '👏'],
+  frog: ['개구리가 되어라!', '✨'], fortune: ['오늘의 예언', '🔮'], film: ['레디, 액션!', '🎬'], story: ['옛날 옛적에', '📖'], wave: ['다 같이!', '👏'],
   alibi: ['범인은 이 안에 있다!', '👣'], sepia: ['그때 그 시절', '🏮'], shop: ['가게 열어요!', '🎊'], float: ['중력 끄기!', '🚀'], halo: ['우리 친구해요', '🕊️'], bow: ['세자 저하 납시오!', '🏮'],
 };
 /** 걸린 사람이 하는 말. 그 사람이 쓴 채팅이 아니라 효과라서 말풍선 모양이 다르고 대화 기록에도 남지 않는다 */
 const SAYS: Partial<Record<SkillKind, readonly string[]>> = {
-  frog: ['개굴!', '개굴개굴!', '개굴?'], fire: ['앗 뜨거!', '물! 물!', '바삭해졌어요!'], wave: ['와아!'], float: ['둥둥', '어어?', '내려 주세요!'], halo: ['친구해요!', '평화!'], bow: ['저하, 납시었사옵니까'],
+  frog: ['개굴!', '개굴개굴!', '개굴?'], fire: ['앗 뜨거!', '물! 물!', '바삭해졌어요!'], wave: ['와아!'], float: ['둥둥', '어어?', '내려 주세요!'], halo: ['친구해요!', '평화!'], bow: ['저하!', '문안 올립니다', '만수무강하소서'],
   fortune: ['오늘 양말이 짝짝이예요', '10분 뒤 하품을 해요', '곧 배가 고파져요', '길고양이가 좋아해요', '간식을 나눠 받아요', '곧 칭찬을 들어요', '지금 저장하세요', '오늘 잠이 잘 와요'],
   story: ['잠꾸러기 용', '비밀 많은 빵집 주인', '달에서 온 우체부', '세계 최강 고구마', '용을 키우는 요리사', '투명해진 마법사', '천 년을 잔 거북이', '사라진 열쇠의 주인'],
   alibi: ['저 아니에요!', '전 자고 있었어요!', '고양이가 그랬어요!', '과자만 먹었어요!', '저는 지나가던 길인데요?', '증거 있어요?'],

@@ -19,6 +19,8 @@ export function SkillUnder({ fx }: { fx: Fx }) {
 export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   const { kind, from } = fx;
   if (kind === "aurora" && from) return <span className={styles.aurora} aria-hidden="true"><i /><i /><i /></span>;
+  // 드라코의 친구 용(2026-12-30 사용자 「용의 불꽃은 용이 등장해서 불뿜는게 좋지않나?」): 네 장면을 이은 그림
+  if (kind === "fire" && from) return <span className={styles.dragonBox} data-left={fx.left || undefined} aria-hidden="true"><span className={styles.dragon} /></span>;
   if (SIGNS[kind] && from) return <span aria-hidden="true"><span className={styles.sign} data-tone="star">{SIGNS[kind][0]}</span><span className={styles.petals}>{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 30 - 75}px`, animationDelay: `${i * 0.3}s` } as React.CSSProperties}>{SIGNS[kind]![1]}</i>)}</span></span>;
   if (!from && (kind === "halo" || fx.say)) return <span aria-hidden="true">{kind === "halo" && <svg className={styles.halo} viewBox="0 0 80 28"><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#8a5a00" strokeWidth="9" /><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#ffd84d" strokeWidth="5.5" /></svg>}
     {fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;

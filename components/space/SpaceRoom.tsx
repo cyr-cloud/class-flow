@@ -1072,7 +1072,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     // 가까운 사람에게 거는 것도 화면 효과일 뿐이다. 그 사람의 자리, 말, 점수는 그대로
     if (reach) setTimeout(() => {
       const near = nearOf(p, skillCrowd(), reach);
-      addFx(near.map((q, order) => ({ pid: q.pid, kind: skill.kind, from: false, order, say: sayOf(skill.kind, q.pid, q.name, seed) })), skill.ms - delay);
+      addFx(near.map((q, order) => ({ pid: q.pid, kind: skill.kind, from: false, order, left: q.x > p.x, say: sayOf(skill.kind, q.pid, q.name, seed) })), skill.ms - delay);
       if (skill.kind === "blade") for (const q of near) { const id = ++counter.current; setHits((v) => ({ ...v, [q.pid]: id })); setTimeout(() => setHits((v) => { if (v[q.pid] !== id) return v; const n = { ...v }; delete n[q.pid]; return n; }), 650); }
       if (skill.kind === "royal") kings.current.set(pid, { until: Date.now() + skill.ms, reach });
     }, delay);
@@ -2568,6 +2568,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const eyesFx = (pid: string) => { const x = skillFx.find((v) => v.pid === pid && wearsFx(v.kind, v.from)); return x && EYES_OF[x.kind]; };
   /** 스킬에 걸려 몸 색이나 움직임이 바뀐 것. 여러 개면 마지막에 걸린 것 */
   const bodyFx = (pid: string) => skillFx.findLast((x) => x.pid === pid && !x.from && BODY_FX.includes(x.kind));
+  /** 서 있는 사람의 절: 옆모습을 허리에서 접어 휘가 있는 쪽으로 숙인다. 앉거나 탄 사람은 고개만 숙인다 */
+  const bowOf = (p: Person) => { const x = bodyFx(p.pid); return x?.kind === "bow" && looks[lookOf(p)]?.walk && !p.sit && !p.focus && !castOf(p) && !wingFlying(p) && (p.walk || (parsePetTag(p.pet)?.stage ?? 0) < ADULT_STAGE) ? x : undefined; };
   const hideMine = !!hide?.players.includes(meId);
   useEffect(() => { hidingRef.current = hide && hide.phase !== "gather" ? hide.players : []; }, [hide]);
   /** 숨바꼭질을 하는 존과 그 이름(2026-12-30 사용자 「모집한 사람이 있는 존에서 시작하게」) */
@@ -2755,7 +2757,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         ); }) : null; })()}
         <RoseTrail list={roses} />
         {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-cast={!!castOf(p) || undefined} data-fx={bodyFx(p.pid)?.kind} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
+          <div key={p.pid} className={styles.person} data-cast={!!castOf(p) || undefined} data-fx={bodyFx(p.pid)?.kind} data-bow={!!bowOf(p) || undefined} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
             data-awake={(() => { const t = parsePetTag(p.pet); return t?.awake && isGuardian(t.id) ? t.awake : undefined; })()}
             data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars, "--fo": `${(bodyFx(p.pid)?.order ?? 0) * 0.16}s`, "--gd": `${-([...p.pid].reduce((a, c) => a + c.charCodeAt(0), 0) % 80) / 10}s` } as React.CSSProperties} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
@@ -2769,6 +2771,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
             <button type="button" className={styles.body} data-test-wing-flight={wingFlying(p) || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
+              {bowOf(p) && <span key={bowOf(p)!.id} className={styles.bowing} data-left={bowOf(p)!.left || undefined} aria-hidden="true"><i style={{ backgroundImage: `url("${looks[lookOf(p)].walk}")` }} /><i style={{ backgroundImage: `url("${looks[lookOf(p)].walk}")` }} /></span>}
               {castOf(p) && <span key={castOf(p)!.id} className={styles.casting} data-left={castOf(p)!.left || undefined} style={{ backgroundImage: `url("${looks[lookOf(p)].skill}")` }} aria-hidden="true" />}
               {isWing(p.wing) && !p.focus && !p.sit && !(isGuardian(parsePetTag(p.pet)?.id) && !p.walk) && (
                 <span className={styles.testWing} aria-hidden="true">
