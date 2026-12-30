@@ -13,7 +13,7 @@ import WordCloudSlide from "./WordCloudSlide";
 import SurveySlide from "./SurveySlide";
 import ReviewFormSlide from "./ReviewFormSlide";
 import WebDeckFrame from "./WebDeckFrame";
-import { progressPick } from "@/lib/lecture/progressPick";
+import { progressPick, progressShown } from "@/lib/lecture/progressPick";
 import { webPage, type WebDeck } from "@/lib/lecture/webDeck";
 
 const TOOLS: { tool: InkTool; label: string; title: string }[] = [
@@ -100,7 +100,7 @@ export default function SlideStage({
     const hasAnswer = webItem.hasAnswer ?? webItem.answers.length > 0;
     const shown = reveal || (reviewing && mineChoices.length > 0);
     const open = canDraw || !hasAnswer || shown;
-    return { picked: mineChoices, counts: open ? counts : null, total, reveal: shown && hasAnswer, canPick: (!readOnly || reviewing) && !canDraw && !(shown && hasAnswer) };
+    return { picked: webItem.progress ? progressShown(mineChoices) : mineChoices, counts: open ? counts : null, total, reveal: shown && hasAnswer, canPick: (!readOnly || reviewing) && !canDraw && !(shown && hasAnswer) };
   })() : null;
   const onPick = useCallback((choice: number) => {
     if ((readOnly && !reviewing) || !webItem || choice < 0 || choice >= webItem.options.length) return;

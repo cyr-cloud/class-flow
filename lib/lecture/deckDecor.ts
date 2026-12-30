@@ -24,6 +24,7 @@ export const DECOR_CSS = `
 .cflive .gdone .gd-e{display:none}
 .cflive .gdone .opt.gd-ok b::before{content:"";display:inline-block;vertical-align:-3px;width:20px;height:20px;margin-right:10px;border:3px solid currentColor;border-radius:6px;background:#fff;box-sizing:border-box}
 .cflive .gdone .opt.gd-ok.mine b::before{content:"\\2713";color:var(--violet);font-size:16px;line-height:14px;text-align:center;border-color:#fff}
+.cflive .gdone .opt.gd-ok.mine::before{content:none}
 .cflive .gdone .opt.gd-stuck{border-style:dashed}
 .cflive .gdone .opt.gd-stuck b::before{content:"!";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:10px;border-radius:50%;background:var(--coral,#ff6b5a);color:#fff;font-size:15px;vertical-align:-3px}
 .pickable .gdone .opt{box-shadow:0 3px 0 #dcd9fb,0 8px 18px #5b52ff14;cursor:pointer}

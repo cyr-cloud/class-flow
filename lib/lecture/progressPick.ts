@@ -7,3 +7,12 @@ export function progressPick(mine: number[], choice: number): number[] {
   const step = Math.floor(choice / 2);
   return step > 0 ? [step * 2 - 1] : [];
 }
+
+/** 화면에 칠할 보기. 저장은 「여기까지」 하나지만 앞 Step도 끝낸 것이라 함께 켜 둔다 — 숫자(누적)와 맞춘다
+    (CLS-132, 2026-12-30 수강생 「step 2를 누르면 step 1 버튼이 취소가 되네요」) */
+export function progressShown(mine: number[]): number[] {
+  if (mine.length === 0) return mine;
+  const last = Math.max(...mine);
+  const before = Array.from({ length: Math.floor(last / 2) }, (_, k) => k * 2 + 1);
+  return [...before, last];
+}
