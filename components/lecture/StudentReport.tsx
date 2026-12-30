@@ -35,7 +35,7 @@ export default function StudentReport({ sessionId }: { sessionId: string }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="rounded-full bg-viola-tint px-3 py-1 text-sm text-viola-deep transition-colors hover:bg-viola/20"
+        className="rounded-full border border-line-strong px-3 py-1 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
       >
         학생 리포트
       </button>

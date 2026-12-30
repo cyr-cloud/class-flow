@@ -168,7 +168,7 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
 export function ChatToggle() {
   const chat = useChat();
   if (!chat?.enabled) return null;
-  return <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)} className="ui-action ui-action-blue rounded-full border px-4 py-2 text-sm font-medium">채팅{chat.unread > 0 ? <span className="ml-1.5 inline-block min-w-5 rounded-full bg-mocha px-1.5 text-xs font-bold text-white">{chat.unread}</span> : ''}</button>;
+  return <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)} className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${chat.open ? 'border-mocha bg-mocha text-white' : 'border-line-strong text-ink-soft hover:border-mocha hover:text-mocha'}`}>채팅{chat.unread > 0 ? <span className="ml-1.5 inline-block min-w-5 rounded-full bg-mocha px-1.5 text-xs font-bold text-white">{chat.unread}</span> : ''}</button>;
 }
 
 /** 오른쪽 카드 열(StudentView·TeacherView)에 끼우는 채팅 카드. 열려 있고 열이 본문 옆에 있을 때만 그린다 */

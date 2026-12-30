@@ -461,13 +461,50 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
           </div>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            {/* 2026-12-05 사용자 「레이아웃 직관적이지 않은 것 고쳐」: 수업 중에는 연결 표시·백업·채팅만 밖에, 자료 올리기·샘플·내려받기는 «더보기» 안에 */}
+            {/* 2026-12-05 사용자 「레이아웃 직관적이지 않은 것 고쳐」: 수업 중에는 연결 표시·백업·채팅만 밖에, 자료 올리기·샘플·내려받기는 «더보기» 안에.
+                CLS-134 · 2026-12-30 사용자 「버튼이 좀 조잡한거같아 알록달록」: 가끔 쓰는 설정(사용법, 공개, 랭킹, 강사용 링크)도 «더보기»로, 색은 한 가지로 */}
             <LiveStatus sessionId={sessionId} compact />
             <LabBoardButton role="teacher" sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} currentLabNo={slide?.labNo ?? null} />
+            {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈와 실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈와 실습</button>}
+            {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">학생 초대</button>}
+            <LessonBackups sessionId={sessionId} ready={!!deck} />
+            <ChatToggle />
+            {(() => {
+              // 처음 여는 빈 화면에서는 이 둘만 앞에 둔다 — 무엇부터 할지 바로 보이게(CLS-134)
+              const start = <>
+            <label
+                title={supportsPpt ? "PPTX는 기존 퀴즈를 AI로 읽어 참여 문항으로 불러옵니다. 새 문제를 만들지는 않습니다." : "학생과 공유할 PDF 파일을 업로드하세요."}
+                className="cursor-pointer rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
+              >
+                {busy === "pdf" ? "자료 준비 중…" : supportsPpt ? "PPTX, PDF 올려 수업 시작" : "PDF 업로드"}
+                <span className="ml-2 text-xs opacity-75">PDF 최대 200MB</span>
+                <input
+                  type="file"
+                  disabled={busy !== ""}
+                  accept={supportsPpt ? ".pptx,.pdf,application/pdf" : ".pdf,application/pdf"}
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void onSlideFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            <button
+              onClick={loadSample}
+              disabled={busy !== ""}
+              title="준비된 강의자료 61장과 퀴즈, 실습을 열어 체험합니다"
+              className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-40"
+            >
+              샘플 수업 체험하기
+            </button>
+              </>;
+              const extra = <>
+            <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">강사용 링크</button>
             <button
               type="button"
               onClick={() => setOnboardingOpen(true)}
-              className="rounded-full px-3 py-2 text-sm text-mute transition-colors hover:bg-gardenia hover:text-ink"
+              className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
             >
               사용법
             </button>
@@ -479,7 +516,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
                 onClick={() => patch({ unlisted: !state.unlisted })}
                 className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
               >
-                {state.unlisted ? "🔒 비공개 강의" : "🌐 공개 강의"}
+                {state.unlisted ? "마을에 숨김 (누르면 공개)" : "마을에 공개 중 (누르면 숨김)"}
               </button>
             )}
             {/* 녹화 강의처럼 학생이 없는 수업에선 끈다 — 끄면 강사·학생 화면 모두에서 사라진다 */}
@@ -490,22 +527,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               onClick={() => patch({ ranking: state.ranking === false })}
               className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha"
             >
-              {state.ranking !== false ? "🏆 랭킹 켜짐" : "🏆 랭킹 꺼짐"}
-            </button>
-            {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈와 실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈와 실습</button>}
-            {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">📱 학생 초대</button>}
-            <button type="button" onClick={() => setTool("teacherLink")} title="다른 기기에서 강사로 열기" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">🔑 강사용 링크</button>
-            <LessonBackups sessionId={sessionId} ready={!!deck} />
-            <ChatToggle />
-            {(() => {
-              const extra = <>
-            <button
-              onClick={loadSample}
-              disabled={busy !== ""}
-              title="준비된 강의자료 61장과 퀴즈, 실습을 열어 체험합니다"
-              className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha disabled:opacity-40"
-            >
-              샘플 수업 체험하기
+              {state.ranking !== false ? "참여 랭킹 켜짐 (누르면 끔)" : "참여 랭킹 꺼짐 (누르면 켬)"}
             </button>
             {(isLocalPpt || isCloudPpt) && <button disabled={!!busy} onClick={async () => {
               setBusy("pptx");
@@ -538,37 +560,19 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               } catch (err) { setNotice(err instanceof Error ? err.message : "PDF를 만들지 못했어요."); }
               finally { setBusy(""); }
             }} title="추가 이미지와 현재 참여 결과를 포함합니다" className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40">{busy === "export" ? "PDF 만드는 중…" : "수업 PDF 다운로드"}</button>}
-            <label
-                title={supportsPpt ? "PPTX는 기존 퀴즈를 AI로 읽어 참여 문항으로 불러옵니다. 새 문제를 만들지는 않습니다." : "학생과 공유할 PDF 파일을 업로드하세요."}
-                className="cursor-pointer rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mocha-deep"
-              >
-                {busy === "pdf" ? "자료 준비 중…" : supportsPpt ? "PPTX, PDF 올려 수업 시작" : "PDF 업로드"}
-                <span className="ml-2 text-xs opacity-75">PDF 최대 200MB</span>
-                <input
-                  type="file"
-                  disabled={busy !== ""}
-                  accept={supportsPpt ? ".pptx,.pdf,application/pdf" : ".pdf,application/pdf"}
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void onSlideFile(f);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
               {(isLocalPpt || isCloudPpt) && <button disabled={!!busy} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40" onClick={()=>void importExistingQuizzes()} title="이미 문항이 있는 페이지는 유지하고, 빈 퀴즈 페이지만 원본 PPT에서 읽습니다.">{busy==="import"?"PPT 퀴즈 불러오는 중…":"PPT 퀴즈 다시 불러오기"}</button>}
               {/* CLS-77 (2026-12-11 사용자 「테스트계정으로 들어간 학생들 기록이 남아있어서 그걸 지우고싶어」 → 「버튼 만들어」) */}
               <button disabled={!!busy} className="rounded-full border border-[#e0392b]/40 px-4 py-2 text-sm text-[#c0392b] hover:bg-[#fdecea] disabled:opacity-40" onClick={() => void clearStudents()}
-                title="퀴즈와 설문 응답, 결과물, 반응, 학생 이름, AI 학생 분석을 지워요. 교안, 판서, 설정은 남아요.">{busy === "clear" ? "지우는 중…" : "🧹 학생 기록 모두 지우기"}</button>
+                title="퀴즈와 설문 응답, 결과물, 반응, 학생 이름, AI 학생 분석을 지워요. 교안, 판서, 설정은 남아요.">{busy === "clear" ? "지우는 중…" : "학생 기록 모두 지우기"}</button>
               </>;
-              if (!state.pdfKey) return extra;
-              return <details ref={moreRef} className="relative">
+              return <>{!state.pdfKey && start}<details ref={moreRef} className="relative">
                 <summary className="cursor-pointer list-none rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha [&::-webkit-details-marker]:hidden">더보기 ▾</summary>
                 <div onClick={() => setTimeout(() => { if (moreRef.current) moreRef.current.open = false; }, 0)}
-                  className="absolute right-0 z-30 mt-2 flex w-80 flex-col items-stretch gap-2 rounded-2xl border border-line bg-paper p-3 text-center shadow-xl">
+                  className="absolute right-0 z-30 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col max-sm:left-0 max-sm:right-auto items-stretch gap-2 rounded-2xl border border-line bg-paper p-3 text-center shadow-xl">
+                  {state.pdfKey && start}
                   {extra}
                 </div>
-              </details>;
+              </details></>;
             })()}
             {exportUrl && <a href={exportUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-mocha underline">최근 만든 PDF 열기</a>}
               {cloudConversion && pendingConversion && <button disabled={!!busy} className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-40" onClick={async () => {
@@ -593,13 +597,13 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             <div className="page-x page-rail flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <p className="eyebrow">강의 구성</p>
               <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                <span className="rounded-full bg-mocha-tint px-3 py-1 text-mocha-deep">슬라이드 {deck.slides.length}장</span>{" "}<span className="rounded-full bg-tendril-tint px-3 py-1 text-tendril-deep">실습 {labSlides.length}개</span>{" "}<span className="rounded-full bg-viola-tint px-3 py-1 text-viola-deep">참여요소{" "}
+                <span className="rounded-full bg-cream px-3 py-1 text-ink-soft">슬라이드 {deck.slides.length}장</span>{" "}<span className="rounded-full bg-cream px-3 py-1 text-ink-soft">실습 {labSlides.length}개</span>{" "}<span className="rounded-full bg-cream px-3 py-1 text-ink-soft">참여요소{" "}
                 {deck.slides.reduce((n, s) => n + s.items.length + (s.content?.type === "wordcloud" || s.content?.type === "survey" ? 1 : s.content?.type === "form" ? s.content.items.length : 0), 0)}문항</span>
                 {deck.source === "pdf" && " (PDF 제목으로 감지)"}
               </p>
               <span className="sm:ml-auto"><StudentReport sessionId={sessionId} /></span>
               {posts.length > 0 && (
-                <p className="rounded-full bg-rosetan-tint px-3 py-1 text-sm text-rosetan-deep">
+                <p className="rounded-full bg-cream px-3 py-1 text-sm text-ink-soft">
                   올라온 결과물 <span className="tabular-nums text-ink-soft">{posts.length}</span>개
                 </p>
               )}
@@ -650,9 +654,9 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
               title={hasAnswers ? "학생 화면에도 정답을 보여 줘요" : "정답이 있는 퀴즈 슬라이드에서 쓸 수 있어요"}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-30 ${
                 state.revealAnswer && hasAnswers
-                  ? "bg-tendril text-white"
+                  ? "bg-mocha text-white"
                   : hasAnswers
-                    ? "border-2 border-tendril text-tendril-deep hover:bg-tendril-tint"
+                    ? "border-2 border-mocha text-mocha-deep hover:bg-mocha-tint"
                     : "border border-line-strong text-ink-soft"
               }`}
             >

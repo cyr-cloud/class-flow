@@ -133,7 +133,7 @@ export default function TeacherLink({ sessionId, open = false, onClose }: { sess
           </div>
           <p className="mt-3 rounded-xl bg-gardenia/60 px-4 py-3 text-xs leading-5 text-ink-soft">
             이 링크를 가진 사람은 누구나 슬라이드를 넘기고 수업 자료를 바꿀 수 있어요. 학생에게는
-            «📱 학생 초대»의 <span className="font-semibold text-ink">학생 입장 링크</span>만 보내고, 강사용 링크는 본인 메모나 메일에만 보관하세요.
+            «학생 초대»의 <span className="font-semibold text-ink">학생 입장 링크</span>만 보내고, 강사용 링크는 본인 메모나 메일에만 보관하세요.
             화면에 띄워도 보이지 않도록 링크 내용은 표시하지 않습니다.
           </p>
         </ToolDialog>

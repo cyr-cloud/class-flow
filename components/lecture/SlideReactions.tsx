@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { liveClient, responderId } from "@/lib/live/client";
 import { REACTIONS, type SlideReaction } from "@/lib/live/reactions";
 
+// CLS-135 · 2026-12-30 사용자 「학생 화면에서 반응 이모지도 안먹히던데」: 내가 누른 것은 서버를 기다리지 않고 바로 띄운다
+const tapListeners = new Set<(r: SlideReaction) => void>();
+const SHOWN_FOR = 4000;
+
 export default function SlideReactions({ sessionId, page }: {
   sessionId: string; page: number;
 }) {
@@ -13,21 +17,28 @@ export default function SlideReactions({ sessionId, page }: {
     const client = liveClient(sessionId);
     const seen = new Set((client.snapshot().reactions ?? []).map(r => r.id));
     const timers = new Set<ReturnType<typeof setTimeout>>();
-    const unsubscribe = client.subscribe(() => {
-      const recent = client.snapshot().reactions ?? [];
-      const fresh = recent.filter(r => !seen.has(r.id) && r.slideNo === page && Date.now() - r.createdAt < 5000);
-      for (const r of recent) seen.add(r.id);
-      const ids = new Set(recent.map(r => r.id));
-      for (const id of seen) if (!ids.has(id)) seen.delete(id);
-      if (!fresh.length) return;
+    const show = (fresh: SlideReaction[]) => {
       setActive(current => [...current, ...fresh].slice(-24));
       const timer = setTimeout(() => {
         setActive(current => current.filter(r => !fresh.some(f => f.id === r.id)));
         timers.delete(timer);
-      }, 4000);
+      }, SHOWN_FOR);
       timers.add(timer);
+    };
+    const onTap = (r: SlideReaction) => { if (r.slideNo === page) show([r]); };
+    tapListeners.add(onTap);
+    const me = responderId();
+    const unsubscribe = client.subscribe(() => {
+      const recent = client.snapshot().reactions ?? [];
+      // 오래된 것은 서버가 이미 빼고 준다. 여기서 이 기기의 시계로 다시 재면 시계가 빠른 기기에는 하나도 안 뜬다
+      const fresh = recent.filter(r => !seen.has(r.id) && r.slideNo === page && r.senderId !== me);
+      for (const r of recent) seen.add(r.id);
+      const ids = new Set(recent.map(r => r.id));
+      for (const id of seen) if (!ids.has(id)) seen.delete(id);
+      if (!fresh.length) return;
+      show(fresh);
     });
-    return () => { unsubscribe(); timers.forEach(clearTimeout); };
+    return () => { unsubscribe(); tapListeners.delete(onTap); timers.forEach(clearTimeout); };
   }, [sessionId, page]);
 
 
@@ -45,8 +56,11 @@ export function SlideReactionButtons({ sessionId, page }: { sessionId: string; p
   const [error, setError] = useState("");
   async function react(emoji: string) {
     setError("");
+    const senderId = responderId();
+    const mine: SlideReaction = { id: `tap_${crypto.randomUUID()}`, slideNo: page, emoji, senderId, createdAt: 0 };
+    tapListeners.forEach(show => show(mine));
     try {
-      await liveClient(sessionId).send({ action: "react", slideNo: page, emoji, senderId: responderId() });
+      await liveClient(sessionId).send({ action: "react", slideNo: page, emoji, senderId });
     } catch (e) {
       setError(e instanceof Error ? e.message : "반응을 보내지 못했어요.");
 

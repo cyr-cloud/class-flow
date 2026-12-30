@@ -41,6 +41,9 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
         <Link href={dayPath(course.slug, null, day.day)} className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
           학생 화면으로 보기
         </Link>
+        <Link href={`/me/courses/${course.slug}/d/${day.day}/survey`} className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">
+          설문 받은 답 보기
+        </Link>
         {!day.visible && <span className="rounded-full bg-gardenia px-3 py-1.5 text-xs text-ink-soft">숨김 — 학생에게 안 보여요</span>}
       </div>
 

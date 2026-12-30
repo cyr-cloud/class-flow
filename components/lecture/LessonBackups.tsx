@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { liveClient } from "@/lib/live/client";
 import type { BackupSummary } from "@/lib/live/backups";
 
-const NOT_TEACHER = "이 기기는 이 수업을 연 강사 기기가 아니라서 보기만 돼요. 수업을 연 기기에서 「🔑 강사용 링크」를 복사해 이 기기에서 열면 진행과 백업을 할 수 있어요.";
+const NOT_TEACHER = "이 기기는 이 수업을 연 강사 기기가 아니라서 보기만 돼요. 수업을 연 기기에서 「더보기」 안의 「강사용 링크」를 복사해 이 기기에서 열면 진행과 백업을 할 수 있어요.";
 
 export default function LessonBackups({ sessionId, ready }: { sessionId: string; ready: boolean }) {
   const [message, setMessage] = useState("");
@@ -44,7 +44,7 @@ export default function LessonBackups({ sessionId, ready }: { sessionId: string;
     return body;
   };
   return <>
-      <button type="button" aria-haspopup="dialog" className={`rounded-full border px-4 py-2 text-sm ${failed ? "border-rosetan text-rosetan-deep bg-rosetan-tint" : "ui-action ui-action-green"}`} onClick={async () => {
+      <button type="button" aria-haspopup="dialog" className={`rounded-full border px-4 py-2 text-sm ${failed ? "border-rosetan text-rosetan-deep bg-rosetan-tint" : "border-line-strong text-ink-soft transition-colors hover:border-mocha hover:text-mocha"}`} onClick={async () => {
         dialog.current?.showModal();
         setEntries(null);
         if (viewer) return;
