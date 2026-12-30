@@ -43,6 +43,11 @@
 .body .onFloor { display: none; }
 /* 춤(GAME-161): 400px 그림, 발이 바닥에서 12px 위라 그만큼 내린다. 걷기·탈것·앉기가 먼저다 */
 .body .dancing { display: none; margin-bottom: -3%; }
+/* 스킬 동작(GAME-326): 네 장면을 이은 그림을 한 번만 넘긴다. 한 장면은 600x440(서 있는 그림 360과 같은 비율) */
+.body .casting { position: absolute; left: 50%; bottom: 0; width: 166.667%; aspect-ratio: 600 / 440; margin-left: -83.333%; background-size: 400% 100%; background-repeat: no-repeat; pointer-events: none; animation: casting 1.6s step-end forwards; }
+.body .casting[data-left] { scale: -1 1; }
+@keyframes casting { 0% { background-position: 0 0; } 19% { background-position: 33.333% 0; } 42% { background-position: 66.667% 0; } 62%, 100% { background-position: 100% 0; } }
+.person[data-cast] .body > :not(.casting):not(.shadow) { display: none !important; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .dancing { display: block; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .stand { display: none; }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .stand { display: none; }
@@ -88,7 +93,6 @@
 .tag[data-rest="true"] :is(.bubble, .focus, .fight, .pop, .glove, .skillOver) { translate: 0 var(--lift, 0px); }
 .skillOver { position: absolute; left: 0; bottom: 0; width: 0; height: 0; pointer-events: none; }
 .reacts button[data-skill] { background: #ffe08a; }
-.reacts button[data-skill][aria-disabled="true"] { background: #eee7dc; color: #8d837b; }
 .pop { position: absolute; bottom: 116px; left: 0; font-size: 36px; animation: rise 2.2s ease-out forwards; pointer-events: none; }
 @keyframes rise { from { transform: translate(-50%, 20px) scale(0.5); opacity: 0; } 20% { transform: translate(-50%, 0) scale(1.15); opacity: 1; } to { transform: translate(-50%, -70px); opacity: 0; } }
 

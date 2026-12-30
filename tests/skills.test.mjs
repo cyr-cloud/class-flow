@@ -27,3 +27,9 @@ test('가까운 사람은 여덟 명까지, 가까운 순서로', () => {
   const near = S.nearOf({ pid: 'me', x: 0, y: 0 }, all, 300);
   assert.equal(near.length, 8); assert.equal(near[0].pid, 'p11');
 });
+test('스킬 동작 그림: 스킬이 있는 캐릭터가 가진 옷마다 하나씩', async () => {
+  const { SKILL_POSES, SEASONS, JOB_IDS, skillPath } = await import('../lib/characters/model.ts');
+  assert.deepEqual(Object.keys(SKILL_POSES), Object.keys(S.SKILLS));
+  for (const [id, looks] of Object.entries(SKILL_POSES)) assert.deepEqual([...looks].sort(), ['', ...(JOB_IDS.includes(+id) ? ['job'] : []), ...SEASONS.filter((s) => s.ids.includes(+id)).map((s) => s.costume)].sort(), id);
+  assert.equal(skillPath(116), 'skill/116.webp'); assert.equal(skillPath(32, 'nightmarket2026'), 'nightmarket2026/skill/032.webp');
+});

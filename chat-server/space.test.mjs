@@ -1761,21 +1761,18 @@ test('hide and seek (2026-12-30): 모집한 사람의 존에서 하고, 아직 �
   } finally { await t.stop(); }
 });
 
-test('skill (GAME-326): 전설 여덟 명만 쓰고 20초 쉰다. 나갔다 와도 쉬는 시간이 이어진다', async () => {
+test('skill (GAME-326): 전설 여덟 명만 쓰고, 기다림 없이 다시 쓴다(1초 안에 겹친 것만 버린다)', async () => {
   let clock = Date.now();
   const t = await start({ now: () => clock });
   try {
-    const who = actor('sk', { char: 14 }), a = await t.enter(who), b = await t.enter(actor('sl'));
+    const a = await t.enter(actor('sk', { char: 14 })), b = await t.enter(actor('sl'));
     const seen = once(b.s, 'skill');
-    assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true, left: 20000 });
+    assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true });
     assert.deepEqual(await seen, { pid: a.me, char: 14 });
-    assert.match((await a.s.emitWithAck('skill')).error, /20초/);
+    assert.deepEqual(await a.s.emitWithAck('skill'), { ok: false });
+    clock += 1000;
+    assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true });
     assert.match((await b.s.emitWithAck('skill')).error, /전설/);
-    a.s.disconnect(); clock += 5000;
-    const again = await t.enter(who);
-    assert.match((await again.s.emitWithAck('skill')).error, /15초/);
-    clock += 15000;
-    assert.equal((await again.s.emitWithAck('skill')).ok, true);
   } finally { await t.stop(); }
 });
 

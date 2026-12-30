@@ -98,6 +98,9 @@ export const floorPath = (id: number) => `floor/${number3(id)}.webp`;
 /** 춤(마을 7번, GAME-160): 성격별 4박자 움직이는 webp. 오피스·중세·판타지 1~48, 크리에이터 스튜디오 49~64(2026-12-15), 골목 마을 65~80(2026-12-29)과 유코·테리. 의상은 job/dance·<계절 의상>/dance */
 export const DANCE_IDS = [...Array.from({ length: 48 }, (_, i) => i + 1), ...CREATOR_IDS, ...GOLMOK_IDS, ...JOSEON_IDS, 97, 101];
 export const dancePath = (id: number) => `dance/${number3(id)}.webp`;
+/** 스킬 동작을 따로 그린 캐릭터(GAME-326, 2026-12-30 사용자 「설화 동작을 별도로 만드는게 좋지 않아?」): 네 장면을 가로로 이은 그림. 뒤는 그 캐릭터가 가진 옷(''는 기본 옷) */
+export const SKILL_POSES: Readonly<Record<number, readonly string[]>> = { 14: ['', 'job'], 15: ['', 'job'], 16: ['', 'job'], 30: ['', 'job'], 31: ['', 'job', 'sheep2027'], 32: ['', 'job', 'nightmarket2026'], 116: ['', 'job'], 117: ['', 'job'] };
+export const skillPath = (id: number, costume = '') => `${costume ? `${costume}/` : ''}skill/${number3(id)}.webp`;
 /** 유코. 강사(관리자)만 쓰고 학생은 얻지 못한다 */
 export const STAFF_ID = 97;
 /** 크리스마스 의상이 있는 캐릭터 */

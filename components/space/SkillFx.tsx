@@ -14,7 +14,8 @@ export function SkillUnder({ fx }: { fx: Fx }) {
   return null;
 }
 
-export function SkillOver({ fx }: { fx: Fx }) {
+/** posed: 칼을 쥔 동작 그림이 있어서 칼을 따로 그리지 않는다 */
+export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   const { kind, from } = fx;
   if (kind === "solve") return !from ? null : <span className={styles.stamp} aria-hidden="true">해결!</span>;
   if (kind === "stars") return from ? <span className={styles.sign} data-tone="star" aria-hidden="true">오늘의 별점</span>
@@ -30,7 +31,7 @@ export function SkillOver({ fx }: { fx: Fx }) {
   if (kind === "blade") return (
     <span className={styles.blade} data-left={fx.left || undefined} aria-hidden="true">
       <svg className={styles.arc} viewBox="0 0 200 200"><path d="M40 28A92 92 0 0 1 176 150A112 112 0 0 0 40 28Z" fill="#eaf6ff" /><path d="M62 36A88 88 0 0 1 172 132A98 98 0 0 0 62 36Z" fill="#fff" /></svg>
-      <svg className={styles.sword} viewBox="0 0 24 120"><path d="M12 2L17 14V84H7V14Z" fill="#dfe9f2" stroke="#3b2a1d" strokeWidth="2.5" strokeLinejoin="round" /><path d="M12 10V82" stroke="#fff" strokeWidth="2" /><rect x="1.5" y="84" width="21" height="6" rx="3" fill="#c9a24a" stroke="#3b2a1d" strokeWidth="2.5" /><rect x="8" y="90" width="8" height="26" rx="4" fill="#8f2230" stroke="#3b2a1d" strokeWidth="2.5" /></svg>
+      {!posed && <svg className={styles.sword} viewBox="0 0 24 120"><path d="M12 2L17 14V84H7V14Z" fill="#dfe9f2" stroke="#3b2a1d" strokeWidth="2.5" strokeLinejoin="round" /><path d="M12 10V82" stroke="#fff" strokeWidth="2" /><rect x="1.5" y="84" width="21" height="6" rx="3" fill="#c9a24a" stroke="#3b2a1d" strokeWidth="2.5" /><rect x="8" y="90" width="8" height="26" rx="4" fill="#8f2230" stroke="#3b2a1d" strokeWidth="2.5" /></svg>}
       {seq(9).map((i) => <i key={i} style={{ "--a": `${20 + (i * 31) % 90}px`, "--b": `${-60 + (i * 23) % 100}px`, animationDelay: `${0.3 + i * 0.05}s` } as React.CSSProperties}>❄</i>)}
     </span>
   );

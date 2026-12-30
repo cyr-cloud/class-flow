@@ -153,7 +153,7 @@ const CaveBossDialog = dynamic(() => import("./CaveBossDialog"));
 const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
-import { charmed, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
+import { CAST_MS, charmed, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
 import { RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
 /** 남의 전설 스킬 효과 끄기(GAME-326). 이 기기에만 기억한다 */
 const SKILL_OFF = "classflow-skill-off";
@@ -427,18 +427,6 @@ function facing(dx: number, dy: number, now: Face): Face {
   if (y > x * 1.25) return dy < 0 ? "back" : "front";
   if (x > y * 1.25) return "side";
   return now === "side" ? now : dy < 0 ? "back" : "front";
-}
-
-/** 전설 스킬 버튼(GAME-326): 쉬는 동안 남은 초를 보여 준다 */
-function SkillButton({ skill, until, onClick }: { skill: { icon: string; name: string; how: string }; until: number; onClick: () => void }) {
-  const [left, setLeft] = useState(0);
-  useEffect(() => {
-    const tick = () => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
-    tick();
-    const timer = setInterval(tick, 500);
-    return () => clearInterval(timer);
-  }, [until]);
-  return <button type="button" data-skill aria-label={`전설 스킬 ${skill.name}`} aria-disabled={left > 0} title={`8: ${skill.name}. ${skill.how}`} onClick={onClick}>{left > 0 ? <b>{left}</b> : skill.icon}<kbd className={styles.key} aria-hidden="true">8</kbd></button>;
 }
 
 /** 마을 밖으로: 클래스플로우 안에서 들어왔으면 그 화면, 즐겨찾기·주소 입력·새 탭이면 클래스플로우 첫 화면(GAME-201). 헤더가 없으니 이게 유일한 출구다 */
@@ -1055,15 +1043,20 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 2200);
   }, []);
   // 전설 전용 스킬(GAME-326): 지금 보이는 효과와 땅에 남은 장미
-  const [skillFx, setSkillFx] = useState<Fx[]>([]), [roses, setRoses] = useState<{ id: number; x: number; y: number }[]>([]), [skillAt, setSkillAt] = useState(0), [skillOff, setSkillOff] = useState(false);
+  const [skillFx, setSkillFx] = useState<Fx[]>([]), [roses, setRoses] = useState<{ id: number; x: number; y: number }[]>([]), [skillOff, setSkillOff] = useState(false);
   /** 지금 행차 중인 왕(레오). 이때 한 말은 가까운 사람이 따라 한다 */
+  /** 스킬 동작을 하는 중인 사람 */
+  const [casts, setCasts] = useState<Record<string, { id: number; left: boolean }>>({});
+  const roseTimers = useRef(new Map<string, ReturnType<typeof setInterval>>());
   const kings = useRef(new Map<string, { until: number; reach: number }>());
   const skillOffRef = useRef(false), hidingRef = useRef<readonly string[]>([]);
   useEffect(() => { try { skillOffRef.current = localStorage.getItem(SKILL_OFF) === "1"; } catch { /* 켠 채로 둔다 */ } setSkillOff(skillOffRef.current); }, []);
   const addFx = useCallback((list: Omit<Fx, "id">[], ms: number) => {
     if (!list.length) return;
     const made = list.map((v) => ({ ...v, id: ++counter.current })), ids = new Set(made.map((v) => v.id));
-    setSkillFx((v) => [...v.slice(-40), ...made]);
+    // 기다림 없이 이어 쓰면 같은 사람에게 걸린 같은 효과는 새것으로 바꾼다(겹쳐 쌓이지 않게)
+    const again = new Set(list.map((v) => `${v.pid} ${v.kind} ${v.from}`));
+    setSkillFx((v) => [...v.filter((x) => !again.has(`${x.pid} ${x.kind} ${x.from}`)).slice(-40), ...made]);
     setTimeout(() => setSkillFx((v) => v.filter((x) => !ids.has(x.id))), ms);
   }, []);
   /** 같은 존에 있고 효과를 받아도 되는 사람. 집중 중이거나 숨바꼭질을 하는 사람은 뺀다(숨은 자리가 드러나지 않게) */
@@ -1071,7 +1064,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const showSkill = useCallback((pid: string) => {
     const p = live.current.get(pid), skill = p && SKILLS[p.char];
     if (!p || !skill || (p.place ?? "village") !== whereRef.current || (skillOffRef.current && pid !== me.current)) return;
-    addFx([{ pid, kind: skill.kind, from: true, left: p.left }], skill.ms);
+    addFx([{ pid, kind: skill.kind, from: true, left: p.left }], skill.self ?? skill.ms);
+    const cast = { id: ++counter.current, left: p.left };
+    setCasts((v) => ({ ...v, [pid]: cast }));
+    setTimeout(() => setCasts((v) => { if (v[pid]?.id !== cast.id) return v; const n = { ...v }; delete n[pid]; return n; }), CAST_MS);
     const reach = skill.near, delay = skill.delay ?? 0;
     // 가까운 사람에게 거는 것도 화면 효과일 뿐이다. 그 사람의 자리, 말, 점수는 그대로
     if (reach) setTimeout(() => {
@@ -1091,7 +1087,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       setTimeout(() => setRoses((v) => v.filter((x) => x.id !== id)), 5000);
     };
     drop();
+    const old = roseTimers.current.get(pid);
+    if (old) clearInterval(old);
     const timer = setInterval(drop, 160);
+    roseTimers.current.set(pid, timer);
     setTimeout(() => clearInterval(timer), skill.ms);
   }, [addFx, skillCrowd]);
   const showSkillRef = useRef(showSkill);
@@ -1849,10 +1848,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const react = useCallback((n: number) => { if (!socket.current) return; socket.current.emit("react", n); finishRef.current("react"); }, []);
   const castSkill = useCallback(() => {
     if (!SKILLS[live.current.get(me.current)?.char ?? 0]) return;
-    socket.current?.emit("skill", (v: { ok: boolean; left?: number; error?: string }) => {
-      if (v?.left) setSkillAt(Date.now() + v.left);
-      if (!v?.ok && v?.error) tell(v.error);
-    });
+    socket.current?.emit("skill", (v: { ok: boolean; error?: string }) => { if (!v?.ok && v?.error) tell(v.error); });
   }, [tell]);
   const punch = useCallback(() => { socket.current?.emit("punch"); }, []);
   // 춤(GAME-161): 7번으로 켜고 끈다. 서버가 모두에게 알려 같이 보인다
@@ -2566,6 +2562,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 스텔라의 무대 조명에 걸린 사람은 잠깐 춤추는 모습으로 보인다 */
   const dancers = new Set(skillFx.filter((x) => x.kind === "spotlight" && !x.from).map((x) => x.pid));
   const shown = people.map(veil).map((p) => (dancers.has(p.pid) && !p.dance ? { ...p, dance: true } : p));
+  /** 스킬 동작을 하는 중이고 그 옷의 동작 그림이 있으면 그 동작. 타거나 앉아 있으면 자세가 달라 효과만 보인다 */
+  const castOf = (p: Person) => (looks[lookOf(p)]?.skill && !p.sit && !p.focus && (p.walk || !parsePetTag(p.pet) || (parsePetTag(p.pet)?.stage ?? 0) < ADULT_STAGE) && !wingFlying(p) ? casts[p.pid] : undefined);
   /** 스킬 때문에 눈에 씌운 것(하트 눈, 선글라스) */
   const eyesFx = (pid: string) => { const x = skillFx.find((v) => v.pid === pid && wearsFx(v.kind, v.from)); return x && EYES_OF[x.kind]; };
   const hideMine = !!hide?.players.includes(meId);
@@ -2755,7 +2753,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         ); }) : null; })()}
         <RoseTrail list={roses} />
         {shown.filter((p) => (p.place ?? "village") === where).map((p) => (
-          <div key={p.pid} className={styles.person} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
+          <div key={p.pid} className={styles.person} data-cast={!!castOf(p) || undefined} data-vehicle={isVehicle(parsePetTag(p.pet)?.id) ? parsePetTag(p.pet)!.id : undefined} data-hider={hiddenNames.has(p.pid) || undefined} data-me={p.pid === meId} data-ghost={(ghosts[p.pid] ?? 0) > nowMs || undefined} data-ride={(parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit && !p.walk}
             data-fly={(parsePetTag(p.pet)?.stage ?? 0) >= FLY_STAGE && !!looks[lookOf(p)]?.sit && !p.walk && !!p.fly && !!village[flyFile(parsePetTag(p.pet)?.id ?? "")] || undefined}
             data-awake={(() => { const t = parsePetTag(p.pet); return t?.awake && isGuardian(t.id) ? t.awake : undefined; })()}
             data-grade={looks[lookOf(p)]?.grade} style={{ ...petVars(p.pet, village), ...stripOf(p.pet).vars, "--gd": `${-([...p.pid].reduce((a, c) => a + c.charCodeAt(0), 0) % 80) / 10}s` } as React.CSSProperties} data-sync={stripOf(p.pet).sync} data-dance={!!p.dance && !p.sit && !p.focus && !!looks[lookOf(p)]?.dance} data-bs={!!looks[lookOf(p)]?.backStand} data-sit={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.sit} data-floor={!!(p.focus || p.sit) && !!looks[lookOf(p)]?.floor} data-hit={hits[p.pid] === undefined ? undefined : hits[p.pid] % 2} ref={(el) => { const l = live.current.get(p.pid); if (l) l.el = el; }}>
@@ -2769,6 +2767,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
             <button type="button" className={styles.body} data-test-wing-flight={wingFlying(p) || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
+              {castOf(p) && <span key={castOf(p)!.id} className={styles.casting} data-left={castOf(p)!.left || undefined} style={{ backgroundImage: `url("${looks[lookOf(p)].skill}")` }} aria-hidden="true" />}
               {isWing(p.wing) && !p.focus && !p.sit && !(isGuardian(parsePetTag(p.pet)?.id) && !p.walk) && (
                 <span className={styles.testWing} aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2969,7 +2968,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {p.focus && <span className={styles.focus} data-tick={minute}>📖 {TOPICS[p.focus.topic]} {left(p.focus).replace(" 남음", "")}</span>}
             {fights[p.pid] && <span className={styles.fight} data-mark={fights[p.pid]}>{fights[p.pid] === "vs" ? "VS" : fights[p.pid] === "win" ? "🏆 WIN" : "LOSE"}</span>}
             {bubbles[p.pid] && <span className={bubbles[p.pid].whisper ? `${styles.bubble} ${styles.whisperBubble}` : styles.bubble}>{bubbles[p.pid].whisper && "🤫 "}{bubbles[p.pid].text}</span>}
-            {skillFx.some((x) => x.pid === p.pid) && <span className={styles.skillOver}>{skillFx.filter((x) => x.pid === p.pid).map((x) => <SkillOver key={x.id} fx={x} />)}</span>}
+            {skillFx.some((x) => x.pid === p.pid) && <span className={styles.skillOver}>{skillFx.filter((x) => x.pid === p.pid).map((x) => <SkillOver key={x.id} fx={x} posed={!!castOf(p)} />)}</span>}
             {pops.filter((x) => x.pid === p.pid).map((x) => <span key={x.id} className={styles.pop} aria-hidden="true">{x.mark}</span>)}
             {gloves.filter((g) => g.from === p.pid).map((g) => <span key={g.id} className={styles.glove} style={{ "--dx": `${g.dx}px`, "--dy": `${g.dy}px`, "--rot": `${Math.round(Math.atan2(g.dy, g.dx) * 180 / Math.PI + 90)}deg` } as React.CSSProperties} aria-hidden="true">🥊</span>)}
           </div>
@@ -3428,7 +3427,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <button type="button" aria-label="가까운 사람 치기" title="6: 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
             <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7: 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
             {/* 전설 전용 스킬(GAME-326): 전설 캐릭터일 때만 보인다 */}
-            {mine && SKILLS[mine.char] && <SkillButton skill={SKILLS[mine.char]} until={skillAt} onClick={castSkill} />}
+            {mine && SKILLS[mine.char] && <button type="button" data-skill aria-label={`전설 스킬 ${SKILLS[mine.char].name}`} title={`8: ${SKILLS[mine.char].name}. ${SKILLS[mine.char].how}`} onClick={castSkill}>{SKILLS[mine.char].icon}<kbd className={styles.key} aria-hidden="true">8</kbd></button>}
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
           {/* 날개 이륙·착지는 드래곤 타기 버튼 자리에(2026-12-14 사용자 「날개 착지 단축키로 드래곤 타기 버튼 위치로」). 날개를 달면 드래곤 버튼은 안 나온다 */}
