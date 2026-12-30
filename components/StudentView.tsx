@@ -59,7 +59,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   // 이 브라우저에서 참여한 수업으로 남긴다 — 나중에 로그인하면 내 강의실로 가져오기 위해(서버로 보내지 않음).
   // 슬라이드가 실제로 올라온 수업만 남긴다(잘못 친 코드는 남기지 않는다).
   const joinedTitle = state.title || state.pdfName || "";
-  // 교시 복습 주소(CLS-137)는 따로 참여한 수업으로 남기지 않는다 — 수업 코드로 한 번만
+  // 섹션 복습 주소(CLS-137)는 따로 참여한 수업으로 남기지 않는다 — 수업 코드로 한 번만
   const joinable = state.totalSlides > 0 && !isPeriod(sessionId);
   const [accountJoin, setAccountJoin] = useState<"saved" | "guest" | null>(null);
   const [joinNoteHidden, setJoinNoteHidden] = useState(false);

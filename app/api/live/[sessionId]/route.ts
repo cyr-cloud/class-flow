@@ -18,7 +18,7 @@ function viewerOf(request: Request) {
 }
 /** 로그인한 강사·관리자가 강의 화면을 열어 두었다고 적는다 (GAME-42). 응답을 늦추지 않고, 실패해도 수업은 그대로 */
 function noteOpen(sessionId: string, token: string) {
-  // 교시 준비 화면은 마을의 「지금 하는 강의」에 올리지 않는다(CLS-137)
+  // 섹션 준비 화면은 마을의 「지금 하는 강의」에 올리지 않는다(CLS-137)
   if (isPeriod(sessionId)) return;
   if (!token || !shouldMark(sessionId, token)) return;
   after(async () => {

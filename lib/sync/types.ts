@@ -24,7 +24,7 @@ export interface SessionState {
   webDeck?: import("../lecture/webDeck").WebDeck | null;
   /** 움직이는 교안 장 안에서 「클릭하면 하나씩」 몇 번째까지 보였는지 */
   webStep?: number;
-  /** 교시(CLS-137) — 서버가 내려줄 때만 붙인다(저장하지 않는다). 교시를 쓰지 않는 수업에는 없다 */
+  /** 섹션(CLS-137) — 서버가 내려줄 때만 붙인다(저장하지 않는다). 섹션을 쓰지 않는 수업에는 없다 */
   periodId?: string;
   periods?: import("../live/periods").PeriodRow[];
   updatedAt: number;

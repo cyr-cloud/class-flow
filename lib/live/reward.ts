@@ -38,8 +38,8 @@ export function rewardRef(state: StateLike, responderId: string, ask: RewardAsk)
 }
 
 /**
- * 교시마다 장부 이름을 다르게(CLS-137) — 1교시와 2교시의 5번 장 실습이 같은 것으로 세어지지 않게.
- * DB가 받는 모양(q:글자 40자 안, lab:숫자 네 자리 안)을 지킨다. 1교시(0)는 예전 이름 그대로
+ * 섹션마다 장부 이름을 다르게(CLS-137) — 섹션 1과 섹션 2의 5번 장 실습이 같은 것으로 세어지지 않게.
+ * DB가 받는 모양(q:글자 40자 안, lab:숫자 네 자리 안)을 지킨다. 섹션 1(0)는 예전 이름 그대로
  */
 export function periodRef(ref: string, period: number): string {
   if (!period) return ref;

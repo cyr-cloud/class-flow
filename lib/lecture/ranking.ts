@@ -22,7 +22,7 @@ export const rankScore = (s: Pick<StudentStat, "quizAnswered" | "quizCorrect" | 
 
 type RankInput = Pick<LiveState, "session" | "deck" | "responses" | "posts" | "surveyResponses" | "wordResponses" | "roster">;
 
-/** extra: 다른 교시에서 모은 이름별 점수(CLS-137) */
+/** extra: 다른 섹션에서 모은 이름별 점수(CLS-137) */
 export function liveRanking(state: RankInput, viewerId = "", limit = 5, extra: Record<string, number> = {}): RankRow[] {
   const { currentSlide, revealAnswer } = state.session;
   const deck = state.deck && { ...state.deck, slides: state.deck.slides.map(slide =>

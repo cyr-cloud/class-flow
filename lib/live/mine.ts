@@ -63,7 +63,7 @@ export function pdfUrlOf(session: MineInput["session"]): string | null {
   return null;
 }
 
-/** 교시마다 추린 것을 한 수업으로 합친다(CLS-137). 교시가 하나면 그대로 */
+/** 섹션마다 추린 것을 한 수업으로 합친다(CLS-137). 섹션이 하나면 그대로 */
 export function mergeMines(parts: { label: string; mine: MineSummary }[]): MineSummary | null {
   if (parts.length <= 1) return parts[0]?.mine ?? null;
   const last = parts.reduce((a, b) => (b.mine.updatedAt > a.mine.updatedAt ? b : a)).mine;

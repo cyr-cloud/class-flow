@@ -15,7 +15,7 @@ export default async function StudentPage({
   const { sessionId } = await params;
   // ?review=1 — 내 강의실 「복습하기」로 들어오면 처음부터 혼자 넘겨 보기(CLS-62)
   const sp = await searchParams;
-  // 교시 주소(<코드>--…)는 늘 복습이다 — 실시간은 수업 코드로만 들어온다(CLS-137)
+  // 섹션 주소(<코드>--…)는 늘 복습이다 — 실시간은 수업 코드로만 들어온다(CLS-137)
   const reviewStart = sp.review === "1" || isPeriod(sessionId);
   // &p=<장> — 결과물 게시판의 「가이드」에서 그 실습 가이드 장으로 바로 연다(CLS-64)
   const reviewPage = reviewStart && /^\d{1,4}$/.test(sp.p ?? "") ? Number(sp.p) : undefined;

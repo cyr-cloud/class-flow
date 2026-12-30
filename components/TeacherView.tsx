@@ -61,13 +61,13 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const slide = useCurrentSlide(sessionId, state.currentSlide);
   const labSlides = useLabSlides(sessionId);
 
-  // 교시(CLS-137): 파일·대본·백업은 지금 교시 것을 쓴다. 교시를 쓰지 않는 수업은 수업 코드와 같다
+  // 섹션(CLS-137): 파일·대본·백업은 지금 섹션 것을 쓴다. 섹션을 쓰지 않는 수업은 수업 코드와 같다
   const docId = state.periodId ?? sessionId;
   const joinCode = parentOf(sessionId);
   const preparing = isPeriod(sessionId);
   const periodIds = (state.periods ?? []).map((p) => p.id).join(",");
   useEffect(() => {
-    // 같은 수업이라 강사 열쇠도 같다 — 준비 화면(새 탭)과 파일 올리기가 교시 이름으로 열쇠를 찾는다
+    // 같은 수업이라 강사 열쇠도 같다 — 준비 화면(새 탭)과 파일 올리기가 섹션 이름으로 열쇠를 찾는다
     const token = localStorage.getItem(`classflow:teacher:${sessionId}`);
     if (token) for (const id of periodIds.split(",")) if (id) localStorage.setItem(`classflow:teacher:${id}`, token);
   }, [periodIds, sessionId]);
@@ -76,7 +76,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const [notice, setNotice] = useState("");
   // CLS-77: 테스트로 쌓인 학생 기록을 지운다(강사만). 되돌릴 수 없어서 두 번 묻는다
   async function clearStudents() {
-    if (!confirm(`${state.periods ? (preparing ? "이 교시의" : "모든 교시의") : "이 수업의"} 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈, 설문, 단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안, 슬라이드, 판서, 수업 설정\n(채팅은 지워지지 않아요)`)) return;
+    if (!confirm(`${state.periods ? (preparing ? "이 섹션의" : "모든 섹션의") : "이 수업의"} 학생 기록을 모두 지울까요?\n\n지워지는 것: 퀴즈, 설문, 단어 응답, 실습 결과물, 이모지 반응, 학생 이름 목록, 참여 랭킹, AI 학생 분석\n남는 것: 교안, 슬라이드, 판서, 수업 설정\n(채팅은 지워지지 않아요)`)) return;
     if (prompt("되돌릴 수 없어요. 정말 지우려면 「지우기」라고 입력해 주세요.")?.trim() !== "지우기") { setNotice("학생 기록을 지우지 않았어요."); return; }
     setBusy("clear");
     try {
@@ -185,7 +185,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
   const importExistingQuizzes = useCallback(async (file?: File, to = docId) => {
     setBusy("import");
     try {
-      // 이 화면이 보고 있지 않은 교시면 지금 내용을 먼저 받아 둔다
+      // 이 화면이 보고 있지 않은 섹션이면 지금 내용을 먼저 받아 둔다
       if (to !== sessionId) await liveClient(to).send({ action: "patch", partial: {} });
       const {extractNotes}=await import("@/lib/lecture/pptxNotes");
       let notes;
@@ -242,7 +242,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
     } finally { setBusy(""); }
   }, [storeAndUse, localUploads, cloudConversion, docId, applyConvertedPdf, importExistingQuizzes]);
 
-  /** 파일마다 교시를 하나씩 만들어 차례로 올린다(CLS-137). 지금 교시와 학생 화면은 그대로다 */
+  /** 파일마다 섹션을 하나씩 만들어 차례로 올린다(CLS-137). 지금 섹션과 학생 화면은 그대로다 */
   const addPeriods = useCallback(async (files: File[]) => {
     const token = localStorage.getItem(`classflow:teacher:${sessionId}`) ?? "";
     const done: string[] = [], failed: string[] = [];
@@ -251,24 +251,24 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       try {
         await liveClient(sessionId).send({ action: "addPeriod" });
         const made = liveClient(sessionId).snapshot().session.periods?.at(-1);
-        if (!made) throw new Error("교시를 만들지 못했어요.");
+        if (!made) throw new Error("섹션을 만들지 못했어요.");
         localStorage.setItem(`classflow:teacher:${made.id}`, token);
         if (await onSlideFile(file, made.id)) done.push(`${made.label}(${file.name})`);
         else failed.push(`${made.label}(${file.name})`);
       } catch (error) { failed.push(`${file.name}: ${error instanceof Error ? error.message : "올리지 못했어요."}`); }
       finally { setBusy(""); }
     }
-    // 방금 올린 교시의 이름과 장 수를 바로 받아 온다
+    // 방금 올린 섹션의 이름과 장 수를 바로 받아 온다
     await liveClient(sessionId).send({ action: "patch", partial: {} }).catch(() => {});
-    setNotice([done.length ? `준비를 마쳤어요: ${done.join(", ")}. 교시를 눌러 바꾸면 학생 화면도 함께 바뀌어요.` : "",
-      failed.length ? `올리지 못한 자료가 있어요: ${failed.join(", ")}. 그 교시의 「미리 준비하기」에서 다시 올려 주세요.` : ""].filter(Boolean).join(" "));
+    setNotice([done.length ? `준비를 마쳤어요: ${done.join(", ")}. 섹션을 눌러 바꾸면 학생 화면도 함께 바뀌어요.` : "",
+      failed.length ? `올리지 못한 자료가 있어요: ${failed.join(", ")}. 그 섹션의 「미리 준비하기」에서 다시 올려 주세요.` : ""].filter(Boolean).join(" "));
   }, [sessionId, onSlideFile]);
 
   /** 자료 올리기 단추. 이미 받은 답이 있으면 지워진다고 먼저 알린다 */
   const pickFiles = useCallback(async (files: File[]) => {
     const live = liveClient(sessionId).snapshot();
     const records = live.responses.length + live.posts.length + (live.surveyResponses?.length ?? 0) + (live.wordResponses?.length ?? 0);
-    if (records && !confirm("새 자료를 올리면 지금 교시에서 받은 답과 결과물이 지워져요.\n\n남겨 두려면 취소를 누르고 「＋ 교시 추가」로 올려 주세요. 그래도 바꿀까요?")) return;
+    if (records && !confirm("새 자료를 올리면 지금 섹션에서 받은 답과 결과물이 지워져요.\n\n남겨 두려면 취소를 누르고 「＋ 섹션 추가」로 올려 주세요. 그래도 바꿀까요?")) return;
     const [first, ...rest] = files;
     if (await onSlideFile(first) && rest.length && !preparing) await addPeriods(rest);
   }, [sessionId, onSlideFile, addPeriods, preparing]);
@@ -641,7 +641,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
       <VillageStrip teacher />
       {preparing
         ? <p className="border-b border-line bg-gardenia"><span className="page-x page-rail flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm text-ink-soft">
-            <span><b className="text-ink">{state.periods?.find((p) => p.id === docId)?.label ?? "교시"} {state.periods?.find((p) => p.id === docId)?.opened ? "따로 보기" : "준비"} 화면</b>이에요. {state.periods?.find((p) => p.id === docId)?.current ? "지금 진행 중인 교시라 여기서 넘기면 학생 화면도 넘어가요." : "여기서 넘기거나 고쳐도 학생 화면은 바뀌지 않아요."}</span>
+            <span><b className="text-ink">{state.periods?.find((p) => p.id === docId)?.label ?? "섹션"} {state.periods?.find((p) => p.id === docId)?.opened ? "따로 보기" : "준비"} 화면</b>이에요. {state.periods?.find((p) => p.id === docId)?.current ? "지금 진행 중인 섹션이라 여기서 넘기면 학생 화면도 넘어가요." : "여기서 넘기거나 고쳐도 학생 화면은 바뀌지 않아요."}</span>
             <a href={`/teacher/${joinCode}`} className="font-medium text-mocha underline underline-offset-2">수업 화면으로</a>
           </span></p>
         : (state.pdfKey || state.periods) && <PeriodBar sessionId={sessionId} periods={state.periods} disabled={busy !== ""} accept={supportsPpt ? ".pptx,.pdf,application/pdf" : ".pdf,application/pdf"} onFiles={(files) => void addPeriods(files)} onNotice={setNotice} />}

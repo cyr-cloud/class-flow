@@ -7,7 +7,7 @@ import { readPeriods } from './server';
 // 차시 페이지의 실습가이드·실습갤러리가 이 목록을 그대로 써서, 수업 중·복습·차시 페이지 어디서 올려도
 // 같은 실습이면 같은 곳(그 수업의 실습 결과물)에 모인다.
 
-/** code: 그 실습이 있는 수업 화면(교시를 쓰면 그 교시), period: 교시 이름(CLS-137) */
+/** code: 그 실습이 있는 수업 화면(섹션을 쓰면 그 섹션), period: 섹션 이름(CLS-137) */
 export interface DayLab { code: string; period: string; slideNo: number; labNo: number | null; title: string; count: number }
 /** deck: 수업 화면에 교안이 올라가 있는지 — 없으면 다시 보기 화면이 비어 있다 */
 export interface DayLive { code: string; live: boolean; deck: boolean; labs: DayLab[] }
