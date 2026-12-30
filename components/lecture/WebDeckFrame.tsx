@@ -9,6 +9,7 @@ import { lecturePassUrl } from "@/lib/lecture/passUrl";
 import { cleanGuideToc, guideToc } from "@/lib/lecture/guideToc";
 import type { WebDeck } from "@/lib/lecture/webDeck";
 import { clickedJustNow } from "@/lib/lecture/deckClick";
+import { guideImage, openImageZoom } from "@/lib/lecture/guideZoom";
 import { decorateDeck } from "@/lib/lecture/deckDecor";
 import { TEACHER_DECK_IFRAME_SANDBOX } from "@/lib/lecture/teacherDeck";
 
@@ -72,7 +73,14 @@ export default function WebDeckFrame({
     try {
       const win = frameRef.current?.contentWindow as (Window & { __cfClickWatch?: boolean }) | null | undefined;
       if (!win || win.__cfClickWatch) return;
-      win.addEventListener("click", () => { lastClick.current = performance.now(); }, true);
+      win.addEventListener("click", (e) => {
+        lastClick.current = performance.now();
+        const img = guideImage(e.target);
+        if (img) { e.preventDefault(); e.stopPropagation(); openImageZoom(img.currentSrc || img.src, img.alt); }
+      }, true);
+      const css = win.document.createElement("style");
+      css.textContent = ".gdoc img{cursor:zoom-in}";
+      win.document.head?.append(css);
       win.__cfClickWatch = true;
     } catch { /* 다른 사이트 교안이면 엿들을 수 없다 — 그때는 예전처럼 */ }
     // CLS-87·88: 눌리는 요소 표시 · 가이드 단계 들여쓰기(학생 = 보기를 눌러 답하는 쪽)
