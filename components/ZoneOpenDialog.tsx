@@ -22,6 +22,9 @@ export const ZONE_INFO: Record<string, { icon: string; name: string; how: string
   // 2026-12-22 사용자 「연결해서 올려」 — CHAPTER 4 소개영상. 스튜디오는 아직 관리자만 들어가서, 들어올 때 ZoneIntroDialog로만 나온다
   creator: { icon: "🎬", name: "크리에이터 스튜디오", how: "마을 오른쪽 끝 「🎬 크리에이터 스튜디오」 문으로 들어갈 수 있어요.", what: "오늘 촬영, 편집실, 촬영 세트장, AI 갤러리, 녹음 부스, 인터뷰 부스, 내 채널이 있어요.",
     video: { src: "/media/creator-zone-chapter4.mp4", poster: "/media/creator-zone-chapter4-poster.jpg", title: "CHAPTER 4. 불 꺼진 생방송", length: "3:31" } },
+  // 2026-12-31 사용자 「앱에 연결하기」 — CHAPTER 5 소개영상(ZONE-VID-05). 이미 열린 사람에게는 「존이 열렸어요」 창이 다시 뜨지 않고(HeaderFootprints의 known), 골목에 들어올 때 ZoneIntroDialog로 나온다
+  golmok: { icon: "🏮", name: "골목 마을", how: "크리에이터 스튜디오 오른쪽 끝 아치 문으로 들어가거나, 마을 위 「마을 ▾」에서 바로 갈 수 있어요.", what: "가게 여덟 곳에서 데이터 문제를 풀고, 길고양이 여섯 마리가 데이터 분석과 SQL 퀴즈를 내요. 골목 마을 캐릭터로 맞히면 발자국 2배! 금요일부터 일요일까지 저녁에는 야시장이 열려요.",
+    video: { src: "/media/golmok-zone-chapter5.mp4", poster: "/media/golmok-zone-chapter5-poster.jpg", title: "CHAPTER 5. 마지막 손님", length: "3:11" } },
 };
 
 export default function ZoneOpenDialog({ zone, onClose }: { zone: string; onClose: () => void }) {
@@ -44,7 +47,7 @@ export default function ZoneOpenDialog({ zone, onClose }: { zone: string; onClos
         </div>
         <span aria-hidden="true" className="relative block text-6xl motion-safe:animate-[pulse_1.6s_ease-in-out_2]">{z.icon}</span>
         <p className="relative mt-2 text-sm font-bold text-mocha-deep">새 존이 열렸어요!</p>
-        <h2 id="zone-open-title" className="relative mt-1 text-3xl font-black">{z.name} 존이 열렸어요!</h2>
+        <h2 id="zone-open-title" className="relative mt-1 break-keep text-3xl font-black">{z.name} 존이 열렸어요!</h2>
       </div>
       {v && (
         <div className="px-6 pt-5">
