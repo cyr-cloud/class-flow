@@ -73,6 +73,9 @@ export async function buyStall(id: number, expected: number): Promise<string | n
   return error ? stallMessage(error, '예약하지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
 }
 export async function withdrawStall(id: number): Promise<string | null> {
-  const { error } = await (await createUserClient()).rpc('stall_withdraw', { p_id: id });
+  const client = await createUserClient(), { data: it } = await client.rpc('stall_board');
+  // 줄이 사라지면 지울 권한도 없어져서 그림을 먼저 지운다(확인 중인 내 신청일 때만)
+  if ((it as StallBoard | null)?.applied.some((a) => a.id === id && a.status === 'wait')) await client.storage.from(STALL_BUCKET).remove([`item/${id}.webp`]);
+  const { error } = await client.rpc('stall_withdraw', { p_id: id });
   return error ? stallMessage(error, '거두지 못했어요. 잠시 뒤 다시 해 주세요.') : null;
 }

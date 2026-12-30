@@ -72,6 +72,9 @@ export async function POST(request: Request) {
       await client.storage.from(CHANNEL_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
       if (files.length < 100) break;
     }
+    // 야시장 입점(GAME-309): 로고와 팔리지 않은 신청 그림. 예약한 사람이 있는 물건의 그림은 남긴다
+    const { data: stallFiles } = await client.rpc('stall_my_files');
+    if (Array.isArray(stallFiles) && stallFiles.length) await client.storage.from('stall-art').remove(stallFiles as string[]);
     const result = await deleteMyAccount(client);
     if (!result) return Response.json({ message: '탈퇴하지 못했어요. 잠시 후 다시 시도하거나 운영자에게 알려 주세요.' }, { status: 503 });
     if (result === 'deleted') await client.auth.signOut({ scope: 'local' }).catch(() => {});
