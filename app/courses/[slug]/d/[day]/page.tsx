@@ -92,7 +92,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         {/* 설문은 자료가 잠겼을 때만 맨 위 — 평소에는 맨 아래에 접어 둔다. 사용자 「날짜 칸 클릭하니까 설문조사가 열리는데? 이상함」(CLS-130) */}
         {surveyFirst && <SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} />}
         <LiveJoin day={day} />
-        {reward && reward.state !== 'none' && <DayRewardCard dayId={day.id} code={reward.code} amount={reward.amount} state={reward.state} />}
+        {reward && reward.state !== 'none' && <DayRewardCard dayId={day.id} code={reward.code} amount={reward.amount} top={reward.top} state={reward.state} />}
         {live && !live.live && live.deck && (
           <Link href={reviewHref(live.code)} className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-6 text-white hover:bg-mocha-deep">
             <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg">▶</span>

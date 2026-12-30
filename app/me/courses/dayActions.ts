@@ -253,7 +253,7 @@ export async function giveReward(_prev: { message?: string }, form: FormData): P
     const { client, course, userId } = await managedCourse(f.slug ?? '');
     const date = parseDate(f.day), day = date && await getDay(client, course.id, date);
     if (!day) return { message: '차시를 찾지 못했어요.' };
-    await giveDayReward(day.id, Number(f.amount), userId);
+    await giveDayReward(day.id, Number(f.amount), f.top ? Number(f.top) : null, userId);
     refresh(course.slug, day.day);
     return {};
   } catch (error) {

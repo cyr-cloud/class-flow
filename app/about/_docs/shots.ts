@@ -7,7 +7,7 @@ export const SHOTS: Record<string, [number, number]> = {
   "host-invite": [855, 365],
   "host-lab": [1366, 768],
   "host-more": [806, 470],
-  "host-reward": [1000, 369],
+  "host-reward": [1000, 415],
   "host-overview": [1366, 768],
   "host-present": [1366, 768],
   "host-sections": [1090, 352],

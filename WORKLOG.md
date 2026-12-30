@@ -14,6 +14,7 @@
 - 뽑기: `www.yuniq-coding.shop/draw#r=<base64url JSON {k 차시, t 제목, n 이름들}>`. # 뒤라 서버로 가지 않고, 판은 차시마다 따로 저장. 저장소 `introduction/public/draw.html`
 - 뽑기판 꽝 없앰(사용자 「꽝은 그냥 없앨까 싶음」, 「더 다양한 상품으로」): 개인전 12칸, 팀전 5칸을 카카오 선물하기 간식으로. 옛 판에 남은 꽝도 열 때 상품으로 바꾼다
 - 발자국: `docs/sql/20261230_class_day_rewards.sql`(표 2개, `pay_day_reward`는 service_role만). 차시마다 한 번, 10/30/50/100개. 계정은 `class_joins`(계정과 탭 식별자)로 찾아 바로 주고, 나중에 로그인한 학생은 학생 차시 페이지 `DayRewardCard` → `/api/day-reward`에서 받는다
+- CLS-139b 사용자 「1등만 주기 이런거 없나」 → 「받을 사람」 모두, 1등만, 3등까지(동점은 같이). 뽑기와 발자국에 모두 적용. `docs/sql/20261230_class_day_rewards_top.sql`
 - 한 사람 한 번, 탭 하나에 계정 하나, 강사 본인 제외. 복습에서 낸 것과 채팅만 한 것은 참여로 세지 않는다
 
 ## CLS-138 랭킹 점수: 단계 체크는 스텝마다, 결과물은 실습마다 한 번 (2026-12-30)

@@ -14,6 +14,19 @@ export function participantNames(states: State[]): Participant[] {
   return [...sum].map(([name, score]) => ({ name, score })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "ko"));
 }
 
+/** 랭킹 top등까지(동점은 같이). top이 없으면 모두 */
+export function topOf<T extends Participant>(people: T[], top: number | null): T[] {
+  return top ? people.filter((p) => people.filter((q) => q.score > p.score).length < top) : people;
+}
+
+/** 이 이름들로 참여한 탭만. 이름은 랭킹과 같이 채팅 이름이 먼저, 없으면 마지막 결과물의 이름 */
+export function idsNamed(states: Pick<LiveState, "posts" | "roster">[], ids: Set<string>, names: Set<string>): Set<string> {
+  return new Set([...ids].filter((id) => states.some((s) => {
+    const name = s.roster?.[id]?.name?.trim() || [...(s.posts ?? [])].reverse().find((p) => p.ownerId === id && p.authorName.trim())?.authorName.trim();
+    return !!name && names.has(name);
+  })));
+}
+
 export function participantIds(states: Pick<LiveState, "responses" | "posts" | "surveyResponses" | "wordResponses">[]): Set<string> {
   const ids = states.flatMap((s) => [
     ...s.responses.filter((r) => !r.review).map((r) => r.responderId),
