@@ -337,3 +337,6 @@ export function scheduleDate(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   return `${date.slice(5, 7)}.${date.slice(8, 10)} (${'일월화수목금토'[d.getUTCDay()]})`;
 }
+
+/** 설문 결과 페이지 (CLS-130) */
+export const resultsPath = (slug: string, key: string | null, day: string) => dayPath(slug, key, day).replace(/(\?|$)/, '/results$1');

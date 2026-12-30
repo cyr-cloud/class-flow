@@ -56,8 +56,23 @@ export function parseSurveyAnswer(f: Record<string, unknown>, contact = false) {
   const improve = clean(f.improve);
   if (!improve) return { ok: false as const, message: '아쉬웠던 점을 적어 주세요. 없으면 「없음」이라고 적어도 돼요.' };
   if (contact && news === null) return { ok: false as const, message: '세미나 소식을 받을지 골라 주세요.' };
-  return { ok: true as const, value: { rating, helpful, improve, next_topic: clean(f.next_topic), email: contact ? email : null, news: contact ? news : null } };
+  // 클래스플로우 문항(CLS-130). 예전 화면을 열어 둔 사람은 이 칸이 없다 — 비어도 받는다
+  const tool = Number(f.tool_rating);
+  const tool_rating = Number.isInteger(tool) && tool >= 1 && tool <= 10 ? tool : null;
+  return { ok: true as const, value: { rating, helpful, improve, tool_rating, wish: clean(f.wish), next_topic: clean(f.next_topic), email: contact ? email : null, news: contact ? news : null } };
 }
+
+export interface SurveyResult { rating: number; tool_rating: number | null; helpful: string; improve: string; next_topic: string; wish: string }
+
+/** 결과 그래프: 평균과 10점부터 1점까지 명수 (CLS-130) */
+export function scoreRows(values: number[]): { average: string; rows: [string, number][] } {
+  return {
+    average: values.length ? (values.reduce((n, v) => n + v, 0) / values.length).toFixed(1) : '0',
+    rows: Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => [`${n}점`, values.filter((v) => v === n).length]),
+  };
+}
+/** 「없음」, 「.」처럼 내용이 없는 답은 결과 글 모음에서 뺀다 */
+export const realAnswers = (list: string[]) => list.map((t) => t.trim()).filter((t) => t && !/^(없음|없어요|없습니다|없다|x|-|\.+)[.!~ ]*$/i.test(t));
 
 // 강사 설정 칸은 한국 시간(datetime-local)으로 적는다
 export const toSeoulInput = (iso: string) => new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 16);

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {checkSurveyToken, fromSeoulInput, gateView, makeSurveyToken, parseSurveyAnswer, parseSurveySetting, seoulText, toSeoulInput} from '../lib/course/daySurvey.ts';
+import {realAnswers, scoreRows} from '../lib/course/daySurvey.ts';
 import {checkPass, makePass} from '../lib/lecture/pass.ts';
 
 const at = (v) => Date.parse(`2026-12-${v}:00+09:00`);
@@ -45,7 +46,7 @@ test('답과 설정을 확인한다', () => {
   assert.equal(parseSurveyAnswer({rating: '0', helpful: 'a'}).ok, false);
   assert.equal(parseSurveyAnswer({rating: '10', helpful: '  '}).ok, false);
   assert.equal(parseSurveyAnswer({rating: '10', helpful: 'a', improve: ' '}).ok, false);
-  assert.deepEqual(parseSurveyAnswer({rating: '10', helpful: ' 좋아요 ', improve: '없음'}).value, {rating: 10, helpful: '좋아요', improve: '없음', next_topic: '', email: null, news: null});
+  assert.deepEqual(parseSurveyAnswer({rating: '10', helpful: ' 좋아요 ', improve: '없음'}).value, {rating: 10, helpful: '좋아요', improve: '없음', tool_rating: null, wish: '', next_topic: '', email: null, news: null});
   const c = {rating: '9', helpful: 'a', improve: 'b', email: ' Me@Ex.com ', news: 'no'};
   assert.equal(parseSurveyAnswer(c, true).value.email, 'me@ex.com');
   assert.equal(parseSurveyAnswer(c, true).value.news, false);
@@ -65,4 +66,16 @@ test('수업 시간 통과증은 짧게 끝난다', () => {
   const p = makePass('s', 'deck', 1_700_000_000_000, 600_000);
   assert.equal(checkPass('s', 'deck', p, 1_700_000_500_000), true);
   assert.equal(checkPass('s', 'deck', p, 1_700_000_700_000), false);
+});
+
+test('클래스플로우 문항과 결과 그래프 (CLS-130)', () => {
+  const f = {rating: '9', helpful: 'a', improve: 'b', tool_rating: '8', wish: ' 다크 모드 '};
+  assert.equal(parseSurveyAnswer(f).value.tool_rating, 8);
+  assert.equal(parseSurveyAnswer(f).value.wish, '다크 모드');
+  assert.equal(parseSurveyAnswer({...f, tool_rating: '11'}).value.tool_rating, null);
+  const r = scoreRows([10, 10, 7]);
+  assert.equal(r.average, '9.0');
+  assert.deepEqual(r.rows.filter(([, n]) => n), [['10점', 2], ['7점', 1]]);
+  assert.equal(r.rows.length, 10);
+  assert.deepEqual(realAnswers(['없음', ' . ', '없어요!', '', '실습 시간이 없음']), ['실습 시간이 없음']);
 });

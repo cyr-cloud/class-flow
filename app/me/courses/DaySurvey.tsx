@@ -7,12 +7,12 @@ import { DayOpenButtons } from './DayOpenButtons';
 import { SurveySettings } from './SurveySettings';
 
 type Setting = { enabled: boolean; deck_open: boolean; guide_open: boolean; guide_from: string | null; guide_to: string | null; survey_from: string | null; survey_to: string | null; open_lessons: number[]; ask_contact: boolean };
-type Answer = { id: string; created_at: string; rating: number; helpful: string; improve: string; next_topic: string; email: string | null; news: boolean | null; mailed_at: string | null };
+type Answer = { id: string; created_at: string; rating: number; helpful: string; improve: string; next_topic: string; email: string | null; news: boolean | null; tool_rating: number | null; wish: string; mailed_at: string | null };
 
 export async function DaySurvey({ client, slug, day }: { client: SupabaseClient; slug: string; day: { id: string; day: string } }) {
   const [{ data: s }, { data: a }] = await Promise.all([
     client.from('class_day_surveys').select('enabled, deck_open, guide_open, guide_from, guide_to, survey_from, survey_to, open_lessons, ask_contact').eq('day_id', day.id).maybeSingle(),
-    client.from('class_day_survey_answers').select('id, created_at, rating, helpful, improve, next_topic, email, news, mailed_at').eq('day_id', day.id).order('created_at', { ascending: false }).limit(1000),
+    client.from('class_day_survey_answers').select('id, created_at, rating, helpful, improve, next_topic, email, news, mailed_at, tool_rating, wish').eq('day_id', day.id).order('created_at', { ascending: false }).limit(1000),
   ]);
   const set = s as Setting | null;
   const answers = (a as Answer[] | null) ?? [];
@@ -24,7 +24,7 @@ export async function DaySurvey({ client, slug, day }: { client: SupabaseClient;
     survey_from: at(set?.survey_from, `${day.day}T20:30`), survey_to: at(set?.survey_to, `${later}T23:59`),
   };
   const avg = answers.length ? answers.reduce((n, x) => n + x.rating, 0) / answers.length : 0;
-  const texts = [['가장 도움이 된 내용', 'helpful'], ['아쉬웠던 점', 'improve'], ['듣고 싶은 주제', 'next_topic']] as const;
+  const texts = [['가장 도움이 된 내용', 'helpful'], ['아쉬웠던 점', 'improve'], ['듣고 싶은 주제', 'next_topic'], ['클래스플로우에 있으면 좋겠는 기능', 'wish']] as const;
   return (
     <>
     <DayOpenButtons slug={slug} day={day.day} deck={set?.deck_open ?? true} guide={set?.guide_open ?? true} survey={set?.enabled ?? false} />
@@ -47,7 +47,7 @@ export async function DaySurvey({ client, slug, day }: { client: SupabaseClient;
             <ol className="mt-4 divide-y divide-line">
               {answers.map((x) => (
                 <li key={x.id} className="py-3 text-sm">
-                  <p className="font-semibold text-ink">{x.rating}점 <span className="ml-1 text-xs font-normal text-mute">{seoulText(x.created_at)}</span></p>
+                  <p className="font-semibold text-ink">{x.rating}점{x.tool_rating ? `, 클래스플로우 ${x.tool_rating}점` : ''} <span className="ml-1 text-xs font-normal text-mute">{seoulText(x.created_at)}</span></p>
                   {x.email && <p className="mt-1 break-all text-xs text-mute">{x.email}, 소식 {x.news ? '받기' : '안 받기'}, 안내 메일 {x.mailed_at ? '보냄' : '안 보냄'}</p>}
                   {texts.map(([label, k]) => x[k] && <p key={k} className="mt-1 whitespace-pre-line break-words text-ink-soft"><b className="font-medium text-ink">{label}:</b> {x[k]}</p>)}
                 </li>

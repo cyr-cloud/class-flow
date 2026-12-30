@@ -146,6 +146,11 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
   const goToSlide = useCallback((no: number) => {
     if (deckId) setReview({ url: deckId, page: Math.max(1, Math.min(total || no, no)), step: 0 });
   }, [deckId, total]);
+  useEffect(() => {
+    const on = (e: Event) => goToSlide((e as CustomEvent<number>).detail);
+    window.addEventListener("cf-open-slide", on);
+    return () => window.removeEventListener("cf-open-slide", on);
+  }, [goToSlide]);
   // 뒤로 가기로 돌아온 기록 칸에 적힌 장을 다시 연다
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {

@@ -120,7 +120,7 @@ export default async function DayPage({ params, searchParams }: Props) {
 
       {/* CLS-69 · 2026-12-08 사용자 「갤러리 올리는건 가이드를 보고 해야하니까 가이드만 따로 모아서 링크」
           실습가이드·실습갤러리 두 칸을 실습 목록 하나로 — 가이드를 연 화면에서 결과물도 올리고 본다 */}
-      <section aria-labelledby="labs" className="mt-6 overflow-hidden rounded-2xl border border-line bg-paper">
+      <section aria-labelledby="labs" className="mt-6 scroll-mt-28 overflow-hidden rounded-2xl border border-line bg-paper">
         <h2 id="labs" className="border-b border-line bg-gardenia px-5 py-3 text-sm font-bold text-ink">
           📝 실습가이드{liveLabs ? ` 실습 1~${liveLabs.length}` : dayLessons[0] && label(dayLessons[0]) ? ` ${label(dayLessons[0])}~` : ''}
           <span className="ml-2 font-normal text-ink-soft">가이드를 열면 그 화면에서 결과물을 올리고 봐요</span>
@@ -133,6 +133,10 @@ export default async function DayPage({ params, searchParams }: Props) {
             ))}
             {liveLabs.map((l) => (
               <LabRow key={l.slideNo} href={reviewHref(live.code, l.slideNo)} tag={`실습 ${l.labNo ?? ''}`} title={l.title} count={l.count} />
+            ))}
+            {/* Q&A도 수업 화면에 없는 글이라 맨 아래에 남긴다(CLS-130) */}
+            {dayLessons.filter((l) => /^Q&A/.test(l.title)).map((l) => (
+              <LabRow key={l.id} href={coursePath(course.slug, key, l.number)} tag={label(l)} title={l.title} count={counts.get(l.number) ?? 0} locked={gate.locks(l.number)} />
             ))}
           </ol>
         ) : dayLessons.length === 0 ? (

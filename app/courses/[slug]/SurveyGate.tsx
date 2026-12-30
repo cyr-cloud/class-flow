@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { DayGate } from '@/lib/course/daySurveyStore';
 import { seoulText } from '@/lib/course/daySurvey';
+import { resultsPath } from '@/lib/course/days';
 import { CopyMyLink, SurveyForm, SurveyPreview } from './d/[day]/SurveyForm';
 
 export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: string; day: string; accessKey: string | null }) {
@@ -12,7 +13,7 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
       <section id="survey" aria-label="사후 설문" className="scroll-mt-28 rounded-2xl border border-line-strong bg-mocha-tint px-5 py-4">
         <p role="status" className="font-semibold text-ink">설문 잘 받았어요. 고마워요!</p>
         <p className="mt-1 text-sm text-ink-soft">이 브라우저에서는 자료가 계속 열려요. 다른 기기에서 보려면 내 링크를 저장해 두세요.</p>
-        <div className="mt-3"><CopyMyLink path={`/api/day-survey?${q}`} /></div>
+        <div className="mt-3 flex flex-wrap gap-2"><Link href={resultsPath(slug, accessKey, day)} className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-mocha-deep">📊 다른 분들의 답 보기</Link><CopyMyLink path={`/api/day-survey?${q}`} /></div>
       </section>
     );
   }
@@ -32,6 +33,7 @@ export function SurveyCard({ g, slug, day, accessKey }: { g: DayGate; slug: stri
     return (
       <div id="survey" className="grid scroll-mt-28 gap-3">
         <p className="rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-soft">지금 학생에게는 {hidden}{hidden === '교안' ? '이' : '가'} 잠겨 있고, 강사에게만 보여요. 학생 화면은 시크릿 창에서 확인할 수 있어요.</p>
+        {g.gate.enabled && <Link href={resultsPath(slug, accessKey, day)} className="justify-self-start rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">📊 설문 결과 보기</Link>}
         {g.gate.enabled && <SurveyPreview contact={!!g.gate.ask_contact} when={g.surveyOpen ? '지금 학생에게 열려 있어요' : g.surveySoon ? `학생에게는 ${seoulText(g.gate.survey_from!)}에 열려요` : '설문 기간이 끝났어요'} />}
       </div>
     );

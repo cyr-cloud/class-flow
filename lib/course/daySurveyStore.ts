@@ -18,7 +18,7 @@ export async function submitDaySurvey(client: SupabaseClient, dayId: string, fie
   const parsed = parseSurveyAnswer(fields, !!gate?.ask_contact);
   if (!parsed.ok) return { ok: false, message: parsed.message };
   const v = parsed.value;
-  const { data: id, error } = await client.rpc('submit_day_survey', { p_day: dayId, p_rating: v.rating, p_helpful: v.helpful, p_improve: v.improve, p_next: v.next_topic, p_email: v.email, p_news: v.news });
+  const { data: id, error } = await client.rpc('submit_day_survey', { p_day: dayId, p_rating: v.rating, p_helpful: v.helpful, p_improve: v.improve, p_next: v.next_topic, p_email: v.email, p_news: v.news, p_tool_rating: v.tool_rating, p_wish: v.wish });
   if (error) return { ok: false, message: '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
   if (!id) return { ok: false, message: '지금은 이 설문을 받는 시간이 아니에요.' };
   const mine = makeSurveyToken(secret, dayId, id as string);
