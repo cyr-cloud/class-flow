@@ -47,6 +47,7 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
   const [draft, setDraft] = useState(''), [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const pending = useRef<{ clientId: string; text: string } | null>(null);
+  const said = useRef(new Map<string, string[]>());
   const dialog = useRef<HTMLDialogElement>(null), socket = useRef<Socket | null>(null);
   const revision = useRef(-1), latest = useRef(''), opened = useRef(false), generation = useRef(0);
   const key = `classflow:chat-name:${role}:${sessionId}`;
@@ -122,7 +123,10 @@ export default function ChatRoom({ children, sessionId, role, enabled }: { child
       if (role === 'student') {
         const now = client.snapshot();
         const item = now.deck?.slides.find(s => s.slideNo === now.session.currentSlide)?.items.find(i => chatChoice(i, text) !== null);
-        const choiceIndex = chatChoice(item, text);
+        // 하나씩 나눠 적은 답도 이어서 읽는다
+        const before = item ? said.current.get(item.id) ?? [] : [];
+        const choiceIndex = chatChoice(item, text, before);
+        if (item && !now.session.revealAnswer) said.current.set(item.id, [...before, text].slice(-20));
         if (item && choiceIndex !== null && !now.session.revealAnswer) void client.send({ action: 'respond', itemId: item.id, choiceIndex, responderId: responderId() }).catch(() => {});
       }
     } finally { sending.current = false; setBusy(false); }

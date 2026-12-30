@@ -20,28 +20,46 @@ const find = (text: string, words: [string, RegExp][]) => words
   .flatMap(([name, re]) => [...text.matchAll(re)].map((m) => ({ name, at: m.index })))
   .sort((a, b) => a.at - b.at);
 
-/** 글에서 「dots의 회사/Duet의 회사」를 읽는다. 회사를 하나도 안 적었으면 null */
-function pairOf(text: string): string | null {
-  const companies = find(text, COMPANIES).filter((c, i, all) => i === 0 || all[i - 1].name !== c.name);
+type Pair = { dots?: string; duet?: string };
+const same = (a: Pair, b: Pair) => a.dots === b.dots && a.duet === b.duet;
+
+/**
+ * 글 하나를 읽어 지금까지의 짝에 더한다. 회사를 하나도 안 적었으면 null.
+ * 「챗GPT」, 「클로드」처럼 하나씩 나눠 보내도 보낸 순서대로 dots, Duet 자리에 넣는다.
+ * single = 회사 하나만 적은 글(제품 이름도 없음)
+ */
+function addText(before: Pair, text: string): { pair: Pair; single: boolean } | null {
+  const companies = find(text, COMPANIES).filter((c, i, all) => i === 0 || all[i - 1].name !== c.name).map((c) => c.name);
   if (!companies.length) return null;
   const products = find(text, PRODUCTS).filter((p, i, all) => all.findIndex((x) => x.name === p.name) === i);
-  const got: Record<string, string> = {};
   if (products.length) {
     // 「dots는 GPT, Duet은 클로드」도 「GPT dots, 클로드 Duet」도 적은 순서대로 짝이 맞는다
-    products.forEach((p, i) => { if (companies[i]) got[p.name] = companies[i].name; });
-  } else {
-    // 이름 없이 회사만 적으면 화면에 나온 순서(dots, Duet)로 본다
-    got.dots = companies[0].name;
-    if (companies[1]) got.duet = companies[1].name;
+    const pair = { ...before };
+    products.forEach((p, i) => { if (companies[i]) pair[p.name as keyof Pair] = companies[i]; });
+    return { pair, single: false };
   }
-  return `${got.dots ?? "?"}/${got.duet ?? "?"}`;
+  // 이름 없이 회사만 적으면 화면에 나온 순서(dots, Duet)로 본다
+  if (companies.length > 1) return { pair: { dots: companies[0], duet: companies[1] }, single: false };
+  const c = companies[0];
+  if (!before.dots) return { pair: { ...before, dots: c }, single: true };
+  if (!before.duet) return { pair: c === before.dots ? before : { ...before, duet: c }, single: true };
+  // 이미 둘 다 적었으면 마지막에 적은 둘로 본다
+  return { pair: c === before.duet ? before : { dots: before.duet, duet: c }, single: true };
 }
 
-/** 채팅 글이 답이면 보기 번호, 답이 아니면(회사 이름이 없으면) null */
-export function chatChoice(item: { question: string; options: string[] } | null | undefined, text: string): number | null {
-  if (!item?.question.startsWith(CHAT_QUIZ_MARK) || item.options.length < 2) return null;
-  const mine = pairOf(text);
-  if (!mine) return null;
-  const at = item.options.findIndex((o) => pairOf(o) === mine);
-  return at >= 0 ? at : item.options.length - 1;
+/** 채팅 글이 답이면 보기 번호, 답이 아니면(회사 이름이 없으면) null. before = 같은 문항에서 이 학생이 먼저 보낸 글 */
+export function chatChoice(item: { question: string; options: string[] } | null | undefined, text: string, before: string[] = []): number | null {
+  if (!item?.question.startsWith(CHAT_QUIZ_MARK) || item.options.length < 2 || !addText({}, text)) return null;
+  const options = item.options.map((o) => addText({}, o)?.pair ?? {});
+  let pair: Pair = {}, choice = item.options.length - 1;
+  for (const t of [...before, text]) {
+    const next = addText(pair, t);
+    if (!next) continue;
+    const at = options.findIndex((o) => same(o, next.pair));
+    // 이미 보기에 맞게 적은 뒤 「클로드 저도 써요」처럼 한 회사만 말한 글로는 답을 바꾸지 않는다
+    if (at < 0 && next.single && choice < item.options.length - 1) continue;
+    pair = next.pair;
+    choice = at >= 0 ? at : item.options.length - 1;
+  }
+  return choice;
 }
