@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SlideNote } from "@/lib/lecture/pptxNotes";
+import { expectFullscreenDrop } from "@/lib/lecture/keepFullscreen";
 
 // 2026-12-19 사용자 「핸드폰으로 대본 볼 때 가독성이 너무 안 좋다, 멀리서도 보이게 기본값을 크게」:
 // 2026-12-19 2차 「전체가 다 커졌다, 대본 안의 글씨만 크게」: 화면 폭 설정(viewport)은 빼서 버튼 줄은 예전 크기로 두고,
@@ -105,8 +106,9 @@ export default function SpeakerNotes({ sessionId, page, slideNo, total, added, s
   // CLS-123: 전체화면에서 window.open을 쓰면 크롬이 전체화면을 푼다. 항상 위에 뜨는 작은 창(Document PiP)은 풀지 않고, 전체화면 뒤로 숨지도 않는다
   const floatOverPresentation = async () => {
     const pip = (window as { documentPictureInPicture?: { requestWindow(o: { width: number; height: number }): Promise<Window> } }).documentPictureInPicture;
+    expectFullscreenDrop();
     if (!pip) { detach(); return; }
-    try { show(await pip.requestWindow({ width: 520, height: 560 })); } catch { detach(); }
+    try { show(await pip.requestWindow({ width: 520, height: 560 })); } catch { expectFullscreenDrop(); detach(); }
   };
   const resize = (delta: number) => setSize((s) => {
     const next = Math.max(0, Math.min(SIZES.length - 1, s + delta));

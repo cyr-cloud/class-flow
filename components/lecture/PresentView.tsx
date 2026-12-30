@@ -16,6 +16,7 @@ import StrollCharacter, { StrollToggle } from "./StrollCharacter";
 import LiveTimer from "./LiveTimer";
 import LiveRanking from "./LiveRanking";
 import { liveClient } from "@/lib/live/client";
+import { takeFullscreenDrop } from "@/lib/lecture/keepFullscreen";
 import { ChatToggle, ChatPanel, useChat } from "../chat/ChatRoom";
 
 const noSubscribe = () => () => {};
@@ -111,12 +112,24 @@ export default function PresentView({
       /* 막혀 있으면 오버레이만으로 진행 */
     });
 
-    const onChange = () => {
-      if (!document.fullscreenElement) onClose();
+    // CLS-124: 대본 창 때문에 풀렸으면 발표를 닫지 않고 되돌린다. 브라우저가 바로는 막으면 다음 클릭이나 키 입력 때 되돌린다
+    let dropped = false;
+    const back = (e?: Event) => {
+      if (!dropped || (e instanceof KeyboardEvent && e.key === "Escape")) return;
+      void el?.requestFullscreen?.().catch(() => { /* 다음 입력 때 다시 */ });
     };
+    const onChange = () => {
+      if (document.fullscreenElement) { dropped = false; return; }
+      if (takeFullscreenDrop()) { dropped = true; back(); return; }
+      onClose();
+    };
+    window.addEventListener("pointerup", back, true);
+    window.addEventListener("keydown", back, true);
     document.addEventListener("fullscreenchange", onChange);
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
+      window.removeEventListener("pointerup", back, true);
+      window.removeEventListener("keydown", back, true);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     };
   }, [onClose]);
