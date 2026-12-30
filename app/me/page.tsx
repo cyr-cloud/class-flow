@@ -12,8 +12,10 @@ import { readFootprints } from '@/lib/footprints/store';
 import { readNickname } from '@/lib/profile/store';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { checkAdmin } from '@/lib/auth/admin';
-import { canTeach, dayTitle, periodText } from '@/lib/course/days';
-import { listMyCourses } from '@/lib/course/dayStore';
+import { canTeach, periodText } from '@/lib/course/days';
+import { listDaysOf, listMyCourses } from '@/lib/course/dayStore';
+import { todayKst } from '@/lib/home/news';
+import MyCourseList from '@/components/me/MyCourseList';
 import LogoutButton from './LogoutButton';
 import MyClassroom from '@/components/me/MyClassroom';
 import RankingHideToggle from '@/components/ranking/RankingHideToggle';
@@ -27,7 +29,6 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = tabMetadata('room', '마이페이지 — ClassFlow');
 
 // 마이페이지. 학생이 참여한 수업·내 결과물은 「내 강의실」(CLS-43)에서 보인다.
-const SHORT_VISIBILITY = { draft: '준비 중', unlisted: '링크 공개', public: '공개' } as const;
 const PROVIDER_LABEL: Record<string, string> = { email: '이메일', google: '구글', 'custom:naver': '네이버' };
 
 export default async function MePage() {
@@ -44,6 +45,7 @@ export default async function MePage() {
   // 모드(CLS-67): 학생이 기본, 강사는 신청 → 관리자 승인
   const mode = await teacherStatus(await createUserClient({ readOnly: true }), user.id, roles).catch(() => 'none' as const);
   const myCourses = teacher ? await listMyCourses(await createUserClient({ readOnly: true })) : [];
+  const myDays = myCourses.length ? await listDaysOf(await createUserClient({ readOnly: true }), myCourses.map((c) => c.id)) : [];
   // CLS-102 보조강사 · 운영매니저로 함께하는 수업(옛 /ops 「수업 참여 현황」을 대신한다)
   const teamCourses = await listTeamCourses(await createUserClient({ readOnly: true })).catch(() => []);
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
@@ -128,19 +130,7 @@ export default async function MePage() {
           {myCourses.length === 0 ? (
             <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">아직 만든 수업이 없어요. 수업을 만들고 차시(하루 수업)마다 교안, 실습, 갤러리를 모아 둘 수 있어요.</p>
           ) : (
-            <ul className="divide-y divide-line">
-              {myCourses.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/me/courses/${c.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 hover:bg-gardenia">
-                    <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{c.title}</span>
-                    <span className="text-xs text-mute">{SHORT_VISIBILITY[c.visibility]}</span>
-                    <span className="basis-full text-sm text-ink-soft">
-                      {[c.org, periodText(c.starts_on, c.ends_on), `차시 ${c.day_count}개`, c.next_day ? `다음 수업 ${dayTitle(c.next_day)}` : ''].filter(Boolean).join(', ')}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <MyCourseList courses={myCourses} days={myDays} today={todayKst()} />
           )}
           {/* 교안 없이 PDF 하나로 바로 여는 실시간 수업 — 승인된 강사만(CLS-68, 첫 화면에서 옮김) */}
           <p className="border-t border-line px-5 py-3 text-sm text-ink-soft">

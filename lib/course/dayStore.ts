@@ -1,6 +1,7 @@
 // 일자 · 과정 홈 칸 · 강사 메모 DB 읽기·쓰기 (CLS-00). 사용자 세션 클라이언트로 부르므로
 // 쓰기는 RLS(can_manage_course: 관리자 또는 주인 강사)가 막는다. 학생은 *_for_viewer 함수로만 읽는다.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { CourseDay } from './myCourseList.ts';
 import { moveInOrder, type BlockInput, type ClassDay, type CourseBlock, type DayInput, type DayLessonInput, type MyCourse, type MyCourseInput } from './days.ts';
 import { nextLessonNumber, type Course, type Lesson } from './model.ts';
 import type { WriteResult } from './store';
@@ -28,6 +29,16 @@ export async function listMyCourses(client: SupabaseClient): Promise<MyCourse[]>
   if (error || !data || !owned) return [];
   const mine = new Set(owned.map((c: { id: string }) => c.id));
   return (data as MyCourse[]).filter((c) => mine.has(c.id));
+}
+
+/** 여러 수업의 차시 날짜만 한 번에(「내 수업」에서 할 수업과 끝난 수업을 나눈다). 한 번에 1,000개씩 */
+export async function listDaysOf(client: SupabaseClient, courseIds: string[]): Promise<CourseDay[]> {
+  const out: CourseDay[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data } = await client.from('class_days').select('course_id,day,kind,title').in('course_id', courseIds).order('id').range(from, from + 999);
+    out.push(...((data as CourseDay[] | null) ?? []));
+    if ((data?.length ?? 0) < 1000) return out;
+  }
 }
 
 export async function listDays(client: SupabaseClient, courseId: string): Promise<ClassDay[]> {
