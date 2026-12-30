@@ -1,0 +1,40 @@
+"use client";
+
+// 전설 스킬 효과(GAME-326). 발밑 층(under)은 사람 칸에, 머리 위 층(over)은 이름표 칸에 그린다. 눈에 씌우는 것은 PersonDeco가 맡는다
+import type { SkillKind } from "@/lib/space/skills";
+import styles from "./SkillFx.module.css";
+
+/** from: 스킬을 쓴 사람인지, 곁에서 걸린 사람인지 */
+export interface Fx { id: number; pid: string; kind: SkillKind; from: boolean; left?: boolean }
+const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+export function SkillUnder({ fx }: { fx: Fx }) {
+  if (fx.kind === "royal" && fx.from) return <span className={styles.carpet} aria-hidden="true" />;
+  if (fx.kind === "spotlight" && fx.from) return <span className={styles.pool} aria-hidden="true" />;
+  return null;
+}
+
+export function SkillOver({ fx }: { fx: Fx }) {
+  const { kind, from } = fx;
+  if (kind === "solve") return <span className={styles.stamp} aria-hidden="true">해결!</span>;
+  if (kind === "stars") return from ? <span className={styles.sign} data-tone="star" aria-hidden="true">오늘의 별점</span>
+    : <span className={styles.stars} aria-hidden="true">{seq(5).map((i) => <i key={i} style={{ animationDelay: `${i * 0.16}s` }}>★</i>)}</span>;
+  if (kind === "soldout") return <span aria-hidden="true"><span className={styles.sign}>완판!</span><span className={styles.confetti}>{seq(16).map((i) => <i key={i} style={{ "--a": `${(i % 8) * 22 - 77}px`, "--b": `${-70 - (i * 37) % 70}px`, "--c": ["#e5484d", "#f5a524", "#46a758", "#3e8ed0", "#8e4ec6"][i % 5], animationDelay: `${(i % 4) * 0.09}s` } as React.CSSProperties} />)}</span></span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  if (kind === "royal") return from ? null : <img className={styles.crown} src="/space/deco/hat-crown.webp" alt="" aria-hidden="true" draggable={false} />;
+  if (kind === "roses") return <span className={styles.petals} aria-hidden="true">{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 26 - 65}px`, animationDelay: `${i * 0.35}s` } as React.CSSProperties}>🌹</i>)}</span>;
+  if (kind === "spotlight") return <span className={styles.beam} aria-hidden="true">{seq(8).map((i) => <i key={i} style={{ left: `${18 + (i * 29) % 66}%`, top: `${22 + (i * 41) % 66}%`, animationDelay: `${i * 0.24}s` }}>✦</i>)}</span>;
+  if (kind === "blade") return (
+    <span className={styles.blade} data-left={fx.left || undefined} aria-hidden="true">
+      <svg className={styles.arc} viewBox="0 0 200 200"><path d="M40 28A92 92 0 0 1 176 150A112 112 0 0 0 40 28Z" fill="#eaf6ff" /><path d="M62 36A88 88 0 0 1 172 132A98 98 0 0 0 62 36Z" fill="#fff" /></svg>
+      <svg className={styles.sword} viewBox="0 0 24 120"><path d="M12 2L17 14V84H7V14Z" fill="#dfe9f2" stroke="#3b2a1d" strokeWidth="2.5" strokeLinejoin="round" /><path d="M12 10V82" stroke="#fff" strokeWidth="2" /><rect x="1.5" y="84" width="21" height="6" rx="3" fill="#c9a24a" stroke="#3b2a1d" strokeWidth="2.5" /><rect x="8" y="90" width="8" height="26" rx="4" fill="#8f2230" stroke="#3b2a1d" strokeWidth="2.5" /></svg>
+      {seq(9).map((i) => <i key={i} style={{ "--a": `${20 + (i * 31) % 90}px`, "--b": `${-60 + (i * 23) % 100}px`, animationDelay: `${0.3 + i * 0.05}s` } as React.CSSProperties}>❄</i>)}
+    </span>
+  );
+  return <span className={styles.hearts} aria-hidden="true">{seq(from ? 6 : 3).map((i) => <i key={i} style={{ "--a": `${((i * 47) % 100) - 50}px`, animationDelay: `${i * 0.4}s` } as React.CSSProperties}>💗</i>)}</span>;
+}
+
+/** 루네의 장미 길: 지나간 자리에 남는 장미 */
+export function RoseTrail({ list }: { list: readonly { id: number; x: number; y: number }[] }) {
+  return <>{list.map((r) => <span key={r.id} className={styles.rose} style={{ left: r.x, top: r.y, zIndex: r.y - 6 }} aria-hidden="true">🌹</span>)}</>;
+}

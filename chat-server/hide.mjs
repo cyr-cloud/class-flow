@@ -2,7 +2,8 @@
 // 마을에서 여는 숨바꼭질. 모집 → 숨기 → 찾기 → 끝.
 // 사용자 결정(2026-12-15 「어차피 에셋 뒤에 숨을 공간은 많으니 이름표만 안보이게 가려주면 될듯? 6으로 치고 다니면서 찾을수있게」):
 // 소품으로 변신하지 않는다. 숨는 사람은 건물·나무 뒤에 숨고 이름표만 가린다. 술래가 6번(치기)으로 치면 들킨다.
-// 힌트는 없다(2026-12-15 사용자 「힌트 빼도 될거같은데」). 마을 안에서만 하고, 다른 존으로 나가면 빠진다.
+// 힌트는 없다(2026-12-15 사용자 「힌트 빼도 될거같은데」).
+// 모집한 사람이 있는 존에서 한다(2026-12-30 사용자 「숨바꼭질도 아무데서나 할수있게 해줘, 대신 숨바꼭질 모집한 사람이 있는 존에서 시작하게」). 끝날 때까지 다른 존으로 못 간다.
 // 방(마을) 하나에 한 판. 판정은 모두 서버가 한다. 보상은 아직 없다.
 export const HIDE = {
   GATHER: 20000, // 모집
@@ -14,14 +15,14 @@ export const HIDE = {
 };
 
 /**
- * people(): 지금 마을(광장 있는 곳)에 있는 사람들 [{ pid, name }]
+ * people(zone): 지금 그 존에 있는 사람들 [{ pid, name }]. open(p)의 p.zone이 이번 판을 하는 존이다
  * send(event, payload): 방 모두에게 알림
  * prepare(pids, seeker): 숨기가 시작될 때 참가자의 집중·앉기 등을 푼다
  * away(pid): 접속이 잠깐 끊겨 돌아오기를 기다리는 사람인가(GAME-197). 숨기가 시작될 때 빼지 않는다
  */
 export function createHide({ now = Date.now, random = Math.random, people, send, prepare = () => {}, away = () => false }) {
   let g = null, coolUntil = 0;
-  const view = () => g && { phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, seeker: g.seeker, players: [...g.players.keys()], hiders: [...g.hiders], found: [...g.found] };
+  const view = () => g && { zone: g.zone, phase: g.phase, left: Math.max(0, g.endsAt - now()), host: g.host, seeker: g.seeker, players: [...g.players.keys()], hiders: [...g.hiders], found: [...g.found] };
   const tell = () => send('hide', view());
   function end(win, why) {
     if (!g) return;
@@ -33,7 +34,7 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
     send('hide', null);
   }
   function startHiding() {
-    const here = new Set(people().map((p) => p.pid));
+    const here = new Set(people(g.zone).map((p) => p.pid));
     for (const pid of [...g.players.keys()]) if (!here.has(pid) && !away(pid)) g.players.delete(pid);
     if (g.players.size < HIDE.MIN) return end(null, 'few');
     const pids = [...g.players.keys()];
@@ -46,6 +47,8 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
   }
   return {
     view,
+    /** 이번 판을 하는 존(판이 없으면 null) */
+    zone: () => g?.zone ?? null,
     /** 이 사람이 지금 판에 들어 있나(모집 중 포함) */
     has: (pid) => !!g?.players.has(pid),
     /** 숨기·찾기가 도는 중의 참가자인가 */
@@ -60,8 +63,9 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
       const t = now();
       if (g) return { ok: false, error: '이미 숨바꼭질이 열려 있어요.' };
       if (t < coolUntil) return { ok: false, error: `조금 뒤에 다시 열 수 있어요. (${Math.ceil((coolUntil - t) / 1000)}초)` };
-      if (!people().some((x) => x.pid === p.pid)) return { ok: false, error: '마을에서만 열 수 있어요.' };
-      g = { phase: 'gather', endsAt: t + HIDE.GATHER, host: p.pid, players: new Map([[p.pid, p.name]]), seeker: null, hiders: new Set(), found: new Set() };
+      const zone = p.zone ?? 'village';
+      if (!people(zone).some((x) => x.pid === p.pid)) return { ok: false, error: '여기서는 열 수 없어요.' };
+      g = { zone, phase: 'gather', endsAt: t + HIDE.GATHER, host: p.pid, players: new Map([[p.pid, p.name]]), seeker: null, hiders: new Set(), found: new Set() };
       tell();
       return { ok: true };
     },
@@ -69,7 +73,7 @@ export function createHide({ now = Date.now, random = Math.random, people, send,
       if (!g || g.phase !== 'gather') return { ok: false, error: '지금은 참가할 수 없어요. 다음 판을 기다려 주세요.' };
       if (g.players.has(p.pid)) return { ok: true };
       if (g.players.size >= HIDE.MAX) return { ok: false, error: `한 판에 ${HIDE.MAX}명까지 할 수 있어요.` };
-      if (!people().some((x) => x.pid === p.pid)) return { ok: false, error: '마을에 있어야 참가할 수 있어요.' };
+      if (!people(g.zone).some((x) => x.pid === p.pid)) return { ok: false, error: '숨바꼭질을 하는 존에 있어야 참가할 수 있어요.' };
       g.players.set(p.pid, p.name);
       tell();
       return { ok: true };

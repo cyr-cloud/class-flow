@@ -122,8 +122,8 @@ const SLIDES: Slide[] = [
   },
   {
     // 마을 숨바꼭질(GAME-189, 2026-12-15). 숫자는 chat-server/hide.mjs 그대로(3~12명 · 모으기 20초 · 숨기 30초 · 찾기 3분)
-    id: "hide", posted: "2026-12-15", tag: "NEW 숨바꼭질", title: "마을에서 숨바꼭질을 해요", village: true, tone: "bg-[#e4ecdf]",
-    text: "마을 위쪽 「🎮 게임」에서 숨바꼭질을 열면 3명부터 시작돼요. 숨는 사람은 30초 동안 이름표가 사라진 채로 숨고, 술래는 3분 동안 돌아다니며 6번(🥊)으로 쳐서 찾아요.",
+    id: "hide", posted: "2026-12-15", tag: "NEW 숨바꼭질", title: "어느 존에서든 숨바꼭질을 해요", village: true, tone: "bg-[#e4ecdf]",
+    text: "위쪽 「🎮 게임」에서 숨바꼭질을 열면 지금 있는 존에서 3명부터 시작돼요. 참가한 사람은 모두 그 존으로 모여요. 숨는 사람은 30초 동안 이름표가 사라진 채로 숨고, 술래는 3분 동안 돌아다니며 6번(🥊)으로 쳐서 찾아요.",
     chips: ["🙈 숨는 사람은 이름표가 안 보여요", "🔦 술래는 6번으로 찾기", "👥 3~12명, 찾기 3분"],
     art: <div className="flex h-full items-center justify-center gap-3"><span aria-hidden="true" className="text-[96px] leading-none motion-safe:animate-bounce">🙈</span><span aria-hidden="true" className="text-[80px] leading-none">🔦</span></div>,
   },

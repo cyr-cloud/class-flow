@@ -3,7 +3,7 @@
 import { CATCH, SPOTS, STAY, appearAt, callCode, callOf, chainCode, drift, slotOf } from './bot.mjs';
 import { NEAR, SPOT, createScreen, verifyLucky, verifyVideo } from './screen.mjs';
 import { hasBadWord } from './badwords.mjs';
-import { createHide } from './hide.mjs';
+import { createHide, HIDE } from './hide.mjs';
 import { createDraw } from './draw.mjs';
 import { mayStay, verifyHousePass, verifyHousePolicy } from './house.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
@@ -219,6 +219,8 @@ export function readBuffs(list, t) {
   return out;
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
+/** 전설 전용 스킬(GAME-326): lib/space/skills.ts와 같은 값 */
+const SKILL_CHARS = new Set([14, 15, 16, 30, 31, 32, 116, 117]), SKILL_REST = 20_000;
 const view = (p) => ({ ...(p.onair ? { onair: p.onair } : {}), ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
@@ -232,13 +234,15 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   }
   const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), teamFights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map(), tquiz: null }));
   // 숨바꼭질(GAME-189): 마을 방마다 한 판. 시작하면 참가자의 집중·앉기·춤을 푼다
+  /** 스킬을 마지막으로 쓴 시간. 나갔다 들어와도 쉬는 시간이 이어진다 */
+  const skillAt = new Map();
   for (const room of rooms) room.hide = createHide({
     now,
-    people: () => [...room.people.values()].filter((p) => p.place === 'village').map((p) => ({ pid: p.pid, name: p.name })),
+    people: (zone) => [...room.people.values()].filter((p) => p.place === zone).map((p) => ({ pid: p.pid, name: p.name })),
     send: (event, payload) => {
       space.to(room.key).emit(event, payload);
       // 다른 존에서 참가해 마을로 온 사람에게 「원래 존으로 돌아가기」를 띄운다(2026-12-22 사용자 「원래 있던 존으로 돌려보내기」)
-      if (event === 'hide:end') for (const p of room.people.values()) if (p.hideFrom) p.socket.emit('hide:home', { place: p.hideFrom.place });
+      if (event === 'hide:end') for (const p of [...room.people.values()]) hideOver(room, p);
     },
     away: (pid) => [...hideAway.values()].some((w) => w.room === room && w.pid === pid && w.until > now()),
     prepare: (pids) => {
@@ -250,6 +254,22 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       }
     },
   });
+  /** 숨바꼭질이 끝났거나 참가를 취소했다. 그 존을 아직 안 연 손님은 바로 원래 있던 곳으로, 나머지는 돌아갈지 고른다 */
+  function hideOver(room, p) {
+    if (!p.hideFrom) return;
+    if (p.hideGuest) hideHome(room, p); else p.socket.emit('hide:home', { place: p.hideFrom.place });
+  }
+  /** 숨바꼭질을 하러 오기 전에 있던 곳으로 돌려보낸다. 불려서 와 있던 손님 자격도 되돌린다. 갈 수 없게 됐으면 마을로 */
+  function hideHome(room, p) {
+    const from = p.hideFrom;
+    p.hideFrom = null;
+    delete p.hideGuest;
+    if (from.guest !== undefined && (!from.market || marketOn(now()))) { p.guest = from.guest; if (from.market) p.market = true; }
+    if (mayEnter(p, from.place)) { warp(room, p, from.place, from.x, from.y, 'hide'); return true; }
+    warp(room, p, 'village', START.x + Math.random() * 360 - 180, START.y + Math.random() * 180 - 90, 'hide');
+    return false;
+  }
+  const HIDE_STAY = '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.';
   const banned = new Map(); // 계정 → 다시 들어올 수 있는 때
   const luckyUsed = new Map(); // 전설 축하 표 → 끝나는 때(한 번만 쓰게, GAME-94)
   // 꼬마 AI: 마을마다 한 마리, 판마다 한 번. 누가 잡으면 모든 마을에서 사라진다
@@ -487,10 +507,10 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   const canHost = (host, zone) => zone !== 'village' && opened(host, zone);
   const mayCome = (you, host, zone) => mayEnter(you, zone) || canHost(host, zone);
   /** 손님 자격은 그 존(과 그 존의 집) 안에 있는 동안만 */
-  const keepGuest = (p) => { if (p.guest !== undefined && (houseOf(p.place) ? parentOf(p.place) : p.place) !== p.guest) { delete p.guest; delete p.market; } };
+  const keepGuest = (p) => { if (p.guest !== undefined && (houseOf(p.place) ? parentOf(p.place) : p.place) !== p.guest) { delete p.guest; delete p.market; delete p.hideGuest; } };
   function leave(room, p) {
     endFocus(room, p);
-    if (room.hide.has(p.pid) && p.place === 'village') hideAway.set(p.id, { room, pid: p.pid, x: p.x, y: p.y, until: now() + HIDE_AWAY_MS });
+    if (room.hide.has(p.pid) && p.place === room.hide.zone()) hideAway.set(p.id, { room, pid: p.pid, place: p.place, x: p.x, y: p.y, from: p.hideFrom, guest: p.guest, market: p.market, hideGuest: p.hideGuest, until: now() + HIDE_AWAY_MS });
     else room.hide.drop(p.pid);
     room.draw.drop(p.pid);
     room.people.delete(p.id);
@@ -535,7 +555,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     };
     // 새로 고침해도 같은 장소로(2026-12-02 사용자 「새로 고침하면 마을로 가네, 똑같은 존 유지」). 들어갈 수 있는 장소일 때만, 그 장소 입구에서 시작
     const back = socket.handshake.auth?.place;
-    if (rejoin) Object.assign(me, { pid: rejoin.pid, x: rejoin.x, y: rejoin.y });
+    if (rejoin) Object.assign(me, { pid: rejoin.pid, place: rejoin.place, x: rejoin.x, y: rejoin.y, hideFrom: rejoin.from ?? null, ...(rejoin.guest !== undefined && { guest: rejoin.guest }), ...(rejoin.market && { market: true }), ...(rejoin.hideGuest && { hideGuest: true }) });
     else if (typeof back === 'string' && Object.hasOwn(ZONE, back) && mayEnter(me, back)) {
       const spot = ZONE[back].start;
       Object.assign(me, { place: back, x: spot.x + Math.random() * 60 - 30, y: spot.y + Math.random() * 30 - 15 });
@@ -898,20 +918,25 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       ack({ ok: true });
     });
     // 꼬마 AI 잡기: 가까이에 있어야 한다(하루 몇 번이든). 값은 잡은 사람에게만 준다
-    // 숨바꼭질(GAME-189): 마을에서 열고(모집 20초), 모집 중에 참가한다
-    // 2026-12-22 사용자 「숨바꼭질도 모든 존에서 가능하되 참석을 누른 사람들은 마을존으로 이동하도록」: 어느 존에서든 열고 참가하면 마을 광장으로 옮긴다
-    const toVillageForHide = () => {
-      if (me.place === 'village') return;
-      me.hideFrom = { place: me.place, x: me.x, y: me.y };
-      warp(room, me, 'village', START.x + Math.random() * 360 - 180, START.y + Math.random() * 180 - 90, 'hide');
+    // 숨바꼭질(GAME-189): 어느 존에서든 열고(모집 20초), 모집 중에 참가한다
+    // 2026-12-30 사용자 「숨바꼭질 모집한 사람이 있는 존에서 시작하게 해주고, 그 존으로 다들 이동시킨다음」: 참가하면 그 존 입구로 옮긴다. 집 안에서 열면 그 집 문 앞에서 한다
+    const toHideZone = (zone) => {
+      if (me.place === zone) return;
+      const inside = houseOf(me.place), door = inside && HOUSE_DOORS[inside].place === zone ? HOUSE_DOORS[inside] : null, spot = door ?? ZONE[zone]?.start ?? START, r = zone === 'village' && !door ? 180 : 40;
+      me.hideFrom = { place: me.place, x: me.x, y: me.y, ...(me.guest !== undefined && { guest: me.guest }), ...(me.market && { market: true }) };
+      const guest = !mayEnter(me, zone);
+      if (guest) me.guest = zone;
+      warp(room, me, zone, spot.x + (Math.random() * 2 - 1) * r, spot.y + (door ? 30 : 0) + (Math.random() - 0.5) * r, 'hide');
+      if (guest) me.hideGuest = true;
     };
     socket.on('hide:open', (ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed()) return ack({ ok: false, error: '열지 못했어요.' });
-      const was = me.place;
-      toVillageForHide();
-      const r = room.hide.open({ pid: me.pid, name: me.name });
-      if (!r.ok && was !== 'village') me.hideFrom = null;
+      const zone = houseOf(me.place) ? parentOf(me.place) : me.place;
+      if (room.hide.view()) return ack({ ok: false, error: '이미 숨바꼭질이 열려 있어요.' });
+      toHideZone(zone);
+      const r = room.hide.open({ pid: me.pid, name: me.name, zone });
+      if (!r.ok) hideOver(room, me);
       ack(r);
     });
     socket.on('hide:join', (ack) => {
@@ -919,7 +944,12 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (!allowed()) return ack({ ok: false, error: '참가하지 못했어요.' });
       const v = room.hide.view();
       if (!v || v.phase !== 'gather') return ack({ ok: false, error: '지금은 참가할 수 없어요. 다음 판을 기다려 주세요.' });
-      toVillageForHide();
+      if (v.players.includes(me.pid)) return ack({ ok: true });
+      if (v.players.length >= HIDE.MAX) return ack({ ok: false, error: `한 판에 ${HIDE.MAX}명까지 할 수 있어요.` });
+      const host = [...room.people.values()].find((p) => p.pid === v.host);
+      // 모집한 사람이 연 존이면 아직 안 연 사람도 이번 판 동안만 손님으로 들어온다
+      if (!mayEnter(me, v.zone) && !(host && canHost(host, v.zone))) return ack({ ok: false, error: `아직 ${ZONE_NAME[v.zone]} 존에 갈 수 없어요.` });
+      toHideZone(v.zone);
       ack(room.hide.join({ pid: me.pid, name: me.name }));
     });
     // 그림으로 말해요(GAME-253): 어느 존에서든 열고 참가한다
@@ -950,18 +980,14 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 판이 끝난 뒤 원래 있던 존으로 돌아가기(그 존에 다시 갈 수 있어야 한다)
     socket.on('hide:back', (ack) => {
       if (typeof ack !== 'function') return;
-      const from = me.hideFrom;
-      me.hideFrom = null;
-      if (!allowed() || !from || room.hide.has(me.pid) || me.place !== 'village') return ack({ ok: false, error: '돌아가지 못했어요.' });
-      if (!mayEnter(me, from.place)) return ack({ ok: false, error: '그 존에는 다시 갈 수 없어요.' });
-      warp(room, me, from.place, from.x, from.y, 'hide');
-      ack({ ok: true });
+      if (!allowed() || !me.hideFrom || room.hide.has(me.pid)) return ack({ ok: false, error: '돌아가지 못했어요.' });
+      ack(hideHome(room, me) ? { ok: true } : { ok: false, error: '그 존에는 다시 갈 수 없어서 마을로 왔어요.' });
     });
     // 모집 중 참가 취소
     socket.on('hide:leave', (ack) => {
       if (typeof ack !== 'function') return;
       const r = room.hide.leave(me.pid);
-      if (r.ok && me.hideFrom) socket.emit('hide:home', { place: me.hideFrom.place });
+      if (r.ok) hideOver(room, me);
       ack(r);
     });
     socket.on('catch', (ack) => {
@@ -980,7 +1006,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const hin = houseOf(to), hout = houseOf(me.place);
       if (!allowed() || (to !== 'village' && !Object.hasOwn(ZONE, to) && !hin) || to === me.place) return ack({ ok: false, error: '들어가지 못했어요.' });
       // 숨바꼭질에 참가한 동안에는 다른 존으로 못 간다(GAME-196)
-      if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: HIDE_STAY });
       // 집 안(GAME-212): 들어갈 때는 그 집이 있는 존의 문 앞에서, 나갈 때는 어디서든 그 집 문 앞으로(집이 비워지면 화면이 바로 내보낸다)
       if (hin || hout) {
         const d = HOUSE_DOORS[hin ?? hout];
@@ -1022,6 +1048,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     socket.on('jump', (to, ack) => {
       if (typeof ack !== 'function') return;
       if (!allowed() || (to !== 'village' && !Object.hasOwn(ZONE, to)) || to === me.place) return ack({ ok: false, error: '가지 못했어요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: HIDE_STAY });
       // 그 컬렉션 캐릭터가 하나라도 있어야 갈 수 있다(2026-12-03 사용자 「없는 사람은 아직 해당 존에 갈 수 없어요」)
       if (!mayEnter(me, to)) return ack({ ok: false, error: `아직 ${ZONE_NAME[to]} 존에 갈 수 없어요. ${ZONE_NAME[to]} 캐릭터를 하나라도 모으거나 앞 컬렉션 기본 캐릭터를 모두 모으면 열려요.` });
       const t = now();
@@ -1037,6 +1064,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       const spot = typeof key === 'string' && Object.hasOwn(QUEST_SPOTS, key) ? QUEST_SPOTS[key] : null;
       if (!allowed() || !spot) return ack({ ok: false, error: '가지 못했어요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: HIDE_STAY });
       if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${ZONE_NAME[spot.place]} 존에 갈 수 없어요.` });
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
@@ -1066,6 +1094,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       const spot = typeof id === 'string' && Object.hasOwn(HOUSE_DOORS, id) ? HOUSE_DOORS[id] : null;
       if (!allowed() || !spot) return ack({ ok: false, error: '가지 못했어요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: HIDE_STAY });
       if (!mayEnter(me, spot.place)) return ack({ ok: false, error: `아직 ${ZONE_NAME[spot.place]} 존에 갈 수 없어요.` });
       const t = now();
       if (t - (me.jumpAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
@@ -1084,7 +1113,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const t = now();
       if (t - (me.gotoAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       if (!mayEnter(me, you.place)) return ack({ ok: false, error: `${ZONE_NAME[you.place] ?? '그 장소'} 컬렉션을 열면 갈 수 있어요.` });
-      if (room.hide.playing(you.pid) || room.hide.playing(me.pid)) return ack({ ok: false, error: '숨바꼭질 중에는 갈 수 없어요.' });
+      if (room.hide.playing(you.pid) || room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질 중에는 갈 수 없어요.' });
       admit(room, teamZone(you), me);
       if (lockedOut(room.locks, teamZone(you), me.pid)) return ack({ ok: false, error: '그 사람은 잠긴 팀 방에 있어요.' });
       me.gotoAt = t;
@@ -1163,7 +1192,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 화면이 사이트(/api/space/guest)에 내면 그 존의 퀴즈 · 가게 · 미션이 잠깐 열린다
     socket.on('guest:pass', (ack) => {
       if (typeof ack !== 'function') return;
-      if (!allowed() || me.guest === undefined || me.market || opened(me, me.guest)) return ack({ ok: false }); // 야시장 손님은 구경과 물건 사기만(가게 문제 · 방탈출은 골목을 연 사람과 초대받은 사람만)
+      if (!allowed() || me.guest === undefined || me.market || me.hideGuest || opened(me, me.guest)) return ack({ ok: false }); // 야시장 손님은 구경과 물건 사기만(가게 문제 · 방탈출은 골목을 연 사람과 초대받은 사람만)
       ack({ ok: true, zone: me.guest, ticket: oxSign('guest', { id: me.id, zone: me.guest, exp: now() + 60000 }) });
     });
     // 야시장 가기(GAME-308, 2026-12-29 질문지 「야시장 시간엔 모두」): 열린 동안 누구나 골목 노점 앞으로. 골목을 안 연 사람은 야시장 손님이라 자정에 마을로 돌아온다
@@ -1171,7 +1200,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       if (typeof ack !== 'function') return;
       if (!allowed()) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       if (!marketOn(now())) return ack({ ok: false, error: '야시장은 금, 토, 일 저녁 6시부터 자정까지 열려요.' });
-      if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝날 때까지 다른 곳으로 갈 수 없어요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: HIDE_STAY });
       if (now() - (me.marketAt ?? -1e9) < 3000) return ack({ ok: false, error: '조금 뒤에 다시 눌러 주세요.' });
       me.marketAt = now();
       if (!mayEnter(me, 'golmok')) { me.guest = 'golmok'; me.market = true; }
@@ -1189,6 +1218,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       const host = [...room.people.values()].find((p) => p.pid === m.from);
       if (!host) return ack({ ok: false, error: '부른 사람이 마을을 나갔어요.' });
       if (!m.yes) { host.socket.emit('summon:reply', { pid: me.pid, name: me.name, yes: false }); return ack({ ok: true }); }
+      if (room.hide.has(me.pid) || room.hide.playing(host.pid)) return ack({ ok: false, error: '숨바꼭질이 끝난 뒤에 갈 수 있어요.' });
       if (cave) { // 동굴 부르기(GAME-228): 부른 사람 옆이 아니라 동굴 입구 앞으로
         if (!mayCome(me, host, 'fantasy')) return ack({ ok: false, error: '판타지 모험대 컬렉션을 열면 갈 수 있어요.' });
         if (!mayEnter(me, 'fantasy')) me.guest = 'fantasy';
@@ -1216,7 +1246,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       room.gatherAt = t;
       let moved = 0, door = 0;
       for (const p of room.people.values()) {
-        if (p === me) continue;
+        if (p === me || room.hide.has(p.pid)) continue; // 숨바꼭질 중인 사람은 그대로 둔다
         moved++;
         const ring = (moved % 12) / 12 * Math.PI * 2, r = 70 + Math.floor(moved / 12) * 45;
         if (mayEnter(p, me.place)) warp(room, p, me.place, me.x + Math.cos(ring) * r, me.y + Math.sin(ring) * r * 0.6, 'gather');
@@ -1382,6 +1412,18 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     });
     // 치기(2026-12-03 사용자 「zep 찌르기처럼 권투 글러브 나오면서 치기, 상대가 흔들리게 6번으로」): 같은 장소 가장 가까운 사람(PUNCH_NEAR 안, 집중 중 빼고)에게. 없으면 허공. 0.15초에 한 번, 10초에 40번까지
     // (2026-12-03 사용자 「1~5는 연속키가 잘 먹히는데 6은 연속으로 누르면 버퍼링」: 0.8초·10초 6번이라 연타가 씹혔다)
+    // 전설 전용 스킬(GAME-326): 보이는 효과만 전한다. 발자국 · 점수에는 아무 일도 없다. 캐릭터 번호는 서명된 입장권의 것만 믿는다
+    socket.on('skill', (ack) => {
+      if (typeof ack !== 'function' || !allowed()) return;
+      if (!SKILL_CHARS.has(me.char)) return ack({ ok: false, error: '전설 캐릭터의 스킬이에요.' });
+      if (me.focus) return ack({ ok: false, error: '집중이 끝난 뒤에 쓸 수 있어요.' });
+      if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝난 뒤에 쓸 수 있어요.' });
+      const left = SKILL_REST - (now() - (skillAt.get(me.id) ?? -1e12));
+      if (left > 0) return ack({ ok: false, left, error: `${Math.ceil(left / 1000)}초 뒤에 다시 쓸 수 있어요.` });
+      skillAt.set(me.id, now());
+      ack({ ok: true, left: SKILL_REST });
+      space.to(room.key).emit('skill', { pid: me.pid, char: me.char });
+    });
     socket.on('punch', () => {
       if (!allowed()) return;
       const t = now();
@@ -1522,8 +1564,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       room.dirty.clear();
     }
     if (turn % 5 === 0) for (const room of rooms) {
-      // 숨바꼭질: 마을을 떠난 참가자는 빠지고, 시간이 되면 다음 단계로
-      for (const p of room.people.values()) if (p.place !== 'village' && room.hide.has(p.pid)) room.hide.drop(p.pid);
+      // 숨바꼭질: 그 존을 떠난 참가자는 빠지고, 시간이 되면 다음 단계로
+      for (const p of room.people.values()) if (room.hide.has(p.pid) && p.place !== room.hide.zone()) room.hide.drop(p.pid);
       for (const [id, w] of hideAway) if (w.room === room && w.until <= t) { hideAway.delete(id); room.hide.drop(w.pid); }
       room.hide.tick(t);
       room.draw.tick(t);

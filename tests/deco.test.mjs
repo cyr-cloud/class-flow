@@ -62,7 +62,7 @@ test('마을은 서기 · 앞으로 걷기 · 앉기 · 바닥 · 뒷모습 그�
   for (const d of DECO_ITEMS) assert.equal(!!decoBackImage(d.id), d.group === 'ear' || d.group === 'head', d.id);
   for (const id of DECO_BACK_DRAWN) assert.ok(existsSync(new URL(`../public/space/deco/back/${id}.webp`, import.meta.url)), id);
   // 다 자란 펫을 탄 그림에도 꾸미기가 붙는다(2026-12-28)
-  assert.equal((room.match(/hasRide=\{/g) ?? []).length, 3, '뒤 · 앞 꾸미기와 얼굴 낙서');
+  assert.equal((room.match(/hasRide=\{/g) ?? []).length, 4, '뒤 · 앞 꾸미기, 얼굴 낙서, 스킬 눈 효과');
   const css = readFileSync(new URL('../components/space/SpaceRoom.module.css', import.meta.url), 'utf8');
   assert.match(css, /\.body \.rider img \{ display: block !important; \}/);
   assert.match(room, /spirit, title, deco \}\) => \(\{[^}]*\bdeco \}/, 'sync가 deco를 넘긴다');

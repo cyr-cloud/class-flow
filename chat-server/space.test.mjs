@@ -1725,6 +1725,60 @@ test('hide and seek (GAME-196·197): 참가 중에는 다른 존으로 못 가�
   } finally { await t.stop(); }
 });
 
+test('hide and seek (2026-12-30): 모집한 사람의 존에서 하고, 아직 안 연 사람은 그 판 동안만 손님으로 온다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const a = await t.enter(actor('ha', { spaces: ['office'] }), 'office'), b = await t.enter(actor('hb')), c = await t.enter(actor('hc', { spaces: ['office', 'medieval'] }), 'medieval');
+    const place = (r, pid) => r.people.find((p) => p.pid === pid)?.place;
+    assert.equal(place(a, a.me), 'office');
+    const open = once(b.s, 'hide', (h) => h?.phase === 'gather');
+    assert.deepEqual(await a.s.emitWithAck('hide:open'), { ok: true });
+    assert.equal((await open).zone, 'office');
+    // 오피스를 안 연 b도 들어온다
+    const moved = once(a.s, 'where', (v) => v.pid === b.me), moved2 = once(a.s, 'where', (v) => v.pid === c.me);
+    assert.deepEqual(await b.s.emitWithAck('hide:join'), { ok: true });
+    assert.deepEqual(await c.s.emitWithAck('hide:join'), { ok: true });
+    assert.equal((await moved).place, 'office'); assert.equal((await moved2).place, 'office');
+    // 손님에게 오피스 미션 표는 주지 않는다. 끝날 때까지 어떤 방법으로도 못 나간다
+    assert.equal((await b.s.emitWithAck('guest:pass')).ok, false);
+    assert.match((await c.s.emitWithAck('jump', 'medieval')).error, /숨바꼭질/);
+    assert.match((await a.s.emitWithAck('jump', 'village')).error, /숨바꼭질/);
+    const hiding = once(a.s, 'hide', (h) => h?.phase === 'hiding');
+    clock += 20500; assert.equal((await hiding).players.length, 3);
+    const seek = once(a.s, 'hide', (h) => h?.phase === 'seek');
+    clock += 30500; await seek;
+    // 끝나면 손님은 바로 마을로, 오피스를 연 c는 돌아갈지 고른다
+    const back = once(a.s, 'where', (v) => v.pid === b.me), ask = once(c.s, 'hide:home'), end = once(a.s, 'hide:end');
+    clock += 180500;
+    assert.equal((await end).win, 'hiders');
+    assert.equal((await back).place, 'village');
+    assert.deepEqual(await ask, { place: 'medieval' });
+    assert.equal((await b.s.emitWithAck('jump', 'office')).ok, false);
+    const home = once(a.s, 'where', (v) => v.pid === c.me);
+    assert.deepEqual(await c.s.emitWithAck('hide:back'), { ok: true });
+    assert.equal((await home).place, 'medieval');
+  } finally { await t.stop(); }
+});
+
+test('skill (GAME-326): 전설 여덟 명만 쓰고 20초 쉰다. 나갔다 와도 쉬는 시간이 이어진다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const who = actor('sk', { char: 14 }), a = await t.enter(who), b = await t.enter(actor('sl'));
+    const seen = once(b.s, 'skill');
+    assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true, left: 20000 });
+    assert.deepEqual(await seen, { pid: a.me, char: 14 });
+    assert.match((await a.s.emitWithAck('skill')).error, /20초/);
+    assert.match((await b.s.emitWithAck('skill')).error, /전설/);
+    a.s.disconnect(); clock += 5000;
+    const again = await t.enter(who);
+    assert.match((await again.s.emitWithAck('skill')).error, /15초/);
+    clock += 15000;
+    assert.equal((await again.s.emitWithAck('skill')).ok, true);
+  } finally { await t.stop(); }
+});
+
 test('summon:cave (GAME-228): calls teammates in any zone only from the cave entrance, and accepting lands at the cave entrance', async () => {
   const t = await start();
   try {
