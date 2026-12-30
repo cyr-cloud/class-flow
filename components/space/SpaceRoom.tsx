@@ -3173,7 +3173,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {news.kind === "bot" && <img src={village["bot-caught"]} alt="" draggable={false} />}
           <span aria-hidden="true">📢</span>
-          {news.kind === "bot" ? <b><em>{news.text}</em>님이 AI봇을 잡아서<br />10발자국을 획득하셨습니다!</b> : <><b>{news.text}</b><small>{news.by}님의 공지</small></>}
+          {news.kind === "bot" ? <b><em>{news.text}</em>님이 AI봇을 잡아서<br />50발자국을 획득하셨습니다!</b> : <><b>{news.text}</b><small>{news.by}님의 공지</small></>}
           {/* 잡은 사람에게 축하 보내기. 한 번 누르면 끝 */}
           {news.kind === "bot" && news.pid && (
             <button type="button" className={styles.congrats} disabled={congrats} onPointerDown={(e) => e.stopPropagation()}
