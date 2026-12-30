@@ -1,7 +1,9 @@
 // 강사 마이페이지 「내 수업」 순서 (2026-12-30 사용자 「내 수업도 좀더 가독성 좋게」 → 질문지 「할 수업 위, 끝난 수업 아래」)
 // 앞으로 할 수업은 가까운 날부터, 끝난 수업은 최근에 한 것부터. 휴강은 수업으로 세지 않는다.
 
-export interface CourseDay { course_id: string; day: string; kind: string; title: string }
+import type { DayKind } from './days.ts';
+
+export interface CourseDay { course_id: string; day: string; kind: DayKind; summary: string }
 export interface Dated<T> {
   course: T;
   /** 오늘이거나 앞으로 할 가장 가까운 차시. 차시가 하나도 없으면 null */
@@ -10,13 +12,15 @@ export interface Dated<T> {
   last: CourseDay | null;
   done: number;
   total: number;
+  /** 달력에 그릴 모든 날(휴강 포함), 날짜 순 */
+  days: CourseDay[];
 }
 
 export function splitMyCourses<T extends { id: string; title: string }>(courses: readonly T[], days: readonly CourseDay[], today: string): { ahead: Dated<T>[]; ended: Dated<T>[] } {
   const rows = courses.map((course): Dated<T> => {
-    const mine = days.filter((d) => d.course_id === course.id && d.kind !== 'off').sort((a, b) => a.day.localeCompare(b.day));
+    const all = days.filter((d) => d.course_id === course.id).sort((a, b) => a.day.localeCompare(b.day)), mine = all.filter((d) => d.kind !== 'off');
     const past = mine.filter((d) => d.day < today);
-    return { course, next: mine.find((d) => d.day >= today) ?? null, last: past.at(-1) ?? null, done: past.length, total: mine.length };
+    return { course, next: mine.find((d) => d.day >= today) ?? null, last: past.at(-1) ?? null, done: past.length, total: mine.length, days: all };
   });
   const byTitle = (a: Dated<T>, b: Dated<T>) => a.course.title.localeCompare(b.course.title, 'ko');
   return {

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import ScheduleCalendar from '@/app/courses/[slug]/ScheduleCalendar';
+import ScheduleButton from './ScheduleButton';
 import { periodText, type MyCourse } from '@/lib/course/days';
 import { daysLeft, koreanDay, splitMyCourses, type CourseDay, type Dated } from '@/lib/course/myCourseList';
 
@@ -35,7 +37,7 @@ export default function MyCourseList({ courses, days, today }: { courses: MyCour
   );
 }
 
-function Ahead({ row: { course: c, next, done, total }, today }: { row: Dated<MyCourse>; today: string }) {
+function Ahead({ row: { course: c, next, done, total, days }, today }: { row: Dated<MyCourse>; today: string }) {
   const now = next?.day === today, home = `/me/courses/${c.slug}`;
   return (
     <li className={`flex flex-col rounded-2xl border px-5 py-4 ${now ? 'border-mocha bg-mocha-tint' : 'border-line-strong bg-paper'}`}>
@@ -51,10 +53,12 @@ function Ahead({ row: { course: c, next, done, total }, today }: { row: Dated<My
           <p className="mt-1 text-xs text-ink-soft">차시 {total}개 중 {done}개 끝남</p>
         </div>
       )}
-      <p className="mt-auto flex flex-wrap gap-2 pt-4">
+      <div className="mt-auto flex flex-wrap gap-2 pt-4">
         <Link href={next ? `${home}/d/${next.day}` : home} className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-mocha-deep">{!next ? '첫 차시 만들기' : now ? '오늘 차시 열기' : '다음 차시 열기'}</Link>
         {next && <Link href={home} className="rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha">수업 전체 보기</Link>}
-      </p>
+        {/* 차시가 하나뿐이면 달력이 필요 없다 */}
+        {total > 1 && <ScheduleButton title={c.title} month={today.slice(0, 7)}><ScheduleCalendar days={days} today={today} link={(d) => `${home}/d/${d.day}`} note={false} /></ScheduleButton>}
+      </div>
     </li>
   );
 }

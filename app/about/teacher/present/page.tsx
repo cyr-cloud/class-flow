@@ -7,7 +7,8 @@ export default function PresentPage() {
   return (
     <Doc href="/about/teacher/present" lead="「전체화면 발표」를 누르면 슬라이드가 크게 보이고, 오른쪽에 참여 상황이 나와요.">
       <Block title="전체화면에서 할 수 있는 것">
-        <Shot name="host-present" caption="1 정답 공개, 2 대본 띄우기, 3 학생 답과 랭킹" />
+        <Shot name="host-present" caption="PPT 수업 화면이에요. 1 정답 공개, 2 대본 띄우기, 3 학생 답과 랭킹" />
+        <Note>웹교안 수업은 퀴즈가 교안 안에 있어요. 학생이 고른 답과 결과도 그 장에 바로 나오고, 오른쪽에는 QR과 랭킹만 보여요. 수업 중에 「퀴즈와 실습」으로 넣은 문항은 웹교안에서도 오른쪽에 나와요.</Note>
         <List items={[
           <>← → 키로 넘기고 Esc로 나가요.</>,
           <><B>「판서」</B>로 슬라이드 위에 쓰면 학생 화면에도 보여요.</>,

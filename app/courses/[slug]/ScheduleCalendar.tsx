@@ -16,7 +16,7 @@ const TONE: Record<ClassDay['kind'], string> = {
   off: 'bg-[#fdeaea] text-[#c0392b]', // CLS-104g 휴강은 빨갛게
 };
 
-export default function ScheduleCalendar({ days, today, link }: { days: ClassDay[]; today: string; link: (d: ClassDay) => string }) {
+export default function ScheduleCalendar<D extends Pick<ClassDay, 'day' | 'summary' | 'kind'>>({ days, today, link, note = true }: { days: D[]; today: string; link: (d: D) => string; /** 학생에게 보이는 「바뀔 수 있어요」 안내 */ note?: boolean }) {
   const byDay = new Map(days.map((d) => [d.day, d]));
   const months = monthsBetween(days.map((d) => d.day));
   return (
@@ -28,7 +28,7 @@ export default function ScheduleCalendar({ days, today, link }: { days: ClassDay
         const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
         while (cells.length % 7) cells.push(null);
         return (
-          <section key={ym} aria-label={`${y}년 ${m}월 수업 일정`}>
+          <section key={ym} data-month={ym} aria-label={`${y}년 ${m}월 수업 일정`}>
             <h3 className="mb-2 text-base font-bold text-ink">{y}년 {m}월</h3>
             <div className="grid grid-cols-7 gap-1 text-center text-xs text-mute sm:gap-1.5 sm:text-sm">
               {'일월화수목금토'.split('').map((w, i) => (
@@ -69,8 +69,8 @@ export default function ScheduleCalendar({ days, today, link }: { days: ClassDay
           <span key={k} className="inline-flex items-center gap-1"><span className={`inline-block h-2.5 w-2.5 rounded-sm ${TONE[k].split(' ')[0]}`} />{KIND_ICON[k]} {DAY_KINDS[k]}</span>
         ))}
         {days.some(isSelfStudy) && <span className="inline-flex items-center gap-1">{SELF_STUDY_ICON} 자기주도학습일(TA)</span>}
-        <span>날짜를 누르면 그날 수업자료로 가요</span>
-        <span className="basis-full text-ink-soft">※ 일정과 주제는 운영 사정에 따라 바뀔 수 있어요. 바뀌면 공지와 이 달력에 먼저 반영할게요.</span>
+        <span>날짜를 누르면 {note ? '그날 수업자료로 가요' : '그날 차시로 가요'}</span>
+        {note && <span className="basis-full text-ink-soft">※ 일정과 주제는 운영 사정에 따라 바뀔 수 있어요. 바뀌면 공지와 이 달력에 먼저 반영할게요.</span>}
       </p>
     </div>
   );

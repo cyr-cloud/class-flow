@@ -35,7 +35,7 @@ export async function listMyCourses(client: SupabaseClient): Promise<MyCourse[]>
 export async function listDaysOf(client: SupabaseClient, courseIds: string[]): Promise<CourseDay[]> {
   const out: CourseDay[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data } = await client.from('class_days').select('course_id,day,kind,title').in('course_id', courseIds).order('id').range(from, from + 999);
+    const { data } = await client.from('class_days').select('course_id,day,kind,summary').in('course_id', courseIds).order('id').range(from, from + 999);
     out.push(...((data as CourseDay[] | null) ?? []));
     if ((data?.length ?? 0) < 1000) return out;
   }
