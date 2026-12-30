@@ -32,8 +32,8 @@ export default function StallApplyDialog({ onClose, onBoard }: { onClose: () => 
   const copy = async (s: (typeof SAMPLES)[number]) => { try { await navigator.clipboard.writeText(s.ask); setCopied(s.name); } catch { setCopied(null); } };
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="apply-title"
-      className="m-auto max-h-[88dvh] w-[min(720px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
-      <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-6">
+      className="m-auto max-h-[88dvh] w-[min(720px,calc(100vw-24px))] overflow-auto [scrollbar-color:#7d74a6_#1b1836] rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-[#1b1836] px-6 pb-3 pt-6">
         <div>
           <p className="text-xs font-bold text-[#7df0dc]">야시장 입점 신청</p>
           <h2 id="apply-title" className="mt-1 text-2xl font-bold">🙋 여기서 내 물건 팔기</h2>

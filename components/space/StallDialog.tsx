@@ -26,8 +26,8 @@ export default function StallDialog({ id, board, onBoard, onClose }: { id: numbe
   const short = i.price - board.balance;
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="stall-title"
-      className="m-auto max-h-[88dvh] w-[min(680px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
-      <div className="flex items-center gap-3 px-6 pb-3 pt-6">
+      className="m-auto max-h-[88dvh] w-[min(680px,calc(100vw-24px))] overflow-auto [scrollbar-color:#7d74a6_#1b1836] rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
+      <div className="sticky top-0 z-10 flex items-center gap-3 bg-[#1b1836] px-6 pb-3 pt-6">
         <BrandLogo src={brand ? brand.logoImage : i.logoImage} size={52} />
         <div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#7df0dc]">{brand ? "브랜드" : "학생이 연 천막"}</p><h2 id="stall-title" className="truncate text-2xl font-bold">{i.brand}</h2></div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-white/15">✕</button>

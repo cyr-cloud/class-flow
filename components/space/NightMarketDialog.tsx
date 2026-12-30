@@ -47,8 +47,8 @@ export default function NightMarketDialog({ stall = "clothes", onClose }: { stal
   const goods = m?.goods.filter((g) => g.kind === stall) ?? [];
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="night-title"
-      className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] max-h-[88dvh] overflow-auto rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl backdrop:bg-ink/60">
-      <div className="flex items-start justify-between px-6 pb-3 pt-6">
+      className="m-auto w-[min(var(--space-dialog-w),calc(100vw-24px))] max-h-[88dvh] overflow-auto [scrollbar-color:#7d74a6_#1b1836] rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl backdrop:bg-ink/60">
+      <div className="sticky top-0 z-10 flex items-start justify-between bg-[#1b1836] px-6 pb-3 pt-6">
         <div>
           <p className="text-xs font-bold text-[#7df0dc]">골목 마을 야시장</p>
           <h2 id="night-title" className="mt-1 text-2xl font-bold">{NIGHT_STALLS[stall].label}</h2>

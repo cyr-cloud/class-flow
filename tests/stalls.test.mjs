@@ -32,3 +32,6 @@ test('입점 알림: DB가 넣는 종류마다 글이 있고, 마을은 관리�
   const room = read('components/space/SpaceRoom.tsx');
   assert.match(room, /if \(!stallWatch\) return;/); assert.match(room, /120_000/); assert.match(room, /<HeaderBell village=/);
 });
+test('야시장 창 셋은 스크롤해도 제목과 닫기가 위에 남는다', () => {
+  for (const f of ['StallApplyDialog', 'StallDialog', 'NightMarketDialog']) assert.match(read(`components/space/${f}.tsx`), /sticky top-0 z-10[^"]*bg-\[#1b1836\]/, f);
+});
