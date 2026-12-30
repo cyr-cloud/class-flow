@@ -13,7 +13,7 @@ const base={session:{currentSlide:2,revealAnswer:false},deck,posts:[],
  responses:[r('q1','a',0),r('q1','b',1),r('q2','a',0),r('q2','b',1)]};
 
 test('score formula',()=>{
- assert.equal(rankScore({quizAnswered:2,quizCorrect:1,surveys:1,words:1,posts:1}),9);
+ assert.equal(rankScore({quizAnswered:2,quizCorrect:1,surveys:1,words:1,postLabs:1,steps:0,stepItems:0}),9);
 });
 
 test('current-slide correctness hidden until reveal',()=>{
@@ -45,4 +45,25 @@ test('CLS-91: review answers and posts do not count',()=>{
  const st={...base,responses:[...base.responses,{...r('q1','c',0),review:true}],
   posts:[{id:'p',slideNo:3,authorName:'하린',description:'',imageUrl:null,ownerId:'c',likes:[],review:true,createdAt:1}]};
  assert.ok(!liveRanking(st).some(x=>x.name==='하린'));
+});
+
+const labDeck={...deck,slides:[...deck.slides,
+ {slideNo:3,title:'실습 1',kind:'lab',labNo:1,boardId:null,items:[]},
+ {slideNo:4,title:'실습 1 가이드',kind:'lab',labNo:1,boardId:null,items:[{...item('g1',[]),options:['막1','끝1','막2','끝2','막3','끝3'],progress:true}]},
+ {slideNo:5,title:'실습 2',kind:'lab',labNo:2,boardId:null,items:[]},
+]};
+const score=(st,name)=>liveRanking({...base,deck:labDeck,responses:[],...st}).find(x=>x.name===name)?.score;
+
+test('CLS-138: every checked step is one point, stuck counts too',()=>{
+ assert.equal(score({responses:[r('g1','a',0)]},'민지'),1);
+ assert.equal(score({responses:[r('g1','a',1)]},'민지'),1);
+ assert.equal(score({responses:[r('g1','a',2)]},'민지'),2);
+ assert.equal(score({responses:[r('g1','a',5)]},'민지'),3);
+});
+
+test('CLS-138: a lab result scores 3 once, across re-uploads, guide slide and second tab',()=>{
+ const p=(id,slideNo,ownerId)=>({id,slideNo,authorName:'민지',description:'',imageUrl:null,ownerId,likes:[],createdAt:1});
+ const roster={a:{name:'민지',at:0},a2:{name:'민지',at:1}};
+ assert.equal(score({roster,posts:[p('1',3,'a'),p('2',3,'a'),p('3',4,'a'),p('4',4,'a2')]},'민지'),3);
+ assert.equal(score({roster,posts:[p('1',3,'a'),p('2',5,'a')]},'민지'),6);
 });

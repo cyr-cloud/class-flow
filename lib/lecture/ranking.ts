@@ -1,6 +1,6 @@
 // 실시간 수업 참여 랭킹.
 //
-// 점수: 퀴즈 답 1 · 정답 +2 · 설문/워드클라우드 1 · 실습 결과물 3. 복습 화면에서 낸 것(review)은 세지 않는다.
+// 점수: 퀴즈 답 1 · 정답 +2 · 설문/워드클라우드 1 · 실습 단계 체크는 Step마다 1 · 실습 결과물은 실습마다 한 번만 3(CLS-138). 복습 화면에서 낸 것(review)은 세지 않는다.
 // 이름을 적은 학생만 올린다 (이름 없는 탭은 누가 누군지 몰라 순위가 의미 없다).
 // 지금 슬라이드의 퀴즈는 정답 공개 전엔 맞았는지 세지 않는다 — 점수가 오르는 걸 보고 정답을 알아챌 수 있어서.
 
@@ -17,8 +17,8 @@ export interface RankRow {
   look?: string;
 }
 
-export const rankScore = (s: Pick<StudentStat, "quizAnswered" | "quizCorrect" | "surveys" | "words" | "posts">) =>
-  s.quizAnswered + s.quizCorrect * 2 + s.surveys + s.words + s.posts * 3;
+export const rankScore = (s: Pick<StudentStat, "quizAnswered" | "quizCorrect" | "surveys" | "words" | "postLabs" | "steps" | "stepItems">) =>
+  s.quizAnswered - s.stepItems + s.steps + s.quizCorrect * 2 + s.surveys + s.words + s.postLabs * 3;
 
 type RankInput = Pick<LiveState, "session" | "deck" | "responses" | "posts" | "surveyResponses" | "wordResponses" | "roster">;
 

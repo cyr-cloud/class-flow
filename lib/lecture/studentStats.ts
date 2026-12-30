@@ -27,6 +27,12 @@ export interface StudentStat {
   /** 0~100. 채점할 문항이 없으면 null */
   accuracy: number | null;
   posts: number;
+  /** 결과물을 올린 서로 다른 실습 수 — 같은 실습에 여러 번 올려도 1 (CLS-138, 랭킹 점수용) */
+  postLabs: number;
+  /** 실습 진행 체크에서 체크한 Step 수. 막힘도 센다 (CLS-138, 랭킹 점수용) */
+  steps: number;
+  /** 실습 진행 체크를 한 문항 수 — quizAnswered에도 들어 있다 */
+  stepItems: number;
   surveys: number;
   words: number;
   chats: number;
@@ -87,7 +93,7 @@ export function computeStudentStats(input: StudentStatsInput, chat: ChatCounts =
   const entry = (key: string, name: string, named: boolean) => {
     let stat = byKey.get(key);
     if (!stat) {
-      stat = { key, name, named, quizAnswered: 0, quizGraded: 0, quizCorrect: 0, accuracy: null, posts: 0, surveys: 0, words: 0, chats: 0, participation: null };
+      stat = { key, name, named, quizAnswered: 0, quizGraded: 0, quizCorrect: 0, accuracy: null, posts: 0, postLabs: 0, steps: 0, stepItems: 0, surveys: 0, words: 0, chats: 0, participation: null };
       byKey.set(key, stat);
     }
     return stat;
@@ -113,14 +119,28 @@ export function computeStudentStats(input: StudentStatsInput, chat: ChatCounts =
     const stat = byKey.get(k.split("|")[0])!;
     const item = items.get(r.itemId)!;
     stat.quizAnswered += 1;
+    if (item.progress) {
+      // 보기 순서는 Step마다 [막힘, 끝]이고 「여기까지」 하나만 저장된다 (progressPick.ts)
+      stat.stepItems += 1;
+      stat.steps += Math.floor(r.choiceIndex / 2) + 1;
+    }
     if (item.answers.length > 0) {
       stat.quizGraded += 1;
       if (sameSet(r.choiceIndices ?? [r.choiceIndex], item.answers)) stat.quizCorrect += 1;
     }
   }
 
+  // 실습 장과 가이드 장은 실습 번호가 같으면 같은 실습이다. 번호가 없으면 장마다 하나로 본다
+  const labOf = new Map((input.deck?.slides ?? []).map(s => [s.slideNo, s.labNo]));
+  const labDone = new Set<string>();
   for (const p of posts) {
-    byKey.get(keyOfId.get(p.ownerId)!)!.posts += 1;
+    const key = keyOfId.get(p.ownerId)!, stat = byKey.get(key)!;
+    stat.posts += 1;
+    const lab = labOf.get(p.slideNo);
+    const k = `${key}|${lab != null ? `lab:${lab}` : `slide:${p.slideNo}`}`;
+    if (labDone.has(k)) continue;
+    labDone.add(k);
+    stat.postLabs += 1;
   }
   const surveyDone = new Set<string>();
   for (const r of surveys) {
