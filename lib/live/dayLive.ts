@@ -14,7 +14,8 @@ export interface DayLive { code: string; live: boolean; deck: boolean; labs: Day
 
 const CODE = /^[a-z0-9]{8,16}$/;
 
-export async function dayLive(dayId: string): Promise<DayLive | null> {
+/** 차시에 붙은 실시간 수업 코드 — 지금 코드, 없으면 마지막으로 끝낸 수업 */
+export async function dayCode(dayId: string): Promise<{ code: string; live: boolean } | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return null;
@@ -24,7 +25,13 @@ export async function dayLive(dayId: string): Promise<DayLive | null> {
   const row = data as { live_code: string | null; past_live_codes: string[] | null };
   const live = !!row.live_code && CODE.test(row.live_code);
   const code = live ? row.live_code! : [...(row.past_live_codes ?? [])].reverse().find((c) => CODE.test(c));
-  if (!code) return null;
+  return code ? { code, live } : null;
+}
+
+export async function dayLive(dayId: string): Promise<DayLive | null> {
+  const found = await dayCode(dayId);
+  if (!found) return null;
+  const { code, live } = found;
   const periods = await readPeriods(code).catch(() => null) ?? [];
   const labs = periods.flatMap((p) => (p.state.deck?.slides ?? [])
     .filter((s) => s.kind === 'lab')

@@ -1,3 +1,6 @@
+import { DayRewardCard } from './DayRewardCard';
+import { myDayReward } from '@/lib/live/dayReward';
+import { currentUser } from '@/lib/supabase/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -71,6 +74,8 @@ export default async function DayPage({ params, searchParams }: Props) {
   // CLS-106 강사가 「학생에게 채팅 기록 공개」를 켠 차시면 그 과정 학생에게 그날 채팅을 읽기 전용으로(결석한 학생용).
   // 읽어도 되는지는 DB 함수 day_chat_access가 정한다. 강사 · 운영자는 내 수업 > 「수업 채팅 기록」에서 본다
   const chatAccess = await dayChatAccess(client, day.id).catch(() => null);
+  // CLS-139 강사가 참여 보상 발자국을 연 차시면 받기 버튼
+  const reward = await currentUser().then((u) => myDayReward(day.id, u?.id ?? null)).catch(() => null);
   const chat = chatAccess && !chatAccess.staff ? mergeLogs((await readDayLogs(chatAccess)).logs) : null;
 
   return (
@@ -87,6 +92,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         {/* 설문은 자료가 잠겼을 때만 맨 위 — 평소에는 맨 아래에 접어 둔다. 사용자 「날짜 칸 클릭하니까 설문조사가 열리는데? 이상함」(CLS-130) */}
         {surveyFirst && <SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} />}
         <LiveJoin day={day} />
+        {reward && reward.state !== 'none' && <DayRewardCard dayId={day.id} code={reward.code} amount={reward.amount} state={reward.state} />}
         {live && !live.live && live.deck && (
           <Link href={reviewHref(live.code)} className="flex items-center gap-4 rounded-2xl bg-ink px-6 py-6 text-white hover:bg-mocha-deep">
             <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg">▶</span>

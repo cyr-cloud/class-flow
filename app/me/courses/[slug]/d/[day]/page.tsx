@@ -11,6 +11,8 @@ import { DayForm, DayLessonForm, NoteForm } from '../../../dayUi';
 import { requireTeacherPage } from '../../../guard';
 import NotTeacher from '../../../NotTeacher';
 import { DaySurvey } from '../../../DaySurvey';
+import { DayRewardBox } from '../../../DayRewardBox';
+import { dayRewardView } from '@/lib/live/dayReward';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +29,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
   if (!course) notFound();
   const day = await getDay(client, course.id, date);
   if (!day) notFound();
-  const [lessons, note, check] = await Promise.all([listDayLessons(client, day.id), getNote(client, course.id, day.id), checkAdmin()]);
+  const [lessons, note, check, reward] = await Promise.all([listDayLessons(client, day.id), getNote(client, course.id, day.id), checkAdmin(), dayRewardView(day.id).catch(() => null)]);
   // 실습가이드 글쓰기는 아직 관리자 화면에만 있다(강사용 편집기는 다음 작업)
   const isAdmin = check.access === 'admin';
 
@@ -71,6 +73,9 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
           </form>
         )}
       </section>
+
+      {/* 참여 보상 (CLS-139): 실시간 수업을 끝낸 뒤에만 */}
+      {reward && <DayRewardBox slug={course.slug} day={day.day} dayId={day.id} title={course.title} studentPath={dayPath(course.slug, course.access_key ?? null, day.day)} people={reward.people} given={reward.given} claimed={reward.claimed} />}
 
       <DaySurvey client={client} slug={course.slug} day={day} />
 

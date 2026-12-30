@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { canTeach, cleanLiveCode, liveWebDeck, newLiveCode, NOTE_MAX, ROSTER_MAX, parseBlockInput, parseDate, parseDayInput, parseDayLessonInput } from '@/lib/course/days';
 import { addDayLesson, createBlock, createDay, deleteBlock, deleteDay, detachDayLesson, endDayLiveCode, getDay, getManagedCourse, setDayLiveCode, moveBlock, saveNote, saveRoster, updateBlock, updateDay } from '@/lib/course/dayStore';
 import { SLUG_PATTERN } from '@/lib/course/model';
+import { giveDayReward } from '@/lib/live/dayReward';
 import { parseSurveySetting } from '@/lib/course/daySurvey';
 import { createUserClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
@@ -41,7 +42,7 @@ async function managedCourse(slug: string) {
   const client = await createUserClient();
   const course = await getManagedCourse(client, slug);
   if (!course) throw new Error('이 수업을 관리하는 강사만 할 수 있어요.');
-  return { client, course };
+  return { client, course, userId: check.userId };
 }
 
 function refresh(slug: string, day?: string) {
@@ -243,4 +244,19 @@ export async function endDayLive(form: FormData): Promise<void> {
   const { course } = await managedCourse(f.slug ?? '');
   if (id) await endDayLiveCode(liveCodeWriter(), course.id, id);
   refresh(course.slug, parseDate(f.day) ?? undefined);
+}
+
+/** 수업이 끝난 뒤 참여 보상으로 발자국 주기 (CLS-139). 차시마다 한 번 */
+export async function giveReward(_prev: { message?: string }, form: FormData): Promise<{ message?: string }> {
+  const f = fields(form);
+  try {
+    const { client, course, userId } = await managedCourse(f.slug ?? '');
+    const date = parseDate(f.day), day = date && await getDay(client, course.id, date);
+    if (!day) return { message: '차시를 찾지 못했어요.' };
+    await giveDayReward(day.id, Number(f.amount), userId);
+    refresh(course.slug, day.day);
+    return {};
+  } catch (error) {
+    return { message: error instanceof Error ? error.message : '보상을 주지 못했어요.' };
+  }
 }
