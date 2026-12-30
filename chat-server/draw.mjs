@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 export const DRAW = {
   GATHER: 30000, // 모집
-  PICK: 12000, // 그리는 사람이 제시어 고르기
+  PICK: 20000, // 그리는 사람이 제시어 고르기
   ROUND: 70000, // 그리기
   HINT_AT: 35000, // 이만큼 지나면 초성을 보여 준다
   REVEAL: 5000, // 정답 공개
@@ -112,7 +112,8 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
   function startPick(again = false) {
     if (!again) g.passes = 0;
     if (g.turn >= DRAW.ROUNDS) return finish();
-    const pid = nextDrawer();
+    // 패스는 그리는 사람을 그대로 둔다. 다시 뽑으면 앞 순서에서 나갔다 돌아온 사람에게 차례가 넘어간다(2026-12-30 사용자 「왜 그림퀴즈 패스 누르면 다음사람으로 가?」)
+    const pid = again ? g.drawer : nextDrawer();
     if (!pid || g.players.size < 2) return finish();
     Object.assign(g, { phase: 'pick', drawer: pid, word: null, guessed: new Set(), strokes: [], bin: new Map(), wipes: 0, endsAt: now() + DRAW.PICK });
     tell();

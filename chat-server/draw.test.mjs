@@ -12,7 +12,8 @@ function setup(n = 3) {
     pickTicket: () => 'tk', wordOk: (g, r, w, sig) => sig === 'ok', rewardTicket: (pid, g, rank) => `r${rank}`,
     doodled: (pid, s) => doodle.push([pid, s.length]),
   });
-  return { d, sent, to, doodle, people, step: (ms) => { t += ms; d.tick(t); } };
+  const gone = (pid) => { const i = people.findIndex((p) => p.pid === pid); if (i >= 0) people.splice(i, 1); }, back = (pid) => people.push({ pid, name: pid });
+  return { d, sent, to, doodle, people, gone, back, step: (ms) => { t += ms; d.tick(t); } };
 }
 
 test('비교는 띄어쓰기·대소문자를 무시한다', () => {
@@ -107,6 +108,22 @@ test('모르는 단어는 한 차례에 두 번까지 패스한다', () => {
   assert.equal(d.guess(other, '사과').right, false, '앞 단어는 정답이 아니다');
   d.guess(other, '포도'); step(DRAW.REVEAL);
   assert.equal(d.view().passLeft, DRAW.PASS, '다음 차례에는 다시 두 번');
+});
+
+test('패스해도 그리는 사람은 그대로다: 앞 순서에서 나갔던 사람이 돌아와도(2026-12-30 사용자 「왜 그림퀴즈 패스 누르면 다음사람으로 가?」)', () => {
+  const { d, step, gone, back } = setup(3);
+  d.open({ pid: 'p0', name: '이름0' }); d.join({ pid: 'p1', name: '이름1' }); d.join({ pid: 'p2', name: '이름2' });
+  step(DRAW.GATHER);
+  const first = d.view().drawer;
+  gone(first); step(1); step(DRAW.AWAY);
+  const second = d.view().drawer, third = ['p0', 'p1', 'p2'].find((p) => p !== first && p !== second);
+  back(first); gone(third);
+  d.choose(second, '사과', 'ok'); step(DRAW.ROUND); step(DRAW.REVEAL); // 셋째가 없어 첫째가 그린다
+  assert.equal(d.view().drawer, first);
+  back(third);
+  assert.ok(d.pass(first).ok);
+  assert.equal(d.view().drawer, first, '돌아온 셋째에게 넘어가지 않는다');
+  assert.equal(d.view().left, DRAW.PICK);
 });
 
 test('전체 지우기도 되돌린다. 다음 차례에는 앞 그림을 못 살린다', () => {

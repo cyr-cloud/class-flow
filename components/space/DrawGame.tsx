@@ -97,7 +97,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
     const onDoodled = ({ n }: { pid: string; n: number }) => { if (n) add({ name: "🎨", text: "얼굴 낙서 완성! 6시간 동안 이대로 다녀요", kind: "info" }); };
     const onMoved = ({ ids, dx, dy }: { ids: string[]; dx: number; dy: number }) => setStrokes((v) => shiftBy(v, ids, dx, dy)?.list ?? v);
     const onEdited = ({ i, ...v }: { i: string; s?: number; r?: number }) => setStrokes((l) => l.map((x) => (x.i === i ? { ...x, ...v } : x)));
-    const onPassed = ({ name }: { name: string }) => add({ name, text: "모르는 단어라 패스! 새 단어를 골라요 🙋", kind: "info" });
+    const onPassed = ({ name }: { name: string }) => add({ name, text: "모르는 단어라 패스! 같은 사람이 새 단어를 골라요 🙋", kind: "info" });
     const onRestored = (items: Taken[]) => setStrokes((v) => putBack(v, items));
     // 접속이 끊겼다가 돌아왔다: 못 받은 그림을 다시 받고, 그리는 사람이면 제 단어를 다시 받는다
     const onResume = ({ word, mean }: { word?: string; mean?: string }) => {
@@ -225,7 +225,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   const pass = () => getSocket()?.emit("draw:pass", (r: { ok: boolean; error?: string }) => { if (!r.ok) tell(r.error ?? "지금은 패스할 수 없어요."); });
   const top = view.phase === "doodle"
     ? (view.loser === me ? "😵 꼴등! 친구들이 내 얼굴에 낙서하고 있어요" : `😈 꼴등 ${loserName}님 얼굴에 낙서해요!`)
-    : view.phase === "pick" ? (iDraw ? "✏️ 그릴 제시어를 골라요" : `✏️ ${drawerName}님이 제시어를 고르는 중`)
+    : view.phase === "pick" ? (iDraw ? (passLeft < 2 ? "🙋 새 단어가 나왔어요. 그대로 내 차례예요!" : "✏️ 그릴 제시어를 골라요") : `✏️ ${drawerName}님이 제시어를 고르는 중`)
     : view.phase === "reveal" ? "정답 공개!"
     : iDraw ? `✏️ 내가 그릴 차례: 「${myWord?.word ?? ""}」` : rightWord ? `🎉 맞혔어요! 「${rightWord}」` : `✏️ ${drawerName}님이 그리는 중, ${"○".repeat(view.len ?? 0)}${view.hint ? `, ${view.en ? "첫 글자" : "초성"} 「${view.hint}」` : ` (${view.en ? "영어 " : ""}${view.len}글자)`}`;
 
@@ -274,7 +274,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
                 <button type="button" aria-pressed={tool === "erase"} onClick={() => setTool(tool === "erase" ? "pen" : "erase")} className={`rounded-full border-2 px-2.5 py-1 text-xs font-bold ${tool === "erase" ? "border-ink bg-mocha-tint" : "border-line"}`}>🧽 지우개</button>
                 </span>
                 {view.phase === "draw" && <button type="button" className="ml-1 rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={() => { if (!strokes.length) return; const ids = strokes.flatMap((l) => l.i ?? []); did({ t: "lines", add: false, ids, items: takeOut(strokes, ids) }); getSocket()?.emit("draw:clear"); setStrokes([]); }}>전체 지우기</button>}
-                {view.phase === "draw" && passLeft > 0 && <button type="button" className="rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={pass}>🙋 패스 ({passLeft}번)</button>}
+                {view.phase === "draw" && passLeft > 0 && <button type="button" className="rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={pass}>🙋 다른 단어로 바꾸기 ({passLeft}번)</button>}
               </div>
             )}
             {drawing && view.phase === "doodle" && tool === "move" && <p className="text-center text-xs font-bold text-mocha-deep">스티커를 누르면 나오는 네모의 귀퉁이로 크기, ↻로 기울기를 바꿔요</p>}
@@ -284,7 +284,7 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
               </div>
             )}
             {view.phase === "pick" && iDraw && (
-              <div className="flex flex-wrap justify-center gap-2">{words ? words.map((w) => <button key={w.word} type="button" className={`max-w-[250px] bg-ink px-6 py-3 text-lg font-black text-paper ${w.mean ? "rounded-3xl" : "rounded-full"}`} onClick={() => choose(w)}>{w.word}{w.mean && <small className="mt-0.5 block break-keep text-xs font-normal leading-snug text-paper/80">{w.mean}</small>}</button>) : <span className="text-sm text-mute">제시어를 가져오는 중…</span>}{words && passLeft > 0 && <button type="button" className="rounded-full border-2 border-line-strong bg-paper px-4 py-3 font-bold" onClick={pass}>🙋 둘 다 몰라요. 패스 ({passLeft}번)</button>}</div>
+              <div className="flex flex-wrap justify-center gap-2">{words ? words.map((w) => <button key={w.word} type="button" className={`max-w-[250px] bg-ink px-6 py-3 text-lg font-black text-paper ${w.mean ? "rounded-3xl" : "rounded-full"}`} onClick={() => choose(w)}>{w.word}{w.mean && <small className="mt-0.5 block break-keep text-xs font-normal leading-snug text-paper/80">{w.mean}</small>}</button>) : <span className="text-sm text-mute">제시어를 가져오는 중…</span>}{words && passLeft > 0 && <button type="button" className="rounded-full border-2 border-line-strong bg-paper px-4 py-3 font-bold" onClick={pass}>🙋 둘 다 몰라요. 다른 단어 보기 ({passLeft}번)</button>}</div>
             )}
           </div>
           <div className="flex min-h-0 w-full flex-col gap-2 md:w-72">
