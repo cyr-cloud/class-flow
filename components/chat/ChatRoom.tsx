@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { io, type Socket } from 'socket.io-client';
 import { accountStatus } from '@/lib/auth/statusStore';
 import { liveClient, emptyLive, responderId, sendLive } from '@/lib/live/client';
@@ -275,8 +276,51 @@ function MessageText({ text }: { text: string }) {
   })}</div>;
 }
 
+/** 이모지 고르기: 채팅 위에 겹쳐 뜬다 — 메시지를 밀어내지 않는다 (CLS-133, 2026-12-30 사용자 「채팅은 그대로 있고 + 버튼을 눌렀을때만」) */
+function EmojiPicker({ anchor, picked, onPick, onClose }: { anchor: HTMLButtonElement; picked: (emoji: string) => boolean; onPick: (emoji: string) => void; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // 버튼 바로 위, 자리가 없으면 바로 아래. 화면 밖으로 나가지 않게 한다
+    const place = () => {
+      const a = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      if (a.bottom < 0 || a.top > window.innerHeight) { close.current(); return; }
+      el.style.left = `${Math.max(8, Math.min(a.right - w, window.innerWidth - w - 8))}px`;
+      el.style.top = `${a.top - h - 6 >= 8 ? a.top - h - 6 : a.bottom + 6}px`;
+    };
+    place();
+    el.style.visibility = 'visible';
+    el.querySelector('button')?.focus({ preventScroll: true });
+    const away = (e: Event) => { const t = e.target as Node; if (!el.contains(t) && !anchor.contains(t)) close.current(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close.current(); anchor.focus({ preventScroll: true }); } };
+    document.addEventListener('pointerdown', away, true);
+    // 새 채팅이 올라와 목록이 움직여도 닫지 않고 버튼을 따라간다
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [anchor]);
+  return createPortal(
+    <div ref={box} role="group" aria-label="이모지 반응 고르기" style={{ position: 'fixed', left: 0, top: 0, visibility: 'hidden', zIndex: 2147483000 }} className="flex rounded-full border border-line bg-paper p-1 shadow-lg">
+      {EMOJIS.map(emoji => <button type="button" key={emoji} title={`${emoji} 반응`} aria-label={`${emoji} 반응 추가 또는 취소`} aria-pressed={picked(emoji)} onClick={() => onPick(emoji)} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg hover:bg-gardenia focus-visible:bg-gardenia ${picked(emoji) ? 'bg-cornflower-tint' : ''}`}>{emoji}</button>)}
+    </div>,
+    // 전체화면이면 그 안에 넣어야 보인다
+    document.fullscreenElement ?? document.body,
+  );
+}
+
 function ChatMessage({ message: m, grouped, pinned, teacher, actorId, run }: { message: Message; grouped: boolean; pinned: boolean; teacher: boolean; actorId: string; run: (cmd: Command) => Promise<void> }) {
   const [expanded, setExpanded] = useState(false);
+  const plus = useRef<HTMLButtonElement>(null);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   // 코드 블록이 있으면 블록마다 복사 아이콘이 붙으므로 메시지 전체 복사는 두지 않는다
   const copyable = m.role === 'teacher' && m.text.split(CODE_BLOCK).length === 1;
   const react = (emoji: string) => {
@@ -284,33 +328,31 @@ function ChatMessage({ message: m, grouped, pinned, teacher, actorId, run }: { m
     void run({ type: 'reaction', messageId: m.id, emoji, active: !mine });
     setExpanded(false);
   };
-  return <article tabIndex={0} aria-label={`${m.role === 'teacher' ? '강사' : m.name}의 메시지`} title={new Date(m.createdAt).toLocaleString("ko-KR")} className={`${styles.message} px-1 pb-1 ${grouped ? "pt-0.5" : "mt-4 pt-2 first:mt-0"} outline-offset-2`} onKeyDown={e => { if (e.key === 'Escape' && expanded) { e.stopPropagation(); setExpanded(false); } }}>
+  return <article tabIndex={0} aria-label={`${m.role === 'teacher' ? '강사' : m.name}의 메시지`} title={new Date(m.createdAt).toLocaleString("ko-KR")} className={`${styles.message} px-1 pb-1 ${grouped ? "pt-0.5" : "mt-4 pt-2 first:mt-0"} outline-offset-2`}>
     <div className={grouped ? 'sr-only' : 'flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft'}>
       <strong className="break-all text-sm text-ink">{m.name}</strong>
       {m.role === 'teacher' && <span className="rounded bg-mocha-tint px-1.5 py-0.5 text-[11px] font-medium text-mocha-deep">강사</span>}
       <time dateTime={m.createdAt} className="shrink-0">{new Date(m.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</time>
     </div>
-    {/* 오른쪽 끝 도구: 핀(강사 화면만 · 고정돼 있으면 항상, 아니면 마우스를 올렸을 때) + 복사(강사 메시지) */}
+    {/* 오른쪽 끝 도구: 핀(강사 화면만, 고정돼 있으면 항상, 아니면 마우스를 올렸을 때), 복사(강사 메시지), 이모지 + (늘 보인다) */}
     <div className="flex items-start gap-1">
       <div className="min-w-0 flex-1"><MessageText text={m.text} /></div>
-      {(teacher || copyable) && <div className="mt-0.5 flex shrink-0 items-center">
+      <div className="mt-0.5 flex shrink-0 items-center">
         {teacher && <button type="button" title={pinned ? '고정 해제' : '진행 확인으로 고정'} aria-label={pinned ? '고정 해제' : '진행 확인으로 고정'} aria-pressed={pinned} onClick={() => { void run({ type: 'pin', messageId: m.id, active: !pinned }); setExpanded(false); }}
           className={`${styles.pin} ${pinned ? styles.pinned : ''} ${expanded ? styles.expanded : ''} h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-gardenia ${pinned ? 'text-mocha' : 'text-mute hover:text-mocha'}`}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill={pinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h8l-1 7 4 4v2H5v-2l4-4zM12 16v5" /></svg>
         </button>}
         {copyable && <CopyButton text={m.text} />}
-      </div>}
+        <button ref={plus} type="button" title="이모지 반응" aria-label="이모지 반응 추가" aria-haspopup="true" aria-expanded={expanded} onClick={() => { setAnchor(plus.current); setExpanded(!expanded); }}
+          className={`${styles.plus} flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-base leading-none transition-colors hover:border-mocha hover:text-mocha ${expanded ? 'border-mocha text-mocha' : 'border-line text-mute'}`}>+</button>
+      </div>
     </div>
-    <div className="flex flex-wrap items-center gap-1">
+    {m.reactions.length > 0 && <div className="mt-1 flex flex-wrap items-center gap-1">
       {EMOJIS.filter(emoji => m.reactions.some(r => r.emoji === emoji)).map(emoji => {
         const reactions = m.reactions.filter(r => r.emoji === emoji), mine = reactions.some(r => r.actor === actorId);
         return <button type="button" key={emoji} title={reactions.map(r => r.name).join(', ')} aria-label={`${emoji} 반응 ${reactions.length}명, ${reactions.map(r => r.name).join(', ')}. ${mine ? '내 반응 취소' : '반응 추가'}`} aria-pressed={mine} onClick={() => react(emoji)} className={`rounded-full border px-2 py-1 text-sm ${mine ? 'border-cornflower bg-cornflower-tint text-cornflower-deep' : 'border-line bg-paper'}`}>{emoji} {reactions.length}</button>;
       })}
-      <button type="button" aria-label="반응 추가 및 메시지 작업" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={`${styles.touchTrigger} min-h-11 min-w-11 rounded-full border border-line text-sm text-mute`}>☺＋</button>
-    </div>
-    <div aria-label="메시지 작업" className={`${styles.actions} ${expanded ? styles.expanded : ''} rounded-full border border-line bg-paper p-1`}>
-      {EMOJIS.map(emoji => <button type="button" key={emoji} title={`${emoji} 반응`} aria-label={`${emoji} 반응 추가 또는 취소`} aria-pressed={m.reactions.some(r => r.emoji === emoji && r.actor === actorId)} onClick={() => react(emoji)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg hover:bg-gardenia focus-visible:bg-gardenia">{emoji}</button>)}
-    </div>
-
+    </div>}
+    {expanded && anchor && <EmojiPicker anchor={anchor} picked={emoji => m.reactions.some(r => r.emoji === emoji && r.actor === actorId)} onPick={react} onClose={() => setExpanded(false)} />}
   </article>;
 }

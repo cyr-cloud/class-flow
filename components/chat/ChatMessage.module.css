@@ -1,29 +1,12 @@
 .message { position: relative; }
-/* 반응 고르기 바는 메시지 아래 자리를 차지하며 나온다 — 글을 가리지 않고 뒤 메시지를 밀어낸다 */
-.actions {
-  display: none;
-  width: fit-content;
-  max-width: 100%;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-.message:focus-within .actions,
-.actions.expanded {
-  display: flex;
-}
-/* 핀(강사 화면): 고정돼 있으면 항상, 아니면 이모지 바와 같은 때에 나온다 */
-.pin { display: none; }
+/* 핀(강사 화면): 고정돼 있으면 항상, 아니면 마우스를 올렸을 때 나온다. 자리는 늘 비워 둬서 글이 밀리지 않는다 */
+.pin { display: inline-flex; visibility: hidden; }
 .pin.pinned,
 .message:focus-within .pin,
-.pin.expanded { display: inline-flex; }
-.touchTrigger { display: none; }
+.pin.expanded { visibility: visible; }
 @media (hover: hover) {
-  .message:hover .actions { display: flex; }
-  .message:hover .pin { display: inline-flex; }
+  .message:hover .pin { visibility: visible; }
 }
-@media (hover: none), (pointer: coarse), (max-width: 640px) {
-  .touchTrigger { display: inline-flex; align-items: center; justify-content: center; }
-  .message:focus-within .actions:not(.expanded) { display: none; }
-  .message:focus-within .pin:not(.expanded):not(.pinned) { display: none; }
-  .actions button { min-width: 36px; min-height: 40px; }
-}
+/* 이모지 + 버튼: 보이는 크기는 작게, 손가락으로 누를 자리는 넓게 */
+.plus { position: relative; }
+.plus::after { content: ""; position: absolute; inset: -6px; }
