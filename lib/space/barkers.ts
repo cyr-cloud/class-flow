@@ -7,7 +7,7 @@ export interface Barker { id: 'man' | 'woman'; name: string; /** 오가는 길 *
 const y = APPLY_STAND.y + (CHRISTMAS ? 168 : 36), x = APPLY_STAND.x;
 export const BARKERS: Barker[] = [
   { id: 'man', name: '야시장 청년', from: { x: x - 460, y }, to: { x: x - 215, y }, lag: 0, calls: [[3, 1], [3, 2], [3, 3]], stick: [-23, -28, -27, -27] },
-  { id: 'woman', name: '야시장 아주머니', from: { x: x + 460, y }, to: { x: x + 215, y }, lag: 5, calls: [[1, 1], [3, 3], [3, 0]], stick: [-22, -24, 25, -24] },
+  { id: 'woman', name: '야시장 아주머니', from: { x: x + (CHRISTMAS ? 370 : 460), y }, to: { x: x + 215, y }, lag: 5, calls: [[1, 1], [3, 3], [3, 0]], stick: [-22, -24, 25, -24] },
 ];
 const WALK = 5, CALL = 3, LAP = (WALK + CALL) * 2;
 export interface BarkerPose extends Spot { /** 그림 줄: 0 옆, 1 앞, 2 뒤, 3 서서 */ row: number; col: number; left: boolean; call: boolean }

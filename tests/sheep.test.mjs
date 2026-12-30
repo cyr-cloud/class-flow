@@ -8,7 +8,7 @@ const { VILLAGE, WORLD, SPEED, RUN, CHRISTMAS, APPLY_STAND } = await import('../
 test('붉은 양은 2027년 1월(한국 시간)에만 있고, 그때는 눈과 트리가 없다', () => {
   assert.equal(CHRISTMAS, false);
   const kinds = new Set(VILLAGE.props.map((p) => p.kind)); assert.ok(kinds.has('janlamp') && kinds.has('jantree') && !kinds.has('lamp') && !kinds.has('xmastree') && !kinds.has('snowman'));
-  assert.deepEqual(APPLY_STAND, { x: 2100, y: 2330 });
+  assert.deepEqual(APPLY_STAND, { x: 2700, y: 2996 });
   for (const [t, on] of [['2026-12-31T23:59:59', false], ['2027-01-01T00:00:00', true], ['2027-01-31T23:59:59', true], ['2027-02-01T00:00:00', false]]) assert.equal(sheepOn(Date.parse(`${t}+09:00`)), on, t);
 });
 test('양이 다니는 길: 마을 안에 있고 건물이나 분수에 거의 겹치지 않는다', () => {

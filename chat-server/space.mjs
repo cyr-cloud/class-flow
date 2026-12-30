@@ -21,8 +21,8 @@ const CAVE = { x: 760, y: 2960 };
 const nearCave = (p) => p.place === 'fantasy' && Math.abs(p.x - CAVE.x) <= 120 && p.y >= CAVE.y + 8 && p.y <= CAVE.y + 140;
 
 // 화면(lib/space/world.ts)과 같은 값이어야 한다.
-export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
-export const START = { x: 2100, y: 1640 };
+export const AREA = { left: 70, right: 5330, top: 150, bottom: 3540 };
+export const START = { x: 2700, y: 2109 };
 export const SPEED = 300;
 export const RUN = 510;
 export const ROOM_SIZE = 100;
@@ -30,9 +30,9 @@ export const MAX_TEXT = 100;
 export const TOPICS = 8;
 /** 의뢰판 「이동하기」 자리(lib/space/questSpots.ts와 같은 값) */
 export const QUEST_SPOTS = {
-  vquiz: { place: 'village', x: 2270, y: 1710 },
-  photo: { place: 'village', x: 1220, y: 600 },
-  focus: { place: 'village', x: 3560, y: 680 },
+  vquiz: { place: 'village', x: 2919, y: 2179 },
+  photo: { place: 'village', x: 1569, y: 743 },
+  focus: { place: 'village', x: 4577, y: 874 },
   train: { place: 'medieval', x: 4200, y: 760 },
   oquiz: { place: 'office', x: 2875, y: 1380 },
   mquiz: { place: 'medieval', x: 2380, y: 1530 },
@@ -54,14 +54,14 @@ export const HOUSE_ROOM = { area: { left: 0, right: 2400, top: 0, bottom: 1800 }
 /** 집 안 장소면 그 집 번호, 아니면 null */
 export const houseOf = (place) => (typeof place === 'string' && place.startsWith('house:') && Object.hasOwn(HOUSE_DOORS, place.slice(6)) ? place.slice(6) : null);
 /** 말하지 않는 곳(도서관 앞, 자습관 앞) */
-export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
+export const QUIET = [{ left: 321, right: 1736, top: 150, bottom: 1440 }, { left: 3664, right: 5079, top: 150, bottom: 1440 }];
 export const isQuiet = (p) => QUIET.some((q) => p.x >= q.left && p.x <= q.right && p.y >= q.top && p.y <= q.bottom);
 /** 오피스(GAME-73). 같은 마을 방 안의 다른 장소: 같은 장소 사람끼리만 보이고 말이 들린다. 화면(lib/space/office.ts)과 같은 값 */
 export const OFFICE_AREA = { left: 123, right: 5256, top: 1037, bottom: 3489 };
-export const OFFICE_DOOR = { x: 2100, y: 625 };
+export const OFFICE_DOOR = { x: 2700, y: 788 };
 export const OFFICE_START = { x: 826, y: 3059 };
 export const OFFICE_EXIT = { x: 818, y: 3448 };
-export const OFFICE_OUTSIDE = { x: 2100, y: 730 };
+export const OFFICE_OUTSIDE = { x: 2700, y: 893 };
 export const DOOR_NEAR = 80;
 /** 자리 뺏기(2026-12-03 사용자 「자리에 누가 앉아있어도 뺏을수 있도록」): 같은 자리(30 안)에 앉은 사람을 옆으로 세운다. 막 앉은 사람·막 뺏은 사람은 5초 동안 못 뺏는다 */
 export const SEAT_SAME = 30;
@@ -107,10 +107,10 @@ export const zoneOf = (p) => (p.place === 'office' ? OFFICE_ZONES.find((z) => p.
 export const SPACE_COLLECTION = { office: '오피스', medieval: '중세 왕국', fantasy: '판타지 모험대' };
 /** 중세 왕국(GAME-81, 2026-12-03). 야외 왕국 지도 5400×3600. 마을 맨 아래 가운데 문 ↔ 왕국 위쪽 성문. 화면(lib/space/medieval.ts)과 같은 값 */
 export const MEDIEVAL_AREA = { left: 120, right: 5280, top: 420, bottom: 3500 };
-export const MEDIEVAL_DOOR = { x: 2080, y: 2700 };
+export const MEDIEVAL_DOOR = { x: 2674, y: 3500 };
 export const MEDIEVAL_START = { x: 2700, y: 620 };
 export const MEDIEVAL_EXIT = { x: 2700, y: 450 };
-export const MEDIEVAL_OUTSIDE = { x: 2080, y: 2560 };
+export const MEDIEVAL_OUTSIDE = { x: 2674, y: 3360 };
 /** 판타지 모험대(2026-12-06). 마을이 아니라 중세 왕국 아래 가운데 나무 아치 ↔ 판타지 오른쪽 가운데 아치. 화면(lib/space/fantasy.ts)과 같은 값.
  *  door·outside는 바깥 존(중세 왕국) 좌표. 테스트가 끝날 때까지 관리자만(앱 COLLECTIONS에 space를 아직 넣지 않아 spaces에 안 들어온다) */
 export const FANTASY_AREA = { left: 160, right: 5280, top: 300, bottom: 3480 };
@@ -122,10 +122,10 @@ export const FANTASY_OUTSIDE = { x: 460, y: 1490 };
 /** 크리에이터 스튜디오(GAME-215, 2026-12-17). 마을 오른쪽 길 ↔ 스튜디오 남서쪽 꽃 아치. 화면(lib/space/creator.ts)과 같은 값.
  *  테스트 중이라 SPACE_COLLECTION에 넣지 않는다 → spaces에 들어오지 않아 관리자만 들어간다(mayEnter) */
 export const CREATOR_AREA = { left: 170, right: 5230, top: 320, bottom: 3400 };
-export const CREATOR_DOOR = { x: 4040, y: 1470 };
+export const CREATOR_DOOR = { x: 5240, y: 1890 };
 export const CREATOR_START = { x: 330, y: 1660 };
 export const CREATOR_EXIT = { x: 200, y: 1650 };
-export const CREATOR_OUTSIDE = { x: 3860, y: 1470 };
+export const CREATOR_OUTSIDE = { x: 5060, y: 1890 };
 /** 골목 마을(GAME-269, 2026-12-23). 마을이 아니라 크리에이터 스튜디오 오른쪽 끝 ↔ 골목 왼쪽 입구 아치. 화면(lib/space/golmok.ts)과 같은 값.
  *  door·outside는 바깥 존(스튜디오) 좌표. 테스트 중이라 SPACE_COLLECTION에 넣지 않는다 → 관리자만 들어간다(mayEnter) */
 export const GOLMOK_AREA = { left: 120, right: 5280, top: 815, bottom: 3480 };
@@ -136,11 +136,11 @@ export const GOLMOK_OUTSIDE = { x: 5020, y: 2550 };
 /** 넘어가는 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 문 앞 작은 원 대신 이 띠 안 어디서든 넘어간다.
  *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
 export const GATE_BANDS = {
-  office: { doorBand: { left: 1830, right: 2370, top: 0, bottom: 650 }, exitBand: { left: 300, right: 1400, top: 3420, bottom: 3600 } },
-  medieval: { doorBand: { left: 1880, right: 2280, top: 2690, bottom: 2800 }, // 아치 문 폭만(2026-12-12 「문 너비로 좁혀」)
+  office: { doorBand: { left: 2430, right: 2970, top: 0, bottom: 813 }, exitBand: { left: 300, right: 1400, top: 3420, bottom: 3600 } },
+  medieval: { doorBand: { left: 2474, right: 2874, top: 3490, bottom: 3600 }, // 아치 문 폭만(2026-12-12 「문 너비로 좁혀」)
      exitBand: { left: 2520, right: 2880, top: 0, bottom: 470 } }, // 성벽 문 폭만(2026-12-17 「문으로만」)
   // 스튜디오: 마을 오른쪽 끝 돌 아치 폭으로 들어가고(GAME-241), 남서쪽 꽃 아치 폭으로 나간다
-  creator: { doorBand: { left: 3990, right: 4200, top: 1290, bottom: 1650 }, exitBand: { left: 170, right: 260, top: 1570, bottom: 1730 } },
+  creator: { doorBand: { left: 5190, right: 5400, top: 1680, bottom: 2100 }, exitBand: { left: 170, right: 260, top: 1570, bottom: 1730 } },
   // 골목 마을: 스튜디오 오른쪽 끝 띠로 들어가고, 골목 입구 아치 폭으로 나간다
   golmok: { doorBand: { left: 5150, right: 5230, top: 2430, bottom: 2670 }, exitBand: { left: 120, right: 230, top: 2420, bottom: 2670 } },
 };

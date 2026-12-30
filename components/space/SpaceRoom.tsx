@@ -362,7 +362,7 @@ function saveBlocked(names: Set<string>) {
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
 /** 게시판·발자국 상점 그림 자리(E로 여는 곳) */
-const STANDS = { board: { x: 1700, y: 1100 }, shop: { x: 2480, y: 1110 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
+const STANDS = { board: { x: 2186, y: 1409 }, shop: { x: 3189, y: 1421 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
 
 /** 집중 시작·끝을 기록한다(명예의 전당 집중왕). 창을 닫는 중에도 가도록 keepalive */
 function focusLog(what: "start" | "end", minutes?: number, onLucky?: (ticket: string) => void) {
@@ -3043,14 +3043,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         )}
         {CHRISTMAS && GIFT_BOXES.map((g, i) => <button key={i} type="button" className={`${styles.mailLabel} ${styles.boxLabel}`} tabIndex={-1} style={{ left: g.x, top: g.y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setBoxOpen(true); }}>🎁 오늘의 선물</button>)}
         {/* 광장 게시판 그림 위 글씨: 최신 공지 하나 + 이번 달 MVP 1위 */}
-        <div className={styles.boardFace} aria-hidden="true" style={{ left: 1700 - 80, top: 1080 - 170, zIndex: 1081 }}>
+        <div className={styles.boardFace} aria-hidden="true" style={{ left: 2186 - 80, top: 1389 - 170, zIndex: 1390 }}>
           <p className={styles.boardHead}>📢 공지</p>
           <p className={styles.boardNotice}>{board?.notices[0]?.body ?? "게시판을 눌러 보세요"}</p>
           <p className={styles.boardHead}>🏆 {board?.month ?? ""}월 MVP</p>
           <p className={styles.boardMvp}>🏅 {board?.mvp.study[0]?.name ?? "-"}, ✨ {board?.mvp.catch[0]?.name ?? "-"}</p>
         </div>
-        <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: 2480, top: 1090 - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 발자국 상점{onSale && <em>파격세일</em>}</button>
-        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: 1700, top: 1080 - 270 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setBoardOpen(true)}>📋 마을 게시판</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: 3189, top: 1401 - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 발자국 상점{onSale && <em>파격세일</em>}</button>
+        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: 2186, top: 1389 - 270 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setBoardOpen(true)}>📋 마을 게시판</button>
         {/* 건물 이름표(누르면 그 건물 창) */}
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.library.x, top: DOORS.library.y - 500 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("library")}>📚 강의 도서관</button>
         <button type="button" className={`${styles.mailLabel} ${styles.doorLabel} ${styles.liveLabel}`} tabIndex={-1} style={{ left: DOORS.live.x, top: DOORS.live.y - 490 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("live")}>📺 라이브 강의실</button>

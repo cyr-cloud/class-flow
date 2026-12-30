@@ -14,7 +14,7 @@ export const OFFICE_AREA: Rect = { left: 123, right: 5256, top: 1037, bottom: 34
 export const OFFICE_START: Spot = { x: 826, y: 3059 };
 export const OFFICE_EXIT: Spot = { x: 818, y: 3448 };
 /** 마을로 나가면 서는 곳(오피스 건물 문 앞) */
-export const OFFICE_OUTSIDE: Spot = { x: 2100, y: 730 };
+export const OFFICE_OUTSIDE: Spot = { x: 2700, y: 893 };
 
 /** 왼쪽 벽은 비스듬하다(그림 기준 (230,275)→(35,550)) */
 const floor = (p: Spot) => { const x = p.x / K, y = p.y / K; return y >= 1100 || x >= 460 - ((y - 550) * 390) / 550 + 20; };

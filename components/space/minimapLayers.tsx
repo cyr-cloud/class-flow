@@ -38,7 +38,7 @@ export const VILLAGE_GATES: { id: string; name: string; icon: string; x: number;
   { id: "office", name: "오피스", icon: "🏢", x: DOORS.office.x, y: DOORS.office.y },
   { id: "medieval", name: "중세 왕국", icon: "🏰", x: DOORS.medieval.x, y: DOORS.medieval.y - 40, side: true },
   // 크리에이터 스튜디오(GAME-241): 마을 오른쪽 끝 아치. 오른쪽 끝이라 이름은 위에
-  { id: "creator", name: "스튜디오", icon: "🎬", x: DOORS.creator.x - 60, y: DOORS.creator.y },
+  { id: "creator", name: "스튜디오", icon: "🎬", x: DOORS.creator.x - 170, y: DOORS.creator.y },
 ];
 
 /** 입구 표시: 둥근 판 + 그림 글자 + 이름 */
@@ -58,11 +58,11 @@ function VillageLayer({ playing }: MapCtx) {
     <>
       <rect width={WORLD.width} height={WORLD.height} fill="#a9b956" />
       {GROUND.map((r, i) => <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} rx="40" fill={r.kind === "deck" ? "#c99a63" : "#eedcc0"} />)}
-      {[1680, 2520].map((x) => <ellipse key={x} cx={x} cy="2540" rx="200" ry="120" fill="#8fc6d8" />)}
-      {CHRISTMAS ? <path d="M2100 1120 L2250 1440 L1950 1440 Z" fill="#5f8a4a" /> : <circle cx="2100" cy="1330" r="130" fill="#8fc6d8" />}
+      {[2160, 3240].map((x) => <ellipse key={x} cx={x} cy="3266" rx="240" ry="145" fill="#8fc6d8" />)}
+      {CHRISTMAS ? <path d="M2700 1440 L2890 1851 L2510 1851 Z" fill="#5f8a4a" /> : <circle cx="2700" cy="1710" r="165" fill="#8fc6d8" />}
       <rect x={MAILBOX.x - 50} y={MAILBOX.y - 90} width="100" height="100" rx="24" fill="#e2542f" stroke="#fff" strokeWidth="16" />
       {NPCS.map((n) => <circle key={n.id} cx={n.x} cy={n.y - 20} r="46" fill="#8a5a3c" stroke="#fff" strokeWidth="16" />)}
-      {PLACES.filter((p) => p.name !== "오피스").map((p) => <text key={p.name} x={(p.left + p.right) / 2} y={p.name === "중앙 광장" ? 1720 : p.name === "연못 정원" ? 2420 : (p.top + p.bottom) / 2 + 40}>{SHORT[p.name] ?? p.name}</text>)}
+      {PLACES.filter((p) => p.name !== "오피스").map((p) => <text key={p.name} x={(p.left + p.right) / 2} y={p.name === "중앙 광장" ? 2211 : p.name === "연못 정원" ? 3111 : (p.top + p.bottom) / 2 + 40}>{SHORT[p.name] ?? p.name}</text>)}
       {playing && (
         <g className={styles.wave} transform={`translate(${BOARD.x} ${BOARD.y + 60})`} aria-label="무대에서 노래가 나오고 있어요">
           {[-150, -75, 0, 75, 150].map((x, i) => <rect key={x} x={x - 26} y={-150} width="52" height="300" rx="26" style={{ animationDelay: `${-i * 0.23}s` }} />)}

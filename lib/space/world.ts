@@ -1,15 +1,16 @@
 // 같이 공부하기 마을 지도 (GAME-31). 서버(chat-server/space.mjs)와 같은 값은 시험으로 맞춘다.
 
-export const WORLD = { width: 4200, height: 2800 };
-export const AREA = { left: 70, right: 4130, top: 150, bottom: 2740 };
-export const START = { x: 2100, y: 1640 };
+// 2026-12-31 사용자 「마을 존을 좀더 널찍널찍하게 넓혀줘, 사이길을 다니기 편하게」(GAME-341): 4200×2800에서 다른 존과 같은 크기로. 건물과 소품 크기는 그대로, 자리만 9/7배로 벌렸다
+export const WORLD = { width: 5400, height: 3600 };
+export const AREA = { left: 70, right: 5330, top: 150, bottom: 3540 };
+export const START = { x: 2700, y: 2109 };
 export const SPEED = 300;
 /** Shift를 누르고 움직일 때 */
 export const RUN = 510;
 /** 다 자란 드래곤을 타면 조금 빨라진다(2026-12-04 「펫 탔을때 이동속도 조금 빨라지도록」). 마을 서버가 받는 한도(RUN×1.3) 안 */
 export const RIDE_BOOST = 1.2;
 export const MAX_TEXT = 100;
-export const QUIET = [{ left: 250, right: 1350, top: 150, bottom: 1120 }, { left: 2850, right: 3950, top: 150, bottom: 1120 }];
+export const QUIET = [{ left: 321, right: 1736, top: 150, bottom: 1440 }, { left: 3664, right: 5079, top: 150, bottom: 1440 }];
 export const TOPICS = ['코딩', '강의 듣기', '자격증', '과제', '독서', '외국어', '업무', '기타'];
 export const REACTIONS = ['👏', '❤️', '😂', '👍', '🔥'];
 
@@ -22,33 +23,33 @@ const inside = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r
 export const PLACES: (Rect & { name: string })[] = [
   { name: '강의 도서관', ...QUIET[0] },
   { name: '집중 자습관', ...QUIET[1] },
-  { name: '오피스', left: 1600, right: 2600, top: 150, bottom: 640 },
-  { name: '라이브 강의실', left: 200, right: 1400, top: 1680, bottom: 2800 },
-  { name: '발표 무대', left: 2800, right: 4000, top: 1680, bottom: 2800 },
-  { name: '연못 정원', left: 1500, right: 2700, top: 2080, bottom: 2800 },
-  { name: '중앙 광장', left: 1400, right: 2800, top: 900, bottom: 2080 },
+  { name: '오피스', left: 2057, right: 3343, top: 193, bottom: 823 },
+  { name: '라이브 강의실', left: 257, right: 1800, top: 2160, bottom: 3600 },
+  { name: '발표 무대', left: 3600, right: 5143, top: 2160, bottom: 3600 },
+  { name: '연못 정원', left: 1929, right: 3471, top: 2674, bottom: 3600 },
+  { name: '중앙 광장', left: 1800, right: 3600, top: 1157, bottom: 2674 },
 ];
 export const placeOf = (p: Spot) => PLACES.find((r) => inside(p, r))?.name ?? '산책길';
 
 /** 바닥 */
 export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
-  { kind: 'stone', left: 1480, right: 2720, top: 980, bottom: 1960 },
-  { kind: 'stone', left: 280, right: 1320, top: 480, bottom: 1080 },
-  { kind: 'stone', left: 2880, right: 3920, top: 480, bottom: 1080 },
-  { kind: 'deck', left: 260, right: 1340, top: 1980, bottom: 2600 },
-  { kind: 'deck', left: 2860, right: 3940, top: 1960, bottom: 2640 },
+  { kind: 'stone', left: 1903, right: 3497, top: 1260, bottom: 2520 },
+  { kind: 'stone', left: 360, right: 1697, top: 617, bottom: 1389 },
+  { kind: 'stone', left: 3703, right: 5040, top: 617, bottom: 1389 },
+  { kind: 'deck', left: 334, right: 1723, top: 2546, bottom: 3343 },
+  { kind: 'deck', left: 3677, right: 5066, top: 2520, bottom: 3394 },
   // 길
-  { kind: 'stone', left: 1960, right: 2240, top: 300, bottom: 1080 },
-  { kind: 'stone', left: 1960, right: 2240, top: 1860, bottom: 2660 },
-  { kind: 'stone', left: 1220, right: 2980, top: 620, bottom: 840 },
-  { kind: 'stone', left: 720, right: 940, top: 980, bottom: 2060 },
-  { kind: 'stone', left: 3260, right: 3480, top: 980, bottom: 2060 },
-  { kind: 'stone', left: 840, right: 1580, top: 1360, bottom: 1580 },
-  { kind: 'stone', left: 2620, right: 3360, top: 1360, bottom: 1580 },
+  { kind: 'stone', left: 2520, right: 2880, top: 386, bottom: 1389 },
+  { kind: 'stone', left: 2520, right: 2880, top: 2391, bottom: 3420 },
+  { kind: 'stone', left: 1569, right: 3831, top: 797, bottom: 1080 },
+  { kind: 'stone', left: 926, right: 1209, top: 1260, bottom: 2649 },
+  { kind: 'stone', left: 4191, right: 4474, top: 1260, bottom: 2649 },
+  { kind: 'stone', left: 1080, right: 2031, top: 1749, bottom: 2031 },
+  { kind: 'stone', left: 3369, right: 4320, top: 1749, bottom: 2031 },
   // 크리에이터 스튜디오 가는 길(GAME-241, 2026-12-21 사용자 「좀더 넓혀서」): 동쪽 길을 마을 오른쪽 끝 아치까지 잇는다
-  { kind: 'stone', left: 3360, right: 4200, top: 1360, bottom: 1580 },
-  { kind: 'stone', left: 3720, right: 4200, top: 1290, bottom: 1650 }, // 아치 앞 작은 마당(넓게)
-  { kind: 'stone', left: 1240, right: 2960, top: 2200, bottom: 2400 },
+  { kind: 'stone', left: 4320, right: 5400, top: 1749, bottom: 2031 },
+  { kind: 'stone', left: 4783, right: 5400, top: 1659, bottom: 2121 }, // 아치 앞 작은 마당(넓게)
+  { kind: 'stone', left: 1594, right: 3806, top: 2829, bottom: 3086 },
 ];
 
 /** 부품 크기(가로, 세로)와 막히는 밑동(가로, 세로). 밑동이 없으면 지나갈 수 있다.
@@ -157,7 +158,7 @@ interface MonthTheme { swap: Partial<Record<Kind, Kind>>; add: { kind: Kind; x: 
 const MONTHS: Record<string, () => MonthTheme> = {
   '2026-12': () => ({ swap: { lamp: 'xmaslamp' }, add: [] }),
   // 새해: 분수가 광장 가운데로 돌아오고, 동상과 복주머니 나무가 광장 양쪽에, 떡국 가게가 정원 길에 선다. 정원 가운데는 입점 신청 천막 자리로 비운다
-  '2027-01': () => ({ swap: { lamp: 'janlamp', flowers: 'janflowers' }, add: [...at('jantree', [1600, 1735], [2600, 1735]), ...at('jangifts', [1705, 1925], [2495, 1925], [1370, 800]), ...at('janstand', [1530, 830])],
+  '2027-01': () => ({ swap: { lamp: 'janlamp', flowers: 'janflowers' }, add: [...at('jantree', [2057, 2231], [3343, 2231]), ...at('jangifts', [2192, 2475], [3208, 2475], [1761, 1029]), ...at('janstand', [1967, 1067])],
     // 분수는 붉은 양 동상이 선 분수로(2026-12-30 사용자 「분수도 양모양 동상이 있는 분수로 업그레이드좀」). 자리와 하는 일은 그대로라 그림만 바꾼다
     files: { fountain: '/space/month/janfountain.webp' }, size: { fountain: [330, 355, 310, 150] } }),
 };
@@ -165,94 +166,94 @@ export const monthKey = (d: Date = KST) => d.toISOString().slice(0, 7);
 const THEME: MonthTheme = MONTHS[monthKey()]?.() ?? { swap: {}, add: [] };
 Object.assign(KINDS, THEME.size);
 const center = CHRISTMAS
-  ? [...at('xmastree', [2100, 1440]), ...at('fountain', [2100, 2330]), ...at('snowman', [1740, 1560], [2470, 1900]), ...at('gifts', [1960, 1480], [2260, 1490], [3180, 2140])]
-  : at('fountain', [2100, 1420]);
+  ? [...at('xmastree', [2700, 1851]), ...at('fountain', [2700, 2996]), ...at('snowman', [2237, 2006], [3176, 2443]), ...at('gifts', [2560, 1891], [2860, 1901], [4089, 2751])]
+  : at('fountain', [2700, 1826]);
 
 const PLACED = [
   // 중앙 광장
   ...center, ...THEME.add,
-  ...at('bench', [1780, 1260], [2420, 1260], [1780, 1720], [2420, 1720]),
-  ...at('lamp', [1540, 1060], [2660, 1060], [1540, 1920], [2660, 1920]),
-  ...at('flowers', [1620, 1480], [2580, 1480]),
-  ...at('board', [1700, 1080]), ...at('kiosk', [2480, 1090]),
+  ...at('bench', [2289, 1620], [3111, 1620], [2289, 2211], [3111, 2211]),
+  ...at('lamp', [1938, 1363], [3462, 1363], [1980, 2469], [3420, 2469]),
+  ...at('flowers', [2083, 1903], [3317, 1903]),
+  ...at('board', [2186, 1389]), ...at('kiosk', [3189, 1401]),
   // 마을 사진관(GAME-93): 처음엔 광장 게시판 옆(1400,1080) → 2026-12-05 사용자 「왔다갔다 불편해서 여기로 옮겨」로 도서관 오른쪽 책 가판대 앞(1185,610) → 같은 날 가판대·가로등을 치우고 그 자리(1220,500)
-  ...at('gallery', [1220, 500]),
-  ...at('sign', [2290, 1030]),
-  ...at('planter', [1900, 1040], [2310, 1900], [1890, 1900]),
-  ...at('arch', [2100, 990], [2100, 2010]),
+  ...at('gallery', [1569, 643]),
+  ...at('sign', [2944, 1324]),
+  ...at('planter', [2443, 1337], [2970, 2443], [2430, 2443]),
+  ...at('arch', [2700, 1273], [2700, 2584]),
   // 우편함(GAME-62): 들어오는 자리 바로 왼쪽 아래
-  ...at('mailbox', [1905, 1800]),
+  ...at('mailbox', [2449, 2314]),
   // 도서관(조용)
-  ...at('library', [800, 500]),
-  ...desks([460, 760], [800, 760], [1140, 760], [460, 1000], [800, 1000], [1140, 1000]),
+  ...at('library', [1029, 643]),
+  ...desks([591, 977], [1029, 977], [1466, 977], [591, 1286], [1029, 1286], [1466, 1286]),
   // 2026-12-05 사용자 「차라리 저 위치에 있는 건물이랑 가로등을 치우는게 낫지않나?」: 오른쪽 책 가판대(1220,500)·가로등(1300,620)을 빼고 그 자리에 마을 사진관
-  ...at('lamp', [300, 620]), ...at('kiosk', [380, 500]),
-  ...at('tree', [180, 420], [1380, 420]), ...at('planter', [560, 560], [1040, 560]),
+  ...at('lamp', [386, 797]), ...at('kiosk', [489, 643]),
+  ...at('tree', [231, 540], [1774, 540]), ...at('planter', [720, 720], [1337, 720]),
   // 자습관(조용)
-  ...at('hall', [3400, 520]),
-  ...desks([3060, 760], [3400, 800], [3740, 760], [3060, 1000], [3400, 1030], [3740, 1000]),
+  ...at('hall', [4371, 669]),
+  ...desks([3934, 977], [4371, 1029], [4809, 977], [3934, 1286], [4371, 1324], [4809, 1286]),
   // 2026-12-06 사용자 「의뢰판은 메인존에서 하기로 한거아냐?」「사진 게시판처럼 맨 … 건물 하나를 교체해」「저기 말고 왼쪽에 놔줘, 잘보이게 가로등 치우고」:
   // 왼쪽 책 가판대(2980,500) 자리에 오늘의 의뢰판, 그 앞 가로등(2900,620)은 뺀다
-  ...at('lamp', [3900, 620]), ...at('tree', [2800, 420], [4000, 420]), ...at('questboard', [2980, 500]), ...at('kiosk', [3820, 500]),
+  ...at('lamp', [5014, 797]), ...at('tree', [3600, 540], [5143, 540]), ...at('questboard', [3831, 643]), ...at('kiosk', [4911, 643]),
   // 카페
   // 라이브 강의실(옛 카페, 2026-12-02 그림 바꿈)
-  ...at('liveroom', [800, 2060]),
-  ...tables([440, 2260], [800, 2320], [1160, 2260], [440, 2500], [800, 2540], [1160, 2500]),
-  ...at('planter', [310, 2040], [1290, 2040]), ...at('lamp', [290, 2380], [1310, 2380]), ...at('tree', [160, 2040], [1430, 2080]),
+  ...at('liveroom', [1029, 2649]),
+  ...tables([566, 2906], [1029, 2983], [1491, 2906], [566, 3214], [1029, 3266], [1491, 3214]),
+  ...at('planter', [399, 2623], [1659, 2623]), ...at('lamp', [373, 3060], [1684, 3060]), ...at('tree', [206, 2623], [1839, 2674]),
   // 발표 무대
-  ...at('stage', [3400, 2100]),
-  ...at('mat', [3080, 2360], [3400, 2400], [3720, 2360], [3080, 2570], [3400, 2600], [3720, 2570]),
-  ...at('lamp', [2890, 2080], [3910, 2080]), ...at('tree', [2780, 2060], [4020, 2060]),
+  ...at('stage', [4371, 2700]),
+  ...at('mat', [3960, 3034], [4371, 3086], [4783, 3034], [3960, 3304], [4371, 3343], [4783, 3304]),
+  ...at('lamp', [3716, 2674], [5027, 2674]), ...at('tree', [3574, 2649], [5169, 2649]),
   // 연못 정원
   // 2026-12-03 사용자 「입구가 너무 막혀있는거 같아」: 중세 왕국 문 앞을 비운다. 연못을 양옆으로 50씩 벌리고, 문에 붙어 있던 돗자리 둘을 빼고,
   // 크리스마스 동안 옮겨 온 분수를 문에서 위로 올리고(2540 → 2330), 꽃밭은 분수에 겹치지 않게 바깥으로
-  ...at('pond', [1630, 2640], [2570, 2640]),
-  ...at('bench', [1680, 2280], [2520, 2280]),
+  ...at('pond', [2096, 3394], [3304, 3394]),
+  ...at('bench', [2160, 2931], [3240, 2931]),
   // 분수 양옆 위 꽃밭 둘은 뺐다(2026-12-07 사용자 「이거 두개 치워줘 걸리적거려」)
-  ...at('tree', [1480, 2560], [2740, 2560]), ...at('poplar', [1560, 2180], [2650, 2180]),
+  ...at('tree', [1903, 3291], [3523, 3291]), ...at('poplar', [2006, 2803], [3407, 2803]),
   // 오피스(GAME-73, 2026-12-02 사용자 결정 「오피스 건물 세워줘」): 광장 북쪽 아치로 곧장 올라가면 정면
-  ...at('office', [2100, 570]),
+  ...at('office', [2700, 733]),
   // 중세 왕국 문(GAME-81, 2026-12-03 사용자 「아래쪽으로 쭉 내려가면 중세 왕국」): 두 연못 사이 울타리 틈의 돌 아치
-  ...at('marchgate', [2080, 2800]),
+  ...at('marchgate', [2674, 3600]),
   // 산책길
   // 동쪽 끝 길을 막던 나무 둘(3760·1420, 3960·1700) · 벤치 · 꽃밭은 스튜디오 문 앞을 비우려고 뺐다(GAME-241 「문 가로막지 않게 치워주고」)
-  ...at('tree', [1480, 420], [2640, 380], [1180, 1260], [420, 1420], [3000, 1240], [1200, 1780], [2960, 1800], [240, 1700]),
-  ...at('poplar', [1660, 560], [2540, 560], [560, 1240], [3640, 1240], [1100, 1660], [3100, 1680]),
-  ...at('bench', [620, 1480], [1700, 900], [2500, 900]),
-  ...at('flowers', [1060, 1240], [3140, 1240], [500, 1720]),
-  ...at('lamp', [690, 1300], [970, 1700], [3230, 1300], [3510, 1700], [1740, 660], [2460, 660]),
-  ...at('sign', [1000, 1340], [3200, 1340]),
+  ...at('tree', [3394, 489], [1570, 1590], [540, 1826], [3810, 1590], [1543, 2289], [3806, 2314], [309, 2186]),
+  ...at('poplar', [2134, 720], [3266, 720], [720, 1594], [4680, 1594], [1414, 2134], [3986, 2160]),
+  ...at('bench', [797, 1903], [2186, 1157], [3214, 1157]),
+  ...at('flowers', [1370, 1600], [4010, 1600], [643, 2211]),
+  ...at('lamp', [887, 1671], [1247, 2186], [4153, 1671], [4513, 2186], [2237, 849], [3163, 849]),
+  ...at('sign', [1250, 1723], [4070, 1723]),
   // 울타리
-  ...row('hedge', 140, 120, 4100, 226), ...row('hedge', 2790, 120, 1900, 226), ...row('hedge', 2790, 2340, 4120, 226),
-  ...col('tree', 40, 420, 2700, 330), ...col('tree', 4165, 420, 2700, 330).filter((t) => t.y < 1250 || t.y > 1900),
+  ...row('hedge', 140, 120, 5320, 226), ...row('hedge', 3590, 60, 2330, 226), ...row('hedge', 3590, 3015, 5330, 226),
+  ...col('tree', 40, 420, 3500, 330), ...col('tree', 5365, 420, 3500, 330).filter((t) => t.y < 1620 || t.y > 2430),
   // 크리에이터 스튜디오 문(GAME-241): 광장과 같은 돌 아치. 나무 울타리를 비운 틈, 길 아래 끝에 선다(지나갈 수 있다)
-  ...at('arch', [4020, 1580]),
+  ...at('arch', [5220, 2031]),
 ];
 
-export const MAILBOX: Spot = { x: 1905, y: 1800 };
+export const MAILBOX: Spot = { x: 2449, y: 2314 };
 /** 마을 사진관(GAME-93). PLACED와 같은 자리 */
-export const GALLERY: Spot = { x: 1220, y: 500 };
+export const GALLERY: Spot = { x: 1569, y: 643 };
 /** 오늘의 의뢰판(자습관 왼쪽). 앞에 서면 「📜 오늘의 의뢰 보기」 */
-export const QUEST_BOARD: Spot = { x: 2980, y: 500 };
+export const QUEST_BOARD: Spot = { x: 3831, y: 643 };
 /** 소원 분수 · 오늘의 운세(GAME-98). 크리스마스에는 트리에 자리를 내주고 아래로 옮긴다(PLACED와 같은 자리) */
-export const FOUNTAIN: Spot = CHRISTMAS ? { x: 2100, y: 2330 } : { x: 2100, y: 1420 };
+export const FOUNTAIN: Spot = CHRISTMAS ? { x: 2700, y: 2996 } : { x: 2700, y: 1826 };
 /** 건물 문(공간이동, 2026-12-02 사용자 요청 「zep처럼」). 문 앞에 서면 그 건물 창이 열린다 */
-export const DOORS = { library: { x: 800, y: 560 }, live: { x: 800, y: 2115 }, office: { x: 2100, y: 625 }, medieval: { x: 2080, y: 2700 }, creator: { x: 4040, y: 1470 } } as const;
+export const DOORS = { library: { x: 1029, y: 703 }, live: { x: 1029, y: 2704 }, office: { x: 2700, y: 788 }, medieval: { x: 2674, y: 3500 }, creator: { x: 5240, y: 1890 } } as const;
 export type Door = keyof typeof DOORS;
 export const DOOR_NEAR = 80;
 /** 걸어 들어가 바로 열리는 거리. 문 바로 앞까지 와야 열린다(2026-12-04 「라이브강의실도 완전 앞이 아닌데도 열려버림」). 80 안에서는 E 안내만 뜬다 */
 export const DOOR_ENTER = 40;
 /** 크리스마스 선물상자(GAME-65): 트리 밑 선물 두 무더기 */
-export const GIFT_BOXES: Spot[] = [{ x: 1960, y: 1480 }, { x: 2260, y: 1490 }];
+export const GIFT_BOXES: Spot[] = [{ x: 2560, y: 1891 }, { x: 2860, y: 1901 }];
 export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < 130);
 export const doorAt = (p: Spot, near: number = DOOR_NEAR): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < near) ?? null;
 /** 띠 안인지(경계선을 넘었는지) */
 export const inBand = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 /** 존으로 넘어가는 경계선(2026-12-07 사용자 「다른존 갈때 특정 존에서만 자동으로 들어가지더라, 그 범위 밑이나 위로는 다 들어가지게」「존을 선 넘으면 입장가능하게」).
  *  작은 원(문 앞 80) 대신 이 선을 넘으면 어디서든 넘어간다: 오피스 건물 앞 폭 전체, 마을 맨 아래 중세 아치 문 폭(2026-12-12 학생 「포탈 영역이 너무 넓다」 → 사용자 「문 너비로 좁혀」, 그 전엔 맨 아래 줄 전체). 서버(chat-server/space.mjs GATE_BANDS)와 같은 값 */
-export const VILLAGE_GATES = { office: { left: 1830, right: 2370, top: 0, bottom: 650 }, medieval: { left: 1880, right: 2280, top: 2690, bottom: WORLD.height },
+export const VILLAGE_GATES = { office: { left: 2430, right: 2970, top: 0, bottom: 813 }, medieval: { left: 2474, right: 2874, top: 3490, bottom: WORLD.height },
   // 크리에이터 스튜디오(GAME-241): 마을 오른쪽 끝 아치 폭(길 폭보다 조금 넓게)
-  creator: { left: 3990, right: WORLD.width, top: 1290, bottom: 1650 } } as const satisfies Partial<Record<Door, Rect>>;
+  creator: { left: 5190, right: WORLD.width, top: 1680, bottom: 2100 } } as const satisfies Partial<Record<Door, Rect>>;
 export const gateAt = (p: Spot): Door | null => (Object.keys(VILLAGE_GATES) as (keyof typeof VILLAGE_GATES)[]).find((d) => inBand(p, VILLAGE_GATES[d])) ?? null;
 
 /** 지도 하나(마을·오피스)의 부품·막힌 곳·앉을 자리. 오피스(GAME-73)도 같은 규칙으로 걷고 앉는다 */
@@ -348,4 +349,4 @@ export const nearSeat = VILLAGE.nearSeat;
 /** 달 장식 그림(public/space/month) */
 export const MONTH_FILES: Record<string, string> = { ...Object.fromEntries(['janlamp', 'jantree', 'jangifts', 'janflowers', 'janstand'].map((k) => [k, `/space/month/${k}.webp`])), ...THEME.files };
 /** 입점 신청 천막 자리(월~목). 12월에는 정원에 분수가 있어 광장에, 그 뒤로는 분수가 있던 정원 가운데(2026-12-30 사용자 「원래 분수 있던 자리에 월화수목 입점신청 받아」) */
-export const APPLY_STAND: Spot = CHRISTMAS ? { x: 2620, y: 1650 } : { x: 2100, y: 2330 };
+export const APPLY_STAND: Spot = CHRISTMAS ? { x: 3369, y: 2121 } : { x: 2700, y: 2996 };

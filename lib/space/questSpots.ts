@@ -6,9 +6,9 @@ export type QuestPlace = 'village' | 'office' | 'medieval' | 'fantasy';
 export interface QuestSpot { place: QuestPlace; x: number; y: number; label: string }
 
 export const QUEST_SPOTS: Record<string, QuestSpot> = {
-  vquiz: { place: 'village', x: 2270, y: 1710, label: '마을 퀴즈 강아지 우드' },
-  photo: { place: 'village', x: 1220, y: 600, label: '마을 사진관' },
-  focus: { place: 'village', x: 3560, y: 680, label: '마을 자습관' },
+  vquiz: { place: 'village', x: 2919, y: 2179, label: '마을 퀴즈 강아지 우드' },
+  photo: { place: 'village', x: 1569, y: 743, label: '마을 사진관' },
+  focus: { place: 'village', x: 4577, y: 874, label: '마을 자습관' },
   train: { place: 'medieval', x: 4200, y: 760, label: '중세 훈련장' },
   // GAME-124 존마다 퀴즈 의뢰 — 그 존 퀴즈 NPC 앞
   oquiz: { place: 'office', x: 2875, y: 1380, label: '오피스 백 사장님' },

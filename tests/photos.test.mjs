@@ -17,8 +17,8 @@ test('사진관 값: 하루 10장 · 신고 3번 숨김 · 설명 60자 · 신�
 
 test('도서관 앞(책 가판대를 치운 자리)에 사진관 소품이 서고 그림 이름이 목록에 있다', () => {
   const world = read('lib/space/world.ts');
-  assert.match(world, /\.\.\.at\('gallery', \[1220, 500\]\)/);
-  assert.match(world, /export const GALLERY: Spot = \{ x: 1220, y: 500 \}/);
+  assert.match(world, /\.\.\.at\('gallery', \[1569, 643\]\)/);
+  assert.match(world, /export const GALLERY: Spot = \{ x: 1569, y: 643 \}/);
   assert.match(read('lib/characters/files.ts'), /'gallery',/);
 });
 

@@ -596,7 +596,7 @@ test('screen: checked songs queue in front of the board, half of the listeners s
     const a = await t.enter(actor('a')), b = await t.enter(actor('b')), c = await t.enter(actor('c')), boss = await t.enter(actor('boss', { admin: true }));
     const video = (who, v, more = {}, key = secret) => { const d = Buffer.from(JSON.stringify({ id: actor(who).id, v, title: `곡 ${v}`, exp: Date.now() + 60000, ...more })).toString('base64url'); return `${d}.${createHmac('sha256', key).update(`video:${d}`).digest('base64url')}`; };
     const add = (p, ticket) => p.s.emitWithAck('screen:add', ticket);
-    const put = (p) => Object.assign([...t.server.space.rooms[0].people.values()].find((x) => x.pid === p.me), { x: 3400, y: 2300 });
+    const put = (p) => Object.assign([...t.server.space.rooms[0].people.values()].find((x) => x.pid === p.me), { x: 4371, y: 2900 });
     assert.match((await add(a, video('a', 'aaaaaaaaaaa'))).error, /전광판 앞/);
     [a, b, c, boss].forEach(put);
     for (const bad of [null, 'x', video('b', 'aaaaaaaaaaa'), video('a', 'short'), video('a', 'aaaaaaaaaaa', { exp: 1 }), video('a', 'aaaaaaaaaaa', {}, 'y'.repeat(40)), sign(actor('a'))]) assert.equal((await add(a, bad)).ok, false);

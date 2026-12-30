@@ -2,7 +2,7 @@
 // 신청곡은 열 곡까지 저장해 두고 끝없이 돌려 튼다(2026-12-02 사용자 결정). 서버를 다시 켜도 남는다.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const SPOT = { x: 3400, y: 2230 };
+export const SPOT = { x: 4371, y: 2830 };
 export const NEAR = 620;
 export const MAX_LIST = 10;
 export const MINE = 3;

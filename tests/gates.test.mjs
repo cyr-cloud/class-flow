@@ -31,10 +31,10 @@ test('문 자리와 선 위아래·옆 어디서든 넘어간다', () => {
   assert.equal(world.gateAt({x: world.DOORS.office.x + 250, y: 640}), 'office');
   assert.equal(world.gateAt(world.DOORS.medieval), 'medieval');
   // 중세는 아치 문 폭만(2026-12-12 「문 너비로 좁혀」): 문 양옆 끝은 넘어가고, 맨 아래 줄 먼 곳은 아니다
-  assert.equal(world.gateAt({x: 1900, y: 2730}), 'medieval');
-  assert.equal(world.gateAt({x: 2260, y: 2730}), 'medieval');
-  assert.equal(world.gateAt({x: 300, y: 2730}), null);
-  assert.equal(world.gateAt({x: 3900, y: 2730}), null);
+  assert.equal(world.gateAt({x: 2494, y: 3530}), 'medieval');
+  assert.equal(world.gateAt({x: 2854, y: 3530}), 'medieval');
+  assert.equal(world.gateAt({x: 300, y: 3530}), null);
+  assert.equal(world.gateAt({x: 5000, y: 3530}), null);
   assert.equal(world.gateAt(world.DOORS.library), null);
   // 중세에서 나갈 때도 성벽 문 폭만(2026-12-17 「문으로만 나가지는게 아니라 판정이 이상하네」)
   assert.ok(m.nearExit({x: 2540, y: 450}) && m.nearExit({x: 2860, y: 450}));
@@ -52,7 +52,7 @@ test('선 안에 걸어서 닿는 자리가 있다', () => {
   assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.medieval), '마을 아래');
   assert.ok(some(world.VILLAGE, world.VILLAGE_GATES.creator), '마을 오른쪽 끝(스튜디오)');
   // 길 가운데로 걸어서 아치까지 막힘 없이 간다(GAME-241 「문 가로막지 않게 치워주고」)
-  for (let x = 3300; x <= 4100; x += 20) for (const y of [1420, 1470, 1520]) assert.ok(world.VILLAGE.walkable({x, y}), `동쪽 길 ${x},${y}`);
+  for (let x = 4243; x <= 5300; x += 20) for (const y of [1826, 1890, 1954]) assert.ok(world.VILLAGE.walkable({x, y}), `동쪽 길 ${x},${y}`);
   assert.ok(some(o.OFFICE, o.OFFICE_EXIT_BAND), '오피스 입구');
   assert.ok(some(m.MEDIEVAL, m.MEDIEVAL_EXIT_BAND), '중세 위');
   const around = (p, r) => ({left: p.x - r, right: p.x + r, top: p.y - r, bottom: p.y + r});

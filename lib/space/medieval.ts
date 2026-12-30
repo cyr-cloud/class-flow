@@ -9,7 +9,7 @@ export const MEDIEVAL_AREA: Rect = { left: 120, right: 5280, top: 420, bottom: 3
 export const MEDIEVAL_START: Spot = { x: 2700, y: 620 };
 export const MEDIEVAL_EXIT: Spot = { x: 2700, y: 450 };
 /** 마을로 나가면 서는 곳(마을 아래 가운데 돌 아치 앞) */
-export const MEDIEVAL_OUTSIDE: Spot = { x: 2080, y: 2560 };
+export const MEDIEVAL_OUTSIDE: Spot = { x: 2674, y: 3360 };
 export const MEDIEVAL_NEAR = 80;
 /** 나가는 선: 위쪽 성벽 문(돌기둥 사이 큰길) 폭만(2026-12-17 사용자 「중세왕국도 마을 이동할때 문으로만 나가지는게 아니라 판정이 이상하네」, 그 전엔 맨 위 줄 전체라 풀밭 끝에서도 나가졌다). 서버와 같은 값 */
 export const MEDIEVAL_EXIT_BAND: Rect = { left: 2520, right: 2880, top: 0, bottom: 470 };
