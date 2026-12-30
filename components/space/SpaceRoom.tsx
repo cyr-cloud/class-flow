@@ -14,7 +14,7 @@ import { levelOf } from "@/lib/footprints/level";
 import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
-import { APPLY_STAND, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { APPLY_STAND, MONTH_FILES, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearCourseBoard, nearDesk, nearExit, nearGate, nearLunch, OFFICE_COURSE_BOARD, zoneOf } from "@/lib/space/office";
 import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
@@ -455,7 +455,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 }) {
   const [where, setWhere] = useState<Where>("village");
   // 골목 그림은 존을 연 사람에게만 미리 보낸다. 초대받아 온 손님은 들어온 뒤에 더한다(GAME-281)
-  const village = useMemo(() => (where === "golmok" && !openArt.gmground ? { ...openArt, ...golmokArt() } : openArt), [where, openArt]);
+  // 그달 장식 그림은 서버가 켜진 날이 아니라 보는 사람의 오늘로 정한다(달이 바뀌는 밤에도 맞게)
+  const village = useMemo(() => ({ ...openArt, ...(where === "golmok" && !openArt.gmground ? golmokArt() : null), ...MONTH_FILES }), [where, openArt]);
   const [people, setPeople] = useState<Person[]>([]);
   const [looks, setLooks] = useState(firstLooks);
   const [meId, setMeId] = useState("");
@@ -3376,6 +3377,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               {muted.has(chosen.name) && <p>🚫 차단한 사람</p>}
             </div>
           </div>
+          {/* 채널 한 줄(2026-12-30 사용자 「채널도 안보이네」): 캐릭터를 눌러 여는 카드에도 넣는다. 채널이 없으면 아무것도 안 보인다 */}
+          <div className={styles.menuChannel}><CardChannel key={chosen.pid} nickname={chosen.name} /></div>
           <div className={styles.menuActions}>
           <button type="button" onClick={() => { socket.current?.emit("cheer", chosen.pid); setMenu(null); }}>📣 응원하기</button>
           {!muted.has(chosen.name) && <button type="button" onClick={() => { setShout(false); setWhisperTo({ pid: chosen.pid, name: chosen.name }); setLogOpen(true); setMenu(null); setTimeout(() => input.current?.focus(), 0); }}>🤫 귓속말</button>}

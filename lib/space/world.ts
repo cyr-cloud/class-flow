@@ -153,14 +153,17 @@ export const CHRISTMAS = KST.getUTCMonth() === 11;
 /** 달마다 바뀌는 마을(GAME-337, 2026-12-30 사용자 「마을은 메인존이니 월마다 좀 업그레이드 해주면 좋겠어 월에 맞게」).
  *  swap: 온 마을의 기본 소품을 그달 것으로 바꾼다. add: 그달에만 놓는 것. 새 달은 여기에 한 줄 더하고 그림을 public/space/month에 넣는다.
  *  건물, 문, 우편함, 게시판 자리는 달마다 같다(길을 외운 사람이 헤매지 않게) */
-interface MonthTheme { swap: Partial<Record<Kind, Kind>>; add: { kind: Kind; x: number; y: number }[] }
+interface MonthTheme { swap: Partial<Record<Kind, Kind>>; add: { kind: Kind; x: number; y: number }[]; files?: Record<string, string>; size?: Partial<Record<Kind, [number, number, number, number]>> }
 const MONTHS: Record<string, () => MonthTheme> = {
   '2026-12': () => ({ swap: { lamp: 'xmaslamp' }, add: [] }),
   // 새해: 분수가 광장 가운데로 돌아오고, 동상과 복주머니 나무가 광장 양쪽에, 떡국 가게가 정원 길에 선다. 정원 가운데는 입점 신청 천막 자리로 비운다
-  '2027-01': () => ({ swap: { lamp: 'janlamp', flowers: 'janflowers' }, add: [...at('janstatue', [2600, 1735]), ...at('jantree', [1600, 1735]), ...at('jangifts', [1705, 1925], [2495, 1925], [1370, 800]), ...at('janstand', [1530, 830])] }),
+  '2027-01': () => ({ swap: { lamp: 'janlamp', flowers: 'janflowers' }, add: [...at('jantree', [1600, 1735], [2600, 1735]), ...at('jangifts', [1705, 1925], [2495, 1925], [1370, 800]), ...at('janstand', [1530, 830])],
+    // 분수는 붉은 양 동상이 선 분수로(2026-12-30 사용자 「분수도 양모양 동상이 있는 분수로 업그레이드좀」). 자리와 하는 일은 그대로라 그림만 바꾼다
+    files: { fountain: '/space/month/janfountain.webp' }, size: { fountain: [330, 355, 310, 150] } }),
 };
 export const monthKey = (d: Date = KST) => d.toISOString().slice(0, 7);
 const THEME: MonthTheme = MONTHS[monthKey()]?.() ?? { swap: {}, add: [] };
+Object.assign(KINDS, THEME.size);
 const center = CHRISTMAS
   ? [...at('xmastree', [2100, 1440]), ...at('fountain', [2100, 2330]), ...at('snowman', [1740, 1560], [2470, 1900]), ...at('gifts', [1960, 1480], [2260, 1490], [3180, 2140])]
   : at('fountain', [2100, 1420]);
@@ -343,6 +346,6 @@ export const walkable = VILLAGE.walkable;
 export const stepTo = VILLAGE.stepTo;
 export const nearSeat = VILLAGE.nearSeat;
 /** 달 장식 그림(public/space/month) */
-export const MONTH_FILES: Record<string, string> = Object.fromEntries(['janlamp', 'janstatue', 'jantree', 'jangifts', 'janflowers', 'janstand'].map((k) => [k, `/space/month/${k}.webp`]));
+export const MONTH_FILES: Record<string, string> = { ...Object.fromEntries(['janlamp', 'jantree', 'jangifts', 'janflowers', 'janstand'].map((k) => [k, `/space/month/${k}.webp`])), ...THEME.files };
 /** 입점 신청 천막 자리(월~목). 12월에는 정원에 분수가 있어 광장에, 그 뒤로는 분수가 있던 정원 가운데(2026-12-30 사용자 「원래 분수 있던 자리에 월화수목 입점신청 받아」) */
 export const APPLY_STAND: Spot = CHRISTMAS ? { x: 2620, y: 1650 } : { x: 2100, y: 2330 };

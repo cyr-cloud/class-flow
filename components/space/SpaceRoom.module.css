@@ -736,7 +736,12 @@
 /* 희귀는 은빛이 한 번씩 스쳐 간다 */
 .menuCard[data-grade="희귀"] .cardBody::before { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 40%; background: linear-gradient(90deg, #fff0, #ffffffd9, #fff0); rotate: 14deg; animation: cardSheen 3.6s ease-in-out infinite; }
 @keyframes cardSheen { 0%, 45% { translate: 0 0; } 100% { translate: 520% 0; } }
-.menuCard[data-grade] .menuInfo p b { font-size: 15.5px; word-break: keep-all; }
+/* 스킬 이름과 가호는 다른 줄과 같은 크기로. 이름만 크게(2026-12-30 사용자 「스킬만 큰 글씨로 보이고」) */
+.menuInfo p b { font-size: inherit; word-break: keep-all; }
+/* 카드 안 채널 줄: 카드의 버튼 모양을 물려받지 않게 */
+.menuCard .menuChannel button { padding: 0; border-radius: 0; background: none; }
+.menuCard .menuChannel button[aria-pressed] { padding: 6px 13px; border-radius: 99px; font-size: 12.5px; background: var(--color-ink); color: #fff; }
+.menuCard .menuChannel button[aria-pressed="true"] { background: var(--color-line); color: var(--color-ink-soft); }
 .cardGrade { position: absolute; left: 50%; top: 7px; z-index: 2; translate: -50% 0; padding: 1px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 900; letter-spacing: 0.04em; white-space: nowrap; color: #2f3944; background: #eef3f8f2; border: 2px solid #8c98a6; }
 .menuCard[data-grade="전설"] .cardGrade { color: #6b4a00; background: linear-gradient(#fff8d6, #ffd75a); border-color: #a8740a; }
 .menuCard[data-grade="마스터"] .cardGrade { color: #fff; background: #e0457a; border-color: #fff; }
