@@ -27,13 +27,16 @@ async function dress(client: Client, lists: StallItem[][], brands: { maker: stri
 
 export async function readStalls(): Promise<StallBoard | null> {
   const client = await createUserClient({ readOnly: true });
-  const [{ data, error }, own, files] = await Promise.all([client.rpc('stall_board'), client.from('user_characters').select('character_id'), characterFiles()]);
+  const [{ data, error }, own, files] = await Promise.all([client.rpc('stall_board'), client.from('user_characters').select('user_id, character_id'), characterFiles()]);
   if (error || !data) return null;
   const board = data as StallBoard;
   const mine = new Set((own.data ?? []).map((r) => Number(r.character_id)).filter((id) => id <= 96));
   const pick = [...new Set([...mine, ...Array.from({ length: STALL_FREE_CHARS }, (_, i) => i + 1)])].sort((a, b) => Number(mine.has(b)) - Number(mine.has(a)) || a - b);
   board.characters = pick.map((id) => ({ id, mine: mine.has(id), name: files?.roster.find((r) => r.id === id)?.name ?? `${id}번` }));
-  await dress(client, [board.stalls, board.applied, board.orders]);
+  // 지난번에 저장한 내 로고도 신청서에 다시 보인다
+  const me = own.data?.[0]?.user_id as string | undefined;
+  const url = await dress(client, [board.stalls, board.applied, board.orders], board.brand?.logo && me ? [{ maker: me, logo: true }] : []);
+  if (board.brand) board.brand.logoImage = url.get(`brand/${me}.webp`) ?? null;
   return board;
 }
 

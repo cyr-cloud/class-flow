@@ -8,14 +8,15 @@ import { askStall } from "./stallClient";
 
 const box = "mt-1 w-full rounded-xl border border-line-strong bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-mocha";
 
-function Picker({ label, logo, blob, onPick, onBad }: { label: string; logo?: boolean; blob: Blob | null; onPick: (b: Blob | null) => void; onBad: (t: string) => void }) {
+function Picker({ label, logo, saved, blob, onPick, onBad }: { label: string; logo?: boolean; /** 지난번에 저장한 그림 */ saved?: string | null; blob: Blob | null; onPick: (b: Blob | null) => void; onBad: (t: string) => void }) {
   const [url, setUrl] = useState<string | null>(null), last = useRef<string | null>(null);
   useEffect(() => () => { if (last.current) URL.revokeObjectURL(last.current); }, []);
   const show = (b: Blob | null) => { if (last.current) URL.revokeObjectURL(last.current); last.current = b ? URL.createObjectURL(b) : null; setUrl(last.current); onPick(b); };
+  const shown = blob ? url : saved;
   return (
     <label className={`grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-line-strong bg-cream text-center text-sm font-bold text-mocha-deep focus-within:border-mocha ${logo ? "h-24 w-24 shrink-0" : "min-h-36 w-full p-2"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url && blob ? <img src={url} alt={`고른 ${label}`} className={logo ? "h-20 w-20 rounded-full object-cover" : "max-h-40 max-w-full object-contain"} /> : <span className="px-2">＋ {label}</span>}
+      {shown ? <img src={shown} alt={blob ? `고른 ${label}` : `저장된 ${label}`} className={logo ? "h-20 w-20 rounded-full object-cover" : "max-h-40 max-w-full object-contain"} /> : <span className="px-2">＋ {label}</span>}
       <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { show(await stallImage(f, logo)); onBad(""); } catch (x) { onBad((x as Error).message); } }} />
     </label>
   );
@@ -74,11 +75,14 @@ export default function StallForm({ board, onBoard }: { board: StallBoard; onBoa
         <label className="text-sm font-bold">설명 <span className="font-normal text-mute">안 써도 돼요</span><textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={100} rows={2} placeholder="뒤쪽 모습이나 꼭 살렸으면 하는 점을 적어 주세요." className={box} /></label>
         <fieldset className="rounded-2xl border border-line p-3">
           <legend className="px-1 text-sm font-bold">내 브랜드</legend>
-          {fixed ? <p className="font-bold">{board.brand!.name}<small className="block font-normal text-ink-soft">확인이 끝난 브랜드예요. 이 이름으로 팔아요.</small></p>
-            : <div className="flex flex-wrap items-start gap-3"><Picker label="로고" logo blob={logo} onPick={setLogo} onBad={setBad} />
+          {fixed ? <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {board.brand!.logoImage && <img src={board.brand!.logoImage} alt="내 로고" className="h-14 w-14 shrink-0 rounded-full object-cover" />}
+            <p className="min-w-0 font-bold">{board.brand!.name}{board.brand!.about && <span className="block text-sm font-normal">{board.brand!.about}</span>}<small className="block font-normal text-ink-soft">저장된 내 브랜드예요. 다음에도 이 이름으로 팔아요.</small></p></div>
+            : <div className="flex flex-wrap items-start gap-3">{board.brand && <p className="w-full rounded-lg bg-cream px-3 py-2 text-sm">지난번에 쓴 브랜드를 불러왔어요. 그대로 내거나 고쳐도 돼요.</p>}<Picker label="로고" logo saved={board.brand?.logoImage} blob={logo} onPick={setLogo} onBad={setBad} />
               <div className="min-w-48 flex-1"><label className="text-sm font-bold">이름<input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={12} placeholder="2~12자" className={box} /></label>
                 <label className="mt-2 block text-sm font-bold">소개 <span className="font-normal text-mute">안 써도 돼요</span><input value={brandAbout} onChange={(e) => setBrandAbout(e.target.value)} maxLength={60} className={box} /></label></div>
-              <p className="w-full text-xs text-ink-soft">실명, 전화번호, 이미 있는 상표는 쓰지 마세요. 승인된 뒤에는 이름을 바꿀 수 없어요.</p></div>}
+              <p className="w-full text-xs text-ink-soft">실명, 전화번호, 이미 있는 상표는 쓰지 마세요. 한 번 신청하면 저장돼서 다음에도 그대로 쓰고, 승인된 뒤에는 바꿀 수 없어요.</p></div>}
         </fieldset>
         <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-cream p-3 text-sm">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-mocha" />

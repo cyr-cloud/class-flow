@@ -10,7 +10,7 @@ export interface StallItem {
   /** 잠깐 열리는 로고 주소 */ logoImage?: string | null;
 }
 export interface StallBoard {
-  applyWeek: string | null; friday: string; selling: boolean; balance: number; brand: { name: string; about: string; logo: boolean; ok: boolean } | null;
+  applyWeek: string | null; friday: string; selling: boolean; balance: number; brand: { name: string; about: string; logo: boolean; ok: boolean; /** 저장된 내 로고 */ logoImage?: string | null } | null;
   stalls: StallItem[]; applied: StallItem[]; orders: StallItem[]; /** 옷을 신청할 수 있는 캐릭터: 내 캐릭터(1~96번)와 오피스, 중세(1~32번) */ characters: { id: number; name: string; mine: boolean }[];
 }
 export interface StallBrand { maker: string; name: string; about: string; logo: boolean; users: number; next: string | null; items: StallItem[]; logoImage?: string | null }

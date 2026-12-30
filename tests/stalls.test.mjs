@@ -35,3 +35,8 @@ test('입점 알림: DB가 넣는 종류마다 글이 있고, 마을은 관리�
 test('야시장 창 셋은 스크롤해도 제목과 닫기가 위에 남는다', () => {
   for (const f of ['StallApplyDialog', 'StallDialog', 'NightMarketDialog']) assert.match(read(`components/space/${f}.tsx`), /sticky top-0 z-10[^"]*bg-\[#1b1836\]/, f);
 });
+test('다음 신청서에는 저장된 브랜드 이름, 소개, 로고가 채워진다', () => {
+  const form = read('components/space/StallForm.tsx');
+  assert.match(form, /useState\(board\.brand\?\.name \?\? ""\)/); assert.match(form, /useState\(board\.brand\?\.about \?\? ""\)/); assert.match(form, /saved=\{board\.brand\?\.logoImage\}/);
+  assert.match(read('lib/space/stalls.ts'), /board\.brand\.logoImage = url\.get/);
+});
