@@ -97,6 +97,7 @@ import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
 import GatherNames from "./GatherNames";
+import { useBackGuard } from "./useBackGuard";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
@@ -2574,6 +2575,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 타거나 날면서 추는 춤(2026-12-30 사용자 「날때랑 타있을때도 … 왜 춤 안춰짐?」): 안장 위나 공중에서 춤 그림을 보인다. 움직이면 서버가 멈춘다 */
   const airDance = (p: Person) => (p.dance && !p.sit && !p.focus && !castOf(p) && (wingFlying(p) || (!p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit)) ? looks[lookOf(p)]?.dance : undefined);
   const hideMine = !!hide?.players.includes(meId);
+  useBackGuard(hideMine || !!drawView.v?.players.some((p) => p.pid === meId), () => tell("게임 중이라 뒤로 가기를 막았어요. 마을을 나가려면 「나가기」를 눌러 주세요."));
   /** 모집 중에 보여 줄 참가자 이름. 마을 전체에서 찾는다(다른 존에서 참가할 수 있다) */
   const hideNames = hide?.phase === "gather" ? hide.players.map((pid) => ({ pid, name: people.find((p) => p.pid === pid)?.name ?? "" })).filter((p) => p.name) : [];
   useEffect(() => { hidingRef.current = hide && hide.phase !== "gather" ? hide.players : []; }, [hide]);
