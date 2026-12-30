@@ -100,7 +100,22 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
 /** 1·2·3위 발자국(DB award_village_mvp와 같게) */
 export const MVP_PRIZE = [1000, 500, 300];
 const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕', focus: '⏱️ 집중왕' };
-function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
+// 야시장 입점(GAME-309, 2026-12-30 사용자 「알림도 오게 해줘 마을에서도 볼수있게」). DB 202612301900_stall_notices가 'stall-종류-신청번호'로 넣는다
+const STALL: Record<string, [string, string]> = {
+  new: ['야시장 입점 신청이 들어왔어요', '관리자 화면에서 그림 세 개를 확인하고 승인하거나 돌려보내 주세요.'],
+  ok: ['야시장 입점이 승인됐어요!', '금요일 저녁 6시에 내 천막이 열려요. 하나라도 팔리면 세 개를 모두 만들어서 나에게도 보내요.'],
+  no: ['입점 신청을 다시 준비해 주세요', '신청 창에서 이유를 보고, 그림을 고쳐서 다시 낼 수 있어요.'],
+  sold: ['내 물건이 처음 팔렸어요!', '팔린 값의 절반을 발자국으로 넣었어요. 이제 세 개를 모두 만들어서 나에게도 보내요.'],
+  cancel: ['내 세트 판매가 취소됐어요', '신청 창에서 이유를 볼 수 있어요. 산 사람에게는 발자국을 모두 돌려줬어요.'],
+  done: ['내 세트가 완성됐어요!', '세 개를 모두 보냈어요. 마을의 「내 모습」에서 확인해 보세요.'],
+  back: ['예약한 물건이 취소됐어요', '쓴 발자국을 모두 돌려줬어요.'],
+  got: ['예약한 물건이 도착했어요!', '마을의 「내 모습」에서 입거나 타 보세요.'],
+};
+/** 입점 알림의 종류. 아니면 null */
+export const stallNotice = (key: string) => /^stall-(new|ok|no|sold|cancel|done|back|got)-\d+$/.exec(key)?.[1] ?? null;
+export function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
+  const s = stallNotice(key);
+  if (s) return { icon: '🎪', title: STALL[s][0], body: STALL[s][1], letter: false, href: s === 'new' ? '/admin/stalls' : '/space' };
   // GAME-126 · 2026-12-08 사용자 「각 부문별 1등 100, 2등 50, 3등 30」 — 2·3위는 'mvp-YYYY-MM-부문-2' · '-3'
   const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel|focus)(?:-([23]))?$/.exec(key);
   if (m) {

@@ -3,7 +3,7 @@
 // 학생 천막의 물건 예약과 브랜드 페이지(GAME-309). 실명과 이메일은 어디에도 나오지 않는다
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { STALL_KIND, stallDay, stallSend, stallWeekend, type StallBoard, type StallBrand, type StallPiece } from "@/lib/space/stallModel";
+import { STALL_KIND, STALL_LIST, stallDay, stallSend, stallWeekend, type StallBoard, type StallBrand, type StallPiece } from "@/lib/space/stallModel";
 import { askStall } from "./stallClient";
 
 export const BrandLogo = ({ src, size = 28 }: { src?: string | null; size?: number }) => <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.56 }} className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#c9a24a] bg-mocha">
@@ -48,7 +48,7 @@ export default function StallDialog({ id, board, onBoard, onClose }: { id: numbe
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.image && <img src={p.image} alt={p.title} className="mx-auto h-40 max-w-full object-contain" />}
             <b className="mt-1">{p.title}</b><small className="text-ink-soft">{p.characterName ? `${p.characterName}의 옷` : STALL_KIND[i.kind]}, {p.count}명 예약</small>
-            <span className="mt-auto pt-1 text-sm">👣 <b className="text-lg">{i.price}</b></span>
+            <span className="mt-auto pt-1 text-sm">👣 <s className="text-mute">{STALL_LIST[i.kind]}</s> <b className="text-lg text-[#b3402f]">{i.price}</b> <small className="font-bold">반값</small></span>
             {i.mine ? <span className="mt-1 rounded-full bg-cream py-2 text-sm font-bold">내 물건</span>
               : p.bought ? <span className="mt-1 rounded-full bg-cream py-2 text-sm font-bold">예약했어요</span>
               : !p.can ? <span className="mt-1 text-xs text-ink-soft">그 캐릭터가 있어야 예약할 수 있어요</span>

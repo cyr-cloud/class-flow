@@ -10,8 +10,8 @@ test('입점(GAME-309): 그림은 다시 검사하고, 신청 전에 동의를 �
 });
 test('입점: 화면에 적힌 값과 날짜가 규칙과 같다', () => {
   const model = read('lib/space/stallModel.ts');
-  assert.match(model, /costume: 50, ride: 250/); assert.match(model, /stallDay\(friday, 10\)/);
-  assert.match(read('components/space/StallApplyDialog.tsx'), /옷은 하나에 발자국 50개, 탈것은 250개/);
+  assert.match(model, /costume: 50, ride: 250/); assert.match(model, /STALL_LIST[^=]*= \{ costume: 100, ride: 500 \}/); assert.match(model, /stallDay\(friday, 10\)/);
+  assert.match(read('components/space/StallApplyDialog.tsx'), /정가의 반값이라 옷은 100개에서 50개, 탈것은 500개에서 250개/);
   assert.match(read('components/space/SpaceRoom.tsx'), /\["gm-stall-red", "gm-stall-yellow", "gm-stall-purple"\]/);
 });
 test('입점: 실명이 학생 화면으로 가지 않는다', () => {
@@ -25,4 +25,10 @@ test('입점은 세 개 세트: 하나라도 팔려야 만들고, 만든 사람�
 test('입점 신청은 받는 동안 광장 천막과 위쪽 버튼으로 알린다', () => {
   const room = read('components/space/SpaceRoom.tsx');
   assert.match(room, /applyAsk && <button/); assert.match(room, /where === "village" && applyTill &&/); assert.match(room, /k === "apply"\) setApplyOpen\(true\)/);
+});
+test('입점 알림: DB가 넣는 종류마다 글이 있고, 마을은 관리자와 신청자만 이따금 묻는다', async () => {
+  const model = read('lib/notices/model.ts');
+  for (const k of ['new', 'ok', 'no', 'sold', 'cancel', 'done', 'back', 'got']) assert.match(model, new RegExp(`\\n  ${k}: \\['`), k);
+  const room = read('components/space/SpaceRoom.tsx');
+  assert.match(room, /if \(!stallWatch\) return;/); assert.match(room, /120_000/); assert.match(room, /<HeaderBell village=/);
 });

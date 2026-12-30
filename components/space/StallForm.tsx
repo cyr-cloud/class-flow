@@ -3,7 +3,7 @@
 // 입점 신청서와 내 신청 목록(GAME-309, 2026-12-30 사용자 「입점 신청 만들어」). 안내 창(StallApplyDialog) 안에 들어간다
 import { useEffect, useRef, useState } from "react";
 import { stallImage } from "@/lib/space/stallImage";
-import { STALL_KIND, STALL_PRICE, STALL_SET, STALL_STATE, stallDay, stallSend, stallUnsold, stallWeekend, type StallBoard, type StallKind } from "@/lib/space/stallModel";
+import { STALL_KIND, STALL_LIST, STALL_PRICE, STALL_SET, STALL_STATE, stallDay, stallSend, stallUnsold, stallWeekend, type StallBoard, type StallKind } from "@/lib/space/stallModel";
 import { askStall } from "./stallClient";
 
 const box = "mt-1 w-full rounded-xl border border-line-strong bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-mocha";
@@ -58,8 +58,9 @@ export default function StallForm({ board, onBoard }: { board: StallBoard; onBoa
       {week && !now && <form onSubmit={send} className="grid gap-4">
         <div><h3 className="text-lg font-bold">신청서</h3><p className="text-sm text-ink-soft">{stallWeekend(week)} 야시장에서 팔아요. 한 주에 한 세트만 낼 수 있어요.</p></div>
         <div role="radiogroup" aria-label="세트 종류" className="grid grid-cols-2 gap-2">
-          {(["costume", "ride"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`rounded-xl border-2 py-2.5 font-bold ${kind === k ? "border-mocha bg-mocha-tint text-mocha-deep" : "border-line bg-paper"}`}>{STALL_SET[k]}<small className="block font-normal">하나에 발자국 {STALL_PRICE[k]}개</small></button>)}
+          {(["costume", "ride"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`rounded-xl border-2 py-2.5 font-bold ${kind === k ? "border-mocha bg-mocha-tint text-mocha-deep" : "border-line bg-paper"}`}>{STALL_SET[k]}<small className="block whitespace-nowrap font-normal">👣 <s className="text-mute">{STALL_LIST[k]}</s> → <b className="text-[#b3402f]">{STALL_PRICE[k]}개</b></small><small className="block font-normal">하나 값, 정가의 반값</small></button>)}
         </div>
+        <p className="text-sm leading-relaxed text-ink-soft">야시장에서는 상점 정가의 <b className="text-ink">반값</b>에 팔아요. {STALL_KIND[kind]}은 정가가 {STALL_LIST[kind]}개라서 {STALL_PRICE[kind]}개예요. 하나 팔릴 때마다 나는 발자국 {STALL_PRICE[kind] / 2}개를 받아요.</p>
         <p className="rounded-xl bg-mocha-tint px-4 py-3 text-sm leading-relaxed text-mocha-deep"><b>하나라도 팔리면 세 개를 모두 만들어요.</b> 그때 나도 세 개를 공짜로 받아요. 하나도 안 팔리면 만들지 않고, 나도 받지 못해요.</p>
         <ol className="grid gap-3 sm:grid-cols-3">{pieces.map((p, n) => <li key={n} className="grid content-start gap-2 rounded-2xl border border-line p-3">
           <b className="text-sm">{n + 1}번 {STALL_KIND[kind]}</b>

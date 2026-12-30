@@ -16,6 +16,8 @@ export interface StallBoard {
 export interface StallBrand { maker: string; name: string; about: string; logo: boolean; users: number; next: string | null; items: StallItem[]; logoImage?: string | null }
 
 export const STALL_PRICE: Record<StallKind, number> = { costume: 50, ride: 250 };
+/** 상점 정가. 야시장에서는 반값에 판다 */
+export const STALL_LIST: Record<StallKind, number> = { costume: 100, ride: 500 };
 export const STALL_KIND: Record<StallKind, string> = { costume: '옷', ride: '탈것' };
 export const STALL_SET: Record<StallKind, string> = { costume: '옷 세 벌', ride: '탈것 세 개' };
 /** 오피스와 중세 왕국 캐릭터는 가지고 있지 않아도 옷을 신청할 수 있다 */

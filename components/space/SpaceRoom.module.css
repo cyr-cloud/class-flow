@@ -870,6 +870,9 @@
 .village .body::after, .village .npc::after, .village .pet::after { content: ""; position: absolute; pointer-events: auto; left: 30%; right: 30%; top: 22%; bottom: 4%; border-radius: 40%; }
 .village .pet::after { left: 25%; right: 25%; top: 30%; bottom: 6%; }
 /* 존 소개영상 다시 보기(2026-12-05): 존 표시 옆 작은 버튼 */
+/* 마을 안 종 알림 */
+.bell { display: grid; place-items: center; min-width: 38px; border-radius: 99px; background: #fffffff0; border: 1px solid var(--color-line-strong); }
+.bell > div > button:hover { background: var(--color-cream); }
 /* 입점 신청: 받는 동안만 눈에 띄게 */
 .applyChip { background: #b3402f; border-color: #5d1a10; color: #fff; gap: 6px; cursor: pointer; white-space: nowrap; animation: applyGlow 1.8s ease-in-out infinite; }
 .applyChip small { font-size: 11.5px; font-weight: 700; color: #ffe2a8; }

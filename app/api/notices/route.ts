@@ -6,11 +6,17 @@ import { createUserClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 // 헤더 알림 (GAME-32). 캐릭터를 열어 둔 사람만(GAME-46). 내 알림만 DB 함수로 읽는다.
-export async function GET() {
+export async function GET(request: Request) {
   if (!authConfig()) return Response.json({ message: '준비 중입니다.' }, { status: 503 });
   const blocked = await gameApiGuard();
   if (blocked) return blocked;
-  const { data, error } = await (await createUserClient()).rpc('my_notices');
+  const client = await createUserClient();
+  // 마을이 가끔 묻는 가벼운 길: 안 읽은 입점 알림만(색인으로 내 줄만 읽는다)
+  if (new URL(request.url).searchParams.has('stall')) {
+    const { data, error } = await client.from('user_notices').select('key').is('read_at', null).like('key', 'stall-%').limit(10);
+    return Response.json({ keys: (data ?? []).map((r) => r.key) }, { status: error ? 503 : 200, headers: { 'Cache-Control': 'private, no-store' } });
+  }
+  const { data, error } = await client.rpc('my_notices');
   if (error) return Response.json({ message: '알림을 불러오지 못했어요.' }, { status: 503 });
   return Response.json({ notices: noticeList(data as NoticeRow[]) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

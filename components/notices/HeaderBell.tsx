@@ -5,14 +5,15 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isExternal, type Notice } from "@/lib/notices/model";
+import { isExternal, stallNotice, type Notice } from "@/lib/notices/model";
 import Letter, { NOTICES_CHANGED } from "./Letter";
 import styles from "./Letter.module.css";
 
 const IN_LESSON = /^\/(teacher|student)(\/|$)/;
 const dateText = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
 
-export default function HeaderBell() {
+/** village: 마을 안에서는 마을을 떠나지 않게 다른 곳은 새 탭으로 열고, 입점 소식은 마을이 직접 연다 */
+export default function HeaderBell({ village }: { village?: (stall: string) => void }) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
   const hidden = IN_LESSON.test(pathname);
@@ -58,7 +59,10 @@ export default function HeaderBell() {
       setList((old) => old?.map((x) => (x.key === n.key ? { ...x, read: true } : x)) ?? null);
       void fetch("/api/notices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: n.key }) }).catch(() => {});
     }
-    if (n.href && isExternal(n.href)) window.open(n.href, "_blank", "noopener,noreferrer");
+    const stall = stallNotice(n.key);
+    if (village && stall && stall !== "new") village(stall);
+    else if (n.href && isExternal(n.href)) window.open(n.href, "_blank", "noopener,noreferrer");
+    else if (n.href && village) window.open(n.href, "_blank", "noopener");
     else if (n.href) router.push(n.href);
   }
 
@@ -102,7 +106,7 @@ export default function HeaderBell() {
           <Letter
             kind={letter}
             onLater={() => dialog.current?.close()}
-            onDone={() => { dialog.current?.close(); router.push("/me/characters?view=start"); router.refresh(); }}
+            onDone={() => { dialog.current?.close(); if (village) return; router.push("/me/characters?view=start"); router.refresh(); }}
           />
         </dialog>
       )}

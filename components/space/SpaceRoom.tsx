@@ -91,6 +91,9 @@ import { lookKey } from "@/lib/characters/model";
 import { ADULT_STAGE, FLY_CANVAS, FLY_SCALE, FLY_STEPS, FLY_BODY, FLY_TALL, FLY_SEAT, FLY_STAGE, RIDE_STEPS, flyFile, nearFeed, nearNest, parsePetTag, petImage, petName, PET_MOTIONS, puffScale, petWidth, RIDE_SEAT, RIDE_WIDTH, rideFile, rideHalf } from "@/lib/space/pets";
 import NestDialog from "./NestDialog";
 import { accountStatus } from "@/lib/auth/statusStore";
+import HeaderBell from "@/components/notices/HeaderBell";
+import { NOTICES_CHANGED } from "@/components/notices/Letter";
+import { personal, stallNotice } from "@/lib/notices/model";
 import { isVehicle, nightGoodsOpen, vehicleOf } from "@/lib/space/vehicles";
 import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/space/guardians";
 import FeedDialog from "./FeedDialog";
@@ -834,7 +837,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [fights, setFights] = useState<Record<string, "vs" | "win" | "lose">>({});
   const [gift, setGift] = useState<{ pid: string; name: string } | null>(null);
   /** 닫을 때까지 남는 큰 알림(GAME-291): 공지 · 받은 선물 · 숨바꼭질 결과 · 조별 퀴즈 시작. 차례로 하나씩 보여 준다 */
-  const [must, setMust] = useState<{ id: number; icon: string; title: string; text?: string; office?: boolean; market?: boolean }[]>([]);
+  const [must, setMust] = useState<{ id: number; icon: string; title: string; text?: string; office?: boolean; market?: boolean; stall?: string }[]>([]);
   const playingRef = useRef(false);
   const [duelNotice, setDuelNotice] = useState<DuelNotice | null>(null);
   // 맞짱 타격 대결(GAME-103) 점수와 끝난 뒤 결과
@@ -1011,7 +1014,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const target = useRef<Spot | null>(null);
   const sentAt = useRef(0);
   const counter = useRef(0);
-  const tellBig = useCallback((m: { icon: string; title: string; text?: string; office?: boolean; market?: boolean }) => setMust((l) => [...l.slice(-9), { ...m, id: ++counter.current }]), []);
+  const tellBig = useCallback((m: { icon: string; title: string; text?: string; office?: boolean; market?: boolean; stall?: string }) => setMust((l) => [...l.slice(-9), { ...m, id: ++counter.current }]), []);
   const asked = useRef(new Set(Object.keys(firstLooks)));
   const leaveRef = useRef(onLeave);
   const input = useRef<HTMLInputElement>(null);
@@ -2614,6 +2617,26 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const applyTill = stalls?.applyWeek ? stallDay(stalls.applyWeek, -1) : null;
   const applyAsk = !!applyTill && !stalls?.applied.some((i) => i.week === stalls.applyWeek && ["wait", "ok", "done"].includes(i.status));
   useEffect(() => { applyRef.current = !!applyTill; }, [applyTill]);
+  /** 입점 알림: 들어올 때 한 번, 그 뒤로는 관리자와 신청이 남아 있는 사람만 2분마다 가볍게 묻는다 */
+  const stallWatch = !!accountStatus.read()?.admin || !!stalls?.applied.some((i) => ["wait", "ok"].includes(i.status));
+  const stallTold = useRef(new Set<string>());
+  useEffect(() => {
+    const ask = () => fetch("/api/notices?stall=1", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d: { keys?: string[] } | null) => {
+      const fresh = (d?.keys ?? []).filter((k) => !stallTold.current.has(k));
+      for (const k of fresh) { stallTold.current.add(k); const n = personal(k); if (n) tellBig({ icon: n.icon, title: n.title, text: n.body, stall: k }); }
+      if (fresh.length) window.dispatchEvent(new Event(NOTICES_CHANGED));
+    }).catch(() => {});
+    void ask();
+    if (!stallWatch) return;
+    const t = setInterval(() => { if (document.visibilityState === "visible") void ask(); }, 120_000);
+    return () => clearInterval(t);
+  }, [stallWatch, tellBig]);
+  const stallSeen = (key: string, go: boolean) => {
+    setMust((l) => l.slice(1));
+    void fetch("/api/notices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) }).then(() => window.dispatchEvent(new Event(NOTICES_CHANGED))).catch(() => {});
+    const kind = stallNotice(key);
+    if (go && kind === "new") window.open("/admin/stalls", "_blank", "noopener"); else if (go) { keys.current.clear(); setApplyOpen(true); }
+  };
   useEffect(() => { if (stallAsk) void askStall({}).then((d) => setStalls(d.board)).catch(() => {}); }, [stallAsk, gmNight]);
   /** 「할 거리」 빨간 숫자(2026-12-22 사용자 「그날 할일이 남아잇으면 할거리에 몇개 남았는지 숫자 빨간색으로」): 지금 있는 존에서 오늘 다 못 한 미션 수
    *  (GAME-300, 2026-12-28 「지금 존만 세기」: 오늘 할 일 판과 같게 마을 미션은 섞지 않는다) */
@@ -3105,6 +3128,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
         <button type="button" className={styles.chip} title={todayLeftCount ? `이 존에서 오늘 남은 미션 ${todayLeftCount}개` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
+        <div className={styles.bell}><HeaderBell village={(kind) => { keys.current.clear(); if (kind === "back" || kind === "got") setLookOpen(true); else setApplyOpen(true); }} /></div>
         {applyAsk && <button type="button" className={`${styles.chip} ${styles.applyChip}`} title={`내가 만든 옷과 탈것을 야시장에서 팔아요. ${applyTill}까지`} onClick={() => { keys.current.clear(); setApplyOpen(true); }}>🎪 <b>입점 신청</b><small className={styles.wide}>{applyTill}까지</small></button>}
         {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도, 지금 할 일, 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
@@ -3558,8 +3582,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         onClose={() => { setLookOpen(false); finish("avatar"); }} />}
       {lessonOpen && <LessonDialog last={lastLesson} onClose={() => setLessonOpen(false)} />}
       {summon && !playing && <SummonInvite key={summon.at} at={summon.at} name={summon.name} face={fighter(summon.from, summon.name).face} cave={summon.cave} answer={(yes) => answerSummon(summon.from, yes)} onClose={() => setSummon((v) => (v?.at === summon.at ? null : v))} />}
-      {must[0] && !playing && <BigCall key={must[0].id} icon={must[0].icon} tab={`${must[0].icon} ${must[0].title}`} title={must[0].title} onClose={() => setMust((l) => l.slice(1))}
-        actions={must[0].market ? [{ label: "나중에", onClick: () => setMust((l) => l.slice(1)) }, { label: "야시장 가기", main: true, onClick: () => { setMust((l) => l.slice(1)); void goMarket(); } }] : must[0].office ? [{ label: "나중에", onClick: () => setMust((l) => l.slice(1)) }, { label: "오피스로 가기", main: true, onClick: () => { setMust((l) => l.slice(1)); jumpTo("office"); } }] : [{ label: must.length > 1 ? `다음 알림 (${must.length - 1})` : "확인", main: true, onClick: () => setMust((l) => l.slice(1)) }]}>
+      {must[0] && !playing && <BigCall key={must[0].id} icon={must[0].icon} tab={`${must[0].icon} ${must[0].title}`} title={must[0].title} onClose={() => (must[0].stall ? stallSeen(must[0].stall, false) : setMust((l) => l.slice(1)))}
+        actions={must[0].stall ? [{ label: "확인", main: /-(back|got)-/.test(must[0].stall), onClick: () => stallSeen(must[0].stall!, false) }, ...(/-(back|got)-/.test(must[0].stall) ? [] : [{ label: must[0].stall.startsWith("stall-new-") ? "신청 보러 가기" : "내 신청 보기", main: true, onClick: () => stallSeen(must[0].stall!, true) }])] : must[0].market ? [{ label: "나중에", onClick: () => setMust((l) => l.slice(1)) }, { label: "야시장 가기", main: true, onClick: () => { setMust((l) => l.slice(1)); void goMarket(); } }] : must[0].office ? [{ label: "나중에", onClick: () => setMust((l) => l.slice(1)) }, { label: "오피스로 가기", main: true, onClick: () => { setMust((l) => l.slice(1)); jumpTo("office"); } }] : [{ label: must.length > 1 ? `다음 알림 (${must.length - 1})` : "확인", main: true, onClick: () => setMust((l) => l.slice(1)) }]}>
         {must[0].text && <p>{must[0].text}</p>}
       </BigCall>}
       {invite && !duel && !playing && <DuelInvite key={invite.id} id={invite.id} you={fighter(invite.from, invite.name)} send={sendDuel} onClose={() => setInvite((v) => (v === invite ? null : v))}
