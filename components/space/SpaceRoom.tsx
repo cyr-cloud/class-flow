@@ -1080,11 +1080,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const skillCrowd = useCallback(() => [...live.current.values()].filter((p) => (p.place ?? "village") === whereRef.current && !p.focus && !hidingRef.current.includes(p.pid)), []);
   /** 유니크 스킬(GAME-332): 땅과 화면 전체. 이미 펼쳐져 있으면 그대로 두어 번쩍임이 이어지지 않게 한다 */
   const [wides, setWides] = useState<Wide[]>([]);
-  const showSkill = useCallback((pid: string, seed = 0) => {
+  const showSkill = useCallback((pid: string, seed = 0, to?: string) => {
     const p = live.current.get(pid), skill = p && SKILLS[p.char];
     if (!p || !skill || (p.place ?? "village") !== whereRef.current || (skillOffRef.current && pid !== me.current)) return;
-    addFx([{ pid, kind: skill.kind, from: true, left: p.left }], skill.self ?? skill.ms);
-    const cast = { id: ++counter.current, left: p.left };
+    const foe = to ? live.current.get(to) : undefined, left = foe ? foe.x < p.x : p.left; // 한 사람에게 쓸 때는 그 사람을 본다
+    addFx([{ pid, kind: skill.kind, from: true, left }], skill.self ?? skill.ms);
+    const cast = { id: ++counter.current, left };
     setCasts((v) => ({ ...v, [pid]: cast }));
     setTimeout(() => setCasts((v) => { if (v[pid]?.id !== cast.id) return v; const n = { ...v }; delete n[pid]; return n; }), CAST_MS);
     if (skill.wide) {
@@ -1095,7 +1096,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const reach = skill.near, delay = skill.delay ?? 0;
     // 가까운 사람에게 거는 것도 화면 효과일 뿐이다. 그 사람의 자리, 말, 점수는 그대로
     if (reach) setTimeout(() => {
-      const near = nearOf(p, skillCrowd(), reach, skill.max);
+      const near = skill.one ? skillCrowd().filter((q) => q.pid === to) : nearOf(p, skillCrowd(), reach, skill.max);
       addFx(near.map((q, order) => ({ pid: q.pid, kind: skill.kind, from: false, order, left: q.x > p.x, say: sayOf(skill.kind, q.pid, q.name, seed) })), skill.ms - delay);
       if (skill.kind === "blade") for (const q of near) { const id = ++counter.current; setHits((v) => ({ ...v, [q.pid]: id })); setTimeout(() => setHits((v) => { if (v[q.pid] !== id) return v; const n = { ...v }; delete n[q.pid]; return n; }), 650); }
       if (skill.kind === "royal") kings.current.set(pid, { until: Date.now() + skill.ms, reach });
@@ -1446,7 +1447,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (!mutedRef.current.has(name)) setLogOpen(true);
     });
     s.on("react", ({ pid, n }: { pid: string; n: number }) => { if (REACTIONS[n] && !blocked(pid)) pop(pid, REACTIONS[n]); });
-    s.on("skill", ({ pid, n }: { pid: string; n?: number }) => { if (!blocked(pid)) showSkillRef.current(pid, n); });
+    s.on("skill", ({ pid, n, to }: { pid: string; n?: number; to?: string }) => { if (!blocked(pid)) showSkillRef.current(pid, n, to); });
     s.on("punch", ({ from, to }: { from: string; to: string | null }) => {
       if (blocked(from)) return;
       const a = live.current.get(from), b = to ? live.current.get(to) : null;
@@ -2584,7 +2585,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 숨는 사람은 펫·날개·정령·가호까지 가린다(GAME-196, 2026-12-16 사용자 「숨는 사람들은 펫같은것도 다 숨겨줘야」). 화면에서만 가리고 실제 상태는 그대로
   const veil = (p: Person): Person => hiddenNames.has(p.pid) ? { ...p, pet: "", wing: undefined, fly: false, buffs: undefined, spirit: null } : p;
   /** 스텔라의 무대 조명에 걸린 사람은 잠깐 춤추는 모습으로 보인다 */
-  const dancers = new Set(skillFx.filter((x) => x.kind === "spotlight" && !x.from).map((x) => x.pid));
+  // 가온의 왈츠는 쓴 사람과 걸린 사람이 함께 춘다
+  const dancers = new Set(skillFx.filter((x) => (x.kind === "spotlight" && !x.from) || x.kind === "waltz").map((x) => x.pid));
   const shown = people.map(veil).map((p) => (dancers.has(p.pid) && !p.dance ? { ...p, dance: true } : p));
   /** 스킬 동작을 하는 중이고 그 옷의 동작 그림이 있으면 그 동작. 타거나 앉아 있어도 일어나서 한다 */
   const castOf = (p: Person) => (looks[lookOf(p)]?.skill && !p.focus ? casts[p.pid] : undefined);
@@ -3508,7 +3510,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <button type="button" aria-label="가까운 사람 치기" title="6: 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
             <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7: 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
             {/* 전설 전용 스킬(GAME-326): 전설 캐릭터일 때만 보인다 */}
-            {mine && SKILLS[mine.char] && <button type="button" data-skill aria-label={`전설 스킬 ${SKILLS[mine.char].name}`} title={`8: ${SKILLS[mine.char].name}. ${SKILLS[mine.char].how}`} onClick={castSkill}>{SKILLS[mine.char].icon}<kbd className={styles.key} aria-hidden="true">8</kbd></button>}
+            {mine && SKILLS[mine.char] && <button type="button" data-skill aria-label={`캐릭터 스킬 ${SKILLS[mine.char].name}`} title={`8: ${SKILLS[mine.char].name}. ${SKILLS[mine.char].how}`} onClick={castSkill}>{SKILLS[mine.char].icon}<kbd className={styles.key} aria-hidden="true">8</kbd></button>}
           </div>
           {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
           {/* 날개 이륙·착지는 드래곤 타기 버튼 자리에(2026-12-14 사용자 「날개 착지 단축키로 드래곤 타기 버튼 위치로」). 날개를 달면 드래곤 버튼은 안 나온다 */}

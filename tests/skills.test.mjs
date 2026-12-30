@@ -17,7 +17,7 @@ test('구미호: 가까운 사람만, 같은 사람은 1분에 한 번 반한다
 test('옆 사람에게 씌우는 것: 선글라스는 쓴 사람도, 나머지는 걸린 사람만. 그림이 모두 있다', async () => {
   const { decodeDeco, DECO_ITEMS } = await import('../lib/space/decoList.ts');
   assert.equal(S.wearsFx('solve', true), true);
-  for (const k of ['blade', 'charm', 'roses', 'frog', 'sepia']) { assert.equal(S.wearsFx(k, true), false); assert.equal(S.wearsFx(k, false), true); }
+  for (const k of ['blade', 'charm', 'roses', 'frog', 'sepia', 'nose']) { assert.equal(S.wearsFx(k, true), false); assert.equal(S.wearsFx(k, false), true); }
   for (const text of Object.values(S.EYES_OF)) assert.equal(decodeDeco(text).length, text.split(',').length, text);
   for (const text of Object.values(S.EYES_OF)) for (const d of decodeDeco(text)) readFileSync(new URL(`../public/space/deco/${d.id}.webp`, import.meta.url));
   assert.ok(!DECO_ITEMS.some((d) => d.id === 'fx-x'), 'X 눈은 상점에 없다');
@@ -39,4 +39,10 @@ test('걸린 사람이 하는 말: 같은 수면 모두 같고, 가게 간판에
   assert.notEqual(S.sayOf('story', 'p1', '하늘', 1), S.sayOf('story', 'p1', '하늘', 2));
   assert.equal(S.sayOf('shop', 'p1', '하늘', 0), '하늘네 가게'); assert.equal(S.sayOf('shop', 'p1', '가나다라마바사아자차', 0), '가나다라마바사아네 가게');
   assert.equal(S.sayOf('film', 'p1', '하늘', 0), undefined);
+});
+test('희귀 스킬(GAME-333): 한 사람에게만 걸리고, 번호와 거리가 마을 서버와 같다', () => {
+  const one = Object.entries(S.SKILLS).filter(([, s]) => s.one);
+  assert.deepEqual(server.match(/SKILL_ONE = new Set\(\[([\d, ]+)\]\)/)[1].split(',').map(Number), one.map(([id]) => Number(id)));
+  for (const [id, s] of one) { assert.equal(s.max, 1, id); assert.equal(s.near, Number(server.match(/SKILL_ONE_NEAR = (\d+)/)[1]), id); assert.match(s.how, /가장 가까운 한 사람/); assert.ok(S.SIGNS[s.kind], id); }
+  assert.equal(S.sayOf('portrait', 'p', '하늘', 0), '하늘의 초상화');
 });

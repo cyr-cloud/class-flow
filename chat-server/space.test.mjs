@@ -1776,6 +1776,22 @@ test('skill (GAME-326): 전설 캐릭터만 쓰고, 기다림 없이 다시 쓴�
   } finally { await t.stop(); }
 });
 
+test('skill (GAME-333): 희귀 캐릭터는 가장 가까운 한 사람에게만 걸고, 가까이에 아무도 없으면 쓰지 않는다', async () => {
+  let clock = Date.now();
+  const t = await start({ now: () => clock });
+  try {
+    const a = await t.enter(actor('ra', { char: 25 }));
+    assert.match((await a.s.emitWithAck('skill')).error, /가까이/);
+    const b = await t.enter(actor('rb')), c = await t.enter(actor('rc'));
+    const spot = (id) => c.people.find((p) => p.pid === id), pa = spot(a.me), gap = (id) => Math.hypot(spot(id).x - pa.x, spot(id).y - pa.y);
+    const want = [b.me, c.me].filter((id) => gap(id) <= 200).sort((x, y) => gap(x) - gap(y))[0];
+    if (!want) { assert.equal((await a.s.emitWithAck('skill')).ok, false); return; }
+    const seen = once(c.s, 'skill');
+    assert.deepEqual(await a.s.emitWithAck('skill'), { ok: true }); // 못 쓴 것은 1초 쉬는 것에 넣지 않는다
+    assert.equal((await seen).to, want);
+  } finally { await t.stop(); }
+});
+
 test('summon:cave (GAME-228): calls teammates in any zone only from the cave entrance, and accepting lands at the cave entrance', async () => {
   const t = await start();
   try {

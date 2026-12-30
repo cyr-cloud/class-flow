@@ -9,7 +9,11 @@ export interface Fx { id: number; pid: string; kind: SkillKind; from: boolean; l
 const ICON = Object.fromEntries(Object.values(SKILLS).map((s) => [s.kind, s.icon])) as Record<SkillKind, string>;
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 
+/** 한 사람에게만 거는 희귀 스킬의 종류 */
+const ONE = new Set(Object.values(SKILLS).filter((s) => s.one).map((s) => s.kind));
+
 export function SkillUnder({ fx }: { fx: Fx }) {
+  if (ONE.has(fx.kind) && !fx.from) return <span className={styles.ring} aria-hidden="true" />;
   if (fx.kind === "royal" && fx.from) return <span className={styles.carpet} aria-hidden="true" />;
   if (fx.kind === "spotlight" && fx.from) return <span className={styles.pool} aria-hidden="true" />;
   return null;
@@ -23,9 +27,16 @@ export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   if (kind === "aurora" && from) return <span className={styles.aurora} aria-hidden="true"><i /><i /><i /></span>;
   // 드라코의 친구 용(2026-12-30 사용자 「용의 불꽃은 용이 등장해서 불뿜는게 좋지않나?」): 네 장면을 이은 그림
   if (kind === "fire" && from) return <span className={styles.dragonBox} data-left={fx.left || undefined} aria-hidden="true"><span className={styles.dragon} /></span>;
-  if (SIGNS[kind] && from) return <span aria-hidden="true"><span className={styles.sign} data-tone="star">{SIGNS[kind][0]}</span><span className={styles.petals}>{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 30 - 75}px`, animationDelay: `${i * 0.3}s` } as React.CSSProperties}>{SIGNS[kind]![1]}</i>)}</span></span>;
+  if (SIGNS[kind] && from) return <span aria-hidden="true"><span className={styles.sign} data-tone="star" data-brief={ONE.has(kind) || undefined}>{SIGNS[kind][0]}</span><span className={styles.petals}>{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 30 - 75}px`, animationDelay: `${i * 0.3}s` } as React.CSSProperties}>{SIGNS[kind]![1]}</i>)}</span></span>;
   // 그을린 사람: 잠깐 불이 붙었다가 꺼지고 연기가 오른다. 검댕과 탄 머리는 PersonDeco가 그린다(2026-12-30 사용자 「그을린 효과가 아니라 그냥 까매진느낌」)
   if (kind === "fire") return <span aria-hidden="true"><span className={styles.burning}><i /><i /><i /></span><span className={styles.smoke}><i /><i /></span>{fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;
+  // 희귀 스킬(GAME-333): 걸린 한 사람에게만 보이는 것
+  if (kind === "shield") return <span aria-hidden="true"><span className={styles.shield}><i /></span><span className={styles.bought} data-kind={kind}>🛡️ {fx.say}</span></span>;
+  if (kind === "praise") return <span className={styles.praise} aria-hidden="true"><b>참<br />잘했어요</b></span>;
+  if (kind === "like") return <span aria-hidden="true"><span className={styles.petals}>{seq(10).map((i) => <i key={i} style={{ "--a": `${(i * 37) % 130 - 65}px`, animationDelay: `${i * 0.2}s` } as React.CSSProperties}>{i % 2 ? "👍" : "💗"}</i>)}</span><span className={styles.bought} data-kind={kind}>{fx.say}</span></span>;
+  if (kind === "reboot") return <span className={styles.reboot} aria-hidden="true"><span>🔄 재시작 중…</span><span>✅ 재시작 완료!</span></span>;
+  if (kind === "wish") return <span aria-hidden="true"><span className={styles.comet} /><span className={styles.petals}>{seq(8).map((i) => <i key={i} style={{ "--a": `${i * 20 - 70}px`, animationDelay: `${0.5 + i * 0.25}s` } as React.CSSProperties}>✨</i>)}</span><span className={styles.bought} data-kind={kind}>🌠 {fx.say}</span></span>;
+  if (kind === "portrait") return <span aria-hidden="true"><span className={styles.frame} /><span className={styles.plate}>{fx.say}</span></span>;
   if (!from && (kind === "halo" || fx.say)) return <span aria-hidden="true">{kind === "halo" && <svg className={styles.halo} viewBox="0 0 80 28"><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#8a5a00" strokeWidth="9" /><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#ffd84d" strokeWidth="5.5" /></svg>}
     {fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;
   if (!from && (kind === "film" || kind === "sepia" || kind === "aurora")) return null;

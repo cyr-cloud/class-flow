@@ -219,8 +219,10 @@ export function readBuffs(list, t) {
   return out;
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
+/** 희귀 캐릭터의 스킬(GAME-333): 가장 가까운 한 사람에게만. 누구인지 여기서 정해야 모두의 화면이 같다 */
+const SKILL_ONE = new Set([9, 10, 11, 12, 13, 25, 26, 27, 28, 29]), SKILL_ONE_NEAR = 200;
 /** 전설 전용 스킬(GAME-326): lib/space/skills.ts와 같은 값 */
-const SKILL_CHARS = new Set([14, 15, 16, 30, 31, 32, 46, 47, 48, 62, 63, 64, 78, 79, 80, 94, 95, 96, 97, 101, 115, 116, 117]), SKILL_REST = 1_000; // 기다림 없이 쓴다(2026-12-30 사용자 「초 제한 없애줘」). 1초는 누르고 있을 때 마을이 느려지지 않게 하는 것뿐
+const SKILL_CHARS = new Set([9, 10, 11, 12, 13, 14, 15, 16, 25, 26, 27, 28, 29, 30, 31, 32, 46, 47, 48, 62, 63, 64, 78, 79, 80, 94, 95, 96, 97, 101, 115, 116, 117]), SKILL_REST = 1_000; // 기다림 없이 쓴다(2026-12-30 사용자 「초 제한 없애줘」). 1초는 누르고 있을 때 마을이 느려지지 않게 하는 것뿐
 const view = (p) => ({ ...(p.onair ? { onair: p.onair } : {}), ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {
@@ -1423,13 +1425,24 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     // 전설 전용 스킬(GAME-326): 보이는 효과만 전한다. 발자국 · 점수에는 아무 일도 없다. 캐릭터 번호는 서명된 입장권의 것만 믿는다
     socket.on('skill', (ack) => {
       if (typeof ack !== 'function' || !allowed()) return;
-      if (!SKILL_CHARS.has(me.char)) return ack({ ok: false, error: '전설 캐릭터의 스킬이에요.' });
+      if (!SKILL_CHARS.has(me.char)) return ack({ ok: false, error: '전설과 희귀 캐릭터의 스킬이에요.' });
       if (me.focus) return ack({ ok: false, error: '집중이 끝난 뒤에 쓸 수 있어요.' });
       if (room.hide.has(me.pid)) return ack({ ok: false, error: '숨바꼭질이 끝난 뒤에 쓸 수 있어요.' });
       if (now() - (me.skillAt ?? -1e12) < SKILL_REST) return ack({ ok: false });
+      let to;
+      if (SKILL_ONE.has(me.char)) {
+        let best = SKILL_ONE_NEAR;
+        // 집중하는 사람과 숨바꼭질하는 사람에게는 걸지 않는다(숨은 자리가 드러나지 않게)
+        for (const p of room.people.values()) {
+          if (p === me || p.pid === me.pid || p.place !== me.place || p.focus || room.hide.has(p.pid)) continue;
+          const d = Math.hypot(p.x - me.x, p.y - me.y);
+          if (d <= best) { best = d; to = p.pid; }
+        }
+        if (!to) return ack({ ok: false, error: '한 사람에게 쓰는 스킬이에요. 조금 더 가까이 가 보세요.' });
+      }
       me.skillAt = now();
       ack({ ok: true });
-      space.to(room.key).emit('skill', { pid: me.pid, char: me.char, n: Math.floor(Math.random() * 1000) }); // n: 걸린 사람이 하는 말이 모두의 화면에서 같게
+      space.to(room.key).emit('skill', { pid: me.pid, char: me.char, n: Math.floor(Math.random() * 1000), ...(to && { to }) }); // n: 걸린 사람이 하는 말이 모두의 화면에서 같게
     });
     socket.on('punch', () => {
       if (!allowed()) return;

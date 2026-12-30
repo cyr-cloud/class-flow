@@ -4,6 +4,9 @@
 @keyframes stamp { 0% { transform: translate(-50%, -30px) rotate(-10deg) scale(2.6); opacity: 0; } 9% { transform: translate(-50%, 0) rotate(-10deg) scale(1); opacity: 1; } 88% { transform: translate(-50%, 0) rotate(-10deg) scale(1); opacity: 1; } to { transform: translate(-50%, 0) rotate(-10deg) scale(1); opacity: 0; } }
 .sign { bottom: 126px; padding: 4px 16px; border: 3px solid #7a3e12; border-radius: 10px; background: #ffd75a; color: #6b1f12; font-size: 23px; font-weight: 900; white-space: nowrap; transform: translateX(-50%); animation: sway 0.7s ease-in-out infinite alternate; }
 .sign[data-tone="star"] { font-size: 17px; }
+/* 한 사람에게 쓰는 스킬은 상대가 바로 곁이라, 팻말이 효과를 가리지 않게 잠깐만 보인다 */
+.sign[data-brief] { animation: brief 1.15s ease-out forwards; }
+@keyframes brief { 0% { transform: translateX(-50%) scale(0.4); opacity: 0; } 18%, 72% { transform: translateX(-50%) rotate(-3deg); opacity: 1; } 100% { transform: translateX(-50%) translateY(-14px); opacity: 0; } }
 @keyframes sway { from { transform: translateX(-50%) rotate(-4deg); } to { transform: translateX(-50%) rotate(4deg); } }
 .stars { bottom: 122px; display: flex; width: max-content; transform: translateX(-50%); }
 .stars i { font-style: normal; font-size: 24px; line-height: 1; color: #ffc52e; -webkit-text-stroke: 1.5px #7a4a00; opacity: 0; animation: starIn 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) forwards; }
@@ -68,7 +71,30 @@
 @keyframes swing { 0% { transform: rotate(-70deg); opacity: 0; } 14% { transform: rotate(-85deg); opacity: 1; } 52% { transform: rotate(125deg); opacity: 1; } 82% { transform: rotate(118deg); opacity: 1; } to { transform: rotate(118deg); opacity: 0; } }
 .blade i { position: absolute; font-style: normal; font-size: 24px; color: #7cc4f5; text-shadow: 0 0 3px #fff, 0 0 7px #2f7fc0; opacity: 0; animation: flake 1.7s ease-out forwards; }
 @keyframes flake { 0% { transform: translate(20px, -10px) scale(0.3); opacity: 0; } 25% { opacity: 1; } to { transform: translate(var(--a), calc(var(--b) + 34px)) rotate(180deg) scale(1.1); opacity: 0; } }
+.ring { position: absolute; left: -58px; bottom: -14px; width: 116px; height: 32px; border: 4px solid #ffb52e; border-radius: 50%; box-shadow: 0 0 12px #ffb52e; pointer-events: none; animation: ring 1.1s ease-out forwards; }
+@keyframes ring { 0% { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } 75% { transform: scale(1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.shield, .praise, .reboot, .frame, .plate, .comet { position: absolute; left: 0; pointer-events: none; }
+.shield { left: -78px; bottom: -14px; width: 156px; height: 166px; border: 3px solid #4fb4ff; border-radius: 50% 50% 44% 44%; background: radial-gradient(#8fd8ff10 45%, #4fb4ff70), repeating-linear-gradient(60deg, #bfeaff55 0 2px, #0000 2px 16px), repeating-linear-gradient(-60deg, #bfeaff55 0 2px, #0000 2px 16px); box-shadow: 0 0 18px #4fb4ff, inset 0 0 22px #bfeaff; animation: shieldIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1), glow 1.2s 0.5s ease-in-out infinite alternate; }
+@keyframes shieldIn { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes glow { from { opacity: 0.75; } to { opacity: 1; } }
+.bought[data-kind="shield"], .bought[data-kind="wish"] { margin-bottom: 34px; border-color: #2a6fa8; background: #eaf6ff; }
+.bought[data-kind="cheer"] { border-color: #c2577f; background: #fff0f5; font-size: 15px; }
+.bought[data-kind="like"] { border-color: #c2375a; background: #ffeef2; }
+.praise { bottom: 108px; display: grid; place-items: center; width: 82px; height: 82px; margin-left: -41px; border: 5px double #d3322f; border-radius: 50%; background: #fffdf8f0; color: #d3322f; text-align: center; font-size: 16px; line-height: 1.15; animation: praise 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes praise { from { transform: rotate(-12deg) scale(2.6); opacity: 0; } to { transform: rotate(-12deg); opacity: 1; } }
+.reboot { bottom: 120px; }
+.reboot span { position: absolute; bottom: 0; padding: 3px 12px; border: 2.5px solid #1f2a37; border-radius: 8px; background: #1f2a37; color: #9df5b4; font-size: 15px; font-weight: 800; white-space: nowrap; transform: translateX(-50%); animation: rebootOff 2.2s step-end forwards; }
+.reboot span + span { background: #e8ffef; color: #17683a; border-color: #17683a; opacity: 0; animation: rebootOn 2.2s step-end forwards; }
+@keyframes rebootOff { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rebootOn { 0% { opacity: 0; } 100% { opacity: 1; } }
+.comet { bottom: 96px; width: 34px; height: 34px; margin-left: -17px; background: radial-gradient(circle, #fff 25%, #ffe27a 45%, #ffb52e00 72%); animation: comet 0.9s ease-in forwards; }
+.comet::before { content: ""; position: absolute; left: 14px; bottom: 18px; width: 150px; height: 8px; border-radius: 8px; background: linear-gradient(90deg, #ffe27a, #ffe27a00); transform-origin: 0 50%; transform: rotate(-40deg); }
+@keyframes comet { 0% { transform: translate(220px, -190px); opacity: 0; } 20% { opacity: 1; } 85% { transform: none; opacity: 1; } to { transform: scale(3); opacity: 0; } }
+.frame { left: -78px; bottom: -16px; width: 156px; height: 160px; border: 13px solid #d9a441; border-image: linear-gradient(135deg, #ffe9a8, #b97a1e 35%, #ffdf8a 55%, #9a6212) 1; box-shadow: inset 0 0 0 3px #7a4a12, 0 6px 14px #3b2a1d66; animation: frameIn 0.55s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes frameIn { from { transform: translateY(-120px) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.plate { bottom: -30px; padding: 2px 12px; border: 2px solid #7a4a12; border-radius: 4px; background: #ffe9a8; color: #5a3408; font-size: 13px; font-weight: 800; white-space: nowrap; transform: translateX(-50%); }
 /* 휴대폰은 조각을 줄인다 */
 @media (max-width: 720px) { .confetti i:nth-child(2n), .beam i:nth-child(2n), .blade i:nth-of-type(2n), .petals i:nth-child(2n) { display: none; } }
 /* 움직임 줄이기: 날아다니는 것은 숨기고 표시만 그대로 둔다 */
+@media (prefers-reduced-motion: reduce) { .ring, .shield, .praise, .frame { animation: none; } .comet { display: none; } }
 @media (prefers-reduced-motion: reduce) { .confetti, .petals, .hearts, .blade, .beam i { display: none; } .stamp, .sign, .stars i, .crown, .beam, .carpet, .rose, .burning { display: none; } .smoke i { animation: none; opacity: 0.9; } .dragon { animation: none; background-position: 66.667% 0; } .bought, .halo, .aurora i, .dizzy i { animation: none; opacity: 1; } .stamp, .sign, .crown, .bought { transform: translateX(-50%); } }

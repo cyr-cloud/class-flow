@@ -53,6 +53,16 @@
 .person[data-fx="aurora"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="aurora"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHue 2.4s linear infinite; }
 .person[data-fx="fire"] .body { filter: brightness(0.95) sepia(0.12); }
 .person[data-fx="fire"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="fire"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.42s ease-out 5; }
+/* 희귀 스킬(GAME-333) */
+.person[data-fx="reboot"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="reboot"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxReboot 4s linear both; }
+@keyframes fxReboot { 0%, 50% { filter: grayscale(1) brightness(0.72); translate: 0 0; } 10%, 26%, 42% { translate: 3px 0; } 18%, 34% { translate: -3px 0; } 55% { filter: brightness(1.7); translate: 0 -24px; } 65%, 100% { filter: none; translate: 0 0; } }
+.person[data-fx="wish"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="wish"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxWish 1.3s 0.6s ease-in-out infinite alternate; }
+@keyframes fxWish { from { filter: brightness(1.03) drop-shadow(0 0 3px #ffe27a); } to { filter: brightness(1.14) drop-shadow(0 0 9px #ffc93e); } }
+.person[data-fx="nose"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="nose"][data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 60%; animation: fxTurn 0.9s 0.25s cubic-bezier(0.4, 0, 0.3, 1) 1; }
+@keyframes fxTurn { 0% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -46px; rotate: 180deg; } 100% { translate: 0 0; rotate: 360deg; } }
+.person[data-fx="secret"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="secret"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.4s ease-out 2; }
+.person[data-fx="portrait"] .body { filter: contrast(1.08) saturate(1.15) sepia(0.12); }
+.person[data-fx="waltz"]:is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="waltz"][data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.7s ease-in-out infinite alternate; }
 /* 무대 조명: 서 있는 사람은 춤 그림이 나오고, 앉거나 탄 사람은 그 자리에서 흔들흔들 */
 .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"])[data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.55s ease-in-out infinite alternate; }
 @keyframes fxSway { from { rotate: -9deg; translate: -4px 0; } to { rotate: 9deg; translate: 4px -7px; } }
