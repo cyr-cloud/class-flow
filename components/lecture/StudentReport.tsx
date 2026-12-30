@@ -136,7 +136,7 @@ function ReportModal({ sessionId, onClose }: { sessionId: string; onClose: () =>
         </p>
 
         {/* AI 일지 — 버튼을 눌렀을 때만 */}
-        <section className="mt-6 rounded-2xl border border-viola/30 bg-viola-tint/40 px-5 py-5">
+        <section className="mt-6 rounded-2xl border border-line-strong bg-cream px-5 py-5">
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <h3 className="font-bold text-ink">✦ 학생 성향 분석</h3>
@@ -217,7 +217,7 @@ function JournalCard({ sessionId, journal: j, chat }: { sessionId: string; journ
         {stamp && <span className="text-xs text-mute">{stamp}</span>}
         <span className="ml-auto flex gap-1.5">
           {!editing && <button onClick={open} disabled={!!busy} className="rounded-full border border-line-strong px-3 py-1 text-xs text-ink-soft hover:border-mocha hover:text-mocha disabled:opacity-40">편집</button>}
-          <button onClick={refine} disabled={!!busy} className="rounded-full border border-viola/50 bg-viola-tint px-3 py-1 text-xs text-viola-deep hover:border-viola disabled:opacity-40">
+          <button onClick={refine} disabled={!!busy} className="rounded-full border border-line-strong px-3 py-1 text-xs text-ink-soft hover:border-mocha hover:text-mocha disabled:opacity-40">
             {busy === "refine" ? "다듬는 중…" : "✦ AI로 다듬기"}
           </button>
         </span>

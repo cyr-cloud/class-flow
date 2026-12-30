@@ -60,8 +60,8 @@ export function SurveyForm({ slug, day, accessKey, contact = false, preview = fa
       {area('wish', '클래스플로우에 이런 기능이 있으면 좋겠다 하는 것을 적어 주세요.')}
       <p className="text-xs leading-relaxed text-mute">
         {contact
-          ? <>이메일은 세미나 안내 메일을 보내는 데 쓰고, 다음 소식은 「네」를 고른 분께만 보내요. 점수와 답은 이메일을 빼고 설문을 보낸 분들께 결과로 보여 드리고, 후기로 소개할 수 있어요. <a href="/privacy" target="_blank" className="underline">개인정보처리방침</a></>
-          : '점수와 답은 설문을 보낸 분들께 결과로 보여 드리고, 다음 수업을 준비하고 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.'}
+          ? <>이메일은 세미나 안내 메일을 보내는 데 쓰고, 다음 소식은 「네」를 고른 분께만 보내요. 점수와 답은 강사가 다음 수업을 준비하는 데 쓰고, 이메일을 빼고 후기로 소개할 수 있어요. <a href="/privacy" target="_blank" className="underline">개인정보처리방침</a></>
+          : '점수와 답은 강사가 다음 수업을 준비하고 이름 없이 후기로 소개하는 데 써요. 이름이나 연락처는 적지 말아 주세요.'}
       </p>
       <div>
         <button disabled={pending || preview} className="w-full rounded-2xl bg-ink px-6 py-4 text-base font-semibold text-white hover:bg-mocha-deep disabled:opacity-60">{pending ? '보내는 중이에요' : '설문 보내고 자료 열기'}</button>

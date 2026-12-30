@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { onboardingSteps, OnboardingRole } from "./onboardingSteps";
 
-const STORAGE_KEY = (role: OnboardingRole) => `classflow:onboarding:${role}:v2`;
+const STORAGE_KEY = (role: OnboardingRole) => `classflow:onboarding:${role}:v3`;
 const EVENT = "classflow:onboarding-change";
 /** 사용법 창이 닫혔다는 신호 — 겹쳐 뜨지 않게 기다리던 창들이 듣는다 */
 export const ONBOARDING_CLOSED = "classflow:onboarding-closed";
@@ -78,7 +78,7 @@ function RoleGuide({ role, open, onOpenChange, onStartSample, loading }: Props) 
   }, [visible]);
 
   if (!visible) return null;
-  const [width, height] = step.size ?? [1265, 712];
+  const [width, height] = step.size ?? [1366, 768];
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/60 p-3 backdrop-blur-sm sm:p-6"
       onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
@@ -119,14 +119,12 @@ function RoleGuide({ role, open, onOpenChange, onStartSample, loading }: Props) 
               <div className="overflow-x-auto rounded-xl border border-line bg-cream">
                 <div className="relative min-w-[560px]">
                   <Image src={`/onboarding/${step.image}`} alt={step.alt} width={width} height={height} sizes="(max-width: 1024px) 90vw, 700px" className="block h-auto w-full" />
-                  <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-                    <defs><marker id={`${id}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" /></marker></defs>
-                    {step.callouts.map((mark, n) => <path key={n} d={`M ${mark.from[0] * 10} ${mark.from[1] * 10} L ${mark.to[0] * 10} ${mark.to[1] * 10}`} fill="none" stroke="#dc2626" strokeWidth="3" vectorEffect="non-scaling-stroke" markerEnd={`url(#${id}-arrow)`} />)}
-                  </svg>
-                  {step.callouts.map((mark, n) => <span key={n} aria-hidden="true" style={{ left: `${mark.from[0]}%`, top: `${mark.from[1]}%` }} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border-2 border-red-600 bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-sm">{n + 1} {mark.label}</span>)}
+                  {step.callouts.map((mark, n) => <span key={n} aria-hidden="true" style={{ left: `${mark.box[0]}%`, top: `${mark.box[1]}%`, width: `${mark.box[2]}%`, height: `${mark.box[3]}%` }} className="pointer-events-none absolute box-content -translate-x-[5px] -translate-y-[5px] rounded-xl border-[3px] border-red-600 p-[2px]">
+                    <span className="absolute -left-3 -top-3 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">{n + 1}</span>
+                  </span>)}
                 </div>
               </div>
-              <figcaption className="mt-2 text-xs leading-5 text-mute">빨간 화살표의 번호와 설명을 함께 보세요. 예시 화면은 현재 화면과 조금 다를 수 있어요.<span className="block sm:hidden">이미지를 옆으로 밀면 나머지 화면을 볼 수 있어요.</span></figcaption>
+              <figcaption className="mt-2 text-xs leading-5 text-mute">빨간 네모의 번호와 옆 설명을 함께 보세요.<span className="block sm:hidden">이미지를 옆으로 밀면 나머지 화면을 볼 수 있어요.</span></figcaption>
             </figure>
             <div aria-live="polite" aria-atomic="true">
               <p className="text-xs font-semibold tabular-nums text-mocha">{steps.length}단계 중 {index + 1}단계</p>
@@ -145,6 +143,7 @@ function RoleGuide({ role, open, onOpenChange, onStartSample, loading }: Props) 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-paper px-5 py-4 sm:px-7">
           <label className="flex cursor-pointer items-center gap-2 text-xs text-mute sm:text-sm"><input type="checkbox" checked={dontShowAgain} onChange={(event) => setDontShowAgain(event.target.checked)} className="h-4 w-4 accent-mocha" />다시 보지 않기</label>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <a href={role === "teacher" ? "/about/teacher/live" : "/about/student/join"} target="_blank" rel="noopener" className="rounded-full px-3 py-2 text-sm text-mocha underline underline-offset-2 hover:text-mocha-deep">자세한 가이드</a>
             <button type="button" onClick={close} className="rounded-full px-3 py-2 text-sm text-mute hover:bg-cream">{last ? "닫기" : "건너뛰기"}</button>
             <button type="button" disabled={index === 0} onClick={() => setIndex((n) => n - 1)} className="rounded-full border border-line px-4 py-2.5 text-sm text-ink-soft disabled:opacity-30">이전</button>
             {!last ? <button type="button" onClick={() => setIndex((n) => n + 1)} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">다음 →</button>

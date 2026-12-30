@@ -17,6 +17,7 @@ export const DOC_NAV: DocGroup[] = [
     { href: "/about/student/join", title: "수업에 들어오기" },
     { href: "/about/student/activities", title: "퀴즈와 참여 질문" },
     { href: "/about/student/labs", title: "실습과 결과물" },
+    { href: "/about/student/day", title: "수업 페이지와 사후 설문" },
     { href: "/about/student/review", title: "내 강의실과 복습" },
   ] },
   { title: "배움 오솔길", items: [
@@ -27,7 +28,11 @@ export const DOC_NAV: DocGroup[] = [
     { href: "/about/teacher/apply", title: "강사 신청" },
     { href: "/about/teacher/course", title: "수업과 차시 만들기" },
     { href: "/about/teacher/live", title: "실시간 수업 진행" },
+    { href: "/about/teacher/questions", title: "퀴즈와 참여 질문 넣기" },
+    { href: "/about/teacher/present", title: "전체화면 발표와 대본" },
+    { href: "/about/teacher/survey", title: "사후 설문과 자료 공개" },
     { href: "/about/teacher/report", title: "수업 정리와 학생 리포트" },
+    { href: "/about/teacher/team", title: "보조강사, 운영매니저와 함께하기" },
   ] },
   { title: "마을", items: [
     { href: "/about/village", title: "마을 시작하기" },
