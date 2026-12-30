@@ -48,7 +48,7 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
 ];
 /** 팔지 않는 것: 전설 스킬에 걸렸을 때만 잠깐 보인다(GAME-326) */
-const FX_ITEMS: readonly DecoItem[] = [prop('fx-x', 'X 눈', 0, 0, 80), prop('fx-soot', '검댕', 0, 26, 190), head('fx-burnt', '탄 머리', -150, 225)];
+const FX_ITEMS: readonly DecoItem[] = [prop('fx-x', 'X 눈', 0, 0, 80), prop('fx-soot', '검댕', 0, 26, 190), head('fx-burnt', '탄 머리', -150, 225), head('fx-propeller', '프로펠러 모자', -150, 210)];
 const BY_ID = new Map([...DECO_ITEMS, ...FX_ITEMS].map((d) => [d.id, d]));
 
 // 친구 스티커(GAME-245): 학생이 그려 올린 스티커. id는 'u' + 번호(DB deco_user_items), 그림은 공개 보관함 deco-user/u<번호>.webp.
@@ -104,7 +104,7 @@ export function decodeDeco(text: unknown): DecoPlaced[] {
 /** 머리 윗선의 가운데 값(캐릭터 · 의상 201장). 이만큼 높은 머리에서는 목록에 적힌 자리 그대로 붙는다 */
 const HEAD_MID = { ear: 108, head: 142 } as const;
 /** 푹 눌러쓰는 모자는 이마를 따라야 해서 머리 높이를 조금만 따른다 */
-const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap', 'hat-candy', 'mask-fox', 'pin-lantern', 'fx-burnt'];
+const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap', 'hat-candy', 'mask-fox', 'pin-lantern', 'fx-burnt', 'fx-propeller'];
 /** 귀 · 모자를 그 캐릭터의 머리 윗선에 맞춰 올리고 내리는 양(눈 사이 = 100, 아래가 +). GAME-310 */
 export function headLift(id: string, top: { ear?: number; head?: number }): number {
   const g = BY_ID.get(id)?.group;

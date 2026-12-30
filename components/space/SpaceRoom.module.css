@@ -52,32 +52,24 @@
 .person[data-fx="sepia"] .body { filter: sepia(0.95) contrast(0.95); }
 .person[data-fx="aurora"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="aurora"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHue 2.4s linear infinite; }
 .person[data-fx="fire"] .body { filter: brightness(0.95) sepia(0.12); }
-.person[data-fx="fire"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="fire"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.42s ease-out 5; }
 /* 희귀 스킬(GAME-333) */
-.person[data-fx="reboot"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="reboot"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxReboot 4s linear both; }
-@keyframes fxReboot { 0%, 50% { filter: grayscale(1) brightness(0.72); translate: 0 0; } 10%, 26%, 42% { translate: 3px 0; } 18%, 34% { translate: -3px 0; } 55% { filter: brightness(1.7); translate: 0 -24px; } 65%, 100% { filter: none; translate: 0 0; } }
 .person[data-fx="wish"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="wish"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxWish 1.3s 0.6s ease-in-out infinite alternate; }
 @keyframes fxWish { from { filter: brightness(1.03) drop-shadow(0 0 3px #ffe27a); } to { filter: brightness(1.14) drop-shadow(0 0 9px #ffc93e); } }
-.person[data-fx="nose"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="nose"][data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 60%; animation: fxTurn 0.9s 0.25s cubic-bezier(0.4, 0, 0.3, 1) 1; }
-@keyframes fxTurn { 0% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -46px; rotate: 180deg; } 100% { translate: 0 0; rotate: 360deg; } }
-.person[data-fx="secret"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="secret"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.4s ease-out 2; }
 .person[data-fx="portrait"] .body { filter: contrast(1.08) saturate(1.15) sepia(0.12); }
-.person[data-fx="waltz"]:is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="waltz"][data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.7s ease-in-out infinite alternate; }
+.person[data-fx="gold"] .body { filter: sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.12) contrast(1.05) drop-shadow(0 0 7px #ffd54a); }
+.person[data-fx="bless"] .body { filter: brightness(1.12) drop-shadow(0 0 8px #ffe9a0); }
+/* 튀어 오르고 도는 움직임은 skillMoves.ts가 걸릴 때마다 새로 재생한다(GAME-334) */
+.person:is([data-fx="waltz"], [data-fx="beat"]):is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person:is([data-fx="waltz"], [data-fx="beat"])[data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.7s ease-in-out infinite alternate; }
 /* 무대 조명: 서 있는 사람은 춤 그림이 나오고, 앉거나 탄 사람은 그 자리에서 흔들흔들 */
 .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"])[data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.55s ease-in-out infinite alternate; }
 @keyframes fxSway { from { rotate: -9deg; translate: -4px 0; } to { rotate: 9deg; translate: 4px -7px; } }
 .person[data-fx="frog"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="frog"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.7s ease-out infinite; }
-.person[data-fx="wave"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="wave"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.75s var(--fo, 0s) ease-out 3; }
-.person[data-fx="quake"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="quake"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxLaunch 1.05s calc(var(--fo, 0s) * 0.35) cubic-bezier(0.2, 0.7, 0.4, 1) 2; }
-@keyframes fxLaunch { 0%, 100% { translate: 0 0; rotate: 0deg; } 45% { translate: 0 -150px; rotate: 14deg; } 60% { translate: 0 -146px; rotate: -12deg; } }
 /* 테리가 땅을 내리치면 마을이 흔들린다 */
 .world[data-quake] { animation: worldQuake 0.95s 0.68s linear; }
 @keyframes worldQuake { 0%, 100% { translate: 0 0; } 10% { translate: -14px 10px; } 22% { translate: 13px -9px; } 36% { translate: -10px 7px; } 52% { translate: 8px -5px; } 68% { translate: -5px 3px; } 84% { translate: 3px -2px; } }
 @media (prefers-reduced-motion: reduce) { .world[data-quake] { animation: none; } }
-.person[data-fx="float"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="float"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxFloat 6s ease-in-out both; }
 @keyframes fxHue { 0%, 100% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3df0a0); } 33% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3fb4ff); } 66% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #b565ff); } }
 @keyframes fxHop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -26px; } }
-@keyframes fxFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 18% { translate: 0 -38px; rotate: -9deg; } 45% { translate: 6px -50px; rotate: 8deg; } 75% { translate: -6px -40px; rotate: -7deg; } }
 /* 절하기: 옆모습의 허리께 여섯 마디가 조금씩 돌아 휜다(SkillFx.tsx Bend) */
 .body .bowing { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 360 / 384; pointer-events: none; }
 .body .bowing[data-left] { scale: -1 1; }
@@ -724,6 +716,36 @@
 .menuActions button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 640px) { .menu.menuCard { top: 50%; flex-wrap: nowrap; } .menuCard .cardBody { width: 96px; height: 130px; } .menuCard .cardBody img { max-height: 120px; } .menuActions button { flex-basis: calc(50% - 6px); } }
 .menuCard .cardClose { padding: 0; background: none; }
+/* 등급마다 다른 소개 카드(GAME-336). 기본은 지금 그대로, 희귀 은빛, 전설 금빛, 유니크 밤하늘과 무지개, 마스터 분홍. 이름표 테두리 색과 같은 계열이다 */
+.menu.menuCard[data-grade] { border: 4px solid transparent; background: linear-gradient(var(--card-a), var(--card-b) 46%) padding-box, linear-gradient(110deg, var(--card-line)) border-box; background-size: 100% 100%, 220% 100%; animation: cardLine 4s linear infinite; }
+@keyframes cardLine { to { background-position: 0 0, 220% 0; } }
+.menuCard[data-grade="희귀"] { --card-a: #e9eff6; --card-b: #fff; --card-line: #5f6b78, #c9d1da, #fff, #8c98a6, #4f5b68, #dfe5ec, #fff, #5f6b78; box-shadow: 0 6px 24px #0004, 0 0 22px #b8c4d2; }
+.menuCard[data-grade="전설"] { --card-a: #fff0c2; --card-b: #fffdf6; --card-line: #a8740a, #f0c43a, #fff6c8, #d9a520, #8a6400, #ffe27a, #fffbe6, #a8740a; box-shadow: 0 6px 24px #0004, 0 0 30px #f0c43acc; }
+.menuCard[data-grade="마스터"] { --card-a: #ffe3ec; --card-b: #fffafc; --card-line: #ff5c8a, #ffb3c8, #fff0f5, #ff7aa2, #e0457a, #ffc2d4, #fff0f5, #ff5c8a; box-shadow: 0 6px 24px #0004, 0 0 30px #ff8fb1; }
+.menuCard[data-grade="유니크"] { --card-a: #efe6ff; --card-b: #fbf9ff; --card-line: #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d; border-width: 5px; box-shadow: 0 6px 24px #0005, 0 0 36px #a98bff; }
+.menuCard[data-grade] .cardBody { position: relative; overflow: hidden; }
+.menuCard[data-grade] .cardBody img { position: relative; z-index: 1; }
+.menuCard[data-grade="희귀"] .cardBody { background: linear-gradient(160deg, #f8fbff, #cfd9e4 60%, #aebccb); }
+.menuCard[data-grade="전설"] .cardBody { background: radial-gradient(circle at 50% 62%, #fffbe0, #ffe08a 55%, #dba530); }
+.menuCard[data-grade="마스터"] .cardBody { background: radial-gradient(circle at 50% 62%, #fff, #ffc4d6 55%, #ff86a9); }
+.menuCard[data-grade="유니크"] .cardBody { background: radial-gradient(circle at 50% 70%, #8f7bff, #3b2f86 55%, #17133f); }
+/* 뒤에서 도는 빛살: 전설과 마스터는 금빛 · 흰빛, 유니크는 무지개 */
+.menuCard:is([data-grade="전설"], [data-grade="마스터"], [data-grade="유니크"]) .cardBody::before { content: ""; position: absolute; left: 50%; top: 60%; width: 320px; height: 320px; margin: -160px; background: repeating-conic-gradient(#ffffff8c 0 9deg, #fff0 9deg 24deg); mask-image: radial-gradient(#000 20%, #0000 68%); animation: cardRays 24s linear infinite; }
+.menuCard[data-grade="유니크"] .cardBody::before { background: conic-gradient(#ff5f6d99, #ffa63d99, #ffd93d99, #4cd96499, #3fa9f599, #8e6cf099, #ff5f6d99); mask-image: repeating-conic-gradient(#000 0 7deg, #0000 7deg 20deg); }
+@keyframes cardRays { to { rotate: 360deg; } }
+/* 희귀는 은빛이 한 번씩 스쳐 간다 */
+.menuCard[data-grade="희귀"] .cardBody::before { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 40%; background: linear-gradient(90deg, #fff0, #ffffffd9, #fff0); rotate: 14deg; animation: cardSheen 3.6s ease-in-out infinite; }
+@keyframes cardSheen { 0%, 45% { translate: 0 0; } 100% { translate: 520% 0; } }
+.menuCard[data-grade] .menuInfo p b { font-size: 15.5px; word-break: keep-all; }
+.cardGrade { position: absolute; left: 50%; top: 7px; z-index: 2; translate: -50% 0; padding: 1px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 900; letter-spacing: 0.04em; white-space: nowrap; color: #2f3944; background: #eef3f8f2; border: 2px solid #8c98a6; }
+.menuCard[data-grade="전설"] .cardGrade { color: #6b4a00; background: linear-gradient(#fff8d6, #ffd75a); border-color: #a8740a; }
+.menuCard[data-grade="마스터"] .cardGrade { color: #fff; background: #e0457a; border-color: #fff; }
+.menuCard[data-grade="유니크"] .cardGrade { color: #fff; background: linear-gradient(90deg, #d8334a, #b85f00, #2c8a3c, #2174c4, #6b45d6); border-color: #fff; text-shadow: 0 1px 2px #0009; }
+.cardGlints i { position: absolute; z-index: 2; width: 13px; height: 13px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: cardGlint 2.4s ease-in-out infinite; }
+.cardGlints i:nth-child(1) { left: 12%; top: 26%; } .cardGlints i:nth-child(2) { left: 80%; top: 36%; animation-delay: 0.5s; } .cardGlints i:nth-child(3) { left: 16%; top: 60%; animation-delay: 1s; } .cardGlints i:nth-child(4) { left: 78%; top: 68%; animation-delay: 1.5s; } .cardGlints i:nth-child(5) { left: 48%; top: 26%; animation-delay: 1.9s; }
+.menuCard[data-grade="희귀"] .cardGlints i:nth-child(n + 3) { display: none; }
+@keyframes cardGlint { 0%, 100% { opacity: 0; scale: 0.3; } 50% { opacity: 1; scale: 1.2; } }
+@media (prefers-reduced-motion: reduce) { .menu.menuCard[data-grade], .menuCard[data-grade] .cardBody::before, .cardGlints i { animation: none; } }
 /* 가운데 알림 닫기 ✕(2026-12-03): 알림 자체는 지도 클릭을 막지 않고, 단추만 눌린다. 휴대폰에서도 누르기 쉽게 40px */
 .newsClose { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #f3ebe6; color: #855e4c; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; pointer-events: auto; }
 .congrats { margin-top: 10px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--color-mocha); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; }

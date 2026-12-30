@@ -19,8 +19,8 @@ export type TitleMetric = 'casepm03' | 'casepm14' | 'casepm06' | 'casepm13' | 'c
 export type TitleStats = Partial<Record<TitleMetric, number>>;
 export interface Title { id: string; label: string; icon: string; grade: TitleGrade; group: string; metric: TitleMetric; need: number; /** 조건 글(「강아지 퀴즈 정답」) */ cond: string; unit: string; /** 한 달만 · 한정 같은 덧말 */ note?: string }
 
-/** 아직 기록이 없어 얻을 수 없는 조건(기능이 생기면 뺀다): 실시간 수업 퀴즈(CLS-50) · 2027년 1월 붉은 양 상자. 집(GAME-211)은 DB my_house_titles가 센다(함수가 없으면 0) */
-export const NOT_READY: ReadonlySet<TitleMetric> = new Set<TitleMetric>(['class', 'sheep', 'seek', 'hid']);
+/** 아직 기록이 없어 얻을 수 없는 조건(기능이 생기면 뺀다): 실시간 수업 퀴즈(CLS-50). 집(GAME-211)은 DB my_house_titles가 센다(함수가 없으면 0) */
+export const NOT_READY: ReadonlySet<TitleMetric> = new Set<TitleMetric>(['class', 'seek', 'hid']);
 
 type Step = [need: number, label: string, icon: string];
 // 윗단계는 지금 기록보다 훨씬 높게 잡는다(2026-12-17 사용자 「서비스 돌린지 2달 정도밖에 안돼서 지금 있는 수치들을 최대로 잡으면 안돼」): 2달 동안 1위가 퀴즈 823 · 의뢰 48 · 잡기 35
@@ -133,8 +133,8 @@ export const TITLE_LIST: readonly Title[] = [
   ...line('집', 'setall', '다 모은 가구 세트', '세트', [[1, '첫 세트 완성', '🛋️'], [4, '인테리어 장인', '🪄'], [9, '꾸미기의 전설', '🏛️']]),
   one('mvp', '이달의 MVP', '🏆', '신화', '기간제', 'mvp', 1, '이달의 MVP로 뽑힘', '', '이번 달에만 달 수 있어요'),
   one('xmas2026', '산타의 조수', '🎅', '희귀', '한정', 'xmas', 10, '2026 크리스마스 선물상자 열기', '개', '2026년 12월에만 얻을 수 있어요'),
-  // 2027년 1월 붉은 양 상자를 연 사람(2026-12-17 사용자 「담달에 붉은양 상자 연 사람들을 위한 칭호도」). 상자가 생기면 그 기록을 DB sheep으로 세고 NOT_READY에서 뺀다
-  one('sheep2027', '붉은 양의 벗', '🐑', '희귀', '한정', 'sheep', 1, '2027 붉은 양 상자 열기', '개', '2027년 1월에만 얻을 수 있어요'),
+  // 2027년 1월 붉은 양 상자를 연 사람(2026-12-17 사용자 「담달에 붉은양 상자 연 사람들을 위한 칭호도」). 받은 날을 DB sheep_boxes로 센다(GAME-335)
+  one('sheep2027', '붉은 양의 벗', '🐑', '희귀', '한정', 'sheep', 1, '2027년 1월 붉은 양의 새해 선물 받기', '개', '2027년 1월에만 얻을 수 있어요'),
 ];
 const BY_ID = new Map(TITLE_LIST.map((t) => [t.id, t]));
 export const titleOf = (id: unknown): Title | undefined => (typeof id === 'string' ? BY_ID.get(id) : undefined);

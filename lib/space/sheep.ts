@@ -1,0 +1,55 @@
+// 새해 붉은 양 떼(GAME-335, 2026-12-30 사용자 「1.1 부터는 마을에 눈이 없어지고 붉은 양떼가 돌아다닐 예정임, 붉은 양을 잡아야 새해 선물을 받을수있음」)
+// 2027년 1월(한국 시간)에만 마을에 있다. 양 떼가 다니는 길은 시각으로 정해져서 모두의 화면에 거의 같은 자리에 보이고,
+// 내가 다가가면 내 화면에서만 살짝 달아난다. 하루 한 번과 뽑기는 DB open_sheep_box가 지킨다
+import { RUN, type Spot } from './world.ts';
+
+export const sheepOn = (now = Date.now()) => new Date(now + 9 * 3600_000).toISOString().startsWith('2027-01-');
+/** 이만큼 다가가면 달아나고, 이만큼 가까우면 잡는다. 걷는 것보다 빠르고 달리는 것보다는 조금 느리다(2026-12-30 사용자 「양은 조금 잡기 어렵게 빠르게」).
+ *  떼에서 FLEE_MAX보다 멀리는 못 가서, 걷기만 하는 사람도 구석으로 몰면 잡는다 */
+export const FLEE_NEAR = 260, CATCH_NEAR = 85, FLEE_SPEED = RUN * 0.86, FLEE_MAX = 420;
+
+/** 떼마다 도는 길. 건물, 분수, 벤치를 비켜 간 넓은 길 */
+const LOOPS: { path: [number, number][]; count: number; lap: number; from: number }[] = [
+  { count: 5, lap: 92_000, from: 0, path: [[1730, 1330], [1860, 1250], [2100, 1215], [2340, 1290], [2430, 1420], [2360, 1570], [2230, 1650], [1980, 1650], [1790, 1580], [1710, 1450]] },
+  { count: 4, lap: 104_000, from: 0.35, path: [[850, 1330], [880, 1430], [1000, 1490], [1240, 1500], [1440, 1480], [1240, 1450], [1000, 1450], [860, 1560], [830, 1800], [800, 1900], [780, 1700], [770, 1450]] },
+  { count: 4, lap: 98_000, from: 0.7, path: [[2900, 1480], [3020, 1500], [3150, 1480], [3340, 1500], [3380, 1700], [3360, 1880], [3320, 1700], [3340, 1520], [3370, 1440], [3300, 1410], [3150, 1420], [2990, 1430]] },
+];
+/** 떼 안에서 서로 떨어진 자리 */
+const PACK: [number, number][] = [[0, 0], [-88, 34], [-82, -42], [-172, 2], [84, -30]];
+const mod1 = (v: number) => ((v % 1) + 1) % 1;
+/** 고리 위의 자리(0~1). 모서리를 둥글게(Catmull-Rom) */
+function on(path: [number, number][], u: number): Spot {
+  const n = path.length, f = mod1(u) * n, i = Math.floor(f), t = f - i, p = (k: number) => path[(i + k + n) % n];
+  const mix = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  return { x: mix(p(-1)[0], p(0)[0], p(1)[0], p(2)[0]), y: mix(p(-1)[1], p(0)[1], p(1)[1], p(2)[1]) };
+}
+/** 걷다가 풀을 뜯다가: 한 바퀴에 여섯 번 쉰다 */
+const pace = (u: number) => u - Math.sin(u * 2 * Math.PI * 6) / (2 * Math.PI * 6);
+
+export interface Sheep extends Spot { id: number; left: boolean; /** 풀을 뜯는 중 */ graze: boolean }
+export const SHEEP_COUNT = LOOPS.reduce((n, l) => n + l.count, 0);
+export function sheepAt(now: number): Sheep[] {
+  const out: Sheep[] = [];
+  for (const l of LOOPS) {
+    for (let k = 0; k < l.count; k++) {
+      const u = now / l.lap + l.from - k * 0.004, c = on(l.path, pace(u)), next = on(l.path, pace(u + 0.002));
+      const v = Math.hypot(next.x - c.x, next.y - c.y) / (l.lap * 0.002) * 1000;
+      const [dx, dy] = PACK[k], wob = now / 2600 + k * 2.1;
+      out.push({ id: out.length, x: c.x + dx + Math.sin(wob) * 10, y: c.y + dy + Math.cos(wob * 0.8) * 7, left: next.x < c.x, graze: v < 14 });
+    }
+  }
+  return out;
+}
+
+/** 달아나기: 원래 자리에서 밀려난 만큼(dx, dy)을 고쳐 쓴다. 사람이 멀어지면 천천히 돌아온다 */
+export function flee(at: Spot, off: { dx: number; dy: number }, me: Spot | null, ms: number): boolean {
+  const s = Math.min(ms, 100) / 1000, x = at.x + off.dx, y = at.y + off.dy, d = me ? Math.hypot(x - me.x, y - me.y) : Infinity;
+  if (me && d < FLEE_NEAR) {
+    // 곧게만 달아나지 않고 갈지자로 튄다
+    const k = FLEE_SPEED * s / (d || 1), z = Math.sin(x / 70 + y / 90) * 0.7, dx = off.dx + ((x - me.x) - (y - me.y) * z) * k, dy = off.dy + ((y - me.y) + (x - me.x) * z) * k, far = Math.hypot(dx, dy), fit = Math.min(1, FLEE_MAX / (far || 1));
+    off.dx = dx * fit; off.dy = dy * fit;
+    return true;
+  }
+  const back = Math.max(0, 1 - s * 0.9); off.dx *= back; off.dy *= back;
+  return false;
+}

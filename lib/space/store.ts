@@ -7,6 +7,7 @@ import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, op
 import { readHoldings } from '@/lib/characters/store';
 import { GUARDIAN_FILES, awakeOf, isGuardian } from '@/lib/space/guardians';
 import { VEHICLE_FILES, isVehicle } from '@/lib/space/vehicles';
+import { MONTH_FILES } from '@/lib/space/world';
 import { PET_FILES, PET_HATCH_FILES, PET_FLY_FILES, PET_RIDE_FILES, PET_STAGE_FILES, isPet, petTag } from '@/lib/space/pets';
 import { createUserClient } from '@/lib/supabase/server';
 
@@ -66,7 +67,7 @@ export async function readVillage(golmok = false): Promise<Record<string, string
   }
   for (const n of PET_HATCH_FILES) { const u = url?.get(`space/${n}.mp4`); if (u) out[n] = u; }
   // 오방신수(GAME-188): 저장소가 아니라 앱에 둔 그림
-  Object.assign(out, GUARDIAN_FILES, VEHICLE_FILES);
+  Object.assign(out, GUARDIAN_FILES, VEHICLE_FILES, MONTH_FILES);
   // 판타지 모험대 그림(2026-12-14 학생 공개): 모두에게 보낸다. 들어갈 수 있는지는 마을 서버가 정한다
   // 오방신수의 집(ghouse, 2026-12-15 사용자 「건물도 오방신수의집에 맞게 변경해줘」): 신수 그림처럼 저장소가 아니라 앱에 둔다
   const fantasy = FANTASY_FILES.map((n) => [n, n.startsWith('npc-')

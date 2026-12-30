@@ -1,6 +1,7 @@
 "use client";
 
 // 전설 스킬 효과(GAME-326). 발밑 층(under)은 사람 칸에, 머리 위 층(over)은 이름표 칸에 그린다. 눈에 씌우는 것은 PersonDeco가 맡는다
+import GiftFx, { GIFTS } from "./GiftFx";
 import { SIGNS, SKILLS, type SkillKind } from "@/lib/space/skills";
 import styles from "./SkillFx.module.css";
 
@@ -13,7 +14,7 @@ const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 const ONE = new Set(Object.values(SKILLS).filter((s) => s.one).map((s) => s.kind));
 
 export function SkillUnder({ fx }: { fx: Fx }) {
-  if (ONE.has(fx.kind) && !fx.from) return <span className={styles.ring} aria-hidden="true" />;
+  if (ONE.has(fx.kind) && !fx.from) return <><span className={styles.ring} aria-hidden="true" />{(fx.kind === "beat" || fx.kind === "wormhole") && <span className={fx.kind === "beat" ? styles.pads : styles.vortex} aria-hidden="true"><i /><i /><i /><i /></span>}</>;
   if (fx.kind === "royal" && fx.from) return <span className={styles.carpet} aria-hidden="true" />;
   if (fx.kind === "spotlight" && fx.from) return <span className={styles.pool} aria-hidden="true" />;
   return null;
@@ -30,7 +31,8 @@ export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   if (SIGNS[kind] && from) return <span aria-hidden="true"><span className={styles.sign} data-tone="star" data-brief={ONE.has(kind) || undefined}>{SIGNS[kind][0]}</span><span className={styles.petals}>{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 30 - 75}px`, animationDelay: `${i * 0.3}s` } as React.CSSProperties}>{SIGNS[kind]![1]}</i>)}</span></span>;
   // 그을린 사람: 잠깐 불이 붙었다가 꺼지고 연기가 오른다. 검댕과 탄 머리는 PersonDeco가 그린다(2026-12-30 사용자 「그을린 효과가 아니라 그냥 까매진느낌」)
   if (kind === "fire") return <span aria-hidden="true"><span className={styles.burning}><i /><i /><i /></span><span className={styles.smoke}><i /><i /></span>{fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;
-  // 희귀 스킬(GAME-333): 걸린 한 사람에게만 보이는 것
+  // 희귀 스킬(GAME-333, GAME-334): 걸린 한 사람에게만 보이는 것
+  if (GIFTS.has(kind)) return <GiftFx kind={kind} say={fx.say} />;
   if (kind === "shield") return <span aria-hidden="true"><span className={styles.shield}><i /></span><span className={styles.bought} data-kind={kind}>🛡️ {fx.say}</span></span>;
   if (kind === "praise") return <span className={styles.praise} aria-hidden="true"><b>참<br />잘했어요</b></span>;
   if (kind === "like") return <span aria-hidden="true"><span className={styles.petals}>{seq(10).map((i) => <i key={i} style={{ "--a": `${(i * 37) % 130 - 65}px`, animationDelay: `${i * 0.2}s` } as React.CSSProperties}>{i % 2 ? "👍" : "💗"}</i>)}</span><span className={styles.bought} data-kind={kind}>{fx.say}</span></span>;

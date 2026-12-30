@@ -98,3 +98,12 @@
 /* 움직임 줄이기: 날아다니는 것은 숨기고 표시만 그대로 둔다 */
 @media (prefers-reduced-motion: reduce) { .ring, .shield, .praise, .frame { animation: none; } .comet { display: none; } }
 @media (prefers-reduced-motion: reduce) { .confetti, .petals, .hearts, .blade, .beam i { display: none; } .stamp, .sign, .stars i, .crown, .beam, .carpet, .rose, .burning { display: none; } .smoke i { animation: none; opacity: 0.9; } .dragon { animation: none; background-position: 66.667% 0; } .bought, .halo, .aurora i, .dizzy i { animation: none; opacity: 1; } .stamp, .sign, .crown, .bought { transform: translateX(-50%); } }
+/* 리듬의 빛나는 발판, 빈의 웜홀(GAME-334): 발밑 */
+.pads, .vortex { position: absolute; left: -84px; bottom: -34px; width: 168px; height: 74px; pointer-events: none; }
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; transform: perspective(220px) rotateX(52deg); }
+.pads i { border-radius: 8px; background: #b46bff; box-shadow: 0 0 14px #b46bff; animation: pad 0.7s steps(1) infinite; }
+.pads i:nth-child(2) { background: #3fb4ff; animation-delay: -0.35s; } .pads i:nth-child(3) { background: #ffb52e; animation-delay: -0.35s; } .pads i:nth-child(4) { background: #ff5f8d; }
+@keyframes pad { 0% { opacity: 1; } 50% { opacity: 0.3; } }
+.vortex i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#1a0f45, #7a4dff, #1a0f45, #35c4ff, #1a0f45); scale: 1 0.44; animation: vortexIn 3s ease-in-out both; }
+.vortex i:nth-child(n + 2) { display: none; }
+@keyframes vortexIn { 0% { opacity: 0; transform: scale(0.1); } 18%, 70% { opacity: 1; transform: scale(1) rotate(720deg); } 100% { opacity: 0; transform: scale(0.1) rotate(1080deg); } }

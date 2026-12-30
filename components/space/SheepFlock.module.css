@@ -1,0 +1,12 @@
+/* 새해 붉은 양(GAME-335). 그림은 가로로 이은 여섯 장면: 걷기 넷, 풀 뜯기, 깜짝 뛰기 */
+.sheep { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; will-change: transform; }
+.art { position: absolute; left: -56px; bottom: -8px; width: 112px; height: 100px; background: url("/space/sheep.webp") 0 0 / 600% 100% no-repeat; animation: walk 0.72s step-end infinite; }
+.sheep[data-left="true"] .art { scale: -1 1; }
+.sheep[data-pose="run"] .art { animation-duration: 0.36s; }
+.sheep[data-pose="graze"] .art { animation: none; background-position: 80% 0; }
+.sheep[data-pose="hop"] .art { background-position: 100% 0; animation: hop 0.5s ease-out 3; }
+.shade { position: absolute; left: -38px; bottom: -9px; width: 76px; height: 18px; border-radius: 50%; background: #3b2a1d2e; }
+.cry { position: absolute; left: 0; bottom: 100px; transform: translateX(-50%); padding: 3px 12px; border: 2.5px solid #7d2018; border-radius: 14px; background: #fff; color: #7d2018; font-size: 16px; white-space: nowrap; }
+@keyframes walk { 0% { background-position: 0 0; } 25% { background-position: 20% 0; } 50% { background-position: 40% 0; } 75% { background-position: 60% 0; } }
+@keyframes hop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -34px; } }
+@media (prefers-reduced-motion: reduce) { .art, .sheep[data-pose="hop"] .art { animation: none; } }

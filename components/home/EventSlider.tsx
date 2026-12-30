@@ -18,6 +18,7 @@ import { fresh, liveNews, monthDay } from "@/lib/home/news";
 interface Slide { id: string; /** 배너를 올린 날(한국 시간) */ posted: string; /** 상시 안내·기간 이벤트라 일주일이 지나도 둔다 */ keep?: boolean; tag: string; title: string; text: string; chips?: string[]; tone: string; dark?: boolean; art: React.ReactNode; village?: boolean; /** 마을이 아닌 곳으로 가는 소식이면 그 주소 */ href?: string; /** 이때만 보인다 */ when?: () => boolean }
 
 /** 2026년 12월(한국 시간) */
+const january2027 = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().startsWith("2027-01-");
 const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); return k.getUTCFullYear() === 2026 && k.getUTCMonth() === 11; };
 
 // 2026-12-07 사용자 「모서리에 올린 날짜도 작게 적어두고, 일주일 지난건 내려」 → posted·keep, lib/home/news.ts
@@ -34,6 +35,13 @@ const SLIDES: Slide[] = [
     text: "희귀 캐릭터 열 명을 고르고 마을에서 8번을 눌러 보세요. 가장 가까운 한 사람에게만 걸려요. 칭찬 도장을 찍어 주거나, 함께 춤추거나, 친구를 금빛 액자 속 그림으로 만들 수 있어요.",
     chips: ["💮 온유: 참 잘했어요", "💃 가온: 둘이 함께 춤", "🖼️ 나비: 친구의 초상화", "👍 토리: 좋아요 폭탄", "🌠 별이: 소원 별", "🤡 잭: 빨간 코"],
     art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-4">{[["010", "온유", "💮"], ["025", "가온", "💃"], ["029", "나비", "🖼️"], ["011", "토리", "👍"], ["026", "별이", "🌠"], ["027", "잭", "🤡"]].map(([n, name, icon]) => <span key={n} className="flex min-w-0 flex-1 flex-col items-center"><span className="text-xl sm:text-2xl" aria-hidden="true">{icon}</span><Image src={`/home/rare-${n}.webp`} alt={name} width={240} height={300} unoptimized className="h-auto max-h-36 w-full object-contain drop-shadow-md" /></span>)}</div>,
+  },
+  {
+    // 새해 붉은 양(GAME-335). 확률은 DB open_sheep_box, 창(XmasBoxDialog)과 같다. 1월에만 보인다
+    id: "sheep2027", posted: "2027-01-01", keep: true, tag: "1월 한정 새해 선물", title: "붉은 양을 잡으면 복주머니가 열려요", village: true, tone: "bg-[#fbe0d8]", when: january2027,
+    text: "새해 장식을 단 마을에 붉은 양 떼가 돌아다녀요. 달아나는 양을 쫓아가 잡으면 하루 한 번 복주머니에서 선물이 나와요. 오피스부터 골목 마을까지 80명의 캐릭터를 만날 수 있어요.",
+    chips: ["🎉 캐릭터 20%", "👗 의상 10%", "🐾 발자국 40%", "💨 꽝 30%"],
+    art: <Image src="/home/sheep2027.webp" alt="청사초롱과 복주머니 나무가 있는 마을 광장을 돌아다니는 붉은 양 떼" width={880} height={478} className="h-full w-full object-cover" />,
   },
   {
     // 전설 전용 스킬(GAME-326, 2026-12-30 사용자 「이대로 만들어」). 키와 스킬 이름은 lib/space/skills.ts 그대로. 도화와 설화는 학생에게 공개하기 전이라 뺀다

@@ -14,7 +14,7 @@ import { levelOf } from "@/lib/footprints/level";
 import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
-import { CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { APPLY_STAND, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearCourseBoard, nearDesk, nearExit, nearGate, nearLunch, OFFICE_COURSE_BOARD, zoneOf } from "@/lib/space/office";
 import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
@@ -162,6 +162,11 @@ const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
 import { BODY_FX, CAST_MS, charmed, sayOf, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
+import { sheepOn } from "@/lib/space/sheep";
+const SheepFlock = dynamic(() => import("./SheepFlock"), { ssr: false });
+/** 붉은 양이 나오는 달인지. 켜 둔 채 새해가 되어도 30초 안에 나타난다 */
+const watchSheep = (tell: () => void) => { const t = setInterval(tell, 30_000); return () => clearInterval(t); };
+import { playMove } from "./skillMoves";
 import { Bend, RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
 /** 남의 전설 스킬 효과 끄기(GAME-326). 이 기기에만 기억한다 */
 const SKILL_OFF = "classflow-skill-off";
@@ -356,8 +361,6 @@ function saveBlocked(names: Set<string>) {
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
 /** 게시판·발자국 상점 그림 자리(E로 여는 곳) */
-/** 광장의 입점 신청 천막(2026-12-30 사용자 「야시장 입점신청이 너무 티가 안나니까 더 티가 잘나게」). 신청받는 월~목에만 선다 */
-const APPLY_STAND = { x: 2620, y: 1650 };
 const STANDS = { board: { x: 1700, y: 1100 }, shop: { x: 2480, y: 1110 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
 
 /** 집중 시작·끝을 기록한다(명예의 전당 집중왕). 창을 닫는 중에도 가도록 keepalive */
@@ -598,6 +601,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 크리스마스 선물상자(GAME-65)
   const [nearBox, setNearBox] = useState(false);
   const [boxOpen, setBoxOpen] = useState(false);
+  // 새해 붉은 양(GAME-335): 1월에만. 잡으면 새해 선물 창이 열린다(하루 한 번은 DB가 지킨다)
+  const [sheepNear, setSheepNear] = useState<number | null>(null), [sheepGot, setSheepGot] = useState<number | null>(null), [sheepOpen, setSheepOpen] = useState(false);
+  const sheepMonth = useSyncExternalStore(watchSheep, () => sheepOn(), () => false);
+  const catchSheep = useCallback((id: number) => { keys.current.clear(); target.current = null; setSheepGot(id); setTimeout(() => { setSheepGot(null); setSheepOpen(true); }, 900); }, []);
+  const sheepRef = useRef<(() => void) | null>(null);
+  useEffect(() => { sheepRef.current = sheepNear !== null && sheepGot === null && !sheepOpen ? () => catchSheep(sheepNear) : null; }, [sheepNear, sheepGot, sheepOpen, catchSheep]);
   // 광장 게시판(GAME-71): 그림 위에 최신 공지·MVP를 적고, 누르면 창
   const [board, setBoard] = useState<BoardData | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
@@ -1074,6 +1083,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     // 기다림 없이 이어 쓰면 같은 사람에게 걸린 같은 효과는 새것으로 바꾼다(겹쳐 쌓이지 않게)
     const again = new Set(list.map((v) => `${v.pid} ${v.kind} ${v.from}`));
     setSkillFx((v) => [...v.filter((x) => !again.has(`${x.pid} ${x.kind} ${x.from}`)).slice(-40), ...made]);
+    for (const v of list) if (!v.from) playMove(live.current.get(v.pid)?.el, v.kind, v.order ?? 0, styles as { body: string; rider: string });
     setTimeout(() => setSkillFx((v) => v.filter((x) => !ids.has(x.id))), ms);
   }, []);
   /** 같은 존에 있고 효과를 받아도 되는 사람. 집중 중이거나 숨바꼭질을 하는 사람은 뺀다(숨은 자리가 드러나지 않게) */
@@ -1951,6 +1961,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (name) { e.preventDefault(); keys.current.add(name); goal.current = null; setMenu(null); return; }
       // 꼬마 AI가 가까우면 E·스페이스로 잡는다
       if ((e.code === "KeyE" || e.code === "Space") && nearBotRef.current) { e.preventDefault(); grabRef.current(); return; }
+      if (e.code === "KeyE" && sheepRef.current && !live.current.get(me.current)?.focus) { e.preventDefault(); if (!e.repeat) sheepRef.current(); return; }
       if (e.code === "KeyE" && nearCaseRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setCaseSpot(nearCaseRef.current); } return; }
       if (e.code === "KeyE" && boxRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setBoxOpen(true); } return; }
       if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; openStand(standRef.current); } return; }
@@ -2586,7 +2597,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const veil = (p: Person): Person => hiddenNames.has(p.pid) ? { ...p, pet: "", wing: undefined, fly: false, buffs: undefined, spirit: null } : p;
   /** 스텔라의 무대 조명에 걸린 사람은 잠깐 춤추는 모습으로 보인다 */
   // 가온의 왈츠는 쓴 사람과 걸린 사람이 함께 춘다
-  const dancers = new Set(skillFx.filter((x) => (x.kind === "spotlight" && !x.from) || x.kind === "waltz").map((x) => x.pid));
+  const dancers = new Set(skillFx.filter((x) => ((x.kind === "spotlight" || x.kind === "beat") && !x.from) || x.kind === "waltz").map((x) => x.pid));
   const shown = people.map(veil).map((p) => (dancers.has(p.pid) && !p.dance ? { ...p, dance: true } : p));
   /** 스킬 동작을 하는 중이고 그 옷의 동작 그림이 있으면 그 동작. 타거나 앉아 있어도 일어나서 한다 */
   const castOf = (p: Person) => (looks[lookOf(p)]?.skill && !p.focus ? casts[p.pid] : undefined);
@@ -2957,6 +2968,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             })()}
           </div>
         ))}
+        {where === "village" && sheepMonth && <SheepFlock me={() => live.current.get(me.current) ?? null} caught={sheepGot} onNear={setSheepNear}
+          onCatch={(id) => { if (sheepNear === id) catchSheep(id); else { const el = live.current.get(me.current); if (el) tell("🐑 붉은 양에게 더 가까이 다가가서 잡아 보세요."); } }} />}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
         {where === "golmok" && <GolmokKids busy={gmShop} near={kidNear} left={(Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).filter((k) => leftLabel(studioToday, k))} onVisit={(k) => { keys.current.clear(); target.current = null; setGmShop(k.id); }} />}
         {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} fed={fed} given={churu?.given} me={() => live.current.get(me.current)} onVisit={visit} />}
@@ -3295,12 +3308,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {nearCourseBoardOn && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setCourseBoardOpen(true); }}><kbd>E</kbd> 📌 내 과정 보기</button>}
       {nearRoulette && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setLunchOpen(true); }}><kbd>E</kbd> 🎡 점심 메뉴 돌리기</button>}
       {seat && !nearRoulette && !nearMail && !nearHouse && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
+      {sheepNear !== null && sheepGot === null && !sheepOpen && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); catchSheep(sheepNear); }}><kbd>E</kbd> 🐑 붉은 양 잡기!</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오, 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
       {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "apply" ? "🎪 야시장 입점 신청하기" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearHouse && !houseOpen && !door && !nearStand && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openHouse.current(nearHouse); }}><kbd>E</kbd> {houseHint(nearHouse, houseBoard)}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견과 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
+      {sheepOpen && <XmasBoxDialog event="sheep" onClose={() => setSheepOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
       {boxOpen && <XmasBoxDialog onClose={() => setBoxOpen(false)} onLucky={(ticket) => socket.current?.emit("lucky", ticket)} />}
       {wingShopOpen && where === "fantasy" && <WingShopPreview avatar={mine ? looks[lookOf(mine)]?.stand : undefined} shop={wingShop ?? undefined}
         onBuy={async (id) => { await wingApi({ do: "buy", wing: id }); footprintsChanged(); }}
@@ -3331,12 +3346,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
       {chosen && (
         // 다른 사람 카드(2026-12-03 사용자 「전신 사진도 보이게, 창 넓혀서 정보 위·기능 아래」): 사람 목록 전신 카드와 같은 모양
-        <div className={`${styles.menu} ${styles.menuCard}`} role="dialog" aria-label={`${chosen.name}님`} onPointerDown={(e) => e.stopPropagation()}>
+        <div className={`${styles.menu} ${styles.menuCard}`} data-grade={looks[lookOf(chosen)]?.grade} role="dialog" aria-label={`${chosen.name}님`} onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" className={styles.cardClose} aria-label="닫기" onClick={() => setMenu(null)}>✕</button>
           <div className={styles.menuHead}>
             <div className={styles.cardBody}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {looks[lookOf(chosen)] && <img src={looks[lookOf(chosen)].stand} alt={`${chosen.name} 전신`} draggable={false} />}
+              {/* 등급마다 다른 카드(GAME-336, 2026-12-30 사용자 「나오는 소개 카드창도 일반 희귀 전설 유니크 다르게」) */}
+              {looks[lookOf(chosen)]?.grade && <><span className={styles.cardGlints} aria-hidden="true"><i /><i /><i /><i /><i /></span><span className={styles.cardGrade}>{looks[lookOf(chosen)]?.grade}</span></>}
             </div>
             <div className={styles.menuInfo}>
               {titleOf(chosen.title) && <span className={styles.titleRibbon} data-grade={titleOf(chosen.title)?.grade}>{titleOf(chosen.title)?.icon} {titleOf(chosen.title)?.label}</span>}
@@ -3354,7 +3371,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               <p className={styles.cardWhere}>📍 {spots[chosen.pid] ?? (roomHouse(chosen.place) ? `🏠 ${roomName(chosen.place)}` : chosen.place === "office" ? "🏢 오피스" : chosen.place === "medieval" ? "🏰 중세 왕국" : chosen.place === "fantasy" ? "🗺️ 판타지 모험대" : chosen.place === "creator" ? "🎬 크리에이터 스튜디오" : "🌳 마을")}</p>
               {chosen.focus && <p>📖 {TOPICS[chosen.focus.topic]} 집중 중</p>}
               {liveBuffs(chosen).map((b) => <p key={b.e} className={styles.cardBuff}>✨ <b>{SPIRIT_NAMES[b.e]}의 가호</b>, {b.from}님이 나눠줌, {Math.max(1, Math.ceil((b.until - Date.now()) / 60000))}분 남음<br /><span>{SPIRIT_BRIEF[b.e]}</span></p>)}
-              {SKILLS[chosen.char] && <p>{SKILLS[chosen.char].icon} 전설 스킬: <b>{SKILLS[chosen.char].name}</b></p>}
+              {SKILLS[chosen.char] && <p>{SKILLS[chosen.char].icon} {looks[lookOf(chosen)]?.grade ? `${looks[lookOf(chosen)].grade} 스킬` : "스킬"}: <b>{SKILLS[chosen.char].name}</b></p>}
               {muted.has(chosen.name) && <p>🚫 차단한 사람</p>}
             </div>
           </div>

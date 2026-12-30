@@ -1,0 +1,11 @@
+/* 새해 붉은 양의 복주머니(GAME-335): 흔들리다가 열리고, 선물이 주머니에서 솟아오른다 */
+.bag { display: block; width: auto; height: 210px; margin: 0 auto; }
+.bag[data-opening] { animation: shake 0.22s ease-in-out infinite alternate, swell 1.5s ease-in forwards; transform-origin: 50% 90%; }
+@keyframes shake { from { rotate: -5deg; } to { rotate: 5deg; } }
+@keyframes swell { to { scale: 1.14; } }
+.bagBox { display: flex; flex-direction: column; align-items: center; }
+.gift { position: relative; z-index: 1; animation: rise 0.9s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes rise { from { transform: translateY(190px) scale(0.1); opacity: 0; } 35% { opacity: 1; } }
+.opened { width: auto; height: 190px; margin-top: 6px; animation: burst 0.5s cubic-bezier(0.2, 1.8, 0.4, 1); transform-origin: 50% 100%; }
+@keyframes burst { from { transform: scale(1.14, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .bag[data-opening], .gift, .opened { animation: none; } }

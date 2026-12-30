@@ -60,6 +60,8 @@ const KINDS = {
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
   xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
   mailbox: [92, 148, 56, 24],
+  // 1월 새해 장식(GAME-337): 청사초롱 가로등, 붉은 양 동상, 복주머니 나무, 복주머니 더미, 동백 꽃밭, 떡국 가게
+  janlamp: [205, 260, 34, 22], janstatue: [210, 233, 180, 60], jantree: [230, 249, 110, 40], jangifts: [180, 166, 160, 46], janflowers: [165, 155, 140, 50], janstand: [290, 273, 250, 60],
   // 마을 사진관(GAME-93): 지붕 달린 사진 게시판
   gallery: [200, 206, 180, 30],
   // 오늘의 의뢰판(2026-12-06 사용자 「사진 게시판처럼 맨 오른쪽 건물 하나를 교체해」): 판타지 길드 의뢰판과 같은 그림, 가판대 자리에 맞춘 크기
@@ -146,14 +148,26 @@ const col = (kind: Kind, x: number, from: number, to: number, step: number) => {
 };
 
 /** 12월(한국 시간)에는 광장 가운데에 트리가 서고 분수는 정원으로 옮긴다 */
-export const CHRISTMAS = new Date(Date.now() + 9 * 3600 * 1000).getUTCMonth() === 11;
+const KST = new Date(Date.now() + 9 * 3600 * 1000);
+export const CHRISTMAS = KST.getUTCMonth() === 11;
+/** 달마다 바뀌는 마을(GAME-337, 2026-12-30 사용자 「마을은 메인존이니 월마다 좀 업그레이드 해주면 좋겠어 월에 맞게」).
+ *  swap: 온 마을의 기본 소품을 그달 것으로 바꾼다. add: 그달에만 놓는 것. 새 달은 여기에 한 줄 더하고 그림을 public/space/month에 넣는다.
+ *  건물, 문, 우편함, 게시판 자리는 달마다 같다(길을 외운 사람이 헤매지 않게) */
+interface MonthTheme { swap: Partial<Record<Kind, Kind>>; add: { kind: Kind; x: number; y: number }[] }
+const MONTHS: Record<string, () => MonthTheme> = {
+  '2026-12': () => ({ swap: { lamp: 'xmaslamp' }, add: [] }),
+  // 새해: 분수가 광장 가운데로 돌아오고, 동상과 복주머니 나무가 광장 양쪽에, 떡국 가게가 정원 길에 선다. 정원 가운데는 입점 신청 천막 자리로 비운다
+  '2027-01': () => ({ swap: { lamp: 'janlamp', flowers: 'janflowers' }, add: [...at('janstatue', [2600, 1735]), ...at('jantree', [1600, 1735]), ...at('jangifts', [1705, 1925], [2495, 1925], [1370, 800]), ...at('janstand', [1530, 830])] }),
+};
+export const monthKey = (d: Date = KST) => d.toISOString().slice(0, 7);
+const THEME: MonthTheme = MONTHS[monthKey()]?.() ?? { swap: {}, add: [] };
 const center = CHRISTMAS
   ? [...at('xmastree', [2100, 1440]), ...at('fountain', [2100, 2330]), ...at('snowman', [1740, 1560], [2470, 1900]), ...at('gifts', [1960, 1480], [2260, 1490], [3180, 2140])]
   : at('fountain', [2100, 1420]);
 
 const PLACED = [
   // 중앙 광장
-  ...center,
+  ...center, ...THEME.add,
   ...at('bench', [1780, 1260], [2420, 1260], [1780, 1720], [2420, 1720]),
   ...at('lamp', [1540, 1060], [2660, 1060], [1540, 1920], [2660, 1920]),
   ...at('flowers', [1620, 1480], [2580, 1480]),
@@ -321,10 +335,14 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   };
 }
 
-export const VILLAGE: GameMap = buildMap(PLACED.map((p) => ({ ...p, kind: CHRISTMAS && p.kind === 'lamp' ? 'xmaslamp' : p.kind })), AREA);
+export const VILLAGE: GameMap = buildMap(PLACED.map((p) => ({ ...p, kind: THEME.swap[p.kind] ?? p.kind })), AREA);
 export const PROPS = VILLAGE.props;
 export const SEAT_SPOTS = VILLAGE.seats;
 export const chairLift = VILLAGE.chairLift;
 export const walkable = VILLAGE.walkable;
 export const stepTo = VILLAGE.stepTo;
 export const nearSeat = VILLAGE.nearSeat;
+/** 달 장식 그림(public/space/month) */
+export const MONTH_FILES: Record<string, string> = Object.fromEntries(['janlamp', 'janstatue', 'jantree', 'jangifts', 'janflowers', 'janstand'].map((k) => [k, `/space/month/${k}.webp`]));
+/** 입점 신청 천막 자리(월~목). 12월에는 정원에 분수가 있어 광장에, 그 뒤로는 분수가 있던 정원 가운데(2026-12-30 사용자 「원래 분수 있던 자리에 월화수목 입점신청 받아」) */
+export const APPLY_STAND: Spot = CHRISTMAS ? { x: 2620, y: 1650 } : { x: 2100, y: 2330 };
