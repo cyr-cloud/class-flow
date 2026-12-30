@@ -3,7 +3,7 @@ import { golmokArt } from './golmok';
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import { CREATOR_FILES, FANTASY_FILES, VILLAGE_FILES, characterFiles } from '@/lib/characters/files';
-import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, liveSeasons, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
+import { COLLECTIONS, COSTUMES, VIDEO_IDS, bgPath, videoPath, type Character, openSpaces, JOB, JOB_IDS, SEASONS, backPath, backStandPath, seasonOfKey, unreleasedKey, wornKeys, seasonPath, floorPath, frontPath, heldPath, imagePath, jobPath, lookKey, sitPath, walkPath, dancePath } from '@/lib/characters/model';
 import { readHoldings } from '@/lib/characters/store';
 import { GUARDIAN_FILES, awakeOf, isGuardian } from '@/lib/space/guardians';
 import { VEHICLE_FILES, isVehicle } from '@/lib/space/vehicles';
@@ -15,10 +15,8 @@ export interface Look { stand: string; walk: string; front?: string; back?: stri
 
 /** 여러 모습의 그림 주소. 볼 수 있는 사람인지 확인한 뒤에 부른다.
  *  공개 전 계절 의상은 관리자가 지금 입고 다니는 것만 학생에게도 보내고(GAME-282), 나머지는 기본 모습으로 보낸다 */
-/** 아직 공개하지 않은 계절 의상을 입은 모습인가 */
-const unreleasedKey = (key: string) => { const c = seasonOfKey(key); return !!c && !liveSeasons().some((s) => s.costume === c); };
-
 /** 관리자가 대표 캐릭터에 지금 입고 있는 공개 전 의상(GAME-282, 2026-12-24 사용자 「아직 공개 안된 옷이어도 내가 입고 다니면 다른 사람들한테도 보이게 해줘, 그래야 홍보가 되지」).
+ *  공개 전 캐릭터(조선 시대)도 같다(2026-12-30 사용자 「내가 조선 캐릭터 착용하면 다른사람들한테도 보이게 해줘」).
  *  입고 있지 않은 옷은 주소를 주지 않는다. 못 읽으면 아무것도 보이지 않는다(기본 옷으로 보임) */
 async function adminWorn(keys: string[]): Promise<Set<string>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,23 +29,22 @@ async function adminWorn(keys: string[]): Promise<Set<string>> {
     db.from('user_avatars').select('user_id, character_id').in('user_id', ids),
     db.from('user_costumes').select('user_id, character_id, costume').in('user_id', ids).eq('wearing', true),
   ]);
-  const at = new Map((avatars.data ?? []).map((a) => [a.user_id as string, a.character_id as number]));
-  const shown = new Set((worn.data ?? []).filter((w) => at.get(w.user_id as string) === w.character_id).map((w) => lookKey(w.character_id as number, w.costume as string)));
+  const shown = wornKeys(avatars.data ?? [], worn.data ?? []);
   return new Set(keys.filter((k) => shown.has(k)));
 }
 
 export async function readLooks(keys: string[], admin = false): Promise<Record<string, Look>> {
   const files = await characterFiles(admin), openUrl = files?.url;
   if (!openUrl) return {};
-  // 공개 전 의상(GAME-282): 관리자가 지금 입고 다니는 것만 남에게도 보인다
+  // 공개 전 의상(GAME-282)과 캐릭터(GAME-317): 관리자가 지금 입고 다니는 것만 남에게도 보인다
   const soon = admin ? [] : keys.filter(unreleasedKey), promo = soon.length ? await adminWorn(soon) : new Set<string>();
-  const allUrl = promo.size ? (await characterFiles(true))?.url ?? openUrl : openUrl;
+  const all = promo.size ? (await characterFiles(true)) ?? files : files, allUrl = all.url;
   return Object.fromEntries([...new Set(keys)].flatMap((key) => {
     const id = Number.parseInt(key, 10), job = key.endsWith('j'), url = promo.has(key) ? allUrl : openUrl;
     const worn = seasonOfKey(key), season = worn && url.has(seasonPath(worn, id, 'stand')) ? worn : null;
     const at = (m: 'stand' | 'walk' | 'front' | 'back' | 'backstand' | 'sit' | 'floor' | 'dance', base: (n: number) => string) => url.get(season ? seasonPath(season, id, m) : job ? jobPath(id, m) : base(id));
     const stand = at('stand', imagePath);
-    const g = files.roster.find((c) => c.id === id)?.g;
+    const g = (promo.has(key) ? all : files).roster.find((c) => c.id === id)?.g;
     const grade = g === '희귀' || g === '전설' || g === '유니크' || g === '마스터' ? g : undefined;
     return stand ? [[key, { stand, walk: at('walk', walkPath) ?? stand, front: at('front', frontPath), back: at('back', backPath), backStand: at('backstand', backStandPath), sit: at('sit', sitPath), floor: at('floor', floorPath), dance: at('dance', dancePath), ...(grade && { grade }) }]] : [];
   }));

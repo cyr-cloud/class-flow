@@ -158,6 +158,14 @@ export const lookKey = (char: number, costume: string) => {
 export const isLookKey = (key: unknown): key is string => typeof key === 'string' && new RegExp(`^([1-9]\\d?|10\\d|11[0-7])[j${SEASONS.map((s) => s.mark).join('')}]?$`).test(key);
 /** 마을 모습 값에서 입은 계절 의상 이름(없으면 null) */
 export const seasonOfKey = (key: string) => SEASONS.find((s) => key.endsWith(s.mark))?.costume ?? null;
+/** 아직 공개하지 않은 모습인가: 공개 전 계절 의상이거나 공개 전 캐릭터(조선 시대) */
+export const unreleasedKey = (key: string) => {
+  const c = seasonOfKey(key);
+  return HIDDEN_IDS.includes(Number.parseInt(key, 10)) || (!!c && !liveSeasons().some((s) => s.costume === c));
+};
+/** 대표 캐릭터와 입은 의상으로 지금 보이는 모습 값을 모은다. 대표가 아닌 캐릭터의 의상은 세지 않고, 입은 옷이 없으면 기본 옷이다 */
+export const wornKeys = (avatars: { user_id: string; character_id: number }[], worn: { user_id: string; character_id: number; costume: string }[]) =>
+  new Set(avatars.map((a) => lookKey(a.character_id, worn.find((w) => w.user_id === a.user_id && w.character_id === a.character_id)?.costume ?? '')));
 /** 옷장에 보일 의상 묶음 (GAME-33) */
 export const COSTUMES: Record<string, { name: string; icon: string; how: string }> = {
   [XMAS]: { name: '크리스마스', icon: '🎄', how: '발자국 상점, 선물상자' },

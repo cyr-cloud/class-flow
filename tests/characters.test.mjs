@@ -212,3 +212,12 @@ test('조선 시대 16명은 공개 전이라 관리자에게만 보인다(GAME-
   for (const p of ['c2/102.webp', 'job/walk/117.webp', 'v2/110.mp4']) assert.ok(m.HIDDEN_IDS.includes(Number(rule.exec(p)?.[1])), p);
   for (const p of ['c2/101.webp', 'space/tree.webp', 'bg/office.webp']) assert.ok(!m.HIDDEN_IDS.includes(Number(rule.exec(p)?.[1])), p);
 });
+
+test('관리자가 쓰는 공개 전 캐릭터만 남에게 보인다(GAME-317)', async () => {
+  const m = await import('../lib/characters/model.ts');
+  assert.ok(m.unreleasedKey('102') && m.unreleasedKey('117j'));
+  assert.ok(!m.unreleasedKey('53j') && !m.unreleasedKey('101'));
+  const shown = m.wornKeys([{ user_id: 'a', character_id: 102 }, { user_id: 'b', character_id: 104 }], [
+    { user_id: 'a', character_id: 102, costume: 'job' }, { user_id: 'a', character_id: 103, costume: 'job' }, { user_id: 'b', character_id: 102, costume: 'job' }]);
+  assert.deepEqual([...shown].sort(), ['102j', '104']);
+});
