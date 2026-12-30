@@ -208,9 +208,9 @@ export function createDraw({ now = Date.now, random = Math.random, people, send,
       startDraw(word, x);
       return { ok: true };
     },
-    /** 모르는 단어면 새 단어 두 개를 받는다. 고를 때도, 그리는 중에도(2026-12-29 사용자 「해당 단어를 모르는 경우 패스」). 문제 수는 줄지 않는다 */
+    /** 모르는 단어면 새 단어 두 개를 받는다. 그리기 전, 고를 때만(2026-12-30 사용자 「단어 패스는 처음에만 가능하게 해줘」). 문제 수는 줄지 않는다 */
     pass(pid) {
-      if (!g || pid !== g.drawer || g.phase !== 'pick' && g.phase !== 'draw') return { ok: false, error: '지금은 패스할 수 없어요.' };
+      if (!g || pid !== g.drawer || g.phase !== 'pick') return { ok: false, error: '단어는 그리기 전에만 바꿀 수 있어요.' };
       if (g.passes >= DRAW.PASS) return { ok: false, error: `패스는 한 차례에 ${DRAW.PASS}번까지예요.` };
       g.passes++;
       send('draw:passed', { pid, name: g.players.get(pid)?.name ?? '' });

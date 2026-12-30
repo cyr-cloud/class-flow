@@ -8,7 +8,7 @@ import { transcriptHandler } from './transcript.mjs';
 export function createChatServer(store, { secret, origins, space: spaceOptions }) {
   if (!secret || secret.length < 32 || !origins.length) throw Error('Chat secret/origins are required');
   const http = createServer((req, res) => { if (req.url === '/ring' && req.method === 'POST') return live.handle(req, res); if (req.url === '/transcript' && req.method === 'POST') return transcript(req, res); res.writeHead(req.url === '/health' ? 200 : 404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: req.url === '/health' })); });
-  const io = new Server(http, { cors: { origin: origins }, maxHttpBufferSize: 16384,
+  const io = new Server(http, { cors: { origin: origins }, maxHttpBufferSize: 65536, pingTimeout: 45000, // 많이 그린 그림을 한 번에 옮기거나 인터넷이 잠깐 느려도 끊지 않는다(2026-12-30)
     allowRequest: (req, done) => done(null, origins.includes(req.headers.origin)) });
   const limits = new Map();
   function rate(actor) {

@@ -59,7 +59,6 @@
 .person[data-fx="frog"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="frog"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.7s ease-out infinite; }
 .person[data-fx="wave"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="wave"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.75s var(--fo, 0s) ease-out 3; }
 .person[data-fx="float"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="float"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxFloat 6s ease-in-out both; }
-.person[data-fx="bow"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="bow"][data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxBow 2.4s ease-in-out 2; }
 @keyframes fxHue { 0%, 100% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3df0a0); } 33% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3fb4ff); } 66% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #b565ff); } }
 @keyframes fxHop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -26px; } }
 @keyframes fxFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 18% { translate: 0 -38px; rotate: -9deg; } 45% { translate: 6px -50px; rotate: 8deg; } 75% { translate: -6px -40px; rotate: -7deg; } }
@@ -71,21 +70,18 @@
 .bowing span { animation: bowDown 2.3s ease-in-out 2; }
 @keyframes bowDown { 0%, 100% { rotate: 0deg; } 32%, 68% { rotate: 7.6deg; } }
 .person[data-bow] .body { animation: none !important; }
-.person[data-bow] .body > :not(.bowing):not(.shadow) { display: none !important; }
+.person[data-bow] .body > :not(.bowing):not(.shadow):not(.testWing) { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .bowing span { animation: none; rotate: 7.6deg; } }
-/* 앉거나 탄 사람은 그 자리에서 앞으로 기운다 */
-@keyframes fxBow { 0%, 100% { rotate: x 0deg; } 35%, 70% { rotate: x -30deg; } }
-.person[data-fx="bow"], .person[data-fx="bow"] .body { perspective: 330px; }
 @media (prefers-reduced-motion: reduce) { .person[data-fx] .body, .person[data-fx] .body .rider { animation: none !important; } }
 .body .airDance { position: absolute; left: 0; bottom: -3%; width: 100%; aspect-ratio: 1; background-size: 100% 100%; pointer-events: none; }
 .person[data-airdance]:not([data-go="true"]) .body > :not(.airDance):not(.shadow):not(.testWing) { display: none !important; }
 .person[data-airdance][data-go="true"] .airDance { display: none; }
 .person[data-cast] .body > :not(.casting):not(.shadow):not(.testWing) { display: none !important; }
 /* 타거나 앉아 있어도 일어나서 한다(2026-12-30 사용자 「앉아있음 8눌렀을때 적용안돼?」). 자리는 탄 그림, 나는 그림과 같은 곳 */
-.person[data-ride="true"]:not([data-rest="true"]) .body :is(.casting, .airDance) { transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
-.person[data-fly="true"]:not([data-rest="true"]) .body :is(.casting, .airDance) { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
-.body[data-test-wing-flight=true] :is(.casting, .airDance) { translate: 0 -64px; z-index: 2; } /* 날개보다 앞 */
-.person[data-lie="true"][data-cast] .body { clip-path: none !important; transform: none !important; }
+.person[data-ride="true"]:not([data-rest="true"]) .body :is(.casting, .airDance, .bowing) { transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
+.person[data-fly="true"]:not([data-rest="true"]) .body :is(.casting, .airDance, .bowing) { transform: translate(var(--fx, 0px), var(--fy, 0px)); }
+.body[data-test-wing-flight=true] :is(.casting, .airDance, .bowing) { translate: 0 -64px; z-index: 2; } /* 날개보다 앞 */
+.person[data-lie="true"]:is([data-cast], [data-bow]) .body { clip-path: none !important; transform: none !important; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .dancing { display: block; }
 .person[data-dance="true"]:not([data-go="true"]):not([data-ride="true"]) .stand { display: none; }
 .person[data-floor="true"][data-chair="false"]:not([data-go="true"]) .stand { display: none; }

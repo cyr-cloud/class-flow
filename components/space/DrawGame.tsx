@@ -278,7 +278,6 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
                 <button type="button" aria-pressed={tool === "erase"} onClick={() => setTool(tool === "erase" ? "pen" : "erase")} className={`rounded-full border-2 px-2.5 py-1 text-xs font-bold ${tool === "erase" ? "border-ink bg-mocha-tint" : "border-line"}`}>🧽 지우개</button>
                 </span>
                 {view.phase === "draw" && <button type="button" className="ml-1 rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={() => { if (!strokes.length) return; const ids = strokes.flatMap((l) => l.i ?? []); did({ t: "lines", add: false, ids, items: takeOut(strokes, ids) }); getSocket()?.emit("draw:clear"); setStrokes([]); }}>전체 지우기</button>}
-                {view.phase === "draw" && passLeft > 0 && <button type="button" className="rounded-full border border-line px-3 py-1.5 text-xs font-bold" onClick={pass}>🙋 다른 단어로 바꾸기 ({passLeft}번)</button>}
               </div>
             )}
             {drawing && view.phase === "doodle" && tool === "move" && <p className="text-center text-xs font-bold text-mocha-deep">스티커를 누르면 나오는 네모의 귀퉁이로 크기, ↻로 기울기를 바꿔요</p>}

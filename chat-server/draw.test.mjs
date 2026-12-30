@@ -97,17 +97,18 @@ test('모르는 단어는 한 차례에 두 번까지 패스한다', () => {
   step(5000);
   assert.ok(d.pass(drawer).ok);
   assert.equal(d.view().left, DRAW.PICK, '고르는 시간을 다시 준다');
-  d.choose(drawer, '사과', 'ok'); d.stroke(drawer, { p: [1, 1, 5, 5] });
-  assert.ok(d.pass(drawer).ok, '그리는 중에도');
+  assert.ok(d.pass(drawer).ok, '고를 때 두 번째도');
   const v = d.view();
   assert.deepEqual([v.phase, v.round, v.drawer, v.passLeft], ['pick', 1, drawer, 0]);
   assert.equal(picks(), n + 2);
-  d.choose(drawer, '포도', 'ok');
-  assert.deepEqual(d.strokes(), [], '그리던 것은 지운다');
   assert.equal(d.pass(drawer).ok, false, '세 번째는 안 된다');
-  assert.equal(d.guess(other, '사과').right, false, '앞 단어는 정답이 아니다');
+  d.choose(drawer, '포도', 'ok');
   d.guess(other, '포도'); step(DRAW.REVEAL);
   assert.equal(d.view().passLeft, DRAW.PASS, '다음 차례에는 다시 두 번');
+  // 2026-12-30 사용자 「단어 패스는 처음에만 가능하게 해줘」
+  const next = d.view().drawer; d.choose(next, '사과', 'ok');
+  assert.equal(d.pass(next).ok, false, '그리기 시작하면 못 바꾼다');
+  assert.equal(d.view().phase, 'draw');
 });
 
 test('패스해도 그리는 사람은 그대로다: 앞 순서에서 나갔던 사람이 돌아와도(2026-12-30 사용자 「왜 그림퀴즈 패스 누르면 다음사람으로 가?」)', () => {
@@ -137,8 +138,8 @@ test('전체 지우기도 되돌린다. 다음 차례에는 앞 그림을 못 �
   assert.equal(d.restore('p9', ['a']).length, 0);
   assert.deepEqual(d.restore(drawer, ['a', 'b', 'c']).map((x) => x.at), [null, 'a', 'b']);
   assert.deepEqual(d.strokes().map((l) => l.i), ['a', 'b', 'c']);
-  d.clear(drawer); d.pass(drawer); d.choose(drawer, '포도', 'ok');
-  assert.deepEqual(d.restore(drawer, ['a']), []);
+  d.clear(drawer); step(DRAW.ROUND); step(DRAW.REVEAL); d.choose(d.view().drawer, '포도', 'ok');
+  assert.deepEqual(d.restore(d.view().drawer, ['a']), []);
 });
 
 test('영어 제시어: 한글로 읽어 적어도 정답, 힌트는 첫 글자만, 뜻은 공개할 때', () => {

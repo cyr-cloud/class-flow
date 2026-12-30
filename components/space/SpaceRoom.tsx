@@ -2569,8 +2569,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const eyesFx = (pid: string) => { const x = skillFx.find((v) => v.pid === pid && wearsFx(v.kind, v.from)); return x && EYES_OF[x.kind]; };
   /** 스킬에 걸려 몸 색이나 움직임이 바뀐 것. 여러 개면 마지막에 걸린 것 */
   const bodyFx = (pid: string) => skillFx.findLast((x) => x.pid === pid && !x.from && BODY_FX.includes(x.kind));
-  /** 서 있는 사람의 절: 옆모습을 허리에서 접어 휘가 있는 쪽으로 숙인다. 앉거나 탄 사람은 고개만 숙인다 */
-  const bowOf = (p: Person) => { const x = bodyFx(p.pid); return x?.kind === "bow" && looks[lookOf(p)]?.walk && !p.sit && !p.focus && !castOf(p) && !wingFlying(p) && (p.walk || (parsePetTag(p.pet)?.stage ?? 0) < ADULT_STAGE) ? x : undefined; };
+  /** 절: 옆모습을 허리에서 접어 휘가 있는 쪽으로 숙인다. 앉거나 타거나 날고 있으면 그 자리에서 일어나 숙인다(2026-12-30 사용자 「인사가 아니라 몸이 늘어나는데」). 집중하는 사람은 말풍선만 */
+  const bowOf = (p: Person) => { const x = bodyFx(p.pid); return x?.kind === "bow" && looks[lookOf(p)]?.walk && !p.focus && !castOf(p) ? x : undefined; };
   /** 타거나 날면서 추는 춤(2026-12-30 사용자 「날때랑 타있을때도 … 왜 춤 안춰짐?」): 안장 위나 공중에서 춤 그림을 보인다. 움직이면 서버가 멈춘다 */
   const airDance = (p: Person) => (p.dance && !p.sit && !p.focus && !castOf(p) && (wingFlying(p) || (!p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit)) ? looks[lookOf(p)]?.dance : undefined);
   const hideMine = !!hide?.players.includes(meId);

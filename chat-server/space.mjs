@@ -1558,7 +1558,13 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       target.socket.emit('bye', '관리자가 마을에서 내보냈어요.');
       target.socket.disconnect(true);
     });
-    socket.on('disconnect', () => { clearTimeout(expiry); if (room.people.get(a.id) === me) leave(room, me); });
+    const cameAt = now();
+    socket.on('disconnect', (why) => {
+      clearTimeout(expiry);
+      // 게임 중에 왜 끊겼는지(2026-12-30 「자꾸 나가지네」). 누구인지는 남기지 않는다
+      if (room.draw.has(me.pid)) console.log(`draw away: ${why}, ${room.draw.view()?.phase}, ${Math.round((now() - cameAt) / 1000)}s, ${/Mobi|Android|iPad/.test(socket.handshake.headers['user-agent'] ?? '') ? 'mobile' : 'desktop'}`);
+      if (room.people.get(a.id) === me) leave(room, me);
+    });
   });
 
   // 움직인 사람만 0.1초마다 묶어서 보낸다. 집중이 끝난 사람도 여기서 정리한다.
