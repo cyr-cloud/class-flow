@@ -51,7 +51,7 @@
 .person[data-fx="film"] .body { filter: grayscale(1) contrast(1.15); }
 .person[data-fx="sepia"] .body { filter: sepia(0.95) contrast(0.95); }
 .person[data-fx="aurora"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="aurora"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHue 2.4s linear infinite; }
-.person[data-fx="fire"] .body { filter: brightness(0.72) sepia(0.45); }
+.person[data-fx="fire"] .body { filter: brightness(0.95) sepia(0.12); }
 .person[data-fx="fire"]:not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="fire"][data-ride="true"]:not([data-rest="true"]) .body .rider { animation: fxHop 0.42s ease-out 5; }
 /* 무대 조명: 서 있는 사람은 춤 그림이 나오고, 앉거나 탄 사람은 그 자리에서 흔들흔들 */
 .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"]):not([data-ride="true"]:not([data-rest="true"])) .body, .person[data-fx="spotlight"]:is([data-sit="true"], [data-ride="true"])[data-ride="true"]:not([data-rest="true"]) .body .rider { transform-origin: 50% 96%; animation: fxSway 0.55s ease-in-out infinite alternate; }
@@ -63,16 +63,16 @@
 @keyframes fxHue { 0%, 100% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3df0a0); } 33% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3fb4ff); } 66% { filter: brightness(1.08) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #b565ff); } }
 @keyframes fxHop { 0%, 100% { translate: 0 0; } 45% { translate: 0 -26px; } }
 @keyframes fxFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 18% { translate: 0 -38px; rotate: -9deg; } 45% { translate: 6px -50px; rotate: 8deg; } 75% { translate: -6px -40px; rotate: -7deg; } }
-/* 절하기: 옆모습 그림 두 장을 허리(위에서 80%)에서 나눠 윗몸만 숙인다 */
+/* 절하기: 옆모습의 허리께 여섯 마디가 조금씩 돌아 휜다(SkillFx.tsx Bend) */
 .body .bowing { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 360 / 384; pointer-events: none; }
 .body .bowing[data-left] { scale: -1 1; }
-.bowing i { position: absolute; inset: 0; background-size: 100% 100%; }
-.bowing i:first-child { clip-path: inset(74% 0 0 0); }
-.bowing i:last-child { clip-path: inset(0 0 20% 0); transform-origin: 46% 80%; animation: bowDown 2.3s ease-in-out 2; }
-@keyframes bowDown { 0%, 100% { rotate: 0deg; } 32%, 68% { rotate: 42deg; } }
+.bowing :is(i, span) { position: absolute; inset: 0; }
+.bowing i { background-size: 100% 100%; }
+.bowing span { animation: bowDown 2.3s ease-in-out 2; }
+@keyframes bowDown { 0%, 100% { rotate: 0deg; } 32%, 68% { rotate: 7.6deg; } }
 .person[data-bow] .body { animation: none !important; }
 .person[data-bow] .body > :not(.bowing):not(.shadow) { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .bowing i:last-child { animation: none; rotate: 42deg; } }
+@media (prefers-reduced-motion: reduce) { .bowing span { animation: none; rotate: 7.6deg; } }
 /* 앉거나 탄 사람은 그 자리에서 앞으로 기운다 */
 @keyframes fxBow { 0%, 100% { rotate: x 0deg; } 35%, 70% { rotate: x -30deg; } }
 .person[data-fx="bow"], .person[data-fx="bow"] .body { perspective: 330px; }

@@ -22,6 +22,8 @@ export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
   // 드라코의 친구 용(2026-12-30 사용자 「용의 불꽃은 용이 등장해서 불뿜는게 좋지않나?」): 네 장면을 이은 그림
   if (kind === "fire" && from) return <span className={styles.dragonBox} data-left={fx.left || undefined} aria-hidden="true"><span className={styles.dragon} /></span>;
   if (SIGNS[kind] && from) return <span aria-hidden="true"><span className={styles.sign} data-tone="star">{SIGNS[kind][0]}</span><span className={styles.petals}>{seq(6).map((i) => <i key={i} style={{ "--a": `${i * 30 - 75}px`, animationDelay: `${i * 0.3}s` } as React.CSSProperties}>{SIGNS[kind]![1]}</i>)}</span></span>;
+  // 그을린 사람: 잠깐 불이 붙었다가 꺼지고 연기가 오른다. 검댕과 탄 머리는 PersonDeco가 그린다(2026-12-30 사용자 「그을린 효과가 아니라 그냥 까매진느낌」)
+  if (kind === "fire") return <span aria-hidden="true"><span className={styles.burning}><i /><i /><i /></span><span className={styles.smoke}><i /><i /></span>{fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;
   if (!from && (kind === "halo" || fx.say)) return <span aria-hidden="true">{kind === "halo" && <svg className={styles.halo} viewBox="0 0 80 28"><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#8a5a00" strokeWidth="9" /><ellipse cx="40" cy="14" rx="33" ry="9" fill="none" stroke="#ffd84d" strokeWidth="5.5" /></svg>}
     {fx.say && <span className={styles.bought} data-kind={kind} style={{ animationDelay: `${(fx.order ?? 0) * -0.13}s` }}>{ICON[kind]} {fx.say}</span>}</span>;
   if (!from && (kind === "film" || kind === "sepia" || kind === "aurora")) return null;
@@ -49,4 +51,13 @@ export function SkillOver({ fx, posed = false }: { fx: Fx; posed?: boolean }) {
 /** 루네의 장미 길: 지나간 자리에 남는 장미 */
 export function RoseTrail({ list }: { list: readonly { id: number; x: number; y: number }[] }) {
   return <>{list.map((r) => <span key={r.id} className={styles.rose} style={{ left: r.x, top: r.y, zIndex: r.y - 6 }} aria-hidden="true">🌹</span>)}</>;
+}
+
+/** 절하는 옆모습. 허리께를 여섯 마디로 나눠 조금씩 돌려 긴 머리와 망토가 끊기지 않고 휜다(2026-12-30 사용자 「허리숙일때 몸이 잘리는데」).
+ * 마디는 아래부터 차례로 다음 마디를 품고, 아래로 5%씩 겹친다 */
+const BEND = [86, 82, 78, 74, 70, 66], BEND_OVER = 5;
+export function Bend({ src }: { src: string }) {
+  const part = (top: number, bottom: number) => <i style={{ backgroundImage: `url("${src}")`, clipPath: `inset(${top}% -20% ${100 - bottom}% -20%)` }} />;
+  const joint = (k: number): React.ReactNode => <span style={{ transformOrigin: `46% ${BEND[k]}%` }}>{part(BEND[k + 1] ?? 0, Math.min(100, BEND[k] + BEND_OVER))}{k + 1 < BEND.length && joint(k + 1)}</span>;
+  return <>{part(BEND[0], 100)}{joint(0)}</>;
 }

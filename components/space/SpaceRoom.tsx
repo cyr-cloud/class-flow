@@ -154,7 +154,7 @@ const TelepathyDialog = dynamic(() => import("./TelepathyDialog"));
 const TeamDuelDialog = dynamic(() => import("./TeamDuelDialog"));
 const StudioDialog = dynamic(() => import("./StudioDialog"));
 import { BODY_FX, CAST_MS, charmed, sayOf, CHARM_MS, echoOf, EYES_OF, nearOf, SKILLS, wearsFx } from "@/lib/space/skills";
-import { RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
+import { Bend, RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
 /** 남의 전설 스킬 효과 끄기(GAME-326). 이 기기에만 기억한다 */
 const SKILL_OFF = "classflow-skill-off";
 const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor, ride: styles.rider, back: styles.backward, backStand: styles.backStand };
@@ -2771,7 +2771,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {looks[lookOf(p)]?.grade && <span className={styles.trail} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
             <button type="button" className={styles.body} data-test-wing-flight={wingFlying(p) || undefined} aria-label={p.name} tabIndex={-1} onClick={() => { if (p.pid === meId) openLook(); else setMenu(menu === p.pid ? null : p.pid); }}>
               <span className={styles.shadow} />
-              {bowOf(p) && <span key={bowOf(p)!.id} className={styles.bowing} data-left={bowOf(p)!.left || undefined} aria-hidden="true"><i style={{ backgroundImage: `url("${looks[lookOf(p)].walk}")` }} /><i style={{ backgroundImage: `url("${looks[lookOf(p)].walk}")` }} /></span>}
+              {bowOf(p) && <span key={bowOf(p)!.id} className={styles.bowing} data-left={bowOf(p)!.left || undefined} aria-hidden="true"><Bend src={looks[lookOf(p)].walk} /></span>}
               {castOf(p) && <span key={castOf(p)!.id} className={styles.casting} data-left={castOf(p)!.left || undefined} style={{ backgroundImage: `url("${looks[lookOf(p)].skill}")` }} aria-hidden="true" />}
               {isWing(p.wing) && !p.focus && !p.sit && !(isGuardian(parsePetTag(p.pet)?.id) && !p.walk) && (
                 <span className={styles.testWing} aria-hidden="true">
