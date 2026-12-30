@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { DOODLE_COLORS, DOODLE_WIDTHS, ERASER_SIZES, StrokeSvg, doodleBox, eraserHits, putBack, shiftBy, stickerSize, takeOut, type Stroke, type Taken } from "./Doodle";
 import { DOODLE_STICKERS, STICKER_MAX, STICKER_MIN, StickerIcon } from "./DoodleStickers";
+import GatherNames from "./GatherNames";
 import BigCall from "./BigCall";
 import { useStandEyes } from "./DecoLayer";
 
@@ -186,19 +187,22 @@ export default function DrawGame({ getSocket, me, view, viewAt, quiet, standOf, 
   // 모집 중: 안 한 사람에게는 가운데 카드, 한 사람에게는 위쪽 막대
   if (view.phase === "gather") {
     if (!mine) return callOff || quiet ? (
-      <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
-        🎨 그림으로 말해요 모집 중: {view.players.length}명, {left}초 <button type="button" className="rounded-full bg-mocha px-3 py-1 text-xs text-white" onClick={() => act("draw:join")}>참가</button>
+      <div className="fixed left-1/2 top-[64px] z-[45] grid w-max max-w-[calc(100vw-16px)] -translate-x-1/2 justify-items-center gap-1.5 rounded-3xl bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2">🎨 그림으로 말해요 모집 중: {view.players.length}명, {left}초 <button type="button" className="rounded-full bg-mocha px-3 py-1 text-xs text-white" onClick={() => act("draw:join")}>참가</button></div>
+        <GatherNames players={view.players} me={me} />
       </div>
     ) : (
       <BigCall icon="🎨" tab="🎨 그림으로 말해요 모집 중" title="그림으로 말해요 모집 중!" onClose={() => setCallOff(true)}
         actions={[{ label: "안 할래요", onClick: () => setCallOff(true) }, { label: "참가하기", main: true, onClick: () => act("draw:join") }]}>
         <p className="text-lg font-bold">{view.players.length}명 참가, 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{left}초</em></p>
+        <GatherNames players={view.players} me={me} card />
         <p>한 명씩 돌아가며 그리고 맞혀요. 10문제, 1~3등 발자국, 꼴등은 얼굴 낙서 6시간!</p>
       </BigCall>
     );
     return (
-      <div className="fixed left-1/2 top-[64px] z-[45] flex -translate-x-1/2 items-center gap-2 rounded-full bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
-        🎨 그림으로 말해요 모집 중: {view.players.length}명, {left}초 <button type="button" className="rounded-full border border-line px-3 py-1 text-xs" onClick={() => act("draw:leave")}>참가 취소</button>
+      <div className="fixed left-1/2 top-[64px] z-[45] grid w-max max-w-[calc(100vw-16px)] -translate-x-1/2 justify-items-center gap-1.5 rounded-3xl bg-paper/95 px-4 py-1.5 text-sm font-bold text-ink shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2">🎨 그림으로 말해요 모집 중: {view.players.length}명, {left}초 <button type="button" className="rounded-full border border-line px-3 py-1 text-xs" onClick={() => act("draw:leave")}>참가 취소</button></div>
+        <GatherNames players={view.players} me={me} />
       </div>
     );
   }

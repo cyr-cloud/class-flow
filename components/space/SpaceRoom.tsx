@@ -96,6 +96,7 @@ import { GUARDIAN_LUCKY, guardianCrest, guardianOf, isGuardian } from "@/lib/spa
 import FeedDialog from "./FeedDialog";
 import RaceDialog from "./RaceDialog";
 import RaceWatch from "./RaceWatch";
+import GatherNames from "./GatherNames";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
@@ -2573,6 +2574,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 타거나 날면서 추는 춤(2026-12-30 사용자 「날때랑 타있을때도 … 왜 춤 안춰짐?」): 안장 위나 공중에서 춤 그림을 보인다. 움직이면 서버가 멈춘다 */
   const airDance = (p: Person) => (p.dance && !p.sit && !p.focus && !castOf(p) && (wingFlying(p) || (!p.walk && (parsePetTag(p.pet)?.stage ?? 0) >= ADULT_STAGE && !!looks[lookOf(p)]?.sit)) ? looks[lookOf(p)]?.dance : undefined);
   const hideMine = !!hide?.players.includes(meId);
+  /** 모집 중에 보여 줄 참가자 이름. 마을 전체에서 찾는다(다른 존에서 참가할 수 있다) */
+  const hideNames = hide?.phase === "gather" ? hide.players.map((pid) => ({ pid, name: people.find((p) => p.pid === pid)?.name ?? "" })).filter((p) => p.name) : [];
   useEffect(() => { hidingRef.current = hide && hide.phase !== "gather" ? hide.players : []; }, [hide]);
   /** 숨바꼭질을 하는 존과 그 이름(2026-12-30 사용자 「모집한 사람이 있는 존에서 시작하게」) */
   const hideHere = !!hide && where === (hide.zone ?? "village"), hideZoneName = ZONES.find((z) => z.id === (hide?.zone ?? "village"))?.label ?? "마을";
@@ -3146,12 +3149,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {hideAsk && hide && <BigCall icon="🙈" tab="🙈 숨바꼭질 모집 중" title="숨바꼭질 모집 중!" onClose={() => setHideCallOff(true)}
         actions={[{ label: "안 할래요", onClick: () => setHideCallOff(true) }, { label: "참가하기", main: true, onClick: () => hideAct("hide:join") }]}>
         <p className="text-lg font-bold">{hide.players.length}명 참가, 시작까지 <em className="not-italic text-[#d9432f] tabular-nums">{hideLeft}초</em></p>
+        <GatherNames players={hideNames} me={meId} card />
         <p>{hideHere ? "지금 있는 곳에서 해요" : `${hideZoneName}에서 해요. 참가하면 그곳으로 이동해요`}</p>
         <p>끝날 때까지 다른 존으로 갈 수 없어요</p>
       </BigCall>}
       {/* 가운데 모집 카드가 떠 있으면 위쪽 막대는 중복이라 숨긴다(2026-12-16 사용자 「위에뜨는건 없어도될듯, 중복이니까」) */}
-      {hide && (hideHere || hideMine || hide.phase === "gather") && !talk && !focusOpen && !hideAsk && <div className={styles.hideBar}>
-        {hide?.phase === "gather" && <><span>🙈 숨바꼭질 모집 중: {hide.players.length}명, {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</>}
+      {hide && (hideHere || hideMine || hide.phase === "gather") && !talk && !focusOpen && !hideAsk && <div className={styles.hideBar} data-gather={hide.phase === "gather" || undefined}>
+        {hide?.phase === "gather" && <><div className={styles.hideRow}><span>🙈 숨바꼭질 모집 중: {hide.players.length}명, {hideLeft}초</span>{!hideMine ? <button type="button" onClick={() => hideAct("hide:join")}>참가</button> : <button type="button" onClick={() => hideAct("hide:leave")}>참가 취소</button>}</div><GatherNames players={hideNames} me={meId} /></>}
         {hide?.phase === "hiding" && <><span>{hide.seeker === meId ? "🙈 눈 감는 중" : hideMine ? "🏃 숨으세요!" : "🙈 숨바꼭질, 숨는 중"}</span><b className={styles.hideClock}>⏱ {hideLeft}초</b></>}
         {hide?.phase === "seek" && <><span>{hide.seeker === meId ? "🔦 내가 술래, 6번으로 쳐서 찾기" : hide.hiders.includes(meId) ? "🤫 숨는 중" : hide.found.includes(meId) ? "🔎 들켰어요" : "🙈 숨바꼭질"}, 숨은 사람 {hide.hiders.length}명</span><b className={styles.hideClock} data-soon={hideLeft <= 30 || undefined}>⏱ {Math.floor(hideLeft / 60)}:{String(hideLeft % 60).padStart(2, "0")}</b></>}
       </div>}
