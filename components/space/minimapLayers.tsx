@@ -3,6 +3,7 @@
 // 새 존(예: 중세 왕국)은 MINIMAPS에 { world, label, Layer }를 넣으면 작은 지도·큰 지도 모두 그 존 지도로 바뀐다.
 
 import { CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES } from "@/lib/space/creator";
+import { COSMOS_EXIT, COSMOS_WORLD, COSMOS_ZONES } from "@/lib/space/cosmos";
 import { GOLMOK_EXIT, GOLMOK_WORLD, GOLMOK_ZONES } from "@/lib/space/golmok";
 import type { ReactNode } from "react";
 import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, WORLD } from "@/lib/space/world";
@@ -153,6 +154,16 @@ function CreatorLayer({ art }: MapCtx) {
 }
 
 /** 골목 마을(GAME-269, 테스트 중): 바닥 그림 · 구역 이름 · 스튜디오로 나가는 아치 */
+function CosmosLayer({ art }: MapCtx) {
+  return (
+    <>
+      <rect width={COSMOS_WORLD.width} height={COSMOS_WORLD.height} fill="#1d2148" />
+      {art.csground && <image href={art.csground} width={COSMOS_WORLD.width} height={COSMOS_WORLD.height} preserveAspectRatio="none" opacity="0.8" />}
+      {COSMOS_ZONES.filter((z) => z.id !== "gate").map((z) => <text key={z.id} x={(z.left + z.right) / 2} y={(z.top + z.bottom) / 2 + 50}>{z.name}</text>)}
+      <text x={COSMOS_EXIT.x + 120} y={COSMOS_EXIT.y + 30} className={styles.small}>← 골목 마을</text>
+    </>
+  );
+}
 function GolmokLayer({ art }: MapCtx) {
   return (
     <>
@@ -173,4 +184,5 @@ export const MINIMAPS: Record<string, MiniMapSpec> = {
   fantasy: { world: FANTASY_WORLD, label: "판타지 모험대", Layer: FantasyLayer },
   creator: { world: CREATOR_WORLD, label: "크리에이터 스튜디오", Layer: CreatorLayer },
   golmok: { world: GOLMOK_WORLD, label: "골목 마을", Layer: GolmokLayer },
+  cosmos: { world: COSMOS_WORLD, label: "우주 연구소", Layer: CosmosLayer },
 };

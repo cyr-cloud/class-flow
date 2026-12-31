@@ -23,6 +23,8 @@ import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, at
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
+import { COSMOS, COSMOS_DOOR, COSMOS_EXIT, COSMOS_SPOTS, COSMOS_WORLD, cosmosArt, cosmosZoneOf, nearCosmosDoor, nearCosmosExit, nearCosmosStop } from "@/lib/space/cosmos";
+import { drift, FEELS, lean, type Drift } from "@/lib/space/drift";
 import { GOLMOK_SHOPS, golmokShopAt, type GolmokShopId, GOLMOK, golmokArt, GOLMOK_DOOR, GOLMOK_WORLD, golmokKind, gzoneOf, nearGolmokDoor, GOLMOK_EXIT, nearGolmokExit, nearNightStall, nearRank, NIGHT_HOURS, NIGHT_STALLS, STALL_GOODS, type NightStallId, nightMarketDay, nightMarketNext, nightMarketOn } from "@/lib/space/golmok";
 import { CREATOR_SONG, FANTASY_SONG, GOLMOK_NIGHT_SONG, GOLMOK_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
 import { QUIZ_TOPICS } from "@/lib/quiz/topics";
@@ -137,9 +139,11 @@ const toBuffs = (list: unknown): Buff[] | undefined => Array.isArray(list)
 /** 아직 남은 받은 가호. 화면은 30초마다(minute) 다시 그린다 */
 const liveBuffs = (p: Person) => (p.buffs ?? []).filter((b) => b.until > Date.now());
 /** 같은 마을 방 안의 장소(GAME-73). 같은 장소 사람만 보이고 말이 들린다 */
-type Where = "village" | "office" | "medieval" | "fantasy" | "creator" | "golmok" | RoomPlace;
+type Where = "village" | "office" | "medieval" | "fantasy" | "creator" | "golmok" | "cosmos" | RoomPlace;
 /** 나가면 가는 곳: 판타지 모험대는 중세 왕국 안에서 들어온다 */
-const parentOf = (w: Where): Where => roomHouse(w)?.zone ?? (w === "fantasy" ? "medieval" : w === "golmok" ? "creator" : "village");
+/** 자석 신발을 켰는지 기억하는 칸(우주 연구소) */
+const MAGNET = "classflow-magnet";
+const parentOf = (w: Where): Where => roomHouse(w)?.zone ?? (w === "fantasy" ? "medieval" : w === "golmok" ? "creator" : w === "cosmos" ? "golmok" : "village");
 import { isWing, wingImage, type WingId } from "@/lib/space/wingList";
 
 const WingShopPreview = dynamic(() => import("./WingShopPreview"));
@@ -211,7 +215,7 @@ const GUARDIAN_HOUSE = FANTASY.props.find((p) => p.kind === "ghouse");
 const nearGuardianHouse = (p: Spot) => !!GUARDIAN_HOUSE && Math.abs(p.x - GUARDIAN_HOUSE.x) <= 120 && p.y >= GUARDIAN_HOUSE.y + 8 && p.y <= GUARDIAN_HOUSE.y + 150;
 const PET_LOOKS = PET_MOTIONS;
 /** 마을 건물 문 + 오피스 안 나가는 문 */
-type Door = VillageDoor | "out" | "fantasy" | "golmok";
+type Door = VillageDoor | "out" | "fantasy" | "golmok" | "cosmos";
 /** 팀 이름 배지(구역 왼쪽 위) 근처 — 여기 가까이 가면 「E 이름 바꾸기」 */
 /** 펫 크기(옆에 있을 때 --pw, 탈 때 --rw)와, 안장 단 성인이면 앉은 그림을 안장 위로 옮길 거리(--rx·--ry).
  * 펫 그림(폭 pw, 밑이 사람 발밑 +12px, 가운데 정렬) 안의 안장 자리에, 앉은 그림 밑(+6px)이 앉은 그림 키의 1/8쯤 내려앉게 */
@@ -284,7 +288,9 @@ const parentOfRoom = (w: string): string => roomHouse(w)?.zone ?? w;
 /** 집 안이면 그 집이 있는 존(사진 · 안내처럼 존 단위로만 아는 곳에 넘긴다) */
 const zoneOfWhere = (w: Where): Exclude<Where, RoomPlace> => roomHouse(w)?.zone ?? (w as Exclude<Where, RoomPlace>);
 /** 사진관이 아는 존. 골목 마을은 아직 사진관 표에 없어 마을로 본다(GAME-269). 할 거리 · 오늘 할 일은 zoneOfWhere를 그대로 쓴다(GAME-275) */
-const guideZone = (w: Where) => { const z = zoneOfWhere(w); return z === "golmok" ? "village" : z; };
+const guideZone = (w: Where) => { const z = zoneOfWhere(w); return z === "golmok" || z === "cosmos" ? "village" : z; };
+/** 할 거리가 있는 존. 우주 연구소는 아직 할 거리가 없어 마을 것을 보여 준다(GAME-350) */
+const todoZone = (w: Where) => { const z = zoneOfWhere(w); return z === "cosmos" ? "village" : z; };
 const saveWhere = (w: string) => { try { sessionStorage.setItem(WHERE_KEY, w); } catch { /* 기억 못 해도 마을에서 시작 */ } };
 /** 위쪽 칩에서 바로 갈 수 있는 존(중세 왕국은 지도가 생기면 추가). 컬렉션 캐릭터가 하나도 없으면 서버가 「아직 … 존에 갈 수 없어요」 */
 const ZONES: { id: Where; label: string; note: string }[] = [
@@ -297,6 +303,8 @@ const ZONES: { id: Where; label: string; note: string }[] = [
   { id: "creator", label: "🎬 크리에이터 스튜디오", note: "판타지 모험대 기본 캐릭터를 다 모은 사람" },
   // 골목 마을(GAME-269 · 279): 크리에이터 기본 캐릭터를 다 모았거나 골목 캐릭터가 있는 사람. 들어갈 수 있는 사람에게만 보인다(golmokOn)
   { id: "golmok", label: "🏮 골목 마을", note: "크리에이터 스튜디오 기본 캐릭터를 다 모은 사람" },
+  // 우주 연구소(GAME-350): 만드는 중이라 관리자에게만 보인다(cosmosOn)
+  { id: "cosmos", label: "🚀 우주 연구소", note: "만드는 중, 관리자만" },
 ];
 /** 개발 서버에서만: 주소에 ?house=1~5를 붙이면 모든 집을 그 등급으로 미리 본다(GAME-211, 입주 기능이 붙기 전 확인용) */
 const noSub = () => () => {};
@@ -317,8 +325,8 @@ const housePreview = (g: number): HouseState | null => (g >= 1 && g <= 5 ? { gra
 const rooms = new Map<string, { grade: HouseGrade; owner: string }>();
 const roomGradeOf = (w: string | undefined): HouseGrade => rooms.get(roomHouse(w)?.id ?? "")?.grade ?? 1;
 const roomName = (w: string | undefined) => { const h = roomHouse(w), r = h && rooms.get(h.id); return r ? `${r.owner}의 집` : h ? "모델하우스" : "집 안"; };
-const mapOf = (w: Where | undefined): GameMap => (roomHouse(w) ? roomMap(roomGradeOf(w)) : w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : w === "creator" ? CREATOR : w === "golmok" ? GOLMOK : VILLAGE);
-const sizeOf = (w: Where) => (roomHouse(w) ? ROOM_WORLD : w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : w === "creator" ? CREATOR_WORLD : w === "golmok" ? GOLMOK_WORLD : WORLD);
+const mapOf = (w: Where | undefined): GameMap => (roomHouse(w) ? roomMap(roomGradeOf(w)) : w === "office" ? OFFICE : w === "medieval" ? MEDIEVAL : w === "fantasy" ? FANTASY : w === "creator" ? CREATOR : w === "golmok" ? GOLMOK : w === "cosmos" ? COSMOS : VILLAGE);
+const sizeOf = (w: Where) => (roomHouse(w) ? ROOM_WORLD : w === "office" ? OFFICE_WORLD : w === "medieval" ? MEDIEVAL_WORLD : w === "fantasy" ? FANTASY_WORLD : w === "creator" ? CREATOR_WORLD : w === "golmok" ? GOLMOK_WORLD : w === "cosmos" ? COSMOS_WORLD : WORLD);
 /** 판타지 장소 이름(위치 표시·카드) */
 const forestName = (p: Spot & { sit?: boolean }) => (p.sit && atGuildSeat(p) ? "본부장 자리" : fzoneOf(p)?.name ?? "숲길");
 interface Stats { people: number; focusing: number; minutes: number }
@@ -436,7 +444,7 @@ export default function SpaceRoom({ firstLooks, village, steps }: { firstLooks: 
 }
 
 /** 화면에 그리는 한 사람. 움직임은 React를 거치지 않고 DOM을 직접 옮긴다 */
-interface Live extends Person { tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face; /** 보는 방향을 마을 서버에서 받았는지(받았으면 움직임으로 짐작하지 않는다) */ faceSent?: boolean; /** 지금 빠르기와 앞자리(달리면 먼지) */ v: number; px: number; py: number }
+interface Live extends Person { /** 우주에서 기운 정도(도) */ lean?: number; tx: number; ty: number; el: HTMLDivElement | null; tag: HTMLDivElement | null; face: Face; /** 보는 방향을 마을 서버에서 받았는지(받았으면 움직임으로 짐작하지 않는다) */ faceSent?: boolean; /** 지금 빠르기와 앞자리(달리면 먼지) */ v: number; px: number; py: number }
 type Face = "side" | "front" | "back";
 /** 위아래로 더 많이 움직이면 앞·뒤. 비슷하면 보던 쪽을 유지해 깜빡이지 않게 한다 */
 /** 마을 서버 moves의 보는 방향 번호(0 옆 · 1 앞 · 2 뒤) */
@@ -460,7 +468,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [where, setWhere] = useState<Where>("village");
   // 골목 그림은 존을 연 사람에게만 미리 보낸다. 초대받아 온 손님은 들어온 뒤에 더한다(GAME-281)
   // 그달 장식 그림은 서버가 켜진 날이 아니라 보는 사람의 오늘로 정한다(달이 바뀌는 밤에도 맞게)
-  const village = useMemo(() => ({ ...openArt, ...(where === "golmok" && !openArt.gmground ? golmokArt() : null), ...MONTH_FILES }), [where, openArt]);
+  const village = useMemo(() => ({ ...openArt, ...(where === "golmok" && !openArt.gmground ? golmokArt() : null), ...(where === "cosmos" ? cosmosArt() : null), ...MONTH_FILES }), [where, openArt]);
   const [people, setPeople] = useState<Person[]>([]);
   const [looks, setLooks] = useState(firstLooks);
   const [meId, setMeId] = useState("");
@@ -484,6 +492,16 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const golmokOn = !!village.gmground;
   const golmokRef = useRef(golmokOn);
   useEffect(() => { golmokRef.current = golmokOn; }, [golmokOn]);
+  // 우주 연구소(GAME-350): 만드는 동안 관리자에게만 문과 존 메뉴가 보인다
+  const cosmosOn = admin && golmokOn;
+  const cosmosRef = useRef(cosmosOn);
+  useEffect(() => { cosmosRef.current = cosmosOn; }, [cosmosOn]);
+  /** 자석 신발: 켜면 우주에서도 걷는다. 움직임 줄이기를 켠 기기는 처음부터 켜져 있다 */
+  const [magnet, setMagnet] = useState(false);
+  const magnetRef = useRef(magnet);
+  useEffect(() => { magnetRef.current = magnet; }, [magnet]);
+  useEffect(() => { let on = false; try { on = (localStorage.getItem(MAGNET) ?? (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "1" : "0")) === "1"; } catch { /* 떠다니기로 */ } const id = setTimeout(() => setMagnet(on), 0); return () => clearTimeout(id); }, []);
+  const slide = useRef<Drift>({ x: 0, y: 0, vx: 0, vy: 0 }), bumps = useRef(0);
   // 야시장 밤 모드: 금 · 토 · 일 저녁(한국 시간). 주소에 ?night=1 · ?night=0을 붙이면 미리 볼 수 있다(그림만 바뀐다). 1분마다 다시 본다
   const [gmNight, setGmNight] = useState(false);
   const [marketDay, setMarketDay] = useState(false); // 금, 토, 일: 입점 신청 자리에 야시장 팻말(GAME-338)
@@ -926,7 +944,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (!listOpen && !card && !menu) return;
     const count = () => {
       const next: Record<string, string> = {};
-      for (const p of live.current.values()) next[p.pid] = roomHouse(p.place) ? `🏠 ${roomName(p.place)}` : p.place === "office" ? `🏢 ${p.sit && atBossSeat(p) ? "대표 자리" : zoneOf(p)?.name ?? "복도"}` : p.place === "medieval" ? `🏰 ${p.sit && atThrone(p) ? "왕좌" : mzoneOf(p)?.name ?? "왕국 길"}` : p.place === "fantasy" ? `🗺️ ${forestName(p)}` : p.place === "creator" ? `🎬 ${czoneOf(p)?.name ?? "스튜디오 마당"}` : p.place === "golmok" ? `🏮 ${gzoneOf(p)?.name ?? "골목길"}` : `🌳 ${placeOf(p)}`;
+      for (const p of live.current.values()) next[p.pid] = roomHouse(p.place) ? `🏠 ${roomName(p.place)}` : p.place === "office" ? `🏢 ${p.sit && atBossSeat(p) ? "대표 자리" : zoneOf(p)?.name ?? "복도"}` : p.place === "medieval" ? `🏰 ${p.sit && atThrone(p) ? "왕좌" : mzoneOf(p)?.name ?? "왕국 길"}` : p.place === "fantasy" ? `🗺️ ${forestName(p)}` : p.place === "creator" ? `🎬 ${czoneOf(p)?.name ?? "스튜디오 마당"}` : p.place === "golmok" ? `🏮 ${gzoneOf(p)?.name ?? "골목길"}` : p.place === "cosmos" ? `🚀 ${cosmosZoneOf(p)?.name ?? "우주 연구소"}` : `🌳 ${placeOf(p)}`;
       setSpots(next);
     };
     count();
@@ -1637,7 +1655,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     const send = (p: Live) => { sentAt.current = performance.now(); socket.current?.emit("move", { x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, face: p.face }); };
     const loop = (t: number) => {
       if (calm > 20) rest = window.setTimeout(() => { rest = 0; frame = requestAnimationFrame(loop); }, 90); else frame = requestAnimationFrame(loop);
-      moved = keys.current.size > 0 || !!stick.current || !!target.current;
+      moved = keys.current.size > 0 || !!stick.current || !!target.current || slide.current.vx !== 0 || slide.current.vy !== 0;
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       const mine = live.current.get(me.current);
@@ -1663,18 +1681,37 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         }
         const size = Math.hypot(dx, dy);
         mine.go = size > 0.15;
-        if (mine.go) {
-          seatGoal.current = null;
-          // 휴대폰은 조이스틱을 끝까지 밀면 달린다
-          const speed = (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) 
+        // 우주 연구소(GAME-350): 걷지 않고 떠다닌다. 최고 속도는 걷기와 같고 시작과 멈춤만 미끄러진다
+        const space = whereRef.current === "cosmos" && !magnetRef.current;
+        if (!space) { slide.current.vx = 0; slide.current.vy = 0; }
+        const gliding = () => slide.current.vx !== 0 || slide.current.vy !== 0;
+        const speedNow = () => (k.has("run") || (stick.current && size > 0.9) ? RUN : SPEED) 
             // 불의 가호는 날 때도 빠르게(2026-12-18 사용자 「날때도 빠르게 해야지」). 마을 서버 이동 한도 ×1.4가 용 ×1.2 × 불 ×1.1을 이미 덮는다
             // 신수 ★로 10 · 15 · 20%(GAME-303)
             * moveBoost(riding.current || wingFlyRef.current ? RIDE_BOOST : 1, activeStar(blessingRef.current, "fire", Date.now()));
+        if (space) {
+          const f = slide.current, map = mapOf(whereRef.current), a = map.area, half = riding.current, through = flying.current || ghostRide.current;
+          // 순간 이동했거나 앉아 있으면 미끄러지던 것을 멈춘다
+          if (Math.hypot(f.x - mine.x, f.y - mine.y) > 40 || ((mine.sit || mine.focus) && !mine.go)) { f.vx = 0; f.vy = 0; }
+          f.x = mine.x; f.y = mine.y;
+          const inside = (x: number, y: number) => x >= a.left && x <= a.right && y >= a.top && y <= a.bottom;
+          const fits = (x: number, y: number) => map.walkable({ x, y }) && (!half || !map.solidAt({ x, y }, half));
+          const free = through || !fits(f.x, f.y) ? inside : fits;
+          const top = speedNow(), v = target.current ? Math.min(top, Math.max(60, size * 4.2)) : top; // 누른 곳 가까이에서는 저절로 느려진다
+          const { hit } = drift(f, mine.go ? { x: dx / size * v, y: dy / size * v } : { x: 0, y: 0 }, dt, FEELS.mid, free, nearCosmosStop(mine));
+          bumps.current = hit && target.current ? bumps.current + 1 : 0;
+          if (bumps.current > 12) { target.current = null; bumps.current = 0; }
+          mine.x = mine.tx = f.x; mine.y = mine.ty = f.y;
+        }
+        if (mine.go) {
+          seatGoal.current = null;
+          // 휴대폰은 조이스틱을 끝까지 밀면 달린다
+          const speed = speedNow();
           // 날 때(GAME-141 「날게 되면 장애물 상관없이 다 지나다닐수있게」)는 장애물·물을 무시하고 구역 안에서만 움직인다
           const map = mapOf(whereRef.current), mx = (dx / size) * speed * dt, my = (dy / size) * speed * dt;
           // 신수를 타면(GAME-188 「요소랑 부딪힐 때마다 반투명해지면서 다 통과」) 날 때처럼 물체를 지나간다. 물·구역 끝은 땅처럼 막는다
           const to = { x: mine.x + mx, y: mine.y + my };
-          let next = flying.current || (ghostRide.current && (map.walkable(to) || map.solidAt(to, 18)))
+          let next = space ? { x: mine.x, y: mine.y } : flying.current || (ghostRide.current && (map.walkable(to) || map.solidAt(to, 18)))
             ? { x: Math.max(map.area.left, Math.min(map.area.right, mine.x + mx)), y: Math.max(map.area.top, Math.min(map.area.bottom, mine.y + my)) }
             : map.stepTo(mine, mx, my, riding.current);
           // 잠긴 팀 방(2026-12-07): 잠글 때 안에 없던 사람은 문턱에서 멈춘다(벽처럼 옆으로는 미끄러진다)
@@ -1682,7 +1719,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             const shut = (q: Spot) => { const z = zoneOf(q), was = zoneOf(mine); const allow = z && z.id !== was?.id ? locksRef.current[z.id] : null; return !!allow && !allow.includes(me.current); };
             if (shut(next)) next = !shut({ x: next.x, y: mine.y }) ? { x: next.x, y: mine.y } : !shut({ x: mine.x, y: next.y }) ? { x: mine.x, y: next.y } : { x: mine.x, y: mine.y };
           }
-          if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
+          if (!space && Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
           walked.current += speed * dt;
@@ -1696,17 +1733,18 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           if (Math.abs(dx) > 0.1 * size) mine.left = dx < 0;
           mine.face = facing(dx, dy, mine.face);
         }
-        if ((mine.go && t - sentAt.current > 95) || (!mine.go && !still)) send(mine);
-        still = !mine.go;
+        const going = mine.go || gliding();
+        if ((going && t - sentAt.current > 95) || (!going && !still)) send(mine);
+        still = !going;
         // 문은 매 화면마다 본다: 걸어서 문에 들어오면(멈췄든 지나가든) 바로 들어간다. 이미 서 있던 자리면 E로 들어간다
         const gate: Door | null = mine.focus || whereRef.current !== "village" ? null : gateAt(mine); // 오피스·중세 경계선을 넘으면(2026-12-07)
-        const d: Door | null = mine.focus ? null : roomHouse(whereRef.current) ? (nearRoomDoor(mine) ? "out" : null) : whereRef.current === "village" ? gate ?? doorAt(mine) : whereRef.current === "medieval" && fantasyRef.current && nearFantasyDoor(mine) ? "fantasy" : whereRef.current === "creator" && golmokRef.current && nearGolmokDoor(mine) ? "golmok" : (whereRef.current === "medieval" ? nearKingdomExit(mine) : whereRef.current === "fantasy" ? nearForestExit(mine) : whereRef.current === "creator" ? nearStudioExit(mine) : whereRef.current === "golmok" ? nearGolmokExit(mine) : nearExit(mine)) ? "out" : null;
+        const d: Door | null = mine.focus ? null : roomHouse(whereRef.current) ? (nearRoomDoor(mine) ? "out" : null) : whereRef.current === "village" ? gate ?? doorAt(mine) : whereRef.current === "medieval" && fantasyRef.current && nearFantasyDoor(mine) ? "fantasy" : whereRef.current === "creator" && golmokRef.current && nearGolmokDoor(mine) ? "golmok" : whereRef.current === "golmok" && cosmosRef.current && nearCosmosDoor(mine) ? "cosmos" : (whereRef.current === "medieval" ? nearKingdomExit(mine) : whereRef.current === "fantasy" ? nearForestExit(mine) : whereRef.current === "creator" ? nearStudioExit(mine) : whereRef.current === "golmok" ? nearGolmokExit(mine) : whereRef.current === "cosmos" ? nearCosmosExit(mine) : nearExit(mine)) ? "out" : null;
         // 저절로 들어가지 않는다. E나 화면의 버튼을 눌러야만 이동한다(GAME-344, 2026-12-31 사용자 「앞에 가면 이동말고 E키 누를때만」)
         if (d !== doorRef.current) { doorRef.current = d; setDoor(d); }
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           const inVillage = whereRef.current === "village";
-          setPlace(inVillage ? placeOf(mine) : roomHouse(whereRef.current) ? roomName(whereRef.current) : whereRef.current === "golmok" ? `골목 마을 ${gzoneOf(mine)?.name ?? "골목길"}` : whereRef.current === "creator" ? `크리에이터 스튜디오 ${czoneOf(mine)?.name ?? "마당"}` : whereRef.current === "fantasy" ? `판타지 모험대 ${forestName(mine)}` : whereRef.current === "medieval" ? `중세 왕국 ${mine.sit && atThrone(mine) ? "왕좌" : mzoneOf(mine)?.name ?? "왕국 길"}` : mine.sit && atBossSeat(mine) ? "오피스 대표 자리" : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
+          setPlace(inVillage ? placeOf(mine) : roomHouse(whereRef.current) ? roomName(whereRef.current) : whereRef.current === "golmok" ? `골목 마을 ${gzoneOf(mine)?.name ?? "골목길"}` : whereRef.current === "cosmos" ? `우주 연구소 ${cosmosZoneOf(mine)?.name ?? ""}` : whereRef.current === "creator" ? `크리에이터 스튜디오 ${czoneOf(mine)?.name ?? "마당"}` : whereRef.current === "fantasy" ? `판타지 모험대 ${forestName(mine)}` : whereRef.current === "medieval" ? `중세 왕국 ${mine.sit && atThrone(mine) ? "왕좌" : mzoneOf(mine)?.name ?? "왕국 길"}` : mine.sit && atBossSeat(mine) ? "오피스 대표 자리" : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
           setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < REACH);
           { const c = mine.focus ? null : caseHere.current.find((q) => Math.hypot(mine.x - q.at.x, mine.y - q.at.y) < (q.at.npc || q.at.img ? REACH : 105))?.id ?? null;
@@ -1811,6 +1849,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         const gt = p.walk ? null : parsePetTag(p.pet);
         put(p.el, "through", String(!!gt && isGuardian(gt.id) && !p.sit && !p.focus && mapOf(p.place).solidAt(p, rideHalf(gt.id))));
         put(p.el, "go", String(p.go));
+        // 우주에서는 서 있는 그림으로 둥둥 떠 있고, 가는 쪽으로 몸이 기운다(GAME-350)
+        const floats = p.place === "cosmos" && !(p === mine && magnetRef.current) && !p.sit && !p.focus && !aloft;
+        put(p.el, "float", String(floats));
+        if (floats) { p.lean = (p.lean ?? 0) + (lean((p.x - p.px) / Math.max(dt, 0.004), SPEED) - (p.lean ?? 0)) * Math.min(1, dt * 7); const v = `${p.lean.toFixed(1)}deg`; if (p.el.style.getPropertyValue("--lean") !== v) p.el.style.setProperty("--lean", v); }
         p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
         p.px = p.x;
         p.py = p.y;
@@ -2124,7 +2166,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     goal.current = npc.id;
     target.current = { x: npc.x, y: npc.y + 40 };
   }
-  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office" || d === "creator" || d === "medieval" || d === "fantasy" || d === "golmok" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
+  useEffect(() => { openDoor.current = (d) => { keys.current.clear(); target.current = null; if (d === "library") setLibraryOpen(true); else if (d === "office" || d === "creator" || d === "medieval" || d === "fantasy" || d === "golmok" || d === "cosmos" || d === "out") void move(d === "out" ? parentOf(whereRef.current) : d); else setLessonOpen(true); }; });
   // 집 문 앞 E(GAME-212): 사는 사람이 있는 집은 안으로 들어가고, 빈 집은 입주 창을 연다. 집 창(월세 · 등급 · 인사말)은 집 그림을 눌러 연다
   useEffect(() => { openHouse.current = (h) => { if (rooms.has(h.id)) void move(roomPlace(h)); else setHouseOpen(h); }; });
   // 문 앞 칸 · 문 누르기(GAME-225): 빈 집도 모델하우스로 들어가 구경한다(사용자 「누구나 들어갈수있도록」). 입주 창은 E · 집 그림 · 안의 「입주하기」로 연다
@@ -2153,7 +2195,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 건물, 존 문의 그림과 이름표를 눌렀을 때(GAME-344): 창이 열리는 문은 바로 열고, 이동하는 문은 문 앞까지 걸어간다. 문 앞이면 들어간다 */
   function goDoor(d: Door) {
     if (d === "library" || d === "live" || doorRef.current === d) { openDoor.current(d); return; }
-    const s = d === "fantasy" ? FANTASY_DOOR : d === "golmok" ? GOLMOK_DOOR : d === "out" ? (whereRef.current === "creator" ? CREATOR_EXIT : whereRef.current === "golmok" ? GOLMOK_EXIT : null) : DOORS[d];
+    const s = d === "fantasy" ? FANTASY_DOOR : d === "golmok" ? GOLMOK_DOOR : d === "cosmos" ? COSMOS_DOOR : d === "out" ? (whereRef.current === "creator" ? CREATOR_EXIT : whereRef.current === "golmok" ? GOLMOK_EXIT : whereRef.current === "cosmos" ? COSMOS_EXIT : null) : DOORS[d];
     if (!s) return;
     keys.current.clear(); goal.current = null; target.current = { x: s.x, y: s.y };
     tell(touch ? "문 앞에 가면 들어가기 버튼이 나와요." : "문 앞에서 E를 누르면 들어가요.");
@@ -2733,7 +2775,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
    *  (GAME-300, 2026-12-28 「지금 존만 세기」: 오늘 할 일 판과 같게 마을 미션은 섞지 않는다) */
   const todayLeftCount = (() => {
     if (!studioToday) return 0;
-    const z: GuidePlace = zoneOfWhere(where);
+    const z: GuidePlace = todoZone(where);
     const items = ZONE_GUIDE[z] ?? [];
     return items.filter((it) => { const v = it.room ? studioToday[it.room as TodayKey] : undefined; return v && v.done < v.total; }).length;
   })();
@@ -2744,7 +2786,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
   return (
     <div className={`${styles.village} village-full`} data-phone={phone || undefined} data-song={songShown || undefined} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
-      <div ref={world} className={styles.world} data-quake={wides.some((x) => x.kind === "quake") || undefined} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
+      <div ref={world} className={styles.world} data-quake={wides.some((x) => x.kind === "quake") || undefined} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : where === "cosmos" ? "csground" : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
           const h = roomHouse(where)!, g = houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1, f = roomFloor(g), old = roomArt(h.style), w = f.right - f.left;
@@ -2815,6 +2857,10 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 골목 가는 문: 스튜디오 오른쪽 끝에 골목 아치를 세운다(2026-12-29 사용자 「문 없는데 크리에이터스튜디오에?」) */}
         {where === "creator" && golmokOn && <img className={styles.prop} src="/space/golmok/day/gm-archl.webp" alt="" draggable={false} style={{ left: GOLMOK_DOOR.x - 210, top: GOLMOK_DOOR.y - 567, width: 420, height: 717, zIndex: GOLMOK_DOOR.y + 150, transform: "scaleX(-1)", pointerEvents: "none" }} />}
         {where === "creator" && golmokOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: GOLMOK_DOOR.x - 120, top: GOLMOK_DOOR.y - 40, zIndex: 9000 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("golmok")}>🏮 골목 마을</button>}
+        {/* 우주 연구소(GAME-350): 만드는 동안 관리자에게만 */}
+        {where === "golmok" && cosmosOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: COSMOS_DOOR.x - 60, top: COSMOS_DOOR.y - 60, zIndex: 9000 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("cosmos")}>🚀 우주 연구소</button>}
+        {where === "cosmos" && COSMOS_SPOTS.map((s) => <span key={s.id} className={styles.mailLabel} style={{ left: s.x, top: s.y - 150 }}>{s.label}</span>)}
+        {where === "cosmos" && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: COSMOS_EXIT.x, top: COSMOS_EXIT.y - 190, zIndex: 9000 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("out")}>🏮 골목 마을로</button>}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer + guestVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
         {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p) && !muted.has(p.name)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} text={p.onair} onSend={(t, cb) => socket.current?.emit("onair", t, (r?: { ok: boolean; error?: string }) => cb(r?.ok ? "" : r?.error ?? "알리지 못했어요."))} />)}
         {/* PD 책상: 그림 한 장에 의자가 들어 있어, 앉은 사람이 의자 앞 · 책상 앞판 뒤에 오도록 앞판(위 36% 아래)만 한 번 더 그린다(2026-12-22 「이 의자는 왜 못 앉아?」) */}
@@ -3164,7 +3210,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {mine && looks[lookOf(mine)] && <img src={looks[lookOf(mine)].walk} alt="" draggable={false} />}
             <span className={styles.movingDust} aria-hidden="true" />
           </div>
-          <p>{roomHouse(movingTo) ? `🏠 ${roomName(movingTo)}으로 들어가는 중…` : movingTo === "office" ? "🏢 오피스로 출근하는 중…" : movingTo === "medieval" ? "🏰 중세 왕국으로 가는 중…" : movingTo === "fantasy" ? "🗺️ 판타지 숲으로 가는 중…" : movingTo === "creator" ? "🎬 스튜디오로 가는 중…" : movingTo === "golmok" ? "🏮 골목 마을로 가는 중…" : "🌳 마을로 나가는 중…"}</p>
+          <p>{roomHouse(movingTo) ? `🏠 ${roomName(movingTo)}으로 들어가는 중…` : movingTo === "office" ? "🏢 오피스로 출근하는 중…" : movingTo === "medieval" ? "🏰 중세 왕국으로 가는 중…" : movingTo === "fantasy" ? "🗺️ 판타지 숲으로 가는 중…" : movingTo === "creator" ? "🎬 스튜디오로 가는 중…" : movingTo === "golmok" ? "🏮 골목 마을로 가는 중…" : movingTo === "cosmos" ? "🚀 우주 연구소로 떠나는 중…" : "🌳 마을로 나가는 중…"}</p>
           <span className={styles.movingDots} aria-hidden="true"><i /><i /><i /></span>
         </div>
       )}
@@ -3198,7 +3244,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
         <div className={styles.zoneWrap} data-zones data-keep>
-          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기, 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서와 포트폴리오" : where === "golmok" ? "데이터 읽기" : "퀴즈, "}{where === "creator" || where === "golmok" ? "" : where === "fantasy" ? "AI 에이전트와 프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
+          <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기, 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서와 포트폴리오" : where === "golmok" ? "데이터 읽기" : where === "cosmos" ? "서비스 기획" : "퀴즈, "}{where === "creator" || where === "golmok" || where === "cosmos" ? "" : where === "fantasy" ? "AI 에이전트와 프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
+          {where === "cosmos" && <button type="button" className={styles.chip} aria-pressed={magnet} aria-label={`자석 신발 ${magnet ? "켜짐" : "꺼짐"}`} style={phone && magnet ? { background: "var(--color-ink)" } : undefined} title="켜면 떠다니지 않고 걸어요" onClick={() => { const on = !magnet; setMagnet(on); try { localStorage.setItem(MAGNET, on ? "1" : "0"); } catch { /* 이번에만 */ } tell(on ? "🧲 자석 신발을 켰어요. 이제 걸어 다녀요." : "🚀 자석 신발을 껐어요. 둥둥 떠다녀요!"); }}><b>{phone ? "🧲" : `🧲 자석 신발 ${magnet ? "켜짐" : "꺼짐"}`}</b></button>}
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
               {houseBoard?.asks.map((a) => <button key={`ask-${a.house}`} type="button" role="menuitem" onClick={() => { setZonesOpen(false); setHouseOpen(HOUSES.find((h) => h.id === a.house) ?? null); }}><b>🤝 룸메이트 부탁이 왔어요</b><small>{a.owner} 님의 집</small></button>)}
@@ -3208,7 +3255,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
                   <b>🏠 내 집으로 가기</b><small>{houseTitle(h)}</small>
                 </button>
               ))}
-              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || creatorOn) && (z.id !== "golmok" || golmokOn)).map((z) => (
+              {ZONES.filter((z) => (z.id !== "fantasy" || fantasyOn) && (z.id !== "creator" || creatorOn) && (z.id !== "golmok" || golmokOn) && (z.id !== "cosmos" || cosmosOn)).map((z) => (
                 <button key={z.id} type="button" role="menuitem" aria-current={z.id === where || undefined} disabled={z.id === where} onClick={() => jumpTo(z.id)}>
                   <b>{z.label}</b><small>{z.id === where ? "지금 여기" : z.note}</small>
                 </button>
@@ -3246,7 +3293,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" className={styles.chip} disabled={!mine} onClick={openLook}>👕 내 모습</button>
           <button type="button" className={styles.chip} disabled={shooting} onClick={() => void shoot()}>📷 사진 찍기</button>
           <button type="button" className={styles.chip} onClick={() => setPhonePanel((v) => (v === "team" ? null : "team"))}>👥 팀</button>
-          {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && <button type="button" className={styles.chip} onClick={() => setPhonePanel((v) => (v === "today" ? null : "today"))}>📋 오늘 할 일</button>}
+          {todayZones(studioToday, todoZone(where), creatorOn, golmokOn).length > 0 && <button type="button" className={styles.chip} onClick={() => setPhonePanel((v) => (v === "today" ? null : "today"))}>📋 오늘 할 일</button>}
           <button type="button" data-stay className={styles.chip} aria-pressed={music.on} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊 노래 끄기" : "🔇 노래 켜기"}</button>
           {music.on && !(where === "village" && !mainSong) && <button type="button" className={styles.chip} aria-pressed={songShown} onClick={() => setSongShown((v) => !v)}>🎵 {songShown ? "노래 판 숨기기" : "노래와 가사"}</button>}
           {where === "village" && !mainSong && <button type="button" className={styles.chip} onClick={() => { setMainSong(true); setMusic({ ...music, on: true }); }}>🎵 도파민 클래스 듣기</button>}
@@ -3308,7 +3355,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {titleOf(cardOf.title) && <span className={styles.titleRibbon} data-grade={titleOf(cardOf.title)?.grade}>{titleOf(cardOf.title)?.icon} {titleOf(cardOf.title)?.label}</span>}
             <b>{cardOf.name}{cardOf.pid === meId && <em>나</em>}</b>
             <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"}, 캐릭터 {cardOf.n ?? 0}명</p>
-            <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (roomHouse(cardOf.place) ? `🏠 ${roomName(cardOf.place)}` : cardOf.place === "office" ? "🏢 오피스" : cardOf.place === "medieval" ? "🏰 중세 왕국" : cardOf.place === "fantasy" ? "🗺️ 판타지 모험대" : cardOf.place === "creator" ? "🎬 크리에이터 스튜디오" : cardOf.place === "golmok" ? "🏮 골목 마을" : "마을")}</p>
+            <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (roomHouse(cardOf.place) ? `🏠 ${roomName(cardOf.place)}` : cardOf.place === "office" ? "🏢 오피스" : cardOf.place === "medieval" ? "🏰 중세 왕국" : cardOf.place === "fantasy" ? "🗺️ 판타지 모험대" : cardOf.place === "creator" ? "🎬 크리에이터 스튜디오" : cardOf.place === "golmok" ? "🏮 골목 마을" : cardOf.place === "cosmos" ? "🚀 우주 연구소" : "마을")}</p>
             {/* 「내 채널」(GAME-238): 스튜디오가 열린 사람끼리 서로 구독 */}
             <CardChannel key={cardOf.pid} nickname={cardOf.name} />
             <div className={styles.cardActions}>
@@ -3417,7 +3464,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {seat && !nearRoulette && !nearMail && !nearHouse && !nearStand && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={sit}><kbd>스페이스</kbd> 앉기</button>}
       {sheepNear !== null && sheepGot === null && !sheepOpen && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); catchSheep(sheepNear); }}><kbd>E</kbd> 🐑 붉은 양 잡기!</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
-      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오, 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
+      {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오, 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "cosmos" ? "🚀 우주 연구소 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : where === "cosmos" ? "🏮 골목 마을로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
       {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "apply" && marketDay ? (gmNight ? "🏮 야시장 가기" : "🏮 야시장 여는 때 보기") : nearStand === "apply" ? "🎪 야시장 입점 신청하기" : nearStand === "rank" ? "🏆 야시장 판매 랭킹 보기" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myScreen ? "🖥️ 화면 공유 끝내기" : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearHouse && !houseOpen && !door && !nearStand && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openHouse.current(nearHouse); }}><kbd>E</kbd> {houseHint(nearHouse, houseBoard)}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견과 버그 신고 넣기</button>}
@@ -3449,7 +3496,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {houseDue && houseBoard && !houseOpen && <HouseDueChip left={new Date(houseDue.paidUntil).getTime() - new Date(houseBoard.now).getTime()} onOpen={() => { keys.current.clear(); target.current = null; setHouseOpen(HOUSES.find((h) => h.id === houseDue.id) ?? null); }} />}
       {houseNotice && !houseOpen && <HouseNotice board={houseNotice} onSeen={() => { houseCall({ do: "seen" }).then(setHouseBoard).catch(() => {}); }} onClose={() => setHouseNotice(null)} />}
       {photosOpen && <PhotoDialog image={village.gallery} onClose={() => setPhotosOpen(false)} onShoot={() => void shoot()} />}
-      {shot && <CameraDialog studio={shotFromSet} photo={shot} place={guideZone(where) === "creator" ? "village" : guideZone(where) as Exclude<Where, RoomPlace | "creator" | "golmok">} onClose={() => { setShot(null); setShotFromSet(false); }} />}
+      {shot && <CameraDialog studio={shotFromSet} photo={shot} place={guideZone(where) === "creator" ? "village" : guideZone(where) as Exclude<Where, RoomPlace | "creator" | "golmok" | "cosmos">} onClose={() => { setShot(null); setShotFromSet(false); }} />}
 
       {chosen && (
         // 다른 사람 카드(2026-12-03 사용자 「전신 사진도 보이게, 창 넓혀서 정보 위·기능 아래」): 사람 목록 전신 카드와 같은 모양
@@ -3538,13 +3585,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
               onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
           </div>)}
-          {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && (!phone || phonePanel === "today") && (!phone && panelsFold.is(folded, "today") ? (
+          {todayZones(studioToday, todoZone(where), creatorOn, golmokOn).length > 0 && (!phone || phonePanel === "today") && (!phone && panelsFold.is(folded, "today") ? (
             <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? `, 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
               📋 <small>오늘 할 일</small>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>} ▸
             </button>
           ) : (<div className={styles.foldBox}>
             <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" aria-label="오늘 할 일 접기" onClick={() => (phone ? setPhonePanel(null) : panelsFold.set("today", true))}>{phone ? "✕" : "◀"}</button>
-            <TodayPanel key={zoneOfWhere(where)} today={studioToday} here={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
+            <TodayPanel key={todoZone(where)} today={studioToday} here={todoZone(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
           </div>))}
         </div>
       )}
@@ -3714,7 +3761,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
       {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
       {notebook && <CaseNotebook cases={cases} later={casesLater} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) jumpTo(zone as Where, () => setCaseWay(null)); }} onClose={() => setNotebook(false)} />}
-      {guideOpen && <GuideDialog where={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onApply={stalls ? () => { setGuideOpen(false); setApplyOpen(true); } : undefined} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
+      {guideOpen && <GuideDialog where={todoZone(where)} creatorOn={creatorOn} golmokOn={golmokOn} onApply={stalls ? () => { setGuideOpen(false); setApplyOpen(true); } : undefined} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
       {/* 걸어 둔 판은 어느 존에 있든 출발·결과를 알린다 */}
       <RaceWatch kick={raceKick} quiet={raceOpen} onOpen={() => setRaceOpen(true)} />
       {feedOpen && <FeedDialog images={village} onGrown={() => rejoin("🐉 드래곤이 쑥 자랐어요!")} onClose={() => setFeedOpen(false)} />}

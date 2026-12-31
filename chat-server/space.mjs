@@ -134,6 +134,13 @@ export const GOLMOK_DOOR = { x: 5190, y: 2550 };
 export const GOLMOK_START = { x: 660, y: 2540 };
 export const GOLMOK_EXIT = { x: 170, y: 2540 };
 export const GOLMOK_OUTSIDE = { x: 5020, y: 2550 };
+/** 우주 연구소(GAME-350, 2027-01-01). 골목 마을 아랫골목 오른쪽 끝 ↔ 우주 도착 게이트. 화면(lib/space/cosmos.ts)과 같은 값.
+ *  만드는 중이라 SPACE_COLLECTION에 넣지 않는다 → 관리자만 들어간다(mayEnter) */
+export const COSMOS_AREA = { left: 230, right: 5170, top: 1020, bottom: 3300 };
+export const COSMOS_DOOR = { x: 5190, y: 2480 };
+export const COSMOS_START = { x: 900, y: 2230 };
+export const COSMOS_EXIT = { x: 620, y: 2130 };
+export const COSMOS_OUTSIDE = { x: 5010, y: 2480 };
 /** 넘어가는 경계선(2026-12-07 사용자 「존을 선 넘으면 입장가능하게」): 문 앞 작은 원 대신 이 띠 안 어디서든 넘어간다.
  *  doorBand는 바깥 장소 쪽(들어가기), exitBand는 그 존 안(나가기). 화면(lib/space/world·office·medieval·fantasy)과 같은 값 */
 export const GATE_BANDS = {
@@ -144,6 +151,7 @@ export const GATE_BANDS = {
   creator: { doorBand: { left: 5190, right: 5400, top: 1680, bottom: 2100 }, exitBand: { left: 170, right: 260, top: 1570, bottom: 1730 } },
   // 골목 마을: 스튜디오 오른쪽 끝 띠로 들어가고, 골목 입구 아치 폭으로 나간다
   golmok: { doorBand: { left: 5150, right: 5230, top: 2430, bottom: 2670 }, exitBand: { left: 120, right: 230, top: 2420, bottom: 2670 } },
+  cosmos: { doorBand: { left: 5140, right: 5280, top: 2380, bottom: 2580 }, exitBand: { left: 500, right: 740, top: 2060, bottom: 2170 } },
 };
 /** 띠 안인지. 서버 자리는 화면보다 조금 늦으니 slack만큼 넉넉히 본다 */
 const inBand = (p, r, slack = 0) => p.x >= r.left - slack && p.x <= r.right + slack && p.y >= r.top - slack && p.y <= r.bottom + slack;
@@ -154,9 +162,10 @@ const ZONE = {
   fantasy: { area: FANTASY_AREA, door: FANTASY_DOOR, start: FANTASY_START, exit: FANTASY_EXIT, outside: FANTASY_OUTSIDE, parent: 'medieval' },
   creator: { area: CREATOR_AREA, door: CREATOR_DOOR, start: CREATOR_START, exit: CREATOR_EXIT, outside: CREATOR_OUTSIDE },
   golmok: { area: GOLMOK_AREA, door: GOLMOK_DOOR, start: GOLMOK_START, exit: GOLMOK_EXIT, outside: GOLMOK_OUTSIDE, parent: 'creator' },
+  cosmos: { area: COSMOS_AREA, door: COSMOS_DOOR, start: COSMOS_START, exit: COSMOS_EXIT, outside: COSMOS_OUTSIDE, parent: 'golmok' },
 };
 /** 안내 글에 쓰는 존 이름(테스트 중인 존 포함) */
-const ZONE_NAME = { ...SPACE_COLLECTION, creator: '크리에이터 스튜디오', golmok: '골목 마을' };
+const ZONE_NAME = { ...SPACE_COLLECTION, creator: '크리에이터 스튜디오', golmok: '골목 마을', cosmos: '우주 연구소' };
 /** 그 존의 바깥 장소(나가면 가는 곳) */
 export const parentOf = (place) => (houseOf(place) ? HOUSE_DOORS[houseOf(place)].place : ZONE[place]?.parent ?? 'village');
 /** 그 장소의 넓이(집 안은 가장 넓은 방) */

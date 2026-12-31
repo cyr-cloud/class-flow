@@ -98,6 +98,11 @@ const KINDS = {
   'gm-lamp': [75, 229, 34, 22], 'gm-tree': [366, 370, 70, 40], 'gm-bigtree': [562, 568, 110, 50], 'gm-blossom': [394, 395, 80, 40], 'gm-planter': [188, 129, 170, 40], 'gm-bike': [206, 147, 180, 30],
   'gm-stall-red': [319, 360, 290, 80], 'gm-stall-yellow': [319, 363, 290, 80], 'gm-stall-green': [319, 360, 290, 80], 'gm-stall-pink': [319, 361, 290, 80], 'gm-stall-blue': [319, 363, 290, 80], 'gm-stall-purple': [319, 361, 290, 80],
   'gm-bench': [216, 148, 187, 36], 'gm-rtable': [141, 164, 100, 40], 'gm-chair': [94, 159, 0, 0], 'gm-stable': [150, 155, 110, 40], 'gm-stool': [84, 105, 48, 24],
+  // 우주 연구소(GAME-350)
+  'cs-obs': [640, 532, 560, 130], 'cs-ctrl': [900, 614, 820, 150], 'cs-ailab': [640, 497, 560, 130], 'cs-gate': [680, 351, 560, 110], 'cs-dock': [660, 718, 580, 170],
+  'cs-green': [640, 499, 580, 130], 'cs-cafe': [440, 443, 420, 110], 'cs-garage': [800, 404, 740, 130], 'cs-comm': [640, 516, 540, 120], 'cs-worm': [460, 474, 400, 90],
+  'cs-bench': [216, 121, 187, 36], 'cs-lamp': [64, 134, 40, 24], 'cs-planter': [150, 150, 110, 40], 'cs-crate': [150, 167, 130, 40], 'cs-table': [150, 131, 100, 36], 'cs-stool': [90, 76, 48, 22],
+  'cs-hoop': [150, 59, 0, 0], 'cs-hoop2': [150, 58, 0, 0], 'cs-chair': [150, 126, 120, 36], 'cs-kiosk': [140, 159, 110, 36],
   'gm-ltable': [300, 162, 270, 50], 'gm-lbench': [300, 118, 0, 0], 'gm-mat': [234, 139, 0, 0],
 } satisfies Record<string, [number, number, number, number]>;
 export type Kind = keyof typeof KINDS;
@@ -129,6 +134,7 @@ const SEATS: Partial<Record<Kind, Spot[]>> = {
   // PD 책상 뒤 의자(2026-12-22 「이 의자는 왜 못 앉아?」 · 앉은 사람은 ON AIR로 채널 홍보). 합성 시험 seat/pick2.png에서 사용자가 고름: 앞판 36% · 높이 55
   'cr-pddesk': [{ x: 0, y: -130 }],
   // 골목 마을(GAME-269): 공원 벤치 둘, 의자 · 스툴 하나, 긴 의자 셋, 돗자리 둘(바닥)
+  'cs-bench': [{ x: -46, y: 2 }, { x: 46, y: 2 }], 'cs-stool': [{ x: 0, y: 2 }], 'cs-chair': [{ x: 0, y: 2 }],
   'gm-bench': [{ x: -46, y: 2 }, { x: 46, y: 2 }], 'gm-chair': [{ x: 0, y: 2 }], 'gm-stool': [{ x: 0, y: 2 }],
   'gm-lbench': [{ x: -90, y: 2 }, { x: 0, y: 2 }, { x: 90, y: 2 }], 'gm-mat': [{ x: -50, y: -30 }, { x: 50, y: -30 }],
 };
@@ -279,6 +285,7 @@ const LIFT: Partial<Record<Kind, number>> = { bench: 20, desk2: 25, table2: 22, 
   // 크리에이터(앉기 시험 generated/characters/creator/seat-pick.png: 안락의자 62 · 벤치 44 · 감독 의자 58 — 사용자가 58로 고름)
   'cr-armchair': 62, 'cr-bench': 44, 'cr-dchair': 58, 'cr-pddesk': 55,
   // 골목 마을(GAME-269): 처음 값 62는 운영에서 등받이에 앉은 것처럼 높아 보여 46으로 낮춤(2026-12-23, 사용자 확인 필요)
+  'cs-bench': 46, 'cs-stool': 56, 'cs-chair': 50,
   'gm-bench': 46, 'gm-chair': 50, 'gm-stool': 72, 'gm-lbench': 72 };
 export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: Rect, extra: { blocks?: Rect[]; floor?: (p: Spot) => boolean } = {}): GameMap {
   const props: Prop[] = placed.map(({ kind, x, y }) => {
