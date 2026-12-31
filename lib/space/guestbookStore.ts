@@ -1,6 +1,6 @@
 import 'server-only';
 import { createUserClient } from '@/lib/supabase/server';
-import type { GuestEntry, SocialKind, VillageComment } from './guestbook';
+import type { CommentKind, GuestEntry, SocialKind, VillageComment } from './guestbook';
 
 // 마을 방명록 · 좋아요 · 댓글 (GAME-210). 권한·한도는 DB 함수가 확인한다. P0001은 사용자에게 보여 줄 글
 const say = (e: { code?: string; message: string }, fallback: string) => (e.code === 'P0001' ? e.message : fallback);
@@ -23,11 +23,11 @@ export async function toggleLike(kind: SocialKind, id: number): Promise<{ liked:
   const d = data as { liked?: unknown; likes?: unknown };
   return { liked: d.liked === true, likes: Number(d.likes) || 0 };
 }
-export async function listComments(kind: SocialKind, id: number): Promise<VillageComment[] | null> {
+export async function listComments(kind: CommentKind, id: number): Promise<VillageComment[] | null> {
   const { data, error } = await (await createUserClient()).rpc('village_comment_list', { p_kind: kind, p_id: id });
   return error || !Array.isArray(data) ? null : (data as VillageComment[]);
 }
-export async function addComment(kind: SocialKind, id: number, body: string): Promise<string | null> {
+export async function addComment(kind: CommentKind, id: number, body: string): Promise<string | null> {
   const { error } = await (await createUserClient()).rpc('village_comment_add', { p_kind: kind, p_id: id, p_body: body });
   return error ? say(error, '댓글을 달지 못했어요.') : null;
 }

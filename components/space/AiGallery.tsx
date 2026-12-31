@@ -11,6 +11,7 @@ import { compressImage, MAX_UPLOAD_BYTES } from "@/lib/board/image";
 import { AI_CAPTION_MAX, AI_ENTRY_PAWS, AI_PRIZES, AI_VOTES, type AiEntry, type AiGalleryState } from "@/lib/space/aiGallery";
 import { PHOTO_REASONS, type PhotoReason } from "@/lib/space/photos";
 import { ImagePicker } from "./ImagePicker";
+import AiComments from "./AiComments";
 import { footprintsChanged } from "@/lib/footprints/changed";
 
 async function call(body: Record<string, unknown>): Promise<{ gallery?: AiGalleryState; note?: string; message?: string }> {
@@ -111,7 +112,8 @@ export default function AiGallery() {
                   <button type="button" disabled={busy || (!e.post && !e.voted && g.votesLeft <= 0)} aria-pressed={e.voted} onClick={() => load({ do: "vote", id: e.id })}
                     className={`w-full rounded-full py-1 text-xs font-bold disabled:opacity-40 ${e.voted ? "bg-mocha text-paper" : "border border-line-strong text-ink-soft"}`}>{e.post ? (e.voted ? "❤️ 좋아요 누름" : "🤍 좋아요") : e.voted ? "❤️ 투표함 (다시 누르면 취소)" : "🤍 투표"}</button>
                 )}
-                {e.votes !== null && <p className="text-[11px] text-mute">{e.post ? `${e.post.author}, ♥ ${e.votes}, 댓글 ${e.post.comments}` : `받은 표 ${e.votes}`}{e.reports ? `, 신고 ${e.reports}` : ""}</p>}
+                {e.votes !== null && <p className="text-[11px] text-mute">{e.post ? `${e.post.author}, ♥ ${e.votes}` : `받은 표 ${e.votes}`}{e.reports ? `, 신고 ${e.reports}` : ""}</p>}
+                <button type="button" onClick={() => setOpen(e)} className="text-[11px] font-semibold text-mocha-deep hover:underline">💬 댓글 {e.comments}</button>
               </div>
             </li>
           ))}
@@ -137,10 +139,10 @@ export default function AiGallery() {
         <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3 bg-black/80 p-4" onClick={() => setOpen(null)}>
           <div className="flex max-h-full w-full max-w-3xl flex-col items-center gap-2" onClick={(ev) => ev.stopPropagation()}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={open.url} alt={open.caption || "AI 갤러리 작품"} className="max-h-[80dvh] max-w-full rounded-xl object-contain shadow-2xl" />
-          <div className="w-full space-y-2 rounded-2xl bg-cream p-3">
+          <img src={open.url} alt={open.caption || "AI 갤러리 작품"} className="max-h-[52dvh] max-w-full rounded-xl object-contain shadow-2xl" />
+          <div className="w-full space-y-2 overflow-y-auto rounded-2xl bg-cream p-3">
           {open.caption && <p className="text-ink-soft">{open.caption}</p>}
-          {open.post && <a href={open.post.path} target="_blank" rel="noopener" className="inline-block text-xs font-bold text-mocha-deep underline underline-offset-2">💬 댓글 보고 남기기</a>}
+          <AiComments key={open.id} id={open.id} admin={g.admin} locked={open.status === "hidden"} onCount={(n) => setG((s) => s && { ...s, entries: s.entries.map((x) => (x.id === open.id ? { ...x, comments: n } : x)) })} />
           <div className="flex flex-wrap gap-1.5">
             {(open.mine || g.admin) && <button type="button" disabled={busy} onClick={async () => { if (!confirm("이 작품을 지울까요? 지우면 되돌릴 수 없어요.")) return; await load({ do: "delete", id: open.id }); setOpen(null); }} className="rounded-full bg-[#e5342a] px-3 py-1.5 text-xs font-bold text-paper hover:bg-[#c92a21] disabled:opacity-50">🗑 지우기</button>}
             {g.admin && <button type="button" disabled={busy} onClick={async () => { await load({ do: open.status === "hidden" ? "show" : "hide", id: open.id }); setOpen(null); }} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold">{open.status === "hidden" ? "다시 보이기" : "숨기기"}</button>}

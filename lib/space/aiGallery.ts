@@ -11,7 +11,10 @@ export const AI_ENTRY_PAWS = 5;
 
 export interface AiTheme { title: string; prompt: string; tip: string; face: boolean; /** 유코의 아지트와 연동하는 달의 프롬프트 코드(GAL-11). 있으면 올리는 곳은 아지트, 표는 결과물 좋아요 */ code: string | null }
 export interface AiEntry { id: number; url: string; caption: string; mine: boolean; status: 'visible' | 'hidden'; voted: boolean; reported: boolean; votes: number | null; reports: number | null;
-  /** 아지트에서 온 결과물(GAL-11). 스튜디오에서 바로 낸 작품은 null */ post: { path: string; author: string; comments: number } | null }
+  /** 아지트에서 온 결과물(GAL-11). 스튜디오에서 바로 낸 작품은 null */ post: { path: string; author: string; comments: number } | null;
+  comments: number }
+/** 작품 댓글(GAL-14). 번호는 마을 댓글이면 숫자, 아지트 결과물 댓글이면 uuid라 글자로 다룬다 */
+export interface AiComment { id: string; body: string; author: string; mine: boolean; hidden: boolean; reported: boolean; at: string }
 export interface AiRank { rank: number; votes: number; nickname: string | null; url: string | null; caption: string; mine: boolean }
 export interface AiGalleryState {
   week: string; phase: 'entry' | 'vote'; admin: boolean; theme: AiTheme | null; votesLeft: number;

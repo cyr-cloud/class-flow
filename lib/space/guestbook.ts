@@ -10,6 +10,8 @@ export const COMMENT_DAILY = 30;
 /** 좋아요·댓글이 붙는 곳: 사진관 사진 · 방명록 글 */
 export const SOCIAL_KINDS = ['photo', 'guest'] as const;
 export type SocialKind = (typeof SOCIAL_KINDS)[number];
+/** 댓글만 붙는 곳까지: AI 갤러리 작품(GAL-14). 좋아요는 투표가 대신한다 */
+export type CommentKind = SocialKind | 'aigallery';
 export const isSocialKind = (v: unknown): v is SocialKind => v === 'photo' || v === 'guest';
 /** 신고 이유는 사진과 같다 */
 export const TEXT_REASONS = PHOTO_REASONS;

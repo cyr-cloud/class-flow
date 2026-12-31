@@ -4,7 +4,8 @@ import { authConfig } from '@/lib/auth/config';
 import { IMAGE_CONTENT_TYPE, detectImageType } from '@/lib/gallery/model';
 import { createUserClient } from '@/lib/supabase/server';
 import { AI_CAPTION_MAX, AI_GALLERY_BUCKET, AI_IMAGE_MAX } from '@/lib/space/aiGallery';
-import { addAiEntry, deleteAiEntry, readAiGallery, removeAiFile, reportAiEntry, setAiEntry, voteAiEntry } from '@/lib/space/aiGalleryStore';
+import { addAiComment, addAiEntry, aiComments, deleteAiEntry, readAiGallery, removeAiComment, removeAiFile, reportAiComment, reportAiEntry, setAiEntry, voteAiEntry } from '@/lib/space/aiGalleryStore';
+import { COMMENT_MAX } from '@/lib/space/guestbook';
 import { isPhotoReason } from '@/lib/space/photos';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,24 @@ export const dynamic = 'force-dynamic';
 // 「내 얼굴이거나 얼굴이 없는 그림」 확인(agree)을 받아야 DB가 받아 준다.
 // JSON으로 부르면 보기 · 투표 · 신고 · 지우기: { do: 'state' | 'vote' | 'report' | 'delete' | 'hide' | 'show', id?, reason? } → 바뀐 갤러리를 돌려준다
 const headers = { 'Cache-Control': 'private, no-store' };
+// 댓글(GAL-14): { do: 'comments', id } · { do: 'comment', id, body } · { do: 'uncomment', id, comment } · { do: 'reportcomment', id, comment, reason } → 그 작품의 댓글
+async function talk(body: Record<string, unknown>, userId: string): Promise<Response> {
+  const { id, comment } = body, bad = Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+  if (!Number.isSafeInteger(id)) return bad;
+  let r: { error?: string } = {};
+  if (body.do === 'comment') {
+    if (typeof body.body !== 'string' || !body.body.trim() || body.body.trim().length > COMMENT_MAX) return Response.json({ message: `댓글은 1~${COMMENT_MAX}자로 적어 주세요.` }, { status: 400 });
+    r = await addAiComment(id as number, userId, body.body);
+  } else if (body.do !== 'comments') {
+    if (typeof comment !== 'string' || !/^[0-9a-f-]{1,36}$/.test(comment)) return bad;
+    if (body.do === 'reportcomment' && !isPhotoReason(body.reason)) return Response.json({ message: '신고 이유를 골라 주세요.' }, { status: 400 });
+    r = body.do === 'uncomment' ? await removeAiComment(id as number, comment) : await reportAiComment(id as number, comment, body.reason as string);
+  }
+  if (r.error) return Response.json({ message: r.error }, { status: 409 });
+  const out = await aiComments(id as number);
+  return out.comments ? Response.json({ comments: out.comments }, { headers }) : Response.json({ message: out.error }, { status: 409 });
+}
+
 async function act(body: Record<string, unknown>, admin: boolean): Promise<Response> {
   const id = body.id;
   if (body.do !== 'state' && !Number.isSafeInteger(id)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
@@ -45,6 +64,7 @@ export async function POST(request: Request) {
   if (!me.open || !me.userId) return Response.json({ message: '아직 쓸 수 없어요.' }, { status: 403 });
   if ((request.headers.get('content-type') ?? '').includes('application/json')) {
     const body = await request.json().catch(() => null);
+    if (body && ['comments', 'comment', 'uncomment', 'reportcomment'].includes((body as { do?: string }).do ?? '')) return talk(body as Record<string, unknown>, me.userId);
     return body && typeof body === 'object' ? act(body as Record<string, unknown>, me.access === 'admin') : Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
   }
   try {
