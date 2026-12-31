@@ -5,6 +5,8 @@ import HomeEntry from '@/components/home/HomeEntry';
 import { CHANNELS, coursePath } from '@/lib/course/model';
 import { galleryImageUrl, postPath } from '@/lib/gallery/model';
 import { homeFeed } from '@/lib/home/store';
+import LaunchCards from '@/components/launch/LaunchCards';
+import { listLaunches } from '@/lib/launch/store';
 import { plainSummary } from '@/lib/share/meta';
 
 // 공개 강의·결과물이 바뀌면 바로 보이게 매번 새로 읽는다.
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic';
 // 메인(HOME-01): 위쪽은 원래 첫 화면(강사 수업 열기 · 학생 참여 코드 입장) 그대로,
 // 아래에 공개 강의 카드와 최근 결과물을 붙인다. 공개 강의만 — 링크 공개·준비 중은 나오지 않는다.
 export default async function Home() {
-  const { courses, posts } = await homeFeed();
+  const [{ courses, posts }, launches] = await Promise.all([homeFeed(), listLaunches('new', 3)]);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 
   return (
@@ -55,6 +57,20 @@ export default async function Home() {
           </ul>
         )}
       </section>
+
+      {/* 서비스 발사대(GAL-18, 2026-12-31 사용자 「누구나 접근 가능하도록 사이트쪽에도 따로 코너」) */}
+      {launches && (
+        <section aria-labelledby="home-launch" className="page-shell mt-16">
+          <p className="eyebrow">LAUNCH PAD</p>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <h2 id="home-launch" className="text-2xl font-bold text-ink">서비스 발사대</h2>
+            <Link href="/launch" className="rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-mocha hover:text-mocha">모두 보기 →</Link>
+          </div>
+          <p className="mt-1 text-sm text-ink-soft">수강생이 직접 만든 서비스를 써 보고, 어디서 멈칫했는지 알려 주세요.</p>
+          <div className="mt-6">{launches.items.length > 0 ? <LaunchCards items={launches.items} />
+            : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-sm text-mute">첫 번째 서비스를 기다리고 있어요. <Link href="/launch/new" className="font-semibold text-mocha underline">내 서비스 올리기</Link></p>}</div>
+        </section>
+      )}
 
       {posts.length > 0 && (
         <section aria-labelledby="home-posts" className="page-shell mt-16">

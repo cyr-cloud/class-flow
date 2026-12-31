@@ -18,6 +18,10 @@ export async function runGalleryCleanup(): Promise<{ releasedImages: number; rem
   // 완전 삭제된 결과물이 쓰던 이미지 수(이 파일들은 아래 2)에서 함께 지워진다)
   const releasedImages = new Set(((purged.data as { image_path: string }[] | null) ?? []).map((r) => r.image_path)).size;
 
+  // 지운 지 30일 지난 서비스(GAL-18). 그림은 아래 2)에서 함께 지워진다
+  const launches = await admin.rpc('launch_purge');
+  if (launches.error) throw new Error('지운 서비스 정리 실패: ' + launches.error.message);
+
   let removedImages = 0;
   for (let round = 0; round < 10; round++) { // 한 번에 최대 5,000장
     const { data, error } = await admin.rpc('gallery_orphan_images', { p_limit: 500 });

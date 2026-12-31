@@ -130,9 +130,19 @@ const MATE: Record<string, [string, string]> = {
   lost: ['집을 룸메이트가 이어받았어요', '월세 날에 발자국이 모자라서, 룸메이트가 전부 내고 새 집주인이 됐어요. 둔 가구는 내 가방에 있어요.'],
   gone: ['살던 집이 비었어요', '월세 날에 두 사람 모두 발자국이 모자랐어요.'],
 };
+// 서비스 발사대(GAL-18). DB 202612310800_launch_pad가 'launch-종류-서비스[-후기]'로 넣는다
+const LAUNCH_NOTE: Record<string, [string, string, string]> = {
+  new: ['🚀', '새 서비스가 올라왔어요', '바로 공개됐어요. 주소와 화면이 괜찮은지 확인해 주세요.'],
+  go: ['🚀', '내 서비스가 발사됐어요!', '다섯 명이 써 봤고, 후기를 보고 고쳤어요. 「발사했어요」 칸에서 볼 수 있어요.'],
+  review: ['📝', '내 서비스에 후기가 왔어요', '도움이 됐다면 「도움 됐어요」를 눌러 주세요. 쓴 사람이 연료를 하나 더 받아요.'],
+  helped: ['⛽', '내 후기가 도움이 됐대요!', '고마운 마음으로 연료를 하나 더 받았어요.'],
+  report: ['🚩', '서비스 발사대에 신고가 들어왔어요', '관리자 화면에서 이유를 보고 숨기거나 그대로 둘 수 있어요.'],
+};
 export function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
   const s = stallNotice(key);
   if (s) return { icon: '🎪', title: STALL[s][0], body: STALL[s][1], letter: false, href: s === 'new' ? '/admin/stalls' : '/space' };
+  const l = /^launch-(new|go|review|helped|report)-(\d+)(?:-\d+)?$/.exec(key);
+  if (l) { const [icon, title, body] = LAUNCH_NOTE[l[1]]; return { icon, title, body, letter: false, href: l[1] === 'report' ? '/admin/launch' : `/launch/${l[2]}` }; }
   const r = /^mate-([a-z]+)-\d+$/.exec(key)?.[1];
   if (r && MATE[r]) return { icon: '🤝', title: MATE[r][0], body: MATE[r][1], letter: false };
   // GAME-126 · 2026-12-08 사용자 「각 부문별 1등 100, 2등 50, 3등 30」 — 2·3위는 'mvp-YYYY-MM-부문-2' · '-3'

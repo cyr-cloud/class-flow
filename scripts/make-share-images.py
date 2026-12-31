@@ -34,3 +34,4 @@ c = flat('#eef3f7', '#cfe0ec'); put(c, pic('illustrations/teacher.webp', 540), 8
 c = flat('#f3ebe6', '#d9c1b3'); put(c, pic('illustrations/teacher.webp', 565, True), 930, 631); words(c, '내 수업', '수업을 만들고\n차시와 자료를 관리해요'); save(c, 'courses')
 c = flat('#fbf3dc', '#f2dc9c'); put(c, pic('home/throne.webp', 480), 930, 585); put(c, pic('home/crown.webp', 105), 930, 135); words(c, '레벨 랭킹', '누가 가장 많이 걸었을까요?\n이번 순위를 확인해요'); save(c, 'ranking')
 c = flat('#f3eef7', '#ddd0ea'); put(c, pic('home/dance-011.webp', 300), 710, 520); put(c, pic('home/dance-097.webp', 300), 1085, 520); put(c, pic('home/dance-007.webp', 390), 900, 590); words(c, '내 캐릭터', '캐릭터를 모으고\n옷장을 꾸며 보세요'); save(c, 'characters')
+c = flat('#e9edf6', '#c3cfe6'); c.alpha_composite(pic('space/fx/comet.webp', 190), (650, 60)); put(c, pic('home/rare-089.webp', 390), 800, 590); put(c, pic('home/rare-057.webp', 300), 1035, 590); words(c, '서비스 발사대', '우리가 만든 서비스를\n써 보고 도와줘요'); save(c, 'launch')
