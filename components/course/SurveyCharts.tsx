@@ -21,10 +21,10 @@ export function Bars({ rows }: { rows: CountRow[] }) {
 export function Words({ title, list }: { title: string; list: string[] }) {
   if (list.length === 0) return null;
   return (
-    <section>
-      <h2 className="text-lg font-bold text-ink">{title} <span className="text-sm font-normal text-mute">{list.length}개</span></h2>
-      <ul className="mt-3 columns-1 gap-3 sm:columns-2">
-        {list.map((t, i) => <li key={i} className="mb-3 break-inside-avoid whitespace-pre-line break-words rounded-2xl border border-line bg-cream px-4 py-3 text-ink">{t}</li>)}
+    <section className={surveyCard}>
+      <h2 className="font-bold text-ink">{title} <span className="ml-1 text-sm font-normal tabular-nums text-mute">{list.length}개</span></h2>
+      <ul className="mt-3 divide-y divide-line">
+        {list.map((t, i) => <li key={i} className="whitespace-pre-line break-words py-3.5 text-[17px] leading-relaxed text-ink last:pb-0">{t}</li>)}
       </ul>
     </section>
   );

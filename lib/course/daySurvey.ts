@@ -72,7 +72,7 @@ export function scoreRows(values: number[]): { average: string; rows: [string, n
   };
 }
 /** 「없음」, 「.」처럼 내용이 없는 답은 결과 글 모음에서 뺀다 */
-export const realAnswers = (list: string[]) => list.map((t) => t.trim()).filter((t) => t && !/^(없음|없어요|없습니다|없다|x|-|\.+)[.!~ ]*$/i.test(t));
+export const realAnswers = (list: string[]) => list.map((t) => t.trim()).filter((t) => t && !/^(없음|없어요?|없습니[다더당]|없네요|없다|x|-|\.+)[.!~ ]*$/i.test(t));
 
 // 강사 설정 칸은 한국 시간(datetime-local)으로 적는다
 export const toSeoulInput = (iso: string) => new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 16);

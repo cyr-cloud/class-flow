@@ -8,6 +8,7 @@ import { getDay, getManagedCourse } from '@/lib/course/dayStore';
 import { realAnswers, scoreRows, seoulText } from '@/lib/course/daySurvey';
 import { createUserClient } from '@/lib/supabase/server';
 import { CopyNewsEmails } from '../../../../CopyNewsEmails';
+import { SurveyTabs } from '../../../../SurveyTabs';
 import { requireTeacherPage } from '../../../../guard';
 import NotTeacher from '../../../../NotTeacher';
 
@@ -59,28 +60,23 @@ export default async function SurveyAnswersPage({ params }: { params: Promise<{ 
       <p className="mt-2 text-sm text-ink-soft">{course.title}. 강사에게만 보여요.</p>
       {error && <p role="alert" className="mt-4 text-sm text-mocha-deep">답을 불러오지 못했어요. 새로고침해 주세요.</p>}
       {answers.length === 0 ? !error && <p className="mt-8 rounded-2xl border border-dashed border-line-strong px-5 py-10 text-center text-ink-soft">아직 받은 답이 없어요.</p> : (
-        <>
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <Score title="수업은 어떠셨나요?" values={answers.map((a) => a.rating)} />
-            <Score title="클래스플로우로 수업한 경험은 어떠셨나요?" values={answers.flatMap((a) => a.tool_rating ?? [])} />
-          </div>
-          {answers.some((a) => a.email) && <CopyNewsEmails emails={news} />}
-          <div className="mt-10 grid gap-10">
-            {texts.map(([label, k]) => <Words key={k} title={label} list={realAnswers(answers.map((a) => a[k] ?? ''))} />)}
-          </div>
-          <section aria-labelledby="each" className="mt-12">
-            <h2 id="each" className="text-lg font-bold text-ink">한 사람씩 보기</h2>
-            <ol className="mt-3 divide-y divide-line rounded-2xl border border-line-strong bg-paper px-5">
-              {answers.map((a) => (
-                <li key={a.id} className="py-4">
-                  <p className="font-semibold text-ink">수업 {a.rating}점{a.tool_rating ? `, 클래스플로우 ${a.tool_rating}점` : ''} <span className="ml-1 text-xs font-normal text-mute">{seoulText(a.created_at)}</span></p>
-                  {a.email && <p className="mt-1 break-all text-xs text-mute">{a.email}, 소식 {a.news ? '받기' : '안 받기'}, 안내 메일 {a.mailed_at ? '보냄' : '안 보냄'}</p>}
-                  {texts.map(([label, k]) => a[k] && <p key={k} className="mt-1.5 whitespace-pre-line break-words text-sm text-ink-soft"><b className="font-medium text-ink">{label}:</b> {a[k]}</p>)}
-                </li>
-              ))}
-            </ol>
-          </section>
-        </>
+        <SurveyTabs
+          people={answers.map((a) => ({
+            id: a.id, at: seoulText(a.created_at), rating: a.rating, toolRating: a.tool_rating,
+            contact: a.email ? `${a.email}, 소식 ${a.news ? '받기' : '안 받기'}, 안내 메일 ${a.mailed_at ? '보냄' : '안 보냄'}` : null,
+            texts: texts.map(([label, k]) => ({ label, text: (a[k] ?? '').trim() })),
+          }))}
+          all={<>
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
+              <Score title="수업은 어떠셨나요?" values={answers.map((a) => a.rating)} />
+              <Score title="클래스플로우로 수업한 경험은 어떠셨나요?" values={answers.flatMap((a) => a.tool_rating ?? [])} />
+            </div>
+            <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+              {texts.map(([label, k]) => <Words key={k} title={label} list={realAnswers(answers.map((a) => a[k] ?? ''))} />)}
+            </div>
+            {answers.some((a) => a.email) && <CopyNewsEmails emails={news} />}
+          </>}
+        />
       )}
     </PageContainer>
   );
