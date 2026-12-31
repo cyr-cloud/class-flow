@@ -62,6 +62,8 @@ export default async function DayPage({ params, searchParams }: Props) {
   const live = gate.deck.open && gate.guide.open ? await dayLive(day.id).catch(() => null) : null;
   const liveLabs = live?.labs.length ? live.labs : null;
   const surveyFirst = !!gate.gate && (!gate.deck.open || !gate.guide.open);
+  // CLS-141 2026-12-31 사용자 「사후 설문 참여를 위로 올려서 티나게, 참여한 사람한텐 더이상 안보이게」
+  const surveyTop = surveyFirst || gate.surveyOpen || !!gate.token;
   const qna = dayLessons.filter((l) => /^Q&A/.test(l.title));
   // 실시간 수업이 붙은 차시는 교안 입구를 수업 화면 하나로 — 교안만 보이는 미리보기·웹교안 버튼은 뺀다(CLS-69)
   const classScreen = !!live && (live.live || live.deck);
@@ -89,8 +91,8 @@ export default async function DayPage({ params, searchParams }: Props) {
 
       {/* 공유 링크로 들어오면 교안이 바로 보이고, 실시간 수업 중이면 강사 화면을 따라간다 (CLS-42) */}
       <div className="mt-6 grid gap-3">
-        {/* 설문은 자료가 잠겼을 때만 맨 위 — 평소에는 맨 아래에 접어 둔다. 사용자 「날짜 칸 클릭하니까 설문조사가 열리는데? 이상함」(CLS-130) */}
-        {surveyFirst && <SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} />}
+        {/* 설문을 받는 동안에는 맨 위. 자료가 잠겼을 때만 펼쳐 두고, 아니면 누를 때 펼친다. 사용자 「날짜 칸 클릭하니까 설문조사가 열리는데? 이상함」(CLS-130) */}
+        {surveyTop && <SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} folded={!surveyFirst} />}
         <LiveJoin day={day} />
         {reward && reward.state !== 'none' && <DayRewardCard dayId={day.id} code={reward.code} amount={reward.amount} top={reward.top} state={reward.state} />}
         {live && !live.live && live.deck && (
@@ -187,7 +189,7 @@ export default async function DayPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      {!surveyFirst && <div className="mt-6"><SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} folded /></div>}
+      {!surveyTop && <div className="mt-6"><SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} folded /></div>}
 
       {chat && (
         <section aria-labelledby="day-chat" className="mt-6 rounded-2xl border border-line bg-paper px-5 py-4">

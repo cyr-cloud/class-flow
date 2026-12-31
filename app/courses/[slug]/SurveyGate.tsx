@@ -1,30 +1,23 @@
-// 설문을 켠 차시의 안내 칸 (CLS-117): 잠겨 있으면 언제 열리는지, 설문을 받는 중이면 설문, 보냈으면 내 자료 링크
+// 설문을 켠 차시의 안내 칸 (CLS-117): 잠겨 있으면 언제 열리는지, 설문을 받는 중이면 설문. 보낸 사람에게는 더 보이지 않는다(CLS-141)
 import Link from 'next/link';
 import type { DayGate } from '@/lib/course/daySurveyStore';
 import { seoulText } from '@/lib/course/daySurvey';
-import { CopyMyLink, SurveyForm, SurveyPreview } from './d/[day]/SurveyForm';
+import { SurveyBanner, SurveyForm, SurveyPreview, SurveySent } from './d/[day]/SurveyForm';
 
 export function SurveyCard({ g, slug, day, accessKey, folded = false }: { g: DayGate; slug: string; day: string; accessKey: string | null; folded?: boolean }) {
   if (!g.gate) return null;
   if (g.token) {
     const q = new URLSearchParams({ course: slug, day, ...(accessKey ? { key: accessKey } : {}), t: g.token });
-    return (
-      <section id="survey" aria-label="사후 설문" className="scroll-mt-28 rounded-2xl border border-line-strong bg-mocha-tint px-5 py-4">
-        <p role="status" className="font-semibold text-ink">설문 잘 받았어요. 고마워요!</p>
-        <p className="mt-1 text-sm text-ink-soft">이 브라우저에서는 자료가 계속 열려요. 다른 기기에서 보려면 내 링크를 저장해 두세요.</p>
-        <div className="mt-3 flex flex-wrap gap-2"><CopyMyLink path={`/api/day-survey?${q}`} /></div>
-      </section>
-    );
+    return <SurveySent path={`/api/day-survey?${q}`} />;
   }
   const shut = [!g.deck.open && '교안', !g.guide.open && '실습가이드'].filter(Boolean).join('과 ');
   const manager = g.deck.why === 'manager' || g.guide.why === 'manager';
   if (g.surveyOpen && !manager) {
     if (folded) {
       return (
-        <details id="survey" className="group scroll-mt-28 rounded-2xl border-2 border-mocha bg-cream px-5 py-4">
-          <summary className="cursor-pointer font-bold text-ink">📮 사후 설문 쓰기 <span className="ml-1 text-sm font-normal text-ink-soft">끝나면 눌러서 적어 주세요</span></summary>
+        <SurveyBanner>
           <SurveyForm slug={slug} day={day} accessKey={accessKey} contact={!!g.gate.ask_contact} />
-        </details>
+        </SurveyBanner>
       );
     }
     return (

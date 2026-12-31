@@ -1,5 +1,5 @@
 'use client';
-import { startTransition, useActionState, useEffect, useState } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { sendDaySurvey } from './surveyActions';
 
 const box = 'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-base text-ink outline-none focus:border-mocha';
@@ -82,20 +82,52 @@ export function SurveyPreview({ when, contact = false }: { when: string; contact
   );
 }
 
-export function CopyMyLink({ path }: { path: string }) {
-  const [done, setDone] = useState<'' | 'ok' | 'no'>('');
-  // 설문 칸이 사라지면 화면이 아래로 밀린다 — 방금 보낸 사람에게는 「잘 받았어요」 칸을 보여 준다
+/** 맨 위 설문 칸 (CLS-141). 누르면 펼쳐지고, 「…#survey」 링크로 들어오면 펼친 채로 보인다 */
+export function SurveyBanner({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (!sessionStorage.getItem(SENT)) return;
-    sessionStorage.removeItem(SENT);
-    document.getElementById('survey')?.scrollIntoView({ block: 'start' });
+    if (location.hash !== '#survey' || !box.current) return;
+    box.current.open = true;
+    box.current.scrollIntoView({ block: 'start' });
   }, []);
   return (
-    <button type="button" className="rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha"
-      onClick={async () => {
-        try { await navigator.clipboard.writeText(new URL(path, location.href).href); setDone('ok'); } catch { setDone('no'); }
-      }}>
-      {done === 'ok' ? '복사했어요' : done === 'no' ? '복사하지 못했어요. 이 페이지를 즐겨찾기 해 주세요' : '내 자료 링크 복사'}
-    </button>
+    <details ref={box} id="survey" className="group scroll-mt-28 overflow-hidden rounded-2xl border-2 border-mocha bg-cream">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 bg-mocha-tint px-5 py-5 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="hidden text-3xl sm:block">📮</span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-lg text-ink">사후 설문에 참여해 주세요</b>
+          <span className="text-sm text-ink-soft">2분이면 돼요. 끝난 뒤에 적어 주세요.</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-mocha-deep px-5 py-2.5 text-sm font-semibold text-white"><span className="group-open:hidden">설문 쓰기</span><span className="hidden group-open:inline">접기</span></span>
+      </summary>
+      <div className="px-5 pb-5 pt-1">{children}</div>
+    </details>
+  );
+}
+
+const never = () => () => {};
+
+/** 방금 보낸 사람에게만 한 번 「잘 받았어요」. 다시 들어오면 아무것도 보이지 않는다 */
+export function SurveySent({ path }: { path: string }) {
+  const [now] = useState(() => ({ sent: typeof window !== 'undefined' && sessionStorage.getItem(SENT) === '1' }));
+  const show = useSyncExternalStore(never, () => now.sent, () => false);
+  const [done, setDone] = useState<'' | 'ok' | 'no'>('');
+  useEffect(() => {
+    if (!show) return;
+    sessionStorage.removeItem(SENT);
+    document.getElementById('survey')?.scrollIntoView({ block: 'start' });
+  }, [show]);
+  if (!show) return null;
+  return (
+    <section id="survey" aria-label="사후 설문" className="scroll-mt-28 rounded-2xl border border-line-strong bg-mocha-tint px-5 py-4">
+      <p role="status" className="font-semibold text-ink">설문 잘 받았어요. 고마워요!</p>
+      <p className="mt-1 text-sm text-ink-soft">이 브라우저에서는 자료가 계속 열려요. 다른 기기에서 보려면 내 링크를 저장해 두세요. 이 안내는 지금 한 번만 보여요.</p>
+      <button type="button" className="mt-3 rounded-full border border-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-mocha hover:text-mocha"
+        onClick={async () => {
+          try { await navigator.clipboard.writeText(new URL(path, location.href).href); setDone('ok'); } catch { setDone('no'); }
+        }}>
+        {done === 'ok' ? '복사했어요' : done === 'no' ? '복사하지 못했어요. 이 페이지를 즐겨찾기 해 주세요' : '내 자료 링크 복사'}
+      </button>
+    </section>
   );
 }
