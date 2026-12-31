@@ -115,9 +115,25 @@ const STALL: Record<string, [string, string]> = {
 };
 /** 입점 알림의 종류. 아니면 null */
 export const stallNotice = (key: string) => /^stall-(new|ok|no|sold|cancel|done|back|got)-\d+$/.exec(key)?.[1] ?? null;
+// 룸메이트(GAME-287). DB 202612311200_house_mate가 'mate-종류-번호'로 넣는다. 집 창은 마을에서 그 집을 누르거나 위쪽 존 이름을 누르면 열린다
+const MATE: Record<string, [string, string]> = {
+  ask: ['함께 살자는 부탁이 왔어요', '마을 위쪽의 존 이름을 누르면 맨 위에 있어요. 3일 안에 답해 주세요.'],
+  yes: ['룸메이트가 생겼어요!', '다음 월세 날부터 월세를 반씩 나눠 내요.'],
+  no: ['함께 살기를 거절했어요', '집 창에서 다른 사람에게 부탁할 수 있어요.'],
+  left: ['룸메이트가 나갔어요', '다음 월세부터 혼자 내요. 집 창에서 새 룸메이트를 찾을 수 있어요.'],
+  soon: ['다음 월세 날에 집에서 나가요', '집주인이 함께 살기를 그만하기로 했어요. 이미 낸 주는 그대로 살 수 있어요.'],
+  out: ['룸메이트 기간이 끝났어요', '이번 월세는 내지 않았어요. 빈 집에 입주하거나 다른 사람과 살 수 있어요.'],
+  short: ['월세가 모자라 집에서 나왔어요', '내 몫의 발자국이 모자랐어요. 집주인이 이번 월세를 모두 냈어요.'],
+  alone: ['이번 월세를 혼자 냈어요', '룸메이트의 발자국이 모자라서 전부 내고 집을 지켰어요. 룸메이트는 나갔어요.'],
+  own: ['집을 이어받았어요!', '이제 내가 집주인이에요. 등급은 그대로예요. 다음 월세부터는 내가 내요.'],
+  lost: ['집을 룸메이트가 이어받았어요', '월세 날에 발자국이 모자라서, 룸메이트가 전부 내고 새 집주인이 됐어요. 둔 가구는 내 가방에 있어요.'],
+  gone: ['살던 집이 비었어요', '월세 날에 두 사람 모두 발자국이 모자랐어요.'],
+};
 export function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 'letter' | 'href'> | null {
   const s = stallNotice(key);
   if (s) return { icon: '🎪', title: STALL[s][0], body: STALL[s][1], letter: false, href: s === 'new' ? '/admin/stalls' : '/space' };
+  const r = /^mate-([a-z]+)-\d+$/.exec(key)?.[1];
+  if (r && MATE[r]) return { icon: '🤝', title: MATE[r][0], body: MATE[r][1], letter: false };
   // GAME-126 · 2026-12-08 사용자 「각 부문별 1등 100, 2등 50, 3등 30」 — 2·3위는 'mvp-YYYY-MM-부문-2' · '-3'
   const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel|focus|case|channel)(?:-([23]))?$/.exec(key);
   if (m) {

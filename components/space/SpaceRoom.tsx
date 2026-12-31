@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, useMemo } from "react";
 import { HouseView } from "./HouseView";
 import { ROOM_DOOR, ROOM_EDGE, ROOM_TRIM, ROOM_WALL, ROOM_WORLD, nearRoomDoor, roomArt, roomFloor, roomHouse, roomMap, roomPlace, type RoomPlace } from "@/lib/space/houseRoom";
-import { HOUSES, HOUSE_GO_FROM, atDoor, doorSpot, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseHint, nearHouseOf, houseBlock, houseTitle, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GO_FROM, dwellers, atDoor, doorSpot, HOUSE_KINDS, RENT_LAST_MS, RENT_WARN_MS, houseAt, houseHint, nearHouseOf, houseBlock, houseTitle, type House, type HouseBoard, type HouseGrade, type HouseState, type YardPet } from "@/lib/space/houses";
 import HouseDialog, { HouseDueChip, HouseNotice, houseCall } from "./HouseDialog";
 import { rememberVillageExit, villageExitHref } from "@/lib/space/villageExit";
 import { levelOf } from "@/lib/footprints/level";
@@ -308,7 +308,7 @@ const yardPet = (tag: string | null, art: Record<string, string>): YardPet | nul
 };
 const houseStateOf = (board: HouseBoard | null, id: string, art: Record<string, string>): HouseState | null => {
   const h = board?.houses.find((x) => x.id === id);
-  return h ? { grade: h.grade, owner: h.owner, yard: [yardPet(h.yard[0], art), yardPet(h.yard[1], art)], greet: h.greet } : null;
+  return h ? { grade: h.grade, owner: dwellers(h), yard: [yardPet(h.yard[0], art), yardPet(h.yard[1], art)], greet: h.greet } : null;
 };
 /** 들어올 때 알릴 것이 있는가: 못 내서 비워진 집, 또는 마감 3일 안쪽인 내 집 */
 const houseAlarm = (b: HouseBoard) => b.lost.length > 0 || b.houses.some((h) => h.mine && new Date(h.paidUntil).getTime() - new Date(b.now).getTime() < RENT_WARN_MS);
@@ -798,13 +798,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 집이 커지면 막히는 밑동도 넓어진다(1등급 크기는 지도에 이미 있다)
   useEffect(() => {
     rooms.clear();
-    for (const h of houseBoard?.houses ?? []) rooms.set(h.id, { grade: h.grade, owner: h.owner });
+    for (const h of houseBoard?.houses ?? []) rooms.set(h.id, { grade: h.grade, owner: dwellers(h) });
     for (const zone of ["medieval", "fantasy"] as const) {
       mapOf(zone).setExtraBlocks(HOUSES.flatMap((h) => { const g = h.zone === zone ? houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1 : 1; return g > 1 ? [houseBlock(h, g)] : []; }));
     }
   }, [houseBoard]);
   // 마감 24시간 안쪽인 내 집(가장 급한 것): 화면 위에 남은 시간이 계속 보인다
-  const houseDue = houseBoard?.houses.filter((h) => h.mine && new Date(h.paidUntil).getTime() - new Date(houseBoard.now).getTime() < RENT_LAST_MS).sort((a, b) => a.paidUntil.localeCompare(b.paidUntil))[0] ?? null;
+  const houseDue = houseBoard?.houses.filter((h) => (h.mine || (h.mateMe && !h.mateEnds)) && new Date(h.paidUntil).getTime() - new Date(houseBoard.now).getTime() < RENT_LAST_MS).sort((a, b) => a.paidUntil.localeCompare(b.paidUntil))[0] ?? null;
   // 마을 사진관 · 사진 찍기(GAME-93): 찍은 사진은 미리보기 창에서 올리거나 저장
   const [photosOpen, setPhotosOpen] = useState(false);
   const [shot, setShot] = useState<Blob | null>(null);
@@ -3201,8 +3201,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기, 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서와 포트폴리오" : where === "golmok" ? "데이터 읽기" : "퀴즈, "}{where === "creator" || where === "golmok" ? "" : where === "fantasy" ? "AI 에이전트와 프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
+              {houseBoard?.asks.map((a) => <button key={`ask-${a.house}`} type="button" role="menuitem" onClick={() => { setZonesOpen(false); setHouseOpen(HOUSES.find((h) => h.id === a.house) ?? null); }}><b>🤝 룸메이트 부탁이 왔어요</b><small>{a.owner} 님의 집</small></button>)}
               {/* 내 집으로 가기는 맨 위에 고정(2026-12-18 사용자 「내집으로 가기가 젤 위에 고정되어야하지 않을까?」) */}
-              {HOUSES.filter((h) => houseBoard?.houses.some((i) => i.id === h.id && i.mine && i.grade >= HOUSE_GO_FROM)).map((h) => (
+              {HOUSES.filter((h) => houseBoard?.houses.some((i) => i.id === h.id && (i.mine || i.mateMe) && i.grade >= HOUSE_GO_FROM)).map((h) => (
                 <button key={h.id} type="button" role="menuitem" onClick={() => goHouse(h.id)}>
                   <b>🏠 내 집으로 가기</b><small>{houseTitle(h)}</small>
                 </button>

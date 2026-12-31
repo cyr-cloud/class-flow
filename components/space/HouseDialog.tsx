@@ -4,8 +4,9 @@
 // 빈 집: 입주하기 · 남의 집: 구경 · 내 집: 미리 내기 · 등급 올리기 · 나가기. 값과 잔액 확인 · 정산은 DB 함수(house_act)가 한다.
 
 import { useEffect, useRef, useState } from "react";
+import MateBox from "./MateBox";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { HOUSES, HOUSE_GO_FROM, HOUSE_GREET_MAX, HOUSE_RENT, RENT_WARN_MS, YARD, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
+import { HOUSES, HOUSE_GO_FROM, HOUSE_GREET_MAX, HOUSE_RENT, RENT_WARN_MS, YARD, dwellers, houseTitle, leftText, parseBoard, upgradeCost, type House, type HouseBoard, type HouseDo } from "@/lib/space/houses";
 import { ADULT_STAGE, parsePetTag, petImage, petName } from "@/lib/space/pets";
 
 const n = (v: number) => v.toLocaleString("ko-KR");
@@ -61,7 +62,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
       <div className="sticky top-0 z-10 flex items-start justify-between bg-mocha-tint px-6 pb-4 pt-6">
         <div>
           <p className="text-xs font-bold text-mocha-deep">{houseTitle(house)}</p>
-          <h2 id="house-title" className="mt-1 text-2xl font-bold">🏠 {info ? `${info.owner}의 집` : "빈 집: 입주자 구함"}</h2>
+          <h2 id="house-title" className="mt-1 text-2xl font-bold">🏠 {info ? `${dwellers(info)}의 집` : "빈 집: 입주자 구함"}</h2>
           <p className="mt-1 text-sm text-ink-soft">{info ? `${info.grade}등급, ${info.weeks}주째` : `주 월세 👣 ${n(rent)}`}</p>
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-paper/70">✕</button>
@@ -84,7 +85,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
           <div className="rounded-2xl bg-cream px-4 py-3 text-center leading-relaxed">
             {info.greet && <b className="mb-1 block break-words text-base">“{info.greet}”</b>}
             {info.greetHidden && <p className="text-xs text-[#a3301a]">신고가 쌓여 다른 사람에게는 가려진 인사말이에요.</p>}
-            <p>{info.owner} 님이 사는 집이에요.</p>
+            <p>{dwellers(info)} 님이 사는 집이에요.</p>
             {info.greet && (
               <p className="mt-2 flex justify-center gap-2 text-xs">
                 <button type="button" disabled={busy || info.reported} onClick={() => simple("report")} className="rounded-full border border-line-strong bg-paper px-3 py-1 disabled:opacity-50">{info.reported ? "신고했어요" : "🚨 인사말 신고"}</button>
@@ -93,16 +94,18 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
             )}
           </div>
         )}
+        {board && info && !info.mine && <MateBox key={`${info.mateMe}`} info={info} rent={rent} asked={board.asks.some((a) => a.house === info.id)} onBoard={onBoard} />}
         {board && info?.mine && (
           <>
             <div className="grid grid-cols-2 gap-2 text-center">
               <p className={`rounded-2xl px-2 py-2.5 ${left < RENT_WARN_MS && balance < rent ? "bg-[#fde3dc] text-[#a3301a]" : "bg-gardenia"}`}><b className="block text-[11px] text-mute">다음 월세까지</b><span className={left < RENT_WARN_MS ? "font-bold text-[#a3301a]" : ""}>{leftText(left)}</span></p>
               <p className="rounded-2xl bg-gardenia px-2 py-2.5"><b className="block text-[11px] text-mute">내 발자국</b>👣 {n(balance)}</p>
             </div>
-            <p className="text-center text-xs text-mute">{balance >= rent ? `마감 때 👣 ${n(rent)}이 자동으로 빠져요.` : `👣 ${n(rent - balance)}이 모자라요. 마감까지 못 채우면 집이 비고 등급이 사라져요.`}</p>
-            <button type="button" disabled={busy || balance < rent || left > 7 * 24 * 3600 * 1000} onClick={() => act("prepay")} className={`${button} w-full border border-line-strong bg-paper`}>
+            <p className="text-center text-xs text-mute">{info.mate && !info.mateEnds ? `마감 때 룸메이트와 👣 ${n(rent / 2)}씩 자동으로 빠져요.` : balance >= rent ? `마감 때 👣 ${n(rent)}이 자동으로 빠져요.` : `👣 ${n(rent - balance)}이 모자라요. 마감까지 못 채우면 집이 비고 등급이 사라져요.`}</p>
+            {!info.mate && <button type="button" disabled={busy || balance < rent || left > 7 * 24 * 3600 * 1000} onClick={() => act("prepay")} className={`${button} w-full border border-line-strong bg-paper`}>
               {left > 7 * 24 * 3600 * 1000 ? "다음 주까지 냈어요" : `한 주 미리 내기, 👣 ${n(rent)}`}
-            </button>
+            </button>}
+            <MateBox key={info.mate ?? info.asked ?? ""} info={info} rent={rent} asked={false} onBoard={onBoard} />
             {up !== null ? (
               <button type="button" disabled={busy || balance < up} onClick={() => act("upgrade")} className={`${button} w-full bg-mocha text-paper`}>
                 {info.grade + 1}등급으로 올리기, 👣 {n(up)}{balance < up ? ` (${n(up - balance)} 모자라요)` : ""}
@@ -148,7 +151,7 @@ export default function HouseDialog({ house, board, art, onBoard, onClose }: { h
             <GreetBox key={info.greet} now={info.greet} hidden={info.greetHidden} busy={busy} onSave={(text) => simple("greet", text)} />
             {leaving ? (
               <div className="rounded-2xl bg-[#fde3dc] px-4 py-3 text-center">
-                <p className="leading-relaxed text-[#a3301a]">정말 나갈까요? 등급과 남은 기간이 사라지고<br />낸 발자국은 돌려받지 못해요.</p>
+                <p className="leading-relaxed text-[#a3301a]">정말 나갈까요? {info.mate ? <>집은 {info.mate} 님이 이어받아요.<br />둔 가구는 내 가방으로 돌아오고, 낸 발자국은 돌려받지 못해요.</> : <>등급과 남은 기간이 사라지고<br />낸 발자국은 돌려받지 못해요.</>}</p>
                 <div className="mt-2 flex justify-center gap-2">
                   <button type="button" disabled={busy} onClick={() => act("leave")} className="rounded-full bg-[#a3301a] px-4 py-1.5 font-bold text-paper disabled:opacity-50">나가기</button>
                   <button type="button" onClick={() => setLeaving(false)} className="rounded-full border border-line-strong bg-paper px-4 py-1.5">취소</button>

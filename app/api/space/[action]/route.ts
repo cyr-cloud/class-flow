@@ -43,7 +43,7 @@ import { DUEL_STAKES, isDuelId } from '@/lib/duel/model';
 import { settleStrike } from '@/lib/duel/strikeStore';
 import { reportTeamStrike, teamStrikeTicket } from '@/lib/space/teamStrikeStore';
 import { videoId } from '@/lib/space/screen';
-import { isHouseDo, isHouseId } from '@/lib/space/houses';
+import { isHouseDo, isMateDo, isHouseId } from '@/lib/space/houses';
 import { isEntryMode, readHouseEntry } from '@/lib/space/houseEntry';
 import { housePass, housePolicy } from '@/lib/space/houseEntryTicket';
 import { isFurnitureDo } from '@/lib/space/roomDecor';
@@ -61,7 +61,7 @@ export const dynamic = 'force-dynamic';
 // quiz: 강아지가 낼 오늘 문제 { npc } · answer: 퀴즈 답 { id, choice, npc } · quizleft: 아직 물어볼 강아지들 · visit: 오늘 출석(하루 한 번, GAME-51) · duel: 퀴즈 대결 { do, id… } (GAME-34) · catch: 꼬마 AI를 잡은 값 { code } (GAME-56) — 문제·채점·하루 한 번은 DB 함수가 지킨다 (GAME-49)
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
-  if (action !== 'join' && action !== 'house' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'churu' && action !== 'nightmarket' && action !== 'rides' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'sheepbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
+  if (action !== 'join' && action !== 'house' && action !== 'housemate' && action !== 'furniture' && action !== 'houseentry' && action !== 'titles' && action !== 'title' && action !== 'fortune' && action !== 'photos' && action !== 'guestbook' && action !== 'social' && action !== 'looks' && action !== 'step' && action !== 'closet' && action !== 'me' && action !== 'lessons' && action !== 'quiz' && action !== 'answer' && action !== 'quizleft' && action !== 'studio' && action !== 'studioedit' && action !== 'studiobooth' && action !== 'studiointerview' && action !== 'studiomanager' && action !== 'golmokshop' && action !== 'churu' && action !== 'nightmarket' && action !== 'rides' && action !== 'escape' && action !== 'deco' && action !== 'visit' && action !== 'duel' && action !== 'catch' && action !== 'gift' && action !== 'footprints' && action !== 'level' && action !== 'library' && action !== 'xmasbox' && action !== 'sheepbox' && action !== 'board' && action !== 'shop' && action !== 'nest' && action !== 'wings' && action !== 'guardian' && action !== 'train' && action !== 'video' && action !== 'feedback' && action !== 'ox' && action !== 'focus' && action !== 'quest' && action !== 'spirit' && action !== 'cave' && action !== 'team' && action !== 'telepathy' && action !== 'race' && action !== 'teamduel') return Response.json({ message: '찾을 수 없는 요청입니다.' }, { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(process.env.NEXT_PUBLIC_SITE_URL || request.url).origin) {
     return Response.json({ message: '사이트에서 다시 시도해주세요.' }, { status: 403 });
@@ -175,6 +175,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return Response.json({ board: data }, { headers });
   }
 
+  // 룸메이트(GAME-287): { do: ask | cancel | yes | no | out | stay, house, user? }. 누가 무엇을 할 수 있는지는 DB가 지킨다
+  if (action === 'housemate') {
+    const user = typeof body.user === 'string' && /^[0-9a-f-]{36}$/i.test(body.user) ? body.user : null;
+    if (!isMateDo(body.do) || !isHouseId(body.house) || (body.do === 'ask' && !user)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400, headers });
+    const { data, error } = await (await createUserClient()).rpc('house_mate_act', { p_do: body.do, p_house: body.house, p_user: user });
+    if (error) return Response.json({ message: error.code === 'P0001' ? error.message : error.code === '42501' ? '아직 들어갈 수 없는 곳이에요.' : '잠시 뒤에 다시 눌러 주세요.' }, { status: error.code === 'P0001' ? 409 : error.code === '42501' ? 403 : 503, headers });
+    return Response.json({ board: data }, { headers });
+  }
+
   // 집 안 꾸미기(GAME-212): { room: 집 } 그 방의 가구 · 바닥 · 벽지 · {} 내 가구 · { do: buy | place | move | remove | skin | pet, … }. 값 · 잔액 · 넓이는 DB 함수가 지킨다
   if (action === 'furniture') {
     const client = await createUserClient();
@@ -219,10 +228,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     const entry = readHouseEntry(data);
     if (!entry) return Response.json({ message: '집 출입을 확인하지 못했어요.' }, { status: 503, headers });
     const team = typeof (data as { team?: unknown })?.team === 'string' ? (data as { team: string }).team : null;
+    // 룸메이트는 출입을 어떻게 바꿔도 있을 수 있다: 「나만」이면 룸메이트 한 사람만 초대한 표를 준다
+    const mateId = uuid((data as { mateId?: unknown })?.mateId);
+    const guests = entry.mode === 'me' ? [] : entry.invites.map((g) => g.id).filter((g) => g !== mateId);
     return Response.json({
       entry,
       ...(entry.ok ? { pass: housePass(secret, me.userId, body.house) } : {}),
-      ...(entry.mine ? { policy: housePolicy(secret, { ownerId: me.userId, house: body.house, mode: entry.mode, invites: entry.invites.map((g) => g.id), team }) } : {}),
+      ...(entry.mine ? { policy: housePolicy(secret, { ownerId: me.userId, house: body.house, mode: mateId && entry.mode === 'me' ? 'invited' : entry.mode, invites: mateId ? [mateId, ...guests] : guests, team: entry.mode === 'me' ? null : team }) } : {}),
     }, { headers });
   }
 

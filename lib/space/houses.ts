@@ -99,11 +99,17 @@ export const WEEK_MS = 7 * 24 * 3600 * 1000;
 export const RENT_WARN_MS = 3 * 24 * 3600 * 1000;
 
 /** 서버가 내려 주는 집 상태(house_state). 목록에 없는 집은 빈 집 */
-export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number; /** 마당 두 칸의 표시 값(pets.ts petTag: mars3 · cheongryong2). 빈 칸은 null */ yard: [string | null, string | null]; /** 집주인이 마당을 직접 골랐는지 */ picked: boolean; /** 한 줄 인사말(없으면 '') */ greet: string; /** 신고가 쌓여 가려짐(집주인 · 관리자에게만 온다) */ greetHidden: boolean; /** 내가 신고했는지 */ reported: boolean; /** 신고 수(관리자만) */ reports: number }
+export interface HouseInfo { id: string; owner: string; mine: boolean; grade: HouseGrade; paidUntil: string; weeks: number; /** 마당 두 칸의 표시 값(pets.ts petTag: mars3 · cheongryong2). 빈 칸은 null */ yard: [string | null, string | null]; /** 집주인이 마당을 직접 골랐는지 */ picked: boolean; /** 한 줄 인사말(없으면 '') */ greet: string; /** 신고가 쌓여 가려짐(집주인 · 관리자에게만 온다) */ greetHidden: boolean; /** 내가 신고했는지 */ reported: boolean; /** 신고 수(관리자만) */ reports: number;
+  /** 룸메이트(GAME-287) 이름, 내가 룸메이트인지, 다음 월세 날에 나가는지, 집주인이 부탁하고 기다리는 사람 */ mate: string | null; mateMe: boolean; mateEnds: boolean; asked: string | null }
+export const MATE_DOS = ['ask', 'cancel', 'yes', 'no', 'out', 'stay'] as const;
+export type MateDo = (typeof MATE_DOS)[number];
+export const isMateDo = (v: unknown): v is MateDo => MATE_DOS.includes(v as MateDo);
+/** 문패와 집 이름에 쓸 사는 사람. 룸메이트가 있으면 둘 다 */
+export const dwellers = (h: { owner: string; mate?: string | null }) => (h.mate ? `${h.owner}, ${h.mate}` : h.owner);
 /** 내가 가진 드래곤 · 신수(마당 고르기용) */
 export interface HousePet { id: string; tag: string }
 export interface HouseLost { id: number; house: string; grade: number; why: 'unpaid' | 'left'; at: string }
-export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[]; pets: HousePet[]; /** 관리자(인사말 지우기) */ admin: boolean }
+export interface HouseBoard { now: string; balance: number; houses: HouseInfo[]; lost: HouseLost[]; pets: HousePet[]; /** 관리자(인사말 지우기) */ admin: boolean; /** 나에게 온 룸메이트 부탁 */ asks: { house: string; owner: string }[] }
 export const isHouseId = (v: unknown): v is string => typeof v === 'string' && HOUSES.some((h) => h.id === v);
 export const HOUSE_DOS = ['rent', 'prepay', 'upgrade', 'leave', 'seen', 'yard', 'greet', 'report', 'ungreet'] as const;
 export type HouseDo = (typeof HOUSE_DOS)[number];
@@ -115,9 +121,9 @@ export const HOUSE_NEAR = 150;
 export const nearHouseOf = (zone: string, p: { x: number; y: number }): House | null =>
   HOUSES.find((h) => h.zone === zone && Math.hypot(p.x - h.x, p.y - (h.y + 60)) < HOUSE_NEAR) ?? null;
 /** E 안내 글: 빈 집은 입주 창, 사는 집은 안으로 들어간다(GAME-212). 집 창(월세 · 등급 · 인사말)은 집을 누르면 열린다 */
-export const houseHint = (h: House, board: { houses: { id: string; owner: string; mine: boolean }[] } | null): string => {
+export const houseHint = (h: House, board: { houses: { id: string; owner: string; mine: boolean; mate?: string | null; mateMe?: boolean }[] } | null): string => {
   const s = board?.houses.find((x) => x.id === h.id);
-  return !s ? '🏠 빈 집 보기, 입주하기' : s.mine ? '🏠 내 집 들어가기' : `🏠 ${s.owner}의 집 들어가기`;
+  return !s ? '🏠 빈 집 보기, 입주하기' : s.mine || s.mateMe ? '🏠 내 집 들어가기' : `🏠 ${dwellers(s)}의 집 들어가기`;
 };
 export const HOUSE_GREET_MAX = 30;
 export const greetText = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, HOUSE_GREET_MAX) : '');
@@ -128,7 +134,9 @@ export function parseBoard(d: unknown): HouseBoard | null {
   return {
     now: b.now, balance: Number(b.balance) || 0, admin: !!b.admin,
     houses: b.houses.filter((h) => isHouseId(h?.id) && h.grade >= 1 && h.grade <= 5 && typeof h.paidUntil === 'string')
-      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1, yard: [tagOf(h.yard?.[0]), tagOf(h.yard?.[1])], picked: !!h.picked, greet: greetText(h.greet), greetHidden: !!h.greetHidden, reported: !!h.reported, reports: Number(h.reports) || 0 })),
+      .map((h) => ({ id: h.id, owner: String(h.owner ?? '이름 없음'), mine: !!h.mine, grade: h.grade, paidUntil: h.paidUntil, weeks: Number(h.weeks) || 1, yard: [tagOf(h.yard?.[0]), tagOf(h.yard?.[1])], picked: !!h.picked, greet: greetText(h.greet), greetHidden: !!h.greetHidden, reported: !!h.reported, reports: Number(h.reports) || 0,
+        mate: typeof h.mate === 'string' ? h.mate : null, mateMe: !!h.mateMe, mateEnds: !!h.mateEnds, asked: typeof h.asked === 'string' ? h.asked : null })),
+    asks: Array.isArray(b.asks) ? b.asks.filter((a) => isHouseId(a?.house)).map((a) => ({ house: a.house, owner: String(a.owner ?? '이름 없음') })) : [],
     lost: Array.isArray(b.lost) ? b.lost.filter((l) => isHouseId(l?.house)) : [],
     pets: Array.isArray(b.pets) ? b.pets.filter((p) => !!tagOf(p?.id) && !!tagOf(p?.tag)) : [],
   };
