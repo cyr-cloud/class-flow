@@ -1,6 +1,6 @@
 # WORKLOG
 
-## CLS-143 새싹 5주차 웹교안 1~4일 (2026-12-31)
+## CLS-144 새싹 5주차 웹교안 1~4일 (2026-12-31)
 
 - 요청: 4주차에 이어 5주차 웹교안 네 개(1/20, 1/21, 1/22, 1/25).
 - 만든 것(저장소 밖 content/lectures, gitignore): 생성기 `_sesac2-w5/`(kit.py, labcode.py, build.py, check.ts, shoot.py, days/d1~d4.py) → `sesac2-w5d1`~`sesac2-w5d4`. 91, 87, 88, 84장, 퀴즈 15, 18, 18, 18, 실습 49~72. 매일 3번째 장이 복습폼.
