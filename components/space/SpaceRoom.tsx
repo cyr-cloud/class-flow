@@ -85,7 +85,7 @@ import decorStyles from "./Decor.module.css";
 import { furnitureOf, skinSrc } from "@/lib/space/furniture";
 import { furnitureBlock, furnitureSeats, readRoomDecor, restingOn, splitHit, type RoomDecor } from "@/lib/space/roomDecor";
 import { modelDecor } from "@/lib/space/modelHouse";
-import TeamShare from "./TeamShare";
+import TeamCall from "./TeamCall";
 import { CATS, EAT_MS, followingCat, HEARTS, holdCat, startEat } from "@/lib/space/cats";
 import { nearKid } from "@/lib/space/kids";
 import { ZOOM, bakeScale, bakedTransform, checkBake, resetBake, clampZoom, isAppleTouch, fitZoom, readZoom, saveZoom, shouldRebake, viewScale, wheelZoom } from "@/lib/space/zoom";
@@ -341,7 +341,7 @@ function traceFromWire({ left, ...trace }: WireSpiritTrace): SpiritTrace {
 /** 숨바꼭질(GAME-189) 한 판의 상태. until은 이 단계가 끝나는 때(내 시계) */
 interface HideWire { /** 이번 판을 하는 존(모집한 사람이 있던 곳, 2026-12-30) */ zone?: string; phase: "gather" | "hiding" | "seek"; left: number; host: string; seeker: string | null; players: string[]; hiders: string[]; found: string[] }
 type HideView = HideWire & { until: number };
-interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; shares?: Record<string, string>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[]; /** 오피스 조별 퀴즈(GAME-284) */ tquiz?: TeamQuizWire | null }
+interface Welcome { hide?: HideWire | null; spiritQuota?: SpiritQuota; spiritTraces?: WireSpiritTrace[]; me: string; admin: boolean; room: number; people: Person[]; stats: Stats; bot?: Spot & { left: boolean } | null; /** 다음 꼬마 AI까지 남은 ms */ botIn?: number | null; fights?: { a: string; b: string }[]; screen?: ScreenState; /** 오피스 팀 이름(바꾼 것만) */ teams?: Record<string, string>; /** 잠긴 팀 구역·화면 공유(2026-12-07) */ locks?: Record<string, string[]>; callZones?: Record<string, { n: number; screen: boolean }>; /** OX 퀴즈존(GAME-84) */ king?: OxKing | null; ox?: OxWire | null; ghosts?: { pid: string; left: number }[]; /** 오피스 조별 퀴즈(GAME-284) */ tquiz?: TeamQuizWire | null }
 /** 마을 서버가 보내는 왕·라운드(남은 ms) */
 type OxKing = { pid: string; left: number };
 type OxWire = Omit<OxRound, "endsAt"> & { left: number };
@@ -517,7 +517,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 오피스 팀 구역 잠그기·화면 공유(2026-12-07). 잠금 = 구역 id → 들어갈 수 있는 pid, 공유 = 구역 id → 공유하는 pid
   const [locks, setLocks] = useState<Record<string, string[]>>({});
   const locksRef = useRef<Record<string, string[]>>({});
-  const [shares, setShares] = useState<Record<string, string>>({});
+  // 팀 통화(GAME-357): 구역마다 통화 중인 사람 수, 내 화면을 보여 주는 중인지
+  const [callZones, setCallZones] = useState<Record<string, { n: number; screen: boolean }>>({}), [myScreen, setMyScreen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const renameInput = useRef<HTMLInputElement | null>(null);
   /** E키로 열었으면 E를 뗀 뒤에 입력칸에 들어간다(누른 E가 칸에 적히지 않게, 2026-12-02 사용자 신고) */
@@ -627,7 +628,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 게시판·발자국 상점 앞에 서면 E로 연다(2026-12-02 사용자 요청)
   const [nearStand, setNearStand] = useState<Stand | null>(null);
   const standRef = useRef<Stand | null>(null);
-  /** 팀 책상 앞 E: 화면 공유 시작·보기·끝내기(TeamShare가 채운다) */
+  /** 팀 책상 앞 E: 내 화면 보여 주기와 끝내기(TeamCall이 채운다) */
   const shareAct = useRef<(() => void) | null>(null);
   // 중세 왕국 용 둥지(GAME-82): 앞에 서면 E로 드래곤 알 사기
   const [nestOpen, setNestOpen] = useState(false);
@@ -1302,7 +1303,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       setTeams(w.teams ?? {});
       locksRef.current = w.locks ?? {};
       setLocks(locksRef.current);
-      setShares(w.shares ?? {});
+      setCallZones(w.callZones ?? {});
       setStats(w.stats);
       setStatus("");
       bot.current = w.bot ? { ...w.bot, tx: w.bot.x, ty: w.bot.y } : null;
@@ -1453,7 +1454,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         setLines((l) => [...l.slice(-49), { id: ++counter.current, pid: "notice", name: "🔒 팀 방", text }]);
       }
     });
-    s.on("shares", (next: Record<string, string>) => setShares(next ?? {}));
+    s.on("callzones", (next: Record<string, { n: number; screen: boolean }>) => setCallZones(next ?? {}));
     s.on("teams", ({ teams: next, id, by, name }: { teams: Record<string, string>; id: string; by: string; name: string }) => {
       setTeams(next ?? {});
       const z = OFFICE_ZONES.find((x) => x.id === id);
@@ -2862,7 +2863,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
               <span className={courseBoardStyles.notes} aria-hidden="true"><span className={courseBoardStyles.note} /><span className={courseBoardStyles.note} /><span className={courseBoardStyles.note} /></span>
             </button>
           )}
-          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small>, {teams[z.id]}</small>}{shares[z.id] && <small>, 🖥️ 공유 중</small>}</span>)}
+          {where === "office" && OFFICE_ZONES.map((z) => <span key={`tag${z.id}`} className={styles.zoneTag} data-on={myZone === z.name || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{locks[z.id] && "🔒 "}{z.name}{teams[z.id] && <small>, {teams[z.id]}</small>}{callZones[z.id] && <small>, 📞 {callZones[z.id].n}명 통화 중{callZones[z.id].screen && " 🖥️"}</small>}</span>)}
         {traces.filter((trace) => trace.place === where && trace.expiresAt > nowMs).map((trace) => (
           <SpiritTraceMarker key={trace.id} trace={trace} now={nowMs} selected={selectedTrace === trace.id}
             onSelect={() => { keys.current.clear(); target.current = null; setSelectedTrace((id) => id === trace.id ? null : trace.id); }}
@@ -3416,7 +3417,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {sheepNear !== null && sheepGot === null && !sheepOpen && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); catchSheep(sheepNear); }}><kbd>E</kbd> 🐑 붉은 양 잡기!</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오, 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "apply" && marketDay ? (gmNight ? "🏮 야시장 가기" : "🏮 야시장 여는 때 보기") : nearStand === "apply" ? "🎪 야시장 입점 신청하기" : nearStand === "rank" ? "🏆 야시장 판매 랭킹 보기" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myTeam && shares[myTeam.id] ? (shares[myTeam.id] === meId ? "🖥️ 화면 공유 끝내기" : "📺 팀원 화면 보기") : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "apply" && marketDay ? (gmNight ? "🏮 야시장 가기" : "🏮 야시장 여는 때 보기") : nearStand === "apply" ? "🎪 야시장 입점 신청하기" : nearStand === "rank" ? "🏆 야시장 판매 랭킹 보기" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myScreen ? "🖥️ 화면 공유 끝내기" : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearHouse && !houseOpen && !door && !nearStand && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openHouse.current(nearHouse); }}><kbd>E</kbd> {houseHint(nearHouse, houseBoard)}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견과 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
@@ -3517,7 +3518,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       )}
 
       {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
-      {where === "office" && myTeam && <TeamShare actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
+      {where === "office" && myTeam && <TeamCall key={`${meId}${myTeam.id}`} actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} nameOf={(pid) => people.find((p) => p.pid === pid)?.name ?? "팀원"} tell={tell} onScreen={setMyScreen} />}
       {mapOpen && !simple && !phone && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx} pins={casePins}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && !roomHouse(where) && (

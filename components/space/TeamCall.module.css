@@ -1,0 +1,37 @@
+/* 팀 통화(GAME-357): 위 가운데 막대, 그 아래 작은 화면들 */
+.call { position: absolute; top: 104px; left: 0; right: 0; margin-inline: auto; width: fit-content; z-index: 32; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(760px, calc(100% - 340px)); pointer-events: none; }
+.call > * { pointer-events: auto; }
+.bar { display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 14px; border-radius: 99px; background: #fffffff5; border: 1px solid var(--color-line-strong); box-shadow: 0 3px 12px #0002; }
+.bar b { font-size: 14px; white-space: nowrap; margin-right: 4px; }
+.bar b small { margin-left: 5px; font-size: 12.5px; color: var(--color-mocha-deep); }
+.bar button { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 11px; border-radius: 99px; background: var(--color-gardenia); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.bar button i { font-style: normal; font-size: 16px; }
+.bar button:disabled { opacity: 0.55; }
+.bar button[data-on] { background: #dcebd0; }
+.bar button[data-warn] { background: #f6ddd6; }
+.bar .in { background: var(--color-mocha-deep); color: #fff; }
+.bar .out { background: #b4442f; color: #fff; }
+.note { padding: 3px 12px; border-radius: 99px; background: #ffffffd9; font-size: 12.5px; color: var(--color-ink-soft); }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-height: 46vh; overflow-y: auto; padding: 3px; }
+.tiles li { position: relative; width: 132px; height: 84px; border-radius: 12px; overflow: hidden; background: #2b2622; border: 2px solid #fff; box-shadow: 0 3px 10px #0003; }
+.tiles li[data-wide] { width: 214px; height: 128px; }
+.tiles li[data-talk] { border-color: #7fb24f; box-shadow: 0 0 0 3px #7fb24f88; }
+.tiles li button { display: block; width: 100%; height: 100%; cursor: zoom-in; }
+.tiles video { width: 100%; height: 100%; object-fit: cover; }
+.tiles li[data-wide] video { object-fit: contain; }
+.call video[data-mine], .big video[data-mine] { transform: scaleX(-1); }
+.face { display: grid; place-items: center; height: 100%; color: #fff; font-size: 15px; font-weight: 700; }
+.tiles li > span { position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); padding: 1px 7px; border-radius: 99px; background: #000a; color: #fff; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.big { position: fixed; inset: 0; z-index: 1000; background: #111; display: flex; flex-direction: column; }
+.big > div { display: flex; align-items: center; gap: 8px; padding: 8px 14px; color: #fff; }
+.big > div b { margin-right: auto; font-size: 15px; }
+.big > div button { min-height: 38px; padding: 0 14px; border-radius: 99px; background: #fff; color: #262626; font-size: 14px; font-weight: 700; }
+.big video { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+@media (max-width: 1100px) { .bar button span { display: none; } }
+@media (max-width: 640px) {
+  .call { top: 112px; max-width: calc(100% - 16px); }
+  .bar { padding-left: 10px; gap: 3px; } .bar b { font-size: 13px; } .bar button { min-width: 38px; min-height: 38px; padding: 0 9px; justify-content: center; font-size: 12.5px; }
+  .note { font-size: 12px; } .tiles { flex-wrap: nowrap; justify-content: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .tiles li { flex: none; width: 104px; height: 70px; } .tiles li[data-wide] { width: 158px; height: 94px; }
+}
+/* 휴대폰은 화면을 보여 줄 수 없고 보기만 한다 */
+@media (hover: none) and (pointer: coarse) { .pc { display: none !important; } }

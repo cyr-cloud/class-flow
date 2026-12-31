@@ -6,6 +6,7 @@ import { hasBadWord } from './badwords.mjs';
 import { createHide, HIDE } from './hide.mjs';
 import { createDraw } from './draw.mjs';
 import { mayStay, verifyHousePass, verifyHousePolicy } from './house.mjs';
+import { CALL_MAX, CALL_TICKET_MS, callOn, callView, callZones, openCallSession, tidyCalls } from './call.mjs';
 import { SHARE_VIEWERS, lockedOut, mayRelay, okSignal, tidyLocks, tidyShares } from './team.mjs';
 import { createSpiritTraces, insideSpring, observeTracePosition, readTraceTicket } from './spirit-trace.mjs';
 import { newStrike, strikeFoe, strikeHit, strikeResult } from './strike.mjs';
@@ -234,7 +235,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     player.traceQuota = quota;
     player.socket.emit('spirit:quota', quota);
   }
-  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), teamFights: new Map(), day: '', minutes: 0, teams: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map(), tquiz: null }));
+  const rooms = Array.from({ length: maxRooms }, (_, i) => ({ no: i + 1, key: `village-${i + 1}`, people: new Map(), dirty: new Set(), asks: new Map(), fights: new Map(), teamFights: new Map(), day: '', minutes: 0, teams: {}, calls: {}, locks: {}, lockTeams: {}, shares: {}, king: null, ox: null, ghosts: new Map(), tquiz: null }));
   // 숨바꼭질(GAME-189): 마을 방마다 한 판. 시작하면 참가자의 집중·앉기·춤을 푼다
   for (const room of rooms) room.hide = createHide({
     now,
@@ -468,6 +469,15 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
   /** 오피스 팀 구역에 있는 사람들(잠그기·화면 공유용) */
   const teamZone = (p) => { const z = zoneOf(p); return z && TEAM_IDS.has(z) ? z : null; };
   const teamPeople = (room) => [...room.people.values()].map((p) => ({ pid: p.pid, zone: teamZone(p) })).filter((p) => p.zone);
+  /** 팀 통화가 바뀌면 그 구역 사람에게는 목록을, 방 모두에게는 사람 수만 알린다.
+   *  나간 사람(gone)의 연결은 남은 한 사람이 서명표로 닫게 해서, 화면을 고친 사람이 나간 뒤에도 몰래 듣지 못하게 한다 */
+  function callTell(room, zone, gone = []) {
+    const list = callView(room.calls, zone);
+    for (const p of room.people.values()) if (teamZone(p) === zone) p.socket.emit('calls', { zone, list });
+    space.to(room.key).emit('callzones', callZones(room.calls));
+    const left = gone.length ? [...room.people.values()].find((p) => room.calls[zone]?.[p.pid]) : null;
+    if (left) left.socket.emit('call:gone', gone.flatMap((g) => [g.push, g.pull]).filter(Boolean).map((session) => oxSign('callgone', { session, exp: now() + 60000 })));
+  }
   /** 아무도 없는 잠금은 풀고, 구역을 떠난 사람의 공유는 끝낸다 */
   function tidyTeam(room) {
     const people = teamPeople(room);
@@ -475,6 +485,8 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     for (const zone of freed) delete room.lockTeams[zone];
     if (freed.length) space.to(room.key).emit('locks', room.locks);
     if (tidyShares(room.shares, people).length) space.to(room.key).emit('shares', room.shares);
+    const gone = tidyCalls(room.calls, people);
+    for (const zone of new Set(gone.map((g) => g.zone))) callTell(room, zone, gone.filter((g) => g.zone === zone));
   }
   /** 팀장이 잠근 팀 방이면 같은 팀원을 드나들 수 있는 사람에 넣는다(GAME-190, 2026-12-15 사용자 「팀장이 … 잠그면 해당 팀원들은 전부다 드나들수 있게」) */
   function admit(room, zone, p) {
@@ -575,7 +587,7 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
     room.screen.tick();
     const expiry = setTimeout(() => socket.disconnect(true), Math.min(a.exp - now(), 2147483647));
     me.traceQuota = spiritTraces.quota(me.id, now());
-    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, king: kingView(room), ox: oxView(room), hide: room.hide.view(), ghosts: ghostView(room), tquiz: teamQuizView(room.tquiz, me.id), spiritTraces: spiritTraces.snapshot(room.key, now()) });
+    socket.emit('welcome', { spiritQuota: me.traceQuota, me: me.pid, admin: a.admin, room: room.no, people: [...room.people.values()].map(view), stats: stats(room), bot: botView(room), botIn: botView(room) ? null : botIn(), fights: [...room.fights.values()].map(fightView), screen: room.screen.view(), teams: room.teams, locks: room.locks, shares: room.shares, callZones: callZones(room.calls), king: kingView(room), ox: oxView(room), hide: room.hide.view(), ghosts: ghostView(room), tquiz: teamQuizView(room.tquiz, me.id), spiritTraces: spiritTraces.snapshot(room.key, now()) });
     socket.to(room.key).emit('join', view(me));
     // 얼굴 낙서(GAME-253): 들어온 사람의 낙서는 모두에게, 방에 있던 사람들의 낙서는 들어온 사람에게
     { const d = doodleOf(me); if (d) space.to(room.key).emit('doodle', { pid: me.pid, strokes: d.strokes, until: d.until }); }
@@ -1282,6 +1294,36 @@ export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_S
       else return ack({ ok: false, error: '바꾸지 못했어요.' });
       space.to(room.key).emit('locks', room.locks, { zone, by: me.name, on, ...(team ? { team: true } : {}) });
       ack({ ok: true });
+    });
+    // 팀 통화(GAME-357): 지금 그 구역에 있는 사람에게만 2분짜리 표를 준다. 사이트는 이 표가 있어야 중계에 붙여 준다
+    socket.on('call:ticket', (ack) => {
+      if (typeof ack !== 'function') return;
+      const zone = teamZone(me);
+      if (!allowed() || !zone) return ack({ ok: false, error: '팀 구역 안에서 통화할 수 있어요.' });
+      const m = room.calls[zone] ?? {};
+      if (!m[me.pid] && Object.keys(m).length >= CALL_MAX) return ack({ ok: false, error: `한 팀에서 ${CALL_MAX}명까지 통화할 수 있어요.` });
+      ack({ ok: true, zone, list: callView(room.calls, zone), token: oxSign('call', { pid: me.pid, room: room.no, zone, exp: now() + CALL_TICKET_MS }) });
+    });
+    socket.on('call:set', (m, ack) => {
+      if (typeof ack !== 'function') return;
+      const zone = teamZone(me);
+      if (!allowed() || !zone || !m) return ack({ ok: false, error: '팀 구역 안에서 통화할 수 있어요.' });
+      const who = { pid: me.pid, room: room.no, zone }, on = callOn(m), push = m.push ? openCallSession(secret, m.push, who, now()) : '', pull = m.pull ? openCallSession(secret, m.pull, who, now()) : '';
+      // 연결은 무엇을 켜거나 받을 때 만든다. 켠 것이 있는데 보내는 연결이 없으면 거절
+      if (push === null || pull === null || (!push && (on.mic || on.cam || on.screen))) return ack({ ok: false, error: '통화에 들어가지 못했어요. 다시 눌러 주세요.' });
+      const c = (room.calls[zone] ??= {});
+      if (!c[me.pid] && Object.keys(c).length >= CALL_MAX) return ack({ ok: false, error: `한 팀에서 ${CALL_MAX}명까지 통화할 수 있어요.` });
+      c[me.pid] = { push, pull, ...on };
+      callTell(room, zone);
+      ack({ ok: true });
+    });
+    socket.on('call:leave', () => {
+      const zone = Object.keys(room.calls).find((z) => room.calls[z][me.pid]);
+      if (!zone) return;
+      const g = room.calls[zone][me.pid];
+      delete room.calls[zone][me.pid];
+      if (!Object.keys(room.calls[zone]).length) delete room.calls[zone];
+      callTell(room, zone, [g]);
     });
     // 팀 화면 공유: 한 구역에 한 명. 신호(rtc)는 같은 구역 사람 사이에서만 건넨다
     socket.on('share:start', (ack) => {
