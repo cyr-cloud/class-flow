@@ -220,9 +220,9 @@ export function readBuffs(list, t) {
 }
 const buffView = (p, t = Date.now()) => (p.buffs ?? []).filter((b) => b.until > t).map((b) => ({ e: b.e, from: b.from, left: b.until - t }));
 /** 희귀 캐릭터의 스킬(GAME-333): 가장 가까운 한 사람에게만. 누구인지 여기서 정해야 모두의 화면이 같다 */
-const SKILL_ONE = new Set([9, 10, 11, 12, 13, 25, 26, 27, 28, 29]), SKILL_ONE_NEAR = 200;
+const SKILL_ONE = new Set([9, 10, 11, 12, 13, 25, 26, 27, 28, 29, 41, 42, 43, 44, 45, 57, 58, 59, 60, 61, 73, 74, 75, 76, 77, 89, 90, 91, 92, 93, 110, 111, 112, 113, 114]), SKILL_ONE_NEAR = 200;
 /** 전설 전용 스킬(GAME-326): lib/space/skills.ts와 같은 값 */
-const SKILL_CHARS = new Set([9, 10, 11, 12, 13, 14, 15, 16, 25, 26, 27, 28, 29, 30, 31, 32, 46, 47, 48, 62, 63, 64, 78, 79, 80, 94, 95, 96, 97, 101, 115, 116, 117]), SKILL_REST = 1_000; // 기다림 없이 쓴다(2026-12-30 사용자 「초 제한 없애줘」). 1초는 누르고 있을 때 마을이 느려지지 않게 하는 것뿐
+const SKILL_CHARS = new Set([9, 10, 11, 12, 13, 14, 15, 16, 25, 26, 27, 28, 29, 30, 31, 32, 41, 42, 43, 44, 45, 46, 47, 48, 57, 58, 59, 60, 61, 62, 63, 64, 73, 74, 75, 76, 77, 78, 79, 80, 89, 90, 91, 92, 93, 94, 95, 96, 97, 101, 110, 111, 112, 113, 114, 115, 116, 117]), SKILL_REST = 1_000; // 기다림 없이 쓴다(2026-12-30 사용자 「초 제한 없애줘」). 1초는 누르고 있을 때 마을이 느려지지 않게 하는 것뿐
 const view = (p) => ({ ...(p.onair ? { onair: p.onair } : {}), ...(p.spirit ? { spirit: p.spirit } : {}), ...(buffView(p).length ? { buffs: buffView(p) } : {}), pid: p.pid, name: p.name, ...(p.title ? { title: p.title } : {}), ...(p.home ? { home: p.home } : {}), char: p.char, costume: p.costume, pet: p.pet, ...(p.wing ? { wing: p.wing } : {}), lv: p.lv, n: p.n, x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, focus: p.focus, sit: p.sit, place: p.place, ...(p.walk ? { walk: true } : {}), ...(p.fly ? { fly: true } : {}), ...(p.dance ? { dance: true } : {}), ...(p.face ? { face: p.face } : {}), ...(p.deco ? { deco: p.deco } : {}) });
 
 export function attachSpace(io, { secret, rooms: maxRooms = 1, roomSize = ROOM_SIZE, now = Date.now, store = null }) {

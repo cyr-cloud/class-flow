@@ -38,9 +38,12 @@ export function playMove(el: HTMLElement | null | undefined, kind: SkillKind, or
   const m = MOVES[kind];
   if (!el || !m || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const riding = el.dataset.ride === "true" && el.dataset.rest !== "true";
-  const frames = m.frames.map((f) => ({ ...f, easing: m.ease ?? "linear", ...(m.origin && { transformOrigin: m.origin }) }));
+  const frames = m.frames.map((f) => ({ ...f, easing: m.ease ?? "linear" }));
   for (const t of el.querySelectorAll<HTMLElement>(`.${riding ? css.rider : css.body}`)) {
     for (const a of t.getAnimations()) if (a.id === MOVE_ID) a.cancel();
-    t.animate(frames, { id: MOVE_ID, duration: m.ms, delay: (m.delay ?? 0) + (m.step ?? 0) * order, iterations: m.times ?? 1, composite: "add" });
+    const time = { id: MOVE_ID, duration: m.ms, delay: (m.delay ?? 0) + (m.step ?? 0) * order, iterations: m.times ?? 1 };
+    // 도는 기준점은 더하지 않고 바꿔 끼운다. 더하면 50%에 50%가 더해져 몸 바깥을 축으로 돌아 옆으로 날아간다(2026-12-31)
+    if (m.origin) t.animate([{ transformOrigin: m.origin }, { transformOrigin: m.origin }], time);
+    t.animate(frames, { ...time, composite: "add" });
   }
 }

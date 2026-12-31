@@ -1,6 +1,6 @@
 /* 희귀 스물다섯 명의 스킬 효과(GAME-334). 기준점은 사람의 발(왼쪽 0, 아래 0), 사람 키는 약 120 */
 .say { font-size: 15px; }
-.say[data-up] { margin-bottom: 52px; }
+.say[data-up] { margin-bottom: 78px; }
 .say[data-tone="gold"] { border-color: #a86f00; background: #fff6c2; }
 .say[data-tone="mint"] { border-color: #1f6b58; background: #e4fbf2; }
 .say[data-tone="pink"] { border-color: #b8446c; background: #fff0f5; }
@@ -25,7 +25,7 @@
 .level u { flex: 1; height: 8px; background: #55e07a; opacity: 0; animation: show 0.1s linear forwards; }
 @keyframes show { to { opacity: 1; } }
 @keyframes pop { from { transform: translateX(-50%) scale(0.2); } }
-.banner { bottom: 136px; transform: translateX(-50%); padding: 7px 26px; background: #d8443a; color: #fff; font-size: 17px; font-weight: 900; clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); animation: unroll 0.6s ease-out both; }
+.banner { bottom: 136px; z-index: 1; transform: translateX(-50%); padding: 7px 26px; background: #d8443a; color: #fff; font-size: 17px; font-weight: 900; clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); animation: unroll 0.6s ease-out both; }
 @keyframes unroll { from { clip-path: polygon(50% 0, 50% 0, 50% 50%, 50% 100%, 50% 100%, 50% 50%); } }
 .trophy { bottom: 146px; font-size: 58px; line-height: 1; transform: translateX(-50%); filter: drop-shadow(0 0 12px #ffd75a); animation: drop 0.8s cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes drop { from { transform: translate(-50%, -160px) rotate(-20deg); opacity: 0; } }
