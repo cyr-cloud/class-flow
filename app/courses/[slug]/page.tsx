@@ -14,6 +14,9 @@ import { FoldArrow, FoldHint, FoldedBlocks, NoticeBlocks } from './blocks';
 import ScheduleCalendar from './ScheduleCalendar';
 import { DeckEmbed, PracticeZip, LiveJoin } from './deck';
 import { dayGate } from '@/lib/course/daySurveyStore';
+import PromptGallery from './PromptGallery';
+import { orderPrompts, promptCards } from '@/lib/azit/cards';
+import { PROMPT_COURSE } from '@/lib/azit/model';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +52,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
     daysForViewer(client, course.slug, key),
     blocksForViewer(client, course.slug, key),
   ]);
+  const cards = course.slug === PROMPT_COURSE ? await promptCards() : null; // GAL-13 유코의 아지트와 같은 순서와 그림
   // 노션 「이전 수업자료」처럼: 오늘(또는 가장 가까운 다음) 수업을 맨 위에, 지난 수업은 접는다 (CLS-07)
   const today = seoulToday(clock());
   const { focus, upcoming, past } = splitDays(days, today);
@@ -166,6 +170,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
         <h2 className="text-lg font-semibold text-ink">🖼️ 실습 갤러리 <span className="text-sm font-normal text-mute">{lessons.length}개</span></h2>
         {lessons.length === 0 ? (
           <p className="mt-3 text-sm text-mute">아직 등록된 실습 갤러리가 없어요.</p>
+        ) : cards?.size ? (
+          <PromptGallery lessons={orderPrompts(lessons, cards)} cards={cards} counts={counts} href={(n) => coursePath(course.slug, key, n)} />
         ) : (
           <ol className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper">
             {lessons.map((l) => (

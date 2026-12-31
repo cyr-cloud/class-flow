@@ -15,6 +15,8 @@ import { loadCourse } from '../../data';
 import { VisibilityNote } from '../../ui';
 import { LockedNote } from '../SurveyGate';
 import { dayGate } from '@/lib/course/daySurveyStore';
+import { orderPrompts, promptCards } from '@/lib/azit/cards';
+import { PROMPT_COURSE } from '@/lib/azit/model';
 import PageContainer from '@/components/PageContainer';
 
 export const dynamic = 'force-dynamic';
@@ -27,9 +29,13 @@ async function load({ params, searchParams }: Props) {
   if (!number) return null;
   const data = await loadCourse(slug, (await searchParams).key);
   if (!data) return null;
-  const index = data.lessons.findIndex((l) => l.number === number);
+  // GAL-13 프롬프트 따라 하기는 목록과 같은 순서(이달의 추천, 최근순)로 앞뒤를 잇는다
+  const cards = data.course.slug === PROMPT_COURSE ? await promptCards() : null;
+  const lessons = cards?.size ? orderPrompts(data.lessons, cards) : data.lessons;
+  const index = lessons.findIndex((l) => l.number === number);
   if (index < 0) return null;
-  return { ...data, lesson: data.lessons[index], prev: data.lessons[index - 1] ?? null, next: data.lessons[index + 1] ?? null };
+  const card = cards?.get(lessons[index].short_code ?? '') ?? null;
+  return { ...data, lesson: lessons[index], card, prev: lessons[index - 1] ?? null, next: lessons[index + 1] ?? null };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -62,7 +68,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function LessonPage(props: Props) {
   const data = await load(props);
   if (!data) notFound();
-  const { course, lessons, lesson, prev, next, key } = data;
+  const { course, lessons, lesson, card, prev, next, key } = data;
+  const sample = card?.sample ?? null; // 유코의 결과: 아지트에 있는 것을 참고용으로 맨 앞에 둔다
+  const plain = !!card; // 순서가 바뀌는 목록이라 차시 번호를 보이지 않는다
   const query = await props.searchParams;
   const { sort, page } = parseListQuery(query.sort, query.page);
   const client = await createUserClient({ readOnly: true });
@@ -87,7 +95,7 @@ export default async function LessonPage(props: Props) {
     <PageContainer className="py-8 sm:py-14">
       <VisibilityNote course={course} />
       <Link href={day ? dayPath(course.slug, key, day.day) : coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {day ? `${day.title} ${day.summary}`.trim() : course.title}</Link>
-      {!namesItself(lesson.title) && <p className="eyebrow mt-4">{lesson.number}차시 / {lessons.length}</p>}
+      {!plain && !namesItself(lesson.title) && <p className="eyebrow mt-4">{lesson.number}차시 / {lessons.length}</p>}
       <h1 className="mt-2 break-keep text-2xl font-bold leading-snug text-ink">{lesson.title}</h1>
 
       <section aria-labelledby="guide" className="mt-6 rounded-2xl border border-line bg-cream px-5 py-5">
@@ -134,11 +142,28 @@ export default async function LessonPage(props: Props) {
             </div>
           )}
         </div>
-        {posts.length === 0 ? (
+        {posts.length === 0 && !sample ? (
           <p className="mt-3 rounded-2xl border border-dashed border-line-strong px-4 py-8 text-center text-sm text-mute">아직 올라온 결과물이 없어요. 첫 번째로 올려 보세요!</p>
         ) : (
           <>
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {sample && (
+                <li>
+                  <a href={sample.href} target="_blank" rel="noopener" className="flex h-full flex-col overflow-hidden rounded-2xl border border-mocha bg-paper hover:border-mocha-deep">
+                    <span className="relative block aspect-[4/3] overflow-hidden bg-cream">
+                      {(sample.image ?? card?.art) && (
+                        // eslint-disable-next-line @next/next/no-img-element -- 유코의 아지트 공개 그림
+                        <img src={(sample.image ?? card?.art)!} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-cover ${sample.image ? 'object-[50%_8%]' : ''}`} />
+                      )}
+                      {sample.kind !== 'image' && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-semibold text-white">{sample.kind === 'video' ? '▶ 영상' : '글 읽기'}</span>}
+                    </span>
+                    <span className="mt-auto block px-3 py-2.5">
+                      <span className="block truncate text-sm font-medium text-ink">유코의 결과</span>
+                      <span className="mt-0.5 block text-xs text-mute">참고용</span>
+                    </span>
+                  </a>
+                </li>
+              )}
               {posts.map((p) => (
                 <li key={p.id}>
                   {/* 카드 전체가 상세로 가는 링크. 바깥 링크는 상세에서 연다(링크 안에 링크를 둘 수 없다) */}
@@ -194,13 +219,13 @@ export default async function LessonPage(props: Props) {
       <nav aria-label="차시 이동" className="mt-12 grid grid-cols-2 gap-3 border-t border-line pt-6">
         {prev ? (
           <Link href={coursePath(course.slug, key, prev.number)} className="min-w-0 rounded-xl border border-line px-4 py-3 hover:border-mocha">
-            <span className="block text-xs text-mute">← 이전{namesItself(prev.title) ? '' : ` ${prev.number}차시`}</span>
+            <span className="block text-xs text-mute">← 이전{plain || namesItself(prev.title) ? '' : ` ${prev.number}차시`}</span>
             <span className="mt-1 block truncate text-sm text-ink">{prev.title}</span>
           </Link>
         ) : <span />}
         {next ? (
           <Link href={coursePath(course.slug, key, next.number)} className="min-w-0 rounded-xl border border-line px-4 py-3 text-right hover:border-mocha">
-            <span className="block text-xs text-mute">다음{namesItself(next.title) ? '' : ` ${next.number}차시`} →</span>
+            <span className="block text-xs text-mute">다음{plain || namesItself(next.title) ? '' : ` ${next.number}차시`} →</span>
             <span className="mt-1 block truncate text-sm text-ink">{next.title}</span>
           </Link>
         ) : <span />}
