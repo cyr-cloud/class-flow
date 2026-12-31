@@ -61,7 +61,7 @@ export default function ZoneOpenDialog({ zone, onClose }: { zone: string; onClos
               <span className="sr-only">{v.title} 영상 보기, {v.length}</span>
             </button>
           )}
-          <p className="mt-2 flex justify-between gap-2 text-xs text-ink-soft"><span className="font-bold text-ink">{v.title}, {v.length}</span><span>AI로 만든 영상과 목소리</span></p>
+          <p className="mt-2 flex justify-between gap-2 text-xs text-ink-soft"><span className="font-bold text-ink">{v.title}, {v.length}</span><span className="break-keep">AI로 만든 영상, 목소리, 노래</span></p>
           {failed && <p role="alert" className="mt-1 text-xs">영상을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.</p>}
         </div>
       )}

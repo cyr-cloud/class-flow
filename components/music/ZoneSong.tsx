@@ -110,7 +110,7 @@ export function ZoneSong({ song, volume, onNext }: { song: Song; volume: number;
           </span>
         )}
         <button type="button" className={styles.title} aria-expanded={open} title="가사 보기" onClick={() => setOpen((v) => !v)}>
-          <small>지금 흐르는 노래</small>
+          <small>지금 흐르는 AI 노래</small>
           <b>{song.title}</b>
         </button>
         {onNext && <button type="button" className={styles.next} title="전광판에 신청한 유튜브 노래로 바꿔요" onClick={onNext}>📺 유튜브 신청곡으로</button>}
