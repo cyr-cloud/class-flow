@@ -24,3 +24,11 @@ test('스스로 번호를 말하는 제목', () => {
   assert.equal(namesItself('사전질문 Q&A'), true);
   assert.equal(namesItself('참고: 요즘 많이 쓰는 스킬'), true);
 });
+
+test('AI 갤러리 상금은 화면과 안내 글이 같다(500, 300, 200)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const [a, b, c] = readFileSync(new URL('../lib/space/aiGallery.ts', import.meta.url), 'utf8').match(/AI_PRIZES = \[(\d+), (\d+), (\d+)\]/).slice(1);
+  assert.deepEqual([a, b, c], ['500', '300', '200']);
+  const guide = readFileSync(new URL('../lib/space/guide.ts', import.meta.url), 'utf8');
+  assert.equal(guide.split(`1등 ${a}개, 2등 ${b}개, 3등 ${c}개`).length - 1, 2);
+});

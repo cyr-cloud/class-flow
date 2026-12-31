@@ -5,8 +5,8 @@ export const AI_CAPTION_MAX = 60;
 /** 한 장 크기(서버가 받는 한도). 브라우저에서 긴 변 1600 webp로 줄여 보낸다 */
 export const AI_IMAGE_MAX = 4 * 1024 * 1024;
 export const AI_VOTES = 3;
-/** 월별 1~3등 발자국(2026-12-22 사용자 「1등 300 · 2등 150 · 3등 100」) */
-export const AI_PRIZES = [300, 150, 100] as const;
+/** 월별 1~3등 발자국(2026-12-31 사용자 「500,300,200으로 보상 올려줘」, 전에는 300, 150, 100). DB ai_gallery_settle과 같은 값 */
+export const AI_PRIZES = [500, 300, 200] as const;
 export const AI_ENTRY_PAWS = 5;
 
 export interface AiTheme { title: string; prompt: string; tip: string; face: boolean; /** 유코의 아지트와 연동하는 달의 프롬프트 코드(GAL-11). 있으면 올리는 곳은 아지트, 표는 결과물 좋아요 */ code: string | null }
