@@ -43,3 +43,7 @@ test('비밀 키는 서버에만 있고, 카메라와 마이크는 우리 사이
   assert.match(read('next.config.ts'), /camera=\(self\), microphone=\(self\)/);
   assert.ok(read('lib/space/guide.ts').includes(`같은 팀 구역에서 ${CALL_MAX}명까지`));
 });
+test('마을 서버 묶음에 필요한 파일이 모두 들어 있다(빠지면 서버가 안 켜진다)', () => {
+  const box = read('chat-server/Dockerfile');
+  for (const f of ['index', 'server', 'space', 'store']) for (const [, m] of read(`chat-server/${f}.mjs`).matchAll(/from '\.\/([\w-]+\.mjs)'/g)) assert.ok(box.includes(` ${m} `), m);
+});
