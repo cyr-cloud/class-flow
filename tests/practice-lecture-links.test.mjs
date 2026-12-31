@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LECTURE_LINKS, reviewUrl } from '../lib/practice/lectureLinks.ts';
+import { LECTURE_LINKS, lectureExtras, reviewUrl } from '../lib/practice/lectureLinks.ts';
 
 test('매핑된 과목은 course.json에 있고, 그 과목 문제의 꼬리표가 같은 일자다', () => {
   const { items } = JSON.parse(readFileSync(new URL('../content/practice/course.json', import.meta.url), 'utf8'));
@@ -17,4 +17,11 @@ test('매핑된 과목은 course.json에 있고, 그 과목 문제의 꼬리표�
     assert.equal(reviewUrl(l), `https://class.yuniq-coding.shop/practice/set/${l.set}`);
   }
   assert.equal(new Set(LECTURE_LINKS.map((x) => x.tag)).size, LECTURE_LINKS.length);
+});
+
+test('웹교안 이름으로 「더 해 보기」 짝을 찾는다(CLS-142)', () => {
+  assert.equal(lectureExtras('sesac2-w3d1')?.set, 'w3d1-prompt');
+  assert.equal(lectureExtras('sesac2-w3d4')?.caseId, 'ax02');
+  assert.ok(LECTURE_LINKS.every((l) => !l.caseId || /^[a-z]{2}\d{2}$/.test(l.caseId)));
+  for (const none of ['sesac2-w4d1', null, undefined, '']) assert.equal(lectureExtras(none), null);
 });

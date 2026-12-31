@@ -1,4 +1,5 @@
 import { DayRewardCard } from './DayRewardCard';
+import { MoreToDo } from './MoreToDo';
 import { myDayReward } from '@/lib/live/dayReward';
 import { currentUser } from '@/lib/supabase/server';
 import type { Metadata } from 'next';
@@ -19,6 +20,7 @@ import { VisibilityNote } from '../../../ui';
 import { DeckEmbed, LiveJoin, PracticeZip, isZip } from '../../deck';
 import { SurveyCard } from '../../SurveyGate';
 import { dayGate } from '@/lib/course/daySurveyStore';
+import { dayMore } from '@/lib/course/dayMore';
 import PageContainer from '@/components/PageContainer';
 import ChatLogList from '@/components/course/ChatLogList';
 import { dayChatAccess, readDayLogs } from '@/lib/course/chatArchive';
@@ -70,6 +72,8 @@ export default async function DayPage({ params, searchParams }: Props) {
   const label = (l: { code?: string | null; number: number; title: string }) => l.code || (namesItself(l.title) ? '' : `실습 ${l.number}`);
   // PDF 칸이 비어도 웹교안 폴더에 lecture.pdf가 있으면 그것을 교안으로 보여 준다(CLS-63c)
   const webFolder = liveWebDeck(day.html_url);
+  // CLS-142 시간이 남거나 복습하고 싶은 사람만 하는 것. 자료가 잠긴 동안(설문)에는 함께 숨긴다
+  const more = gate.guide.open ? await dayMore(webFolder?.split('/')[2]) : [];
   const webPdf = !day.deck_url && webFolder && await hasLecturePdf(webFolder.split('/')[2]).catch(() => false)
     ? lecturePassUrl(`${webFolder}lecture.pdf`, { course: course.slug, day: day.day, key })
     : null;
@@ -188,6 +192,8 @@ export default async function DayPage({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
+
+      <MoreToDo items={more} />
 
       {!surveyTop && <div className="mt-6"><SurveyCard g={gate} slug={course.slug} day={day.day} accessKey={key} folded /></div>}
 
