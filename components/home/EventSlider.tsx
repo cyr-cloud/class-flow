@@ -37,6 +37,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 서비스 발사대(GAL-18, 2026-12-31 사용자 「공지와 메인 배너 둘 다」). 숫자는 lib/launch/model.ts와 DB launch_save, launch_review 그대로
+    id: "launch-pad", posted: "2026-12-31", tag: "NEW 서비스 발사대", title: "내가 만든 서비스를 자랑해요", href: "/launch", tone: "bg-[#e3eaf6]",
+    text: "서비스 주소와 화면을 올리면 누구나 써 볼 수 있어요. 다른 사람의 서비스를 3분만 써 보고 어디서 멈칫했는지 알려 주세요. 후기를 쓰면 연료를 받고, 그 연료로 내 서비스의 후기를 부탁할 수 있어요.",
+    chips: ["🚀 처음 올리면 후기 3개 바로 부탁", "⛽ 후기 하나에 연료 1개", "👀 보기는 누구나, 후기는 회원만"],
+    art: <div className="relative flex h-full items-end justify-center gap-2 px-3 pb-3"><Image src="/space/fx/comet.webp" alt="" width={200} height={200} unoptimized className="absolute left-[8%] top-[4%] h-auto w-[24%] object-contain" /><Image src="/home/rare-089.webp" alt="빈" width={300} height={360} unoptimized className="relative h-auto max-h-[82%] w-[38%] object-contain object-bottom drop-shadow-md" /><Image src="/home/rare-057.webp" alt="베타" width={300} height={360} unoptimized className="relative h-auto max-h-[68%] w-[32%] object-contain object-bottom drop-shadow-md" /></div>,
+  },
+  {
     // 룸메이트와 팀 통화(GAME-287, 357, 358, 2026-12-31 사용자 「공지와 메인 배너 둘 다」). 월세 반은 HOUSE_RENT의 절반, 통화 10명은 chat-server/call.mjs
     id: "roommate", posted: "2026-12-31", tag: "NEW 룸메이트", title: "룸메이트와 한집에서 함께 살아요", village: true, tone: "bg-[#fdeee4]",
     text: "집주인은 룸메이트를 한 명 초대해서 월세를 반씩 낼 수 있어요. 집이 없어도 친구 집에서 함께 살 수 있어요. 마을 게시판의 「룸메 구해요」에 글을 올려 보세요. 오피스 팀 구역에서는 마이크, 카메라, 화면을 켜고 팀 통화도 할 수 있어요.",
