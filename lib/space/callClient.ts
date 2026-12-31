@@ -1,8 +1,11 @@
-// 팀 통화(GAME-357): 브라우저가 Cloudflare 중계에 붙어 내 것을 한 번 보내고, 같은 구역 사람 것을 받는다.
+// 팀 통화(GAME-357)와 강의 방송(CLS-144): 브라우저가 Cloudflare 중계에 붙어 내 것을 한 번 보내고, 같은 구역 사람 것을 받는다.
 // 끄면 장치도 끈다(카메라 불도 꺼진다). 다시 켜면 번호(n)를 올려 새로 보낸다. 녹음과 녹화는 하지 않는다.
-import type { CallKind } from "./callToken";
+import type { CallKind as TeamKind } from "./callToken";
 
-export interface CallPerson { pid: string; session: string; mic: number; cam: number; screen: number }
+/** sound = 공유한 탭의 소리(강의 방송 CLS-144에서만 쓴다) */
+export type CallKind = TeamKind | "sound";
+
+export interface CallPerson { pid: string; session: string; mic: number; cam: number; screen: number; sound?: number }
 export type CallOn = Record<CallKind, number>;
 export type CallMedia = Map<string, Partial<Record<CallKind, MediaStream>>>;
 interface Wire {
@@ -11,24 +14,30 @@ interface Wire {
   leave: () => void;
   /** 받은 것이나 내 것이 바뀜 */
   change: () => void;
+  /** 강의 방송: 부탁할 주소, 함께 보낼 것, 화면을 크고 또렷하게 */
+  url?: string; headers?: () => Record<string, string>; role?: string; big?: boolean;
   /** 끊김(글은 그대로 보여 준다) */
   dropped: (text: string) => void;
 }
 class Closed extends Error {}
-const KINDS: CallKind[] = ["mic", "cam", "screen"];
+const KINDS: CallKind[] = ["mic", "cam", "screen", "sound"];
+/** 공유 창에서 먼저 보여 줄 칸. 어느 것이든 브라우저 창에서 바꿀 수 있다 */
+export type ShareFrom = "browser" | "window" | "monitor";
 const ICE: RTCConfiguration = { iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], bundlePolicy: "max-bundle" };
 /** 받는 양을 줄이려고 카메라는 작게, 화면 공유는 글씨가 보이게 */
-const RATE: Record<CallKind, number> = { mic: 40_000, cam: 250_000, screen: 1_500_000 };
+const RATE: Record<CallKind, number> = { mic: 40_000, cam: 250_000, screen: 1_500_000, sound: 96_000 };
 
 /** 켜야 할 것과 지금 받는 것을 비교한다. 열쇠는 `사람.종류.번호` */
 export function callDiff(list: CallPerson[], me: string, have: Iterable<string>): { add: { key: string; session: string; pid: string; kind: CallKind; n: number }[]; drop: string[] } {
-  const want = new Map<string, { session: string; pid: string; kind: CallKind; n: number }>(list.filter((p) => p.pid !== me).flatMap((p) => KINDS.filter((k) => p[k] > 0).map((k) => [`${p.pid}.${k}.${p[k]}`, { session: p.session, pid: p.pid, kind: k, n: p[k] }] as const)));
+  const want = new Map<string, { session: string; pid: string; kind: CallKind; n: number }>(list.filter((p) => p.pid !== me).flatMap((p) => KINDS.filter((k) => (p[k] ?? 0) > 0).map((k) => [`${p.pid}.${k}.${p[k]}`, { session: p.session, pid: p.pid, kind: k, n: p[k]! }] as const)));
   const now = new Set(have);
   return { add: [...want].filter(([key]) => !now.has(key)).map(([key, w]) => ({ key, ...w })), drop: [...now].filter((key) => !want.has(key)) };
 }
 
 export class CallClient {
-  on: CallOn = { mic: 0, cam: 0, screen: 0 };
+  on: CallOn = { mic: 0, cam: 0, screen: 0, sound: 0 };
+  /** 내가 보내는 중계 연결의 이름(강의 방송) */
+  pushId = "";
   mine: Partial<Record<CallKind, MediaStream>> = {};
   media: CallMedia = new Map();
   private n = 0; private dead = false; private names = { push: "", pull: "" };
@@ -44,7 +53,8 @@ export class CallClient {
   /** 연결은 처음 켜거나 받을 때 만든다. 빈 연결은 중계가 곧 닫아 버린다 */
   private async line(way: "push" | "pull") {
     const old = this[way]; if (old) return old;
-    const { session } = await this.api({ do: "new" }) as { session: string };
+    const { session, id } = await this.api({ do: "new" }) as { session: string; id?: string };
+    if (way === "push") this.pushId = id ?? "";
     if (this.dead) throw Error("통화에서 나왔어요.");
     const pc = new RTCPeerConnection(ICE); this[way] = pc; this.names[way] = session;
     pc.addEventListener("connectionstatechange", () => { if (pc.connectionState === "failed" && this[way] === pc && !this.dead) { this.leave(); this.w.dropped("통화가 끊겼어요. 다시 들어와 주세요."); } });
@@ -53,7 +63,7 @@ export class CallClient {
   private drop(way: "push" | "pull") { this[way]?.close(); this[way] = undefined; this.names[way] = ""; }
   private async api(body: Record<string, unknown>) {
     if (Date.now() - this.tokenAt > 80_000) { this.token = (await this.w.ticket()).token; this.tokenAt = Date.now(); }
-    const r = await fetch("/api/space/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: this.token, ...body }) });
+    const r = await fetch(this.w.url ?? "/api/space/call", { method: "POST", headers: { "content-type": "application/json", ...this.w.headers?.() }, body: JSON.stringify({ token: this.token, role: this.w.role, ...body }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 410) throw new Closed();
     if (!r.ok) throw Error(j.message ?? "통화를 잇지 못했어요.");
@@ -68,17 +78,24 @@ export class CallClient {
   }
   private tell() { return this.dead ? Promise.resolve() : this.w.set({ ...this.names, ...this.on }); }
   /** 켜기. 브라우저 허락 창을 거절하면 예외가 난다 */
-  async start(kind: CallKind) {
+  async start(kind: TeamKind, from?: ShareFrom) {
     if (this.on[kind] || this.dead) return;
     const d = navigator.mediaDevices;
     const s = kind === "mic" ? await d.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-      : kind === "cam" ? await d.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 270 }, frameRate: { ideal: 15, max: 20 }, facingMode: "user" } })
-      : await d.getDisplayMedia({ video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 12, max: 15 } }, audio: false });
-    const track = s.getTracks()[0];
-    if (this.dead || this.on[kind]) { track.stop(); return; }
+      : kind === "cam" ? await d.getUserMedia({ video: { width: { ideal: this.w.big ? 640 : 480 }, height: { ideal: this.w.big ? 360 : 270 }, frameRate: { ideal: 15, max: 20 }, facingMode: "user" } })
+      : await d.getDisplayMedia({ video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: this.w.big ? 24 : 12, max: this.w.big ? 30 : 15 }, ...(from ? { displaySurface: from } : {}) }, audio: !!this.w.big,
+        // 이 사이트가 열린 탭도 고를 수 있고, 공유하다가 다른 탭으로 바꿀 수 있다
+        ...({ selfBrowserSurface: "include", surfaceSwitching: "include", systemAudio: "include", monitorTypeSurfaces: "include" } as DisplayMediaStreamOptions) });
+    const track = kind === "mic" ? s.getAudioTracks()[0] : s.getVideoTracks()[0], sound = kind === "screen" ? s.getAudioTracks()[0] : undefined;
+    if (this.dead || this.on[kind]) { s.getTracks().forEach((t) => t.stop()); return; }
     if (kind === "screen") track.contentHint = "detail";
     // 브라우저의 「공유 중지」나 장치가 빠졌을 때도 꺼진다
     track.addEventListener("ended", () => { if (this.mine[kind] === s) void this.stop(kind).catch(() => {}); });
+    await this.send(kind, s, track);
+    // 탭 소리는 화면이 나간 뒤에 덧붙인다. 못 보내도 화면은 그대로 둔다
+    if (sound && this.mine.screen === s) await this.send("sound", new MediaStream([sound]), sound).catch(() => {});
+  }
+  private async send(kind: CallKind, s: MediaStream, track: MediaStreamTrack) {
     this.mine[kind] = s; const n = ++this.n; this.w.change();
     try {
       await this.seq("lineA", () => this.again1(async () => {
@@ -91,11 +108,12 @@ export class CallClient {
       }));
       if (this.mine[kind] !== s) return;
       this.on[kind] = n; await this.tell(); this.w.change();
-    } catch (e) { track.stop(); if (this.mine[kind] === s) delete this.mine[kind]; this.w.change(); throw e; }
+    } catch (e) { s.getTracks().forEach((t) => t.stop()); if (this.mine[kind] === s) delete this.mine[kind]; this.w.change(); throw e; }
   }
   /** 보내던 것이 없어 닫힌 연결이면 한 번만 새로 만든다 */
   private async again1(job: () => Promise<void>) { try { await job(); } catch (e) { if (!(e instanceof Closed) || Object.keys(this.sent).length || this.dead) throw e; this.drop("push"); await job(); } }
   async stop(kind: CallKind) {
+    if (kind === "screen" && this.mine.sound) await this.stop("sound").catch(() => {});
     const s = this.mine[kind], tr = this.sent[kind];
     s?.getTracks().forEach((t) => t.stop());
     delete this.mine[kind]; delete this.sent[kind]; this.on[kind] = 0; this.w.change();

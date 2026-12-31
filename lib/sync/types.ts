@@ -20,6 +20,8 @@ export interface SessionState {
   ranking?: boolean;
   /** 수업 타이머. 없거나 null이면 꺼진 상태 (lib/live/timer.ts) */
   timer?: import("../live/timer").LiveTimer | null;
+  /** 강사 방송(CLS-144). 없거나 null이면 꺼진 상태 (lib/live/air.ts) */
+  air?: import("../live/air").LiveAir | null;
   /** 슬라이드 자리에 띄운 움직이는 교안(CLS-44). 없으면 PDF만 */
   webDeck?: import("../lecture/webDeck").WebDeck | null;
   /** 움직이는 교안 장 안에서 「클릭하면 하나씩」 몇 번째까지 보였는지 */

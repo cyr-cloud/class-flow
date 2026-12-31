@@ -17,6 +17,7 @@ import SlideActivities from "./lecture/SlideActivities";
 import SlideComposer from "./lecture/SlideComposer";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
+import { AirBar } from "./lecture/LiveAir";
 import LiveRanking from "./lecture/LiveRanking";
 import GuideTocCard from "./lecture/GuideTocCard";
 import LabBoardButton from "./lecture/LabBoardButton";
@@ -512,6 +513,7 @@ export default function TeacherView({ sessionId, localUploads = false, cloudConv
             {/* 2026-12-05 사용자 「레이아웃 직관적이지 않은 것 고쳐」: 수업 중에는 연결 표시·백업·채팅만 밖에, 자료 올리기·샘플·내려받기는 «더보기» 안에.
                 CLS-134 · 2026-12-30 사용자 「버튼이 좀 조잡한거같아 알록달록」: 가끔 쓰는 설정(사용법, 공개, 랭킹, 강사용 링크)도 «더보기»로, 색은 한 가지로 */}
             <LiveStatus sessionId={sessionId} compact />
+            {state.pdfKey && !preparing && <AirBar sessionId={sessionId} />}
             <LabBoardButton role="teacher" sessionId={sessionId} posts={posts} currentSlide={state.currentSlide} currentLabNo={slide?.labNo ?? null} />
             {state.pdfKey && <button type="button" onClick={() => setTool("compose")} title="이 슬라이드에 퀴즈와 실습을 붙여요" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">＋ 퀴즈와 실습</button>}
             {studentUrl && <button type="button" onClick={() => setTool("invite")} title="학생 입장 링크와 QR코드" className="rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft transition-colors hover:border-mocha hover:text-mocha">학생 초대</button>}

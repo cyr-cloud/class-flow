@@ -9,7 +9,7 @@ import { CallClient, type CallMedia, type CallOn, type CallPerson } from "@/lib/
 import type { CallKind } from "@/lib/space/callToken";
 import css from "./TeamCall.module.css";
 
-const OFF: CallOn = { mic: 0, cam: 0, screen: 0 };
+const OFF: CallOn = { mic: 0, cam: 0, screen: 0, sound: 0 };
 const NAME: Record<CallKind, string> = { mic: "마이크", cam: "카메라", screen: "화면" };
 const why = (kind: CallKind, e: unknown) => {
   const n = e instanceof DOMException ? e.name : "";

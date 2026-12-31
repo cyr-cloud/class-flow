@@ -15,6 +15,7 @@ import SlideActivities from "./SlideActivities";
 import StrollCharacter, { StrollToggle } from "./StrollCharacter";
 import { parentOf } from "@/lib/live/periods";
 import LiveTimer from "./LiveTimer";
+import { AirBar, AirView } from "./LiveAir";
 import LiveRanking from "./LiveRanking";
 import GuideTocCard from "./GuideTocCard";
 import { liveClient } from "@/lib/live/client";
@@ -188,6 +189,7 @@ export default function PresentView({
             onWebKey={isTeacher || onNext || onPrev ? (dir) => (dir > 0 ? onNext : onPrev)?.() : undefined}
           />
           {!isTeacher && <StrollCharacter slide={slide} started={!!pdfKey} over />}
+          {!isTeacher && !reviewing && <AirView sessionId={sessionId} inside />}
         </div>
 
         {/* 조작 바 */}
@@ -197,7 +199,7 @@ export default function PresentView({
           {!isTeacher && <StrollToggle dark />}
           {isTeacher ? (
             // CLS-100 · 2026-12-22 사용자 「맞춰줘」(전체화면 조작 바도 CLS-99 장 이동 줄과 같게): 강사 화면 위쪽과 같은 이동 줄
-            <div className="text-sm">{nav}</div>
+            <><div className="text-sm">{nav}</div><AirBar sessionId={sessionId} dark /></>
           ) : (
             <span className="tabular-nums text-sm text-white/60">
               {total ? `${page} / ${total}` : "대기 중"}, {onNext ? "혼자 보고 있어요" : "강사님을 따라갑니다"}

@@ -13,6 +13,7 @@ import SlideStage from "./lecture/SlideStage";
 import SlideActivities from "./lecture/SlideActivities";
 import PresentView from "./lecture/PresentView";
 import LiveTimer from "./lecture/LiveTimer";
+import { AirView } from "./lecture/LiveAir";
 import LiveRanking from "./lecture/LiveRanking";
 import GuideTocCard from "./lecture/GuideTocCard";
 import LabBoardButton from "./lecture/LabBoardButton";
@@ -281,6 +282,7 @@ export default function StudentView({ sessionId, reviewStart = false, reviewPage
       {/* 넓이: 공통 여백 + 떠 있는 카드 자리, 슬라이드는 화면 높이에 맞춘 폭·가이드 장은 본문 폭 전체 (LAY-01) */}
       <main className="page-x page-rail py-8">
         <LiveStatus sessionId={sessionId} />
+        {!reviewStart && <AirView sessionId={sessionId} />}
         {accountJoin && !joinNoteHidden && (
           <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper px-4 py-2.5 text-xs text-ink-soft ring-1 ring-line">
             {accountJoin === "saved"

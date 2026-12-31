@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         <ul className="list-disc pl-5">
           <li>Supabase(미국 회사) — 회원·결과물 데이터베이스와 이미지·영상 저장. 저장 위치는 서울(ap-northeast-2). 회사의 유지보수 접근이 있을 수 있어 아래 국외 이전 표에도 적어요</li>
           <li>Vercel(미국 회사) — 웹사이트 운영(접속 기록), 수업 PDF·PPT 파일 저장. 화면 서버는 주로 서울, 파일은 미국 데이터센터</li>
-          <li>Cloudflare(미국 회사): 오피스 팀 통화의 소리, 카메라, 화면을 같은 팀 구역 사람에게 전달. 본인이 켠 동안에만 지나가고, ClassFlow는 녹음하거나 녹화하지 않고 저장하지 않아요</li>
+          <li>Cloudflare(미국 회사): 오피스 팀 통화의 소리, 카메라, 화면을 같은 팀 구역 사람에게, 실시간 수업에서 강사가 켠 소리, 카메라, 화면을 「보고 듣기」를 누른 사람에게 전달. 본인이 켠 동안에만 지나가고, ClassFlow는 녹음하거나 녹화하지 않고 저장하지 않아요</li>
           <li>Upstash — 실시간 수업 기록(이름·응답·실습 결과물) 저장. 해외 데이터센터</li>
           <li>Amazon Web Services — 수업 채팅, 같이 공부하기 마을(위치·대화 전달, 전광판 신청곡 목록), PPT 변환. 서버 위치는 서울</li>
           <li>Google(YouTube) — 마을 전광판에서 <b>같이 듣기를 켠 사람</b>의 화면에만 유튜브 공식 재생기를 띄워요. 이때 유튜브가 접속 정보(IP 주소·기기 정보)와 자기 쿠키를 받을 수 있어요(유튜브·구글의 처리방침을 따름)</li>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
             <tbody>
               <tr><td className={cell}>Supabase Inc.(미국)</td><td className={cell}>회원·결과물·발자국·내 강의실 참여 기록 정보 전체(저장은 서울)</td><td className={cell}>서비스를 쓸 때마다, 암호화된 네트워크로</td><td className={cell}>데이터베이스·파일 운영</td><td className={cell}>위 1번 보관 기간과 같음</td></tr>
               <tr><td className={cell}>Vercel Inc.(미국)</td><td className={cell}>접속 기록, 수업 PDF·PPT 파일</td><td className={cell}>접속하거나 파일을 올릴 때, 암호화된 네트워크로</td><td className={cell}>웹사이트·파일 운영</td><td className={cell}>접속 기록은 Vercel 보관 기간, 파일은 수업을 지울 때까지</td></tr>
-              <tr><td className={cell}>Cloudflare, Inc.(미국)</td><td className={cell}>팀 통화에서 본인이 켠 소리, 카메라, 화면과 접속 주소(IP)</td><td className={cell}>팀 통화를 켠 동안, 암호화된 네트워크로</td><td className={cell}>같은 팀 구역 사람에게 전달</td><td className={cell}>소리와 화면은 전달만 하고 저장하지 않아요. 접속 기록은 Cloudflare 보관 기준</td></tr>
+              <tr><td className={cell}>Cloudflare, Inc.(미국)</td><td className={cell}>팀 통화나 수업 방송에서 본인이 켠 소리, 카메라, 화면과 접속 주소(IP). 수업 방송을 보는 사람은 접속 주소만</td><td className={cell}>팀 통화나 수업 방송을 쓰는 동안, 암호화된 네트워크로</td><td className={cell}>같은 팀 구역이나 같은 수업 사람에게 전달</td><td className={cell}>소리와 화면은 전달만 하고 저장하지 않아요. 접속 기록은 Cloudflare 보관 기준</td></tr>
               <tr><td className={cell}>Upstash Inc.(미국)</td><td className={cell}>실시간 수업 이름·응답·실습 결과물</td><td className={cell}>수업에 참여할 때, 암호화된 네트워크로</td><td className={cell}>실시간 수업 기록</td><td className={cell}>수업을 마지막으로 쓴 날부터 1년</td></tr>
               <tr><td className={cell}>Anthropic PBC(미국)</td><td className={cell}>발표자 노트, 실습 결과물의 설명·이미지, 학생 이름(별명)과 수업 활동 내용</td><td className={cell}>강사가 AI 기능을 누를 때, 암호화된 네트워크로</td><td className={cell}>퀴즈·실습·정리 글 만들기</td><td className={cell}>결과를 만든 뒤 Anthropic의 API 보관 정책에 따라 지움</td></tr>
               <tr><td className={cell}>Google LLC(미국, Google 애널리틱스)</td><td className={cell}>쿠키로 구분한 브라우저 값, 본 화면 주소·들어온 경로, 기기·브라우저 종류, 대략의 지역</td><td className={cell}>화면을 열 때, 암호화된 네트워크로</td><td className={cell}>방문 통계</td><td className={cell}>14개월(Google 애널리틱스 보관 설정)</td></tr>

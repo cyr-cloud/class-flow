@@ -23,6 +23,7 @@ import { REACTIONS } from "./reactions";
 import { BACKUP_INTERVAL, saveBackup } from "./backups";
 import { ringBell } from "./bell";
 import { checkTimer } from "./timer";
+import { checkAir } from "./air";
 import { buildWebSlides, cleanWebParts, cleanWebDeck } from "../lecture/webDeck";
 import { hideIds, maskJournalKey, reservedResponder, validResponder } from "./pseudonym";
 import { SAMPLE_PDF, mergeMines, summarizeMine, type MineSummary } from "./mine";
@@ -508,6 +509,7 @@ function apply(id: string, state: Stored, command: LiveCommand, teacher: boolean
         p.unlisted = raw.unlisted;
       }
       if (raw.timer !== undefined) p.timer = raw.timer === null ? null : checkTimer(raw.timer);
+      if (raw.air !== undefined) p.air = checkAir(raw.air);
       if (raw.webStep !== undefined) {
         if (!Number.isInteger(raw.webStep) || raw.webStep < 0 || raw.webStep > 30) throw new Error("교안 단계를 확인해 주세요.");
         p.webStep = raw.webStep;
@@ -843,9 +845,9 @@ async function changePeriods(id: string, token: string, command: PeriodCommand):
       // 수업 전체에 걸린 설정과 학생 이름은 새 섹션으로 이어 준다
       const carry = (to: Stored) => {
         if (!to.session.pdfKey) throw new Error("이 섹션에는 아직 자료가 없어요. 자료를 먼저 올려 주세요.");
-        const { title = null, ranking, unlisted, timer } = left.session;
+        const { title = null, ranking, unlisted, timer, air } = left.session;
         to.session = { ...to.session, title, revealAnswer: false, activeActivityId: null, updatedAt: Date.now(),
-          ...(ranking === undefined ? {} : { ranking }), ...(unlisted === undefined ? {} : { unlisted }), timer: timer ?? null };
+          ...(ranking === undefined ? {} : { ranking }), ...(unlisted === undefined ? {} : { unlisted }), timer: timer ?? null, air: air ?? null };
         to.roster = { ...to.roster, ...left.roster };
         to.reactions = [];
         to.revision += 1;
