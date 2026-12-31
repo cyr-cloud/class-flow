@@ -33,7 +33,7 @@ export const SHOTS: Record<string, [number, number]> = {
   "ranking": [1400, 593],
   "review-nav": [1400, 384],
   "review-room": [1400, 547],
-  "student-day": [1351, 950],
+  "student-day2": [1370, 991],
   "student-guide-step": [1366, 498],
   "student-quiz-pick": [1366, 518],
   "student-toolbar": [1366, 678],

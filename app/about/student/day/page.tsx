@@ -7,7 +7,7 @@ export default function StudentDayPage() {
   return (
     <Doc href="/about/student/day" lead="강사님이 보내 준 수업 페이지에는 그날 교안, 실습가이드, 실습 파일이 모여 있어요.">
       <Block title="수업 페이지에 있는 것">
-        <Shot name="student-day" caption="1 실시간 수업, 2 실습 파일, 3 Q&A와 사전 설문 결과, 4 사후 설문" />
+        <Shot name="student-day2" caption="1 사후 설문, 2 실시간 수업, 3 실습 파일, 4 Q&A와 사전 설문 결과" />
         <List items={[
           <><B>실시간 수업 들어가기</B>: 수업 중일 때만 보여요. 끝난 뒤에는 혼자 다시 보는 버튼으로 바뀌어요.</>,
           <><B>실습 파일 모두 받기</B>: 실습에 쓰는 파일을 zip 하나로 받아요.</>,
