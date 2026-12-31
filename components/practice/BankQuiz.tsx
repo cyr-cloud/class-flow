@@ -120,7 +120,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
         <RewardBox kind={rewardKind(item.kind)} earn={earn} fp={fp} firstTry={firstTry} />
       </div>
       <p className="mt-1 text-xs text-mute">
-        {item.kind === "order" ? "카드를 알맞은 순서로 놓고 채점해 보세요." : item.kind === "match" ? (item.mode === "ox" ? "문장마다 O나 X를 고른 뒤 채점해 보세요." : item.mode === "pair" ? "항목마다 짝이 되는 ㄱ, ㄴ, ㄷ을 고른 뒤 채점해 보세요." : "카드마다 들어갈 칸을 고른 뒤 채점해 보세요.") : item.kind === "spot" ? (multi ? `문제가 되는 줄을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "문제가 되는 줄 하나를 고른 뒤 채점해 보세요.") : item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
+        {item.kind === "order" ? "카드를 알맞은 순서로 놓고 채점해 보세요." : item.kind === "match" ? (item.mode === "ox" ? "문장마다 O나 X를 고른 뒤 채점해 보세요." : item.mode === "pair" ? "항목마다 짝이 되는 ㄱ, ㄴ, ㄷ을 고른 뒤 채점해 보세요." : "카드마다 들어갈 칸을 고른 뒤 채점해 보세요.") : item.kind === "spot" ? (multi ? `문제에서 묻는 줄을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "문제에서 묻는 줄 하나를 고른 뒤 채점해 보세요.") : item.kind === "fill" ? (blankCount === 1 ? "빈칸 ① 하나를 채우고 채점해 보세요." : "빈칸을 모두 채우고 채점해 보세요.") : multi ? `알맞은 것을 모두(${item.pickCount}개) 고른 뒤 채점해 보세요.` : "하나를 고른 뒤 채점해 보세요."}
         {state ? (state.ok ? ", 풀었어요" : ", 정답을 봤어요") : ""}
       </p>
 

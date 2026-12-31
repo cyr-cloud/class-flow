@@ -84,6 +84,14 @@
 | `w3d2-verify` | sesac2-w3d2 | 검증과 구조화 출력 전체 |
 | `w3d3-rag` | sesac2-w3d3 | RAG 기초 전체 |
 | `w3d4-secure` | sesac2-w3d4 | 보안과 명세 전체 |
+| `w4d1-doc` | sesac2-w4d1 | 문서를 데이터로 전체(운영 숨김) |
+| `w4d2-judge` | sesac2-w4d2 | 문서 대조와 판정 전체(운영 숨김) |
+| `w4d3-errors` | sesac2-w4d3 | 추출 오류 진단 전체(운영 숨김) |
+| `w4d4-testset` | sesac2-w4d4 | 테스트 데이터셋 만들기 전체(운영 숨김) |
+| `w5d1-agent` | sesac2-w5d1 | 에이전트 기초 전체(운영 숨김) |
+| `w5d2-memory` | sesac2-w5d2 | 에이전트의 도구와 기억 전체(운영 숨김) |
+| `w5d3-safety` | sesac2-w5d3 | 에이전트 안전장치 전체(운영 숨김) |
+| `w5d4-ops` | sesac2-w5d4 | 에이전트 점검과 운영 전체(운영 숨김) |
 
 일부만 고르려면 위처럼 `units`·`ids`를 적으면 된다. 웹교안 주소는 그대로라 다시 올릴 필요가 없다(묶음 내용만 바뀌므로 코드 배포만).
 

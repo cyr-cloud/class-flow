@@ -8,7 +8,10 @@ import { AFTER, FORMATS, SAME_THEORY } from '../scripts/practice-course/formats.
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const items = JSON.parse(read('content/practice/course.json')).items;
 const of = (k) => items.filter((i) => i.kind === k);
-const src = Object.values(FORMATS);
+// 새 과목은 처음부터 여러 형식으로 쓴다(FORMATS로 바꾸지 않음) — 원본도 함께 비교한다
+const DIRECT = [];
+for (const s of ['doc-data', 'doc-judge', 'doc-errors', 'test-data', 'agent-basics', 'agent-memory', 'agent-safety', 'agent-ops']) DIRECT.push(...(await import(`../scripts/practice-course/${s}.mjs`)).ITEMS);
+const src = [...Object.values(FORMATS), ...DIRECT];
 
 test('고르기가 전체의 3분의 1을 넘지 않고, 과목마다 새 형식이 네 가지 이상 있다', () => {
   assert.ok(of('pick').length / items.length <= 1 / 3, `${of('pick').length}/${items.length}`);

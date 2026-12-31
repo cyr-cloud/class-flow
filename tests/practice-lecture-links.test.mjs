@@ -23,5 +23,7 @@ test('웹교안 이름으로 「더 해 보기」 짝을 찾는다(CLS-142)', ()
   assert.equal(lectureExtras('sesac2-w3d1')?.set, 'w3d1-prompt');
   assert.equal(lectureExtras('sesac2-w3d4')?.caseId, 'ax02');
   assert.ok(LECTURE_LINKS.every((l) => !l.caseId || /^[a-z]{2}\d{2}$/.test(l.caseId)));
-  for (const none of ['sesac2-w4d1', null, undefined, '']) assert.equal(lectureExtras(none), null);
+  assert.equal(lectureExtras('sesac2-w4d1')?.set, 'w4d1-doc');
+  assert.equal(lectureExtras('sesac2-w5d4')?.set, 'w5d4-ops');
+  for (const none of ['sesac2-w9d1', null, undefined, '']) assert.equal(lectureExtras(none), null);
 });

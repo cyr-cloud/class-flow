@@ -12,6 +12,14 @@ export const LECTURE_LINKS: LectureLink[] = [
   { tag: '새싹 2기 3주차 2일', lecture: 'sesac2-w3d2', topic: 'AI 심판 VAR 판정실 — 검증과 구조화 출력', subject: 'verify-output', set: 'w3d2-verify' },
   { tag: '새싹 2기 3주차 3일', lecture: 'sesac2-w3d3', topic: '놀이공원 AI 안내 데스크 — RAG 기초', subject: 'rag-basics', set: 'w3d3-rag' },
   { tag: '새싹 2기 3주차 4일', lecture: 'sesac2-w3d4', topic: '방탈출 카페 AI 게임마스터 — 보안과 명세', subject: 'secure-spec', set: 'w3d4-secure', caseId: 'ax02' },
+  { tag: '새싹 2기 4주차 1일', lecture: 'sesac2-w4d1', topic: '월말 경비 정산 — 문서를 데이터로', subject: 'doc-data', set: 'w4d1-doc' },
+  { tag: '새싹 2기 4주차 2일', lecture: 'sesac2-w4d2', topic: '청구 서류를 지급 판정으로 — 문서 대조와 판정', subject: 'doc-judge', set: 'w4d2-judge' },
+  { tag: '새싹 2기 4주차 3일', lecture: 'sesac2-w4d3', topic: '입고검사 성적서 오류 진단 — 추출 오류 진단', subject: 'doc-errors', set: 'w4d3-errors' },
+  { tag: '새싹 2기 4주차 4일', lecture: 'sesac2-w4d4', topic: '지급검수 테스트 데이터셋 — 테스트 데이터셋 만들기', subject: 'test-data', set: 'w4d4-testset' },
+  { tag: '새싹 2기 5주차 1일', lecture: 'sesac2-w5d1', topic: '다음 순서를 모델이 정하게 하기 — 에이전트 기초', subject: 'agent-basics', set: 'w5d1-agent' },
+  { tag: '새싹 2기 5주차 2일', lecture: 'sesac2-w5d2', topic: '찾아보고 기억하는 에이전트 — 에이전트의 도구와 기억', subject: 'agent-memory', set: 'w5d2-memory' },
+  { tag: '새싹 2기 5주차 3일', lecture: 'sesac2-w5d3', topic: '속지 않고 개인정보를 유출하지 않는 에이전트 — 에이전트 안전장치', subject: 'agent-safety', set: 'w5d3-safety' },
+  { tag: '새싹 2기 5주차 4일', lecture: 'sesac2-w5d4', topic: '켜기 전에 점검하는 에이전트 — 에이전트 점검과 운영', subject: 'agent-ops', set: 'w5d4-ops' },
 ];
 
 /** 날짜 페이지 「더 해 보기」용: 웹교안 이름(sesac2-w3d1)으로 찾기 */

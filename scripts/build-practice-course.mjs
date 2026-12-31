@@ -14,7 +14,9 @@ const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '
 const SRC = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '../bigbun-practice');
 const OUT = join(ROOT, 'content/practice/course.json');
 const CHECK = process.argv.includes('--check');
-const COURSES = ['prompt-design', 'verify-output', 'rag-basics', 'secure-spec'];
+// --only=<과목>: 그 과목만 검사하고 저장하지 않는다(쓰는 중인 과목용). 삽화가 아직 없어도 넘어간다
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+const COURSES = ONLY ? [ONLY] : ['prompt-design', 'verify-output', 'rag-basics', 'secure-spec', 'doc-data', 'doc-judge', 'doc-errors', 'test-data', 'agent-basics', 'agent-memory', 'agent-safety', 'agent-ops'];
 // 과목·단원·문제 글에는 과정명·주차·일자·「수업」을 쓰지 않는다(2026-12-14 사용자 「과정 안 듣는 사람들도 문제 풀러 올텐데」). 과정 연결은 tags에만
 const COURSE_WORDS = /새싹|SeSAC|\d+\s*주차|\d+\s*일차|^\d+일 |수업|교안|강의/i;
 const normalize = (s) => s.replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
@@ -43,6 +45,7 @@ const TASK = /^(주어진 변수|만들 함수|단계별로 할 일)$/;
 function imageOf(it) {
   if (!it.image) throw new Error(`${it.key}: 이야기 삽화(image)가 없어요. docs/practice-illustrations.md대로 만들어 넣어 주세요`);
   const { file, alt } = it.image;
+  if (ONLY && file.startsWith('missing-') && alt?.length >= 10) return { src: '', alt };
   if (!/^[0-9a-f]{16}\.webp$/.test(file) || !existsSync(new URL(`../content/practice/img/${file}`, import.meta.url))) throw new Error(`${it.key}: 그림 ${file}이 content/practice/img에 없어요`);
   if (!alt || alt.length < 10) throw new Error(`${it.key}: 그림 설명(alt)을 적어 주세요`);
   return { src: `/api/practice/bank/img/${file}`, alt };
@@ -271,6 +274,12 @@ for (const name of COURSES) {
   for (const w of warns) console.warn(`[경고] ${w}`);
 }
 
+if (ONLY) {
+  for (const i of items) if (i.step) console.log(`--- ${i.title}\n${i.step.expected}`);
+  console.log(`${ONLY}: ${items.length}문제, 이론 ${theory.length}쪽`, items.reduce((m, i) => { const k = i.mode ?? i.kind; m[k] = (m[k] ?? 0) + 1; return m; }, {}));
+  if (process.argv.includes('--solve')) writeFileSync(join(ROOT, `generated/solve-${ONLY}.json`), JSON.stringify({ items, theory }, null, 1));
+  process.exit(0);
+}
 for (const k of Object.keys(WORDS)) if (!usedWords.has(k)) throw new Error(`words.mjs: 없는 문제이거나 쓰기 문제가 아니에요: ${k}`);
 for (const k of [...Object.keys(FORMATS), ...Object.keys(PLACE)]) if (!usedFormats.has(k)) throw new Error(`formats.mjs: 없는 문제예요: ${k}`);
 
