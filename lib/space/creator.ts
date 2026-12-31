@@ -55,6 +55,8 @@ export const CREATOR_STANDS: Record<CreatorStand, Spot & { label: string }> = {
   // 분장실(GAME-244, 2026-12-22): 얼굴 꾸미기 스티커 · 모자 · 동물 귀를 발자국으로 사기
   dress: { x: 548, y: 2080, label: '💄 분장실: 얼굴 꾸미기' },
 };
+/** 누르면 그 자리 창이 열리는 물건(GAME-344: 이름표만 눌리고 그림은 안 눌리던 것을 맞췄다) */
+export const STAND_PROPS: Record<string, CreatorStand> = { 'cr-pddesk': 'pd', 'cr-camera': 'set', 'cr-backdrop': 'set', 'cr-editdesk': 'edit', 'cr-mic': 'booth', 'cr-mixer': 'booth', 'cr-softbox': 'interview', 'cr-white': 'manager', 'cr-cabinet': 'manager', 'cr-vanity': 'dress' };
 export const CREATOR_STAND_NEAR = 170;
 /** 방 하나가 통째로 그 자리인 곳: 방 매트 위 어디서든 열린다(2026-12-19 사용자 「편집실 버튼 뜨는 범위가 너무 작아」).
  *  간판이 매트 바로 아래에 서 있어서 아래로 조금 더 넓힌다 */

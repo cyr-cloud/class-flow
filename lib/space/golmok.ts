@@ -85,7 +85,7 @@ export const NIGHT_STALLS = {
   ride: { kind: 'gm-stall-blue', x: 1772, y: 3235, label: '🛵 야시장 탈것 노점', day: '🛵 탈것' },
 } as const;
 export type NightStallId = keyof typeof NIGHT_STALLS;
-export const nearNightStall = (p: Spot): NightStallId | null => (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => Math.hypot(p.x - NIGHT_STALLS[k].x, p.y - NIGHT_STALLS[k].y) < 110) ?? null;
+export const nearNightStall = (p: Spot): NightStallId | null => (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => Math.hypot(p.x - NIGHT_STALLS[k].x, p.y - NIGHT_STALLS[k].y) < 150) ?? null;
 /** 꾸미기 · 탈것 노점 판 위에 올려 두는 물건: 천막 가운데에서 옆으로(dx) · 폭(w) */
 export const STALL_GOODS: Record<'deco' | 'ride', { src: string; dx: number; w: number }[]> = {
   deco: [{ src: '/space/deco/mask-fox.webp', dx: -66, w: 56 }, { src: '/space/deco/hat-candy.webp', dx: 0, w: 74 }, { src: '/space/deco/pin-lantern.webp', dx: 66, w: 50 }],

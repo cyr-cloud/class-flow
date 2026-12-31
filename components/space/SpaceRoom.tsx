@@ -14,15 +14,15 @@ import { levelOf } from "@/lib/footprints/level";
 import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
-import { APPLY_STAND, MONTH_FILES, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, DOOR_ENTER, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { APPLY_STAND, MONTH_FILES, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, BOARD_AT, KIOSK_AT, REACH, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearCourseBoard, nearDesk, nearExit, nearGate, nearLunch, OFFICE_COURSE_BOARD, zoneOf } from "@/lib/space/office";
-import { CREATOR, CREATOR_STANDS, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
+import { CREATOR, CREATOR_STANDS, STAND_PROPS, CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
-import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
+import { FANTASY, FANTASY_BRIDGE, FANTASY_DOOR, FANTASY_WORLD, FANTASY_ZONES, atGuildSeat, atHqSeat, CAMPFIRE_LOOKS, campfireLevel, campfireSitters, fantasyBridgeLift, fantasyBridgeTarget, fzoneOf, CAVE_ENTRANCE, nearCaveEntrance, nearSpring, nearExit as nearForestExit, nearFantasyDoor, nearQuestBoard, nearSpiritWorkshop, QUEST_BOARD as GUILD_BOARD } from "@/lib/space/fantasy";
 import { LUNCH } from "@/lib/space/lunch";
 import { OfficeDecor } from "./OfficeDecor";
 import { ZoneSong } from "@/components/music/ZoneSong";
-import { GOLMOK_SHOPS, golmokShopAt, type GolmokShopId, GOLMOK, golmokArt, GOLMOK_DOOR, GOLMOK_WORLD, golmokKind, gzoneOf, nearGolmokDoor, nearGolmokExit, nearNightStall, NIGHT_HOURS, NIGHT_STALLS, STALL_GOODS, type NightStallId, nightMarketDay, nightMarketNext, nightMarketOn } from "@/lib/space/golmok";
+import { GOLMOK_SHOPS, golmokShopAt, type GolmokShopId, GOLMOK, golmokArt, GOLMOK_DOOR, GOLMOK_WORLD, golmokKind, gzoneOf, nearGolmokDoor, GOLMOK_EXIT, nearGolmokExit, nearNightStall, NIGHT_HOURS, NIGHT_STALLS, STALL_GOODS, type NightStallId, nightMarketDay, nightMarketNext, nightMarketOn } from "@/lib/space/golmok";
 import { CREATOR_SONG, FANTASY_SONG, GOLMOK_NIGHT_SONG, GOLMOK_SONG, MAIN_SONG, MEDIEVAL_SONG, OFFICE_SONG } from "@/lib/music/songs";
 import { QUIZ_TOPICS } from "@/lib/quiz/topics";
 import { ALL_NPCS, GUIDE, QUESTS, npcsOf, STEPS, TALK_DISTANCE, nearNpc, nextStep, type Npc, type Step } from "@/lib/space/npcs";
@@ -149,6 +149,7 @@ const TeamInvitePopup = dynamic(() => import("./TeamInvitePopup"));
 import VillageTeamCard from "./VillageTeamCard";
 import TodayPanel, { todayZones } from "./TodayPanel";
 import { panelsFold } from "@/lib/space/panelsFold";
+import { phoneView } from "@/lib/space/phoneView";
 import { simpleView } from "@/lib/space/simpleView";
 import { TitleGotHost, announceNewTitles } from "@/components/TitleGotDialog";
 import { skipTelepathy, telepathyPop, telepathyRequest, type TelepathySkip, type TelepathyState } from "@/lib/space/telepathy";
@@ -362,7 +363,7 @@ function saveBlocked(names: Set<string>) {
 const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
 
 /** 게시판·발자국 상점 그림 자리(E로 여는 곳) */
-const STANDS = { board: { x: 2186, y: 1409 }, shop: { x: 3189, y: 1421 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
+const STANDS = { board: { x: BOARD_AT.x, y: BOARD_AT.y + 20 }, shop: { x: KIOSK_AT.x, y: KIOSK_AT.y + 20 }, gallery: { x: GALLERY.x, y: GALLERY.y + 20 }, quest: { x: TODAY_BOARD.x, y: TODAY_BOARD.y + 20 } } as const;
 
 /** 집중 시작·끝을 기록한다(명예의 전당 집중왕). 창을 닫는 중에도 가도록 keepalive */
 function focusLog(what: "start" | "end", minutes?: number, onLucky?: (ticket: string) => void) {
@@ -584,6 +585,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const screenSlot = useRef<HTMLDivElement>(null);
   const [screenOpen, setScreenOpen] = useState(false);
   const [nearScreen, setNearScreen] = useState(false);
+  const screenRef = useRef(false);
+  useEffect(() => { screenRef.current = nearScreen; }, [nearScreen]);
   // 화면 가운데 알림: 꼬마 AI를 잡은 사람 또는 관리자 공지
   const [news, setNews] = useState<{ kind: "bot" | "notice"; text: string; by?: string; pid?: string } | null>(null);
   const [congrats, setCongrats] = useState(false); // 이번 알림에 축하를 보냈는가
@@ -755,7 +758,6 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const boxRef = useRef(false);
   useEffect(() => { boxRef.current = nearBox; }, [nearBox]);
   const doorRef = useRef<Door | null>(null);
-  const enterRef = useRef<Door | null>(null);
   /** 내가 다 자란 드래곤을 타고 있나(걸음 빠르기 RIDE_BOOST) */
   /** 용을 탔으면 부딪힘 판정 반폭(px), 안 탔으면 0 */
   const riding = useRef(0);
@@ -871,7 +873,18 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 대화창은 닫힌 채로 시작하고, 누가 말하면(내 말 포함) 열린다(2026-12-14 사용자 「채팅창을 기본으론 닫아두고 채팅을 했을때만 자동으로 열어주면」)
   const [logOpen, setLogOpen] = useState(false);
   // 간단히 보기(GAME-249): 옆 판들을 숨기고 아래 판을 💬 하나로 접는다. 이 브라우저에 기억한다
-  const simple = useSyncExternalStore(simpleView.subscribe, simpleView.read, simpleView.server);
+  /** 휴대폰(GAME-344): 꼭 필요한 것만 보이고 나머지는 ☰ 메뉴에서 고른다. 그래서 「간단히 보기」는 쓰지 않는다 */
+  const phone = useSyncExternalStore(phoneView.subscribe, phoneView.read, phoneView.server);
+  const [more, setMore] = useState(false), [emotes, setEmotes] = useState(false), [songShown, setSongShown] = useState(false), [phonePanel, setPhonePanel] = useState<"team" | "today" | null>(null);
+  const simple = useSyncExternalStore(simpleView.subscribe, simpleView.read, simpleView.server) && !phone;
+  // 휴대폰 키보드가 올라오면 채팅 줄만 그 위로 올린다. 조이스틱은 움직이지 않는다
+  useEffect(() => {
+    const v = window.visualViewport, root = view.current;
+    if (!phone || !v || !root) return;
+    const fit = () => { const kb = window.innerHeight - v.height - v.offsetTop, on = v.scale < 1.05 && window.innerHeight - v.height > 80; root.style.setProperty("--kb", `${on ? Math.max(0, Math.round(kb)) : 0}px`); root.style.setProperty("--vt", `${on ? Math.round(v.offsetTop) : 0}px`); };
+    fit(); v.addEventListener("resize", fit); v.addEventListener("scroll", fit);
+    return () => { v.removeEventListener("resize", fit); v.removeEventListener("scroll", fit); root.style.removeProperty("--kb"); root.style.removeProperty("--vt"); };
+  }, [phone]);
   const folded = useSyncExternalStore(panelsFold.subscribe, panelsFold.read, panelsFold.server);
   /** 간단히 보기에서 💬를 눌러 아래 판을 잠깐 다시 편 상태(기억하지 않는다) */
   const [dockOpen, setDockOpen] = useState(false);
@@ -1626,7 +1639,6 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         }
         const size = Math.hypot(dx, dy);
         mine.go = size > 0.15;
-        let moved = false;
         if (mine.go) {
           seatGoal.current = null;
           // 휴대폰은 조이스틱을 끝까지 밀면 달린다
@@ -1647,7 +1659,6 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             if (shut(next)) next = !shut({ x: next.x, y: mine.y }) ? { x: next.x, y: mine.y } : !shut({ x: mine.x, y: next.y }) ? { x: mine.x, y: next.y } : { x: mine.x, y: mine.y };
           }
           if (Math.hypot(next.x - mine.x, next.y - mine.y) < 0.2) { target.current = null; mine.go = false; }
-          moved = next.x !== mine.x || next.y !== mine.y;
           mine.x = mine.tx = next.x;
           mine.y = mine.ty = next.y;
           walked.current += speed * dt;
@@ -1666,30 +1677,26 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         // 문은 매 화면마다 본다: 걸어서 문에 들어오면(멈췄든 지나가든) 바로 들어간다. 이미 서 있던 자리면 E로 들어간다
         const gate: Door | null = mine.focus || whereRef.current !== "village" ? null : gateAt(mine); // 오피스·중세 경계선을 넘으면(2026-12-07)
         const d: Door | null = mine.focus ? null : roomHouse(whereRef.current) ? (nearRoomDoor(mine) ? "out" : null) : whereRef.current === "village" ? gate ?? doorAt(mine) : whereRef.current === "medieval" && fantasyRef.current && nearFantasyDoor(mine) ? "fantasy" : whereRef.current === "creator" && golmokRef.current && nearGolmokDoor(mine) ? "golmok" : (whereRef.current === "medieval" ? nearKingdomExit(mine) : whereRef.current === "fantasy" ? nearForestExit(mine) : whereRef.current === "creator" ? nearStudioExit(mine) : whereRef.current === "golmok" ? nearGolmokExit(mine) : nearExit(mine)) ? "out" : null;
-        // 마을 건물은 문 바로 앞(DOOR_ENTER)까지 와야 저절로 열린다. 그 밖(DOOR_NEAR 안)에서는 E 안내만
-        const close: Door | null = d && whereRef.current === "village" ? gate ?? doorAt(mine, DOOR_ENTER) : d;
+        // 저절로 들어가지 않는다. E나 화면의 버튼을 눌러야만 이동한다(GAME-344, 2026-12-31 사용자 「앞에 가면 이동말고 E키 누를때만」)
         if (d !== doorRef.current) { doorRef.current = d; setDoor(d); }
-        if (close !== enterRef.current) { if (close && moved) openDoor.current(close); enterRef.current = close; }
         if (t - sinceCheck > 250) {
           sinceCheck = t;
           const inVillage = whereRef.current === "village";
           setPlace(inVillage ? placeOf(mine) : roomHouse(whereRef.current) ? roomName(whereRef.current) : whereRef.current === "golmok" ? `골목 마을 ${gzoneOf(mine)?.name ?? "골목길"}` : whereRef.current === "creator" ? `크리에이터 스튜디오 ${czoneOf(mine)?.name ?? "마당"}` : whereRef.current === "fantasy" ? `판타지 모험대 ${forestName(mine)}` : whereRef.current === "medieval" ? `중세 왕국 ${mine.sit && atThrone(mine) ? "왕좌" : mzoneOf(mine)?.name ?? "왕국 길"}` : mine.sit && atBossSeat(mine) ? "오피스 대표 자리" : `오피스 ${zoneOf(mine)?.name ?? "복도"}`);
           setSeat(!mine.focus && !mine.sit && !!mapOf(whereRef.current).nearSeat(mine));
-          setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < 140);
-          { const c = mine.focus ? null : caseHere.current.find((q) => Math.hypot(mine.x - q.at.x, mine.y - q.at.y) < (q.at.npc || q.at.img ? 130 : 105))?.id ?? null;
+          setNearMail(inVillage && Math.hypot(mine.x - MAILBOX.x, mine.y - MAILBOX.y) < REACH);
+          { const c = mine.focus ? null : caseHere.current.find((q) => Math.hypot(mine.x - q.at.x, mine.y - q.at.y) < (q.at.npc || q.at.img ? REACH : 105))?.id ?? null;
             if (c !== nearCaseRef.current) { nearCaseRef.current = c; setNearCase(c); } }
           setNearHouse(mine.focus ? null : nearHouseOf(whereRef.current, mine));
           {
             const zone = whereRef.current, board = houseBoardRef.current;
             const h = mine.focus || mine.sit ? null : HOUSES.find((x) => x.zone === zone && atDoor(x, board?.houses.find((y) => y.id === x.id)?.grade ?? 1, mine)) ?? null;
-            const was = doorWas.current;
             doorWas.current = h?.id ?? null;
-            if (h && was !== "?" && was !== h.id) { keys.current.clear(); target.current = null; enterHouse.current(h); }
           }
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearCourseBoard(whereRef.current === "office" && !mine.focus && nearCourseBoard(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? ((nearNightStall(mine) === "clothes" || (nearNightStall(mine) && goodsOpen())) ? `night-${nearNightStall(mine)!}` as const : golmokShopAt(mine) ?? nearKid(mine)?.id ?? null) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : applyRef.current && Math.hypot(mine.x - APPLY_STAND.x, mine.y - APPLY_STAND.y) < 150 ? "apply" : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < 150) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? ((nearNightStall(mine) === "clothes" || (nearNightStall(mine) && goodsOpen())) ? `night-${nearNightStall(mine)!}` as const : golmokShopAt(mine) ?? nearKid(mine)?.id ?? null) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : applyRef.current && Math.hypot(mine.x - APPLY_STAND.x, mine.y - APPLY_STAND.y) < REACH ? "apply" : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < REACH) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
@@ -1896,19 +1903,20 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const dance = useCallback(() => { const p = live.current.get(me.current); socket.current?.emit("dance", !p?.dance); }, []);
 
   const openSpiritWorkshop = useCallback(() => {
-    const player = live.current.get(me.current);
-    if (whereRef.current === "fantasy" && player && nearSpiritWorkshop(player)) {
-      setSpiritOpen(true);
-    }
-    else tell("정령 공방 문 앞으로 가 주세요.");
-  }, [tell]);
+    // 창이 열리는 곳은 멀리서 눌러도 열린다(GAME-344)
+    if (whereRef.current === "fantasy") setSpiritOpen(true);
+  }, []);
   const enterCave = useCallback(async () => {
     const canEnter = () => {
       const player = live.current.get(me.current);
       return whereRef.current === "fantasy" && player && !player.focus && !player.sit
         && !flying.current && nearCaveEntrance(player);
     };
-    if (!canEnter()) return tell("동굴 입구 앞에 서 주세요.");
+    if (!canEnter()) {
+      const player = live.current.get(me.current);
+      if (whereRef.current === "fantasy" && player && !player.focus && !player.sit && !flying.current) { keys.current.clear(); goal.current = null; target.current = { x: CAVE_ENTRANCE.x, y: CAVE_ENTRANCE.y + 60 }; }
+      return tell("동굴 입구 앞에서 들어갈 수 있어요.");
+    }
     if (caveEntering.current) return;
     caveEntering.current = true;
     const visit = crypto.randomUUID();
@@ -1971,6 +1979,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       if (e.code === "KeyE" && nearCaseRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setCaseSpot(nearCaseRef.current); } return; }
       if (e.code === "KeyE" && boxRef.current) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setBoxOpen(true); } return; }
       if (e.code === "KeyE" && standRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; openStand(standRef.current); } return; }
+      if (e.code === "KeyE" && screenRef.current && !doorRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setScreenOpen(true); } return; }
       if (e.code === "KeyE" && doorRef.current) { e.preventDefault(); if (!e.repeat) openDoor.current(doorRef.current); return; }
       if (e.code === "KeyE" && courseBoardRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setCourseBoardOpen(true); } return; }
       if (e.code === "KeyE" && lunchRef.current && !nearNpc(live.current.get(me.current) ?? { x: 0, y: 0 }, undefined, npcsOf(whereRef.current))) { e.preventDefault(); if (!e.repeat) { keys.current.clear(); target.current = null; setLunchOpen(true); } return; }
@@ -2093,14 +2102,22 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const moving = useRef(false);
   const openHouse = useRef<(h: House) => void>(() => {});
   const enterHouse = useRef<(h: House) => void>(() => {});
-  // 문 앞에 서면 저절로 들어간다(2026-12-18 사용자 「마우스로는 안들어가지고 e로만」「그냥 그 앞으로 가면 알아서 들어가지게, 대신 좁게 범위 잡아」).
-  // 사는 사람이 있는 집만, 문 앞 칸에 「새로」 들어설 때 한 번. 그 칸에서 시작하거나(새로 고침) 못 들어갔으면 칸을 벗어났다 와야 다시 한다
+  // 집 문 앞 칸에 서 있는지. 저절로 들어가지는 않는다(GAME-344)
   const doorWas = useRef<string | null>("?");
-  // 문을 누르면 문 앞 칸까지 걸어간다 → 닿으면 위 규칙으로 들어간다
+  // 문을 누르면 문 앞 칸까지 걸어간다. 문 앞에서 E나 문을 한 번 더 누르면 들어간다
   function enterByDoor(h: House) {
     const s = doorSpot(h, houseBoard?.houses.find((x) => x.id === h.id)?.grade ?? 1);
     if (doorWas.current === h.id) { enterHouse.current(h); return; }
     target.current = { x: s.x, y: s.y };
+    tell("문 앞에서 문을 한 번 더 누르면 들어가요.");
+  }
+  /** 건물, 존 문의 그림과 이름표를 눌렀을 때(GAME-344): 창이 열리는 문은 바로 열고, 이동하는 문은 문 앞까지 걸어간다. 문 앞이면 들어간다 */
+  function goDoor(d: Door) {
+    if (d === "library" || d === "live" || doorRef.current === d) { openDoor.current(d); return; }
+    const s = d === "fantasy" ? FANTASY_DOOR : d === "golmok" ? GOLMOK_DOOR : d === "out" ? (whereRef.current === "creator" ? CREATOR_EXIT : whereRef.current === "golmok" ? GOLMOK_EXIT : null) : DOORS[d];
+    if (!s) return;
+    keys.current.clear(); goal.current = null; target.current = { x: s.x, y: s.y };
+    tell(touch ? "문 앞에 가면 들어가기 버튼이 나와요." : "문 앞에서 E를 누르면 들어가요.");
   }
   const evicted = useRef("");
   const livedHere = useRef<string | null>(null);
@@ -2254,13 +2271,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (p.kind === "mailbox") return { title: "우편함 열기", go: () => setMailOpen(true) };
     if (p.kind === "fountain") return { title: "소원 분수 오늘의 운세 보기", go: () => setFortuneOpen(true) };
     if (p.kind === "gallery") return { title: "마을 사진관 보기", go: () => setPhotosOpen(true) };
-    if (p.kind === "board" && p.x === 1700 && p.y === 1080) return { title: "마을 게시판 보기", go: () => setBoardOpen(true) };
-    if (p.kind === "kiosk" && p.x === 2480 && p.y === 1090) return { title: "발자국 상점 들어가기", go: () => setShopOpen(true) };
+    if (p.kind === "board" && p.x === BOARD_AT.x && p.y === BOARD_AT.y) return { title: "마을 게시판 보기", go: () => setBoardOpen(true) };
+    if (p.kind === "kiosk" && p.x === KIOSK_AT.x && p.y === KIOSK_AT.y) return { title: "발자국 상점 들어가기", go: () => setShopOpen(true) };
     if (p.kind === "gifts" && CHRISTMAS && GIFT_BOXES.some((g) => g.x === p.x && g.y === p.y)) return { title: "오늘의 선물상자 열기", go: () => setBoxOpen(true) };
-    if (p.kind === "library") return { title: "책장 열기", go: () => openDoor.current("library") };
-    if (p.kind === "liveroom") return { title: "라이브 강의실 들어가기", go: () => openDoor.current("live") };
-    if (p.kind === "office") return { title: "오피스 들어가기", go: () => openDoor.current("office") };
-    if (p.kind === "marchgate") return { title: "중세 왕국 가기", go: () => openDoor.current("medieval") };
+    if (p.kind === "library") return { title: "책장 열기", go: () => goDoor("library") };
+    if (p.kind === "liveroom") return { title: "라이브 강의실 들어가기", go: () => goDoor("live") };
+    if (p.kind === "office") return { title: "오피스 들어가기", go: () => goDoor("office") };
+    if (p.kind === "marchgate") return { title: "중세 왕국 가기", go: () => goDoor("medieval") };
     if (p.kind === "cave") return { title: "동굴 들어가기", go: () => void enterCave() };
     // 상점을 열 때 잔액·가진 날개·값을 읽는다. 안 읽으면 값과 사기 버튼이 안 나왔다(2026-12-14 사용자 「날개는 가격이 안나온다는데」)
     if (p.kind === "fshop") return { title: "루루의 날개 상점", go: () => { setWingShopOpen(true); void wingApiRef.current?.({}).catch((e: Error) => tell(e.message)); } };
@@ -2272,6 +2289,16 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (p.kind === "stall") return { title: "시장 노점: 펫 영양제 사기", go: () => setFeedOpen(true) };
     // 경마장도 그림을 누르면 열린다(2026-12-16 사용자 「경마장 지금 안눌리는게 맞아?」)
     if (p.kind === "racecourse") return { title: "드래곤 경마장: 발자국 걸기", go: () => setRaceOpen(true) };
+    // 이름표가 있는 물건은 그림도 똑같이 눌린다(GAME-344)
+    if (p.kind === "arch" && p.x > DOORS.creator.x - 60) return { title: "크리에이터 스튜디오 가기", go: () => goDoor("creator") };
+    if (p.kind === "stage") return { title: "전광판 신청곡 보기", go: () => setScreenOpen(true) };
+    if (p.kind === "cr-archl" || p.kind === "gm-archl") return { title: p.kind === "cr-archl" ? "마을로 나가기" : "크리에이터 스튜디오로 나가기", go: () => goDoor("out") };
+    if (STAND_PROPS[p.kind]) { const k = STAND_PROPS[p.kind]; return { title: CREATOR_STANDS[k].label, go: () => setStudioOpen(k) }; }
+    if (p.kind.startsWith("gm-stall") && goodsOpen()) {
+      const id = (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => NIGHT_STALLS[k].kind === p.kind), shop = id ? null : stalls?.stalls.find((q) => q.slot === (STUDENT_STALLS as readonly string[]).indexOf(p.kind) + 1);
+      return id ? { title: NIGHT_STALLS[id].label, go: () => setNightOpen(id) } : shop ? { title: shop.brand, go: () => setStallOpen(shop.id) } : { title: "야시장 입점 신청", go: () => setApplyOpen(true) };
+    }
+    if (p.kind.startsWith("gm-") && Object.hasOwn(GOLMOK_SHOPS, p.kind.slice(3))) { const k = p.kind.slice(3) as GolmokShopId; return { title: GOLMOK_SHOPS[k].label, go: () => setGmShop(k) }; }
     if (p.kind === "rack" || p.kind === "dummy") return { title: "훈련장: 파이썬 훈련", go: () => setTrainOpen(true) };
     return null;
   }
@@ -2674,7 +2701,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
 
   return (
-    <div className={`${styles.village} village-full`} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
+    <div className={`${styles.village} village-full`} data-phone={phone || undefined} data-song={songShown || undefined} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
       <div ref={world} className={styles.world} data-quake={wides.some((x) => x.kind === "quake") || undefined} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
@@ -2700,12 +2727,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 금, 토, 일에는 같은 자리에 야시장 팻말(GAME-338, 2026-12-30 사용자 「금~일에는 6시에 야시장 오픈된다는 팻말로 넣어주면 될듯 잘보이게」). 열린 동안 누르면 바로 간다 */}
         {where === "village" && marketDay && goodsOpen() && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.prop} src={`/space/golmok/${gmNight || phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y, pointerEvents: "none" }} />
+          <img className={styles.prop} src={`/space/golmok/${gmNight || phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
           <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-main="" data-market={gmNight ? "open" : "soon"} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; marketSign(); }}>{gmNight ? <><b>야시장 열렸어요!</b><em>눌러서 바로 가기</em><small>오늘 자정까지, 누구나</small></> : <><b>🏮 야시장</b><em>{nightMarketNext()} 오픈!</em><small>자정까지, 누구나 갈 수 있어요</small></>}</button>
         </>}
         {where === "village" && applyTill && !marketDay && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.prop} src={`/space/golmok/${phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y, pointerEvents: "none" }} />
+          <img className={styles.prop} src={`/space/golmok/${phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
           <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-main="" data-apply="" tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 옷과 탈것 팔기, {applyTill}까지</small></button>
         </>}
         {where === "office" && <OfficeDecor rug={village.orug} />}
@@ -2743,7 +2770,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "creator" && <StudioStaff art={village} />}
         {/* 골목 가는 문: 스튜디오 오른쪽 끝에 골목 아치를 세운다(2026-12-29 사용자 「문 없는데 크리에이터스튜디오에?」) */}
         {where === "creator" && golmokOn && <img className={styles.prop} src="/space/golmok/day/gm-archl.webp" alt="" draggable={false} style={{ left: GOLMOK_DOOR.x - 210, top: GOLMOK_DOOR.y - 567, width: 420, height: 717, zIndex: GOLMOK_DOOR.y + 150, transform: "scaleX(-1)", pointerEvents: "none" }} />}
-        {where === "creator" && golmokOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: GOLMOK_DOOR.x - 120, top: GOLMOK_DOOR.y - 40, zIndex: 9000 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("golmok")}>🏮 골목 마을</button>}
+        {where === "creator" && golmokOn && <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: GOLMOK_DOOR.x - 120, top: GOLMOK_DOOR.y - 40, zIndex: 9000 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("golmok")}>🏮 골목 마을</button>}
         {where === "creator" && (() => { const g = CREATOR.props.find((p) => p.kind === "cr-gallery"); return g ? <GalleryWall prop={g} version={galleryVer} onOpen={() => setStudioOpen("aigallery")} /> : null; })()}
         {where === "creator" && people.filter((p) => p.place === "creator" && p.sit && onAirSeat(p) && !muted.has(p.name)).map((p) => <OnAirBubble key={`onair${p.pid}`} x={p.x} y={p.y - 250} nickname={p.name} mine={p.pid === meId} text={p.onair} onSend={(t, cb) => socket.current?.emit("onair", t, (r?: { ok: boolean; error?: string }) => cb(r?.ok ? "" : r?.error ?? "알리지 못했어요."))} />)}
         {/* PD 책상: 그림 한 장에 의자가 들어 있어, 앉은 사람이 의자 앞 · 책상 앞판 뒤에 오도록 앞판(위 36% 아래)만 한 번 더 그린다(2026-12-22 「이 의자는 왜 못 앉아?」) */}
@@ -2772,8 +2799,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "fantasy" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GUILD_BOARD.x, top: GUILD_BOARD.y - 326 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setQuestOpen(true); }}>📜 의뢰 게시판</button>}
         {where === "medieval" && fantasyOn && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.prop} data-kind="treearch" data-click title="판타지 모험대 가기" src={village.treearch} alt="" draggable={false} style={{ left: FANTASY_DOOR.x - 220, top: FANTASY_DOOR.y + 90 - 361, width: 440, height: 361, zIndex: FANTASY_DOOR.y + 90 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("fantasy")} />
-          <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: FANTASY_DOOR.x, top: FANTASY_DOOR.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("fantasy")}>🗺️ 판타지 모험대</button>
+          <img className={styles.prop} data-kind="treearch" data-click title="판타지 모험대 가기" src={village.treearch} alt="" draggable={false} style={{ left: FANTASY_DOOR.x - 220, top: FANTASY_DOOR.y + 90 - 361, width: 440, height: 361, zIndex: FANTASY_DOOR.y + 90 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("fantasy")} />
+          <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: FANTASY_DOOR.x, top: FANTASY_DOOR.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("fantasy")}>🗺️ 판타지 모험대</button>
         </>}
         {where === "medieval" && MEDIEVAL_ZONES.map((z) => <span key={`mz${z.id}`} className={styles.zoneTag} data-on={place === `중세 왕국 ${z.name}` || undefined} style={{ left: z.left + 14, top: z.top + 10 }}>{z.name}</span>)}
         {/* OX 퀴즈존(GAME-84): 왕좌 앞 광장 바닥의 O·X 구역 */}
@@ -3043,22 +3070,22 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         )}
         {CHRISTMAS && GIFT_BOXES.map((g, i) => <button key={i} type="button" className={`${styles.mailLabel} ${styles.boxLabel}`} tabIndex={-1} style={{ left: g.x, top: g.y - 150 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setBoxOpen(true); }}>🎁 오늘의 선물</button>)}
         {/* 광장 게시판 그림 위 글씨: 최신 공지 하나 + 이번 달 MVP 1위 */}
-        <div className={styles.boardFace} aria-hidden="true" style={{ left: 2186 - 80, top: 1389 - 170, zIndex: 1390 }}>
+        <div className={styles.boardFace} aria-hidden="true" style={{ left: BOARD_AT.x - 80, top: BOARD_AT.y - 170, zIndex: BOARD_AT.y + 1 }}>
           <p className={styles.boardHead}>📢 공지</p>
           <p className={styles.boardNotice}>{board?.notices[0]?.body ?? "게시판을 눌러 보세요"}</p>
           <p className={styles.boardHead}>🏆 {board?.month ?? ""}월 MVP</p>
           <p className={styles.boardMvp}>🏅 {board?.mvp.study[0]?.name ?? "-"}, ✨ {board?.mvp.catch[0]?.name ?? "-"}</p>
         </div>
-        <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: 3189, top: 1401 - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 발자국 상점{onSale && <em>파격세일</em>}</button>
-        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: 2186, top: 1389 - 270 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setBoardOpen(true)}>📋 마을 게시판</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.shopLabel}`} tabIndex={-1} style={{ left: KIOSK_AT.x, top: KIOSK_AT.y - 225 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setShopOpen(true)}>🛍️ 발자국 상점{onSale && <em>파격세일</em>}</button>
+        <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: BOARD_AT.x, top: BOARD_AT.y - 270 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setBoardOpen(true)}>📋 마을 게시판</button>
         {/* 건물 이름표(누르면 그 건물 창) */}
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.library.x, top: DOORS.library.y - 500 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("library")}>📚 강의 도서관</button>
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel} ${styles.liveLabel}`} tabIndex={-1} style={{ left: DOORS.live.x, top: DOORS.live.y - 490 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("live")}>📺 라이브 강의실</button>
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.office.x, top: DOORS.office.y - 470 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("office")}>🏢 오피스</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.library.x, top: DOORS.library.y - 500 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("library")}>📚 강의 도서관</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel} ${styles.liveLabel}`} tabIndex={-1} style={{ left: DOORS.live.x, top: DOORS.live.y - 490 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("live")}>📺 라이브 강의실</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.office.x, top: DOORS.office.y - 470 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("office")}>🏢 오피스</button>
         {/* 2026-12-04 사용자 「분수가 중세왕국이라는 것 같잖아, 이름표 가깝게」: 분수 아래가 아니라 문 두 탑 사이(아치 위 돌벽)에 붙인다 */}
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("medieval")}>🏰 중세 왕국</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.medieval.x, top: DOORS.medieval.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("medieval")}>🏰 중세 왕국</button>
         {/* 크리에이터 스튜디오 문(GAME-241): 마을 오른쪽 끝 돌 아치 위. 들어갈 수 있는지는 마을 서버가 정한다(2026-12-22 학생 공개) */}
-        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.creator.x - 20, top: DOORS.creator.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => openDoor.current("creator")}>🎬 크리에이터 스튜디오</button>
+        <button type="button" className={`${styles.mailLabel} ${styles.doorLabel}`} tabIndex={-1} style={{ left: DOORS.creator.x - 20, top: DOORS.creator.y - 300 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goDoor("creator")}>🎬 크리에이터 스튜디오</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: MAILBOX.x, top: MAILBOX.y - 156 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setMailOpen(true); }}>📮 우편함</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: FOUNTAIN.x, top: FOUNTAIN.y - 360 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setFortuneOpen(true); }}>⛲ 오늘의 운세</button>
         <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GALLERY.x, top: GALLERY.y - 232 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setPhotosOpen(true); }}>📷 마을 사진관</button>
@@ -3109,8 +3136,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {music.on && where === "village" && mainSong && <ZoneSong song={MAIN_SONG} volume={music.volume} onNext={() => { setMainSong(false); tell("📺 유튜브 신청곡(전광판)으로 바꿨어요"); }} />}
       {music.on && where === "village" && !mainSong && <ScreenPlayer screen={screen?.state ?? null} at={screen?.at ?? 0} volume={music.volume} slot={screenSlot} onEnd={(n) => socket.current?.emit("screen:end", n)} onWatch={(v) => { watchingRef.current = v; socket.current?.emit("screen:watch", v); }} onClose={() => { setMusic({ ...music, on: false }); tell("노래를 껐어요. 아래 🔇 버튼을 누르면 다시 켜져요."); }} onBack={() => { setMainSong(true); tell("🎵 기본곡(도파민 클래스)으로 돌아왔어요"); }} />}
       {wides.map((x) => <WideSky key={x.id} fx={x} />)}
-      <div className={styles.top} ref={topBar}>
-        <button type="button" className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
+      <div className={styles.top} ref={topBar} data-more={(phone && more) || undefined}
+        onClick={(e) => { if (!phone || !more) return; const t = e.target as HTMLElement; if (t.closest("[data-keep]:not([data-menu])") || (t.closest("button, a") && !t.closest("[aria-expanded], [data-stay], [data-menu]"))) setMore(false); }}>
+        <button type="button" data-keep className={styles.chip} onClick={() => { socket.current?.disconnect(); leaveVillage(); }}>← 나가기</button>
         <button type="button" className={styles.chip} onClick={() => { keys.current.clear(); target.current = null; setLessonOpen(true); }}>📺 지금 하는 강의</button>
         {wallet && walletLevel && (
           <a className={`${styles.chip} ${styles.wallet}`} href="/me/footprints" target="_blank" rel="noopener" title="발자국 내역, 레벨 올리는 법"
@@ -3124,7 +3152,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
-        <div className={styles.zoneWrap} data-zones>
+        <div className={styles.zoneWrap} data-zones data-keep>
           <button type="button" className={`${styles.chip} ${styles.mapChip}`} aria-expanded={zonesOpen} aria-haspopup="true" title="다른 존으로 바로 가기, 이 맵의 친구들이 내는 퀴즈 분야" onClick={() => setZonesOpen((v) => !v)}><b>{roomHouse(where) ? `🏠 ${roomName(where)}` : ZONES.find((z) => z.id === where)?.label}</b><span>{where === "creator" ? "자소서와 포트폴리오" : where === "golmok" ? "데이터 읽기" : "퀴즈, "}{where === "creator" || where === "golmok" ? "" : where === "fantasy" ? "AI 에이전트와 프롬프트" : QUIZ_TOPICS[where === "office" ? "marketing" : where === "medieval" ? "python" : "ai-basic"]}</span><i aria-hidden="true">▾</i></button>
           {zonesOpen && (
             <div className={styles.zoneMenu} role="menu" aria-label="존 바로 가기">
@@ -3161,12 +3189,26 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </div>
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
         <button type="button" className={styles.chip} title={todayLeftCount ? `이 존에서 오늘 남은 미션 ${todayLeftCount}개` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
-        <div className={styles.bell}><HeaderBell village={(kind) => { keys.current.clear(); if (kind === "back" || kind === "got") setLookOpen(true); else setApplyOpen(true); }} /></div>
+        <div className={styles.bell} data-keep><HeaderBell village={(kind) => { keys.current.clear(); if (kind === "back" || kind === "got") setLookOpen(true); else setApplyOpen(true); }} /></div>
         {applyAsk && <button type="button" className={`${styles.chip} ${styles.applyChip}`} title={`내가 만든 옷과 탈것을 야시장에서 팔아요. ${applyTill}까지`} onClick={() => { keys.current.clear(); setApplyOpen(true); }}>🎪 <b>입점 신청</b><small className={styles.wide}>{applyTill}까지</small></button>}
         {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도, 지금 할 일, 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
 
         {hasIntro(where) && <button type="button" className={`${styles.chip} ${styles.introChip}`} title="이 존 소개영상 다시 보기" onClick={() => setIntroZone(where)}>▶ 소개영상</button>}
+        {phone && <button type="button" data-keep data-menu className={`${styles.chip} ${styles.moreChip}`} aria-expanded={more} aria-label={more ? "메뉴 닫기" : "메뉴 열기"} onClick={() => { setMore((v) => !v); setEmotes(false); }}>{more ? "✕" : "☰"}{!more && todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>}
+        {phone && more && <>
+          <button type="button" className={styles.chip} disabled={!mine} onClick={openLook}>👕 내 모습</button>
+          <button type="button" className={styles.chip} disabled={shooting} onClick={() => void shoot()}>📷 사진 찍기</button>
+          <button type="button" className={styles.chip} onClick={() => setPhonePanel((v) => (v === "team" ? null : "team"))}>👥 팀</button>
+          {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && <button type="button" className={styles.chip} onClick={() => setPhonePanel((v) => (v === "today" ? null : "today"))}>📋 오늘 할 일</button>}
+          <button type="button" data-stay className={styles.chip} aria-pressed={music.on} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊 노래 끄기" : "🔇 노래 켜기"}</button>
+          {music.on && !(where === "village" && !mainSong) && <button type="button" className={styles.chip} aria-pressed={songShown} onClick={() => setSongShown((v) => !v)}>🎵 {songShown ? "노래 판 숨기기" : "노래와 가사"}</button>}
+          {where === "village" && !mainSong && <button type="button" className={styles.chip} onClick={() => { setMainSong(true); setMusic({ ...music, on: true }); }}>🎵 도파민 클래스 듣기</button>}
+          {admin && <button type="button" className={styles.chip} onClick={callBot}>🤖 꼬마 AI 부르기</button>}
+          <div className={`${styles.chip} ${styles.zoomRow}`} data-stay role="group" aria-label="지도 크기"><span>지도 크기</span><button type="button" aria-label="축소" onClick={() => zoomBy(-ZOOM.step)}>－</button><button type="button" aria-label="원래 크기" onClick={() => zoomBy(0)}>1×</button><button type="button" aria-label="확대" onClick={() => zoomBy(ZOOM.step)}>＋</button></div>
+          {!botOn && botAt && <div className={`${styles.chip} ${styles.botChip}`}><span>다음 꼬마 AI</span><BotCountdown at={botAt} image={village.bot} /></div>}
+          {(spirit || !!blessing?.received?.length) && <div className={`${styles.chip} ${styles.botChip}`} data-stay><span>정령 가호</span><SpiritBlessingBadge spirit={spirit ?? null} stars={blessing?.preview && blessing.preview !== blessing.element ? 1 : blessing?.stars} preview={!!blessing?.preview} received={blessing?.received ?? []} /></div>}
+        </>}
         {/* 지금 있는 곳 + 함께 N명은 한 묶음: 이름이 길어도 옆 칩만 아래로 떨어지지 않게(2026-12-18 사용자 「존 이름이 좀 길면 옆의 창이 밑으로 내려오네」) */}
         <div className={styles.placeRow}>
         <div className={`${styles.chip} ${styles.placeChip}`}><b>{myPlace || "마을"}</b>{quiet && <span>🤫 말하지 않는 곳</span>}{myZone && <span>{myZone === "대표 자리" ? "📢 대표 자리: 말하면 오피스 전체에 공지돼요" : myZone === "복도" ? "💬 복도: 오피스 전체에 말이 보여요" : myZone === "회의실" ? "💬 회의실 사람에게만 말이 보여요" : `💬 ${myTeam && teams[myTeam.id] ? `${myZone}(${teams[myTeam.id]})` : myZone}: 오피스 전체에 말이 보여요${myTeam ? ", 팀끼리는 채팅창에서 「팀」을 골라요" : ""}`}</span>}
@@ -3190,7 +3232,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </button>}
         </div>
         {listOpen && (
-          <section className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
+          <section data-keep className={styles.roster} aria-label="지금 마을에 있는 사람" onPointerDown={(e) => e.stopPropagation()}>
             <header><b>지금 함께 {people.length}명</b>{admin && <button type="button" className={styles.gather} onClick={gatherAll} title="이 방 사람 모두를 내 옆으로">📣 모두 모으기</button>}<button type="button" aria-label="목록 닫기" onClick={() => setListOpen(false)}>✕</button></header>
             <ul>
               {[...people].sort((a, b) => Number(b.pid === meId) - Number(a.pid === meId) || a.name.localeCompare(b.name, "ko")).map((p) => (
@@ -3209,15 +3251,16 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </section>
         )}
         {cardOf && (
-          <section className={styles.personCard} aria-label={`${cardOf.name} 캐릭터`} onPointerDown={(e) => e.stopPropagation()}>
+          <section data-keep className={styles.personCard} data-grade={looks[lookOf(cardOf)]?.grade} aria-label={`${cardOf.name} 캐릭터`} onPointerDown={(e) => e.stopPropagation()}>
             <button type="button" className={styles.cardClose} aria-label="카드 닫기" onClick={() => setCard(null)}>✕</button>
             <div className={styles.cardBody}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {looks[lookOf(cardOf)] && <img src={looks[lookOf(cardOf)].stand} alt={`${cardOf.name} 전신`} draggable={false} />}
+              {/* 캐릭터를 눌렀을 때와 같은 등급 카드(GAME-336b, 2026-12-31 사용자 「여기서 클릭했을때도 전설, 희귀 캐릭터 다르게」) */}
+              {looks[lookOf(cardOf)]?.grade && <><span className={styles.cardGlints} aria-hidden="true"><i /><i /><i /><i /><i /></span><span className={styles.cardGrade}>{looks[lookOf(cardOf)]?.grade}</span></>}
             </div>
             {titleOf(cardOf.title) && <span className={styles.titleRibbon} data-grade={titleOf(cardOf.title)?.grade}>{titleOf(cardOf.title)?.icon} {titleOf(cardOf.title)?.label}</span>}
             <b>{cardOf.name}{cardOf.pid === meId && <em>나</em>}</b>
-            {looks[lookOf(cardOf)]?.grade && <span className={styles.gradeBadge} data-grade={looks[lookOf(cardOf)]?.grade}>{looks[lookOf(cardOf)]?.grade} 캐릭터</span>}
             <p>{cardOf.lv ? `Lv.${cardOf.lv}` : "Lv.-"}, 캐릭터 {cardOf.n ?? 0}명</p>
             <p className={styles.cardWhere}>📍 {spots[cardOf.pid] ?? (roomHouse(cardOf.place) ? `🏠 ${roomName(cardOf.place)}` : cardOf.place === "office" ? "🏢 오피스" : cardOf.place === "medieval" ? "🏰 중세 왕국" : cardOf.place === "fantasy" ? "🗺️ 판타지 모험대" : cardOf.place === "creator" ? "🎬 크리에이터 스튜디오" : cardOf.place === "golmok" ? "🏮 골목 마을" : "마을")}</p>
             {/* 「내 채널」(GAME-238): 스튜디오가 열린 사람끼리 서로 구독 */}
@@ -3320,7 +3363,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {nearCase && !closeNpc && !talk && !focusOpen && !caseSpot && (() => { const q = spotsHere.find((x) => x.id === nearCase); return q ? <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setCaseSpot(q.id); }}><kbd>E</kbd> {q.at.npc ? `🔍 ${q.name}에게 말 걸기` : q.at.img ? `🚪 ${q.name} 문 열기` : `✨ ${q.at.hide ?? ""} 뒤 빛나는 것 살펴보기`}</button> : null; })()}
       {closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => meet(closeNpc)}><kbd>E</kbd> {closeNpc.name}에게 말 걸기</button>}
       {botOn && nearBot && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); void grab(); }}><kbd>E</kbd> 꼬마 AI 잡기!</button>}
-      {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}>📺 전광판 신청곡</button>}
+      {nearScreen && !(botOn && nearBot) && !seat && !closeNpc && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setScreenOpen(true); }}><kbd>E</kbd> 📺 전광판 신청곡</button>}
       {screenOpen && mine && <ScreenDialog screen={screen?.state ?? null} admin={admin} name={mine.name} near={nearScreen} onClose={() => setScreenOpen(false)}
         send={async (event, ...args) => { try { return await socket.current!.timeout(6000).emitWithAck(event, ...args); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
       {nearCourseBoardOn && !closeNpc && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; setCourseBoardOpen(true); }}><kbd>E</kbd> 📌 내 과정 보기</button>}
@@ -3431,7 +3474,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
 
       {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
       {where === "office" && myTeam && <TeamShare actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} sharer={shares[myTeam.id] ?? null} sharerName={people.find((p) => p.pid === shares[myTeam.id])?.name ?? "팀원"} tell={tell} />}
-      {mapOpen && !simple && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx} pins={casePins}
+      {mapOpen && !simple && !phone && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx} pins={casePins}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && !roomHouse(where) && (
         <BigMap onClose={() => setBigMap(false)} pal={where === "fantasy" ? "숲 동물" : where === "medieval" ? "고양이" : "강아지"}>
@@ -3440,28 +3483,29 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </BigMap>
       )}
       {/* 왼쪽 패널: 팀 · 오늘 할 일을 따로따로 접는다(2026-12-22 「따로따로 접을수있게 해줘」). 접힌 패널은 작은 단추로 남는다 */}
-      {meId && !simple && (
+      {meId && !simple && (!phone || phonePanel) && (
         <div className={styles.leftStack} onPointerDown={(e) => e.stopPropagation()}>
-          {panelsFold.is(folded, "team") ? (
+          {phone && phonePanel !== "team" ? null : !phone && panelsFold.is(folded, "team") ? (
             <button type="button" className={styles.panelsIcon} title="팀 펼치기" aria-label="팀 패널 펼치기" onClick={() => panelsFold.set("team", false)}>👥 <small>팀</small> ▸</button>
           ) : (<div className={styles.foldBox}>{/* 접기 버튼은 판 제목 오른쪽에 둔다(2026-12-29 사용자 「같은 패널에서 접게」) */}
-            <button type="button" className={styles.panelsFold} title="팀 접기" aria-label="팀 접기" onClick={() => panelsFold.set("team", true)}>◀</button>
+            <button type="button" className={styles.panelsFold} title="팀 접기" aria-label="팀 접기" onClick={() => (phone ? setPhonePanel(null) : panelsFold.set("team", true))}>{phone ? "✕" : "◀"}</button>
             <VillageTeamCard state={teamView} invites={teamInvites} online={(name) => people.some((p) => p.name === name)}
               onOpen={() => { keys.current.clear(); target.current = null; setMenu(null); setTeamOpen(true); void villageTeam.refresh(); }} />
           </div>)}
-          {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && (panelsFold.is(folded, "today") ? (
+          {todayZones(studioToday, zoneOfWhere(where), creatorOn, golmokOn).length > 0 && (!phone || phonePanel === "today") && (!phone && panelsFold.is(folded, "today") ? (
             <button type="button" className={styles.panelsIcon} title="오늘 할 일 펼치기" aria-label={`오늘 할 일 펼치기${todayLeftCount ? `, 오늘 남은 미션 ${todayLeftCount}개` : ""}`} onClick={() => panelsFold.set("today", false)}>
               📋 <small>오늘 할 일</small>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>} ▸
             </button>
           ) : (<div className={styles.foldBox}>
-            <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" aria-label="오늘 할 일 접기" onClick={() => panelsFold.set("today", true)}>◀</button>
+            <button type="button" className={styles.panelsFold} title="오늘 할 일 접기" aria-label="오늘 할 일 접기" onClick={() => (phone ? setPhonePanel(null) : panelsFold.set("today", true))}>{phone ? "✕" : "◀"}</button>
             <TodayPanel key={zoneOfWhere(where)} today={studioToday} here={zoneOfWhere(where)} creatorOn={creatorOn} golmokOn={golmokOn} onGuide={() => setGuideOpen(true)} />
           </div>))}
         </div>
       )}
       <div className={styles.mapTools} onPointerDown={(e) => e.stopPropagation()}>
         {/* 꼬마 AI 남은 시간: 도구 줄 맨 위에 둔다. 따로 띄워 두면 간단히 단추가 생기며 줄이 길어져 겹쳤다(2026-12-22 사용자 「간단히 버튼도 겹친다 봇이랑」) */}
-        {!simple && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
+        {!simple && !phone && !botOn && botAt && <BotCountdown at={botAt} image={village.bot} />}
+        {phone ? (!roomHouse(where) && <button type="button" className={styles.mapBtn} aria-label="지도 크게 보기" onClick={() => { keys.current.clear(); setBigMap(true); }}>🗺️</button>) : <>
         <button type="button" className={styles.simpleToggle} aria-pressed={simple} title={simple ? "숨긴 판을 모두 다시 보여요" : "옆 판들을 숨기고 지도만 크게 봐요"}
           onClick={() => { simpleView.set(!simple); setDockOpen(false); }}>{simple ? "👁️ 다 보기" : "👁️ 간단히"}</button>
         <div className={styles.zoom} role="group" aria-label="지도, 확대와 축소">
@@ -3470,7 +3514,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button type="button" aria-label="축소" title="축소 (스크롤)" onClick={() => zoomBy(-ZOOM.step)}>－</button>
           <button type="button" aria-label={mapOpen ? "미니맵 닫기" : "미니맵 열기"} title="미니맵" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>🗺️</button>
         </div>
-        {!simple && (spirit || !!blessing?.received?.length) && <div className={styles.spiritTools}>
+        </>}
+        {!simple && !phone && (spirit || !!blessing?.received?.length) && <div className={styles.spiritTools}>
           <SpiritBlessingBadge spirit={spirit ?? null} stars={blessing?.preview && blessing.preview !== blessing.element ? 1 : blessing?.stars} preview={!!blessing?.preview} received={blessing?.received ?? []} />
           {spirit && tracesReady && (
             <div className={styles.spiritPlantRow}>
@@ -3514,12 +3559,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         )}
         {/* 대화창을 닫아도 팀 · 귓속말 · 공지는 누가 보는지 알 수 있게 */}
         {!(logOpen && !talker) && scopeNow !== "all" && <p className={styles.scopeChip} data-scope={scopeNow}>{scopeNote(scopeNow, { whisperName: whisperTo?.name, zone: myZone })}</p>}
-        <div className={styles.tools}>
-          <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>
-          <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>
-          <button type="button" disabled={shooting} aria-label="지금 화면 사진 찍기" title="지금 보이는 마을 화면을 찍어요" onClick={() => void shoot()}>{shooting ? "⏳" : "📷"}</button>
-          {admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>}
-          <form ref={chatForm} onSubmit={speak} className={scopeNow === "notice" ? styles.noticing : scopeNow === "whisper" ? styles.whispering : scopeNow === "team" ? styles.teamTalking : undefined}>
+        {/* 버튼은 한 벌이고, 놓는 자리만 컴퓨터와 휴대폰이 다르다(GAME-344) */}
+        {(() => {
+          const chatB = <button type="button" aria-pressed={logOpen} onClick={() => setLogOpen((v) => !v)} aria-label={logOpen ? "대화창 닫기" : "대화창 열기"} title={logOpen ? "대화창 닫기" : "대화창 열기"}>💬</button>;
+          const lookB = <button type="button" className={styles.lookOpen} disabled={!mine} aria-label="내 모습 바꾸기" onClick={openLook}>👕 <span>내 모습</span></button>;
+          const shotB = <button type="button" disabled={shooting} aria-label="지금 화면 사진 찍기" title="지금 보이는 마을 화면을 찍어요" onClick={() => void shoot()}>{shooting ? "⏳" : "📷"}</button>;
+          const botB = admin && <button type="button" aria-label="꼬마 AI 부르기" title="꼬마 AI를 지금 불러요(10분에 한 번)" onClick={callBot}>🤖</button>;
+          const formB = <form ref={chatForm} onSubmit={speak} className={scopeNow === "notice" ? styles.noticing : scopeNow === "whisper" ? styles.whispering : scopeNow === "team" ? styles.teamTalking : undefined}>
             {/* 보낼 범위(CLS-105): 전체 · 팀 · 귓속말. 팀이 없으면 「팀」은 고를 수 없고 이유를 보여 준다 */}
             <select className={styles.scopePick} value={scopeNow} aria-label="보낼 범위" title={hasTeam ? "누구에게 보낼지 골라요" : `누구에게 보낼지 골라요. ${NO_TEAM}`}
               onChange={(e) => { const v = e.target.value as ScopePick; setShout(v === "notice"); if (v === "notice") { setWhisperTo(null); setTimeout(() => input.current?.focus(), 0); return; } if (v !== "whisper") setWhisperTo(null); setChatScope(v); input.current?.focus(); }}>
@@ -3535,33 +3581,43 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <input ref={input} value={draft} maxLength={MAX_TEXT} disabled={((quiet && chatMode === "all") || !!mine?.focus) && !(admin && shout)} aria-label="할 말" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}
               title={scopeNote(scopeNow, { whisperName: whisperTo?.name, zone: myZone })}
               placeholder={scopeNow !== "all" ? scopePlaceholder(scopeNow, { whisperName: whisperTo?.name, allText: "" }) : mine?.focus ? "집중 중이에요" : quiet ? "여기는 조용히 공부하는 곳이에요" : myZone === "대표 자리" ? "오피스 전체에 공지돼요" : myZone === "회의실" ? "회의실 사람에게만 보여요" : myZone ? "오피스 전체에 보여요" : touch ? "여기에 말해 보세요" : "Enter를 누르고 말해 보세요"} />
-          </form>
-          <div className={styles.music} role="group" aria-label="마을 노래">
+          </form>;
+          const musicB = <div className={styles.music} role="group" aria-label="마을 노래">
             {/* 전광판으로 넘긴 사람도 언제든 유코 노래로 돌아온다(2026-12-02 사용자 질문 「다시 도파민송으로 돌아갈 수도 있어?」) */}
             {where === "village" && !mainSong && <button type="button" aria-label="도파민 클래스 다시 듣기" title="도파민 클래스 다시 듣기" onClick={() => { setMainSong(true); setMusic({ ...music, on: true }); }}>🎵</button>}
             <button type="button" aria-pressed={music.on} aria-label={music.on ? "노래 끄기" : "노래 켜기"} title={music.on ? `노래 끄기${where === "office" ? ", 오피스 출근송" : where === "medieval" ? ", 중세 왕국의 아침" : where === "fantasy" ? ", 유코와 함께하는 신비한 숲" : where === "creator" ? `, ${CREATOR_SONG.title}` : where === "golmok" ? `, ${(gmNight ? GOLMOK_NIGHT_SONG : GOLMOK_SONG).title}` : mainSong ? ", 도파민 클래스" : screen?.state.now ? `, ♪ ${screen.state.now.title}` : ""}` : "노래 켜기 (바꾸기는 발표 무대에서)"} onClick={() => setMusic({ ...music, on: !music.on })}>{music.on ? "🔊" : "🔇"}</button>
             <input type="range" min={0} max={100} step={5} value={music.volume} disabled={!music.on} aria-label="노래 소리 크기" onChange={(e) => setMusic({ ...music, volume: e.target.valueAsNumber })} onPointerUp={(e) => e.currentTarget.blur()} />
-          </div>
-          <div className={styles.reacts} role="group" aria-label="감정 표현">
+          </div>;
+          const reactB = <div className={styles.reacts} role="group" aria-label="감정 표현">
             {REACTIONS.map((r, i) => <button key={r} type="button" aria-label={`감정 표현 ${i + 1}`} title={`${i + 1}`} onClick={() => react(i)}>{r}<kbd className={styles.key} aria-hidden="true">{i + 1}</kbd></button>)}
             <button type="button" aria-label="가까운 사람 치기" title="6: 가까운 사람 툭 치기" onClick={punch}>🥊<kbd className={styles.key} aria-hidden="true">6</kbd></button>
             <button type="button" aria-label="춤추기" aria-pressed={!!mine?.dance} title="7: 춤추기(다시 누르거나 걸으면 멈춰요)" onClick={dance}>💃<kbd className={styles.key} aria-hidden="true">7</kbd></button>
             {/* 전설 전용 스킬(GAME-326): 전설 캐릭터일 때만 보인다 */}
             {mine && SKILLS[mine.char] && <button type="button" data-skill aria-label={`캐릭터 스킬 ${SKILLS[mine.char].name}`} title={`8: ${SKILLS[mine.char].name}. ${SKILLS[mine.char].how}`} onClick={castSkill}>{SKILLS[mine.char].icon}<kbd className={styles.key} aria-hidden="true">8</kbd></button>}
-          </div>
-          {!mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>}
-          {/* 날개 이륙·착지는 드래곤 타기 버튼 자리에(2026-12-14 사용자 「날개 착지 단축키로 드래곤 타기 버튼 위치로」). 날개를 달면 드래곤 버튼은 안 나온다 */}
-          {useTestWing && <button type="button" aria-pressed={testWingFlight} aria-keyshortcuts="Z" title={testWingFlight ? "Z: 날개를 접고 땅에 내려와요" : "Z: 날개로 날아올라요"} onClick={toggleFlight}>{testWingFlight ? "🪽 착지" : "🪽 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
-          {canRide && !canFly && <button type="button" aria-pressed={rideNow} title={vehicleNow ? (rideNow ? `Z: ${vehicleNow.name}에서 내려요` : `Z: ${vehicleNow.name}에 타요`) : rideNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 성인 드래곤에 올라타요"} onClick={toggleRide}>{vehicleNow?.icon ?? "🐉"} {rideNow ? "내리기" : "타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
-          {canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
-            onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>}
-          {/* 야시장 가기(GAME-308): 열린 동안에는 골목을 안 연 사람도 노점 앞으로 바로 간다. 자정이 지나면 마을 서버가 마을로 돌려보낸다 */}
-          {gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" title="금, 토, 일 저녁 6시~자정, 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>}
-          {mine?.focus
+          </div>;
+          const sitB = !mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>;
+          const wingB = useTestWing && <button type="button" aria-pressed={testWingFlight} aria-keyshortcuts="Z" title={testWingFlight ? "Z: 날개를 접고 땅에 내려와요" : "Z: 날개로 날아올라요"} onClick={toggleFlight}>{testWingFlight ? "🪽 착지" : "🪽 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
+          const rideB = canRide && !canFly && <button type="button" aria-pressed={rideNow} title={vehicleNow ? (rideNow ? `Z: ${vehicleNow.name}에서 내려요` : `Z: ${vehicleNow.name}에 타요`) : rideNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 성인 드래곤에 올라타요"} onClick={toggleRide}>{vehicleNow?.icon ?? "🐉"} {rideNow ? "내리기" : "타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
+          const flyB = canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
+            onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
+          const marketB = gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" title="금, 토, 일 저녁 6시~자정, 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>;
+          const focusB = mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
-            : <button type="button" className={styles.main} title="X: 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>}
-          {simple && <button type="button" aria-label="채팅과 버튼 접기" title="다시 💬 하나로 접어요" onClick={() => { setDockOpen(false); setWhisperTo(null); }}>▾ 접기</button>}
-        </div>
+            : <button type="button" className={styles.main} title="X: 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>;
+          const foldB = simple && <button type="button" aria-label="채팅과 버튼 접기" title="다시 💬 하나로 접어요" onClick={() => { setDockOpen(false); setWhisperTo(null); }}>▾ 접기</button>;
+          const skill = mine && SKILLS[mine.char];
+          return phone ? <>
+            <div className={styles.pad} onPointerDown={(e) => e.stopPropagation()}>
+              {spirit && tracesReady && <button type="button" onClick={() => void plantSpirit()}>🌱 표식</button>}
+              {marketB}{wingB}{rideB}{flyB}{sitB}
+              {skill && <button type="button" data-skill aria-label={`캐릭터 스킬 ${skill.name}`} onClick={castSkill}>{skill.icon} 스킬</button>}
+              <button type="button" aria-expanded={emotes} onClick={() => setEmotes((v) => !v)}>😊 표정</button>
+              {focusB}
+              {emotes && <div className={styles.emotes}>{reactB}</div>}
+            </div>
+            <div className={styles.phoneBar}>{chatB}{formB}</div>
+          </> : <div className={styles.tools}>{chatB}{lookB}{shotB}{botB}{formB}{musicB}{reactB}{sitB}{wingB}{rideB}{flyB}{marketB}{focusB}{foldB}</div>;
+        })()}
         </>}
         </div>
       </div>

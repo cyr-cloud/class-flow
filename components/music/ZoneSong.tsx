@@ -85,7 +85,7 @@ export function ZoneSong({ song, volume, onNext }: { song: Song; volume: number;
   }, [playing]);
 
   return (
-    <div className={styles.wrap} onPointerDown={(e) => e.stopPropagation()}>
+    <div className={styles.wrap} data-blocked={blocked || undefined} onPointerDown={(e) => e.stopPropagation()}>
       <audio ref={audio} src={song.src} loop preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       {open && (
         <section className={styles.lyrics} aria-label={`${song.title} 가사`}>

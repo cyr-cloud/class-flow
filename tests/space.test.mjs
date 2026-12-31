@@ -275,17 +275,33 @@ test('중세 고양이 퀴즈는 중세 RPC로, 남은 퀴즈 목록에도 들�
   assert.ok(dlg.includes('🏰 중세 왕국 식구라서 2배!'));
 });
 
-// 2026-12-04 「라이브강의실도 완전 앞이 아닌데도 열려버림」: 문 바로 앞(DOOR_ENTER)까지 걸어갈 수 있어야 저절로 열린다
-test('마을 문은 바로 앞까지 걸어갈 수 있고, 저절로 열리는 거리는 E 안내 거리보다 좁다', () => {
-  assert.ok(world.DOOR_ENTER < world.DOOR_NEAR);
+// 2026-12-31 사용자 「앞에 가면 이동말고 E키 누를때만 이동할수있게」(GAME-344): 문은 E나 누르기로만 들어간다
+test('마을 문은 바로 앞까지 걸어갈 수 있고, 저절로 들어가지 않는다', async () => {
   const village = fill(world.VILLAGE, world.START);
   for (const [name, d] of Object.entries(world.DOORS)) {
-    assert.ok(village.some(([x, y]) => Math.hypot(x - d.x, y - d.y) < world.DOOR_ENTER - 10), name);
-    assert.equal(world.doorAt({ x: d.x + 60, y: d.y }, world.DOOR_ENTER), null, name);
+    assert.ok(village.some(([x, y]) => Math.hypot(x - d.x, y - d.y) < 30), name);
     assert.equal(world.doorAt({ x: d.x + 60, y: d.y }), name);
   }
+  const { readFileSync } = await import('node:fs');
+  const room = readFileSync('components/space/SpaceRoom.tsx', 'utf8');
+  const loop = room.slice(room.indexOf('const gate: Door | null'), room.indexOf('setNearRoulette('));
+  assert.ok(loop.length > 500);
+  assert.doesNotMatch(loop, /openDoor\.current\(|enterHouse\.current\(/);
   // 드래곤을 타고 달려도 마을 서버가 받는 빠르기(RUN×1.3) 안
   assert.ok(world.RUN * world.RIDE_BOOST < world.RUN * 1.3);
+});
+
+// 2026-12-31 사용자 「마을게시판도 원래 눌렸는데 지금 안눌려」(GAME-344): 옛 좌표가 화면 코드에 남아 금빛과 누르기가 꺼졌다
+test('누르는 물건은 화면 코드에 좌표를 숫자로 적지 않고, 실제 놓인 물건과 자리가 같다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const room = readFileSync('components/space/SpaceRoom.tsx', 'utf8');
+  assert.doesNotMatch(room, /p\.[xy] === \d{3,}/);
+  assert.doesNotMatch(room, /mailLabel[^\n]{0,120}(left|top): \d{3,}/);
+  const has = (kind, at) => assert.ok(world.VILLAGE.props.some((p) => p.kind === kind && p.x === at.x && p.y === at.y), kind);
+  has('board', world.BOARD_AT); has('kiosk', world.KIOSK_AT); has('mailbox', world.MAILBOX); has('gallery', world.GALLERY); has('fountain', world.FOUNTAIN); has('questboard', world.QUEST_BOARD);
+  const { BOARD } = await import('../lib/space/screen.ts');
+  const stage = world.VILLAGE.props.find((p) => p.kind === 'stage');
+  assert.ok(BOARD.z > stage.y && BOARD.z < stage.y + 10, '전광판은 무대 바로 앞에 그린다');
 });
 
 // 운영 빌드가 한 규칙 안의 translate를 transform과 합치다 지운 적이 있다(내 모습 드래곤이 오른쪽으로 밀림, 2026-12-04)

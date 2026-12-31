@@ -42,7 +42,7 @@ export default function Billboard({ screen, on, slot, onOn, onAsk }: {
 }) {
   const now = screen?.now ?? null;
   return (
-    <div className={styles.board} style={{ left: BOARD.x - BOARD.w / 2, top: BOARD.y - BOARD.h / 2, width: BOARD.w }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className={styles.board} style={{ left: BOARD.x - BOARD.w / 2, top: BOARD.y - BOARD.h / 2, width: BOARD.w, zIndex: BOARD.z }} onPointerDown={(e) => e.stopPropagation()}>
       <div ref={slot} className={styles.view} style={{ height: BOARD.h }}>
         {!(on && now) && (
           <button type="button" tabIndex={-1} disabled={!now} onClick={() => onOn(true)}><span aria-hidden="true">{now ? "▶" : "🎵"}</span>{now ? "노래 켜기" : "신청곡을 기다려요"}</button>

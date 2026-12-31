@@ -9,7 +9,9 @@ test('GAME-94: 마을 모습에 희귀·전설 등급이 실리고 이름표·�
   assert.match(store, /grade\?: '희귀' \| '전설'/);
   assert.match(room, /className=\{styles\.name\} data-grade=/);
   assert.match(room, /grade === "전설" && <span className=\{styles\.sparkle\}/);
-  assert.match(room, /styles\.gradeBadge/);
+  // 사람 목록의 카드도 캐릭터를 눌렀을 때와 같은 등급 카드(2026-12-31 사용자 「여기서 클릭했을때도 전설, 희귀 캐릭터 다르게」)
+  assert.match(room, /styles\.personCard\} data-grade=/);
+  assert.match(css, /:is\(\.menu\.menuCard, \.personCard\)\[data-grade\]/);
   // 2026-12-07 사용자 「희귀, 전설, 유니크캐릭터 테두리를 좀더 두껍게」: 2px → 3.5px
   assert.match(css, /\.tag \.name\[data-grade="희귀"\] \{ border: 3px solid/);
   assert.match(css, /\.tag \.name\[data-grade="전설"\] \{ border: 3px solid/);

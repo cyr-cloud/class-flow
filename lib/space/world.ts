@@ -169,13 +169,15 @@ const center = CHRISTMAS
   ? [...at('xmastree', [2700, 1851]), ...at('fountain', [2700, 2996]), ...at('snowman', [2237, 2006], [3176, 2443]), ...at('gifts', [2560, 1891], [2860, 1901], [4089, 2751])]
   : at('fountain', [2700, 1826]);
 
+/** 마을 게시판과 발자국 상점 자리. 그림, 이름표, 누르기, E가 모두 이 값을 쓴다. 화면 코드에 숫자를 따로 적어 두었다가 마을을 넓힌 뒤 눌리지 않았다(GAME-344) */
+export const BOARD_AT: Spot = { x: 2186, y: 1389 }, KIOSK_AT: Spot = { x: 3189, y: 1401 };
 const PLACED = [
   // 중앙 광장
   ...center, ...THEME.add,
   ...at('bench', [2289, 1620], [3111, 1620], [2289, 2211], [3111, 2211]),
   ...at('lamp', [1938, 1363], [3462, 1363], [1980, 2469], [3420, 2469]),
   ...at('flowers', [2083, 1903], [3317, 1903]),
-  ...at('board', [2186, 1389]), ...at('kiosk', [3189, 1401]),
+  ...at('board', [BOARD_AT.x, BOARD_AT.y]), ...at('kiosk', [KIOSK_AT.x, KIOSK_AT.y]),
   // 마을 사진관(GAME-93): 처음엔 광장 게시판 옆(1400,1080) → 2026-12-05 사용자 「왔다갔다 불편해서 여기로 옮겨」로 도서관 오른쪽 책 가판대 앞(1185,610) → 같은 날 가판대·가로등을 치우고 그 자리(1220,500)
   ...at('gallery', [1569, 643]),
   ...at('sign', [2944, 1324]),
@@ -241,11 +243,11 @@ export const FOUNTAIN: Spot = CHRISTMAS ? { x: 2700, y: 2996 } : { x: 2700, y: 1
 export const DOORS = { library: { x: 1029, y: 703 }, live: { x: 1029, y: 2704 }, office: { x: 2700, y: 788 }, medieval: { x: 2674, y: 3500 }, creator: { x: 5240, y: 1890 } } as const;
 export type Door = keyof typeof DOORS;
 export const DOOR_NEAR = 80;
-/** 걸어 들어가 바로 열리는 거리. 문 바로 앞까지 와야 열린다(2026-12-04 「라이브강의실도 완전 앞이 아닌데도 열려버림」). 80 안에서는 E 안내만 뜬다 */
-export const DOOR_ENTER = 40;
+/** E가 뜨는 거리(GAME-344, 2026-12-31 사용자 「통일성있게 규칙좀 정해봐」): 창이 열리는 물건은 모두 같다 */
+export const REACH = 150;
 /** 크리스마스 선물상자(GAME-65): 트리 밑 선물 두 무더기 */
 export const GIFT_BOXES: Spot[] = [{ x: 2560, y: 1891 }, { x: 2860, y: 1901 }];
-export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < 130);
+export const nearGiftBox = (p: Spot) => CHRISTMAS && GIFT_BOXES.some((g) => Math.hypot(p.x - g.x, p.y - g.y) < REACH);
 export const doorAt = (p: Spot, near: number = DOOR_NEAR): Door | null => (Object.keys(DOORS) as Door[]).find((d) => Math.hypot(p.x - DOORS[d].x, p.y - DOORS[d].y) < near) ?? null;
 /** 띠 안인지(경계선을 넘었는지) */
 export const inBand = (p: Spot, r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;

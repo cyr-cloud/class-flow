@@ -24,7 +24,7 @@ const desks = (kind: Kind, ...spots: [number, number][]) => [...at('fchair', ...
 /** 그루터기 탁자 하나 = 양옆 버섯 의자 + 탁자 */
 const mush = (...spots: [number, number][]) => [...at('mushstool', ...spots.flatMap(([x, y]): [number, number][] => [[x - 82, y], [x + 82, y]])), ...at('stump', ...spots.map(([x, y]): [number, number] => [x, y + 8]))];
 
-const CAVE_ENTRANCE = { x: 760, y: 2960 };
+export const CAVE_ENTRANCE = { x: 760, y: 2960 };
 export const nearCaveEntrance = (p: Spot) => Math.abs(p.x - CAVE_ENTRANCE.x) <= 120
   && p.y >= CAVE_ENTRANCE.y + 8 && p.y <= CAVE_ENTRANCE.y + 140;
 

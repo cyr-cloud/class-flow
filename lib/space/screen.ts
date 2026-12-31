@@ -2,7 +2,8 @@
 export const SPOT = { x: 4371, y: 2830 };
 export const NEAR = 620;
 /** 재생 화면 가운데와 크기(유튜브 규정: 200px 이상) */
-export const BOARD = { x: 4372, y: 2418, w: 356, h: 200 };
+/** z는 무대(world.ts stage)의 발밑 바로 앞. 옛 무대 높이 숫자로 박아 두었다가 마을을 넓힌 뒤 전광판이 무대 뒤로 숨었다(GAME-343b) */
+export const BOARD = { x: 4372, y: 2418, w: 356, h: 200, z: 2702 };
 
 export interface ScreenState {
   now: { n: number; v: string; title: string; by: string | null; ms: number } | null;

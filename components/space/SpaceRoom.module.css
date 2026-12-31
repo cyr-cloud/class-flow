@@ -721,24 +721,24 @@
 @media (max-width: 640px) { .menu.menuCard { top: 50%; flex-wrap: nowrap; } .menuCard .cardBody { width: 96px; height: 130px; } .menuCard .cardBody img { max-height: 120px; } .menuActions button { flex-basis: calc(50% - 6px); } }
 .menuCard .cardClose { padding: 0; background: none; }
 /* 등급마다 다른 소개 카드(GAME-336). 기본은 지금 그대로, 희귀 은빛, 전설 금빛, 유니크 밤하늘과 무지개, 마스터 분홍. 이름표 테두리 색과 같은 계열이다 */
-.menu.menuCard[data-grade] { border: 4px solid transparent; background: linear-gradient(var(--card-a), var(--card-b) 46%) padding-box, linear-gradient(110deg, var(--card-line)) border-box; background-size: 100% 100%, 220% 100%; animation: cardLine 4s linear infinite; }
+:is(.menu.menuCard, .personCard)[data-grade] { border: 4px solid transparent; background: linear-gradient(var(--card-a), var(--card-b) 46%) padding-box, linear-gradient(110deg, var(--card-line)) border-box; background-size: 100% 100%, 220% 100%; animation: cardLine 4s linear infinite; }
 @keyframes cardLine { to { background-position: 0 0, 220% 0; } }
-.menuCard[data-grade="희귀"] { --card-a: #e9eff6; --card-b: #fff; --card-line: #5f6b78, #c9d1da, #fff, #8c98a6, #4f5b68, #dfe5ec, #fff, #5f6b78; box-shadow: 0 6px 24px #0004, 0 0 22px #b8c4d2; }
-.menuCard[data-grade="전설"] { --card-a: #fff0c2; --card-b: #fffdf6; --card-line: #a8740a, #f0c43a, #fff6c8, #d9a520, #8a6400, #ffe27a, #fffbe6, #a8740a; box-shadow: 0 6px 24px #0004, 0 0 30px #f0c43acc; }
-.menuCard[data-grade="마스터"] { --card-a: #ffe3ec; --card-b: #fffafc; --card-line: #ff5c8a, #ffb3c8, #fff0f5, #ff7aa2, #e0457a, #ffc2d4, #fff0f5, #ff5c8a; box-shadow: 0 6px 24px #0004, 0 0 30px #ff8fb1; }
-.menuCard[data-grade="유니크"] { --card-a: #efe6ff; --card-b: #fbf9ff; --card-line: #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d; border-width: 5px; box-shadow: 0 6px 24px #0005, 0 0 36px #a98bff; }
-.menuCard[data-grade] .cardBody { position: relative; overflow: hidden; }
-.menuCard[data-grade] .cardBody img { position: relative; z-index: 1; }
-.menuCard[data-grade="희귀"] .cardBody { background: linear-gradient(160deg, #f8fbff, #cfd9e4 60%, #aebccb); }
-.menuCard[data-grade="전설"] .cardBody { background: radial-gradient(circle at 50% 62%, #fffbe0, #ffe08a 55%, #dba530); }
-.menuCard[data-grade="마스터"] .cardBody { background: radial-gradient(circle at 50% 62%, #fff, #ffc4d6 55%, #ff86a9); }
-.menuCard[data-grade="유니크"] .cardBody { background: radial-gradient(circle at 50% 70%, #8f7bff, #3b2f86 55%, #17133f); }
+:is(.menuCard, .personCard)[data-grade="희귀"] { --card-a: #e9eff6; --card-b: #fff; --card-line: #5f6b78, #c9d1da, #fff, #8c98a6, #4f5b68, #dfe5ec, #fff, #5f6b78; box-shadow: 0 6px 24px #0004, 0 0 22px #b8c4d2; }
+:is(.menuCard, .personCard)[data-grade="전설"] { --card-a: #fff0c2; --card-b: #fffdf6; --card-line: #a8740a, #f0c43a, #fff6c8, #d9a520, #8a6400, #ffe27a, #fffbe6, #a8740a; box-shadow: 0 6px 24px #0004, 0 0 30px #f0c43acc; }
+:is(.menuCard, .personCard)[data-grade="마스터"] { --card-a: #ffe3ec; --card-b: #fffafc; --card-line: #ff5c8a, #ffb3c8, #fff0f5, #ff7aa2, #e0457a, #ffc2d4, #fff0f5, #ff5c8a; box-shadow: 0 6px 24px #0004, 0 0 30px #ff8fb1; }
+:is(.menuCard, .personCard)[data-grade="유니크"] { --card-a: #efe6ff; --card-b: #fbf9ff; --card-line: #ff5f6d, #ffa63d, #ffd93d, #4cd964, #3fa9f5, #8e6cf0, #ff5f6d; border-width: 5px; box-shadow: 0 6px 24px #0005, 0 0 36px #a98bff; }
+:is(.menuCard, .personCard)[data-grade] .cardBody { position: relative; overflow: hidden; }
+:is(.menuCard, .personCard)[data-grade] .cardBody img { position: relative; z-index: 1; }
+:is(.menuCard, .personCard)[data-grade="희귀"] .cardBody { background: linear-gradient(160deg, #f8fbff, #cfd9e4 60%, #aebccb); }
+:is(.menuCard, .personCard)[data-grade="전설"] .cardBody { background: radial-gradient(circle at 50% 62%, #fffbe0, #ffe08a 55%, #dba530); }
+:is(.menuCard, .personCard)[data-grade="마스터"] .cardBody { background: radial-gradient(circle at 50% 62%, #fff, #ffc4d6 55%, #ff86a9); }
+:is(.menuCard, .personCard)[data-grade="유니크"] .cardBody { background: radial-gradient(circle at 50% 70%, #8f7bff, #3b2f86 55%, #17133f); }
 /* 뒤에서 도는 빛살: 전설과 마스터는 금빛 · 흰빛, 유니크는 무지개 */
-.menuCard:is([data-grade="전설"], [data-grade="마스터"], [data-grade="유니크"]) .cardBody::before { content: ""; position: absolute; left: 50%; top: 60%; width: 320px; height: 320px; margin: -160px; background: repeating-conic-gradient(#ffffff8c 0 9deg, #fff0 9deg 24deg); mask-image: radial-gradient(#000 20%, #0000 68%); animation: cardRays 24s linear infinite; }
-.menuCard[data-grade="유니크"] .cardBody::before { background: conic-gradient(#ff5f6d99, #ffa63d99, #ffd93d99, #4cd96499, #3fa9f599, #8e6cf099, #ff5f6d99); mask-image: repeating-conic-gradient(#000 0 7deg, #0000 7deg 20deg); }
+:is(.menuCard, .personCard):is([data-grade="전설"], [data-grade="마스터"], [data-grade="유니크"]) .cardBody::before { content: ""; position: absolute; left: 50%; top: 60%; width: 320px; height: 320px; margin: -160px; background: repeating-conic-gradient(#ffffff8c 0 9deg, #fff0 9deg 24deg); mask-image: radial-gradient(#000 20%, #0000 68%); animation: cardRays 24s linear infinite; }
+:is(.menuCard, .personCard)[data-grade="유니크"] .cardBody::before { background: conic-gradient(#ff5f6d99, #ffa63d99, #ffd93d99, #4cd96499, #3fa9f599, #8e6cf099, #ff5f6d99); mask-image: repeating-conic-gradient(#000 0 7deg, #0000 7deg 20deg); }
 @keyframes cardRays { to { rotate: 360deg; } }
 /* 희귀는 은빛이 한 번씩 스쳐 간다 */
-.menuCard[data-grade="희귀"] .cardBody::before { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 40%; background: linear-gradient(90deg, #fff0, #ffffffd9, #fff0); rotate: 14deg; animation: cardSheen 3.6s ease-in-out infinite; }
+:is(.menuCard, .personCard)[data-grade="희귀"] .cardBody::before { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 40%; background: linear-gradient(90deg, #fff0, #ffffffd9, #fff0); rotate: 14deg; animation: cardSheen 3.6s ease-in-out infinite; }
 @keyframes cardSheen { 0%, 45% { translate: 0 0; } 100% { translate: 520% 0; } }
 /* 스킬 이름과 가호는 다른 줄과 같은 크기로. 이름만 크게(2026-12-30 사용자 「스킬만 큰 글씨로 보이고」) */
 .menuInfo p b { font-size: inherit; word-break: keep-all; }
@@ -747,14 +747,14 @@
 .menuCard .menuChannel button[aria-pressed] { padding: 6px 13px; border-radius: 99px; font-size: 12.5px; background: var(--color-ink); color: #fff; }
 .menuCard .menuChannel button[aria-pressed="true"] { background: var(--color-line); color: var(--color-ink-soft); }
 .cardGrade { position: absolute; left: 50%; top: 7px; z-index: 2; translate: -50% 0; padding: 1px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 900; letter-spacing: 0.04em; white-space: nowrap; color: #2f3944; background: #eef3f8f2; border: 2px solid #8c98a6; }
-.menuCard[data-grade="전설"] .cardGrade { color: #6b4a00; background: linear-gradient(#fff8d6, #ffd75a); border-color: #a8740a; }
-.menuCard[data-grade="마스터"] .cardGrade { color: #fff; background: #e0457a; border-color: #fff; }
-.menuCard[data-grade="유니크"] .cardGrade { color: #fff; background: linear-gradient(90deg, #d8334a, #b85f00, #2c8a3c, #2174c4, #6b45d6); border-color: #fff; text-shadow: 0 1px 2px #0009; }
+:is(.menuCard, .personCard)[data-grade="전설"] .cardGrade { color: #6b4a00; background: linear-gradient(#fff8d6, #ffd75a); border-color: #a8740a; }
+:is(.menuCard, .personCard)[data-grade="마스터"] .cardGrade { color: #fff; background: #e0457a; border-color: #fff; }
+:is(.menuCard, .personCard)[data-grade="유니크"] .cardGrade { color: #fff; background: linear-gradient(90deg, #d8334a, #b85f00, #2c8a3c, #2174c4, #6b45d6); border-color: #fff; text-shadow: 0 1px 2px #0009; }
 .cardGlints i { position: absolute; z-index: 2; width: 13px; height: 13px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: cardGlint 2.4s ease-in-out infinite; }
 .cardGlints i:nth-child(1) { left: 12%; top: 26%; } .cardGlints i:nth-child(2) { left: 80%; top: 36%; animation-delay: 0.5s; } .cardGlints i:nth-child(3) { left: 16%; top: 60%; animation-delay: 1s; } .cardGlints i:nth-child(4) { left: 78%; top: 68%; animation-delay: 1.5s; } .cardGlints i:nth-child(5) { left: 48%; top: 26%; animation-delay: 1.9s; }
-.menuCard[data-grade="희귀"] .cardGlints i:nth-child(n + 3) { display: none; }
+:is(.menuCard, .personCard)[data-grade="희귀"] .cardGlints i:nth-child(n + 3) { display: none; }
 @keyframes cardGlint { 0%, 100% { opacity: 0; scale: 0.3; } 50% { opacity: 1; scale: 1.2; } }
-@media (prefers-reduced-motion: reduce) { .menu.menuCard[data-grade], .menuCard[data-grade] .cardBody::before, .cardGlints i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.menu.menuCard, .personCard)[data-grade], :is(.menuCard, .personCard)[data-grade] .cardBody::before, .cardGlints i { animation: none; } }
 /* 가운데 알림 닫기 ✕(2026-12-03): 알림 자체는 지도 클릭을 막지 않고, 단추만 눌린다. 휴대폰에서도 누르기 쉽게 40px */
 .newsClose { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #f3ebe6; color: #855e4c; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; pointer-events: auto; }
 .congrats { margin-top: 10px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--color-mocha); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; }
@@ -1388,3 +1388,60 @@
   .world .fireflies span { opacity: 0.75; }
   .world .dusk, .world[data-time="night"] .lights, .world .glow, .world[data-time="night"] .glow { mix-blend-mode: normal; }
 }
+
+/* 휴대폰(GAME-344, 2026-12-31 사용자 「모바일은 최소한만 보여주고 다른건 선택적으로」 「조이스틱이 채팅창에 따라 올라갓다 내려갓다하던데 고정좀」)
+   위 한 줄(나가기 · 존 · 알림 · 메뉴), 왼쪽 아래 조이스틱, 오른쪽 아래 엄지 버튼, 맨 아래 채팅 한 줄. 나머지는 ☰ 안에 있다.
+   조이스틱과 엄지 버튼은 화면 바닥에서 잰 고정 자리라 채팅이나 키보드에 따라 움직이지 않는다 */
+.village[data-phone] { --foot: max(10px, env(safe-area-inset-bottom, 0px)); -webkit-touch-callout: none; }
+.village[data-phone] button { touch-action: manipulation; }
+.village[data-phone] .top { left: 8px; right: 8px; top: 8px; z-index: 14; flex-wrap: nowrap; gap: 6px; border-radius: 22px; }
+.village[data-phone] .top:not([data-more]) > *:not([data-keep]) { display: none; }
+.village[data-phone] .top > [data-keep]:not(section) { flex: none; min-height: 42px; }
+.village[data-phone] .top > .zoneWrap[data-zones] { flex: 0 1 auto; min-width: 0; margin-right: auto; }
+.village[data-phone] .chip { padding: 5px 12px; font-size: 14px; gap: 6px; }
+.village[data-phone] .top:not([data-more]) .mapChip span, .village[data-phone] .top[data-more] .mapChip span { display: none; }
+.village[data-phone] .mapChip { max-width: 100%; } .village[data-phone] .mapChip b { overflow: hidden; text-overflow: ellipsis; }
+.village[data-phone] .bell { min-width: 42px; }
+.moreChip { justify-content: center; min-width: 44px; font-size: 18px !important; font-weight: 800; gap: 2px !important; }
+.village[data-phone] .top[data-more] { flex-wrap: wrap; padding: 8px; background: #faf7f3fa; box-shadow: 0 10px 34px #0004; max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; pointer-events: auto; }
+.village[data-phone] .top[data-more] > *:not([data-keep]) { order: 2; flex: 1 1 calc(50% - 6px); min-height: 44px; box-sizing: border-box; justify-content: flex-start; background: #fff; border-radius: 14px; }
+.village[data-phone] .top[data-more] > .applyChip { background: #b3402f; }
+.village[data-phone] .top[data-more] > :is(.placeRow, .wallet, .zoomRow, .teamForm) { flex-basis: 100%; }
+.village[data-phone] .top[data-more] > .placeRow { flex-wrap: wrap; background: none; order: 3; }
+.village[data-phone] .placeRow > .chip { flex: 1 1 100%; flex-wrap: wrap; border-radius: 14px; min-height: 40px; margin: 0; }
+.village[data-phone] .top[data-more] .wide { display: inline; }
+.village[data-phone] .top[data-more] > .zoneWrap[data-games] { flex-wrap: wrap; border: 0; background: none; } .village[data-phone] .top[data-more] > .zoneWrap[data-games] > .chip { flex: 1; min-height: 44px; margin: 0; border-radius: 14px; background: #fff; }
+.village[data-phone] .top[data-more] > .zoneWrap[data-games]:has(.zoneMenu) { flex-basis: 100%; } .village[data-phone] .top[data-more] .zoneWrap[data-games] .zoneMenu { position: static; flex: 1 1 100%; margin-top: 6px; box-shadow: none; }
+.village[data-phone] .zoneWrap[data-zones] .zoneMenu { max-height: min(420px, 70dvh); overflow-y: auto; touch-action: pan-y; }
+.zoomRow span { margin-right: auto; } .zoomRow button { width: 44px; height: 36px; border-radius: 10px; background: var(--color-gardenia); font-weight: 800; }
+.botChip { justify-content: space-between !important; font-size: 13px !important; } .botChip .botNext { display: flex; align-items: center; min-width: 0; padding: 0; border: 0; background: none; font-size: 13px; } .botChip .botNext img { width: 24px; height: 24px; }
+.village[data-phone] .mapTools { top: 60px; right: 8px; transform: none; }
+.mapBtn { width: 44px; height: 44px; border-radius: 14px; background: #fffffff0; border: 1px solid var(--color-line-strong); font-size: 20px; }
+.village[data-phone] .leftStack { top: 60px; left: 8px; right: 60px; transform: none; z-index: 5; max-height: calc(100% - 330px); }
+.village[data-phone] .leftStack .teamCard { width: auto; min-width: 190px; } .village[data-phone] .panelsFold { width: 36px; height: 36px; top: 0; right: 0; font-size: 14px; }
+.village[data-phone] .stick { left: 16px; bottom: calc(var(--foot) + 70px); }
+.village[data-phone] .bottom { left: 8px; right: 8px; bottom: calc(var(--foot) + var(--kb, 0px)); z-index: 6; }
+.village[data-phone] .dock { width: 100%; align-items: stretch; }
+.phoneBar { display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 18px; background: #fffffff2; border: 1px solid var(--color-line-strong); }
+.phoneBar > button { flex: none; width: 44px; height: 44px; border-radius: 14px; font-size: 19px; } .phoneBar > button[aria-pressed="true"] { background: var(--color-mocha-tint); }
+.phoneBar form { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.phoneBar input { flex: 1 1 90px; min-width: 0; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--color-line-strong); background: var(--color-paper); font-size: 16px; user-select: text; -webkit-user-select: text; } .phoneBar input:disabled { background: var(--color-gardenia); font-size: 13.5px; }
+.phoneBar .scopePick { height: 42px; max-width: 76px; }
+.pad { position: fixed; right: 10px; bottom: calc(var(--foot) + 66px); display: grid; grid-template-columns: repeat(2, 60px); gap: 7px; direction: rtl; z-index: 6; }
+.pad > * { direction: ltr; }
+.village .pad > button { width: 60px; min-height: 58px; padding: 4px 2px; border-radius: 18px; background: #ffffffe8; border: 1px solid var(--color-line-strong); font-size: 11.5px; font-weight: 700; line-height: 1.25; text-align: center; word-break: keep-all; white-space: normal; color: var(--color-ink); }
+.village .pad > button::first-line { font-size: 19px; }
+.village .pad > button.main { background: var(--color-ink); color: #fff; } .village .pad > button[data-skill] { background: #ffe08a; border-color: #d9ae3c; } .village .pad > button:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--color-mocha-tint); border-color: var(--color-mocha); }
+.pad kbd, .emotes kbd { display: none !important; }
+.emotes { position: absolute; right: 0; bottom: calc(100% + 8px); padding: 6px; border-radius: 18px; background: #fffffff5; border: 1px solid var(--color-line-strong); box-shadow: 0 6px 22px #0003; }
+.emotes .reacts { display: grid; grid-template-columns: repeat(4, 46px); } .emotes .reacts button { height: 46px; font-size: 24px; } .emotes .reacts [data-skill] { display: none; }
+.village[data-phone] .dock > .log { position: fixed; left: 8px; right: 60px; width: auto; top: calc(58px + var(--vt, 0px)); margin: 0; border-radius: 16px; background: #ffffffe6; z-index: 5; }
+.village[data-phone] .log ol { height: 96px; } .village[data-phone] .log .scopeNote { display: none; } .village[data-phone] .scopeChip { align-self: flex-start; }
+.village[data-phone] :is(.sit, .hqBar) { bottom: calc(var(--foot) + 210px); z-index: 7; } .village[data-phone] .sit { width: max-content; max-width: calc(100% - 24px); min-height: 44px; }
+.village[data-phone] .grab, .village[data-phone][data-log="true"] .grab { bottom: calc(var(--foot) + 210px); }
+.village[data-phone]:has(.pad > :nth-child(5)) :is(.sit, .hqBar, .grab) { bottom: calc(var(--foot) + 272px); }
+.village[data-phone] :is(.status, .note) { top: 60px; max-width: calc(100% - 120px); white-space: normal; border-radius: 16px; text-align: center; z-index: 8; }
+@media (max-height: 500px) { .pad { grid-template-columns: repeat(4, 58px); } .village[data-phone] :is(.sit, .hqBar, .grab), .village[data-phone]:has(.pad > :nth-child(5)) :is(.sit, .hqBar, .grab) { bottom: calc(var(--foot) + 76px); } .village[data-phone] .dock > .log { right: auto; width: min(360px, 50vw); } }
+.village[data-phone] .bell { margin-left: 0; }
+/* 가로로 눕힌 폰: 대화는 조이스틱과 엄지 버튼 사이에 */
+@media (max-height: 500px) { .village[data-phone] .dock > .log { left: 146px; right: auto; width: calc(100vw - 146px - 280px); max-width: 360px; } .village[data-phone] .log ol { height: 70px; } }

@@ -26,3 +26,9 @@
   :global(*:has([data-log="true"])) > .wrap .lyrics { max-height: 32vh; }
 }
 @media (prefers-reduced-motion: reduce) { .wave i { transition: none; } }
+/* 휴대폰(GAME-344): ☰ 메뉴에서 「노래와 가사」를 켰을 때만 위쪽에 보인다. 자동 재생이 막혀 ▶를 눌러야 할 때는 저절로 보인다 */
+:global([data-phone]:not([data-song])) .wrap:not([data-blocked]) { display: none; }
+:global([data-phone]) .wrap { left: 8px; right: 60px; top: 60px; bottom: auto !important; justify-items: start; }
+:global([data-phone]) .player { max-width: 100%; box-sizing: border-box; }
+:global([data-phone]) .player .next { padding: 0 9px; overflow: hidden; text-overflow: ellipsis; }
+:global([data-phone]) .lyrics { order: 2; max-height: 40dvh; }
