@@ -18,7 +18,7 @@ const SECTIONS = [
   { id: 'GAME-92', title: '존 열림 현황', body: '회원이 어느 존과 컬렉션까지 열었는지(다음 존 고르기)', href: '/admin/zones' },
   { id: 'GAME-46', title: '캐릭터와 마을 열기', body: '회원에게 여는 스위치(지금은 관리자만)', href: '/admin/game' },
   { id: 'GAME-49', title: '강아지 퀴즈', body: '마을 퀴즈 문제 넣기, 확인하고 켜기와 내리기', href: '/admin/quiz' },
-  { id: 'GAME-309', title: '야시장 입점 신청', body: '학생이 낸 옷과 탈것 확인, 승인, 취소, 전달', href: '/admin/stalls' },
+  { id: 'GAME-309', title: '야시장 입점 신청', body: '학생이 낸 옷, 탈것, 꾸미기 확인, 승인, 취소, 전달', href: '/admin/stalls' },
   { id: 'GAME-62', title: '우편함', body: '회원이 보낸 버그 신고와 의견 읽기, 처리 표시', href: '/admin/feedback' },
   { id: 'LEGAL-10', title: '보관 기간 점검', body: '1년 지난 수업 기록과 신고를 세기(지우지 않음)', href: '/admin/retention' },
 ];

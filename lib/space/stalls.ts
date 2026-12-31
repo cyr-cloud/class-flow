@@ -2,7 +2,7 @@ import 'server-only';
 import { characterFiles } from '@/lib/characters/files';
 import { createUserClient } from '@/lib/supabase/server';
 import { STALL_FREE_CHARS } from './stallModel';
-import type { StallBoard, StallBrand, StallItem, StallKind } from './stallModel';
+import type { StallBoard, StallBrand, StallItem, StallKind, StallRank } from './stallModel';
 
 // 학생이 여는 천막(GAME-309). 신청, 승인, 예약, 전달은 DB 함수가 정하고 여기서는 그림 주소와 캐릭터 이름만 붙인다
 type Client = Awaited<ReturnType<typeof createUserClient>>;
@@ -49,6 +49,18 @@ export async function readBrand(user: string): Promise<StallBrand | null> {
   return brand;
 }
 
+/** 판매 랭킹(GAME-356). 물건은 천막에 건 그림을, 브랜드는 로고를 붙인다 */
+export async function readRank(): Promise<StallRank | null> {
+  const client = await createUserClient({ readOnly: true }), { data, error } = await client.rpc('stall_rank');
+  if (error || !data) return null;
+  const rank = data as StallRank, path = (r: StallRank['rows'][number]) => (r.what === 'brand' ? r.maker && `brand/${r.maker}.webp` : `item/${r.item}-${r.n}.webp`);
+  const paths = [...new Set(rank.rows.map(path).filter((p): p is string => !!p))];
+  const { data: signed } = paths.length ? await client.storage.from(STALL_BUCKET).createSignedUrls(paths, TTL) : { data: [] };
+  const url = new Map((signed ?? []).filter((d) => d.path && d.signedUrl).map((d) => [d.path!, d.signedUrl!] as [string, string]));
+  for (const r of rank.rows) r.image = url.get(path(r) || '') ?? null;
+  return rank;
+}
+
 export type AdminStall = StallItem & { created: string; brandOk: boolean; brandLogo: boolean; who: string | null };
 export async function readStallAdmin(client: Client): Promise<AdminStall[] | null> {
   const { data, error } = await client.rpc('stall_admin');
@@ -60,9 +72,9 @@ export async function readStallAdmin(client: Client): Promise<AdminStall[] | nul
 
 export interface Art { bytes: Uint8Array; type: 'image/webp' | 'image/png' }
 /** 신청: 줄을 만들고 그림을 올린 뒤 낸다. 도중에 실패하면 거둔다. 문제가 있으면 안내 글 */
-export async function applyStall(v: { brand: string; brandAbout: string; kind: StallKind; pieces: { character: number | null; title: string; art: Art }[]; title: string; about: string; logo: Art | null }, user: string): Promise<string | null> {
+export async function applyStall(v: { brand: string; brandAbout: string; pieces: { kind: StallKind; character: number | null; title: string; art: Art }[]; title: string; about: string; logo: Art | null }, user: string): Promise<string | null> {
   const client = await createUserClient(), box = client.storage.from(STALL_BUCKET);
-  const made = await client.rpc('stall_apply', { p_brand: v.brand, p_brand_about: v.brandAbout, p_logo: !!v.logo, p_kind: v.kind, p_pieces: v.pieces.map((p) => ({ title: p.title, character: p.character })), p_title: v.title, p_about: v.about, p_agree: true });
+  const made = await client.rpc('stall_apply', { p_brand: v.brand, p_brand_about: v.brandAbout, p_logo: !!v.logo, p_kind: 'mix', p_pieces: v.pieces.map((p) => ({ kind: p.kind, title: p.title, character: p.character })), p_title: v.title, p_about: v.about, p_agree: true });
   if (made.error) return stallMessage(made.error, '신청하지 못했어요. 잠시 뒤 다시 해 주세요.');
   const { id, logo } = made.data as { id: number; logo: boolean };
   const names = v.pieces.map((_, i) => `item/${id}-${i + 1}.webp`);

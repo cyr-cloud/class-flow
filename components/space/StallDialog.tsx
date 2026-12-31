@@ -3,7 +3,7 @@
 // 학생 천막의 물건 예약과 브랜드 페이지(GAME-309). 실명과 이메일은 어디에도 나오지 않는다
 import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
-import { STALL_KIND, STALL_LIST, stallDay, stallSend, stallWeekend, type StallBoard, type StallBrand, type StallPiece } from "@/lib/space/stallModel";
+import { STALL_KIND, STALL_LIST, stallMix, stallDay, stallSend, stallWeekend, type StallBoard, type StallBrand, type StallPiece } from "@/lib/space/stallModel";
 import { askStall } from "./stallClient";
 
 export const BrandLogo = ({ src, size = 28 }: { src?: string | null; size?: number }) => <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.56 }} className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#c9a24a] bg-mocha">
@@ -17,13 +17,12 @@ export default function StallDialog({ id, board, onBoard, onClose }: { id: numbe
   const i = board.stalls.find((s) => s.id === id);
   if (!i) return null;
   const buy = async (p: StallPiece) => {
-    if (!confirm(`「${p.title}」, 발자국 ${i.price}개로 예약할까요? ${stallSend(i.week)}에 받아요.`)) return;
+    if (!confirm(`「${p.title}」, 발자국 ${p.price}개로 예약할까요? ${stallSend(i.week)}에 받아요.`)) return;
     setBusy(true); setSay(null);
-    try { onBoard((await askStall({ do: "buy", id: p.id, expected: i.price })).board); setSay({ ok: true, text: `「${p.title}」 예약했어요! 다 만들어서 ${stallSend(i.week)}에 보내 줄게요.` }); footprintsChanged(); } catch (e) { setSay({ ok: false, text: (e as Error).message }); }
+    try { onBoard((await askStall({ do: "buy", id: p.id, expected: p.price })).board); setSay({ ok: true, text: `「${p.title}」 예약했어요! 다 만들어서 ${stallSend(i.week)}에 보내 줄게요.` }); footprintsChanged(); } catch (e) { setSay({ ok: false, text: (e as Error).message }); }
     setBusy(false);
   };
   const open = async () => { if (!i.maker) return; setBusy(true); try { setBrand((await askStall({ do: "brand", user: i.maker })).brand ?? null); } catch (e) { setSay({ ok: false, text: (e as Error).message }); } setBusy(false); };
-  const short = i.price - board.balance;
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} aria-labelledby="stall-title"
       className="m-auto max-h-[88dvh] w-[min(680px,calc(100vw-24px))] overflow-auto [scrollbar-color:#7d74a6_#1b1836] rounded-3xl border-0 bg-[#1b1836] p-0 text-white shadow-xl [word-break:keep-all] backdrop:bg-ink/60">
@@ -43,17 +42,17 @@ export default function StallDialog({ id, board, onBoard, onClose }: { id: numbe
             {x.image && <img src={x.image} alt="" className="mx-auto h-28 object-contain" />}<b className="block">{x.title}</b><small className="text-ink-soft">{x.count}명이 골랐어요</small></li>)}</ul>
           <button type="button" onClick={() => setBrand(null)} className="mt-4 w-full rounded-full bg-white/15 py-3 font-bold">천막으로 돌아가기</button>
         </> : <>
-          <p className="text-lg font-bold">{i.title}</p>{i.about && <p className="text-sm text-white/85">{i.about}</p>}
-          <ul className="mt-3 grid gap-3 sm:grid-cols-3">{i.pieces.map((p) => <li key={p.id} className="flex flex-col rounded-2xl bg-white p-3 text-center text-ink">
+          <p className="text-lg font-bold">{i.title} <span className="text-sm font-semibold text-[#7df0dc]">{stallMix(i.pieces)}</span></p>{i.about && <p className="text-sm text-white/85">{i.about}</p>}
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3">{i.pieces.map((p) => { const short = p.price - board.balance; return <li key={p.id} className="flex flex-col rounded-2xl bg-white p-3 text-center text-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.image && <img src={p.image} alt={p.title} className="mx-auto h-40 max-w-full object-contain" />}
-            <b className="mt-1">{p.title}</b><small className="text-ink-soft">{p.characterName ? `${p.characterName}의 옷` : STALL_KIND[i.kind]}, {p.count}명 예약</small>
-            <span className="mt-auto pt-1 text-sm">👣 <s className="text-mute">{STALL_LIST[i.kind]}</s> <b className="text-lg text-[#b3402f]">{i.price}</b> <small className="font-bold">반값</small></span>
+            <b className="mt-1">{p.title}</b><small className="text-ink-soft">{p.characterName ? `${p.characterName}의 옷` : STALL_KIND[p.kind]}, {p.count}명 예약</small>
+            <span className="mt-auto pt-1 text-sm">👣 <s className="text-mute">{STALL_LIST[p.kind]}</s> <b className="text-lg text-[#b3402f]">{p.price}</b> <small className="font-bold">반값</small></span>
             {i.mine ? <span className="mt-1 rounded-full bg-cream py-2 text-sm font-bold">내 물건</span>
               : p.bought ? <span className="mt-1 rounded-full bg-cream py-2 text-sm font-bold">예약했어요</span>
               : !p.can ? <span className="mt-1 text-xs text-ink-soft">그 캐릭터가 있어야 예약할 수 있어요</span>
               : <button type="button" disabled={busy || !board.selling || short > 0} onClick={() => void buy(p)} className="mt-1 rounded-full bg-[#ff8fc4] py-2 text-sm font-bold disabled:opacity-40">{!board.selling ? "금요일 저녁 6시부터" : short > 0 ? `${short}개 모자라요` : "예약하기"}</button>}
-          </li>)}</ul>
+          </li>; })}</ul>
           {i.mine && <p className="mt-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold">{i.count ? `${i.count}개 팔렸어요! ${stallSend(i.week)}에 세 개를 모두 받아요.` : "하나라도 팔리면 세 개를 모두 만들어서 나에게도 보내요."}</p>}
           <p className="mt-3 text-sm leading-relaxed text-white/80">그림을 바탕으로 마을에서 쓸 수 있게 새로 그려요. 다 만든 모습은 조금 다를 수 있어요. {stallWeekend(i.week)} 예약받고 {stallSend(i.week)}에 보내요. 만들지 못하면 발자국을 모두 돌려줘요.</p>
           {i.maker && <button type="button" disabled={busy} onClick={() => void open()} className="mt-2 w-full rounded-full bg-white/15 py-3 font-bold">{i.brand} 브랜드 보기</button>}

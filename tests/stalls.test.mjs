@@ -10,8 +10,8 @@ test('입점(GAME-309): 그림은 다시 검사하고, 신청 전에 동의를 �
 });
 test('입점: 화면에 적힌 값과 날짜가 규칙과 같다', () => {
   const model = read('lib/space/stallModel.ts');
-  assert.match(model, /costume: 50, ride: 250/); assert.match(model, /STALL_LIST[^=]*= \{ costume: 100, ride: 500 \}/); assert.match(model, /stallDay\(friday, 10\)/);
-  assert.match(read('components/space/StallApplyDialog.tsx'), /정가의 반값이라 옷은 100개에서 50개, 탈것은 500개에서 250개/);
+  assert.match(model, /costume: 50, ride: 250, deco: 15 /); assert.match(model, /STALL_LIST[^=]*= \{ costume: 100, ride: 500, deco: 30 \}/); assert.match(model, /stallDay\(friday, 10\)/);
+  assert.match(read('components/space/StallApplyDialog.tsx'), /정가의 반값이라 옷은 100개에서 50개, 탈것은 500개에서 250개, 꾸미기는 30개에서 15개/);
   assert.match(read('components/space/SpaceRoom.tsx'), /\["gm-stall-red", "gm-stall-yellow", "gm-stall-purple"\]/);
 });
 test('입점: 실명이 학생 화면으로 가지 않는다', () => {
@@ -21,6 +21,16 @@ test('입점은 세 개 세트: 하나라도 팔려야 만들고, 만든 사람�
   assert.match(read('app/api/space/stall/route.ts'), /\[1, 2, 3\]\.map/);
   for (const f of ['components/space/StallApplyDialog.tsx', 'components/space/StallForm.tsx', 'app/(legal)/terms/page.tsx']) assert.match(read(f), /하나라도 팔리면[^.]*세 개를 모두 만들/, f);
   assert.match(read('components/space/StallForm.tsx'), /하나도 안 팔리면 만들지 않고, 나도 받지 못해요/);
+});
+test('세트는 옷, 탈것, 꾸미기를 마음대로 섞고, 값은 물건마다 다르다(GAME-355)', async () => {
+  const { stallMix, isStallKind } = await import('../lib/space/stallModel.ts');
+  assert.equal(stallMix([{ kind: 'deco' }, { kind: 'costume' }, { kind: 'costume' }]), '옷 2, 꾸미기 1'); assert.equal(stallMix([{ kind: 'ride' }, { kind: 'ride' }, { kind: 'ride' }]), '탈것 3'); assert.equal(isStallKind('mix'), false);
+  assert.match(read('app/api/space/stall/route.ts'), /kinds\.length !== 3/); assert.match(read('components/space/StallDialog.tsx'), /expected: p\.price/); assert.match(read('components/space/StallForm.tsx'), /세 개를 마음대로 섞어요/);
+});
+test('판매 랭킹 게시판(GAME-356)은 손수레 자리에 서고, 이번 달과 지금까지를 보여 준다', async () => {
+  const g = await import('../lib/space/golmok.ts');
+  assert.ok(g.GOLMOK.props.some((p) => p.kind === 'gm-rank') && !g.GOLMOK.props.some((p) => p.kind === 'gm-cart')); assert.ok(g.nearRank(g.RANK_AT));
+  const d = read('components/space/StallRankDialog.tsx'); assert.match(d, /do: "rank"/); assert.match(d, /지금까지 순위/); assert.doesNotMatch(d, /display_name|email|·/);
 });
 test('입점 신청은 받는 동안 광장 천막과 위쪽 버튼으로 알린다', () => {
   const room = read('components/space/SpaceRoom.tsx');

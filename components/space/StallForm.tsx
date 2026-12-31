@@ -3,7 +3,7 @@
 // 입점 신청서와 내 신청 목록(GAME-309, 2026-12-30 사용자 「입점 신청 만들어」). 안내 창(StallApplyDialog) 안에 들어간다
 import { useEffect, useRef, useState } from "react";
 import { stallImage } from "@/lib/space/stallImage";
-import { STALL_KIND, STALL_LIST, STALL_PRICE, STALL_SET, STALL_STATE, stallDay, stallFull, stallSend, stallUnsold, stallWeekend, type StallBoard, type StallKind } from "@/lib/space/stallModel";
+import { STALL_KIND, STALL_KINDS, STALL_LIST, STALL_PRICE, STALL_STATE, stallDay, stallFull, stallSend, stallUnsold, stallWeekend, type StallBoard, type StallKind } from "@/lib/space/stallModel";
 import { askStall } from "./stallClient";
 
 const box = "mt-1 w-full rounded-xl border border-line-strong bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-mocha";
@@ -22,11 +22,11 @@ function Picker({ label, logo, saved, blob, onPick, onBad }: { label: string; lo
   );
 }
 
-interface Piece { art: Blob | null; title: string; character: number }
+interface Piece { kind: StallKind; art: Blob | null; title: string; character: number }
+const NAME: Record<StallKind, string> = { costume: "별빛 우비", ride: "별똥별 보드", deco: "딸기 머리핀" };
 
 export default function StallForm({ board, onBoard }: { board: StallBoard; onBoard: (b: StallBoard | null) => void }) {
-  const [kind, setKind] = useState<StallKind>("costume");
-  const [pieces, setPieces] = useState<Piece[]>(() => [0, 1, 2].map(() => ({ art: null, title: "", character: 0 })));
+  const [pieces, setPieces] = useState<Piece[]>(() => [0, 1, 2].map(() => ({ kind: "costume", art: null, title: "", character: 0 })));
   const put = (n: number, v: Partial<Piece>) => setPieces((l) => l.map((p, i) => (i === n ? { ...p, ...v } : p)));
   const [title, setTitle] = useState(""), [about, setAbout] = useState("");
   const [brand, setBrand] = useState(board.brand?.name ?? ""), [brandAbout, setBrandAbout] = useState(board.brand?.about ?? "");
@@ -34,15 +34,15 @@ export default function StallForm({ board, onBoard }: { board: StallBoard; onBoa
   const [agree, setAgree] = useState(false), [busy, setBusy] = useState(false), [bad, setBad] = useState("");
   const [today] = useState(() => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10));
   const week = board.applyWeek, now = week ? board.applied.find((i) => i.week === week && ["wait", "ok", "done"].includes(i.status)) : null, fixed = !!board.brand?.ok;
-  const lack = pieces.findIndex((p) => !p.art || !p.title.trim() || (kind === "costume" && !p.character)), short = pieces[lack];
-  const need = short ? `${lack + 1}번: ${!short.art ? "그림을 골라 주세요." : kind === "costume" && !short.character ? "캐릭터를 골라 주세요." : "이름을 써 주세요."}` : !title.trim() ? "세트 이름을 써 주세요." : !fixed && brand.trim().length < 2 ? "브랜드 이름을 2자 이상 써 주세요." : !agree ? "약속에 동의해 주세요." : "";
-  const others = kind === "costume" && pieces.some((p) => p.character && !board.characters.find((c) => c.id === p.character)?.mine);
+  const lack = pieces.findIndex((p) => !p.art || !p.title.trim() || (p.kind === "costume" && !p.character)), short = pieces[lack];
+  const need = short ? `${lack + 1}번: ${!short.art ? "그림을 골라 주세요." : short.kind === "costume" && !short.character ? "캐릭터를 골라 주세요." : "이름을 써 주세요."}` : !title.trim() ? "세트 이름을 써 주세요." : !fixed && brand.trim().length < 2 ? "브랜드 이름을 2자 이상 써 주세요." : !agree ? "약속에 동의해 주세요." : "";
+  const others = pieces.some((p) => p.kind === "costume" && p.character > 0 && !board.characters.find((c) => c.id === p.character)?.mine);
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); if (need) { setBad(need); return; }
     setBusy(true); setBad("");
     const f = new FormData();
-    for (const [k, v] of Object.entries({ kind, title: title.trim(), about: about.trim(), brand: brand.trim(), brandAbout: brandAbout.trim(), agree: "yes" })) f.set(k, v);
-    pieces.forEach((p, i) => { f.set(`file${i + 1}`, p.art!, `art${i + 1}.webp`); f.set(`title${i + 1}`, p.title.trim()); f.set(`character${i + 1}`, String(p.character)); });
+    for (const [k, v] of Object.entries({ title: title.trim(), about: about.trim(), brand: brand.trim(), brandAbout: brandAbout.trim(), agree: "yes" })) f.set(k, v);
+    pieces.forEach((p, i) => { f.set(`kind${i + 1}`, p.kind); f.set(`file${i + 1}`, p.art!, `art${i + 1}.webp`); f.set(`title${i + 1}`, p.title.trim()); f.set(`character${i + 1}`, String(p.character)); });
     if (logo && !fixed) f.set("logo", logo, "logo.webp");
     try { onBoard((await askStall(f)).board); } catch (x) { setBad((x as Error).message); }
     setBusy(false);
@@ -58,17 +58,16 @@ export default function StallForm({ board, onBoard }: { board: StallBoard; onBoa
       {week && now && <p className="rounded-xl bg-cream px-4 py-3 text-sm font-bold">이번 주 신청을 냈어요! {stallWeekend(week)} 야시장에 나갈 세트예요.</p>}
       {week && !now && !stallFull(board) && <form onSubmit={send} className="grid gap-4">
         <div><h3 className="text-lg font-bold">신청서</h3><p className="text-sm text-ink-soft">{stallWeekend(week)} 야시장에서 팔아요. 한 주에 한 세트만 낼 수 있어요.</p></div>
-        <div role="radiogroup" aria-label="세트 종류" className="grid grid-cols-2 gap-2">
-          {(["costume", "ride"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`rounded-xl border-2 py-2.5 font-bold ${kind === k ? "border-mocha bg-mocha-tint text-mocha-deep" : "border-line bg-paper"}`}>{STALL_SET[k]}<small className="block whitespace-nowrap font-normal">👣 <s className="text-mute">{STALL_LIST[k]}</s> → <b className="text-[#b3402f]">{STALL_PRICE[k]}개</b></small><small className="block font-normal">하나 값, 정가의 반값</small></button>)}
-        </div>
-        <p className="text-sm leading-relaxed text-ink-soft">야시장에서는 상점 정가의 <b className="text-ink">반값</b>에 팔아요. {STALL_KIND[kind]}은 정가가 {STALL_LIST[kind]}개라서 {STALL_PRICE[kind]}개예요. 하나 팔릴 때마다 나는 발자국 {STALL_PRICE[kind] / 2}개를 받아요.</p>
+        <p className="text-sm leading-relaxed text-ink-soft">세 개를 마음대로 섞어요. 옷 두 벌에 꾸미기 하나, 옷 한 벌에 탈것 두 개도 돼요. 모두 상점 정가의 <b className="text-ink">반값</b>에 팔고, 팔릴 때마다 나는 값의 절반을 받아요.</p>
+        <ul className="grid grid-cols-3 gap-2 text-center text-sm">{STALL_KINDS.map((k) => <li key={k} className="rounded-xl bg-cream px-2 py-2"><b className="block">{STALL_KIND[k]}</b><s className="text-mute">{STALL_LIST[k]}</s> <b>{STALL_PRICE[k]}개</b><small className="block text-ink-soft">내 몫 {Math.floor(STALL_PRICE[k] / 2)}개</small></li>)}</ul>
         <p className="rounded-xl bg-mocha-tint px-4 py-3 text-sm leading-relaxed text-mocha-deep"><b>하나라도 팔리면 세 개를 모두 만들어요.</b> 그때 나도 세 개를 공짜로 받아요. 하나도 안 팔리면 만들지 않고, 나도 받지 못해요.</p>
         <ol className="grid gap-3 sm:grid-cols-3">{pieces.map((p, n) => <li key={n} className="grid content-start gap-2 rounded-2xl border border-line p-3">
-          <b className="text-sm">{n + 1}번 {STALL_KIND[kind]}</b>
-          {kind === "costume" && <select aria-label={`${n + 1}번 캐릭터`} value={p.character} onChange={(e) => put(n, { character: Number(e.target.value) })} className={box}><option value={0}>누구의 옷?</option>
+          <b className="text-sm">{n + 1}번</b>
+          <div role="radiogroup" aria-label={`${n + 1}번 종류`} className="grid grid-cols-3 gap-1">{STALL_KINDS.map((k) => <button key={k} type="button" role="radio" aria-checked={p.kind === k} onClick={() => put(n, { kind: k, character: k === "costume" ? p.character : 0 })} className={`rounded-lg border-2 py-2 text-sm font-bold ${p.kind === k ? "border-mocha bg-mocha-tint text-mocha-deep" : "border-line bg-paper"}`}>{STALL_KIND[k]}</button>)}</div>
+          {p.kind === "costume" && <select aria-label={`${n + 1}번 캐릭터`} value={p.character} onChange={(e) => put(n, { character: Number(e.target.value) })} className={box}><option value={0}>누구의 옷?</option>
             {([["내 캐릭터", true], ["오피스와 중세 왕국", false]] as const).map(([label, mine]) => { const list = board.characters.filter((c) => c.mine === mine); return list.length > 0 && <optgroup key={label} label={label}>{list.map((c) => <option key={c.id} value={c.id} disabled={pieces.some((q, m) => m !== n && q.character === c.id)}>{c.name}</option>)}</optgroup>; })}</select>}
           <Picker label="그림 올리기" blob={p.art} onPick={(art) => put(n, { art })} onBad={setBad} />
-          <input aria-label={`${n + 1}번 이름`} value={p.title} onChange={(e) => put(n, { title: e.target.value })} maxLength={20} placeholder={kind === "costume" ? "별빛 우비" : "별똥별 보드"} className={box} />
+          <input aria-label={`${n + 1}번 이름`} value={p.title} onChange={(e) => put(n, { title: e.target.value })} maxLength={20} placeholder={NAME[p.kind]} className={box} />
         </li>)}</ol>
         {others && <p className="text-sm text-ink-soft">내게 없는 캐릭터의 옷은 만들어져도 나는 입을 수 없어요. 그 캐릭터를 가진 친구가 사서 입어요.</p>}
         <label className="text-sm font-bold">세트 이름<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={20} placeholder="비 오는 밤 세트" className={box} /></label>

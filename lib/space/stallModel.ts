@@ -1,11 +1,13 @@
 // 학생이 여는 천막(GAME-309): 서버와 화면이 함께 쓰는 모양. 규칙은 DB(202612301500_stall_brands, 202612301800_stall_sets)가 정한다. 신청 하나 = 세 개 세트
-export type StallKind = 'costume' | 'ride';
+export type StallKind = 'costume' | 'ride' | 'deco';
+/** 세트의 종류. 세 개가 서로 다르면 mix(GAME-355) */
+export type StallSet = StallKind | 'mix';
 /** new 쓰는 중, wait 확인 중, ok 승인, no 반려, cancel 취소, done 전달함 */
 export type StallStatus = 'new' | 'wait' | 'ok' | 'no' | 'cancel' | 'done';
 /** 세트 안의 물건 하나. 예약은 하나씩 한다 */
-export interface StallPiece { id: number; n: number; character: number | null; title: string; ref: string | null; count: number; bought: boolean; can: boolean; image?: string | null; characterName?: string | null }
+export interface StallPiece { id: number; n: number; kind: StallKind; price: number; character: number | null; title: string; ref: string | null; count: number; bought: boolean; can: boolean; image?: string | null; characterName?: string | null }
 export interface StallItem {
-  id: number; brand: string; maker: string | null; logo: boolean; about: string; brandAbout: string | null; kind: StallKind; title: string; price: number; week: string;
+  id: number; brand: string; maker: string | null; logo: boolean; about: string; brandAbout: string | null; kind: StallSet; title: string; /** 셋 중 가장 싼 값. 예약 값은 물건마다 다르다 */ price: number; week: string;
   slot: number | null; status: StallStatus; count: number; mine: boolean; pieces: StallPiece[]; reason?: string | null; earned?: number;
   /** 잠깐 열리는 로고 주소 */ logoImage?: string | null;
 }
@@ -20,11 +22,17 @@ export interface StallBrand { maker: string; name: string; about: string; logo: 
 export const stallFull = (b: Pick<StallBoard, 'applyWeek' | 'left'> | null | undefined) => !!b?.applyWeek && b.left === 0;
 /** 다음 신청이 열리는 월요일 */
 export const stallNext = (week: string) => stallDay(week, 3);
-export const STALL_PRICE: Record<StallKind, number> = { costume: 50, ride: 250 };
+export const STALL_PRICE: Record<StallKind, number> = { costume: 50, ride: 250, deco: 15 };
 /** 상점 정가. 야시장에서는 반값에 판다 */
-export const STALL_LIST: Record<StallKind, number> = { costume: 100, ride: 500 };
-export const STALL_KIND: Record<StallKind, string> = { costume: '옷', ride: '탈것' };
-export const STALL_SET: Record<StallKind, string> = { costume: '옷 세 벌', ride: '탈것 세 개' };
+export const STALL_LIST: Record<StallKind, number> = { costume: 100, ride: 500, deco: 30 };
+export const STALL_KIND: Record<StallKind, string> = { costume: '옷', ride: '탈것', deco: '꾸미기' };
+export const STALL_KINDS = ['costume', 'ride', 'deco'] as const;
+export const isStallKind = (v: unknown): v is StallKind => STALL_KINDS.includes(v as StallKind);
+/** 세트에 든 것: 「옷 2, 꾸미기 1」 */
+export const stallMix = (l: { kind: StallKind }[]) => STALL_KINDS.map((k) => [k, l.filter((p) => p.kind === k).length] as const).filter(([, n]) => n > 0).map(([k, n]) => `${STALL_KIND[k]} ${n}`).join(', ');
+/** 판매 랭킹(GAME-356): 학생 천막에서 팔린 수. brand 브랜드, 나머지는 물건 */
+export interface StallRankRow { span: 'all' | 'month'; what: 'brand' | StallKind; place: number; title: string; brand: string; sold: number; item: number | null; n: number | null; maker: string | null; image?: string | null }
+export interface StallRank { month: string; rows: StallRankRow[] }
 /** 오피스와 중세 왕국 캐릭터는 가지고 있지 않아도 옷을 신청할 수 있다 */
 export const STALL_FREE_CHARS = 32;
 export const STALL_ART = { MAX: 1024, MIN: 400, LOGO: 256, BYTES: 700 * 1024 };

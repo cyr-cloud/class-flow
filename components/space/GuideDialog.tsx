@@ -56,7 +56,7 @@ export default function GuideDialog({ where, creatorOn = false, golmokOn = false
         </div>
       </div>
       <div className="px-6 pb-6 pt-4">
-        {onApply && <button type="button" onClick={onApply} className="mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-mocha bg-mocha-tint px-4 py-3 text-left"><span aria-hidden="true" className="text-2xl">🎪</span><span><b className="block">야시장 입점 신청</b><small className="text-ink-soft">내가 만든 옷과 탈것을 내 브랜드로 팔아요. 월요일부터 목요일까지 받아요.</small></span></button>}
+        {onApply && <button type="button" onClick={onApply} className="mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-mocha bg-mocha-tint px-4 py-3 text-left"><span aria-hidden="true" className="text-2xl">🎪</span><span><b className="block">야시장 입점 신청</b><small className="text-ink-soft">내가 만든 옷, 탈것, 꾸미기를 내 브랜드로 팔아요. 월요일부터 목요일까지 받아요.</small></span></button>}
         {!here && <p className="mb-3 rounded-2xl bg-gardenia px-4 py-2.5 text-sm text-ink-soft">{zone.enter}</p>}
         <ul className="grid gap-2 sm:grid-cols-2">
           {GUIDE[tab].map((it) => (

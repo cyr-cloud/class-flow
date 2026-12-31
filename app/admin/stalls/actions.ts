@@ -15,5 +15,5 @@ export async function handleStall(id: number, act: StallAct): Promise<{ ok: bool
     : await client.rpc('stall_review', { p_id: id, p_ok: act.do === 'ok', p_reason: act.do === 'no' ? String(act.reason) : null });
   if (r.error) return { ok: false, message: stallMessage(r.error, '처리하지 못했어요. 새로고침해서 확인해 주세요.') };
   revalidatePath('/admin/stalls');
-  return { ok: true, message: act.do === 'ok' ? '승인했어요.' : act.do === 'no' ? '이유와 함께 돌려보냈어요.' : act.do === 'cancel' ? `취소하고 예약 ${r.data}건의 발자국을 돌려줬어요.` : `옷과 탈것 ${r.data}개를 보냈어요.` };
+  return { ok: true, message: act.do === 'ok' ? '승인했어요.' : act.do === 'no' ? '이유와 함께 돌려보냈어요.' : act.do === 'cancel' ? `취소하고 예약 ${r.data}건의 발자국을 돌려줬어요.` : `물건 ${r.data}개를 보냈어요.` };
 }

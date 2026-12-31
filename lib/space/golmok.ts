@@ -84,6 +84,9 @@ export const NIGHT_STALLS = {
   deco: { kind: 'gm-stall-green', x: 1116, y: 3235, label: '🎀 야시장 꾸미기 노점', day: '🎀 꾸미기' },
   ride: { kind: 'gm-stall-blue', x: 1772, y: 3235, label: '🛵 야시장 탈것 노점', day: '🛵 탈것' },
 } as const;
+/** 판매 랭킹 게시판 앞(GAME-356) */
+export const RANK_AT: Spot = { x: 2559, y: 3260 };
+export const nearRank = (p: Spot) => Math.hypot(p.x - RANK_AT.x, p.y - RANK_AT.y) < 170;
 export type NightStallId = keyof typeof NIGHT_STALLS;
 export const nearNightStall = (p: Spot): NightStallId | null => (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => Math.hypot(p.x - NIGHT_STALLS[k].x, p.y - NIGHT_STALLS[k].y) < 150) ?? null;
 /** 꾸미기 · 탈것 노점 판 위에 올려 두는 물건: 천막 가운데에서 옆으로(dx) · 폭(w) */
@@ -94,7 +97,7 @@ export const STALL_GOODS: Record<'deco' | 'ride', { src: string; dx: number; w: 
 
 /** 그림 파일(public/space/golmok/day · night 아래). gm-bigtree는 gm-tree 그림을 크게 쓴다 */
 export const GOLMOK_FILES = ['gm-bakery', 'gm-cafe', 'gm-office', 'gm-flower', 'gm-book', 'gm-food', 'gm-garage', 'gm-antique', 'gm-detective', 'gm-puzzle', 'gm-arch', 'gm-archl', 'gm-wall',
-  'gm-clock', 'gm-cart', 'gm-gacha', 'gm-lamp', 'gm-tree', 'gm-blossom', 'gm-planter', 'gm-bike',
+  'gm-clock', 'gm-cart', 'gm-rank', 'gm-gacha', 'gm-lamp', 'gm-tree', 'gm-blossom', 'gm-planter', 'gm-bike',
   'gm-stall-red', 'gm-stall-yellow', 'gm-stall-green', 'gm-stall-pink', 'gm-stall-blue', 'gm-stall-purple',
   'gm-rtable', 'gm-chair', 'gm-stable', 'gm-stool', 'gm-ltable', 'gm-lbench', 'gm-bench', 'gm-mat'] as const;
 /** 화면에 보낼 그림 주소: 낮은 gm-*, 밤은 gmn-*, 바닥은 gmground · gmnground */
@@ -197,7 +200,7 @@ const PLACED: { kind: Kind; x: number; y: number }[] = [
   { kind: 'gm-stall-pink', x: 1444, y: 3169 },
   { kind: 'gm-stall-blue', x: 1772, y: 3169 },
   { kind: 'gm-stall-purple', x: 2100, y: 3169 },
-  { kind: 'gm-cart', x: 2559, y: 3206 },
+  { kind: 'gm-rank', x: 2559, y: 3206 }, // 손수레 자리에 판매 랭킹(GAME-356, 2026-12-31 사용자 「이걸 게시판으로 바꾸면 되지않으려나?」)
   { kind: 'gm-ltable', x: 3122, y: 3234 },
   { kind: 'gm-ltable', x: 3591, y: 3234 },
   { kind: 'gm-lbench', x: 3122, y: 3309 },
