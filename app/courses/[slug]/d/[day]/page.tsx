@@ -60,6 +60,7 @@ export default async function DayPage({ params, searchParams }: Props) {
   const counts = await lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>());
   // 실시간 수업이 붙은 차시면 그 수업의 실습을 가이드·갤러리로 쓴다 — 수업 중·복습·여기 어디서 올려도 한 곳(CLS-65)
   // CLS-117: 설문을 켠 차시는 수업 시간과 설문을 보낸 사람에게만 자료를 보여 준다
+  const me = await currentUser();
   const gate = await dayGate(client, { day: day.id });
   const live = gate.deck.open && gate.guide.open ? await dayLive(day.id).catch(() => null) : null;
   const liveLabs = live?.labs.length ? live.labs : null;
@@ -73,7 +74,7 @@ export default async function DayPage({ params, searchParams }: Props) {
   // PDF 칸이 비어도 웹교안 폴더에 lecture.pdf가 있으면 그것을 교안으로 보여 준다(CLS-63c)
   const webFolder = liveWebDeck(day.html_url);
   // CLS-142 시간이 남거나 복습하고 싶은 사람만 하는 것. 자료가 잠긴 동안(설문)에는 함께 숨긴다
-  const more = gate.guide.open ? await dayMore(webFolder?.split('/')[2]) : [];
+  const more = gate.guide.open ? await dayMore(webFolder?.split('/')[2], me?.id ?? null) : [];
   const webPdf = !day.deck_url && webFolder && await hasLecturePdf(webFolder.split('/')[2]).catch(() => false)
     ? lecturePassUrl(`${webFolder}lecture.pdf`, { course: course.slug, day: day.day, key })
     : null;
@@ -81,7 +82,7 @@ export default async function DayPage({ params, searchParams }: Props) {
   // 읽어도 되는지는 DB 함수 day_chat_access가 정한다. 강사 · 운영자는 내 수업 > 「수업 채팅 기록」에서 본다
   const chatAccess = await dayChatAccess(client, day.id).catch(() => null);
   // CLS-139 강사가 참여 보상 발자국을 연 차시면 받기 버튼
-  const reward = await currentUser().then((u) => myDayReward(day.id, u?.id ?? null)).catch(() => null);
+  const reward = await myDayReward(day.id, me?.id ?? null).catch(() => null);
   const chat = chatAccess && !chatAccess.staff ? mergeLogs((await readDayLogs(chatAccess)).logs) : null;
 
   return (

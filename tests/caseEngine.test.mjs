@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, settleRooms, shownCases, viewCase } from '../lib/space/caseEngine.ts';
+import { actScene, blockedBy, canOpen, checkDoc, enterSpot, meets, newState, sceneView, settleRooms, shownCases, viewCase } from '../lib/space/caseEngine.ts';
 // 진짜 사건이 아니라 시험용 가짜 이야기
 const room = { id: 'r', name: '방', img: '/r.webp', width: 100, height: 100, floor: [[0, 0], [100, 0], [100, 100], [0, 100]], blocks: [], fronts: [], start: { x: 50, y: 50 }, exits: [{ id: 'out', name: '나가기', at: { x: 50, y: 90 } }], stations: [{ id: 'a', name: '책상', at: { x: 50, y: 50 }, crop: [0, 0, 50, 50], things: [{ id: 'box', name: '상자', box: [0, 0, 9, 9] }, { id: 'lamp', name: '서랍', box: [10, 0, 9, 9] }] }] };
 const doc = {
@@ -157,4 +157,16 @@ test('GAME-351: 증거가 남아도 문 앞에서 나갈 수 있게 고르게 �
   const src = readFileSync(new URL('../components/space/CaseFiles.tsx', import.meta.url), 'utf8');
   assert.match(src, /do: "leave" \}\)\.then\(\(r\) => \{ if \(r\?\.out && !r\.out\.ok\) setStay\(/);
   assert.match(src, /onClick=\{\(\) => \{ setStay\(null\); onClose\(\); \}\} className=\{GHOST\}>그래도 나가기/);
+});
+
+test('날짜 페이지 안내: 못 여는 사건이면 지금 먼저 풀 사건을 알려 준다(CLS-142)', () => {
+  const f = (id, solved = false, stars = 1, job = 'AX') => ({ id, job, solved, locked: false, stars });
+  const list = (...solved) => [f('ax00', solved.includes('ax00')), f('pm00', false, 1, 'PM'), f('wk01', solved.includes('wk01'), 2), f('ax01', solved.includes('ax01'), 2), f('ax02', false, 2)];
+  assert.equal(blockedBy(list(), 'ax02')?.id, 'ax00');
+  assert.equal(blockedBy(list('ax00'), 'ax02')?.id, 'wk01');
+  assert.equal(blockedBy(list('ax00', 'wk01'), 'ax02')?.id, 'ax01');
+  assert.equal(blockedBy(list('ax00', 'wk01', 'ax01'), 'ax02'), null);
+  assert.equal(blockedBy(list(), 'ax00'), null);
+  assert.equal(blockedBy(list(), 'none'), null);
+  assert.equal(blockedBy([f('a', false, 3), f('b')], 'b'), null); // 어려움은 안 풀어도 다음이 열린다
 });

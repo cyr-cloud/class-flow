@@ -83,6 +83,12 @@ export function shownCases(files: { id: string; job: string; solved: boolean; lo
   for (const f of files) { if (stop.has(f.job)) continue; shown.add(f.id); if (!f.solved && !f.locked && f.stars < SKIP_LEVEL) stop.add(f.job); }
   return shown;
 }
+/** 이 사건을 열려면 지금 먼저 풀어야 하는 사건(CLS-142 날짜 페이지 안내). 이미 열렸으면 null. files 는 순서대로 */
+export function blockedBy<T extends Parameters<typeof shownCases>[0][number]>(files: T[], id: string): T | null {
+  const me = files.find((f) => f.id === id), shown = shownCases(files);
+  if (!me || shown.has(id)) return null;
+  return files.find((f) => f.job === me.job && shown.has(f.id) && !f.solved && !f.locked && f.stars < SKIP_LEVEL) ?? null;
+}
 export const newState = (doc: CaseDoc): CaseState => ({ done: [], ev: [...doc.start], seen: [], miss: 0, hint: 0, skip: 0, talk: {}, claims: {}, hints: {} });
 
 export const meets = (s: CaseState, c?: Cond) => (c ?? []).every((x) => { const not = x[0] === '!', k = not ? x.slice(1) : x; return (k.startsWith('e:') ? s.ev.includes(k.slice(2)) : s.done.includes(k)) !== not; });
