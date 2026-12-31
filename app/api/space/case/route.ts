@@ -4,13 +4,13 @@ import { checkGame } from '@/lib/auth/game';
 import { createUserClient } from '@/lib/supabase/server';
 import { readFootprints } from '@/lib/footprints/store';
 import { actScene, canOpen, enterSpot, newState, sceneView, settleRooms, shownCases, starsOf, viewCase, type CaseDoc, type CaseState } from '@/lib/space/caseEngine';
-import { caseZone } from '@/lib/space/caseZone';
+import { caseZone, LOCK_ZONES } from '@/lib/space/caseZone';
 
 export const dynamic = 'force-dynamic';
 
 // 사건 파일(GAME-292). { do: 'list' } · { do: 'enter', case, spot } · { do: 'scene', case, scene } · { do: 'act', case, scene, act } · { do: 'again', case }
 // 사건 자료와 정답은 DB case_files 에만 있고 서버(service_role)만 읽는다. 채점은 caseEngine, 저장은 case_file_save(rev로 겹쳐 쓰기를 막는다).
-const headers = { 'Cache-Control': 'private, no-store' }, ZONES = ['medieval', 'fantasy', 'creator', 'golmok'];
+const headers = { 'Cache-Control': 'private, no-store' }, ZONES = LOCK_ZONES;
 const no = (message: string, status = 400) => Response.json({ message }, { status, headers });
 interface FileRow { id: string; zones: string[]; doc: CaseDoc; status: string; reward: number }
 interface ProgressRow { case_id: string; state: CaseState; rev: number; solved_at: string | null; best?: number }

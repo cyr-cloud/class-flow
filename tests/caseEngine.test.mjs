@@ -170,3 +170,11 @@ test('날짜 페이지 안내: 못 여는 사건이면 지금 먼저 풀 사건�
   assert.equal(blockedBy(list(), 'none'), null);
   assert.equal(blockedBy([f('a', false, 3), f('b')], 'b'), null); // 어려움은 안 풀어도 다음이 열린다
 });
+test('못 연 존은 여는 방법을 알려 준다', async () => {
+  const { howToOpen } = await import('../lib/space/caseZone.ts');
+  assert.equal(howToOpen([]), null); assert.equal(howToOpen(['village', 'office']), null);
+  assert.match(howToOpen(['medieval']), /^중세 왕국 존을 열어야 .*오피스 기본 캐릭터.*발자국 상점/);
+  // 둘 다 잠겼으면 먼저 열리는 존부터
+  assert.match(howToOpen(['fantasy', 'medieval']), /^중세 왕국, 판타지 모험대 존.*오피스 기본 캐릭터/);
+  assert.ok(!howToOpen(['golmok']).includes('상점'));
+});

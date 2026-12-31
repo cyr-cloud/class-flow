@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import type { ActOut, AskTalk, CaseFileView } from "@/lib/space/caseEngine";
-import { caseZone } from "@/lib/space/caseZone";
+import { caseZone, howToOpen } from "@/lib/space/caseZone";
 import type { CaseRoomMap, CaseThing, Pt } from "@/lib/space/caseRoom";
 import type { Beat, Evidence, Faces, TalkAct, TalkReply } from "@/lib/space/caseTalk";
 import CaseBoard, { type CaseClaim } from "./CaseBoard";
@@ -260,7 +260,7 @@ export function CaseNotebook({ cases, later, where, onView, onMap, onGo, onClose
     {now(c) && <p className="mb-2 rounded-xl bg-[#c4622d] px-4 py-2 text-lg font-extrabold text-white">🔥 진행 중인 의뢰</p>}
     <div className="flex flex-wrap items-center gap-2"><b className="text-xl">{c.locked.length ? "🔒 " : ""}{c.title}</b>{!c.solved && c.everSolved && <span className="rounded-full bg-[#dcebd8] px-3 py-0.5 text-sm font-bold text-[#2f5b3b]">🔁 다시 푸는 중</span>}<span className="rounded-full bg-[#dfe8f4] px-3 py-0.5 text-sm font-bold text-[#2f4a6b]">{c.job}</span><span className="rounded-full bg-[#efe2cf] px-3 py-0.5 text-sm font-bold text-[#6b4636]">{ZONE_ICON[caseZone(c.zones)]} {ZONE[caseZone(c.zones)]} 사건</span><span className="text-sm font-bold">난이도 <span aria-hidden="true" className="tracking-wider text-[#a2382c]">{"●".repeat(c.stars)}{"○".repeat(Math.max(0, 5 - c.stars))}</span> {LEVEL[c.stars]}</span>{c.stars >= 5 && <span className="rounded-full bg-[#241a2e] px-3 py-0.5 text-sm font-bold text-[#ffd98a]">🔥 힌트 없음, 추리는 한꺼번에 확인</span>}</div>
     <p className="mt-1 text-[15px]">{c.intro}</p><p className="mt-1 text-sm">📍 가는 곳: {c.zones.map((z) => ZONE[z] ?? z).join(" → ")}</p><p className="mt-1 text-sm font-bold text-[#855e4c]"><Counts v={c} /></p><p className="mt-1 text-sm">🎁 발자국 {c.reward ?? 0}개{c.badge ? `, 칭호 「${c.badge.label}」` : ""}{c.card ? ", 검은 명함" : ""}, 🥇 금메달이면 발자국 {c.bonus}개 더{c.everSolved ? ((c.best ?? 0) >= 3 ? " (모두 받았어요)" : " (금메달 보너스가 남았어요)") : ""}</p>
-    {c.locked.length > 0 && <p className="mt-2 rounded-xl bg-[#f0e9e0] px-3 py-2 text-[15px]">{c.locked.map((z) => ZONE[z] ?? z).join(", ")}을 열면 의뢰인이 찾아와요.</p>}
+    {c.locked.length > 0 && <p className="mt-2 rounded-xl bg-[#f0e9e0] px-3 py-2 text-[15px]">🔒 {howToOpen(c.locked) ?? "아직 열리지 않은 사건이에요."} 열리면 의뢰인이 나타나요.</p>}
     {!c.locked.length && !c.taken && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]"><p>❗ {ZONE[c.spots[0]?.zone] ?? "마을"}에서 <b>{c.spots[0]?.name}</b>에게 말을 걸어 보세요.</p>{way(c, c.spots[0]?.id)}</div>}
     {c.todo.length > 0 && <ul className="mt-2 space-y-1 rounded-xl bg-[#fff4cf] px-3 py-2 text-[15px]">{c.todo.map((t) => <li key={t.text} className="flex flex-wrap items-center justify-between gap-2 py-0.5"><span>▸ {t.text}</span>{way(c, t.spot)}</li>)}</ul>}
     {c.score && !(c.boss && !c.best) && <p className="mt-1 text-sm">틀린 답 {c.score.miss}번, 힌트 {c.score.hint}번</p>}
