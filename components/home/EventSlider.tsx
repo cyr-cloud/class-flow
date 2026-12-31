@@ -30,11 +30,11 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
-    // 희귀 캐릭터 스킬(GAME-333, 2026-12-30 사용자 「공지와 메인 배너 둘 다」). 키와 스킬 이름은 lib/space/skills.ts 그대로
-    id: "rare-skill", posted: "2026-12-30", tag: "NEW 희귀 스킬", title: "희귀 캐릭터도 스킬이 생겼어요", village: true, tone: "bg-[#e6f1ec]",
-    text: "희귀 캐릭터 열 명을 고르고 마을에서 8번을 눌러 보세요. 가장 가까운 한 사람에게만 걸려요. 칭찬 도장을 찍어 주거나, 함께 춤추거나, 친구를 금빛 액자 속 그림으로 만들 수 있어요.",
-    chips: ["💮 온유: 참 잘했어요", "💃 가온: 둘이 함께 춤", "🖼️ 나비: 친구의 초상화", "👍 토리: 좋아요 폭탄", "🌠 별이: 소원 별", "🤡 잭: 빨간 코"],
-    art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-4">{[["010", "온유", "💮"], ["025", "가온", "💃"], ["029", "나비", "🖼️"], ["011", "토리", "👍"], ["026", "별이", "🌠"], ["027", "잭", "🤡"]].map(([n, name, icon]) => <span key={n} className="flex min-w-0 flex-1 flex-col items-center"><span className="text-xl sm:text-2xl" aria-hidden="true">{icon}</span><Image src={`/home/rare-${n}.webp`} alt={name} width={240} height={300} unoptimized className="h-auto max-h-36 w-full object-contain drop-shadow-md" /></span>)}</div>,
+    // 희귀 캐릭터 스킬(GAME-333, GAME-334, GAME-342, 2026-12-31 사용자 「공지와 메인 배너 둘 다」). 키와 스킬 이름은 lib/space/skills.ts 그대로. 조선 캐릭터는 학생에게 공개하기 전이라 뺀다
+    id: "rare-skill", posted: "2026-12-31", tag: "NEW 희귀 스킬", title: "희귀 캐릭터 모두 스킬이 생겼어요", village: true, tone: "bg-[#e6f1ec]",
+    text: "희귀 캐릭터를 고르고 마을에서 8번을 눌러 보세요. 가장 가까운 한 사람에게 걸려요. 레벨 업 판을 띄우거나, 친구를 영웅처럼 착지시키거나, 웜홀에 쏙 넣었다 꺼낼 수 있어요.",
+    chips: ["퀀트: 아하! 주문", "베타: 레벨 업!", "마루: 영웅 착지", "제로: 마지막 조각", "빈: 웜홀 여행", "온유: 참 잘했어요"],
+    art: <div className="flex h-full items-end justify-center gap-1 px-3 pb-4">{[["041", "퀀트", "bulb"], ["057", "베타", "uparrow"], ["060", "마루", "dust"], ["077", "제로", "puzzle"], ["089", "빈", "portal"], ["010", "온유", "stamp"]].map(([n, name, icon]) => <span key={n} className="flex min-w-0 flex-1 flex-col items-center"><Image src={`/space/fx/${icon}.webp`} alt="" width={64} height={64} unoptimized className="mb-1 h-8 w-8 object-contain sm:h-10 sm:w-10" /><Image src={`/home/rare-${n}.webp`} alt={name} width={240} height={300} unoptimized className="h-auto max-h-36 w-full object-contain drop-shadow-md" /></span>)}</div>,
   },
   {
     // 새해 붉은 양(GAME-335). 확률은 DB open_sheep_box, 창(XmasBoxDialog)과 같다. 1월에만 보인다
