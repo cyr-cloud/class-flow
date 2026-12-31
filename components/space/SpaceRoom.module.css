@@ -752,6 +752,10 @@
 :is(.menuCard, .personCard)[data-grade="유니크"] .cardGrade { color: #fff; background: linear-gradient(90deg, #d8334a, #b85f00, #2c8a3c, #2174c4, #6b45d6); border-color: #fff; text-shadow: 0 1px 2px #0009; }
 .cardGlints i { position: absolute; z-index: 2; width: 13px; height: 13px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: cardGlint 2.4s ease-in-out infinite; }
 .cardGlints i:nth-child(1) { left: 12%; top: 26%; } .cardGlints i:nth-child(2) { left: 80%; top: 36%; animation-delay: 0.5s; } .cardGlints i:nth-child(3) { left: 16%; top: 60%; animation-delay: 1s; } .cardGlints i:nth-child(4) { left: 78%; top: 68%; animation-delay: 1.5s; } .cardGlints i:nth-child(5) { left: 48%; top: 26%; animation-delay: 1.9s; }
+/* 그림판(.cardBody)이 겹침 자리를 가져가 X를 덮었다(2026-12-31 사용자 「x가 사라짐」). X는 늘 맨 위, 등급 그림 위에서도 보이게 흰 바탕 */
+:is(.menuCard, .personCard) .cardClose { z-index: 4; }
+.personCard[data-grade] { width: 260px; } /* 굵은 테두리만큼 넓혀 버튼 줄이 기본 카드와 같게 */
+.personCard .cardClose { right: 12px; top: 12px; background: #fffffff2; color: var(--color-ink); box-shadow: 0 1px 5px #0003; }
 :is(.menuCard, .personCard)[data-grade="희귀"] .cardGlints i:nth-child(n + 3) { display: none; }
 @keyframes cardGlint { 0%, 100% { opacity: 0; scale: 0.3; } 50% { opacity: 1; scale: 1.2; } }
 @media (prefers-reduced-motion: reduce) { :is(.menu.menuCard, .personCard)[data-grade], :is(.menuCard, .personCard)[data-grade] .cardBody::before, .cardGlints i { animation: none; } }

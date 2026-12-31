@@ -50,3 +50,11 @@ test('유니크는 무지개 별, 마스터는 큰 하트(2026-12-07)', () => {
   assert.match(css, /\.person\[data-grade="마스터"\] \.trail i \{ width: 34px; height: 34px;/);
   assert.match(css, /\.person\[data-grade="마스터"\] \.trail i \{ clip-path: polygon\(50% 100%/);
 });
+
+test('GAME-348: 소개 카드의 X는 등급 그림판보다 위에 있다', () => {
+  const css = read('components/space/SpaceRoom.module.css');
+  const z = +css.match(/:is\(\.menuCard, \.personCard\) \.cardClose \{ z-index: (\d+);/)[1];
+  // 카드 그림판 안에 있는 것(그림, 반짝임, 등급표)의 겹침 순서보다 커야 한다
+  const inside = [...css.matchAll(/^[^\n]*(?:\.cardBody|\.cardGlints|\.cardGrade)[^{\n]*\{[^}\n]*z-index: (\d+)/gm)].map((m) => +m[1]);
+  assert.ok(inside.length >= 2 && inside.every((n) => n < z), `${z} > ${inside}`);
+});
