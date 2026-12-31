@@ -1305,3 +1305,11 @@
 - `public/samples/guides/muse2612/`: zip 하나(파일 9개) + 휴대폰에서 바로 받을 낱개 4개. 옛 txt · csv는 지움
 - 원본과 생성기는 lecture-harness 2026-12-meta-muse `instructor-only/practice-src`, 정답은 `practice-answer-key.md`
 - 실습가이드 0 · 2 · 5와 웹교안 · PDF도 새 파일에 맞춤. 뮤즈에서 직접 돌려 정답과 같은 것을 확인
+
+## CLS-110 새싹 4주차 웹교안 1~4일 (2026-12-31)
+
+- 요청: 「4주차 웹교안부터 시작해」. 매일 맨 앞에 전날 퀴즈 · 간단 설문 · 아무말 대잔치(복습폼).
+- 만든 것(저장소 밖 content/lectures, gitignore): 생성기 `_sesac2-w4/`(kit.py · w4.css · build.py · check.ts · shoot.py · days/d1~d4.py) → `sesac2-w4d1`~`sesac2-w4d4`. 하루 88장(덱 81 + 복습폼 안내 1 + 실습 가이드 6), 퀴즈 15 · 18 · 18 · 18, 실습 25~48.
+- 대본은 덱 노트에서 읽고, 화면과 어긋나는 말만 일자 파일 `NOTE`로 바꾼다. 강사 메모(`>` 줄, 형성평가 정답 포함)는 뺀다.
+- 검사: 최신 webDeck 해석기로 네 날 읽기 통과(빈 대본 0 · 없는 파일 0), 352장 촬영 겹침 · 넘침 0, 화면 오류 0.
+- 운영 · 개발 저장소 업로드와 과정 연결은 아직(강사 확인 뒤).
