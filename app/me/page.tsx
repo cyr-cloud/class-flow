@@ -24,6 +24,8 @@ import { listMyJoins } from '@/lib/live/classJoins';
 import { TEACHER_STATUS_TEXT, teacherStatus } from '@/lib/auth/teacherRequest';
 import { ROLE_LABEL, listTeamCourses } from '@/lib/course/team';
 import PageContainer from '@/components/PageContainer';
+import InviteCard from '@/components/me/InviteCard';
+import { readMyInvite } from '@/lib/invite/store';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = tabMetadata('room', '마이페이지 — ClassFlow');
@@ -51,6 +53,7 @@ export default async function MePage() {
   // 가입 첫 알 (GAME-29). 열어 둔 사람에게만(GAME-46)
   const holdings = open ? await readHoldings() : null;
   const steps = open ? await readFootprints() : null;
+  const invite = open ? await readMyInvite() : null; // 친구 초대(GAL-17). DB 반영 전이면 null이라 칸이 없다
   // 레벨 랭킹 숨기기(GAME-144). 칸이 아직 없으면(DB 반영 전) 스위치를 보이지 않는다
   const rankingHidden = open ? await readRankingHidden(user.id) : null;
   const egg = holdings && !holdings.signupOpened ? await readEgg() : null;
@@ -114,6 +117,8 @@ export default async function MePage() {
           {rankingHidden !== null && <div className="basis-full"><RankingHideToggle initial={rankingHidden} /></div>}
         </section>
       )}
+
+      {invite && <InviteCard invite={invite} site={process.env.NEXT_PUBLIC_SITE_URL ?? 'https://class.yuniq-coding.shop'} />}
 
       {/* 학생·강사 구역(2026-12-14). 위 레벨·발자국·캐릭터·마을과 아래 계정 정보는 두 모드 공통 */}
       <MeModeSections teacher={teacher} game={open}

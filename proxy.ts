@@ -32,4 +32,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ['/login', '/me/:path*', '/admin/:path*', '/ops/:path*', '/api/admin/:path*', '/courses/:path*', '/p/:path*', '/space', '/space/:path*'] };
+export const config = { matcher: ['/login', '/me/:path*', '/admin/:path*', '/ops/:path*', '/api/admin/:path*', '/courses/:path*', '/p/:path*', '/invite/:path*', '/space', '/space/:path*'] };

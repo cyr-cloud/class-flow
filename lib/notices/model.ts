@@ -124,6 +124,9 @@ export function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 
     const place = Number(m[4] ?? 1);
     return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} ${place}위, 축하해요!`, body: `선물로 발자국 ${(m[3] === 'channel' ? CHANNEL_PRIZE : MVP_PRIZE)[place - 1].toLocaleString()}개를 넣어 드렸어요. 다음 달에도 기대할게요!`, letter: false, href: '/me/footprints' };
   }
+  // 초대한 친구가 첫 공부를 하면(GAL-17, DB invite_pay)
+  const v = /^invite-(\d{1,4})-[0-9a-f]{10}$/.exec(key);
+  if (v) return { icon: '🎁', title: '초대한 친구가 공부를 시작했어요!', body: `고마운 마음으로 발자국 ${Number(v[1]).toLocaleString()}개를 넣어 드렸어요.`, letter: false, href: '/me/footprints' };
   return PERSONAL[key] ?? null;
 }
 
