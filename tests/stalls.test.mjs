@@ -32,6 +32,12 @@ test('입점 알림: DB가 넣는 종류마다 글이 있고, 마을은 관리�
   const room = read('components/space/SpaceRoom.tsx');
   assert.match(room, /if \(!stallWatch\) return;/); assert.match(room, /120_000/); assert.match(room, /<HeaderBell village=/);
 });
+test('남은 자리를 천막과 창에 보이고, 다 차면 마감이라고 적고 신청서를 감춘다(GAME-353)', async () => {
+  const { stallFull, stallNext } = await import('../lib/space/stallModel.ts');
+  assert.equal(stallFull({ applyWeek: '2027-01-01', left: 0 }), true); assert.equal(stallFull({ applyWeek: '2027-01-01', left: 1 }), false); assert.equal(stallFull({ applyWeek: '2027-01-01' }), false); assert.equal(stallFull({ applyWeek: null, left: 0 }), false);
+  assert.equal(stallNext('2027-01-01'), '1월 4일');
+  assert.match(read('components/space/SpaceRoom.tsx'), /신청 마감[\s\S]*남은 자리/); assert.match(read('components/space/StallForm.tsx'), /!stallFull\(board\) && <form/);
+});
 test('야시장 창 셋은 스크롤해도 제목과 닫기가 위에 남는다', () => {
   for (const f of ['StallApplyDialog', 'StallDialog', 'NightMarketDialog']) assert.match(read(`components/space/${f}.tsx`), /sticky top-0 z-10[^"]*bg-\[#1b1836\]/, f);
 });

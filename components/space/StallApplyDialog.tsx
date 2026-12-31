@@ -3,7 +3,7 @@
 // 빈 노점의 「입점 신청」 안내(GAME-309, 2026-12-29 사용자 「비어있는 노점에는 큼지막하게 입점신청 적어놔 사용법 잘 알려주고」).
 // 신청이 열렸으면(DB stall_open) 아래에 신청서와 내 신청 목록이 나오고, 아니면 「곧 열려요」만 보인다
 import { useEffect, useRef, useState } from "react";
-import type { StallBoard } from "@/lib/space/stallModel";
+import { stallFull, stallNext, type StallBoard } from "@/lib/space/stallModel";
 import StallForm from "./StallForm";
 import { askStall } from "./stallClient";
 
@@ -41,6 +41,7 @@ export default function StallApplyDialog({ onClose, onBoard }: { onClose: () => 
         </div>
         <button type="button" aria-label="닫기" onClick={() => ref.current?.close()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl hover:bg-white/15">✕</button>
       </div>
+      {board?.applyWeek && board.left !== undefined && <p role="status" className={`mx-6 mb-3 rounded-2xl px-4 py-3 text-center font-bold ${stallFull(board) ? "bg-white/15" : "bg-[#ffcf5a] text-[#3b1a10]"}`}>{stallFull(board) ? <>이번 주 신청은 마감됐어요. 천막 세 자리가 다 찼어요.<small className="mt-0.5 block font-normal">다음 신청은 {stallNext(board.applyWeek)} 월요일에 열려요.</small></> : <>이번 주 천막 세 자리 중 {board.left}자리가 남았어요.{!!board.waiting && <small className="mt-0.5 block font-normal">선생님이 확인하고 있는 신청이 {board.waiting}개 있어요.</small>}</>}</p>}
       <div className="mx-6 mb-3 rounded-2xl bg-white p-4 text-ink">
         <b>이런 그림을 내면 이렇게 만들어져요</b>
         <ul className="mt-2 grid gap-3 sm:grid-cols-2">

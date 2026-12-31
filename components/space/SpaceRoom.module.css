@@ -523,6 +523,9 @@
 .stallSign[data-brand="long"] b { font-size: 18px; }
 .stallSign[data-brand] img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
 .stallSign[data-apply] b { font-size: 38px; line-height: 1.15; }
+.stallSign[data-apply] em { display: block; margin-top: 4px; padding: 2px 12px; border-radius: 99px; background: #ffcf5a; color: #5d1a10; font-style: normal; font-size: 22px; line-height: 1.3; }
+.village .stallSign[data-full] { background: #55504b; border-color: #2f2b28; box-shadow: inset 0 0 0 1.5px #8d857d, 0 3px 8px #0006; animation: none; }
+.stallSign[data-full] em { background: #fff3d6; color: #3b342e; font-size: 19px; }
 .village .stallSign[data-market] { padding: 9px 16px 10px; background: #1b1836; border: 3px solid #ffcf5a; box-shadow: 0 0 0 3px #1b1836, 0 0 26px 6px #ffb84db3, 0 4px 10px #0007; color: #fff; }
 .stallSign[data-market] b { font-size: 34px; line-height: 1.2; color: #ffe08a; }
 .stallSign[data-market] em { display: block; font-style: normal; font-size: 27px; line-height: 1.25; }

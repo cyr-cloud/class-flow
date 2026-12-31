@@ -2,7 +2,7 @@
 // 오가는 자리는 시각으로 정해서 모두 같은 모습을 보고, 다가와 말을 거는 것은 내 화면에서만 한다. 길을 막지 않는다
 import { APPLY_STAND, CHRISTMAS, walkable, type Spot } from './world.ts';
 
-export type BarkerMode = 'apply' | 'soon' | 'open';
+export type BarkerMode = 'apply' | 'full' | 'soon' | 'open';
 export interface Barker { id: 'man' | 'woman'; name: string; /** 오가는 길 */ from: Spot; to: Spot; /** 서로 어긋나게(초) */ lag: number; /** 부르는 동작에 쓰는 칸(줄, 칸) */ calls: [number, number][]; /** 줄마다 막대가 있는 자리(몸 가운데에서) */ stick: [number, number, number, number] }
 const y = APPLY_STAND.y + (CHRISTMAS ? 168 : 36), x = APPLY_STAND.x;
 export const BARKERS: Barker[] = [
@@ -38,12 +38,14 @@ export function comeBack(off: { dx: number; dy: number }, ms: number): boolean {
 
 /** 혼자 외치는 말과, 다가와 거는 말 */
 export const CRY: Record<BarkerMode, string[]> = {
-  apply: ['내 물건 팔 사람~!', '입점 신청 받아요!', '천막 세 자리 있어요!'],
+  apply: ['내 물건 팔 사람~!', '입점 신청 받아요!', '천막 자리 아직 있어요!'],
+  full: ['이번 주는 마감이요~!', '세 자리 다 찼어요!', '금요일에 구경 와요!'],
   soon: ['오늘 저녁 6시예요!', '야시장 열려요~!', '이따 꼭 와요!'],
   open: ['골라요 골라~!', '야시장 열렸어요!', '오늘은 반값!'],
 };
 export const TOUT: Record<BarkerMode, string[]> = {
   apply: ['거기 학생! 내가 만든 옷이랑 탈것 팔아 볼래요?', '손재주 좋게 생겼네! 신청서 한 장 써 봐요.', '잠깐만요! 이번 주 천막 자리 아직 있어요.'],
+  full: ['아이고, 이번 주 자리는 다 찼어요!', '다음 월요일에 또 받아요. 그림 미리 그려 둬요!', '금요일 저녁 6시에 구경하러 와요!'],
   soon: ['거기 학생! 오늘 저녁 6시에 야시장 열어요!', '이따 저녁에 시간 있어요? 야시장 구경 와요!', '발자국 좀 모아 놨어요? 저녁 6시예요!'],
   open: ['거기 학생! 구경만 하고 가요!', '안 사도 괜찮아요. 눈으로만 보고 가요!', '오늘 자정이면 문 닫아요. 얼른 와요!'],
 };

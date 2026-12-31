@@ -7,6 +7,7 @@
 .sign { position: absolute; left: 0; bottom: 113px; transform: translateX(-50%); min-width: 150px; padding: 6px 13px 7px; border: 4px solid #f0b429; border-radius: 9px; outline: 2px solid #3a2212; background: #142046; color: #fff; text-align: center; white-space: nowrap; box-shadow: 0 3px 7px #0004; }
 .sign b { display: block; font-size: 23px; line-height: 1.2; color: #ffe08a; } .sign small { display: block; margin-top: 1px; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .sign[data-mode="apply"] { background: #8f2f22; }
+.sign[data-mode="full"] { background: #55504b; }
 .barker[data-hop="true"] .sign { bottom: 121px; }
 .say { position: absolute; left: 0; bottom: 196px; transform: translateX(-50%); padding: 5px 13px; border: 2.5px solid #3a2212; border-radius: 15px; background: #fff; color: #2b211b; font-size: 15.5px; font-weight: 700; white-space: nowrap; }
 .say:empty { display: none; }

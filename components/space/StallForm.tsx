@@ -3,7 +3,7 @@
 // 입점 신청서와 내 신청 목록(GAME-309, 2026-12-30 사용자 「입점 신청 만들어」). 안내 창(StallApplyDialog) 안에 들어간다
 import { useEffect, useRef, useState } from "react";
 import { stallImage } from "@/lib/space/stallImage";
-import { STALL_KIND, STALL_LIST, STALL_PRICE, STALL_SET, STALL_STATE, stallDay, stallSend, stallUnsold, stallWeekend, type StallBoard, type StallKind } from "@/lib/space/stallModel";
+import { STALL_KIND, STALL_LIST, STALL_PRICE, STALL_SET, STALL_STATE, stallDay, stallFull, stallSend, stallUnsold, stallWeekend, type StallBoard, type StallKind } from "@/lib/space/stallModel";
 import { askStall } from "./stallClient";
 
 const box = "mt-1 w-full rounded-xl border border-line-strong bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-mocha";
@@ -56,7 +56,7 @@ export default function StallForm({ board, onBoard }: { board: StallBoard; onBoa
       {bad && <p role="alert" className="mb-3 rounded-xl bg-mocha-tint px-4 py-2.5 text-sm font-bold text-mocha-deep">{bad}</p>}
       {!week && <p className="rounded-xl bg-cream px-4 py-3 text-sm font-bold">신청은 월요일부터 목요일까지 받아요. 다음 신청은 {stallDay(board.friday, 3)} 월요일에 열려요.</p>}
       {week && now && <p className="rounded-xl bg-cream px-4 py-3 text-sm font-bold">이번 주 신청을 냈어요! {stallWeekend(week)} 야시장에 나갈 세트예요.</p>}
-      {week && !now && <form onSubmit={send} className="grid gap-4">
+      {week && !now && !stallFull(board) && <form onSubmit={send} className="grid gap-4">
         <div><h3 className="text-lg font-bold">신청서</h3><p className="text-sm text-ink-soft">{stallWeekend(week)} 야시장에서 팔아요. 한 주에 한 세트만 낼 수 있어요.</p></div>
         <div role="radiogroup" aria-label="세트 종류" className="grid grid-cols-2 gap-2">
           {(["costume", "ride"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`rounded-xl border-2 py-2.5 font-bold ${kind === k ? "border-mocha bg-mocha-tint text-mocha-deep" : "border-line bg-paper"}`}>{STALL_SET[k]}<small className="block whitespace-nowrap font-normal">👣 <s className="text-mute">{STALL_LIST[k]}</s> → <b className="text-[#b3402f]">{STALL_PRICE[k]}개</b></small><small className="block font-normal">하나 값, 정가의 반값</small></button>)}

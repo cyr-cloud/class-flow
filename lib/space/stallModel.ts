@@ -10,11 +10,16 @@ export interface StallItem {
   /** 잠깐 열리는 로고 주소 */ logoImage?: string | null;
 }
 export interface StallBoard {
+  /** 이번 주에 남은 천막 자리(승인된 만큼 준다)와 확인을 기다리는 신청 수 */ left?: number; waiting?: number;
   applyWeek: string | null; friday: string; selling: boolean; balance: number; brand: { name: string; about: string; logo: boolean; ok: boolean; /** 저장된 내 로고 */ logoImage?: string | null } | null;
   stalls: StallItem[]; applied: StallItem[]; orders: StallItem[]; /** 옷을 신청할 수 있는 캐릭터: 내 캐릭터(1~96번)와 오피스, 중세(1~32번) */ characters: { id: number; name: string; mine: boolean }[];
 }
 export interface StallBrand { maker: string; name: string; about: string; logo: boolean; users: number; next: string | null; items: StallItem[]; logoImage?: string | null }
 
+/** 이번 주 신청을 받는 중인데 자리가 다 찼나 */
+export const stallFull = (b: Pick<StallBoard, 'applyWeek' | 'left'> | null | undefined) => !!b?.applyWeek && b.left === 0;
+/** 다음 신청이 열리는 월요일 */
+export const stallNext = (week: string) => stallDay(week, 3);
 export const STALL_PRICE: Record<StallKind, number> = { costume: 50, ride: 250 };
 /** 상점 정가. 야시장에서는 반값에 판다 */
 export const STALL_LIST: Record<StallKind, number> = { costume: 100, ride: 500 };

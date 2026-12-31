@@ -103,7 +103,7 @@ import RaceWatch from "./RaceWatch";
 import GatherNames from "./GatherNames";
 import { useBackGuard } from "./useBackGuard";
 import { askStall } from "./stallClient";
-import { stallDay, type StallBoard } from "@/lib/space/stallModel";
+import { stallDay, stallFull, stallNext, type StallBoard } from "@/lib/space/stallModel";
 import { WideGround, WideSky, type Wide } from "./WideFx";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
@@ -2699,7 +2699,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const stallAsk = where === "golmok" || where === "village" || guideOpen;
   /** 이번 주 신청을 받는 중(월~목)이고 아직 안 냈으면 위쪽에 알린다 */
   const applyTill = stalls?.applyWeek ? stallDay(stalls.applyWeek, -1) : null;
-  const applyAsk = !!applyTill && !marketDay && !stalls?.applied.some((i) => i.week === stalls.applyWeek && ["wait", "ok", "done"].includes(i.status));
+  /** 천막 세 자리가 다 찼으면 마감(GAME-353) */
+  const applyFull = stallFull(stalls), applyLeft = stalls?.left;
+  const applyAsk = !!applyTill && !marketDay && !applyFull && !stalls?.applied.some((i) => i.week === stalls.applyWeek && ["wait", "ok", "done"].includes(i.status));
   useEffect(() => { applyRef.current = !!applyTill || (marketDay && goodsOpen()); }, [applyTill, marketDay]);
   /** 입점 알림: 들어올 때 한 번, 그 뒤로는 관리자와 신청이 남아 있는 사람만 2분마다 가볍게 묻는다 */
   const stallWatch = !!accountStatus.read()?.admin || !!stalls?.applied.some((i) => ["wait", "ok"].includes(i.status));
@@ -2768,7 +2770,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "village" && applyTill && !marketDay && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.prop} src={`/space/golmok/${phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
-          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-apply="" tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 옷과 탈것 팔기, {applyTill}까지</small></button>
+          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-apply="" data-full={applyFull || undefined} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}>{applyFull ? <><b>신청 마감</b><em>세 자리가 다 찼어요</em><small>다음 신청 {stallNext(stalls!.applyWeek!)}부터</small></> : <><b>입점 신청</b>{applyLeft !== undefined && <em>남은 자리 {applyLeft}</em>}<small>내 옷과 탈것 팔기, {applyTill}까지</small></>}</button>
         </>}
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
@@ -3046,8 +3048,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         ))}
         {/* 천막 앞 호객꾼 둘(GAME-339): 월~목은 입점 신청, 금~일은 야시장. 누르면 천막과 같다 */}
-        {where === "village" && ((marketDay && goodsOpen()) || applyTill) && (() => { const mode = marketDay && goodsOpen() ? (gmNight ? "open" as const : "soon" as const) : "apply" as const; return <Barkers mode={mode} title={mode === "apply" ? "입점 신청" : mode === "soon" ? "야시장" : "야시장 열렸어요!"} text={mode === "apply" ? `${applyTill}까지 받아요` : mode === "soon" ? `${nightMarketNext()} 오픈!` : "오늘 자정까지"} me={() => { const p = live.current.get(me.current); return p && !p.focus ? p : null; }}
-          onPick={() => { keys.current.clear(); target.current = null; if (mode === "apply") setApplyOpen(true); else marketSign(); }} />; })()}
+        {where === "village" && ((marketDay && goodsOpen()) || applyTill) && (() => { const mode = marketDay && goodsOpen() ? (gmNight ? "open" as const : "soon" as const) : applyFull ? "full" as const : "apply" as const; return <Barkers mode={mode} title={mode === "full" ? "신청 마감" : mode === "apply" ? "입점 신청" : mode === "soon" ? "야시장" : "야시장 열렸어요!"} text={mode === "full" ? `다음은 ${stallNext(stalls!.applyWeek!)}` : mode === "apply" ? (applyLeft !== undefined ? `남은 자리 ${applyLeft}` : `${applyTill}까지 받아요`) : mode === "soon" ? `${nightMarketNext()} 오픈!` : "오늘 자정까지"} me={() => { const p = live.current.get(me.current); return p && !p.focus ? p : null; }}
+          onPick={() => { keys.current.clear(); target.current = null; if (mode === "apply" || mode === "full") setApplyOpen(true); else marketSign(); }} />; })()}
         {where === "village" && sheepMonth && <SheepFlock me={() => live.current.get(me.current) ?? null} caught={sheepGot} onNear={setSheepNear}
           onCatch={(id) => { if (sheepNear === id) catchSheep(id); else { const el = live.current.get(me.current); if (el) tell("🐑 붉은 양에게 더 가까이 다가가서 잡아 보세요."); } }} />}
         {/* 강아지: 마을은 마을 강아지, 오피스는 직원 강아지 */}
@@ -3225,7 +3227,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 존별 할 거리 안내(GAME-203, 2026-12-16 사용자 「존마다 어떤 콘텐츠가 있는지 안내가이드」) */}
         <button type="button" className={styles.chip} title={todayLeftCount ? `이 존에서 오늘 남은 미션 ${todayLeftCount}개` : "존마다 할 수 있는 것 보기"} onClick={() => setGuideOpen(true)}>🧭 <span className={styles.wide}>할 거리</span>{todayLeftCount > 0 && <span className={styles.todayCount}>{todayLeftCount}</span>}</button>
         <div className={styles.bell} data-keep><HeaderBell village={(kind) => { keys.current.clear(); if (kind === "back" || kind === "got") setLookOpen(true); else setApplyOpen(true); }} /></div>
-        {applyAsk && <button type="button" className={`${styles.chip} ${styles.applyChip}`} title={`내가 만든 옷과 탈것을 야시장에서 팔아요. ${applyTill}까지`} onClick={() => { keys.current.clear(); setApplyOpen(true); }}>🎪 <b>입점 신청</b><small className={styles.wide}>{applyTill}까지</small></button>}
+        {applyAsk && <button type="button" className={`${styles.chip} ${styles.applyChip}`} title={`내가 만든 옷과 탈것을 야시장에서 팔아요. ${applyTill}까지`} onClick={() => { keys.current.clear(); setApplyOpen(true); }}>🎪 <b>입점 신청</b><small className={styles.wide}>{applyLeft !== undefined ? `남은 자리 ${applyLeft}` : `${applyTill}까지`}</small></button>}
         {cases.length > 0 && <button type="button" className={styles.chip} title="사건 수첩: 난이도, 지금 할 일, 증거" onClick={() => setNotebook(true)}>🗂️ <span className={styles.wide}>사건</span>{cases.some((c) => c.todo.length) && <span className={styles.todayCount} aria-label="진행 중">!</span>}</button>}
         {/* 2026-12-05 사용자 「다시 보지 않기 클릭했을때 다시 영상을 볼수있는 방법이 없는데? 영상 다시 보는 버튼 작게」 */}
 
