@@ -14,6 +14,7 @@ import { levelOf } from "@/lib/footprints/level";
 import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
+import { isAway, put, stepGlows, watchAway } from "@/lib/space/calm";
 import { APPLY_STAND, MONTH_FILES, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, BOARD_AT, KIOSK_AT, REACH, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearCourseBoard, nearDesk, nearExit, nearGate, nearLunch, OFFICE_COURSE_BOARD, zoneOf } from "@/lib/space/office";
 import { CREATOR, CREATOR_STANDS, STAND_PROPS, CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
@@ -1028,6 +1029,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     return () => ro.disconnect();
   }, []);
   const world = useRef<HTMLDivElement>(null);
+  const sceneMoves = useRef(false);
+  // 화면 밖 장식은 쉬게 하고, 그림자 반짝임은 띄엄띄엄 바꾼다(GAME-349)
+  useEffect(() => {
+    if (!view.current || !world.current) return;
+    const a = watchAway(view.current, world.current), b = stepGlows(view.current, () => sceneMoves.current);
+    return () => { a(); b(); };
+  }, []);
   const keys = useRef(new Set<string>());
   const stick = useRef<Spot | null>(null);
   /** 앉으려는 자리. 걸으면 지운다 */
@@ -1035,7 +1043,15 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 바라는 크기와 지금 그리는 크기. 부드럽게 따라간다
   // pinch: 두 손가락이 닿아 있는 중, at: 마지막으로 배율을 바꾼 때
   /** 지금 존 전체가 보이는 배율(가장 많이 줄인 값) */
-  const lowest = useRef(() => { const b = view.current; return b ? fitZoom({ width: b.clientWidth, height: b.clientHeight }, sizeOf(whereRef.current)) : ZOOM.min; });
+  // 화면 크기는 바뀔 때만 잰다. 매 화면마다 물으면 그때마다 브라우저가 전체를 다시 계산한다(GAME-349)
+  const boxSize = useRef<{ width: number; height: number } | null>(null);
+  const roomOf = useRef(() => { const b = view.current; return b ? (boxSize.current ??= { width: b.clientWidth, height: b.clientHeight }) : null; });
+  useEffect(() => {
+    if (!view.current || typeof ResizeObserver === "undefined") return;
+    const o = new ResizeObserver(() => { boxSize.current = null; }); o.observe(view.current);
+    return () => o.disconnect();
+  }, []);
+  const lowest = useRef(() => { const b = roomOf.current(); return b ? fitZoom(b, sizeOf(whereRef.current)) : ZOOM.min; });
   const zoom = useRef({ want: 1, now: 1, pinch: false, at: 0, lx: 0, ly: 0, /** 아이폰: 판을 줄여 둔 크기 */ bake: 0, /** 아이폰인지(처음 그릴 때 한 번 잰다) */ apple: null as boolean | null, /** 판을 바꾼 뒤 자리를 재야 하는지 */ check: false, /** 사진 찍는 중 */ plain: false, /** 지금 화면에 보이는 자리와 배율 */ x: 0, y: 0, z: 1 });
   const dock = useRef<HTMLDivElement>(null);
   const target = useRef<Spot | null>(null);
@@ -1611,9 +1627,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   // 걷기와 카메라
   useEffect(() => {
     let frame = 0, last = performance.now(), still = true, sinceCheck = 0;
+    // 아무것도 움직이지 않으면 루프를 쉬엄쉬엄 돌린다(GAME-349). 누르거나 키를 치면 바로 깨어난다
+    let rest = 0, calm = 0, camWas = "", moved = false;
+    const wake = () => { calm = 0; if (rest) { clearTimeout(rest); rest = 0; frame = requestAnimationFrame(loop); } };
     const send = (p: Live) => { sentAt.current = performance.now(); socket.current?.emit("move", { x: Math.round(p.x), y: Math.round(p.y), left: p.left, go: p.go, face: p.face }); };
     const loop = (t: number) => {
-      frame = requestAnimationFrame(loop);
+      if (calm > 20) rest = window.setTimeout(() => { rest = 0; frame = requestAnimationFrame(loop); }, 90); else frame = requestAnimationFrame(loop);
+      moved = keys.current.size > 0 || !!stick.current || !!target.current;
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       const mine = live.current.get(me.current);
@@ -1711,25 +1731,28 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         if (box && map) {
           const zm = zoom.current;
           // 작은 존(집)으로 옮기면 그 존에 맞는 만큼만 줄인다
+          const size = roomOf.current()!;
           zm.want = Math.max(zm.want, lowest.current());
           zm.now = Math.abs(zm.want - zm.now) < 0.002 ? zm.want : zm.now + (zm.want - zm.now) * Math.min(1, dt * 12);
-          const z = viewScale(box.clientWidth) * zm.now;
+          const z = viewScale(size.width) * zm.now;
           // 전광판 앞에서는 조금 위를 비춰 전광판이 다 보이게 한다
-          const up = whereRef.current !== "village" ? 0 : (box.clientWidth < 640 ? 70 : 150) * Math.max(0, Math.min(1, (NEAR - Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y)) / 320));
+          const up = whereRef.current !== "village" ? 0 : (size.width < 640 ? 70 : 150) * Math.max(0, Math.min(1, (NEAR - Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y)) / 320));
           const full = sizeOf(whereRef.current);
           // 타거나 날면 캐릭터 쪽을 비춘다. 타기·날기·내리기를 바꿀 때 화면이 툭 튀지 않게 천천히 옮긴다
           const lift = riderLift(mine), ease = Math.min(1, dt * 8);
           zm.lx += (lift.x - zm.lx) * ease; zm.ly += (lift.y - zm.ly) * ease;
           // 축소해도 전광판은 유튜브가 정한 크기보다 작아지지 않게 한다
-          map.style.setProperty("--fit", String(Math.max(1, Math.min(2.2, 1 / z))));
+          const fit = String(Math.max(1, Math.min(2.2, 1 / z)));
+          if (map.style.getPropertyValue("--fit") !== fit) map.style.setProperty("--fit", fit);
           const cam = (v: number, full: number, seen: number) => (full * z <= seen ? (full * z - seen) / 2 : Math.max(0, Math.min(full * z - seen, v * z - seen / 2)));
-          const mx = -cam(mine.x + zm.lx, full.width, box.clientWidth), my = -cam(mine.y - 60 - up + zm.ly, full.height, box.clientHeight);
+          const mx = -cam(mine.x + zm.lx, full.width, size.width), my = -cam(mine.y - 60 - up + zm.ly, full.height, size.height);
           zm.apple ??= isAppleTouch();
           zm.x = mx; zm.y = my; zm.z = z;
           const small = zm.apple && !zm.plain; // 사진을 찍는 동안에는 판을 원래 크기로 둔다
           if (small) { const b = bakeScale(zm.bake, z, shouldRebake(zm, t)); if (b !== zm.bake || !map.style.zoom) { zm.bake = b; map.style.zoom = String(b); zm.check = true; } }
           else if (map.style.zoom) { map.style.zoom = ""; zm.bake = 0; resetBake(); }
-          map.style.transform = small ? bakedTransform(mx, my, z, zm.bake) : `translate3d(${mx}px, ${my}px, 0) scale(${z})`;
+          const camNow = small ? bakedTransform(mx, my, z, zm.bake) : `translate3d(${mx.toFixed(2)}px, ${my.toFixed(2)}px, 0) scale(${z})`;
+          if (camNow !== camWas || !map.style.transform) { camWas = camNow; map.style.transform = camNow; moved = true; }
           if (small && zm.check) {
             const ok = checkBake(map.getBoundingClientRect(), { left: box.getBoundingClientRect().left + mx, width: full.width * z }, zm.bake);
             if (ok !== "wait") zm.check = false;
@@ -1751,11 +1774,13 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         const f = Math.min(1, dt * 9);
         ai.x += (ai.tx - ai.x) * f;
         ai.y += (ai.ty - ai.y) * f;
+        if (Math.hypot(ai.tx - ai.x, ai.ty - ai.y) > 0.3) moved = true;
         botEl.current.style.transform = zoom.current.apple ? `translate(${ai.x}px, ${ai.y}px)` : `translate3d(${ai.x}px, ${ai.y}px, 0)`;
         // 떠다니므로 나무와 지붕 위에 보인다
         botEl.current.style.zIndex = "90000";
-        botEl.current.dataset.left = String(ai.left);
+        put(botEl.current, "left", String(ai.left));
       }
+      const cam = zoom.current, seen = roomOf.current();
       for (const p of live.current.values()) {
         if (p !== mine) {
           const f = Math.min(1, dt * 11);
@@ -1765,42 +1790,52 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           p.y += (p.ty - p.y) * f;
         }
         if (!p.el) continue;
+        // 화면에서 멀리 있는 사람은 숨기고 자리도 적지 않는다(GAME-349). 스킬은 멀리까지 번지므로 쓰는 동안은 그대로 둔다
+        const away = p !== mine && !!seen && !!cam.z && !p.el.dataset.fx && !p.el.dataset.cast && isAway(p, cam, seen);
+        if (p.el.hasAttribute("data-away") !== away) { p.el.toggleAttribute("data-away", away); p.tag?.toggleAttribute("data-away", away); }
+        if (away) { p.px = p.x; p.py = p.y; continue; }
         // 날고 있으면(드래곤·날개) 바위·건물 같은 물체보다 위에 그린다(2026-12-14 폭포 바위 위를 날 때 몸이 가려졌다). 다리 높이도 안 탄다
         const aloft = isFlying(p) || wingFlying(p) || (p.pid === me.current && flying.current);
         const bridgeLift = p.place === "fantasy" && !p.fly && !aloft ? fantasyBridgeLift(p) : 0;
         // 아이폰은 3D로 옮기는 것마다, 또 그 위에 겹친 소품마다 겹이 따로 생긴다. 판 하나에 같이 그리게 2D로 옮긴다
-        p.el.style.transform = zoom.current.apple ? `translate(${p.x}px, ${p.y - bridgeLift}px)` : `translate3d(${p.x}px, ${p.y - bridgeLift}px, 0)`;
-        if (p.tag) p.tag.style.transform = p.el.style.transform;
-        p.el.style.zIndex = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
+        const px = +p.x.toFixed(2), py = +(p.y - bridgeLift).toFixed(2), at = zoom.current.apple ? `translate(${px}px, ${py}px)` : `translate3d(${px}px, ${py}px, 0px)`;
+        if (p.el.style.transform !== at) { p.el.style.transform = at; moved = true; }
+        if (p.tag && p.tag.style.transform !== at) p.tag.style.transform = at;
+        const depth = String(aloft ? 80000 + Math.round(p.y) : bridgeLift ? FANTASY_BRIDGE.y + 1 : Math.round(p.y));
+        if (p.el.style.zIndex !== depth) p.el.style.zIndex = depth;
         // 신수를 타고 물체에 겹치면 반투명(GAME-188). 남의 신수도 각자 화면이 같은 지도로 잰다
         const gt = p.walk ? null : parsePetTag(p.pet);
-        p.el.dataset.through = String(!!gt && isGuardian(gt.id) && !p.sit && !p.focus && mapOf(p.place).solidAt(p, rideHalf(gt.id)));
-        p.el.dataset.go = String(p.go);
+        put(p.el, "through", String(!!gt && isGuardian(gt.id) && !p.sit && !p.focus && mapOf(p.place).solidAt(p, rideHalf(gt.id))));
+        put(p.el, "go", String(p.go));
         p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
         p.px = p.x;
         p.py = p.y;
-        p.el.dataset.run = String(p.go && p.v > 390);
+        put(p.el, "run", String(p.go && p.v > 390));
         const lift = p.focus || p.sit ? mapOf(p.place).chairLift(p)
           ?? (earthSeats(tracesRef.current, p.place ?? "village", Date.now()).some((s) => Math.abs(s.x - p.x) < 6 && Math.abs(s.y - p.y) < 6) ? EARTH_SEAT_LIFT : null) : null;
-        p.el.dataset.chair = String(lift !== null);
-        p.el.style.setProperty("--lift", `${-(lift ?? 0)}px`);
+        put(p.el, "chair", String(lift !== null));
+        { const v = `${-(lift ?? 0)}px`; if (p.el.style.getPropertyValue("--lift") !== v) p.el.style.setProperty("--lift", v); }
         // 침대에 누우면 얼굴만 베개 위로 옮기고(0.75배, 기준점은 얼굴 가운데 50%·30%), 몸은 침대가 이불 띠로 덮는다
         const lie = p.focus || p.sit ? mapOf(p.place).lieAt(p) : null;
-        p.el.dataset.lie = String(!!lie);
+        put(p.el, "lie", String(!!lie));
         if (lie) { p.el.style.setProperty("--lx", `${lie.x - p.x}px`); p.el.style.setProperty("--ly", `${lie.y - p.y + 81}px`); }
         // 높은 의자(통나무 벤치 72px)에 앉으면 말풍선이 얼굴을 가렸다(2026-12-17 사용자 「말풍선이 왜 여기서 나와」). 이름표 쪽 말풍선도 같이 올린다
-        p.tag?.style.setProperty("--lift", lie ? `${lie.y - p.y + 90}px` : `${-(lift ?? 0)}px`);
-        p.el.dataset.left = String(p.left);
-        p.el.dataset.face = p.face;
-        p.el.dataset.rest = String(!!(p.focus || p.sit));
+        { const v = lie ? `${lie.y - p.y + 90}px` : `${-(lift ?? 0)}px`; if (p.tag && p.tag.style.getPropertyValue("--lift") !== v) p.tag.style.setProperty("--lift", v); }
+        put(p.el, "left", String(p.left));
+        put(p.el, "face", p.face);
+        put(p.el, "rest", String(!!(p.focus || p.sit)));
         // 용을 탄 사람의 말풍선은 안장 위 머리 쪽으로(2026-12-09 사용자 「용타니까 말풍선 위치가 이상해」)
-        if (p.tag) { p.tag.dataset.left = p.el.dataset.left; p.tag.dataset.rest = p.el.dataset.rest; }
+        if (p.tag) { put(p.tag, "left", String(p.left)); put(p.tag, "rest", String(!!(p.focus || p.sit))); }
       }
+      calm = moved ? 0 : calm + 1;
+      sceneMoves.current = calm < 20;
     };
     frame = requestAnimationFrame(loop);
+    const wakers = ["keydown", "pointerdown", "pointermove", "wheel", "touchstart"] as const;
+    for (const k of wakers) window.addEventListener(k, wake, { capture: true, passive: true });
     const hide = () => { if (document.hidden) { keys.current.clear(); stick.current = null; target.current = null; const p = live.current.get(me.current); if (p?.go) { p.go = false; send(p); } } };
     document.addEventListener("visibilitychange", hide);
-    return () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", hide); };
+    return () => { cancelAnimationFrame(frame); clearTimeout(rest); for (const k of wakers) window.removeEventListener(k, wake, { capture: true }); document.removeEventListener("visibilitychange", hide); };
   }, [tell]);
 
   // 확대·축소: 스크롤, 두 손가락. 창이나 대화 목록 위에서는 그것만 움직인다
@@ -2728,12 +2763,12 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "village" && marketDay && goodsOpen() && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.prop} src={`/space/golmok/${gmNight || phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
-          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-main="" data-market={gmNight ? "open" : "soon"} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; marketSign(); }}>{gmNight ? <><b>야시장 열렸어요!</b><em>눌러서 바로 가기</em><small>오늘 자정까지, 누구나</small></> : <><b>🏮 야시장</b><em>{nightMarketNext()} 오픈!</em><small>자정까지, 누구나 갈 수 있어요</small></>}</button>
+          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-market={gmNight ? "open" : "soon"} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; marketSign(); }}>{gmNight ? <><b>야시장 열렸어요!</b><em>눌러서 바로 가기</em><small>오늘 자정까지, 누구나</small></> : <><b>🏮 야시장</b><em>{nightMarketNext()} 오픈!</em><small>자정까지, 누구나 갈 수 있어요</small></>}</button>
         </>}
         {where === "village" && applyTill && !marketDay && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.prop} src={`/space/golmok/${phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
-          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-main="" data-apply="" tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 옷과 탈것 팔기, {applyTill}까지</small></button>
+          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-apply="" tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 옷과 탈것 팔기, {applyTill}까지</small></button>
         </>}
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
@@ -2840,7 +2875,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} className={styles.prop} data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[where === "golmok" ? golmokKind(p.kind, gmNight) : p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "gm-mat" || p.kind === "pond" ? 1 : p.kind === "cr-stage2" ? STAGE_DEPTH : p.kind === "cr-pddesk" ? Math.round(p.y) - PDDESK_BACK : Math.round(p.y) }}
+          <img key={i} className={styles.prop} data-far="" data-kind={p.kind} src={p.kind === "racecourse" ? "/space/racecourse.webp" : village[where === "golmok" ? golmokKind(p.kind, gmNight) : p.kind]} alt="" draggable={false} style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: p.kind === "mat" || p.kind === "gm-mat" || p.kind === "pond" ? 1 : p.kind === "cr-stage2" ? STAGE_DEPTH : p.kind === "cr-pddesk" ? Math.round(p.y) - PDDESK_BACK : Math.round(p.y) }}
             // 이름표가 있는 것은 그림을 눌러도 열린다(우편함·선물상자·도서관·라이브 강의실, 2026-12-02 사용자 요청)
             {...(() => { const open = propOpen(p); return open ? { "data-click": true, title: open.title, onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: () => { keys.current.clear(); target.current = null; open.go(); } } : {}; })()} />
         ))}
@@ -2865,7 +2900,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           <button key={`${kind}-label${i}`} type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: p.x, top: p.y - p.h - 16 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; openStand(stand); }}>{label}</button>
         )))}
         {where === "village" && VILLAGE.props.filter((p) => p.kind === "xmastree").map((p, i) => (
-          <div key={`lights${i}`} className={styles.lights} aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
+          <div key={`lights${i}`} className={styles.lights} data-far="" data-step="" aria-hidden="true" style={{ left: p.x - p.w / 2, top: p.y - p.h, width: p.w, height: p.h, zIndex: Math.round(p.y) }}>
             <b />
             {BULBS.map(([x, y, color], k) => <i key={k} style={{ left: `${x}%`, top: `${y}%`, color, animationDelay: `${-(k * 0.37) % 2.4}s` }} />)}
           </div>
@@ -3019,7 +3054,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "golmok" && <GolmokKids busy={gmShop} near={kidNear} left={(Object.keys(GOLMOK_SHOPS) as GolmokShopId[]).filter((k) => leftLabel(studioToday, k))} onVisit={(k) => { keys.current.clear(); target.current = null; setGmShop(k.id); }} />}
         {where === "golmok" && <GolmokCats busy={talk?.id ?? quizNpc?.id ?? null} left={quizLeft} mutter={mutter} fed={fed} given={churu?.given} me={() => live.current.get(me.current)} onVisit={visit} />}
         {where !== "golmok" && npcsOf(where).map((n, i) => (
-          <button key={n.id} type="button" className={styles.npc} tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
+          <button key={n.id} type="button" className={styles.npc} data-far="" tabIndex={-1} aria-label={`${n.name}에게 말 걸기`} onClick={() => visit(n)} style={{ left: n.x, top: n.y, height: n.h, zIndex: n.y, animationDelay: `${-i * 0.7}s` }}>
             <span className={styles.shadow} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={village[`npc-${n.id}`]} alt="" draggable={false} />

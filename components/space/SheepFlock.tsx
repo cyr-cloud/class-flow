@@ -2,6 +2,7 @@
 
 // 새해 붉은 양 떼(GAME-335). 자리는 lib/space/sheep.ts가 시각으로 정한다. 다시 그리지 않고 매 장면 위치만 옮긴다
 import { useEffect, useRef } from "react";
+import { pace, paceOf } from "@/lib/space/calm";
 import { CATCH_NEAR, flee, SHEEP_COUNT, sheepAt, type Sheep } from "@/lib/space/sheep";
 import type { Spot } from "@/lib/space/world";
 import styles from "./SheepFlock.module.css";
@@ -13,7 +14,7 @@ export default function SheepFlock({ me, caught, onNear, onCatch }: { me: () => 
   useEffect(() => { now.current = { me, onNear, caught }; });
   useEffect(() => {
     const off = Array.from({ length: SHEEP_COUNT }, () => ({ dx: 0, dy: 0, rest: 0 }));
-    let frame = 0, last = performance.now(), near: number | null = null;
+    let last = performance.now(), near: number | null = null;
     const draw = (t: number) => {
       const ms = t - last; last = t;
       const mine = now.current.me(), list = sheepAt(Date.now());
@@ -32,13 +33,13 @@ export default function SheepFlock({ me, caught, onNear, onCatch }: { me: () => 
       });
       const id = (best as { id: number } | null)?.id ?? null;
       if (id !== near) { near = id; now.current.onNear(id); }
-      frame = requestAnimationFrame(draw);
+      return paceOf(els.current);
     };
-    frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); now.current.onNear(null); };
+    const stop = pace(draw);
+    return () => { stop(); now.current.onNear(null); };
   }, []);
   return <>{Array.from({ length: SHEEP_COUNT }, (_, i) => (
-    <button key={i} type="button" className={styles.sheep} ref={(el) => { els.current[i] = el; }} tabIndex={-1} aria-label="붉은 양" onPointerDown={(e) => { if (now.current.caught === null) onCatch(i); e.stopPropagation(); }}>
+    <button key={i} type="button" className={styles.sheep} data-far="" ref={(el) => { els.current[i] = el; }} tabIndex={-1} aria-label="붉은 양" onPointerDown={(e) => { if (now.current.caught === null) onCatch(i); e.stopPropagation(); }}>
       <i className={styles.shade} /><i className={styles.art} style={{ animationDelay: `${i * -0.13}s` }} />{caught === i && <b className={styles.cry}>메에!</b>}
     </button>
   ))}</>;

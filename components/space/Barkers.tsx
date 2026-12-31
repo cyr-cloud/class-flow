@@ -2,6 +2,7 @@
 
 // 천막 앞 호객꾼 둘(GAME-339). 자리와 말은 lib/space/barkers.ts. 다시 그리지 않고 매 장면 위치와 그림 칸만 옮긴다
 import { useEffect, useRef } from "react";
+import { pace, paceOf } from "@/lib/space/calm";
 import { approach, barkerAt, BARKERS, comeBack, CRY, TOUT, TOUT_NEAR, TOUT_REST, TOUT_TALK, type BarkerMode } from "@/lib/space/barkers";
 import type { Spot } from "@/lib/space/world";
 import styles from "./Barkers.module.css";
@@ -13,7 +14,7 @@ export default function Barkers({ mode, title, text, me, onPick }: { mode: Barke
   useEffect(() => { now.current = { me, mode }; });
   useEffect(() => {
     const st = BARKERS.map(() => ({ dx: 0, dy: 0, rest: 0, until: 0, line: "", hold: null as Spot | null }));
-    let frame = 0, last = performance.now(), n = 0;
+    let last = performance.now(), n = 0;
     const draw = (t: number) => {
       const ms = t - last, sec = Date.now() / 1000, mine = now.current.me(), m = now.current.mode; last = t;
       BARKERS.forEach((b, i) => {
@@ -36,12 +37,12 @@ export default function Barkers({ mode, title, text, me, onPick }: { mode: Barke
         el.style.setProperty("--c", String(col)); el.style.setProperty("--r", String(row)); el.style.setProperty("--s", `${b.stick[row]}px`); el.dataset.left = String(left); el.dataset.hop = String(row === 3 && col === 3);
         if (say && say.textContent !== line) say.textContent = line;
       });
-      frame = requestAnimationFrame(draw);
+      return paceOf(els.current);
     };
-    frame = requestAnimationFrame(draw); return () => cancelAnimationFrame(frame);
+    return pace(draw);
   }, []);
   return <>{BARKERS.map((b, i) => (
-    <button key={b.id} type="button" className={styles.barker} ref={(el) => { els.current[i] = el; }} tabIndex={-1} aria-label={`${b.name}: ${title}, ${text}`} onPointerDown={(e) => e.stopPropagation()} onClick={onPick}>
+    <button key={b.id} type="button" className={styles.barker} data-far="" ref={(el) => { els.current[i] = el; }} tabIndex={-1} aria-label={`${b.name}: ${title}, ${text}`} onPointerDown={(e) => e.stopPropagation()} onClick={onPick}>
       <i className={styles.shade} /><span className={styles.body}><i className={styles.stick} /><i className={styles.art} style={{ backgroundImage: `url("/space/barker-${b.id}.webp")` }} /></span>
       <span className={styles.sign} data-mode={mode}><b>{title}</b><small>{text}</small></span><span className={styles.say} ref={(el) => { says.current[i] = el; }} />
     </button>

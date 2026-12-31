@@ -18,6 +18,9 @@
 .ground[data-kind="deck"], .edge[data-kind="deck"] { border-radius: 18px; }
 .ground[data-kind="deck"] { background-size: 560px; filter: saturate(0.75) brightness(1.12); }
 .prop { position: absolute; max-width: none; pointer-events: none; }
+/* 화면 밖에 있는 것은 숨기고 효과도 멈춘다(GAME-349, lib/space/calm.ts) */
+.world [data-away] { visibility: hidden !important; }
+.world [data-away], .world [data-away] *, .world [data-away]::before, .world [data-away]::after { animation: none !important; }
 .prop[data-click="true"] { pointer-events: auto; cursor: pointer; }
 /* 눌러서 여는 그림은 테두리가 은은하게 빛난다(2026-12-07 사용자 「누를수있는 건물과 누를수없는 건물이 겉으로 보기에 차이가 안나 … 테두리를 빛나게」) */
 /* 누를 수 있는 그림은 금빛이 숨 쉬듯 번진다(2026-12-07 「더 티나게」 → 「붉은색 말고 금색으로」) */
@@ -1276,7 +1279,7 @@
 .studioTag b { white-space: nowrap; padding: 4px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 2px solid rgba(164, 120, 100, 0.45); color: #855e4c; font-size: 28px; font-weight: 800; }
 .studioTag small { padding: 3px 14px; border-radius: 999px; background: #3b3531; color: #f7f1e3; font-size: 22px; font-weight: 700; }
 /* 스튜디오 스태프 · PD(GAME-215): 발밑 한 점에 세운다. 그림 칸은 300x330, 발은 318 높이 -> 학생 키에 맞춰 0.57배(2026-12-18 운영 화면에서 0.47배는 학생보다 작아 보여 키움) */
-.staff { position: absolute; width: 0; height: 0; pointer-events: none; }
+.staff { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .staff img { position: absolute; left: -85px; bottom: -7px; width: 170px; max-width: none; }
 .staff[data-flip="true"] img { transform: scaleX(-1); }
 .staff .shadow { left: -34px; right: auto; width: 68px; bottom: -6px; }

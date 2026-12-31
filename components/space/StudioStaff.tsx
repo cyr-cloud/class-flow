@@ -3,6 +3,7 @@
 // 배경 인물이라 말을 걸 수 없고 길을 막지 않는다. 자리는 시계로만 정해(lib/space/creator.ts staffAt) 모두 같은 모습을 본다.
 // 매 화면마다 SpaceRoom을 다시 그리지 않도록 이 안에서만 자리를 옮긴다.
 import { useEffect, useRef } from "react";
+import { pace, put } from "@/lib/space/calm";
 import { CREATOR_PD, CREATOR_STAFF, STAFF_HIT_FACES, staffAt } from "@/lib/space/creator";
 import type { Spot } from "@/lib/space/world";
 
@@ -16,7 +17,6 @@ export default function StudioStaff({ art }: { art: Record<string, string> }) {
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
   useEffect(() => {
-    let raf = 0;
     const shown: string[] = [];
     // 멈춘 동안의 시간만큼 늦게 출발해서, 풀리면 멈췄던 자리부터 다시 뛴다
     const lag = CREATOR_STAFF.map(() => 0);
@@ -39,22 +39,21 @@ export default function StudioStaff({ art }: { art: Record<string, string> }) {
         if (!box || !img) return;
         if (stun[i] && sec >= stun[i]!.until) stun[i] = null;
         const st = stun[i];
-        box.dataset.stun = String(!!st);
+        put(box, "stun", String(!!st));
         // 멈춘 동안은 주저앉은 그림(앞을 본다). 그림이 아직 없으면 걷는 그림으로(뛰는 다리가 멈춘 채 허우적대지 않게)
         const hit = st && art[`cr-staff-${s.id}-hit-${st.face}`] ? `cr-staff-${s.id}-hit-${st.face}` : null;
-        box.dataset.hit = String(!!hit);
+        put(box, "hit", String(!!hit));
         const at = st ? { ...st.at, img: hit ?? st.at.img.replace('-run-', '-walk-'), flip: hit ? false : st.at.flip } : staffAt(s, sec - lag[i]);
-        box.style.left = `${at.x}px`;
-        box.style.top = `${at.y}px`;
+        box.style.translate = `${at.x}px ${at.y}px`; // left, top으로 옮기면 매번 화면을 다시 짠다(GAME-349)
         box.style.zIndex = String(Math.round(at.y));
-        box.dataset.flip = String(at.flip);
+        put(box, "flip", String(at.flip));
         // 방향이 바뀔 때만 그림을 바꾼다(움직이는 webp가 매번 처음부터 돌지 않게)
         if (shown[i] !== at.img && art[at.img]) { shown[i] = at.img; img.src = art[at.img]; }
       });
-      raf = requestAnimationFrame(tick);
+      return 0;
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener(STAFF_PUNCH, onPunch); };
+    const stop = pace(tick);
+    return () => { stop(); window.removeEventListener(STAFF_PUNCH, onPunch); };
   }, [art]);
   return (
     <>

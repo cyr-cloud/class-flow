@@ -68,7 +68,11 @@ export function ZoneSong({ song, volume, onNext }: { song: Song; volume: number;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     const data = new Uint8Array(32);
-    const tick = () => {
+    let drawn = 0;
+    const tick = (now = 0) => {
+      // 막대는 1초에 12번이면 충분하다. 매 화면마다 다시 그리면 마을까지 느려진다(GAME-349)
+      if (!still && now - drawn < 80) { raf = requestAnimationFrame(tick); return; }
+      drawn = now;
       if (still) { setBars(IDLE.map((_, i) => 0.35 + 0.3 * Math.abs(Math.sin(i)))); return; }
       const node = analyser.current;
       if (node) {

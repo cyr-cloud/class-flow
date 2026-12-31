@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { pace } from "@/lib/space/calm";
 import { CATS, eatCell, followLeft, HEARTS, moveCats, resetCats, type Cat } from "@/lib/space/cats";
 import styles from "./SpaceRoom.module.css";
 
@@ -15,7 +16,6 @@ export default function GolmokCats({ busy, left, mutter, fed, given, me, onVisit
   // 말을 걸면 츄르 먹는 그림을 미리 받아 둔다(줄 때 깜빡이지 않게)
   useEffect(() => { if (busy) new Image().src = `/space/golmok/cats/${busy}-churu.webp`; }, [busy]);
   useEffect(() => {
-    let id = 0;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = () => {
       const now = Date.now();
@@ -36,10 +36,11 @@ export default function GolmokCats({ busy, left, mutter, fed, given, me, onVisit
         const rest = followLeft(c.id, now), text = rest ? `${rest}초` : "", clock = t.querySelector("[data-clock]");
         if (clock && clock.textContent !== text) { clock.textContent = text; t.dataset.follow = String(!!rest); }
       }
-      if (!calm) id = requestAnimationFrame(draw);
+      return 16;
     };
     draw();
-    return () => { cancelAnimationFrame(id); resetCats(); };
+    const stop = calm ? undefined : pace(draw);
+    return () => { stop?.(); resetCats(); };
   }, []);
   return <>
     {CATS.map((c) => (

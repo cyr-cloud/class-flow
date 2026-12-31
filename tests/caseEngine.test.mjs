@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actScene, canOpen, checkDoc, enterSpot, meets, newState, sceneView, settleRooms, shownCases, viewCase } from '../lib/space/caseEngine.ts';
@@ -150,4 +151,10 @@ test('나누기: 안내와 비교표는 보내고, 도움말과 이유는 틀린
   const s = newState(d), v = sceneView('sorting', d, s), play = () => actScene('sorting', d, s, { do: 'sort', where: { 1: 'y', 2: 'y' } });
   assert.equal(v.help, '무엇을 고르는지'); assert.deepEqual(v.cards[0], { id: '1', text: '하나', rows: [['이름', '가', '가']] }); assert.doesNotMatch(JSON.stringify(v), /여기를|이래서|"bin"/);
   assert.deepEqual(play().notes, { 1: '여기를 보세요' }); const again = play(); assert.deepEqual(again.notes, { 1: '이래서예요' }); assert.deepEqual(again.fix, { 1: 'x' });
+});
+
+test('GAME-351: 증거가 남아도 문 앞에서 나갈 수 있게 고르게 한다', () => {
+  const src = readFileSync(new URL('../components/space/CaseFiles.tsx', import.meta.url), 'utf8');
+  assert.match(src, /do: "leave" \}\)\.then\(\(r\) => \{ if \(r\?\.out && !r\.out\.ok\) setStay\(/);
+  assert.match(src, /onClick=\{\(\) => \{ setStay\(null\); onClose\(\); \}\} className=\{GHOST\}>그래도 나가기/);
 });
