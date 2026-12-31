@@ -15,6 +15,7 @@ import ScheduleCalendar from './ScheduleCalendar';
 import { DeckEmbed, PracticeZip, LiveJoin } from './deck';
 import { dayGate } from '@/lib/course/daySurveyStore';
 import PromptGallery from './PromptGallery';
+import { TeacherBar } from './TeacherBar';
 import { orderPrompts, promptCards } from '@/lib/azit/cards';
 import { PROMPT_COURSE } from '@/lib/azit/model';
 import PageContainer from '@/components/PageContainer';
@@ -63,6 +64,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
 
   return (
     <PageContainer className="py-10 sm:py-16">
+      <TeacherBar slug={course.slug} />
       <VisibilityNote course={course} />
       {course.cover_url && (
         // eslint-disable-next-line @next/next/no-img-element -- 강사가 넣은 외부 주소라 next/image 도메인 설정을 쓰지 않는다

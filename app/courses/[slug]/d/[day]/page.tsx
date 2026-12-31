@@ -19,6 +19,7 @@ import { loadCourse } from '../../../data';
 import { VisibilityNote } from '../../../ui';
 import { DeckEmbed, LiveJoin, PracticeZip, isZip } from '../../deck';
 import { SurveyCard } from '../../SurveyGate';
+import { TeacherBar } from '../../TeacherBar';
 import { dayGate } from '@/lib/course/daySurveyStore';
 import { dayMore } from '@/lib/course/dayMore';
 import PageContainer from '@/components/PageContainer';
@@ -87,6 +88,7 @@ export default async function DayPage({ params, searchParams }: Props) {
 
   return (
     <PageContainer className="py-10 sm:py-14">
+      <TeacherBar slug={course.slug} day={day.day} />
       <VisibilityNote course={course} />
       <Link href={coursePath(course.slug, key)} className="mt-4 inline-block text-sm text-mute hover:text-mocha">← {course.title}</Link>
       <p className="eyebrow mt-3">{DAY_KINDS[day.kind]}{day.time_text ? `, ${day.time_text}` : ''}</p>
