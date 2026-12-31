@@ -37,6 +37,13 @@ const SLIDES: Slide[] = [
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
   {
+    // 룸메이트와 팀 통화(GAME-287, 357, 358, 2026-12-31 사용자 「공지와 메인 배너 둘 다」). 월세 반은 HOUSE_RENT의 절반, 통화 10명은 chat-server/call.mjs
+    id: "roommate", posted: "2026-12-31", tag: "NEW 룸메이트", title: "룸메이트와 한집에서 함께 살아요", village: true, tone: "bg-[#fdeee4]",
+    text: "집주인은 룸메이트를 한 명 초대해서 월세를 반씩 낼 수 있어요. 집이 없어도 친구 집에서 함께 살 수 있어요. 마을 게시판의 「룸메 구해요」에 글을 올려 보세요. 오피스 팀 구역에서는 마이크, 카메라, 화면을 켜고 팀 통화도 할 수 있어요.",
+    chips: ["🤝 룸메이트 한 명까지", "👣 한 주에 중세 750개, 판타지 900개씩", "📋 게시판 「룸메 구해요」", "📞 팀 통화 10명까지"],
+    art: <div className="flex h-full items-end justify-center px-3 pb-3"><Image src="/home/rare-010.webp" alt="온유" width={240} height={300} unoptimized className="relative z-10 -mr-[7%] h-auto max-h-36 w-[24%] object-contain drop-shadow-md" /><Image src="/space/houses/mhouse-4.webp" alt="함께 사는 집" width={300} height={300} unoptimized className="h-auto min-w-0 w-[50%] object-contain" /><Image src="/home/rare-057.webp" alt="베타" width={240} height={300} unoptimized className="relative z-10 -ml-[7%] h-auto max-h-36 w-[24%] object-contain drop-shadow-md" /></div>,
+  },
+  {
     // 희귀 캐릭터 스킬(GAME-333, GAME-334, GAME-342, 2026-12-31 사용자 「공지와 메인 배너 둘 다」). 키와 스킬 이름은 lib/space/skills.ts 그대로. 조선 캐릭터는 학생에게 공개하기 전이라 뺀다
     id: "rare-skill", posted: "2026-12-31", tag: "NEW 희귀 스킬", title: "희귀 캐릭터 모두 스킬이 생겼어요", village: true, tone: "bg-[#e6f1ec]",
     text: "희귀 캐릭터를 고르고 마을에서 8번을 눌러 보세요. 가장 가까운 한 사람에게 걸려요. 레벨 업 판을 띄우거나, 친구를 영웅처럼 착지시키거나, 웜홀에 쏙 넣었다 꺼낼 수 있어요.",
