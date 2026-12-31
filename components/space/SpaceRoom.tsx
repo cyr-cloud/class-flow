@@ -34,6 +34,7 @@ import DuelDialog, { DuelInvite, duelPost, type StrikeLive } from "./DuelDialog"
 import SummonInvite from "./SummonInvite";
 import type { DuelNotice } from "@/lib/duel/model";
 import VisitStamp from "./VisitStamp";
+import InviteDialog from "./InviteDialog";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { PROFILE_CHANGED } from "@/lib/characters/mine";
 import { isTouch, useTouch } from "./touch";
@@ -548,6 +549,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [lookOpen, setLookOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false); // 친구 초대(GAL-17)
   const [listOpen, setListOpen] = useState(false);
   const [zonesOpen, setZonesOpen] = useState(false);
   // 위쪽 「🎮 게임」 메뉴(2026-12-15 사용자 「숨바꼭질 열기를 저렇게 대놓고 놓는거보다는 위에 게임 버튼 눌러서 거기서 드롭다운으로」)
@@ -3191,6 +3193,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </a>
         )}
         <button type="button" className={styles.chip} aria-label="출석 달력" onClick={() => { keys.current.clear(); target.current = null; setStampOpen(true); }}>📅 <span className={styles.wide}>출석</span></button>
+        <button type="button" className={`${styles.chip} ${styles.inviteChip}`} title="친구를 초대하면 둘 다 발자국을 받아요" onClick={() => { keys.current.clear(); target.current = null; setInviteOpen(true); }}>🎁 <b>친구 초대</b></button>
         {/* 지금 맵 이름과 여기 강아지들이 내는 퀴즈 분야(2026-12-02 사용자 요청 「안 헷갈리게」) */}
         {/* 누르면 존 목록 → 바로 그 존 시작점으로(2026-12-03 사용자 「위쪽 마을을 누르면 바로 다른 존으로 이동」) */}
         <div className={styles.zoneWrap} data-zones data-keep>
@@ -3732,7 +3735,8 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {sharing && blessing?.element && <SpiritShareDialog key={sharing.pid} you={fighter(sharing.pid, sharing.name)} spirit={blessing.element} star={toStar(blessing.stars)} left={blessing.shareLeft}
         onShared={() => setSpiritRead((n) => n + 1)} onClose={() => setSharing(null)}
         send={async (m) => { try { return await socket.current!.timeout(6000).emitWithAck("spirit:share", m); } catch { return { ok: false, error: "연결하지 못했어요. 잠시 뒤 다시 해 주세요." }; } }} />}
-      <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} />
+      <VisitStamp open={stampOpen} onOpen={() => { keys.current.clear(); target.current = null; setStampOpen(true); }} onClose={() => setStampOpen(false)} onInvite={() => { setStampOpen(false); setInviteOpen(true); }} />
+      {inviteOpen && <InviteDialog onClose={() => setInviteOpen(false)} />}
       {quizNpc && <QuizDialog id={quizNpc.id} npc={quizNpc.name} image={village[`npc-${quizNpc.id}`]} onClose={() => setQuizNpc(null)} onAnswered={(id) => setQuizLeft((left) => left.filter((npc) => npc !== id))} />}
       {focusOpen && <FocusDialog onStart={startFocus} onClose={() => setFocusOpen(false)} />}
     </div>

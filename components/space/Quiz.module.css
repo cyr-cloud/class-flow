@@ -38,6 +38,8 @@
 .stampTop h2 { margin: 0; font-size: 20px; font-weight: 800; }
 .stampTop b { padding: 3px 12px; border-radius: 99px; background: var(--color-mocha-tint); font-size: 14.5px; }
 .stampTop button { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.stampInvite { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 12px; padding: 11px 14px; border-radius: 14px; border: 1px solid #c99a2e; background: #ffe9a8; color: #5a3d00; font-size: 14px; text-align: left; cursor: pointer; word-break: keep-all; }
+.stampInvite b { flex: none; }
 .week, .month, .gifts { margin: 0; padding: 0; list-style: none; }
 .week, .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .week { margin: 12px 0 4px; text-align: center; font-size: 12.5px; color: var(--color-ink-soft); }

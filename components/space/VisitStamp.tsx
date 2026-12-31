@@ -9,7 +9,7 @@ import styles from "./Quiz.module.css";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
-export default function VisitStamp({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
+export default function VisitStamp({ open, onOpen, onClose, onInvite }: { open: boolean; onOpen: () => void; onClose: () => void; /** 친구 초대 창 열기(GAL-17) */ onInvite?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const ok = useRef<HTMLButtonElement>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
@@ -64,6 +64,7 @@ export default function VisitStamp({ open, onOpen, onClose }: { open: boolean; o
           <li><span>{Math.floor(count / 7) < Math.floor(visit.size / 7) ? `도장 7개마다, ${7 - (count % 7)}개 남음` : "도장 7개마다, 모두 받음"}</span><b>+5</b></li>
           <li data-off={!perfect}><span>한 달 개근{perfect && !rest ? ", 받음" : perfect ? `, ${rest}일 남음` : ", 다음 달에 도전"}</span><b>+20</b></li>
         </ul>
+        {onInvite && <button type="button" className={styles.stampInvite} onClick={onInvite}><span>🎁 친구를 초대하면 둘 다 발자국을 받아요</span><b>초대하기</b></button>}
         <button type="button" ref={ok} className={styles.stampOk} onClick={() => ref.current?.close()}>확인</button>
       </>}
     </dialog>

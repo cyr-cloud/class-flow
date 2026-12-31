@@ -56,7 +56,7 @@ export default async function InvitePage({ params }: Props) {
           )}
           <ul className="mt-6 list-disc space-y-1 pl-5 text-xs leading-relaxed text-mute">
             <li>가입한 지 {INVITE_DAYS}일 안의 새 회원이 한 번만 받을 수 있어요.</li>
-            {peek.friend && <li>출석하거나 첫 문제를 풀면 초대한 친구도 발자국을 받아요.</li>}
+            {peek.friend && <li>초대한 친구도 내가 가입하고, 첫 퀴즈를 맞히고, 레벨 2가 될 때마다 발자국을 받아요.</li>}
             <li>발자국은 클래스플로우 안에서만 쓰고, 현금이나 상품으로 바꿀 수 없어요.</li>
           </ul>
         </>

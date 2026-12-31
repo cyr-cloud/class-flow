@@ -13,7 +13,7 @@ test('초대 코드: 한글 · 소문자 · 주소로 바뀐 글자를 읽고, �
   assert.equal(inviteUrl('https://a.b/', 'AB'), 'https://a.b/invite/AB');
 });
 test('초대 쪽지와 발자국 이름', () => {
-  assert.match(personal('invite-300-0123456789').body, /300개/);
+  assert.match(personal('invite-quiz-0123456789').title, /첫 퀴즈/);
   assert.equal(personal('invite-x'), null);
   assert.equal(footprintLabel('coupon', 300).name, '초대 선물');
 });

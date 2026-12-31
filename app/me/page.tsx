@@ -118,7 +118,7 @@ export default async function MePage() {
         </section>
       )}
 
-      {invite && <InviteCard invite={invite} site={process.env.NEXT_PUBLIC_SITE_URL ?? 'https://class.yuniq-coding.shop'} />}
+      {invite && <InviteCard invite={invite} />}
 
       {/* 학생·강사 구역(2026-12-14). 위 레벨·발자국·캐릭터·마을과 아래 계정 정보는 두 모드 공통 */}
       <MeModeSections teacher={teacher} game={open}
