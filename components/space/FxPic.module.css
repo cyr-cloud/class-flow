@@ -1,0 +1,3 @@
+/* 스킬 소품 그림(GAME-342). 크기는 쓰는 곳에서 준다 */
+.pic { display: block; height: auto; max-width: none; pointer-events: none; user-select: none; }
+.icon { display: inline-block; margin: -4px 5px -4px 0; vertical-align: middle; }

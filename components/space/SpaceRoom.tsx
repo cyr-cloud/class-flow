@@ -1103,7 +1103,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     addFx([{ pid, kind: skill.kind, from: true, left }], skill.self ?? skill.ms);
     const cast = { id: ++counter.current, left };
     setCasts((v) => ({ ...v, [pid]: cast }));
-    setTimeout(() => setCasts((v) => { if (v[pid]?.id !== cast.id) return v; const n = { ...v }; delete n[pid]; return n; }), CAST_MS);
+    setTimeout(() => setCasts((v) => { if (v[pid]?.id !== cast.id) return v; const n = { ...v }; delete n[pid]; return n; }), skill.cast ?? CAST_MS);
     if (skill.wide) {
       const id = ++counter.current;
       setWides((v) => (v.some((x) => x.pid === pid) ? v : [...v, { id, pid, kind: skill.kind, x: p.x, y: p.y }]));

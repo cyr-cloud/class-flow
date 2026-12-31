@@ -5,7 +5,7 @@ export type SkillKind = 'solve' | 'stars' | 'soldout' | 'royal' | 'roses' | 'spo
   | 'frog' | 'fire' | 'fortune' | 'film' | 'story' | 'wave' | 'alibi' | 'sepia' | 'shop' | 'float' | 'halo' | 'aurora' | 'bow' | 'starlight' | 'quake'
   | 'shield' | 'praise' | 'like' | 'cheer' | 'reboot' | 'waltz' | 'wish' | 'nose' | 'secret' | 'portrait'
   | 'idea' | 'sprite' | 'bless' | 'gold' | 'blossom' | 'levelup' | 'welcome' | 'award' | 'hero' | 'ribbon' | 'poem' | 'trip' | 'propeller' | 'beat' | 'puzzle' | 'wormhole' | 'lunch' | 'analyze' | 'spin' | 'constellation' | 'inspect' | 'ledger' | 'treasure' | 'ink' | 'melody';
-export interface Skill { kind: SkillKind; icon: string; name: string; how: string; /** 보이는 시간(ms) */ ms: number; /** 이 거리 안 사람에게도 효과가 보인다 */ near?: number; /** 몇 명까지 걸리는지(없으면 NEAR_MAX) */ max?: number; /** 땅과 화면 전체에 펼쳐진다 */ wide?: boolean; /** 희귀: 가장 가까운 한 사람에게만 */ one?: boolean; /** 쓴 사람에게 보이는 시간이 다르면 */ self?: number; /** 다른 사람에게는 이만큼 뒤에 걸린다(칼이 닿는 순간) */ delay?: number }
+export interface Skill { kind: SkillKind; icon: string; name: string; how: string; /** 보이는 시간(ms) */ ms: number; /** 이 거리 안 사람에게도 효과가 보인다 */ near?: number; /** 몇 명까지 걸리는지(없으면 NEAR_MAX) */ max?: number; /** 땅과 화면 전체에 펼쳐진다 */ wide?: boolean; /** 희귀: 가장 가까운 한 사람에게만 */ one?: boolean; /** 쓴 사람에게 보이는 시간이 다르면 */ self?: number; /** 다른 사람에게는 이만큼 뒤에 걸린다(칼이 닿는 순간) */ delay?: number; /** 동작 그림을 보이는 시간이 다르면(산은 관복을 입은 모습을 오래) */ cast?: number }
 export const SKILLS: Readonly<Record<number, Skill>> = {
   // 나머지 희귀 스물다섯 명(GAME-334, 2026-12-30 사용자 「아까 대로 만들어」)
   41: { kind: 'idea', icon: '💡', name: '아하! 주문', how: '가장 가까운 한 사람의 머리에 전구가 켜져요', ms: 4500, near: 200, max: 1, one: true, delay: 700 },
@@ -28,7 +28,7 @@ export const SKILLS: Readonly<Record<number, Skill>> = {
   91: { kind: 'analyze', icon: '📊', name: 'AI 분석', how: '가장 가까운 한 사람의 좋은 점을 분석해 줘요', ms: 6500, near: 200, max: 1, one: true, delay: 700 },
   92: { kind: 'spin', icon: '🪐', name: '무중력 턴', how: '가장 가까운 한 사람이 떠올라 천천히 한 바퀴 돌아요', ms: 6000, near: 200, max: 1, one: true, delay: 700 },
   93: { kind: 'constellation', icon: '✨', name: '나만의 별자리', how: '가장 가까운 한 사람의 이름으로 별자리를 그려요', ms: 6500, near: 200, max: 1, one: true, delay: 700 },
-  110: { kind: 'inspect', icon: '🐴', name: '암행어사 출두', how: '마패를 내밀면 가장 가까운 한 사람이 깜짝 놀라요', ms: 4800, near: 200, max: 1, one: true, delay: 700 },
+  110: { kind: 'inspect', icon: '🐴', name: '암행어사 출두', how: '관복으로 갈아입고 마패를 내밀면 가장 가까운 한 사람이 깜짝 놀라요', ms: 4800, cast: 2800, near: 200, max: 1, one: true, delay: 700 },
   111: { kind: 'ledger', icon: '📖', name: '저승 명부', how: '명부를 펼쳐 가장 가까운 한 사람의 긴 수명을 알려 줘요', ms: 6000, near: 200, max: 1, one: true, delay: 700 },
   112: { kind: 'treasure', icon: '🪙', name: '금 나와라 뚝딱', how: '도깨비방망이로 가장 가까운 한 사람에게 금은보화를 쏟아요', ms: 5000, near: 200, max: 1, one: true, delay: 700 },
   113: { kind: 'ink', icon: '🖌️', name: '먹그림 꽃밭', how: '가장 가까운 한 사람 둘레에 먹그림 꽃과 나비를 그려요', ms: 6000, near: 200, max: 1, one: true, delay: 700 },
