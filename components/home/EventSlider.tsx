@@ -26,6 +26,13 @@ const december2026 = () => { const k = new Date(Date.now() + 9 * 3600 * 1000); r
 const tagWithDate = (tag: string, date: string) => (/^(NEW|EVENT|VIDEO) /.test(tag) ? tag.replace(" ", ` ${date} `) : `${tag} (${date})`);
 
 const SLIDES: Slide[] = [
+  {
+    // 골목 마을 소개영상(ZONE-VID-05). 길이와 제목은 ZoneOpenDialog ZONE_INFO.golmok, 여는 조건은 lib/characters/model.ts openCollections 그대로. 손님이 누구인지는 적지 않는다
+    id: "golmok-video", posted: "2026-12-31", tag: "NEW 골목 마을 소개영상", title: "종이별만 두고 가는 손님, 누구일까요?", village: true, tone: "bg-[#f6ead9]",
+    text: "골목 마을 소개영상 「CHAPTER 5. 마지막 손님」이 나왔어요. 골목에 들어가면 바로 볼 수 있어요. 크리에이터 스튜디오 기본 캐릭터 8명을 모두 모으거나 골목 마을 캐릭터가 한 명이라도 있으면 골목이 열려요.",
+    chips: ["🎬 3분 11초", "🏮 골목 주민 16명 등장", "▶ 언제든 다시 보기", "AI로 만든 영상, 목소리, 노래"],
+    art: <Image src="/home/golmok-chapter5.webp" alt="꽃집 앞에서 노란 종이별을 보는 골목 주민 세 사람" fill sizes="(min-width: 768px) 50vw, 100vw" unoptimized className="object-cover object-[50%_10%]" />,
+  },
   // 최신 소식이 앞에(2026-12-03 사용자 「지금까지 작업한거 메인페이지 배너에도 최신거위주로」)
   // 2026-12-05 사용자 「큰 기능 나올 때마다 공지 및 배너에 반영」 — 12/3~12/5에 나온 것 6장. 숫자는 실제 규칙 그대로
   // (운세: lib/space/fortune · 집중왕: DB award_village_mvp 100 · 훈련장: lib/space/trainRules · OX: lib/space/ox · 드래곤: lib/space/pets)
