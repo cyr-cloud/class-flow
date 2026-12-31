@@ -10,3 +10,12 @@ export async function settleAiGallery(): Promise<boolean> {
   if (error) console.error('[ai-gallery-settle]', error.code);
   return !error;
 }
+
+// 지난달 「내 채널」 1~3위 보상(GAL-15). 한 달에 한 번만 준다. 달이 바뀐 뒤 누가 내 채널을 열면 그때 먼저 나간다
+export async function settleChannels(): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return false;
+  const { error } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).rpc('channel_settle');
+  if (error) console.error('[channel-settle]', error.code);
+  return !error;
+}

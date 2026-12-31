@@ -99,7 +99,9 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
 // 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 1,000과 함께 'mvp-YYYY-MM-부문'을 넣는다
 /** 1·2·3위 발자국(DB award_village_mvp와 같게) */
 export const MVP_PRIZE = [1000, 500, 300];
-const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕', focus: '⏱️ 집중왕' };
+const MVP_TITLE: Record<string, string> = { study: '🏅 참여 MVP', catch: '✨ 꼬마 AI 사냥꾼', duel: '⚔️ 대결왕', focus: '⏱️ 집중왕', case: '🗂️ 명탐정', channel: '📺 인기 채널' };
+/** 내 채널 월간 1·2·3위 발자국(GAL-15, DB channel_settle과 같게) */
+export const CHANNEL_PRIZE = [500, 300, 200];
 // 야시장 입점(GAME-309, 2026-12-30 사용자 「알림도 오게 해줘 마을에서도 볼수있게」). DB 202612301900_stall_notices가 'stall-종류-신청번호'로 넣는다
 const STALL: Record<string, [string, string]> = {
   new: ['야시장 입점 신청이 들어왔어요', '관리자 화면에서 그림 세 개를 확인하고 승인하거나 돌려보내 주세요.'],
@@ -117,10 +119,10 @@ export function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 
   const s = stallNotice(key);
   if (s) return { icon: '🎪', title: STALL[s][0], body: STALL[s][1], letter: false, href: s === 'new' ? '/admin/stalls' : '/space' };
   // GAME-126 · 2026-12-08 사용자 「각 부문별 1등 100, 2등 50, 3등 30」 — 2·3위는 'mvp-YYYY-MM-부문-2' · '-3'
-  const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel|focus)(?:-([23]))?$/.exec(key);
+  const m = /^mvp-(\d{4})-(\d{2})-(study|catch|duel|focus|case|channel)(?:-([23]))?$/.exec(key);
   if (m) {
     const place = Number(m[4] ?? 1);
-    return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} ${place}위, 축하해요!`, body: `선물로 발자국 ${MVP_PRIZE[place - 1].toLocaleString()}개를 넣어 드렸어요. 다음 달에도 기대할게요!`, letter: false, href: '/me/footprints' };
+    return { icon: '🏆', title: `${Number(m[2])}월 ${MVP_TITLE[m[3]]} ${place}위, 축하해요!`, body: `선물로 발자국 ${(m[3] === 'channel' ? CHANNEL_PRIZE : MVP_PRIZE)[place - 1].toLocaleString()}개를 넣어 드렸어요. 다음 달에도 기대할게요!`, letter: false, href: '/me/footprints' };
   }
   return PERSONAL[key] ?? null;
 }

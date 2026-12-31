@@ -7,16 +7,18 @@ import { useEffect, useRef, useState } from "react";
 import { noticePage, noticePages } from "@/lib/space/noticePage";
 import GuestbookPanel from "./GuestbookPanel";
 
-export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", MvpRow[]> & { focus?: MvpRow[] } }
+export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", MvpRow[]> & { focus?: MvpRow[]; case?: MvpRow[] } }
 /** rank: 같은 수치면 같은 등수(1·1·3, GAME-127). 예전 DB면 없어서 줄 순서로 센다 */
 export interface MvpRow { name: string; value: number; rank?: number }
 
 /** 탭마다 아래 설명이 바뀐다(2026-12-04 「설명은 탭에 맞게 바뀌는 게 낫지 않나」) */
-const MVP: { key: "study" | "catch" | "duel" | "focus"; title: string; unit: string; about: string }[] = [
+type MvpKind = "study" | "catch" | "duel" | "focus" | "case";
+const MVP: { key: MvpKind; title: string; unit: string; about: string }[] = [
   { key: "study", title: "🏅 참여 MVP", unit: "경험치", about: "출석, 강아지 퀴즈, 작전본부 의뢰로 이번 달에 쌓은 경험치 순위예요. 전체 레벨 순위는 사이트 「레벨 랭킹」에서 볼 수 있어요." },
   { key: "catch", title: "✨ 꼬마 AI 사냥꾼", unit: "번 잡음", about: "마을에 가끔 나타나는 꼬마 AI를 가까이 가서 잡은 횟수 순위예요." },
   { key: "duel", title: "⚔️ 대결왕", unit: "승", about: "마을에서 다른 친구와 퀴즈 대결을 해서 이긴 횟수 순위예요." },
   { key: "focus", title: "⏱️ 집중왕", unit: "분", about: "마을에서 「📖 집중하기」로 끝까지(또는 끝내기 전까지) 집중한 시간 순위예요." },
+  { key: "case", title: "🗂️ 명탐정", unit: "건 해결", about: "이번 달에 사건 수첩에서 처음 해결한 사건 수 순위예요. 다시 푼 사건은 세지 않아요." },
 ];
 const MEDAL = ["🥇", "🥈", "🥉"];
 /** 집중 분 → 「2시간 5분」 */
@@ -36,7 +38,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"notice" | "guest" | "fame">("notice");
-  const [kind, setKind] = useState<"study" | "catch" | "duel" | "focus">("study");
+  const [kind, setKind] = useState<MvpKind>("study");
   const [pageWant, setPage] = useState(1);
   const pages = noticePages(data?.notices.length ?? 0);
   const page = Math.min(pageWant, pages); // 지워서 쪽이 줄면 마지막 쪽으로

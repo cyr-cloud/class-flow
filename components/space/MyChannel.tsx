@@ -116,6 +116,7 @@ export default function MyChannel() {
       {tab === "rank" && (
         <section>
           <h3 className="text-sm font-bold">📺 {Number(mm)}월 인기 채널 <span className="text-xs font-normal text-mute">이번 달 늘어난 구독자, 매달 1일 새로 시작</span></h3>
+          <p className="mt-1 text-xs text-mocha-deep">🎁 다음 달 1일에 1위 500, 2위 300, 3위 200 발자국을 선물해요. 같은 수치면 같은 등수예요.</p>
           {ch.top.length ? (
             <ol className="mt-2 space-y-1">
               {ch.top.map((t) => (

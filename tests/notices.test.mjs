@@ -47,6 +47,12 @@ test('명예의 전당 2·3위 쪽지(GAME-126): 순위와 발자국 500·300', 
   assert.equal(noticeList([{ key: 'mvp-2026-12-focus-4', created_at: '2027-01-01T00:00:00Z', read_at: null }], at).length, 0);
 });
 
+test('명탐정과 인기 채널 쪽지(GAL-15): 채널은 500·300·200', () => {
+  const at = new Date('2027-02-01T00:00:00+09:00'), one = (key) => noticeList([{ key, created_at: '2027-01-01T00:00:00Z', read_at: null }], at)[0];
+  assert.equal(one('mvp-2026-12-case').title, '12월 🗂️ 명탐정 1위, 축하해요!'); assert.match(one('mvp-2026-12-case').body, /발자국 1,000개를/);
+  assert.equal(one('mvp-2026-12-channel-3').title, '12월 📺 인기 채널 3위, 축하해요!'); assert.match(one('mvp-2026-12-channel').body, /발자국 500개를/); assert.match(one('mvp-2026-12-channel-3').body, /발자국 200개를/);
+});
+
 test('year-end survey banner: shows Dec 4 to Dec 15 (KST) only, then disappears by itself', () => {
   const at = (t) => activeBanner(new Date(t));
   assert.equal(at('2026-12-03T23:59:59+09:00'), null);
