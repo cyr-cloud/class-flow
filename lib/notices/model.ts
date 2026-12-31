@@ -117,6 +117,7 @@ const STALL: Record<string, [string, string]> = {
 export const stallNotice = (key: string) => /^stall-(new|ok|no|sold|cancel|done|back|got)-\d+$/.exec(key)?.[1] ?? null;
 // 룸메이트(GAME-287). DB 202612311200_house_mate가 'mate-종류-번호'로 넣는다. 집 창은 마을에서 그 집을 누르거나 위쪽 존 이름을 누르면 열린다
 const MATE: Record<string, [string, string]> = {
+  wish: ['함께 살고 싶다는 사람이 있어요', '마을 게시판의 「룸메 구해요」나 내 집 창에서 누구인지 보고 고를 수 있어요.'],
   ask: ['함께 살자는 부탁이 왔어요', '마을 위쪽의 존 이름을 누르면 맨 위에 있어요. 3일 안에 답해 주세요.'],
   yes: ['룸메이트가 생겼어요!', '다음 월세 날부터 월세를 반씩 나눠 내요.'],
   no: ['함께 살기를 거절했어요', '집 창에서 다른 사람에게 부탁할 수 있어요.'],

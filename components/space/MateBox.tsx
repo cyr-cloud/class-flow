@@ -4,7 +4,8 @@
 // 집주인이 부탁하고 상대가 수락하면 함께 산다. 월세는 반씩. 규칙은 DB house_mate_act, house_settle이 지킨다.
 import { useEffect, useRef, useState } from "react";
 import type { Guest } from "@/lib/space/houseEntry";
-import { parseBoard, type HouseBoard, type HouseInfo, type MateDo } from "@/lib/space/houses";
+import { mateBoard, MateWishes } from "./MatePosts";
+import { parseBoard, type HouseBoard, type HouseInfo, type MateBoard, type MateDo } from "@/lib/space/houses";
 
 const n = (v: number) => v.toLocaleString("ko-KR");
 const small = "rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-bold disabled:opacity-50";
@@ -21,6 +22,10 @@ export default function MateBox({ info, asked, rent, onBoard }: { info: HouseInf
     const w = setTimeout(() => { post("houseentry", { find: word }).then((d) => { if (t === turn.current) setFound(Array.isArray(d.people) ? d.people : []); }, () => {}); }, 250);
     return () => clearTimeout(w);
   }, [q]);
+  // 게시판 글을 보고 함께 살고 싶다고 한 사람
+  const [wish, setWish] = useState<MateBoard["wishes"]>([]), seek = info.mine && !info.mate;
+  useEffect(() => { if (!seek) return; let on = true; mateBoard().then((b) => { if (on) setWish(b.wishes.filter((w) => w.house === info.id)); }, () => {}); return () => { on = false; }; }, [seek, info.id]);
+  const take = async (id: string, house: string) => { if (busy) return; setBusy(true); setSay(""); try { await mateBoard({ do: "take", user: id, house }); const b = parseBoard((await post("house", {})).board); if (b) onBoard(b); } catch (e) { setSay((e as Error).message); } finally { setBusy(false); } };
   const act = async (what: MateDo, done: string, user?: string) => {
     if (busy) return; setBusy(true); setSay("");
     try { const b = parseBoard((await post("housemate", { do: what, house: info.id, user })).board); if (!b) throw Error("다시 불러와 주세요."); onBoard(b); setSay(done); setQ(""); setFound([]); setSure(false); } catch (e) { setSay((e as Error).message); } finally { setBusy(false); }
@@ -58,6 +63,8 @@ export default function MateBox({ info, asked, rent, onBoard }: { info: HouseInf
     {info.asked ? <div className="mt-2 flex items-center gap-2"><span className="mr-auto">{info.asked} 님의 답을 기다려요(3일)</span><button type="button" disabled={busy} onClick={() => void act("cancel", "부탁을 거두었어요.")} className={small}>거두기</button></div> : <>
       <input value={q} maxLength={20} placeholder="함께 살 사람 닉네임" aria-label="함께 살 사람 닉네임" autoComplete="off" onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) setFound([]); }} className="mt-2 w-full rounded-xl border border-line-strong bg-paper px-3 py-2 text-sm" />
       {q.trim() && <ul className="mt-2 space-y-1">{found.length === 0 && <li className="text-mute">찾는 사람이 없어요.</li>}{found.map((g) => <li key={g.id} className="flex items-center gap-2 rounded-xl bg-paper px-3 py-1.5"><span className="mr-auto min-w-0 truncate">{g.name}</span><button type="button" disabled={busy} onClick={() => void act("ask", `${g.name} 님에게 물어봤어요.`, g.id)} className={small}>함께 살자고 하기</button></li>)}</ul>}
+      <p className="mt-1.5 text-xs text-mute">마을 게시판의 「룸메 구해요」에 글을 올려 구할 수도 있어요.</p>
     </>}
+    {wish.length > 0 && <><p className="mt-3 font-bold">함께 살고 싶다는 사람</p><MateWishes list={wish} busy={busy} onTake={(id, house) => void take(id, house)} /></>}
   </>);
 }

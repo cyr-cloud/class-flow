@@ -148,3 +148,17 @@ export function leftText(ms: number): string {
   return d ? `${d}일 ${h % 24}시간` : h ? `${h}시간 ${Math.floor((ms % 3600000) / 60000)}분` : `${Math.max(1, Math.floor(ms / 60000))}분`;
 }
 export const houseTitle = (h: House) => `${h.zone === 'fantasy' ? '판타지 모험대' : '중세 왕국'}, ${HOUSE_NAMES[h.style]}`;
+
+// 마을 게시판 「룸메 구해요」(GAME-358). DB house_mate_board
+export interface MatePost { id: string; name: string; body: string; at: string; mine: boolean; /** 집주인이 쓴 글이면 그 집. 없으면 집을 구하는 글 */ house: string | null; grade: number; hidden: boolean; reported: boolean; wished: boolean }
+export interface MateBoard { home: string | null; mate: boolean; admin: boolean; posts: MatePost[]; wishes: { id: string; name: string; house: string }[] }
+export const MATE_BOARD_DOS = ['post', 'remove', 'report', 'wish', 'unwish', 'take'] as const;
+export const isMateBoardDo = (v: unknown): v is (typeof MATE_BOARD_DOS)[number] => MATE_BOARD_DOS.includes(v as (typeof MATE_BOARD_DOS)[number]);
+/** 룸메이트 한 사람이 한 주에 내는 월세 */
+export const mateRent = (h: House) => HOUSE_RENT[h.zone] / 2;
+export function readMateBoard(v: unknown): MateBoard | null {
+  const b = v as Partial<MateBoard> | null; if (!b || !Array.isArray(b.posts)) return null;
+  return { home: isHouseId(b.home) ? b.home : null, mate: !!b.mate, admin: !!b.admin,
+    posts: b.posts.filter((p) => p && typeof p.id === 'string' && typeof p.body === 'string').map((p) => ({ id: p.id, name: String(p.name ?? '이름 없음'), body: p.body, at: String(p.at), mine: !!p.mine, house: isHouseId(p.house) ? p.house : null, grade: Number(p.grade) || 1, hidden: !!p.hidden, reported: !!p.reported, wished: !!p.wished })),
+    wishes: Array.isArray(b.wishes) ? b.wishes.filter((w) => w && typeof w.id === 'string' && isHouseId(w.house)).map((w) => ({ id: w.id, name: String(w.name ?? '이름 없음'), house: w.house })) : [] };
+}
