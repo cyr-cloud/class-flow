@@ -9,7 +9,7 @@ import GuestbookPanel from "./GuestbookPanel";
 
 export interface BoardData { month: number; notices: { id: number; body: string; at: string }[]; mvp: Record<"study" | "catch" | "duel", MvpRow[]> & { focus?: MvpRow[]; case?: MvpRow[] } }
 /** rank: 같은 수치면 같은 등수(1·1·3, GAME-127). 예전 DB면 없어서 줄 순서로 센다 */
-export interface MvpRow { name: string; value: number; rank?: number }
+export interface MvpRow { name: string; value: number; rank?: number; /** 명탐정만: 해결한 사건 수, 틀린 답, 힌트(GAL-16) */ cases?: number; miss?: number; hint?: number }
 
 /** 탭마다 아래 설명이 바뀐다(2026-12-04 「설명은 탭에 맞게 바뀌는 게 낫지 않나」) */
 type MvpKind = "study" | "catch" | "duel" | "focus" | "case";
@@ -18,7 +18,7 @@ const MVP: { key: MvpKind; title: string; unit: string; about: string }[] = [
   { key: "catch", title: "✨ 꼬마 AI 사냥꾼", unit: "번 잡음", about: "마을에 가끔 나타나는 꼬마 AI를 가까이 가서 잡은 횟수 순위예요." },
   { key: "duel", title: "⚔️ 대결왕", unit: "승", about: "마을에서 다른 친구와 퀴즈 대결을 해서 이긴 횟수 순위예요." },
   { key: "focus", title: "⏱️ 집중왕", unit: "분", about: "마을에서 「📖 집중하기」로 끝까지(또는 끝내기 전까지) 집중한 시간 순위예요." },
-  { key: "case", title: "🗂️ 명탐정", unit: "건 해결", about: "이번 달에 사건 수첩에서 처음 해결한 사건 수 순위예요. 다시 푼 사건은 세지 않아요." },
+  { key: "case", title: "🗂️ 명탐정", unit: "점", about: "이번 달에 처음 해결한 사건의 점수를 모두 더한 순위예요. 사건 하나는 난이도마다 100점에서, 틀린 답과 힌트는 하나에 5%, 넘어간 퍼즐은 10%씩 빠져요. 해결하면 절반은 꼭 받아요. 같은 달에 다시 풀면 점수를 올릴 수 있고(난이도마다 90점까지), 더 높은 점수가 남아요." },
 ];
 const MEDAL = ["🥇", "🥈", "🥉"];
 /** 집중 분 → 「2시간 5분」 */
@@ -135,7 +135,7 @@ export default function BoardDialog({ data, admin, onChange, onClose }: { data: 
                       {rows.map((r, i) => (
                         <li key={i} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${(r.rank ?? i + 1) === 1 ? "bg-[#fff4d6]" : "bg-cream"}`}>
                           <span aria-hidden="true" className="text-2xl">{MEDAL[(r.rank ?? i + 1) - 1]}</span>
-                          <b className="min-w-0 flex-1 break-all text-base">{r.name}</b>
+                          <b className="min-w-0 flex-1 break-all text-base">{r.name}{r.cases !== undefined && <span className="block text-xs font-normal text-ink-soft">{r.cases}건 해결, 틀린 답 {r.miss ?? 0}번, 힌트 {r.hint ?? 0}번</span>}</b>
                           <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-soft">{m.key === "focus" ? minutes(r.value) : `${r.value} ${m.unit}`}</span>
                         </li>
                       ))}
