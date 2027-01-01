@@ -62,3 +62,9 @@ test('야시장 팻말은 금, 토, 일에만 걸리고 6시 전에는 여는 �
   assert.deepEqual(['2026-12-31T23:59:00', '2027-01-01T00:00:00', '2027-01-03T23:59:00', '2027-01-04T00:00:00'].map((s) => nightMarketDay(at(s))), [false, true, true, false]);
   assert.equal(nightMarketNext(at('2027-01-01T17:59:00')), '오늘 저녁 6시'); assert.equal(nightMarketNext(at('2027-01-01T18:00:00')), '지금 열려 있어요');
 });
+test('천막 팻말의 값: 「몇 개부터」가 아니라 발자국 값으로 읽힌다', async () => {
+  const { stallPrice } = await import('../lib/space/stallModel.ts');
+  assert.equal(stallPrice([{ price: 50 }, { price: 250 }, { price: 15 }]), '발자국 15~250개');
+  assert.equal(stallPrice([{ price: 50 }, { price: 50 }, { price: 50 }]), '발자국 50개');
+  assert.ok(!/개부터`/.test(read('components/space/SpaceRoom.tsx')));
+});

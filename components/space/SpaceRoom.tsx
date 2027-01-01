@@ -106,7 +106,7 @@ import RaceWatch from "./RaceWatch";
 import GatherNames from "./GatherNames";
 import { useBackGuard } from "./useBackGuard";
 import { askStall } from "./stallClient";
-import { stallDay, stallFull, stallNext, type StallBoard } from "@/lib/space/stallModel";
+import { stallDay, stallFull, stallNext, stallPrice, type StallBoard } from "@/lib/space/stallModel";
 import { WideGround, WideSky, type Wide } from "./WideFx";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
@@ -2833,7 +2833,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {shop.pieces.map((g, n) => g.image && <img key={g.id} className={styles.stallGood} src={g.image} alt="" aria-hidden="true" draggable={false} style={{ left: p.x + (n - 1) * 66, top: p.y - 104, width: 62, height: 84, objectFit: "contain", zIndex: Math.round(p.y) + 1 }} />)}
             <button type="button" className={styles.stallSign} data-main="" data-brand={shop.brand.length > 7 ? "long" : ""} tabIndex={-1} style={{ left: p.x, top: p.y - 226 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setStallOpen(shop.id); }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <b>{shop.logoImage ? <img src={shop.logoImage} alt="" /> : "🐾"}{shop.brand}</b><small>{gmNight ? `예약받는 중, ${shop.kind === "mix" ? `${shop.price}개부터` : `하나에 ${shop.price}개`}` : "오픈 준비 중"}</small></button>
+              <b>{shop.logoImage ? <img src={shop.logoImage} alt="" /> : "🐾"}{shop.brand}</b><small>{gmNight ? `예약받는 중, ${stallPrice(shop.pieces)}` : "오픈 준비 중"}</small></button>
           </Fragment>;
           if (!id) return <button key={p.kind} type="button" className={styles.stallSign} data-main="" data-apply="" tabIndex={-1} style={{ left: p.x, top: p.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}><b>입점 신청</b><small>내 물건 팔기, 눌러 보기</small></button>;
           const open = () => { keys.current.clear(); target.current = null; setNightOpen(id); };

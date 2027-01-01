@@ -45,3 +45,6 @@ export const stallWeekend = (friday: string) => `${stallDay(friday)}부터 ${sta
 export const stallSend = (friday: string) => stallDay(friday, 10);
 /** 파는 날이 지났는데 하나도 안 팔린 세트: 만들지 않는다 */
 export const stallUnsold = (i: StallItem, today: string) => i.status === 'ok' && i.count === 0 && today >= day(i.week, 3).toISOString().slice(0, 10);
+
+/** 천막 팻말의 값. 「15개부터」는 열다섯 개 이상 사야 하는 말로 읽혀서(2027-01-01 사용자) 발자국 값이라고 적는다 */
+export const stallPrice = (pieces: { price: number }[]) => { const p = pieces.map((x) => x.price), a = Math.min(...p), b = Math.max(...p); return p.length ? `발자국 ${a === b ? a : `${a}~${b}`}개` : ''; };
