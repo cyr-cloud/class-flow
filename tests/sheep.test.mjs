@@ -35,3 +35,15 @@ test('걷는 사람보다 빠르지만 달리면 잡을 수 있고, 멀어지면
     assert.ok(Math.hypot(off.dx, off.dy) < 5);
   }
 });
+test('사람이 어느 거리에 서 있어도 달아나기와 돌아서기를 되풀이하며 떨지 않는다', async () => {
+  const { gait } = await import('../lib/space/sheep.ts'); const T = Date.now();
+  for (const d of [60, 150, 240, 260, 300, 350]) for (let i = 0; i < SHEEP_COUNT; i++) {
+    const s0 = sheepAt(T)[i], me = { x: s0.x + d, y: s0.y }, off = { dx: 0, dy: 0 }, g = { x: s0.x, y: s0.y, vx: 0, speed: 0, left: s0.left, turned: 0 };
+    let run = false, left = g.left, swaps = 0, turns = 0;
+    for (let t = 0; t < 10_000; t += 33) {
+      const s = sheepAt(T + t)[i], r = flee(s, off, me, 33); gait(g, s.x + off.dx, s.y + off.dy, t, 33);
+      if (r !== run) swaps++; if (g.left !== left) turns++; run = r; left = g.left;
+    }
+    assert.ok(swaps <= 8 && turns <= 8, `양 ${i}, 거리 ${d}: 전환 ${swaps}, 돌아서기 ${turns}`);
+  }
+});

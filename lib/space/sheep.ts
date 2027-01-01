@@ -41,15 +41,31 @@ export function sheepAt(now: number): Sheep[] {
   return out;
 }
 
-/** 달아나기: 원래 자리에서 밀려난 만큼(dx, dy)을 고쳐 쓴다. 사람이 멀어지면 천천히 돌아온다 */
-export function flee(at: Spot, off: { dx: number; dy: number }, me: Spot | null, ms: number): boolean {
+/** 달아나기 시작하면 이만큼 멀어질 때까지 계속 달아나고, 사람이 이보다 멀어져야 제자리로 돌아온다.
+ *  시작하는 거리와 멈추는 거리가 같으면 그 경계에서 1초에 18번씩 달아나기와 돌아오기를 되풀이해 앞뒤로 떤다(2027-01-01 사용자 「양들이 겁나 흔들리면서 다녀, 앞뒤로」) */
+export const FLEE_STOP = FLEE_NEAR + 90, BACK_FROM = FLEE_STOP + 80, BACK_SPEED = 120;
+export interface Away { dx: number; dy: number; run?: boolean }
+
+/** 달아나기: 원래 자리에서 밀려난 만큼(dx, dy)을 고쳐 쓴다. 사람이 멀어지면 걸어서 돌아온다 */
+export function flee(at: Spot, off: Away, me: Spot | null, ms: number): boolean {
   const s = Math.min(ms, 100) / 1000, x = at.x + off.dx, y = at.y + off.dy, d = me ? Math.hypot(x - me.x, y - me.y) : Infinity;
-  if (me && d < FLEE_NEAR) {
+  off.run = !!me && d < (off.run ? FLEE_STOP : FLEE_NEAR);
+  if (me && off.run) {
     // 곧게만 달아나지 않고 갈지자로 튄다
     const k = FLEE_SPEED * s / (d || 1), z = Math.sin(x / 70 + y / 90) * 0.7, dx = off.dx + ((x - me.x) - (y - me.y) * z) * k, dy = off.dy + ((y - me.y) + (x - me.x) * z) * k, far = Math.hypot(dx, dy), fit = Math.min(1, FLEE_MAX / (far || 1));
     off.dx = dx * fit; off.dy = dy * fit;
     return true;
   }
-  const back = Math.max(0, 1 - s * 0.9); off.dx *= back; off.dy *= back;
+  const far = Math.hypot(off.dx, off.dy);
+  if (d > BACK_FROM && far > 0) { const back = Math.max(0, 1 - BACK_SPEED * s / far); off.dx *= back; off.dy *= back; }
   return false;
+}
+
+/** 실제로 움직인 쪽을 본다. 잠깐 멈칫하거나 조금 밀린 것으로는 돌아서지 않고, 한번 돌아서면 0.4초는 그대로 둔다 */
+export interface Gait { x: number; y: number; vx: number; speed: number; left: boolean; turned: number }
+export function gait(g: Gait, x: number, y: number, t: number, ms: number): Gait {
+  const s = Math.max(ms, 1) / 1000, k = Math.min(1, ms / 160), vx = (x - g.x) / s, v = Math.hypot(x - g.x, y - g.y) / s;
+  g.vx += (vx - g.vx) * k; g.speed += (v - g.speed) * k; g.x = x; g.y = y;
+  if (Math.abs(g.vx) > 9 && g.vx < 0 !== g.left && t - g.turned > 400) { g.left = g.vx < 0; g.turned = t; }
+  return g;
 }

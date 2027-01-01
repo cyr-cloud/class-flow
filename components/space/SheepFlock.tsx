@@ -2,8 +2,8 @@
 
 // 새해 붉은 양 떼(GAME-335). 자리는 lib/space/sheep.ts가 시각으로 정한다. 다시 그리지 않고 매 장면 위치만 옮긴다
 import { useEffect, useRef } from "react";
-import { pace, paceOf } from "@/lib/space/calm";
-import { CATCH_NEAR, flee, SHEEP_COUNT, sheepAt, type Sheep } from "@/lib/space/sheep";
+import { pace, paceOf, put } from "@/lib/space/calm";
+import { CATCH_NEAR, flee, gait, SHEEP_COUNT, sheepAt, type Away, type Gait, type Sheep } from "@/lib/space/sheep";
 import type { Spot } from "@/lib/space/world";
 import styles from "./SheepFlock.module.css";
 
@@ -13,7 +13,8 @@ export default function SheepFlock({ me, caught, onNear, onCatch }: { me: () => 
   const now = useRef({ me, onNear, caught });
   useEffect(() => { now.current = { me, onNear, caught }; });
   useEffect(() => {
-    const off = Array.from({ length: SHEEP_COUNT }, () => ({ dx: 0, dy: 0, rest: 0 }));
+    const off = Array.from({ length: SHEEP_COUNT }, (): Away & { rest: number } => ({ dx: 0, dy: 0, rest: 0 }));
+    const walk: Gait[] = sheepAt(Date.now()).map((s) => ({ x: s.x, y: s.y, vx: 0, speed: 0, left: s.left, turned: 0 }));
     let last = performance.now(), near: number | null = null;
     const draw = (t: number) => {
       const ms = t - last; last = t;
@@ -28,8 +29,9 @@ export default function SheepFlock({ me, caught, onNear, onCatch }: { me: () => 
         if (!el) return;
         el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         el.style.zIndex = String(Math.round(y));
-        const left = run && mine ? x < mine.x : s.left;
-        el.dataset.left = String(left); el.dataset.pose = held ? "hop" : run ? "run" : s.graze || t < off[i].rest ? "graze" : "walk";
+        const g = gait(walk[i], x, y, t, ms);
+        // 구석에 몰려 더 못 가면 제자리 뛰기 대신 선다
+        put(el, "left", String(g.left)); put(el, "pose", held ? "hop" : run && g.speed > 60 ? "run" : g.speed < 16 || t < off[i].rest ? "graze" : "walk");
       });
       const id = (best as { id: number } | null)?.id ?? null;
       if (id !== near) { near = id; now.current.onNear(id); }
