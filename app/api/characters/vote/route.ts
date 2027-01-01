@@ -3,11 +3,13 @@ import { gameMessage } from '@/lib/auth/gameState';
 import { authConfig } from '@/lib/auth/config';
 import { createUserClient } from '@/lib/supabase/server';
 import { characterFiles } from '@/lib/characters/files';
-import { imagePath, openCollections } from '@/lib/characters/model';
+import { HIDDEN_IDS, imagePath, openCollections } from '@/lib/characters/model';
 
 type Board = { owned: number[]; top: { id: number }[] } & Record<string, unknown>;
 /** 마을 팝업처럼 캐릭터 목록이 없는 화면을 위해 이름·그림을 붙인다. 아직 안 연 컬렉션 캐릭터는 빼서 「비밀 캐릭터」로 보이게 한다 */
-async function withNames(board: Board) {
+async function withNames(found: Board) {
+  // 공개 전 컬렉션(관리자가 미리 가진 것)은 투표 후보에서 뺀다. 이름과 그림이 없어 「115번」과 알로 보였다(2027-01-01 「이 알은 뭐야?」)
+  const board = Array.isArray(found?.owned) ? { ...found, owned: found.owned.filter((id) => !HIDDEN_IDS.includes(id)) } : found;
   const files = await characterFiles();
   if (!files || !Array.isArray(board?.owned)) return board;
   const open = new Set(openCollections(files.roster, board.owned));
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
   const headers = { 'Cache-Control': 'private, no-store' };
   const client = await createUserClient();
   if ('id' in body) {
-    if (!Number.isInteger(body.id) || (body.id as number) < 1 || (body.id as number) > 200 || typeof body.on !== 'boolean') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (!Number.isInteger(body.id) || (body.id as number) < 1 || (body.id as number) > 200 || (HIDDEN_IDS.includes(body.id as number) && body.on === true) || typeof body.on !== 'boolean') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const { data, error } = await client.rpc('cast_costume_vote', { p_id: body.id, p_on: body.on });
     if (error) return Response.json({ message: error.code === 'P0001' ? error.message : '투표하지 못했어요. 잠시 뒤 다시 해 주세요.' }, { status: error.code === 'P0001' ? 409 : 503 });
     return Response.json({ board: await withNames(data as Board) }, { headers });

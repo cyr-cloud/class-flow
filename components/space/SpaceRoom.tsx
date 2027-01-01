@@ -1851,7 +1851,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         put(p.el, "go", String(p.go));
         // 우주에서는 서 있는 그림으로 둥둥 떠 있고, 가는 쪽으로 몸이 기운다(GAME-350)
         const floats = p.place === "cosmos" && !(p === mine && magnetRef.current) && !p.sit && !p.focus && !aloft;
-        put(p.el, "float", String(floats));
+        put(p.el, "float", String(floats)); if (p.tag) put(p.tag, "float", String(floats));
         if (floats) { p.lean = (p.lean ?? 0) + (lean((p.x - p.px) / Math.max(dt, 0.004), SPEED) - (p.lean ?? 0)) * Math.min(1, dt * 7); const v = `${p.lean.toFixed(1)}deg`; if (p.el.style.getPropertyValue("--lean") !== v) p.el.style.setProperty("--lean", v); }
         p.v += (Math.min(900, Math.hypot(p.x - p.px, p.y - p.py) / Math.max(dt, 0.004)) - p.v) * Math.min(1, dt * 9);
         p.px = p.x;

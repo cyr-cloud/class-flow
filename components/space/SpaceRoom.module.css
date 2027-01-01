@@ -45,14 +45,21 @@
 .person[data-sit="true"][data-chair="true"]:not([data-go="true"]) .sitting { display: block; }
 .body .onFloor { display: none; }
 /* 우주 연구소의 떠다니기(GAME-350): 걷는 그림 대신 서 있는 그림이 오르내리고 가는 쪽으로 기운다. 그림자는 바닥에 남는다 */
-.person[data-float="true"] .body { rotate: var(--lean, 0deg); transform-origin: 50% 70%; animation: spaceBob 3.3s ease-in-out var(--gd, 0s) infinite alternate; }
+/* 사람 칸을 통째로 띄워 탈것, 펫, 왕관이 한 몸으로 움직인다(2027-01-01 「타기에서는 구름도 같이 움직여야지」, 「좀더 높이 둥실 둥실」). 그림자만 거꾸로 움직여 바닥에 남긴다 */
+.person[data-float="true"] { animation: spaceBob 2.6s ease-in-out var(--gd, 0s) infinite alternate; }
+.person[data-float="true"]:not([data-ride="true"]) .body { rotate: var(--lean, 0deg); transform-origin: 50% 70%; }
+.person[data-float="true"] :is(.petShadow, .flyShadow) { display: none; }
+.person[data-float="true"][data-vehicle][data-ride="true"] :is(.rider, .pet[data-saddle="true"] img) { animation: none !important; }
+.tag[data-float="true"] :is(.bubble, .focus, .fight, .pop, .glove, .skillOver) { margin-bottom: 52px; }
 .person[data-float="true"] .body .shadow, .person[data-float="true"] .dust, .person[data-float="true"]:not([data-ride="true"]) .body :is(.walk, .front, .backward) { display: none; }
 .person[data-float="true"][data-go="true"]:not([data-ride="true"]):not([data-face="back"]) .body .stand, .person[data-float="true"][data-go="true"]:not([data-ride="true"])[data-face="back"] .body .backStand { display: block; }
-.person[data-float="true"]::before { content: ""; position: absolute; left: -30px; top: -7px; width: 60px; height: 13px; border-radius: 50%; background: #2a244055; }
+.person[data-float="true"]::before { content: ""; position: absolute; left: -30px; top: -7px; width: 60px; height: 13px; border-radius: 50%; background: #2a244055; animation: spaceShade 2.6s ease-in-out var(--gd, 0s) infinite alternate; }
+.person[data-float="true"][data-ride="true"]::before { left: -58px; width: 116px; height: 20px; }
 .prop:is([data-kind="cs-hoop"], [data-kind="cs-hoop2"]) { animation: hoopBob 4s ease-in-out infinite alternate; }
 @keyframes hoopBob { from { translate: 0 -96px; } to { translate: 0 -124px; } }
-@keyframes spaceBob { from { translate: 0 -10px; } to { translate: 0 -26px; } }
-@media (prefers-reduced-motion: reduce) { .person[data-float="true"] .body { animation: none; translate: 0 -14px; rotate: none; } }
+@keyframes spaceBob { from { translate: 0 -30px; } to { translate: 0 -72px; } }
+@keyframes spaceShade { from { translate: 0 30px; scale: 1; } to { translate: 0 72px; scale: 0.72; } }
+@media (prefers-reduced-motion: reduce) { .person[data-float="true"] { animation: none; translate: 0 -40px; } .person[data-float="true"] .body { rotate: none; } .person[data-float="true"]::before { animation: none; translate: 0 40px; } }
 /* 춤(GAME-161): 400px 그림, 발이 바닥에서 12px 위라 그만큼 내린다. 걷기·탈것·앉기가 먼저다 */
 .body .dancing { display: none; margin-bottom: -3%; }
 /* 스킬 동작(GAME-326): 네 장면을 이은 그림을 한 번만 넘긴다. 한 장면은 600x440(서 있는 그림 360과 같은 비율) */
