@@ -6,7 +6,7 @@ import { CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES } from "@/lib/space/creator"
 import { COSMOS_EXIT, COSMOS_WORLD, COSMOS_ZONES } from "@/lib/space/cosmos";
 import { GOLMOK_EXIT, GOLMOK_WORLD, GOLMOK_ZONES } from "@/lib/space/golmok";
 import type { ReactNode } from "react";
-import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, WORLD } from "@/lib/space/world";
+import { CHRISTMAS, DOORS, GROUND, MAILBOX, PLACES, VILLAGE_ART, WORLD } from "@/lib/space/world";
 import { NPCS } from "@/lib/space/npcs";
 import { BOARD } from "@/lib/space/screen";
 import { OFFICE_AREA, OFFICE_BOSS_SEAT, OFFICE_EXIT, OFFICE_GATE, OFFICE_WORLD, OFFICE_ZONES } from "@/lib/space/office";
@@ -57,8 +57,8 @@ function Gate({ x, y, icon, name, size, side }: { x: number; y: number; icon: st
 function VillageLayer({ playing }: MapCtx) {
   return (
     <>
-      <rect width={WORLD.width} height={WORLD.height} fill="#a9b956" />
-      {GROUND.map((r, i) => <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} rx="40" fill={r.kind === "deck" ? "#c99a63" : "#eedcc0"} />)}
+      <rect width={WORLD.width} height={WORLD.height} fill={VILLAGE_ART["ground-grass"] ? "#93d660" : "#a9b956"} />
+      {GROUND.map((r, i) => <rect key={i} x={r.left} y={r.top} width={r.right - r.left} height={r.bottom - r.top} rx="40" fill={r.kind === "deck" ? "#d9a46c" : "#fbe7c8"} />)}
       {[2160, 3240].map((x) => <ellipse key={x} cx={x} cy="3266" rx="240" ry="145" fill="#8fc6d8" />)}
       {CHRISTMAS ? <path d="M2700 1440 L2890 1851 L2510 1851 Z" fill="#5f8a4a" /> : <circle cx="2700" cy="1710" r="165" fill="#8fc6d8" />}
       <rect x={MAILBOX.x - 50} y={MAILBOX.y - 90} width="100" height="100" rx="24" fill="#e2542f" stroke="#fff" strokeWidth="16" />

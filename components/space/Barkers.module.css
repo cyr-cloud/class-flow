@@ -8,7 +8,10 @@
 .sign b { display: block; font-size: 23px; line-height: 1.2; color: #ffe08a; } .sign small { display: block; margin-top: 1px; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .sign[data-mode="apply"] { background: #8f2f22; }
 .sign[data-mode="full"] { background: #55504b; }
+/* 그림 판: 글이 길어져도 판이 함께 늘어난다 */
+.sign[data-board] { min-width: 190px; padding: 43px 56px 54px; border: 0; outline: 0; box-shadow: none; background: center / 100% 100% no-repeat; }
 .barker[data-hop="true"] .sign { bottom: 121px; }
 .say { position: absolute; left: 0; bottom: 196px; transform: translateX(-50%); padding: 5px 13px; border: 2.5px solid #3a2212; border-radius: 15px; background: #fff; color: #2b211b; font-size: 15.5px; font-weight: 700; white-space: nowrap; }
 .say:empty { display: none; }
 .shade { position: absolute; left: -32px; bottom: -8px; width: 64px; height: 16px; border-radius: 50%; background: #3b2a1d2e; }
+.sign[data-board] + .say { bottom: 272px; }

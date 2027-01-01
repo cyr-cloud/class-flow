@@ -36,11 +36,9 @@ export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
   { kind: 'stone', left: 1903, right: 3497, top: 1260, bottom: 2520 },
   { kind: 'stone', left: 360, right: 1697, top: 617, bottom: 1389 },
   { kind: 'stone', left: 3703, right: 5040, top: 617, bottom: 1389 },
-  { kind: 'deck', left: 334, right: 1723, top: 2546, bottom: 3343 },
-  { kind: 'deck', left: 3677, right: 5066, top: 2520, bottom: 3394 },
   // 길
   { kind: 'stone', left: 2520, right: 2880, top: 386, bottom: 1389 },
-  { kind: 'stone', left: 2520, right: 2880, top: 2391, bottom: 3420 },
+  { kind: 'stone', left: 2520, right: 2880, top: 2391, bottom: 3600 },
   { kind: 'stone', left: 1569, right: 3831, top: 797, bottom: 1080 },
   { kind: 'stone', left: 926, right: 1209, top: 1260, bottom: 2649 },
   { kind: 'stone', left: 4191, right: 4474, top: 1260, bottom: 2649 },
@@ -50,13 +48,16 @@ export const GROUND: (Rect & { kind: 'stone' | 'deck' | 'water' })[] = [
   { kind: 'stone', left: 4320, right: 5400, top: 1749, bottom: 2031 },
   { kind: 'stone', left: 4783, right: 5400, top: 1659, bottom: 2121 }, // 아치 앞 작은 마당(넓게)
   { kind: 'stone', left: 1594, right: 3806, top: 2829, bottom: 3086 },
+  // 나무 바닥은 길 위에 깔려 길 끝이 삐져나오지 않는다
+  { kind: 'deck', left: 334, right: 1723, top: 2546, bottom: 3343 },
+  { kind: 'deck', left: 3677, right: 5066, top: 2520, bottom: 3394 },
 ];
 
 /** 부품 크기(가로, 세로)와 막히는 밑동(가로, 세로). 밑동이 없으면 지나갈 수 있다.
  * 벤치·카페 의자도 막는다(2026-12-02 회원 신고 「의자가 뚫려요」). 책상 의자는 책상 밑동 안에 있어 이미 막힌다 */
 const KINDS = {
   library: [620, 558, 560, 120], office: [600, 611, 540, 120], cafe: [560, 538, 520, 110], liveroom: [560, 563, 520, 110], hall: [620, 621, 540, 130], stage: [640, 622, 600, 120],
-  tree: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
+  tree: [250, 279, 70, 40], blossom: [250, 279, 70, 40], poplar: [130, 277, 46, 34], hedge: [230, 101, 220, 40], flowers: [150, 117, 140, 50],
   lamp: [60, 222, 34, 22], bench: [150, 110, 124, 26], table2: [120, 133, 90, 40], kiosk: [230, 216, 220, 60],
   fountain: [330, 341, 310, 150], pond: [420, 329, 400, 260], board: [260, 252, 240, 36], arch: [300, 304, 0, 0],
   xmastree: [560, 822, 330, 110], snowman: [140, 200, 100, 40], gifts: [170, 139, 150, 50], xmaslamp: [78, 300, 34, 22],
@@ -160,13 +161,20 @@ export const CHRISTMAS = KST.getUTCMonth() === 11;
 /** 달마다 바뀌는 마을(GAME-337, 2026-12-30 사용자 「마을은 메인존이니 월마다 좀 업그레이드 해주면 좋겠어 월에 맞게」).
  *  swap: 온 마을의 기본 소품을 그달 것으로 바꾼다. add: 그달에만 놓는 것. 새 달은 여기에 한 줄 더하고 그림을 public/space/month에 넣는다.
  *  건물, 문, 우편함, 게시판 자리는 달마다 같다(길을 외운 사람이 헤매지 않게) */
-interface MonthTheme { swap: Partial<Record<Kind, Kind>>; add: { kind: Kind; x: number; y: number }[]; files?: Record<string, string>; size?: Partial<Record<Kind, [number, number, number, number]>> }
+interface MonthTheme { swap: Partial<Record<Kind, Kind>>; add: { kind: Kind; x: number; y: number }[]; files?: Record<string, string>; size?: Partial<Record<Kind, [number, number, number, number]>>;
+  /** 나무 셋 중 하나를 꽃나무로 */ blossom?: boolean;
+  /** 그달 건물 그림의 크기. 막히는 밑동은 그대로 둔다 */ suits?: Partial<Record<Kind, [number, number]>> }
+/** 그달에만 입는 건물 그림(public/space/month/<달>-<이름>.webp) */
+const SUITS = ['library', 'office', 'hall', 'liveroom', 'stage', 'marchgate', 'booth', 'gallery', 'questboard', 'board', 'mailbox', 'placard'];
+const suit = (month: string) => Object.fromEntries(SUITS.map((k) => [k, `/space/month/${month}-${k}.webp`]));
 const MONTHS: Record<string, () => MonthTheme> = {
   '2026-12': () => ({ swap: { lamp: 'xmaslamp' }, add: [] }),
   // 새해: 분수가 광장 가운데로 돌아오고, 동상과 복주머니 나무가 광장 양쪽에, 떡국 가게가 정원 길에 선다. 정원 가운데는 입점 신청 천막 자리로 비운다
   '2027-01': () => ({ swap: { lamp: 'janlamp', flowers: 'janflowers' }, add: [...at('jantree', [2057, 2231], [3343, 2231]), ...at('jangifts', [2192, 2475], [3208, 2475], [1761, 1029]), ...at('janstand', [1967, 1067])],
     // 분수는 붉은 양 동상이 선 분수로(2026-12-30 사용자 「분수도 양모양 동상이 있는 분수로 업그레이드좀」). 자리와 하는 일은 그대로라 그림만 바꾼다
-    files: { fountain: '/space/month/janfountain.webp' }, size: { fountain: [330, 355, 310, 150] } }),
+    // 양 동상 분수에 맞춰 건물까지 모두 붉은 양으로(GAME-359, 2027-01-01 사용자 「붉은양 구조물에 맞게 전체 건물들을 업그레이드했음 좋겠어, 배경이랑 전부」)
+    blossom: true, suits: { library: [620, 575], office: [598, 637], hall: [627, 631], liveroom: [568, 583], stage: [658, 635], marchgate: [452, 386], gallery: [218, 223], questboard: [264, 235], board: [263, 272], mailbox: [111, 151] },
+    files: { fountain: '/space/month/janfountain.webp', medal: '/space/month/jan-medal.webp', ...suit('jan') }, size: { fountain: [330, 355, 310, 150] } }),
 };
 export const monthKey = (d: Date = KST) => d.toISOString().slice(0, 7);
 const THEME: MonthTheme = MONTHS[monthKey()]?.() ?? { swap: {}, add: [] };
@@ -348,7 +356,13 @@ export function buildMap(placed: { kind: Kind; x: number; y: number }[], area: R
   };
 }
 
-export const VILLAGE: GameMap = buildMap(PLACED.map((p) => ({ ...p, kind: THEME.swap[p.kind] ?? p.kind })), AREA);
+/** 새로 칠한 바닥, 나무, 가구(GAME-359). 2027년 1월부터 달이 바뀌어도 계속 쓴다. 건물은 달마다 SUITS로 갈아입는다 */
+const RENEWED = ['ground-grass', 'ground-stone', 'tree', 'blossom', 'poplar', 'hedge', 'planter', 'pond', 'desk2', 'chair', 'bench', 'cafechair', 'table2', 'mat', 'kiosk', 'sign', 'arch'];
+const RENEW = monthKey() >= '2027-01';
+/** 새 그림의 크기(가로, 세로). 오피스와 중세 왕국도 쓰는 이름이 있어 KINDS를 바꾸지 않고 마을에서만 덮는다 */
+const SIZES: Partial<Record<Kind, [number, number]>> = { ...(RENEW ? { arch: [313, 319], desk2: [308, 113], chair: [85, 127], bench: [157, 116], cafechair: [77, 128], table2: [127, 136], mat: [233, 167], tree: [255, 281], blossom: [255, 281], poplar: [135, 279], hedge: [228, 94], planter: [111, 121], pond: [439, 345], kiosk: [237, 217], sign: [128, 190] } : {}), ...THEME.suits };
+const VILLAGE_MAP: GameMap = buildMap(PLACED.map((p, i) => ({ ...p, kind: THEME.blossom && p.kind === 'tree' && i % 3 === 1 ? 'blossom' : THEME.swap[p.kind] ?? p.kind })), AREA);
+export const VILLAGE: GameMap = { ...VILLAGE_MAP, props: VILLAGE_MAP.props.map((p) => { const z = SIZES[p.kind]; return z ? { ...p, w: z[0], h: z[1] } : p; }) };
 export const PROPS = VILLAGE.props;
 export const SEAT_SPOTS = VILLAGE.seats;
 export const chairLift = VILLAGE.chairLift;
@@ -356,6 +370,8 @@ export const walkable = VILLAGE.walkable;
 export const stepTo = VILLAGE.stepTo;
 export const nearSeat = VILLAGE.nearSeat;
 /** 달 장식 그림(public/space/month) */
-export const MONTH_FILES: Record<string, string> = { ...Object.fromEntries(['janlamp', 'jantree', 'jangifts', 'janflowers', 'janstand'].map((k) => [k, `/space/month/${k}.webp`])), ...THEME.files };
+export const MONTH_FILES: Record<string, string> = { ...Object.fromEntries(['janlamp', 'jantree', 'jangifts', 'janflowers', 'janstand'].map((k) => [k, `/space/month/${k}.webp`])) };
+/** 마을에서만 쓰는 그림. 같은 이름을 쓰는 오피스와 다른 존은 그대로 둔다 */
+export const VILLAGE_ART: Record<string, string> = { ...(RENEW ? Object.fromEntries(RENEWED.map((k) => [k, `/space/village/${k}.webp`])) : {}), ...THEME.files };
 /** 입점 신청 천막 자리(월~목). 12월에는 정원에 분수가 있어 광장에, 그 뒤로는 분수가 있던 정원 가운데(2026-12-30 사용자 「원래 분수 있던 자리에 월화수목 입점신청 받아」) */
 export const APPLY_STAND: Spot = CHRISTMAS ? { x: 3369, y: 2121 } : { x: 2700, y: 2996 };

@@ -8,7 +8,7 @@ import type { Spot } from "@/lib/space/world";
 import styles from "./Barkers.module.css";
 
 /** me: 말을 걸 사람(집중 중이거나 타고 날면 null을 준다). onPick: 팻말이나 사람을 누르면 천막과 같은 일 */
-export default function Barkers({ mode, title, text, me, onPick }: { mode: BarkerMode; title: string; text: string; me: () => Spot | null; onPick: () => void }) {
+export default function Barkers({ mode, title, text, board, me, onPick }: { /** 그달의 팻말 판 그림(GAME-359). 없으면 네모 판 */ board?: string; mode: BarkerMode; title: string; text: string; me: () => Spot | null; onPick: () => void }) {
   const els = useRef<(HTMLButtonElement | null)[]>([]), says = useRef<(HTMLSpanElement | null)[]>([]);
   const now = useRef({ me, mode });
   useEffect(() => { now.current = { me, mode }; });
@@ -44,7 +44,7 @@ export default function Barkers({ mode, title, text, me, onPick }: { mode: Barke
   return <>{BARKERS.map((b, i) => (
     <button key={b.id} type="button" className={styles.barker} data-far="" ref={(el) => { els.current[i] = el; }} tabIndex={-1} aria-label={`${b.name}: ${title}, ${text}`} onPointerDown={(e) => e.stopPropagation()} onClick={onPick}>
       <i className={styles.shade} /><span className={styles.body}><i className={styles.stick} /><i className={styles.art} style={{ backgroundImage: `url("/space/barker-${b.id}.webp")` }} /></span>
-      <span className={styles.sign} data-mode={mode}><b>{title}</b><small>{text}</small></span><span className={styles.say} ref={(el) => { says.current[i] = el; }} />
+      <span className={styles.sign} data-mode={mode} data-board={board ? "" : undefined} style={board ? { backgroundImage: `url("${board}")` } : undefined}><b>{title}</b><small>{text}</small></span><span className={styles.say} ref={(el) => { says.current[i] = el; }} />
     </button>
   ))}</>;
 }

@@ -15,7 +15,7 @@ import { titleOf } from "@/lib/space/titles";
 import { footprintsShared } from "@/lib/footprints/shared";
 import { io, type Socket } from "socket.io-client";
 import { isAway, put, stepGlows, watchAway } from "@/lib/space/calm";
-import { APPLY_STAND, MONTH_FILES, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, BOARD_AT, KIOSK_AT, REACH, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
+import { APPLY_STAND, MONTH_FILES, VILLAGE_ART, CHRISTMAS, DOORS, GIFT_BOXES, GROUND, MAILBOX, FOUNTAIN, GALLERY, QUEST_BOARD as TODAY_BOARD, VILLAGE, BOARD_AT, KIOSK_AT, REACH, RIDE_BOOST, doorAt, gateAt, nearGiftBox, type Door as VillageDoor, type GameMap, MAX_TEXT, REACTIONS, RUN, SPEED, TOPICS, WORLD, placeOf, type Spot } from "@/lib/space/world";
 import { OFFICE, OFFICE_WORLD, OFFICE_ZONES, atBossSeat, nearCourseBoard, nearDesk, nearExit, nearGate, nearLunch, OFFICE_COURSE_BOARD, zoneOf } from "@/lib/space/office";
 import { CREATOR, CREATOR_STANDS, STAND_PROPS, CREATOR_EXIT, CREATOR_WORLD, CREATOR_ZONES, STAGE_DEPTH, STAGE_FLOOR, creatorStandAt, czoneOf, onAirSeat, nearExit as nearStudioExit, stageLights, type CreatorStand } from "@/lib/space/creator";
 import { MEDIEVAL, MEDIEVAL_WORLD, MEDIEVAL_ZONES, atThrone, mzoneOf, nearExit as nearKingdomExit } from "@/lib/space/medieval";
@@ -468,7 +468,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [where, setWhere] = useState<Where>("village");
   // 골목 그림은 존을 연 사람에게만 미리 보낸다. 초대받아 온 손님은 들어온 뒤에 더한다(GAME-281)
   // 그달 장식 그림은 서버가 켜진 날이 아니라 보는 사람의 오늘로 정한다(달이 바뀌는 밤에도 맞게)
-  const village = useMemo(() => ({ ...openArt, ...(where === "golmok" && !openArt.gmground ? golmokArt() : null), ...(where === "cosmos" ? cosmosArt() : null), ...MONTH_FILES }), [where, openArt]);
+  const village = useMemo(() => ({ ...openArt, ...(where === "golmok" && !openArt.gmground ? golmokArt() : null), ...(where === "cosmos" ? cosmosArt() : null), ...MONTH_FILES, ...(where === "village" ? VILLAGE_ART : null) }), [where, openArt]);
   const [people, setPeople] = useState<Person[]>([]);
   const [looks, setLooks] = useState(firstLooks);
   const [meId, setMeId] = useState("");
@@ -2806,18 +2806,21 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         })()}
         {where === "village" && <>
         {GROUND.map((g, i) => <div key={`edge${i}`} className={styles.edge} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top }} />)}
-        {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")` }} />)}
+        {GROUND.map((g, i) => <div key={i} className={styles.ground} data-kind={g.kind} style={{ left: g.left, top: g.top, width: g.right - g.left, height: g.bottom - g.top, backgroundImage: `url("${village[`ground-${g.kind}`]}")`, ...(g.kind === "stone" && VILLAGE_ART["ground-stone"] && { backgroundSize: 430, backgroundPosition: `${-g.left}px ${-g.top}px` }) }} />)}
+        {/* 분수 둘레 바닥 무늬(GAME-359) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {village.medal && <img src={village.medal} alt="" draggable={false} style={{ position: "absolute", left: FOUNTAIN.x - 480, top: FOUNTAIN.y - 375, width: 960, maxWidth: "none", pointerEvents: "none" }} />}
         </>}
         {/* 금, 토, 일에는 같은 자리에 야시장 팻말(GAME-338, 2026-12-30 사용자 「금~일에는 6시에 야시장 오픈된다는 팻말로 넣어주면 될듯 잘보이게」). 열린 동안 누르면 바로 간다 */}
         {where === "village" && marketDay && goodsOpen() && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.prop} src={`/space/golmok/${gmNight || phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
-          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-market={gmNight ? "open" : "soon"} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; marketSign(); }}>{gmNight ? <><b>야시장 열렸어요!</b><em>눌러서 바로 가기</em><small>오늘 자정까지, 누구나</small></> : <><b>🏮 야시장</b><em>{nightMarketNext()} 오픈!</em><small>자정까지, 누구나 갈 수 있어요</small></>}</button>
+          <img className={styles.prop} src={village.booth ?? `/space/golmok/${gmNight || phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
+          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-wool={village.booth ? "" : undefined} data-market={gmNight ? "open" : "soon"} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; marketSign(); }}>{gmNight ? <><b>야시장 열렸어요!</b><em>눌러서 바로 가기</em><small>오늘 자정까지, 누구나</small></> : <><b>🏮 야시장</b><em>{nightMarketNext()} 오픈!</em><small>자정까지, 누구나 갈 수 있어요</small></>}</button>
         </>}
         {where === "village" && applyTill && !marketDay && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.prop} src={`/space/golmok/${phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
-          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-apply="" data-full={applyFull || undefined} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}>{applyFull ? <><b>신청 마감</b><em>세 자리가 다 찼어요</em><small>다음 신청 {stallNext(stalls!.applyWeek!)}부터</small></> : <><b>입점 신청</b>{applyLeft !== undefined && <em>남은 자리 {applyLeft}</em>}<small>옷, 탈것, 꾸미기 팔기, {applyTill}까지</small></>}</button>
+          <img className={styles.prop} src={village.booth ?? `/space/golmok/${phase === "night" ? "night" : "day"}/gm-stall-red.webp`} alt="" draggable={false} style={{ left: APPLY_STAND.x - 150, top: APPLY_STAND.y - 330, width: 300, height: "auto", zIndex: APPLY_STAND.y }} data-click title={marketDay ? "야시장" : "야시장 입점 신청"} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; if (marketDay) marketSign(); else setApplyOpen(true); }} />
+          <button type="button" className={`${styles.stallSign} ${styles.applySign}`} data-far="" data-main="" data-wool={village.booth ? "" : undefined} data-apply="" data-full={applyFull || undefined} tabIndex={-1} style={{ left: APPLY_STAND.x, top: APPLY_STAND.y - 132 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setApplyOpen(true); }}>{applyFull ? <><b>신청 마감</b><em>세 자리가 다 찼어요</em><small>다음 신청 {stallNext(stalls!.applyWeek!)}부터</small></> : <><b>입점 신청</b>{applyLeft !== undefined && <em>남은 자리 {applyLeft}</em>}<small>옷, 탈것, 꾸미기 팔기, {applyTill}까지</small></>}</button>
         </>}
         {where === "office" && <OfficeDecor rug={village.orug} />}
         {/* 중세 왕국 구역 이름(GAME-81): 야외라 대화는 왕국 전체에 들리고, 이름만 보여 준다 */}
@@ -3101,7 +3104,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           </div>
         ))}
         {/* 천막 앞 호객꾼 둘(GAME-339): 월~목은 입점 신청, 금~일은 야시장. 누르면 천막과 같다 */}
-        {where === "village" && ((marketDay && goodsOpen()) || applyTill) && (() => { const mode = marketDay && goodsOpen() ? (gmNight ? "open" as const : "soon" as const) : applyFull ? "full" as const : "apply" as const; return <Barkers mode={mode} title={mode === "full" ? "신청 마감" : mode === "apply" ? "입점 신청" : mode === "soon" ? "야시장" : "야시장 열렸어요!"} text={mode === "full" ? `다음은 ${stallNext(stalls!.applyWeek!)}` : mode === "apply" ? (applyLeft !== undefined ? `남은 자리 ${applyLeft}` : `${applyTill}까지 받아요`) : mode === "soon" ? `${nightMarketNext()} 오픈!` : "오늘 자정까지"} me={() => { const p = live.current.get(me.current); return p && !p.focus ? p : null; }}
+        {where === "village" && ((marketDay && goodsOpen()) || applyTill) && (() => { const mode = marketDay && goodsOpen() ? (gmNight ? "open" as const : "soon" as const) : applyFull ? "full" as const : "apply" as const; return <Barkers board={village.placard} mode={mode} title={mode === "full" ? "신청 마감" : mode === "apply" ? "입점 신청" : mode === "soon" ? "야시장" : "야시장 열렸어요!"} text={mode === "full" ? `다음은 ${stallNext(stalls!.applyWeek!)}` : mode === "apply" ? (applyLeft !== undefined ? `남은 자리 ${applyLeft}` : `${applyTill}까지 받아요`) : mode === "soon" ? `${nightMarketNext()} 오픈!` : "오늘 자정까지"} me={() => { const p = live.current.get(me.current); return p && !p.focus ? p : null; }}
           onPick={() => { keys.current.clear(); target.current = null; if (mode === "apply" || mode === "full") setApplyOpen(true); else marketSign(); }} />; })()}
         {where === "village" && sheepMonth && <SheepFlock me={() => live.current.get(me.current) ?? null} caught={sheepGot} onNear={setSheepNear}
           onCatch={(id) => { if (sheepNear === id) catchSheep(id); else { const el = live.current.get(me.current); if (el) tell("🐑 붉은 양에게 더 가까이 다가가서 잡아 보세요."); } }} />}

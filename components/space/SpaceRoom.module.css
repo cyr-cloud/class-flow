@@ -543,6 +543,10 @@
 .village .stallSign[data-full] { background: #55504b; border-color: #2f2b28; box-shadow: inset 0 0 0 1.5px #8d857d, 0 3px 8px #0006; animation: none; }
 .stallSign[data-full] em { background: #fff3d6; color: #3b342e; font-size: 19px; }
 .village .stallSign[data-market] { padding: 9px 16px 10px; background: #1b1836; border: 3px solid #ffcf5a; box-shadow: 0 0 0 3px #1b1836, 0 0 26px 6px #ffb84db3, 0 4px 10px #0007; color: #fff; }
+/* 그달의 부스 그림(GAME-359)과 어울리게 둥근 금테 간판 */
+.village .stallSign[data-wool] { padding: 10px 20px 12px; border: 4px solid #f2b632; border-radius: 30px; outline: 2.5px solid #4a1d10; }
+/* 그달의 부스 그림(GAME-359)과 어울리게 둥근 금테 간판 */
+.village .stallSign[data-wool] { padding: 10px 20px 12px; border: 4px solid #f2b632; border-radius: 30px; outline: 2.5px solid #4a1d10; }
 .stallSign[data-market] b { font-size: 34px; line-height: 1.2; color: #ffe08a; }
 .stallSign[data-market] em { display: block; font-style: normal; font-size: 27px; line-height: 1.25; }
 .stallSign[data-market="open"] em { margin-top: 5px; padding: 3px 12px; border-radius: 99px; font-size: 21px; background: #ffcf5a; color: #1b1836; }

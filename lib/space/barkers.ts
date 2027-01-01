@@ -6,8 +6,8 @@ export type BarkerMode = 'apply' | 'full' | 'soon' | 'open';
 export interface Barker { id: 'man' | 'woman'; name: string; /** 오가는 길 */ from: Spot; to: Spot; /** 서로 어긋나게(초) */ lag: number; /** 부르는 동작에 쓰는 칸(줄, 칸) */ calls: [number, number][]; /** 줄마다 막대가 있는 자리(몸 가운데에서) */ stick: [number, number, number, number] }
 const y = APPLY_STAND.y + (CHRISTMAS ? 168 : 36), x = APPLY_STAND.x;
 export const BARKERS: Barker[] = [
-  { id: 'man', name: '야시장 청년', from: { x: x - 460, y }, to: { x: x - 215, y }, lag: 0, calls: [[3, 1], [3, 2], [3, 3]], stick: [-23, -28, -27, -27] },
-  { id: 'woman', name: '야시장 아주머니', from: { x: x + (CHRISTMAS ? 370 : 460), y }, to: { x: x + 215, y }, lag: 5, calls: [[1, 1], [3, 3], [3, 0]], stick: [-22, -24, 25, -24] },
+  { id: 'man', name: '야시장 청년', from: { x: x - 500, y }, to: { x: x - 290, y }, lag: 0, calls: [[3, 1], [3, 2], [3, 3]], stick: [-23, -28, -27, -27] },
+  { id: 'woman', name: '야시장 아주머니', from: { x: x + (CHRISTMAS ? 370 : 500), y }, to: { x: x + 290, y }, lag: 5, calls: [[1, 1], [3, 3], [3, 0]], stick: [-22, -24, 25, -24] },
 ];
 const WALK = 5, CALL = 3, LAP = (WALK + CALL) * 2;
 export interface BarkerPose extends Spot { /** 그림 줄: 0 옆, 1 앞, 2 뒤, 3 서서 */ row: number; col: number; left: boolean; call: boolean }
