@@ -47,6 +47,10 @@ export class CallClient {
   private lineA: Promise<unknown> = Promise.resolve(); private lineB: Promise<unknown> = Promise.resolve();
   private token = ""; private tokenAt = 0; private retry?: ReturnType<typeof setTimeout>;
   private me: string; private w: Wire;
+  /** 고른 장치와 마이크 크기(팀 통화). 없으면 브라우저 기본 그대로 */
+  gear?: { mic: string; cam: string; gain: number };
+  /** 크기를 바꾼 마이크의 원래 소리. 끌 때 함께 놓아야 마이크 불이 꺼진다 */
+  private raw?: { from: MediaStream; ctx: AudioContext; gain: GainNode };
   constructor(me: string, w: Wire) {
     this.me = me; this.w = w;
   }
@@ -81,19 +85,31 @@ export class CallClient {
   async start(kind: TeamKind, from?: ShareFrom) {
     if (this.on[kind] || this.dead) return;
     const d = navigator.mediaDevices;
-    const s = kind === "mic" ? await d.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-      : kind === "cam" ? await d.getUserMedia({ video: { width: { ideal: this.w.big ? 640 : 480 }, height: { ideal: this.w.big ? 360 : 270 }, frameRate: { ideal: 15, max: 20 }, facingMode: "user" } })
+    const s = kind === "mic" ? await d.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(this.gear?.mic ? { deviceId: { ideal: this.gear.mic } } : {}) } }).then((x) => this.louder(x))
+      : kind === "cam" ? await d.getUserMedia({ video: { width: { ideal: this.w.big ? 640 : 480 }, height: { ideal: this.w.big ? 360 : 270 }, frameRate: { ideal: 15, max: 20 }, facingMode: "user", ...(this.gear?.cam ? { deviceId: { ideal: this.gear.cam } } : {}) } })
       : await d.getDisplayMedia({ video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: this.w.big ? 24 : 12, max: this.w.big ? 30 : 15 }, ...(from ? { displaySurface: from } : {}) }, audio: !!this.w.big,
         // 이 사이트가 열린 탭도 고를 수 있고, 공유하다가 다른 탭으로 바꿀 수 있다
         ...({ selfBrowserSurface: "include", surfaceSwitching: "include", systemAudio: "include", monitorTypeSurfaces: "include" } as DisplayMediaStreamOptions) });
     const track = kind === "mic" ? s.getAudioTracks()[0] : s.getVideoTracks()[0], sound = kind === "screen" ? s.getAudioTracks()[0] : undefined;
-    if (this.dead || this.on[kind]) { s.getTracks().forEach((t) => t.stop()); return; }
+    if (this.dead || this.on[kind]) { this.off(kind, s); return; }
     if (kind === "screen") track.contentHint = "detail";
     // 브라우저의 「공유 중지」나 장치가 빠졌을 때도 꺼진다
-    track.addEventListener("ended", () => { if (this.mine[kind] === s) void this.stop(kind).catch(() => {}); });
+    (kind === "mic" && this.raw ? this.raw.from.getAudioTracks()[0] : track).addEventListener("ended", () => { if (this.mine[kind] === s) void this.stop(kind).catch(() => {}); });
     await this.send(kind, s, track);
     // 탭 소리는 화면이 나간 뒤에 덧붙인다. 못 보내도 화면은 그대로 둔다
     if (sound && this.mine.screen === s) await this.send("sound", new MediaStream([sound]), sound).catch(() => {});
+  }
+  private louder(from: MediaStream) {
+    if (!this.gear) return from;
+    const ctx = new AudioContext(), gain = ctx.createGain(), to = ctx.createMediaStreamDestination();
+    gain.gain.value = this.gear.gain; ctx.createMediaStreamSource(from).connect(gain).connect(to); void ctx.resume().catch(() => {});
+    this.raw = { from, ctx, gain }; return to.stream;
+  }
+  /** 통화 중에 내 마이크 크기를 바꾼다 */
+  setGain(v: number) { if (this.gear) this.gear.gain = v; if (this.raw) this.raw.gain.gain.value = v; }
+  private off(kind: string, s?: MediaStream) {
+    s?.getTracks().forEach((t) => t.stop());
+    if (kind === "mic" && this.raw) { this.raw.from.getTracks().forEach((t) => t.stop()); void this.raw.ctx.close().catch(() => {}); this.raw = undefined; }
   }
   private async send(kind: CallKind, s: MediaStream, track: MediaStreamTrack) {
     this.mine[kind] = s; const n = ++this.n; this.w.change();
@@ -108,14 +124,14 @@ export class CallClient {
       }));
       if (this.mine[kind] !== s) return;
       this.on[kind] = n; await this.tell(); this.w.change();
-    } catch (e) { s.getTracks().forEach((t) => t.stop()); if (this.mine[kind] === s) delete this.mine[kind]; this.w.change(); throw e; }
+    } catch (e) { this.off(kind, s); if (this.mine[kind] === s) delete this.mine[kind]; this.w.change(); throw e; }
   }
   /** 보내던 것이 없어 닫힌 연결이면 한 번만 새로 만든다 */
   private async again1(job: () => Promise<void>) { try { await job(); } catch (e) { if (!(e instanceof Closed) || Object.keys(this.sent).length || this.dead) throw e; this.drop("push"); await job(); } }
   async stop(kind: CallKind) {
     if (kind === "screen" && this.mine.sound) await this.stop("sound").catch(() => {});
     const s = this.mine[kind], tr = this.sent[kind];
-    s?.getTracks().forEach((t) => t.stop());
+    this.off(kind, s);
     delete this.mine[kind]; delete this.sent[kind]; this.on[kind] = 0; this.w.change();
     await this.tell();
     if (tr?.mid) { const mid = tr.mid; await this.seq("lineA", async () => { await tr.sender.replaceTrack(null); tr.direction = "inactive"; await this.api({ do: "close", session: this.names.push, mids: [mid] }); }).catch(() => {}); }
@@ -153,8 +169,9 @@ export class CallClient {
   leave() {
     if (this.dead) return;
     this.dead = true; clearTimeout(this.retry);
-    for (const s of Object.values(this.mine)) s?.getTracks().forEach((t) => t.stop());
-    this.mine = {}; this.media.clear(); this.drop("push"); this.drop("pull"); this.w.leave(); this.w.change();
+    for (const [k, s] of Object.entries(this.mine)) this.off(k, s);
+    // 켜짐 표시까지 지운다. 남겨 두면 다시 들어왔을 때 꺼진 것을 켜진 것으로 보고 「잇는 중」에 머문다(2027-01-01)
+    this.on = { mic: 0, cam: 0, screen: 0, sound: 0 }; this.mine = {}; this.media.clear(); this.drop("push"); this.drop("pull"); this.w.leave(); this.w.change();
   }
 }
 /** 이어질 때까지 기다린다. 먼저 알리면 받는 쪽이 빈 것을 부탁하게 된다 */

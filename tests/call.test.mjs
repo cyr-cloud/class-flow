@@ -47,3 +47,14 @@ test('마을 서버 묶음에 필요한 파일이 모두 들어 있다(빠지면
   const box = read('chat-server/Dockerfile');
   for (const f of ['index', 'server', 'space', 'store']) for (const [, m] of read(`chat-server/${f}.mjs`).matchAll(/from '\.\/([\w-]+\.mjs)'/g)) assert.ok(box.includes(` ${m} `), m);
 });
+test('통화에서 나가면 켜짐 표시가 지워진다(다시 들어왔을 때 「잇는 중」에 머물던 원인)', async () => {
+  const { CallClient } = await import('../lib/space/callClient.ts'); let seen;
+  const c = new CallClient('me', { ticket: async () => ({ token: '', list: [] }), set: async () => {}, leave() {}, change() { seen = { ...c.on }; }, dropped() {} });
+  c.on = { mic: 3, cam: 4, screen: 5, sound: 0 }; c.leave();
+  assert.deepEqual(seen, { mic: 0, cam: 0, screen: 0, sound: 0 });
+});
+test('저장된 통화 설정이 이상해도 기본값으로 열리고, 처음에는 마이크와 카메라가 꺼져 있다', async () => {
+  const { gearOf } = await import('../lib/space/callGear.ts');
+  for (const v of [null, 'x', { gain: 9, vol: -1, mic: 3, useMic: 'yes' }]) assert.deepEqual(gearOf(v), { mic: '', cam: '', out: '', gain: 1, vol: 1, useMic: false, useCam: false });
+  assert.equal(gearOf({ gain: 0 }).gain, 0);
+});

@@ -7,6 +7,9 @@ import { createPortal } from "react-dom";
 import type { Socket } from "socket.io-client";
 import { CallClient, type CallMedia, type CallOn, type CallPerson } from "@/lib/space/callClient";
 import type { CallKind } from "@/lib/space/callToken";
+import { readGear, saveGear, type CallGear } from "@/lib/space/callGear";
+import { CallIcon } from "./CallIcon";
+import CallSetup from "./CallSetup";
 import css from "./TeamCall.module.css";
 
 const OFF: CallOn = { mic: 0, cam: 0, screen: 0, sound: 0 };
@@ -24,21 +27,24 @@ function Video({ stream, mine }: { stream: MediaStream; mine?: boolean }) {
   useEffect(() => { if (el.current && el.current.srcObject !== stream) { el.current.srcObject = stream; void el.current.play().catch(() => {}); } }, [stream]);
   return <video ref={el} autoPlay playsInline muted data-mine={mine || undefined} />;
 }
-function Sound({ stream, off }: { stream: MediaStream; off: boolean }) {
+function Sound({ stream, off, vol, out }: { stream: MediaStream; off: boolean; vol: number; out: string }) {
   const el = useRef<HTMLAudioElement>(null);
   useEffect(() => { if (el.current) { el.current.srcObject = stream; void el.current.play().catch(() => {}); } }, [stream]);
+  useEffect(() => { if (el.current) el.current.volume = vol; }, [vol]);
+  useEffect(() => { void (el.current as (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null)?.setSinkId?.(out).catch(() => {}); }, [out]);
   return <audio ref={el} autoPlay muted={off} />;
 }
 
-export default function TeamCall({ actRef, getSocket, me, zone, zoneName, nameOf, tell, onScreen }: {
+export default function TeamCall({ actRef, getSocket, me, zone, zoneName, nameOf, faceOf, tell, onScreen }: {
   /** 책상 앞 E로 부르는 동작(내 화면 켜고 끄기) */
   actRef?: RefObject<(() => void) | null>;
   getSocket: () => Socket | null; me: string; zone: string; zoneName: string;
-  nameOf: (pid: string) => string; tell: (text: string) => void; onScreen: (on: boolean) => void;
+  nameOf: (pid: string) => string; /** 카메라를 끈 사람은 캐릭터 얼굴을 보여 준다 */ faceOf: (pid: string) => string | undefined; tell: (text: string) => void; onScreen: (on: boolean) => void;
 }) {
   const [list, setList] = useState<CallPerson[]>([]), [joined, setJoined] = useState(false), [busy, setBusy] = useState(false), [on, setOn] = useState<CallOn>(OFF);
   const [mine, setMine] = useState<Partial<Record<CallKind, MediaStream>>>({}), [media, setMedia] = useState<CallMedia>(new Map());
   const [deaf, setDeaf] = useState(false), [big, setBig] = useState<string | null>(null), [fold, setFold] = useState(false), [talking, setTalking] = useState<string[]>([]);
+  const [gear, setGear] = useState<CallGear>(readGear), [setup, setSetup] = useState(false), bigBox = useRef<HTMLDivElement>(null);
   const call = useRef<CallClient | null>(null), tellRef = useRef(tell);
   useEffect(() => { tellRef.current = tell; });
 
@@ -71,6 +77,7 @@ export default function TeamCall({ actRef, getSocket, me, zone, zoneName, nameOf
       change: () => { if (call.current !== c && call.current) return; const live = call.current === c; setOn({ ...c.on }); setMine({ ...c.mine }); setMedia(new Map(c.media)); if (!live) setBig(null); },
       dropped: (t) => { call.current = null; setJoined(false); tellRef.current(t); },
     });
+    c.gear = { mic: gear.mic, cam: gear.cam, gain: gear.gain };
     call.current = c;
     try { await c.join(); } catch (e) { c.leave(); call.current = null; throw e; }
     setJoined(true); return c;
@@ -81,7 +88,17 @@ export default function TeamCall({ actRef, getSocket, me, zone, zoneName, nameOf
     if (!navigator.mediaDevices) throw Error("이 브라우저에서는 통화할 수 없어요. 크롬이나 사파리로 열어 주세요.");
     const c = await enter(); await (c.on[kind] ? c.stop(kind) : c.start(kind));
   }, kind);
-  const out = () => { call.current?.leave(); call.current = null; setJoined(false); setBig(null); setTalking([]); };
+  /** 준비 창에서 켜 둔 것까지 켜고 들어간다 */
+  const begin = () => {
+    setSetup(false);
+    void run(async () => { const c = await enter(); if (gear.useMic) await c.start("mic"); }, "mic").then(() => { if (gear.useCam && call.current) return run(() => call.current!.start("cam"), "cam"); });
+  };
+  const change = (g: CallGear) => {
+    setGear(g); saveGear(g); const c = call.current; if (!c) return;
+    c.setGain(g.gain);
+    for (const k of ["mic", "cam"] as const) if (g[k] !== gear[k]) { c.gear = { mic: g.mic, cam: g.cam, gain: g.gain }; if (c.on[k]) void run(async () => { await c.stop(k); await c.start(k); }, k); }
+  };
+  const out = () => { call.current?.leave(); call.current = null; setOn(OFF); setMine({}); setJoined(false); setBig(null); setTalking([]); };
   useEffect(() => { if (!actRef) return; actRef.current = () => void flip("screen"); return () => { actRef.current = null; }; });
 
   // 말하는 사람 표시: 소리 크기만 재고 저장하지 않는다
@@ -97,6 +114,15 @@ export default function TeamCall({ actRef, getSocket, me, zone, zoneName, nameOf
 
   useEffect(() => { if (!big) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setBig(null); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [big]);
 
+  // 친구 화면을 누르면 모니터를 꽉 채운다. 전체화면을 끝내면(ESC) 작게 돌아온다
+  const wide = !!big?.endsWith(".screen");
+  useEffect(() => {
+    if (!wide) return;
+    void bigBox.current?.requestFullscreen?.().catch(() => {});
+    const see = () => { if (!document.fullscreenElement) setBig(null); };
+    document.addEventListener("fullscreenchange", see); return () => document.removeEventListener("fullscreenchange", see);
+  }, [wide]);
+
   const others = list.filter((p) => p.pid !== me), count = others.length + (joined ? 1 : 0);
   const who = joined ? [{ pid: me, ...on }, ...others] : others;
   // 화면 공유가 먼저, 그다음 카메라와 사람
@@ -106,24 +132,35 @@ export default function TeamCall({ actRef, getSocket, me, zone, zoneName, nameOf
   const label = (pid: string) => (pid === me ? "나" : nameOf(pid));
   return <div className={css.call} data-joined={joined || undefined} onPointerDown={(e) => e.stopPropagation()}>
     <div className={css.bar} role="group" aria-label={`${zoneName} 통화`}>
-      <b>📞 {zoneName} 통화{count > 0 && <small>{count}명</small>}</b>
-      <button type="button" data-on={!!on.mic || undefined} disabled={busy} aria-pressed={!!on.mic} title={on.mic ? "마이크 끄기" : "마이크 켜기"} onClick={() => void flip("mic")}><i>{on.mic ? "🎙️" : "🔇"}</i><span>마이크 {on.mic ? "켜짐" : "꺼짐"}</span></button>
-      <button type="button" data-on={!!on.cam || undefined} disabled={busy} aria-pressed={!!on.cam} title={on.cam ? "카메라 끄기" : "카메라 켜기"} onClick={() => void flip("cam")}><i>📷</i><span>카메라 {on.cam ? "켜짐" : "꺼짐"}</span></button>
-      <button type="button" className={css.pc} data-on={!!on.screen || undefined} disabled={busy} aria-pressed={!!on.screen} title={on.screen ? "화면 공유 끝내기" : "내 화면 보여 주기"} onClick={() => void flip("screen")}><i>🖥️</i><span>화면 {on.screen ? "보여 주는 중" : "공유"}</span></button>
+      <b>📞 {zoneName}{count > 0 && <small>{count}명</small>}</b>
       {joined ? <>
-        <button type="button" data-warn={deaf || undefined} aria-pressed={deaf} title={deaf ? "소리 듣기" : "소리 끄기"} onClick={() => setDeaf((v) => !v)}><i>{deaf ? "🔕" : "🎧"}</i><span>{deaf ? "소리 끔" : "듣는 중"}</span></button>
-        <button type="button" title={fold ? "펼치기" : "접기"} aria-expanded={!fold} onClick={() => setFold((v) => !v)}><i>{fold ? "▾" : "▴"}</i><span>{fold ? "펼치기" : "접기"}</span></button>
-        <button type="button" className={css.out} onClick={out}>나가기</button>
-      </> : <button type="button" className={css.in} disabled={busy} onClick={() => void run(enter, "mic")}>{busy ? "잇는 중…" : count ? "듣기만 들어가기" : "들어가기"}</button>}
+        <button type="button" data-on={!!on.mic || undefined} disabled={busy} aria-pressed={!!on.mic} title={on.mic ? "마이크 끄기" : "마이크 켜기"} aria-label={on.mic ? "마이크 끄기" : "마이크 켜기"} onClick={() => void flip("mic")}><CallIcon name="mic" off={!on.mic} /></button>
+        <button type="button" data-on={!!on.cam || undefined} disabled={busy} aria-pressed={!!on.cam} title={on.cam ? "카메라 끄기" : "카메라 켜기"} aria-label={on.cam ? "카메라 끄기" : "카메라 켜기"} onClick={() => void flip("cam")}><CallIcon name="cam" off={!on.cam} /></button>
+        <button type="button" className={css.pc} data-on={!!on.screen || undefined} disabled={busy} aria-pressed={!!on.screen} title={on.screen ? "화면 공유 끝내기" : "내 화면 보여 주기"} aria-label={on.screen ? "화면 공유 끝내기" : "내 화면 보여 주기"} onClick={() => void flip("screen")}><CallIcon name="screen" off={!on.screen} /></button>
+        <button type="button" data-warn={deaf || undefined} aria-pressed={deaf} title={deaf ? "소리 듣기" : "소리 끄기"} aria-label={deaf ? "소리 듣기" : "소리 끄기"} onClick={() => setDeaf((v) => !v)}><CallIcon name="ear" off={deaf} /></button>
+        <button type="button" title="마이크와 카메라 설정" aria-label="마이크와 카메라 설정" onClick={() => setSetup(true)}><CallIcon name="gear" /></button>
+        <button type="button" title={fold ? "펼치기" : "접기"} aria-label={fold ? "펼치기" : "접기"} aria-expanded={!fold} onClick={() => setFold((v) => !v)}><CallIcon name={fold ? "down" : "up"} /></button>
+        <button type="button" className={css.out} title="통화에서 나가기" aria-label="통화에서 나가기" onClick={out}><CallIcon name="out" /></button>
+      </> : <button type="button" className={css.in} disabled={busy} onClick={() => setSetup(true)}>{busy ? "잇는 중…" : "들어가기"}</button>}
     </div>
     {!joined && <p className={css.note}>{others.length ? `${others.slice(0, 4).map((p) => nameOf(p.pid)).join(", ")}${others.length > 4 ? ` 외 ${others.length - 4}명` : ""} 통화 중. ` : ""}이 구역 사람에게만 들리고, 녹화하지 않아요.</p>}
-    {joined && !fold && <ul className={css.tiles}>{shows.map((s) => { const st = streamOf(s.pid, s.kind), p = who.find((x) => x.pid === s.pid)!; return <li key={s.key} data-talk={(s.kind === "cam" && talking.includes(s.pid)) || undefined} data-wide={s.kind === "screen" || undefined}>
-      {st ? <button type="button" onClick={() => setBig(s.key)} aria-label={`${label(s.pid)} ${NAME[s.kind]} 크게 보기`}><Video stream={st} mine={s.pid === me && s.kind === "cam"} /></button> : <div className={css.face}>{p[s.kind] ? "잇는 중…" : label(s.pid).slice(0, 2)}</div>}
-      <span>{s.kind === "screen" ? "🖥️" : p.mic ? "🎙️" : "🔇"} {label(s.pid)}{s.kind === "screen" && " 화면"}</span></li>; })}</ul>}
-    {joined && [...media].map(([pid, m]) => m.mic && <Sound key={pid} stream={m.mic} off={deaf} />)}
-    {bigShow && bigStream && createPortal(<div className={css.big} onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label={`${label(bigShow.pid)} ${NAME[bigShow.kind]}`}>
-      <div><b>{label(bigShow.pid)}{bigShow.kind === "screen" ? " 화면" : ""}</b><button type="button" onClick={(e) => void e.currentTarget.closest("[role=dialog]")?.requestFullscreen?.().catch(() => {})}>⛶ 전체화면</button><button type="button" autoFocus onClick={() => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); setBig(null); }}>작게</button></div>
+    {/* 공유 화면과 얼굴은 줄과 모양을 나눈다(2027-01-01 「어떤 화면이 얼굴이고 어떤 화면이 공유화면인지 구분하기가 너무 어려운거같음」) */}
+    {joined && !fold && <div className={css.tiles}>{(["screen", "cam"] as const).map((kind) => { const row = shows.filter((s) => s.kind === kind); return row.length > 0 && <ul key={kind} data-kind={kind} aria-label={kind === "screen" ? "공유 화면" : "얼굴"}>{row.map((s) => {
+      const st = streamOf(s.pid, kind), p = who.find((x) => x.pid === s.pid)!, face = faceOf(s.pid);
+      return <li key={s.key} data-talk={(kind === "cam" && talking.includes(s.pid)) || undefined}>
+        {kind === "screen" && <b><CallIcon name="screen" />{label(s.pid)}{s.pid === me ? "의 공유 화면" : " 님의 공유 화면"}<small>⛶ 눌러서 크게</small></b>}
+        {st ? <button type="button" onClick={() => setBig(s.key)} aria-label={`${label(s.pid)} ${NAME[kind]} 크게 보기`}><Video stream={st} mine={s.pid === me && kind === "cam"} /></button>
+          // eslint-disable-next-line @next/next/no-img-element
+          : <div className={css.face}>{p[kind] ? "잇는 중…" : face ? <img src={face} alt="" draggable={false} /> : label(s.pid)}</div>}
+        {kind === "cam" && <span data-mute={!p.mic || undefined}><CallIcon name="mic" off={!p.mic} />{label(s.pid)}</span>}
+      </li>; })}</ul>; })}</div>}
+    {joined && [...media].map(([pid, m]) => m.mic && <Sound key={pid} stream={m.mic} off={deaf} vol={gear.vol} out={gear.out} />)}
+    {setup && <CallSetup title={zoneName} joined={joined} mine={mine} on={on} gear={gear} onGear={change} onEnter={begin} onClose={() => setSetup(false)} />}
+    {bigShow && bigStream && createPortal(<div ref={bigBox} className={css.big} onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label={`${label(bigShow.pid)} ${NAME[bigShow.kind]}`}>
+      <div><b>{label(bigShow.pid)}{bigShow.kind === "screen" ? " 화면" : ""}</b><button type="button" autoFocus onClick={() => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); setBig(null); }}>작게</button></div>
       <Video stream={bigStream} mine={bigShow.pid === me && bigShow.kind === "cam"} />
+      {/* 다른 사람의 화면과 얼굴로 바로 옮겨 간다 */}
+      {shows.filter((s) => s.key !== big && streamOf(s.pid, s.kind)).length > 0 && <ul>{shows.filter((s) => s.key !== big && streamOf(s.pid, s.kind)).map((s) => <li key={s.key}><button type="button" onClick={() => setBig(s.key)} aria-label={`${label(s.pid)} ${NAME[s.kind]} 크게 보기`}><Video stream={streamOf(s.pid, s.kind)!} mine={s.pid === me && s.kind === "cam"} /><span>{label(s.pid)}{s.kind === "screen" && " 화면"}</span></button></li>)}</ul>}
     </div>, document.body)}
   </div>;
 }

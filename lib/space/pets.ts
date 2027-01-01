@@ -124,10 +124,10 @@ export const RIDE_SEAT: Record<string, { x: number; y: number; w: number }> = {
   baekho: { x: 0.37, y: 0.40, w: 400 },
   hyeonmu: { x: 0.46, y: 0.29, w: 420 },
   hwangryong: { x: 0.424, y: 0.415, w: 400 },
-  // 야시장 탈것(GAME-307)
-  bungeo: { x: 0.4, y: 0.4, w: 245 },
-  cloud: { x: 0.52, y: 0.45, w: 245 },
-  scooter: { x: 0.41, y: 0.375, w: 240 },
+  // 야시장 탈것(GAME-307). 2027-01-01 「위치가 좀더 밑으로 앉아야할듯」: 발이 아니라 엉덩이가 방석에 닿게 내림
+  bungeo: { x: 0.4, y: 0.485, w: 245 },
+  cloud: { x: 0.52, y: 0.535, w: 245 },
+  scooter: { x: 0.41, y: 0.46, w: 240 },
 };
 /** 탈 때 부딪힘 판정 반폭(px): 드래곤 몸통(그림 폭의 약 56%)의 절반. 그림 양 끝(꼬리·날개 끝)은 겹쳐도 된다 */
 export const rideHalf = (id: string) => Math.round((RIDE_SEAT[id]?.w ?? RIDE_WIDTH) * 0.28);

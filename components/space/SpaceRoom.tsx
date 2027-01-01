@@ -3566,7 +3566,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       )}
 
       {/* 팀 화면 공유(2026-12-07): 같은 팀 구역 사람에게만 */}
-      {where === "office" && myTeam && <TeamCall key={`${meId}${myTeam.id}`} actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} nameOf={(pid) => people.find((p) => p.pid === pid)?.name ?? "팀원"} tell={tell} onScreen={setMyScreen} />}
+      {where === "office" && myTeam && <TeamCall key={`${meId}${myTeam.id}`} actRef={shareAct} getSocket={getSocket} me={meId} zone={myTeam.id} zoneName={myTeam.name} nameOf={(pid) => people.find((p) => p.pid === pid)?.name ?? "팀원"} faceOf={(pid) => { const p = people.find((x) => x.pid === pid); return p && looks[lookOf(p)]?.stand; }} tell={tell} onScreen={setMyScreen} />}
       {mapOpen && !simple && !phone && !roomHouse(where) && <MiniMap place={where} read={readMap} ctx={mapCtx} pins={casePins}
         onGo={(p) => { goal.current = null; target.current = p; }} onOpen={() => { keys.current.clear(); setBigMap(true); }} />}
       {bigMap && !roomHouse(where) && (
