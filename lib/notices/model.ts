@@ -94,6 +94,8 @@ const PERSONAL: Record<string, Pick<Notice, 'icon' | 'title' | 'body' | 'letter'
   sheep2027: { icon: '🧧', title: '유코 강사에게서 새해 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
   // 의상 인기투표 선물(GAME-205): 투표한 캐릭터의 붉은 양 의상. DB sheepvote2027_mine이 2027-01-01부터 넣는다
   sheepvote2027: { icon: '🐑', title: '투표해 줘서 고마워요! 유코 강사의 선물 쪽지가 도착했어요', body: '눌러서 열어 보세요.', letter: true },
+  // 입점 세트 2번의 이름과 로고를 바꾼 이유(2027-01-01 사용자 「학생한텐 너가 이래서 이름 바꿧다고 쪽지 보내줘」). 만든 사람 한 명에게만 DB에 넣는다
+  'event-stallname-2': { icon: '🦁', title: '내 천막의 이름을 바꿨어요', body: '멋진 세트 고마워요! 실제 야구단의 로고와 이름은 상표라서 우리 야시장에서 쓸 수 없어요. 그래서 로고를 빼고 브랜드는 「푸른 사자단」, 세트는 「최강 사자 세트」로 바꿨어요. 그림도 마을에 맞게 새로 그려서 1월 1일 저녁 6시에 열려요. 다른 이름이 좋으면 유코 강사에게 알려 주세요.', letter: false, href: '/space' },
 };
 
 // 매달 명예의 전당 부문 1위 축하 쪽지(GAME-71). DB award_village_mvp가 발자국 1,000과 함께 'mvp-YYYY-MM-부문'을 넣는다
