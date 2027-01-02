@@ -4,18 +4,34 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { TEAM_STAGES } from './teamTemplates.ts';
 
 export interface CourseProject { id: string; title: string; starts_on: string; ends_on: string; guide_md: string }
-export interface ViewerProject extends CourseProject { mine: string | null; teams: { id: string; name: string; members: number }[] }
+export interface ViewerProject extends CourseProject { mine: string | null; teams: { id: string; name: string; icon: string; members: number }[] }
 export interface TeamDocState { body: string; version: number; by: string; at: string | null; editing: string | null }
 export interface TeamPage {
-  id: string; name: string; join_code: string; access: 'member' | 'manage' | 'view';
+  id: string; name: string; icon: string; join_code: string; access: 'member' | 'manage' | 'view';
   project: CourseProject; course: { slug: string; title: string };
   members: { name: string; me: boolean }[]; docs: Record<string, TeamDocState>;
 }
 /** 강사 화면의 기간과 팀 */
-export interface ManagedTeam { id: string; name: string; join_code: string; members: string[]; docs: number; lastAt: string | null; lastDaily: string | null }
+export interface ManagedTeam { id: string; name: string; icon: string; join_code: string; members: string[]; docs: number; lastAt: string | null; lastDaily: string | null }
 export interface ManagedProject extends CourseProject { teams: ManagedTeam[] }
 
 export const DOC_MAX = 30000;
+
+/** 고를 수 있는 팀 아이콘. 그림: public/ui/team/icon-이름.webp */
+export const TEAM_ICONS: { id: string; label: string }[] = [
+  ['puppy', '강아지'], ['kitten', '고양이'], ['bear', '곰'], ['rabbit', '토끼'], ['penguin', '펭귄'], ['fox', '여우'],
+  ['frog', '개구리'], ['owl', '부엉이'], ['rocket', '로켓'], ['star', '별'], ['cactus', '선인장'], ['toast', '식빵'],
+].map(([id, label]) => ({ id, label }));
+export const ICON_MAX = 40000;
+const ICON_PHOTO = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
+export const isTeamIcon = (icon: string) => icon === '' || TEAM_ICONS.some((i) => icon === `preset:${i.id}`) || (icon.length <= ICON_MAX && ICON_PHOTO.test(icon));
+/** 아이콘 그림 주소. 아직 고르지 않은 팀은 팀마다 다른 기본 그림을 보여 준다 */
+export function teamIconSrc(team: { id: string; icon?: string }): string {
+  const icon = team.icon ?? '';
+  if (icon.startsWith('data:') && isTeamIcon(icon)) return icon;
+  const preset = TEAM_ICONS.find((i) => icon === `preset:${i.id}`) ?? TEAM_ICONS[[...team.id].reduce((n, c) => n + c.charCodeAt(0), 0) % TEAM_ICONS.length];
+  return `/ui/team/icon-${preset.id}.webp`;
+}
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DOC_SLUGS = new Set(TEAM_STAGES.flatMap((s) => s.docs.map((d) => `doc:${d.slug}`)));
 export const isDocKey = (key: string) => ['members', 'rules', 'links'].includes(key) || DOC_SLUGS.has(key) || /^daily:\d{4}-\d{2}-\d{2}$/.test(key);
@@ -53,16 +69,16 @@ export async function readTeamPage(client: SupabaseClient, team: string): Promis
 
 export async function listManagedProjects(client: SupabaseClient, courseId: string): Promise<ManagedProject[] | null> {
   const { data, error } = await client.from('course_projects')
-    .select('id, title, starts_on, ends_on, guide_md, project_teams(id, name, join_code, project_team_members(name, joined_at), project_team_docs(key, version, updated_at))')
+    .select('id, title, starts_on, ends_on, guide_md, project_teams(id, name, icon, join_code, project_team_members(name, joined_at), project_team_docs(key, version, updated_at))')
     .eq('course_id', courseId).order('starts_on', { ascending: false });
   if (error) return null;
-  type Row = CourseProject & { project_teams: { id: string; name: string; join_code: string; project_team_members: { name: string; joined_at: string }[]; project_team_docs: { key: string; version: number; updated_at: string | null }[] }[] };
+  type Row = CourseProject & { project_teams: { id: string; name: string; icon: string; join_code: string; project_team_members: { name: string; joined_at: string }[]; project_team_docs: { key: string; version: number; updated_at: string | null }[] }[] };
   return (data as unknown as Row[]).map(({ project_teams, ...p }) => ({
     ...p,
     teams: project_teams.map((t) => {
       const docs = t.project_team_docs.filter((d) => d.version > 0);
       return {
-        id: t.id, name: t.name, join_code: t.join_code,
+        id: t.id, name: t.name, icon: t.icon, join_code: t.join_code,
         members: [...t.project_team_members].sort((a, b) => a.joined_at.localeCompare(b.joined_at)).map((m) => m.name),
         docs: docs.filter((d) => d.key.startsWith('doc:')).length,
         lastAt: docs.map((d) => d.updated_at ?? '').sort().at(-1) || null,

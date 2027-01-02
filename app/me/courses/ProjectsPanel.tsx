@@ -2,7 +2,7 @@
 // 수업 관리 「팀 프로젝트」 탭 (CLS-21): 기간 열기와 팀별 진행 보기
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { periodLabel, teamPath, type CourseProject, type ManagedProject } from '@/lib/course/teamPages';
+import { periodLabel, teamIconSrc, teamPath, type CourseProject, type ManagedProject } from '@/lib/course/teamPages';
 import { removeProject, removeProjectTeam, saveProject, type ProjectState } from './projectActions';
 
 const input = 'mt-1.5 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-sm text-ink outline-none focus:border-mocha';
@@ -39,6 +39,7 @@ export default function ProjectsPanel({ slug, projects, canManage, docCount }: {
             <ul className="mt-3 grid gap-2">
               {p.teams.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-cream px-4 py-3">
+                  <img src={teamIconSrc(t)} alt="" width={160} height={160} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
                   <div className="min-w-0 flex-1 basis-56">
                     <p className="font-semibold text-ink">{t.name} <span className="ml-1 text-xs font-normal text-mute">참여 코드 {t.join_code}</span></p>
                     <p className="mt-0.5 break-keep text-sm text-ink-soft">{t.members.length ? t.members.join(', ') : '팀원이 모두 나갔어요'}</p>

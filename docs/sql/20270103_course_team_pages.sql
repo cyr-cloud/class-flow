@@ -24,6 +24,8 @@ create table public.project_teams (
   project_id uuid not null references public.course_projects(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 40),
   join_code text not null check (join_code ~ '^[A-HJ-NP-Z2-9]{6}$'),
+  -- 팀 아이콘: '' 이면 기본, 'preset:이름' 은 준비된 그림, data: 는 팀이 올린 사진(브라우저에서 160px로 줄여 보낸다)
+  icon text not null default '' check (icon = '' or icon ~ '^preset:[a-z]{2,20}$' or (char_length(icon) <= 40000 and icon ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$')),
   created_at timestamptz not null default now(),
   unique (project_id, name),
   unique (project_id, join_code)
@@ -92,7 +94,7 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', p.id, 'title', p.title, 'starts_on', p.starts_on, 'ends_on', p.ends_on, 'guide_md', p.guide_md,
       'mine', (select m.team_id from public.project_team_members m where m.project_id = p.id and m.user_id = (select auth.uid())),
-      'teams', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name,
+      'teams', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'icon', t.icon,
                   'members', (select count(*) from public.project_team_members m where m.team_id = t.id)) order by t.name), '[]'::jsonb)
                 from public.project_teams t where t.project_id = p.id)
     ) order by p.starts_on desc, p.created_at desc), '[]'::jsonb)
@@ -140,7 +142,7 @@ $$;
 
 create function public.team_page(p_team uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', t.id, 'name', t.name, 'join_code', t.join_code, 'access', a.access,
+  select jsonb_build_object('id', t.id, 'name', t.name, 'icon', t.icon, 'join_code', t.join_code, 'access', a.access,
     'project', jsonb_build_object('id', p.id, 'title', p.title, 'starts_on', p.starts_on, 'ends_on', p.ends_on, 'guide_md', p.guide_md),
     'course', jsonb_build_object('slug', c.slug, 'title', c.title),
     'members', (select coalesce(jsonb_agg(jsonb_build_object('name', m.name, 'me', m.user_id = (select auth.uid())) order by m.joined_at), '[]'::jsonb) from public.project_team_members m where m.team_id = t.id),
@@ -160,6 +162,16 @@ begin
   update public.project_teams set name = btrim(p_name) where id = p_team;
   return 'ok';
 exception when unique_violation then return 'taken';
+end;
+$$;
+
+create function public.team_set_icon(p_team uuid, p_icon text) returns text
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(public.team_access(p_team), '') not in ('member', 'manage') then return 'denied'; end if;
+  update public.project_teams set icon = coalesce(p_icon, '') where id = p_team;
+  return 'ok';
+exception when check_violation then return 'icon';
 end;
 $$;
 
@@ -205,8 +217,8 @@ end;
 $$;
 
 revoke all on function public.team_access(uuid), public.course_projects_for_viewer(text, text), public.team_enter(text, text, uuid, text, text, text), public.team_leave(uuid),
-  public.team_page(uuid), public.team_rename(uuid, text), public.team_doc_touch(uuid, text, boolean), public.team_doc_save(uuid, text, text, integer) from public, anon, authenticated;
+  public.team_page(uuid), public.team_rename(uuid, text), public.team_set_icon(uuid, text), public.team_doc_touch(uuid, text, boolean), public.team_doc_save(uuid, text, text, integer) from public, anon, authenticated;
 grant execute on function public.course_projects_for_viewer(text, text) to anon, authenticated;
-grant execute on function public.team_enter(text, text, uuid, text, text, text), public.team_leave(uuid), public.team_page(uuid), public.team_rename(uuid, text),
+grant execute on function public.team_enter(text, text, uuid, text, text, text), public.team_leave(uuid), public.team_page(uuid), public.team_rename(uuid, text), public.team_set_icon(uuid, text),
   public.team_doc_touch(uuid, text, boolean), public.team_doc_save(uuid, text, text, integer) to authenticated;
 commit;

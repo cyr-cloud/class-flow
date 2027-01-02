@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cleanAccessKey, SLUG_PATTERN } from '@/lib/course/model';
-import { DOC_MAX, ENTER_ERRORS, isDocKey, teamPath, UUID } from '@/lib/course/teamPages';
+import { DOC_MAX, ENTER_ERRORS, isDocKey, isTeamIcon, teamPath, UUID } from '@/lib/course/teamPages';
 import { createUserClient } from '@/lib/supabase/server';
 
 const text = (form: FormData, name: string) => { const v = form.get(name); return typeof v === 'string' ? v.trim() : ''; };
@@ -37,6 +37,15 @@ export async function renameTeam(_prev: EnterState, form: FormData): Promise<Ent
   if (error || data !== 'ok') return { message: ENTER_ERRORS[String(data)] ?? '바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
   revalidatePath('/courses/[slug]/team/[team]', 'page');
   return { saved: true };
+}
+
+/** 팀 아이콘 바꾸기. 저장했으면 빈 글, 아니면 안내 */
+export async function setTeamIcon(team: string, icon: string): Promise<string> {
+  if (!UUID.test(team) || typeof icon !== 'string' || !isTeamIcon(icon)) return '이 그림은 쓸 수 없어요. 다른 그림을 골라 주세요.';
+  const { data, error } = await (await createUserClient()).rpc('team_set_icon', { p_team: team, p_icon: icon });
+  if (error || data !== 'ok') return data === 'denied' ? '이 팀의 아이콘을 바꿀 수 없어요. 로그인한 계정을 확인해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  revalidatePath('/courses/[slug]/team/[team]', 'page');
+  return '';
 }
 
 export type SaveResult = { ok: true; version: number } | { ok: false; message: string } | { ok: false; conflict: { body: string; version: number; by: string } };

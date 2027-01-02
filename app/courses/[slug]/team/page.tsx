@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm';
 import PageContainer from '@/components/PageContainer';
 import { seoulToday } from '@/lib/course/days';
 import { coursePath } from '@/lib/course/model';
-import { periodLabel, projectsForViewer, teamPath } from '@/lib/course/teamPages';
+import { periodLabel, projectsForViewer, teamIconSrc, teamPath } from '@/lib/course/teamPages';
 import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { loadCourse } from '../../data';
 import TeamEnter from './TeamEnter';
@@ -24,8 +24,13 @@ export default async function TeamsPage({ params, searchParams }: { params: Prom
   return (
     <PageContainer className="py-10 sm:py-16">
       <Link href={coursePath(course.slug, key)} className="text-sm text-mute hover:text-mocha">← {course.title}</Link>
-      <h1 className="mt-3 text-2xl font-bold text-ink sm:text-3xl">🤝 팀 프로젝트</h1>
-      <p className="mt-3 break-keep text-[15px] leading-relaxed text-ink-soft">기간마다 팀 페이지를 하나 만들어 회의 내용과 산출물을 모아요. 팀 글은 우리 팀과 강사, 운영자만 볼 수 있어요.</p>
+      <header className="mt-3 grid items-center overflow-hidden rounded-3xl bg-gardenia sm:grid-cols-[1fr_16rem] md:grid-cols-[1fr_22rem]">
+        <div className="px-6 py-7">
+          <h1 className="text-2xl font-bold text-ink sm:text-3xl">팀 프로젝트</h1>
+          <p className="mt-3 break-keep text-[15px] leading-relaxed text-ink-soft">기간마다 팀 페이지를 하나 만들어 회의 내용과 산출물을 모아요. 팀 글은 우리 팀과 강사, 운영자만 볼 수 있어요.</p>
+        </div>
+        <img src="/ui/team/hero.webp" alt="" width={960} height={640} className="h-44 w-full object-cover sm:h-full sm:max-h-60" />
+      </header>
       {projects.length === 0 && <p className="mt-8 rounded-2xl bg-gardenia px-5 py-5 text-ink-soft">아직 열린 팀 프로젝트가 없어요. 강사가 기간을 열면 여기에 나와요.</p>}
       {projects.map((p) => (
         <section key={p.id} aria-labelledby={`p-${p.id}`} className="mt-8 rounded-2xl border border-line bg-paper px-5 py-5 sm:px-6">
@@ -40,7 +45,11 @@ export default async function TeamsPage({ params, searchParams }: { params: Prom
             : user
               ? p.ends_on >= today ? <TeamEnter slug={course.slug} accessKey={key} project={p.id} /> : <p className="mt-4 text-sm text-mute">끝난 기간이에요.</p>
               : <Link href={`/login?next=${encodeURIComponent(teamPath(course.slug, key))}`} className="mt-5 inline-block rounded-full bg-ink px-6 py-3 text-[15px] font-semibold text-white hover:bg-mocha-deep">로그인하고 팀 만들기</Link>}
-          {p.teams.length > 0 && <p className="mt-4 break-keep text-sm text-ink-soft">지금 있는 팀: {p.teams.map((t) => `${t.name}(${t.members}명)`).join(', ')}</p>}
+          {p.teams.length > 0 && (
+            <ul aria-label="지금 있는 팀" className="mt-5 flex flex-wrap gap-2">
+              {p.teams.map((t) => <li key={t.id} className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 ${t.id === p.mine ? 'border-mocha bg-mocha-tint' : 'border-line bg-cream'}`}><img src={teamIconSrc(t)} alt="" width={160} height={160} className="h-10 w-10 rounded-xl object-cover" /><span className="text-sm font-semibold text-ink">{t.name} <span className="font-normal text-ink-soft">{t.members}명</span></span></li>)}
+            </ul>
+          )}
         </section>
       ))}
     </PageContainer>

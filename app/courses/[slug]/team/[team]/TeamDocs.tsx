@@ -25,7 +25,7 @@ export function LiveRefresh() {
 
 export function CopyCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
-  return <button type="button" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => setCopied(false))} className="rounded-full bg-gardenia px-3 py-1 text-ink hover:text-mocha">참여 코드 <b className="tracking-widest">{code}</b> {copied ? '복사했어요' : '복사'}</button>;
+  return <button type="button" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => setCopied(false))} className="rounded-full border border-dashed border-mocha bg-paper px-3 py-1 text-ink hover:text-mocha">참여 코드 <b className="tracking-widest">{code}</b> {copied ? '복사했어요' : '복사'}</button>;
 }
 
 export function TeamName({ team, name, canEdit }: { team: string; name: string; canEdit: boolean }) {
@@ -47,9 +47,9 @@ export function TeamName({ team, name, canEdit }: { team: string; name: string; 
   );
 }
 
-interface CardProps { team: string; docKey: string; title: string; what?: string; optional?: boolean; doc: TeamDocState | null; template: string; canEdit: boolean; startOpen?: boolean; startEdit?: boolean }
+interface CardProps { team: string; docKey: string; title: string; art?: string; what?: string; optional?: boolean; doc: TeamDocState | null; template: string; canEdit: boolean; startOpen?: boolean; startEdit?: boolean }
 
-export function TeamDocCard({ team, docKey, title, what, optional, doc, template, canEdit, startOpen = false, startEdit = false }: CardProps) {
+export function TeamDocCard({ team, docKey, title, art, what, optional, doc, template, canEdit, startOpen = false, startEdit = false }: CardProps) {
   const written = !!doc && doc.version > 0;
   const [open, setOpen] = useState(startOpen || startEdit);
   const [edit, setEdit] = useState<{ body: string; version: number } | null>(startEdit && canEdit ? { body: written ? doc.body : template, version: doc?.version ?? 0 } : null);
@@ -85,8 +85,9 @@ export function TeamDocCard({ team, docKey, title, what, optional, doc, template
   return (
     <article className="overflow-hidden rounded-2xl border border-line-strong bg-paper">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-        <button type="button" aria-expanded={open} onClick={() => !editing && setOpen((v) => !v)} className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-left">
+        <button type="button" aria-expanded={open} onClick={() => !editing && setOpen((v) => !v)} className="flex min-w-0 flex-1 basis-28 items-center gap-2 text-left">
           <span aria-hidden className={`text-mute transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
+          {art && <img src={art} alt="" width={160} height={160} className="h-9 w-9 object-contain" />}
           <span className="font-semibold text-ink">{title}</span>
           {optional && <span className="text-xs text-mute">선택</span>}
         </button>
@@ -147,7 +148,7 @@ export function DailyReports({ team, canEdit, today, days, template }: { team: s
           <button type="button" disabled={!pick || has} onClick={() => setAdded((v) => [...v, pick])} className={main}>{has ? '이 날 보고서가 있어요' : pick === today ? '오늘 보고서 쓰기' : '이 날 보고서 쓰기'}</button>
         </div>
       )}
-      {all.length === 0 && <p className="text-sm text-mute">아직 쓴 보고서가 없어요.</p>}
+      {all.length === 0 && <div className="flex items-center gap-4 rounded-2xl border border-dashed border-line-strong bg-paper px-5 py-4"><img src="/ui/team/empty.webp" alt="" width={160} height={160} className="h-16 w-16 object-contain" /><p className="text-sm text-ink-soft">아직 쓴 보고서가 없어요. 오늘 한 일부터 적어 볼까요?</p></div>}
       {all.map(({ day, doc }) => <TeamDocCard key={day} team={team} canEdit={canEdit} docKey={`daily:${day}`} title={dayTitle(day)} doc={doc} template={template} startEdit={added.includes(day)} />)}
     </div>
   );
