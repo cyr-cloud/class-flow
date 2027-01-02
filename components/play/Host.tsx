@@ -110,7 +110,7 @@ export default function Host({ code, host, joinUrl, backHref, seat = false }: { 
         {at !== 'lobby' && at !== 'done' && !seat && <span className={styles.soft}>코드 <b>{code}</b></span>}
         <span className={styles.grow} />
         {at === 'ask' && <button type="button" className={styles.ghost} disabled={busy} onClick={() => void run({ do: 'again', rev: view.rev })}>이 판 다시</button>}
-        {at !== 'lobby' && at !== 'done' && <button type="button" className={styles.ghost} disabled={busy} onClick={() => { if (window.confirm('지금 점수로 끝낼까요? 학생 이름과 답은 지워져요.')) void run({ do: 'end' }); }}>여기서 끝내기</button>}
+        {at !== 'done' && <button type="button" className={styles.ghost} disabled={busy} onClick={() => { if (window.confirm(at === 'lobby' ? '시작하지 않고 닫을까요? 들어온 사람과 팀은 지워져요.' : '지금 점수로 끝낼까요? 학생 이름과 답은 지워져요.')) void run({ do: 'end' }); }}>{at === 'lobby' ? '이 판 닫기' : '여기서 끝내기'}</button>}
         {at !== 'done' && <button type="button" className={styles.main} data-time={(at === 'ask' && left === 0 && !ready) || undefined} disabled={busy || !canGo} onClick={() => forward.current()}>{label}</button>}
       </footer>
 

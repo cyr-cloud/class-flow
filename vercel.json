@@ -95,6 +95,16 @@
         "icn1"
       ]
     },
+    "app/api/play/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
+    "app/play/**": {
+      "regions": [
+        "icn1"
+      ]
+    },
     "app/student/**": {
       "regions": [
         "icn1"
