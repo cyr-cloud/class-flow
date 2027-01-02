@@ -21,6 +21,15 @@ test('불 끄기 · 숫자 야구 · 암호판 · 소리 · 낱말', () => {
 test('로봇: 벽에 부딪히면 멈추고, 묶음은 이어서 실행한다', () => {
   assert.ok(runBot(['S.*'], ['P'], ['F', 'F']).ok); const r = runBot(['S#*'], ['F'], []); assert.ok(!r.ok && r.trail.at(-1).hit);
 });
+test('틀린 코드 고치기: 답과 잘못된 줄은 미리 보내지 않고, 찾은 줄만 고칠 수 있고, 다 고쳐야 끝난다', () => {
+  const doc = { stars: 2, start: [], scenes: { f: { bg: '', kind: 'fix', title: '', help: '', lang: '', lines: [['a', '하나'], ['b', '둘'], ['c', '셋']], bugs: [{ line: 1, list: [['x', ''], ['y', '맞다'], ['z', '']], a: 1, hint: '둘째쯤', why: '그래서' }], before: '전', after: '뒤' } } };
+  const s = newState(doc), v = () => sceneView('f', doc, s), act = (a) => actScene('f', doc, s, a);
+  assert.ok(!/그래서|둘째쯤|뒤|맞다/.test(JSON.stringify(v()))); assert.equal(act({ do: 'end' }), null); assert.equal(act({ do: 'fix', line: 1, pick: 1 }), null);
+  assert.equal(act({ do: 'find', line: 0 }).ok, false); assert.equal(act({ do: 'find', line: 9 }), null); assert.equal(s.miss, 1);
+  assert.ok(act({ do: 'find', line: 1 }).ok); assert.equal(v().open[0].line, 1); assert.equal(act({ do: 'fix', line: 1, pick: 0 }).ok, false);
+  act({ do: 'hint' }); assert.equal(v().hint, '둘째쯤'); assert.equal(s.hint, 1);
+  assert.ok(act({ do: 'fix', line: 1, pick: 1 }).ok); assert.ok(v().full); assert.equal(v().lines[1].code, 'y'); assert.equal(v().result, '뒤'); assert.ok(act({ do: 'end' }).end);
+});
 test('낱말 게임: 답은 맞히기 전에 화면에 가지 않고, 다 풀기 전에는 끝나지 않고, 틀려도 세지 않는다', () => {
   const base = { bg: '', title: '', help: '' }, doc = { start: [], scenes: {
     c: { ...base, kind: 'cross', w: 2, h: 1, words: [{ x: 0, y: 0, down: false, answer: '쿠키', clue: '과자' }] },

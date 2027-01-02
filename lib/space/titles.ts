@@ -13,7 +13,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
   return r < 0.2 ? '일반' : r < 0.4 ? '고급' : r < 0.6 ? '희귀' : r < 0.8 ? '영웅' : '전설';
 }
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
-export type TitleMetric = 'casepm03' | 'casepm14' | 'casepm06' | 'casepm13' | 'casepm22' | 'casepm07' | 'casepm11' | 'casepm16' | 'casepm08' | 'casepm15' | 'casepm20' | 'casepm90' | 'casewk01' | 'casegm01' | 'caseax04' | 'caseax03' | 'caseax02' | 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
+export type TitleMetric = 'casepm03' | 'casepm05' | 'casepm14' | 'casepm06' | 'casepm13' | 'casepm22' | 'casepm07' | 'casepm11' | 'casepm16' | 'casepm08' | 'casepm15' | 'casepm20' | 'casepm90' | 'casewk01' | 'casegm01' | 'caseax04' | 'caseax03' | 'caseax02' | 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
   | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setr' | 'setall'
   | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'gsbakery' | 'gscafe' | 'gsflower' | 'gsbook' | 'gsfood' | 'gsgarage' | 'gsdetective' | 'gspuzzle' | 'gsall' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
@@ -95,6 +95,7 @@ export const TITLE_LIST: readonly Title[] = [
   one('casepm14', '빠짐없이 확인하는 사람', '🎫', '고급', '사건 파일', 'casepm14', 1, '사건 「돈은 냈는데 티켓이 없어요」 해결'),
   one('casepm06', '구경꾼과 손님을 가른 사람', '🎯', '영웅', '사건 파일', 'casepm06', 1, '사건 「광고비만 녹고 있어요」 해결'),
   one('casepm13', '문마다 열쇠를 단 사람', '🔐', '희귀', '사건 파일', 'casepm13', 1, '사건 「남의 주문서가 보여요」 해결'),
+  one('casepm05', '세기 전에 먼저 묻는 사람', '🍲', '희귀', '사건 파일', 'casepm05', 1, '사건 「손님 절반이 유령이에요」 해결'),
   one('casepm22', '만들기 전에 물어본 사람', '🙋', '희귀', '사건 파일', 'casepm22', 1, '사건 「다 만들었는데 아무도 안 써요」 해결'),
   one('casepm07', '흩어진 이름을 모은 사람', '🏷️', '영웅', '사건 파일', 'casepm07', 1, '사건 「손님은 어디서 왔을까」 해결'),
   one('casepm11', '0.06초를 찾아낸 사람', '⏱️', '영웅', '사건 파일', 'casepm11', 1, '사건 「마지막 한 자리를 둘이 샀어요」 해결'),

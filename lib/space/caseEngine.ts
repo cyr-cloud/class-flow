@@ -13,6 +13,7 @@ export interface StageDoc { title: string; lines: (TalkLine & { press: Beat[]; o
 /** 말로 물어보기: 칸마다 하나씩 골라 요청을 만들면 sql 의 {0} {1} …에 조각이 들어간다. no 는 그 말로는 답할 수 없는 까닭. 맞는 조합은 표시하지 않는다 */
 export interface AskTalk { slots: { before: string; options: [string, string][] }[]; tail: string; sql: string; no?: [number, number, string][] }
 interface Ask { talk?: AskTalk; ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; /** 답 칸에 흐리게 보일 예 */ ex?: string; title: string; hints: string[]; miss: string; give: string[] }
+export interface FixBug { line: number; list: [code: string, note: string][]; a: number; /** 못 찾을 때 */ hint: string; /** 고친 뒤 왜 그런지 */ why: string }
 /** 분석 도구 화면의 줄. more 는 눌렀을 때 펼쳐지는 자세한 값 */
 export interface DeskRow { id: string; cells: (string | number)[]; more?: [string, string][] }
 export interface DeskPage { id: string; group: string; icon: string; name: string; note?: string; cards?: [name: string, value: string, diff?: string][]; line?: { labels: string[]; series: [name: string, values: number[]][] }; /** 둘 이상이면 위에서 고르는 「측정기준」이 된다. bar 는 막대로도 보일 칸 */ tables: { name: string; heads: string[]; bar?: number; rows: DeskRow[] }[] }
@@ -50,6 +51,8 @@ export type SceneDoc = Base & (
   | { kind: 'links'; title: string; help: string; seed: number; groups: { name: string; words: string[] }[] }
   /** 암호판. 몇 칸 밀었는지는 보내지 않는다 */
   | { kind: 'cipher'; title: string; help: string; items: { word: string; by: number; tip: string }[] }
+  /** 틀린 코드 고치기(GAME-363, 2027-01-03 사용자 「틀린 코드 고치기 … 만들어서 넣어」): 잘못된 줄을 누르고, 맞는 줄을 골라 바꾼다. note 는 줄마다의 우리말 풀이. before · after 는 고치기 전과 뒤의 결과 */
+  | { kind: 'fix'; title: string; help: string; /** 무엇의 코드인지 */ lang: string; lines: [code: string, note: string][]; bugs: FixBug[]; before: string; after: string }
   | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string; /** 어제 찍은 같은 방의 그림. 있으면 「어제 사진」 도구가 생긴다 */ before?: string; /** 달라지지 않은 물건을 비교했을 때의 말 */ same?: string; /** 자리별로 자세히 그린 그림 */ fine?: Record<string, string>; /** 가루 붓을 쓸 수 있는 조건 */ brush?: Cond }
   | { kind: 'count'; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[]; real: number[]; almost?: { vals: number[]; text: string }; says: string[]; sayOk: number[] }
   | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give?: string; /** 증거가 아닌 장면을 골랐을 때의 말 */ no?: string }[] }
@@ -78,9 +81,10 @@ const lampsOf = (doc: CaseDoc) => (isTop(doc) ? TOP_LAMPS : LAMPS);
  *  존이 안 열려 못 푸는 사건은 보여 주되 뒤를 막지 않는다(막으면 그 직무를 더 할 수 없다).
  *  어려움부터는 도전 사건이라 안 풀어도 다음이 열린다(2026-12-29 사용자 「섞이게 짜 줘」: 존마다 쉬움 · 보통 · 어려움을 섞고 어려움은 건너뛸 수 있게) */
 export const SKIP_LEVEL = 3;
-export function shownCases(files: { id: string; job: string; solved: boolean; locked: boolean; stars: number }[]): Set<string> {
+/** begun: 시작한 사건. 나중에 앞쪽에 새 사건을 끼워 넣어도, 이미 시작했거나 푼 사건은 사라지지 않는다(GAME-363) */
+export function shownCases(files: { id: string; job: string; solved: boolean; locked: boolean; stars: number; begun?: boolean }[]): Set<string> {
   const shown = new Set<string>(), stop = new Set<string>();
-  for (const f of files) { if (stop.has(f.job)) continue; shown.add(f.id); if (!f.solved && !f.locked && f.stars < SKIP_LEVEL) stop.add(f.job); }
+  for (const f of files) { if (stop.has(f.job)) { if (f.begun) shown.add(f.id); continue; } shown.add(f.id); if (!f.solved && !f.locked && f.stars < SKIP_LEVEL) stop.add(f.job); }
   return shown;
 }
 /** 이 사건을 열려면 지금 먼저 풀어야 하는 사건(CLS-142 날짜 페이지 안내). 이미 열렸으면 null. files 는 순서대로 */
@@ -146,6 +150,11 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'diff': return { ...b, kind: c.kind, title: c.title, help: c.help, names: c.names, cols: c.cols, cells: c.cells };
     case 'links': return { ...b, kind: c.kind, title: c.title, help: c.help, words: mix(c.groups.flatMap((g) => g.words), c.seed), got: c.groups.filter((_, i) => s.seen.includes(`${id}:${i}`)) };
     case 'cipher': return { ...b, kind: c.kind, title: c.title, help: c.help, items: c.items.map((x, i) => ({ code: shift(x.word, x.by), tip: x.tip, got: s.seen.includes(`${id}:${i}`) ? x.word : '' })) };
+    case 'fix': {
+      const fixed = c.bugs.filter((_, i) => s.seen.includes(`${id}:${i}`)), n = s.hints[id] ?? 0, left = c.bugs.filter((x) => !fixed.includes(x));
+      return { ...b, kind: c.kind, title: c.title, help: c.help, lang: c.lang, all: c.bugs.length, lines: c.lines.map(([code, note], i) => { const f = fixed.find((x) => x.line === i); return f ? { code: f.list[f.a][0], note: f.list[f.a][1], why: f.why } : { code, note }; }),
+        open: c.bugs.flatMap((x, i) => (!fixed.includes(x) && s.seen.includes(`${id}:f${i}`) ? [{ line: x.line, list: x.list }] : [])), result: left.length ? c.before : c.after, hint: n && left[0] ? left[0].hint : '', full: !left.length };
+    }
     case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light'), brush: !!c.brush && meets(s, c.brush), before: c.before, fine: c.fine, full: s.done.includes(id) };
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: !!f.give && s.ev.includes(f.give) })) };
@@ -288,6 +297,16 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       const wrong = c.cards.filter((x) => w[x.id] !== x.bin), text = `${c.cards.length}장 가운데 ${n}장이 맞아요.`; if (!open) return bad(text);
       const fix: Record<string, string> = {}, notes: Record<string, string> = {}; for (const x of wrong) { const k = `${id}:${x.id}`; s.hints[k] = (s.hints[k] ?? 0) + 1; if (s.hints[k] > 1) fix[x.id] = x.bin; const note = s.hints[k] > 1 ? x.why : x.hint; if (note) notes[x.id] = note; }
       return bad(`${text} 표시된 카드를 다시 골라 보세요.`, { wrong: wrong.map((x) => x.id), fix, notes }); }
+    case 'fix': {
+      const left = c.bugs.filter((_, i) => !s.seen.includes(`${id}:${i}`)), line = Number(a.line), i = c.bugs.findIndex((x) => x.line === line), x = c.bugs[i];
+      if (a.do === 'end') return left.length ? null : end();
+      if (a.do === 'hint') { if (left.length && !s.hints[id]) { s.hints[id] = 1; s.hint++; } return { redo: true }; }
+      if (!c.lines[line] || (x && !left.includes(x))) return null;
+      if (a.do === 'find') { if (x) { add(s.seen, `${id}:f${i}`); return { ok: true, redo: true }; } const t = tired(`${id}:find`), near = left.find((y) => !s.seen.includes(`${id}:f${c.bugs.indexOf(y)}`)); return bad(`${line + 1}번 줄은 맞게 쓰여 있어요.${t && near ? ` 살펴볼 곳은 ${near.line + 1}번 줄이에요.` : ' 줄마다 풀이를 읽고, 하려는 일과 다른 줄을 찾아보세요.'}`); }
+      if (a.do !== 'fix' || !x || !s.seen.includes(`${id}:f${i}`) || !x.list[Number(a.pick)]) return null;
+      if (Number(a.pick) !== x.a) return bad(tired(`${id}:${i}`) ? `정답은 「${x.list[x.a][0]}」이에요. ${x.why}` : '그렇게 바꾸면 아직 결과가 달라지지 않거나 다른 문제가 생겨요. 풀이를 다시 읽어 보세요.');
+      add(s.seen, `${id}:${i}`); s.hints[id] = 0; return { ok: true, redo: true };
+    }
     case 'number': return a.answer !== '' && Number(a.answer) === c.answer ? end() : bad(tired(id) ? `${c.miss} 정답: ${c.answer.toLocaleString('ko-KR')}${c.unit}. 왜 그런지 확인하고 적어 보세요.` : c.miss);
     case 'board': {
       if (a.do === 'done') return c.claims.every((q) => s.claims[q.id]) ? end() : null;
@@ -329,6 +348,7 @@ export function checkDoc(doc: CaseDoc): string[] {
     if (c.kind === 'room') { c.leave.need.forEach((x) => ev(x, k)); const ids = new Set(c.map.stations.flatMap((x) => x.things.map((t) => t.id))); for (const [t, tools] of Object.entries(c.looks)) { if (!ids.has(t)) bad.push(`${k}: 없는 물건 ${t}`); Object.values(tools).flat().forEach((r) => { cond(r?.if, t); r?.give?.forEach((x) => ev(x, t)); r?.more?.open?.forEach((o) => sc(o.scene, t)); }); } }
     if (c.kind === 'tape') { c.frames.forEach((f) => { if (f.give) ev(f.give, k); }); if (!c.frames.some((f) => f.give)) bad.push(`${k}: 증거가 되는 장면이 없음`); }
     if (c.kind === 'sql') c.asks.forEach((q) => { q.give.forEach((x) => ev(x, k)); if (!answerOf(q)) bad.push(`${k}: ${q.ok} 정답 없음`); });
+    if (c.kind === 'fix') c.bugs.forEach((x, i) => { if (!c.lines[x.line] || !x.list[x.a] || x.list.length < 3) bad.push(`${k}: ${i}번 고칠 곳`); if (x.list.some(([t]) => t === c.lines[x.line]?.[0])) bad.push(`${k}: 지금과 같은 줄이 보기에 있음`); });
     if (c.kind === 'desk') { const ids = c.pages.flatMap((p) => p.tables.flatMap((t) => { t.rows.forEach((x) => { if (x.cells.length !== t.heads.length) bad.push(`${k}: ${x.id} 칸 수`); }); return t.rows.map((x) => x.id); })); if (new Set(ids).size !== ids.length) bad.push(`${k}: 같은 줄 이름`); c.asks.forEach((q) => { q.give.forEach((x) => ev(x, k)); q.rows?.forEach((x) => { if (!ids.includes(x)) bad.push(`${k}: 없는 줄 ${x}`); }); if (!q.rows?.length && q.num === undefined) bad.push(`${k}: ${q.ok} 정답 없음`); }); }
     if (c.kind === 'board') c.claims.forEach((q) => { q.ev.forEach((x) => ev(x, k)); if (q.ev.length < q.need) bad.push(`${k}: ${q.id} 증거가 모자람`); });
   }

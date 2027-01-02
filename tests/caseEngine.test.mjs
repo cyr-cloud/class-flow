@@ -60,6 +60,8 @@ test('사건은 직무마다 앞을 풀어야 다음이 보인다', () => {
   assert.equal(ids([f('a1', 'AX', true), f('a2', 'AX', true)]), 'a1,a2');
   // 어려움(3)부터는 안 풀어도 다음이 열리고, 보통(2)은 풀어야 열린다(2026-12-29 「섞이게 짜 줘」)
   assert.equal(ids([f('a1', 'PM', true), f('a2', 'PM', false, false, 3), f('a3', 'PM', false, false, 2), f('a4', 'PM')]), 'a1,a2,a3');
+  // 앞쪽에 새 사건을 끼워 넣어도 이미 시작한 사건은 사라지지 않고, 그다음 것은 새 사건을 풀어야 열린다
+  assert.equal(ids([f('a1', 'PM', true), f('new', 'PM'), { ...f('a2', 'PM'), begun: true }, f('a3', 'PM')]), 'a1,new,a2');
 });
 
 test('분석 화면(desk): 정답은 화면에 보내지 않고, 줄을 모두 맞게 골라야 다음 것으로 넘어간다', () => {

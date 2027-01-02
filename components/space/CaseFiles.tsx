@@ -53,6 +53,7 @@ type Scene = Common & (
   | { kind: "sql"; title: string; db: string; tables: [string, string][]; items: [string, string][]; cols?: Record<string, string>; help?: string; ask: { talk?: AskTalk; id: string; type: "nums" | "pairs"; label: string; ex?: string; title: string; hints: string[]; max: number } }
   | DeskScene
   | { kind: "sort"; title: string; help?: string; info?: string[]; heads?: [string, string]; cards: SortCard[]; bins: { id: string; name: string; desc: string }[] }
+  | { kind: "fix"; title: string; help: string; lang: string; all: number; lines: { code: string; note: string; why?: string }[]; open: { line: number; list: [string, string][] }[]; result: string; hint: string; full: boolean }
   | { kind: "number"; title: string; text: string; question: string; unit: string }
   | { kind: "board"; /** 한꺼번에 채점 */ all?: boolean; claims: CaseClaim[] }
   | { kind: "form"; title: string; help: string; rows: { name: string; list: string[]; pics?: string[] }[] }
@@ -125,6 +126,20 @@ function SqlDesk({ s, act, onBack }: { s: Of<"sql">; act: Act; onBack: () => voi
 function NumberSheet({ s, act }: { s: Of<"number">; act: Act }) {
   const [v, setV] = useDraft("number", ""), [msg, setMsg] = useState("");
   return <section className={`${SHEET} w-[min(760px,100%)]`}><h2 className="text-2xl font-extrabold">{s.title}</h2><p className="mt-3 rounded-2xl bg-[#f3ebe6] p-4 text-base leading-7">{s.text}</p><p className="mt-3 text-lg font-bold">{s.question}</p><form className="mt-3 flex items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const r = await act({ do: "answer", answer: v }); if (r?.out && !r.out.ok) setMsg(r.out.text ?? ""); }}><input value={v} onChange={(e) => { setV(e.target.value.replace(/[^\d.]/g, "")); setMsg(""); }} inputMode="decimal" aria-label={s.question} className="w-28 rounded-xl border-2 border-line-strong bg-white px-3 py-2 text-xl" /><b>{s.unit}</b><button disabled={!v} className={BTN}>답 내기</button></form><p role="status" className={BAD}>{msg}</p></section>;
+}
+/** 틀린 코드 고치기. 줄을 누르면 잘못된 줄인지 보고, 맞으면 그 자리에서 바꿀 줄을 고른다 */
+function FixSheet({ s, act }: { s: Of<"fix">; act: Act }) {
+  const [msg, setMsg] = useState(""), left = s.all - s.lines.filter((x) => x.why).length, go = async (a: Record<string, unknown>) => { const r = await act(a); setMsg(r?.out?.ok === false ? r.out.text ?? "" : ""); };
+  return <section className={`${SHEET} w-[min(900px,100%)]`}><h2 className="text-2xl font-extrabold">{s.title}</h2><p className="mt-1">{s.help}</p>
+    <div className="mt-3 flex flex-wrap items-center gap-2"><span className="rounded-lg bg-ink px-3 py-1 text-sm font-bold text-white">{s.lang}</span><b>{s.full ? "모두 고쳤어요!" : `고칠 줄 ${left}개 남음`}</b>{!s.full && <button type="button" disabled={!!s.hint} onClick={() => void go({ do: "hint" })} className={`${GHOST} ml-auto`}>힌트 보기</button>}</div>
+    {s.hint && <p className="mt-2 rounded-xl bg-[#fff4cf] px-4 py-2">💡 {s.hint}</p>}
+    <ol className="mt-3 overflow-hidden rounded-2xl border-2 border-line-strong bg-white">{s.lines.map((x, i) => { const o = s.open.find((y) => y.line === i); return <li key={i} className={`border-b border-line last:border-b-0 ${x.why ? "bg-[#eef4e8]" : o ? "bg-[#fdf1ee]" : ""}`}>
+      <button type="button" disabled={!!x.why || !!o || s.full} onClick={() => void go({ do: "find", line: i })} aria-label={`${i + 1}번 줄 ${x.code}`} className="grid w-full grid-cols-[28px_1fr] gap-x-2 px-3 py-2 text-left enabled:hover:bg-[#f3ebe6]"><span className="pt-0.5 font-mono text-sm text-mute">{i + 1}</span><span className="min-w-0"><code className="block whitespace-pre-wrap break-words font-mono text-[15px] font-bold">{x.why ? "✅ " : o ? "🛠️ " : ""}{x.code}</code><span className="block text-sm text-ink-soft">{x.note}</span></span></button>
+      {x.why && <p className="px-3 pb-2 pl-[46px] text-sm font-bold text-[#4f6b3a]">{x.why}</p>}
+      {o && <div className="grid gap-1.5 px-3 pb-3 pl-[46px] max-sm:pl-3" role="group" aria-label={`${i + 1}번 줄을 바꿀 말`}><b className="text-[#a2382c]">이 줄을 무엇으로 바꿀까요?</b>{o.list.map(([c, n], k) => <button key={c} type="button" onClick={() => void go({ do: "fix", line: i, pick: k })} className="rounded-xl border-2 border-line bg-white px-3 py-2 text-left hover:border-[#855e4c]"><code className="block whitespace-pre-wrap break-words font-mono text-[15px] font-bold">{c}</code><span className="block text-sm text-ink-soft">{n}</span></button>)}</div>}</li>; })}</ol>
+    <p role="status" className={BAD}>{msg}</p>
+    <p className={`mt-2 rounded-2xl px-4 py-3 ${s.full ? "bg-[#eef4e8]" : "bg-[#f3ebe6]"}`}><b>{s.full ? "고친 뒤 결과" : "지금 결과"}</b><br />{s.result}</p>
+    {s.full && <button type="button" onClick={() => void go({ do: "end" })} className={`${BTN} mt-3`}>이대로 저장하기</button>}</section>;
 }
 function FormSheet({ s, act }: { s: Of<"form">; act: Act }) {
   const [p, setP] = useDraft<number[]>("form", s.rows.map(() => -1), s.rows), [msg, setMsg] = useState(""), [wrong, setWrong] = useState<string[]>([]);
@@ -221,6 +236,7 @@ export default function CaseFiles({ spot, look, onView, onClose }: { spot: strin
       case "desk": return wrap(s.bg, <CaseDesk key={s.ask.id} s={s} act={act} onBack={() => (s.back ? open(s.back) : onClose())} />);
       case "sort": return wrap(s.bg, <section className={`${SHEET} w-[min(920px,100%)]`}><h2 className="mb-3 text-2xl font-extrabold">{s.title}</h2><SortBoard key={key} help={s.help} info={s.info} heads={s.heads} cards={s.cards} bins={s.bins} onCheck={async (where) => { const r = await act({ do: "sort", where }); return r?.out?.ok ? { text: "" } : { text: r?.out?.text ?? "", wrong: r?.out?.wrong, fix: r?.out?.fix, notes: r?.out?.notes }; }} /></section>);
       case "number": return wrap(s.bg, <NumberSheet key={key} s={s} act={act} />);
+      case "fix": return wrap(s.bg, <FixSheet key={s.id} s={s} act={act} />);
       case "form": return wrap(s.bg, <FormSheet key={key} s={s} act={act} />);
       case "board": return wrap(s.bg, <div className="mx-auto w-full max-w-6xl p-3"><CaseBoard claims={s.claims} evidence={view.evidence} onJudge={s.all ? async (all) => { const r = await send(s.id, { do: "judge", all }, true); if (!r?.out?.ok) return r?.out?.text ?? ""; setScene({ ...s, claims: s.claims.map((c) => ({ ...c, solved: { option: c.options[all[c.id].option], evidence: all[c.id].evidence } })) }); return ""; } : undefined} onCheck={async (claim, option, evidence) => { const r = await send(s.id, { do: "claim", claim, option, evidence }, true); if (r?.out?.ok) setScene({ ...s, claims: s.claims.map((c) => (c.id === claim ? { ...c, solved: { option: c.options[option], evidence } } : c)) }); return { ok: !!r?.out?.ok, text: r?.out?.text ?? "", wrong: r?.out?.wrong }; }}>{s.claims.every((c) => c.solved) && <button type="button" onClick={() => void act({ do: "done" })} className="w-full rounded-2xl bg-[#c2336b] px-6 py-4 text-xl font-extrabold text-white">추리를 들고 이야기하러 가기</button>}</CaseBoard></div>);
       case "report": return wrap(s.bg, <Report v={view} prize={prize} recap={s.recap} tail={s.tail} onDone={() => onClose(`🗂️ 「${view.title}」 해결! 사건 수첩에서 다시 볼 수 있어요.`)} />);
