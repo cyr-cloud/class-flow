@@ -28,7 +28,7 @@ const Wait = ({ state }: { state: string }) => state === "ready" ? null : <p cla
 
 function Tables({ data, onPeek }: { data: Data; onPeek?: (t: string) => void }) {
   return <div className="mt-1.5 flex flex-wrap gap-2">{(data.tables ?? []).map(([t, c, ko]) => {
-    const text = <><b className="block text-sm text-ink">{t}</b><span className="block text-xs">{c}</span><span className="block text-xs text-mute">{ko}</span></>;
+    const text = <><b className="block text-sm text-ink">{t}</b><span className="block text-xs">{c.replaceAll(" · ", ", ")}</span><span className="block text-xs text-mute">{ko.replaceAll(" · ", ", ")}</span></>;
     return onPeek ? <button key={t} type="button" onClick={() => onPeek(t)} aria-label={`${t} 표 보기`} className="rounded-xl border border-line-strong bg-cream px-3 py-2 text-left hover:border-mocha">{text}</button> : <div key={t} className="rounded-xl border border-line bg-cream px-3 py-2">{text}</div>;
   })}</div>;
 }
@@ -70,6 +70,7 @@ export function Detective({ item, busy, answer }: Props) {
     <Tables data={d} onPeek={(t) => setOut(exec(`SELECT * FROM ${t}`))} />
     <Wait state={state} />
     <p className={label}>쿼리 쓰기, {item.topic}</p>
+    <p className="mt-1 text-sm text-ink-soft">아래 조각은 SQL 낱말만 넣어 줘요. 표 이름, 칸 이름, 비교할 값(예: <code className="font-mono">{"time >= '22:00'"}</code>)은 직접 써 주세요.</p>
     <div className="mt-1.5 flex flex-wrap gap-1">{KEYS.map((k) => <button key={k} type="button" onClick={() => add(k)} className="rounded-md bg-mocha-tint px-2 py-1 font-mono text-xs text-mocha-deep">{k}</button>)}</div>
     <textarea ref={area} value={q} onChange={(e) => setQ(e.target.value)} rows={5} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="SQL 쿼리" className="mt-2 w-full rounded-xl border border-line-strong bg-paper p-3 font-mono text-base sm:text-sm" />
     <div className="mt-1 flex flex-wrap gap-2">
