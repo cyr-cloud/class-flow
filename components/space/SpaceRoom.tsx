@@ -2785,7 +2785,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const renameZone = where === "office" && renaming ? OFFICE_ZONES.find((z) => z.id === renaming) ?? null : null;
 
   return (
-    <div className={`${styles.village} village-full`} data-phone={phone || undefined} data-song={songShown || undefined} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
+    <div className={`${styles.village} village-full`} data-phone={phone || undefined} data-talking={(talker && talk) ? true : undefined} data-song={songShown || undefined} data-log={logOpen && !talker} data-bot={botOn && !mine?.focus} ref={view} onPointerDown={walkTo} data-dusk={where === "village" ? phase : undefined} style={roomHouse(where) ? { background: "#1d1612" } : undefined}>
       <div ref={world} className={styles.world} data-quake={wides.some((x) => x.kind === "quake") || undefined} data-time={phase} data-where={where} data-gmnight={where === "golmok" && gmNight ? true : undefined} style={roomHouse(where) ? { ...ROOM_WORLD, backgroundImage: "none", backgroundColor: "#1d1612" } : { ...sizeOf(where), backgroundImage: where === "creator" && !village.cground ? undefined : `url("${village[where === "office" ? "officeroom" : where === "medieval" ? "mground" : where === "fantasy" ? "fground" : where === "creator" ? "cground" : where === "golmok" ? (gmNight ? "gmnground" : "gmground") : where === "cosmos" ? "csground" : "ground-grass"]}")`, backgroundColor: where === "creator" ? "#3b3531" : undefined, backgroundSize: where !== "village" ? "100% 100%" : undefined }}>
         {roomHouse(where) && (() => {
           // 집 안(GAME-212): 바닥 · 뒷벽 무늬를 이어 깔고 등급만큼 넓힌다. 현관 깔개(아래 가운데)를 기준으로 넓어진다
@@ -3323,7 +3323,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             <small>오피스 누구나 바꿀 수 있어요. 비우면 원래 이름</small>
           </form>
         )}
-        {!simple && <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => setListOpen((v) => !v)}>
+        {!simple && <button type="button" className={styles.chip} aria-expanded={listOpen} title="지금 마을에 있는 사람 보기" onClick={() => { setListOpen((v) => !v); /* 휴대폰: 펼친 메뉴 안쪽에 잘려서 열리지 않게 메뉴를 닫는다 */ setMore(false); }}>
           <span>마을 {room}</span><span>함께 <b>{stats.people}</b>명</span><span>집중 <b>{stats.focusing}</b>명</span><span>오늘 함께 공부한 시간 <b>{hours(stats.minutes)}</b></span><span aria-hidden="true">{listOpen ? "▴" : "▾"}</span>
         </button>}
         </div>
@@ -3408,7 +3408,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         <section className={styles.quest} aria-label="마을 안내" onPointerDown={(e) => e.stopPropagation()}>
           <div className={styles.questTop}><span>처음 온 친구 안내</span><b>{STEPS.indexOf(current) + 1} / {STEPS.length}</b></div>
           <strong>{quest.title}</strong>
-          <p>{quest.hint}</p>
+          <p>{phone && current === "react" ? "오른쪽 아래 「표정」을 누르고 하나를 골라요" : quest.hint}</p>
           <div className={styles.dots} aria-hidden="true">{STEPS.map((s) => <i key={s} data-on={(replay ?? done ?? []).includes(s)} data-now={s === current} />)}</div>
           <div className={styles.questEnd}>
             {current === "avatar" && <button type="button" className={styles.questGo} onClick={openLook}>내 모습 열기</button>}
@@ -3691,14 +3691,14 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
             {/* 전설 전용 스킬(GAME-326): 전설 캐릭터일 때만 보인다 */}
             {mine && SKILLS[mine.char] && <button type="button" data-skill aria-label={`캐릭터 스킬 ${SKILLS[mine.char].name}`} title={`8: ${SKILLS[mine.char].name}. ${SKILLS[mine.char].how}`} onClick={castSkill}>{SKILLS[mine.char].icon}<kbd className={styles.key} aria-hidden="true">8</kbd></button>}
           </div>;
-          const sitB = !mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>;
+          const sitB = !mine?.focus && <button type="button" aria-pressed={!!mine?.sit} title="스페이스" onClick={() => (mine?.sit ? stand() : sit())}>{mine?.sit ? "🧍 일어나기" : "🪑 앉기"}<kbd className={styles.key} aria-hidden="true">Space</kbd></button>;
           const wingB = useTestWing && <button type="button" aria-pressed={testWingFlight} aria-keyshortcuts="Z" title={testWingFlight ? "Z: 날개를 접고 땅에 내려와요" : "Z: 날개로 날아올라요"} onClick={toggleFlight}>{testWingFlight ? "🪽 착지" : "🪽 이륙"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
           const rideB = canRide && !canFly && <button type="button" aria-pressed={rideNow} title={vehicleNow ? (rideNow ? `Z: ${vehicleNow.name}에서 내려요` : `Z: ${vehicleNow.name}에 타요`) : rideNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 성인 드래곤에 올라타요"} onClick={toggleRide}>{vehicleNow?.icon ?? "🐉"} {rideNow ? "내리기" : "타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
           const flyB = canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
           const marketB = gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" title="금, 토, 일 저녁 6시~자정, 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>;
           const focusB = mine?.focus
-            ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>집중 끝내기 ({left(mine.focus)})</button>
+            ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>{phone ? "⏹️ 집중 끝내기" : `집중 끝내기 (${left(mine.focus)})`}</button>
             : <button type="button" className={styles.main} title="X: 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>;
           const foldB = simple && <button type="button" aria-label="채팅과 버튼 접기" title="다시 💬 하나로 접어요" onClick={() => { setDockOpen(false); setWhisperTo(null); }}>▾ 접기</button>;
           const skill = mine && SKILLS[mine.char];

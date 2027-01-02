@@ -1478,3 +1478,25 @@
 .village[data-phone] .bell { margin-left: 0; }
 /* 가로로 눕힌 폰: 대화는 조이스틱과 엄지 버튼 사이에 */
 @media (max-height: 500px) { .village[data-phone] .dock > .log { left: 146px; right: auto; width: calc(100vw - 146px - 280px); max-width: 360px; } .village[data-phone] .log ol { height: 70px; } }
+
+/* 휴대폰에서 겹치던 것(GAME-345b, 2027-01-02 사용자 「우드 창이 뒤로가있음」 「일어나기 버튼도 혼자 이상해」 「가로 모드도 체크」 「접속중인 사람 누를때도 해당 창이 더 뒤에서」)
+   강아지가 말하는 동안에는 조이스틱과 엄지 버튼을 숨기고 그 자리에 말 창을 둔다. 조이스틱은 누르고 있던 손가락을 놓치지 않게 자리만 남긴다 */
+.village[data-phone][data-talking] :is(.stick, .pad) { visibility: hidden; pointer-events: none; }
+.village[data-phone] .talk { bottom: calc(var(--foot) + 66px); width: min(560px, calc(100% - 16px)); box-sizing: border-box; z-index: 7; }
+.village[data-phone] .talkEnd button { min-height: 44px; padding: 8px 16px; }
+/* 가로로 눕힌 폰은 폭이 640보다 넓어서 컴퓨터 규칙(메뉴를 오른쪽 끝으로 밀기)이 다시 켜졌다 */
+.village[data-phone] .top > .moreChip { margin-left: 0; }
+.village[data-phone] .roster { width: min(320px, 100%); } .village[data-phone] .roster ul { max-height: calc(100dvh - 190px); }
+.village[data-phone] .personCard { max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+@media (max-height: 500px) {
+  /* 처음 온 친구 안내는 조이스틱과 노래 판에 가리지 않게 지도 버튼 옆 얇은 띠로 */
+  .village[data-phone] .quest { left: auto; right: 60px; top: 60px; width: min(370px, calc(100% - 76px)); box-sizing: border-box; padding: 6px 12px; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; border-radius: 14px; }
+  .village[data-phone] .quest :is(.questTop span, .dots) { display: none; } .village[data-phone] .questTop { order: 1; } .village[data-phone] .quest strong { margin: 0; font-size: 14px; } .village[data-phone] .quest p { order: 2; margin: 0; font-size: 12px; line-height: 1.35; } .village[data-phone] .questEnd { order: 3; margin: 0; }
+  .village[data-phone][data-talking] .quest { display: none; }
+  /* 엄지 버튼은 한 줄로, 누르라고 뜨는 안내 버튼은 그 위로 */
+  .pad { grid-template-columns: repeat(6, 58px); }
+  .village[data-phone] :is(.sit, .hqBar, .grab), .village[data-phone]:has(.pad > :nth-child(5)) :is(.sit, .hqBar, .grab) { bottom: calc(var(--foot) + 134px); }
+  /* 카드는 그림을 줄여서 아래 버튼까지 한눈에 */
+  .village[data-phone] .personCard { padding: 8px 12px 10px; } .village[data-phone] .personCard .cardBody { height: 96px; margin: 0 0 4px; } .village[data-phone] .personCard .cardBody img { max-height: 90px; }
+  .village[data-phone] .menuCard .cardBody { width: 96px; height: 120px; } .village[data-phone] .menuCard .cardBody img { max-height: 110px; }
+}
