@@ -76,6 +76,12 @@ test('분석 화면(desk): 정답은 화면에 보내지 않고, 줄을 모두 �
   assert.equal(actScene('d', doc, s, { do: 'answer', answer: '' }).ok, false);
   assert.equal(actScene('d', doc, s, { do: 'answer', answer: '60' }).end, true);
 });
+test('실제 도구와 같은 화면(ui, GAME-368): 배치와 합계는 화면에 보내고, 정답은 그대로 숨긴다', () => {
+  const table = { name: 't', heads: ['이벤트 이름', '이벤트 수'], total: ['', 3], share: [1], sort: 1, rows: [{ id: 'r1', cells: ['a', 2] }, { id: 'r2', cells: ['b', 1] }] };
+  const scene = { kind: 'desk', bg: '', title: '', help: '', app: '', skin: 'analytics', ui: { kind: 'ga4', prop: 'p', acct: 'a' }, period: '', pages: [{ id: 'p', group: '', icon: '', name: '이벤트', at: 'reports', topic: 't', tables: [table] }], asks: [{ ok: 'q1', title: '', rows: ['r1'], hints: [], miss: '비밀', give: [] }] };
+  const d = { ...doc, scenes: { ...doc.scenes, tool: scene } }, v = sceneView('tool', d, newState(d));
+  assert.equal(v.ui.kind, 'ga4'); assert.deepEqual(v.pages[0].tables[0].total, ['', 3]); assert.ok(!/비밀|"give"/.test(JSON.stringify(v)));
+});
 test('심문: 증거는 맞고 문장만 틀리면 틀림으로 세지 않는다. 첫 사건에서만 순서를 알려 준다', () => {
   const line = (id, ok) => ({ id, text: id, press: [], ...(ok ? { ok: [ok], hit: [{ who: '나', text: '이상' }] } : {}) });
   const d = { ...doc, stars: 1, scenes: { ...doc.scenes, kim: { ...doc.scenes.kim, need: undefined, stages: [{ title: '', lines: [line('p', 'a'), line('q', 'b'), line('r')], after: [] }] } } }, s = { ...newState(d), ev: ['a', 'b'] };

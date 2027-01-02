@@ -16,7 +16,14 @@ interface Ask { talk?: AskTalk; ok: string; /** nums: 정렬해 쉼표로 · pai
 export interface FixBug { line: number; list: [code: string, note: string][]; a: number; /** 못 찾을 때 */ hint: string; /** 고친 뒤 왜 그런지 */ why: string }
 /** 분석 도구 화면의 줄. more 는 눌렀을 때 펼쳐지는 자세한 값 */
 export interface DeskRow { id: string; cells: (string | number)[]; more?: [string, string][] }
-export interface DeskPage { id: string; group: string; icon: string; name: string; note?: string; cards?: [name: string, value: string, diff?: string][]; line?: { labels: string[]; series: [name: string, values: number[]][] }; /** 둘 이상이면 위에서 고르는 「측정기준」이 된다. bar 는 막대로도 보일 칸 */ tables: { name: string; heads: string[]; bar?: number; rows: DeskRow[] }[] }
+/** 칸의 모양: 수, 원, 소수 두 자리, 비율 */
+export type DeskFmt = 'n' | 'won' | 'd2' | 'pct';
+/** bar 는 막대로도 보일 칸. total 은 합계 줄, share 는 총계 대비 비율을 함께 적을 칸, sort 는 처음 정렬한 칸 */
+export interface DeskTable { name: string; heads: string[]; bar?: number; rows: DeskRow[]; total?: (string | number)[]; share?: number[]; sort?: number; fmt?: DeskFmt[] }
+export interface DeskPage { id: string; group: string; icon: string; name: string; note?: string; cards?: [name: string, value: string, diff?: string][]; line?: { labels: string[]; series: [name: string, values: number[]][] };
+  /** 여기부터는 실제 도구와 같은 화면(ui)에서만 쓴다. at 은 큰 메뉴, topic 은 메뉴 묶음, win 은 다른 창의 이름 */
+  at?: string; topic?: string; view?: string; win?: string; conf?: { tech: string; dims: string[]; vals: string[]; rows?: string[]; cols?: string[]; steps?: string[]; filter?: string }; log?: { page: string; name: string; fired: [string, string][]; not: [string, string][]; vars: [string, string, string][]; data: string }[];
+  /** 둘 이상이면 위에서 고르는 「측정기준」이 된다 */ tables: DeskTable[] }
 /** 분석 도구에서 찾을 것. rows 를 고르거나(여러 화면에 걸쳐도 된다) num 을 적는다 */
 interface DeskAsk { ok: string; title: string; text?: string; rows?: string[]; num?: number; unit?: string; hints: string[]; miss: string; give: string[] }
 interface Claim { id: string; question: string; options: string[]; need: number; a: number; ev: string[]; /** 답은 맞고 증거만 틀렸을 때 보여 줄 도움말. 화면에 미리 보내지 않는다 */ tip?: string }
@@ -58,7 +65,7 @@ export type SceneDoc = Base & (
   | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give?: string; /** 증거가 아닌 장면을 골랐을 때의 말 */ no?: string }[] }
   | { kind: 'sql'; title: string; db: string; tables: [string, string][]; items: [string, string][]; /** 표 칸의 우리말 이름 */ cols?: Record<string, string>; help?: string; asks: Ask[] }
   /** GA4 · 태그 관리자 · 결제 관리자 같은 화면을 실제처럼 돌아다니며 증거를 찾는다(2026-12-28 사용자 「실제 ga4 화면이나 이런걸 이용해서 풀수있음 더 좋을듯」) */
-  | { kind: 'desk'; title: string; help: string; app: string; /** 나가면 돌아갈 방. 없으면 마을로 */ back?: string; skin: 'analytics' | 'tags' | 'pay' | 'data'; period: string; pages: DeskPage[]; asks: DeskAsk[] }
+  | { kind: 'desk'; title: string; help: string; app: string; /** 나가면 돌아갈 방. 없으면 마을로 */ back?: string; skin: 'analytics' | 'tags' | 'pay' | 'data'; /** 실제 도구와 같은 배치로 그린다(CaseTools) */ ui?: { kind: 'ga4' | 'gtm'; prop: string; acct: string; code?: string }; period: string; pages: DeskPage[]; asks: DeskAsk[] }
   | { kind: 'sort'; title: string; /** 무엇을 보고 무엇을 고르는지 */ help?: string; /** 풀 때 필요한 자료 */ info?: string[]; /** 줄마다 비교할 때 두 칸의 이름 */ heads?: [string, string]; cards: { id: string; text: string; bin: string; /** [항목, 왼쪽, 오른쪽] */ rows?: [string, string, string][]; /** 한 번 틀리면 어디를 볼지 */ hint?: string; /** 두 번 틀리면 이유 */ why?: string }[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: 'number'; title: string; text: string; question: string; unit: string; answer: number; miss: string }
   | { kind: 'board'; claims: Claim[] }
@@ -159,7 +166,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
     case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: !!f.give && s.ev.includes(f.give) })) };
     case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, cols: c.cols, help: c.help, ask: { talk: a.talk, id: a.ok, type: a.type, label: a.label, ex: a.ex, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
-    case 'desk': { const i = Math.max(0, c.asks.findIndex((a) => !s.done.includes(a.ok))), a = c.asks[i], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, help: c.help, back: c.back, app: c.app, skin: c.skin, period: c.period, pages: c.pages, step: [i + 1, c.asks.length], ask: { id: a.ok, title: a.title, text: a.text, pick: a.rows?.length ?? 0, unit: a.unit, hints: a.hints.slice(0, n), max: a.hints.length } }; }
+    case 'desk': { const i = Math.max(0, c.asks.findIndex((a) => !s.done.includes(a.ok))), a = c.asks[i], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, help: c.help, back: c.back, app: c.app, skin: c.skin, ui: c.ui, period: c.period, pages: c.pages, step: [i + 1, c.asks.length], ask: { id: a.ok, title: a.title, text: a.text, pick: a.rows?.length ?? 0, unit: a.unit, hints: a.hints.slice(0, n), max: a.hints.length } }; }
     case 'sort': return { ...b, kind: c.kind, title: c.title, help: c.help, info: c.info, heads: c.heads, cards: c.cards.map(({ id: k, text, rows }) => ({ id: k, text, ...(rows ? { rows } : {}) })), bins: c.bins };
     case 'number': return { ...b, kind: c.kind, title: c.title, text: c.text, question: c.question, unit: c.unit };
     case 'board': return { ...b, kind: c.kind, ...(isTop(doc) ? { all: true } : {}), claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };

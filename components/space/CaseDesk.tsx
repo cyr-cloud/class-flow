@@ -5,9 +5,10 @@
 import { useState } from "react";
 import type { ActOut, DeskPage } from "@/lib/space/caseEngine";
 import { useDraft } from "./caseDraft";
+import CaseTools from "./CaseTools";
 import css from "./CaseDesk.module.css";
 
-export interface DeskScene { kind: "desk"; title: string; help: string; back?: string; app: string; skin: string; period: string; pages: DeskPage[]; step: [number, number]; ask: { id: string; title: string; text?: string; pick: number; unit?: string; hints: string[]; max: number } }
+export interface DeskScene { kind: "desk"; title: string; help: string; back?: string; app: string; skin: string; ui?: { kind: "ga4" | "gtm"; prop: string; acct: string; code?: string }; period: string; pages: DeskPage[]; step: [number, number]; ask: { id: string; title: string; text?: string; pick: number; unit?: string; hints: string[]; max: number } }
 type Act = (act: Record<string, unknown>) => Promise<{ out?: ActOut } | null>;
 const num = (v: string | number) => (typeof v === "number" ? v.toLocaleString("ko-KR") : v), COLORS = ["#1a66c9", "#c2571a", "#2a7d57"];
 
@@ -28,14 +29,14 @@ export default function CaseDesk({ s, act, onBack }: { s: DeskScene; act: Act; o
   const max = t?.bar === undefined ? 1 : Math.max(1, ...t.rows.map((r) => Number(r.cells[t.bar!]) || 0));
   const toggle = (id: string) => { setMsg(""); setWrong(wrong.filter((x) => x !== id)); if (pick.includes(id)) setPick(pick.filter((x) => x !== id)); else if (pick.length < s.ask.pick) setPick([...pick, id]); else setMsg(`${s.ask.pick}줄까지만 고를 수 있어요. 아래에서 하나를 빼 주세요.`); };
   const send = async () => { const r = await act({ do: "answer", rows: pick, answer: v }); if (r?.out && !r.out.ok) { setMsg(r.out.text ?? ""); setWrong(r.out.wrong ?? []); } };
-  return <section className={css.desk} data-skin={s.skin} aria-label={s.title}>
+  return <section className={css.desk} data-skin={s.skin} data-wide={!!s.ui || undefined} aria-label={s.title}>
     <header className={css.top}><b>{s.app}</b><span>{s.period.replaceAll(" · ", ", ")}</span><button type="button" onClick={onBack}>나가기</button></header>
     <div className={css.ask}><p><small>찾을 것 {s.step[0]}/{s.step[1]}</small><b>{s.ask.title}</b></p>{s.ask.text && <p>{s.ask.text}</p>}
       {s.ask.hints.length > 0 && <ol>{s.ask.hints.map((h) => <li key={h}>{h}</li>)}</ol>}
       <div className={css.answer}>{many ? <>{pick.map((id) => <button key={id} type="button" className={css.chip} data-wrong={wrong.includes(id) || undefined} onClick={() => toggle(id)} aria-label={`${label.get(id)}${wrong.includes(id) ? ", 틀림" : ""} 빼기`}>{wrong.includes(id) && "❌ "}{label.get(id)} ✕</button>)}{pick.length < s.ask.pick && <span>표에서 증거가 되는 줄을 {s.ask.pick - pick.length}개 더 골라 주세요</span>}</> : <label><input value={v} inputMode="decimal" aria-label={s.ask.title} onChange={(e) => { setV(e.target.value.replace(/[^\d.]/g, "").slice(0, 9)); setMsg(""); }} /> {s.ask.unit}</label>}
         <button type="button" className={css.go} onClick={send} disabled={many ? pick.length !== s.ask.pick : !v}>{many ? "증거로 담기" : "답 내기"}</button>{s.ask.max > 0 && <button type="button" className={css.hint} disabled={s.ask.hints.length >= s.ask.max} onClick={() => act({ do: "hint" })}>힌트 {s.ask.hints.length}/{s.ask.max}</button>}</div>
       <p role="status" className={css.bad}>{msg}</p></div>
-    <div className={css.body}><nav aria-label={`${s.app} 메뉴`}>{groups.map((g) => <div key={g}><small>{g}</small>{s.pages.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" aria-current={x.id === p.id ? "page" : undefined} onClick={() => { setPage(x.id); setDim(0); setOpen(""); }}><span aria-hidden>{x.icon}</span>{x.name}</button>)}</div>)}</nav>
+    {s.ui ? <CaseTools ui={s.ui.kind} prop={s.ui.prop} acct={s.ui.acct} code={s.ui.code} period={s.period} pages={s.pages} page={p} go={(id) => { setPage(id); setMsg(""); }} many={many} pick={pick} toggle={toggle} say={setMsg} /> : <div className={css.body}><nav aria-label={`${s.app} 메뉴`}>{groups.map((g) => <div key={g}><small>{g}</small>{s.pages.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" aria-current={x.id === p.id ? "page" : undefined} onClick={() => { setPage(x.id); setDim(0); setOpen(""); }}><span aria-hidden>{x.icon}</span>{x.name}</button>)}</div>)}</nav>
       <div key={p.id} className={css.main}><h2>{p.name}</h2>{p.note && <p className={css.note}>{p.note}</p>}
         {p.cards && <dl className={css.cards}>{p.cards.map(([a, b, d]) => <div key={a}><dt>{a}</dt><dd>{b}</dd>{d && <small>{d}</small>}</div>)}</dl>}
         {p.line && <Line line={p.line} />}
@@ -43,5 +44,5 @@ export default function CaseDesk({ s, act, onBack }: { s: DeskScene; act: Act; o
         {t && <div className={css.table} tabIndex={0} aria-label={`${p.name} 표`}><table><thead><tr>{many && <th><span className="sr-only">고르기</span></th>}{t.heads.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{t.rows.map((r) => [
           <tr key={r.id} data-on={pick.includes(r.id)}>{many && <td><input type="checkbox" checked={pick.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`${r.cells[0]} 고르기`} /></td>}{r.cells.map((c, i) => <td key={i} data-num={typeof c === "number"}>{i === 0 && r.more ? <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? "" : r.id)}>{num(c)} <span aria-hidden>{open === r.id ? "▴" : "▾"}</span></button> : num(c)}{i === t.bar && <i className={css.bar} style={{ width: `${(Number(c) / max) * 100}%` }} />}</td>)}</tr>,
           open === r.id && r.more ? <tr key={`${r.id}-more`} className={css.more}><td colSpan={t.heads.length + (many ? 1 : 0)}><dl>{r.more.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></td></tr> : null])}</tbody></table></div>}
-        <p className={css.tail}>{s.help}</p></div></div></section>;
+        <p className={css.tail}>{s.help}</p></div></div>}{s.ui && <p className={css.about}>{s.help}</p>}</section>;
 }

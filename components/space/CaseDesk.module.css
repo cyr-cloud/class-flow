@@ -73,3 +73,8 @@
   .table td, .table th { padding: 8px 9px; font-size: 14px; }
 }
 @media (max-width: 560px) { .cards > div { padding: 9px 10px; min-width: 0; } .cards dd { font-size: 19px; } }
+.desk[data-wide] { position: relative; width: min(1320px, 100%); }
+/* 도구 안에 이름과 기간이 다시 나오므로, 위에는 질문과 나가기만 둔다 */
+.desk[data-wide] .top { position: absolute; z-index: 2; top: 0; right: 0; border: 0; background: none; } .desk[data-wide] .top b, .desk[data-wide] .top span { display: none; }
+.desk[data-wide] .ask { padding: 9px 110px 9px 16px; } .desk[data-wide] .answer { margin-top: 5px; } .desk[data-wide] .ask .bad { min-height: 0; }
+.about { flex: none; margin: 0; padding: 6px 16px; background: #f1f3f4; color: #4b535d; font-size: 13px; }
