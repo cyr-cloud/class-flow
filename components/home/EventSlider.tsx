@@ -27,6 +27,13 @@ const tagWithDate = (tag: string, date: string) => (/^(NEW|EVENT|VIDEO) /.test(t
 
 const SLIDES: Slide[] = [
   {
+    // 붉은 양 마을 개편(GAME-359, 2027-01-01 사용자 「공지와 메인 배너 둘 다」). 그림은 실제 마을 그림을 지도 자리대로 놓은 것. 건물은 1월에만이라 1월에만 보인다
+    id: "village-renew", posted: "2027-01-02", keep: true, tag: "NEW 마을 새 단장", title: "마을이 붉은 양 마을로 바뀌었어요", village: true, tone: "bg-[#e9f5d8]", when: january2027,
+    text: "도서관, 오피스, 자습관, 라이브 강의실, 무대가 양털 지붕과 금빛 뿔을 달았어요. 바닥과 나무, 벤치와 책상도 모두 새로 바뀌었어요. 건물 자리와 길은 그대로예요.",
+    chips: ["🐑 양털 지붕과 금빛 뿔", "🌸 분수 앞 꽃무늬 바닥", "🏮 야시장은 금, 토, 일 저녁 6시"],
+    art: <Image src="/home/village-renew.webp" alt="양털 지붕과 금빛 뿔을 단 오피스와 붉은 양이 뛰어다니는 마을" width={880} height={478} className="h-full w-full object-cover" />,
+  },
+  {
     // 골목 마을 소개영상(ZONE-VID-05). 길이와 제목은 ZoneOpenDialog ZONE_INFO.golmok, 여는 조건은 lib/characters/model.ts openCollections 그대로. 손님이 누구인지는 적지 않는다
     id: "golmok-video", posted: "2026-12-31", tag: "NEW 골목 마을 소개영상", title: "종이별만 두고 가는 손님, 누구일까요?", village: true, tone: "bg-[#f6ead9]",
     text: "골목 마을 소개영상 「CHAPTER 5. 마지막 손님」이 나왔어요. 골목에 들어가면 바로 볼 수 있어요. 크리에이터 스튜디오 기본 캐릭터 8명을 모두 모으거나 골목 마을 캐릭터가 한 명이라도 있으면 골목이 열려요.",

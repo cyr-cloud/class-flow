@@ -54,7 +54,7 @@ export default function StallDialog({ id, board, onBoard, onClose }: { id: numbe
               : <button type="button" disabled={busy || !board.selling || short > 0} onClick={() => void buy(p)} className="mt-1 rounded-full bg-[#ff8fc4] py-2 text-sm font-bold disabled:opacity-40">{!board.selling ? "금요일 저녁 6시부터" : short > 0 ? `${short}개 모자라요` : "예약하기"}</button>}
           </li>; })}</ul>
           {i.mine && <p className="mt-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold">{i.count ? `${i.count}개 팔렸어요! ${stallSend(i.week)}에 세 개를 모두 받아요.` : "하나라도 팔리면 세 개를 모두 만들어서 나에게도 보내요."}</p>}
-          <p className="mt-3 text-sm leading-relaxed text-white/80">그림을 바탕으로 마을에서 쓸 수 있게 새로 그려요. 다 만든 모습은 조금 다를 수 있어요. {stallWeekend(i.week)} 예약받고 {stallSend(i.week)}에 보내요. 만들지 못하면 발자국을 모두 돌려줘요.</p>
+          <p className="mt-3 text-sm leading-relaxed text-white/80">하나라도 예약되면 만들어요. 그림을 바탕으로 마을에서 쓸 수 있게 새로 그려서, 다 만든 모습은 조금 다를 수 있어요. {stallWeekend(i.week)} 예약받고 {stallSend(i.week)}에 보내요.</p>
           {i.maker && <button type="button" disabled={busy} onClick={() => void open()} className="mt-2 w-full rounded-full bg-white/15 py-3 font-bold">{i.brand} 브랜드 보기</button>}
         </>}
       </div>
