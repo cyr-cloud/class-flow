@@ -27,6 +27,13 @@ const tagWithDate = (tag: string, date: string) => (/^(NEW|EVENT|VIDEO) /.test(t
 
 const SLIDES: Slide[] = [
   {
+    // SQL 빈칸 뽑기와 새 사건(GAME-362, GAME-270, 2027-01-03 사용자 「공지와 메인 배너 둘 다」). 숫자는 DB golmok_shop_reward, case_files gm01 그대로
+    id: "golmok-blank", posted: "2027-01-03", tag: "NEW 골목 마을", title: "빈칸을 맞히고 사건도 풀어요", village: true, tone: "bg-[#fbe6dc]",
+    text: "탐정 사무소 옆 빨간 뽑기에서 SQL 빈칸에 들어갈 말을 골라요. 골동품 가게의 다온은 사라진 찻잔을 찾아 줄 탐정을 기다리고 있어요.",
+    chips: ["🔮 하루 세 문제, 맞히면 2개", "🏮 골목 캐릭터가 대표면 4개", "🍵 새 사건을 풀면 발자국 120개"],
+    art: <Image src="/home/golmok-blank.webp" alt="탐정 사무소 옆 빨간 뽑기와 골동품 가게 주인 다온" width={880} height={478} className="h-full w-full object-cover" />,
+  },
+  {
     // 골목 시장실 가로등과 단골 도장(GAME-360, 2027-01-02 사용자 「공지와 메인 배너 둘 다」). 숫자는 DB golmok_lights, my_golmok_stamps 그대로. 가로등 기준은 사람 수에 따라 바뀌어 적지 않는다
     id: "golmok-lamps", posted: "2027-01-02", tag: "NEW 골목 마을 시장실", title: "골목 가로등을 함께 켜 주세요", village: true, tone: "bg-[#fdf0cf]",
     text: "골목 가게 문제와 길고양이 퀴즈를 맞히면 가로등이 하나씩 켜져요. 아홉 개가 모두 켜지면 로아의 시장실에서 발자국 5개를 받아요. 가게마다 단골 도장도 모을 수 있어요.",
