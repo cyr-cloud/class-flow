@@ -6,7 +6,8 @@
 
 /** write = 직접 쓰는 단답형(PRAC-45, 2026-12-24 사용자 「단답형이면 2발자국 주는게 나을듯」) */
 export type RewardKind = 'single' | 'write' | 'steps';
-export const rewardKind = (kind: string): RewardKind => (kind === 'steps' ? 'steps' : kind === 'fill' ? 'write' : 'single');
+// 코드 고치기(fix, PRAC-48)는 단계가 하나이고 정답 키가 1단계 output이라 DB train_reward(1) = 2개. 단답형과 같은 숫자라 write로 센다
+export const rewardKind = (kind: string): RewardKind => (kind === 'steps' ? 'steps' : kind === 'fill' || kind === 'fix' ? 'write' : 'single');
 export type EarnState = 'got' | 'revealed' | 'lost' | 'solved';
 export type StageEarn = Partial<Record<1 | 2 | 3, EarnState>>;
 export type Earn = Record<string, StageEarn>;

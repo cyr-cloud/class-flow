@@ -1,6 +1,6 @@
 import { sessionUserId } from '@/lib/auth/sessionUser';
 import { authConfig } from '@/lib/auth/config';
-import { gradeArrange, gradeBank, gradeFill, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
+import { gradeArrange, gradeBank, gradeFill, gradeFix, gradePick, gradeSteps, revealBank, revealSteps } from '@/lib/practice/bank';
 import { awardBank, revealBankAward } from '@/lib/practice/bankAward';
 import { noteMistake } from '@/lib/practice/mistakes';
 import { isBankId } from '@/lib/practice/tree';
@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 // choose { problem, pick } — 객관식 채점 · reveal { problem } — 정답·해설 보기
 // 과정 복습(PRAC-10): pick { problem, picks:number[] } · fill { problem, answers:string[] }
 // 줄 찾기(PRAC-42)도 pick · 순서 놓기·짝맞추기: arrange { problem, answer:number[] }
+// 코드 고치기(PRAC-48): fix { problem, answer:{ output } } — 브라우저에서 돌린 출력 채점, reveal { problem } — 정답 코드와 해설
 // 3단계(PRAC-09): submit { problem, stage, answer } — 채점 · reveal { problem, stage } — 그 단계 정답
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');
@@ -38,6 +39,16 @@ export async function POST(request: Request) {
     const [, fp] = await Promise.all([
       noteMistake(body.problem, stage, r.correct ? 'right' : 'wrong'),
       r.correct ? awardBank(body.problem, stage, stage === 1 ? body.answer : { output: (body.answer as { output: string }).output }) : null,
+    ]);
+    return Response.json({ result: { ...r, fp } }, { headers });
+  }
+  if (body.do === 'fix') {
+    const r = gradeFix(body.problem, body.answer);
+    if (!r) return Response.json({ message: '찾을 수 없는 문제예요.' }, { status: 404 });
+    // 단계가 하나라 1단계로 적는다. DB 정답 키는 1단계 output(scripts/sync-practice-keys.mjs)
+    const [, fp] = await Promise.all([
+      noteMistake(body.problem, 1, r.correct ? 'right' : 'wrong'),
+      r.correct ? awardBank(body.problem, 1, { output: (body.answer as { output: string }).output }) : null,
     ]);
     return Response.json({ result: { ...r, fp } }, { headers });
   }

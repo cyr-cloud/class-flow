@@ -3,6 +3,7 @@ import data from '@/content/practice/bank.json';
 import cert from '@/content/practice/cert.json';
 import stepsData from '@/content/practice/steps.json';
 import course from '@/content/practice/course.json';
+import fixData from '@/content/practice/fix.json';
 import certTheory from '@/content/practice/cert-theory.json';
 import { outputMatches, wrongBlanks } from './grade';
 import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, isSoonSubject, type BankItem, type BankListItem, type BankTheoryRef } from './tree';
@@ -11,7 +12,9 @@ import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, isSoonS
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }
-interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections'> { sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[]; words?: string[] }
+/** 코드 고치기(PRAC-48, scripts/build-practice-fix.mjs → fix.json). answer = 해설 */
+interface FixRow { starter: string; solution: string; expected: string }
+interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections' | 'fix'> { fix?: FixRow; sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[]; words?: string[] }
 
 // 3단계로 바꾼 문제(scripts/build-practice-steps.mjs → steps.json). 있으면 kind가 steps가 되어 열린다
 const STEPS = (stepsData as unknown as { items: Record<string, StepRow> }).items;
@@ -25,7 +28,7 @@ const withSteps = (r: Row): Row => {
 // 과정 복습 문제(PRAC-10, scripts/build-practice-course.mjs → course.json)는 3단계 문제가 step을 이미 갖고 있다
 // 검토 중 과목(draft)은 개발 서버에서만. 운영 빌드에서는 PRACTICE_SHOW_DRAFTS=1일 때만 싣는다
 const showDrafts = process.env.NODE_ENV !== 'production' || process.env.PRACTICE_SHOW_DRAFTS === '1';
-const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items]
+const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items, ...(fixData as unknown as { items: Row[] }).items]
   .map(withSteps)
   .filter((r) => isAllowedOrigin(r.origin, isCertSubject(r.subject)) && isOpenBankKind(r.kind) && (showDrafts || !isDraftSubject(r.subject)) && !isSoonSubject(r.subject));
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
@@ -56,21 +59,23 @@ export const listBank = (subject: string): BankListItem[] =>
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);
   if (!r) return null;
-  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections, cards, mode, left, right, lines } = r;
+  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections, cards, mode, left, right, lines, fix } = r;
   return {
     id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}), ...(level ? { level } : {}), ...(sections ? { sections } : {}),
     ...(kind === 'order' ? { cards } : kind === 'match' ? { mode, left, right } : kind === 'spot' ? { lines } : {}),
     ...((kind === 'pick' || kind === 'spot') && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
     ...(kind === 'fill' && fill ? { fill, ...(label ? { blankLabels: label } : {}) } : {}),
+    ...(kind === 'fix' && fix ? { mode, fix: { starter: fix.starter, expected: fix.expected } } : {}),
     ...(step ? { steps: { blankCode: step.blankCode, blankCount: step.blanks.length, lineCode: step.lineCode, starter: step.starter, expected: step.expected, files: step.files, ...(step.note ? { note: step.note } : {}) } } : {}),
   };
 }
 
-export type BankReveal = { answer: string; correct?: number | number[]; blanks?: string[] };
+export type BankReveal = { answer: string; correct?: number | number[]; blanks?: string[]; code?: string };
 
 export function revealBank(id: string): BankReveal | null {
   const r = BY_ID.get(id);
   if (!r || r.kind === 'steps') return null;
+  if (r.kind === 'fix') return r.fix ? { answer: r.answer, code: r.fix.solution } : null;
   return { answer: r.answer, ...(r.kind !== 'fill' && r.kind !== 'read' ? { correct: r.correct } : {}), ...(r.kind === 'fill' && r.blanks ? { blanks: r.blanks.map((b) => b[0]) } : {}) };
 }
 
@@ -109,6 +114,16 @@ export function gradeFill(id: string, answers: unknown): { correct: boolean; wro
   if (!Array.isArray(answers) || answers.length !== r.blanks.length || answers.some((a) => typeof a !== 'string' || a.length > 200)) return null;
   const wrong = r.blanks.flatMap((ok, i) => (ok.some((o) => loose(o) === loose(answers[i] as string)) ? [] : [i + 1]));
   return wrong.length ? { correct: false, wrong, ...(r.blankHint ? { hints: wrong.map((n) => r.blankHint![n - 1]) } : {}), ...(r.words ? { words: r.words } : {}) } : { correct: true, wrong, answer: r.answer };
+}
+
+/** 코드 고치기(PRAC-48): 브라우저에서 돌린 출력을 정답 코드의 출력과 비교한다(3단계의 「전체 쓰기」와 같은 규칙). 맞혔을 때만 해설을 보낸다 */
+export function gradeFix(id: string, answer: unknown): { correct: boolean; answer?: string } | null {
+  const r = BY_ID.get(id);
+  if (!r || r.kind !== 'fix' || !r.fix) return null;
+  const out = (answer as { output?: unknown } | null)?.output;
+  if (typeof out !== 'string' || out.length > 20000) return null;
+  const correct = outputMatches(out, r.fix.expected);
+  return correct ? { correct, answer: r.answer } : { correct };
 }
 
 export type StepStage = 1 | 2 | 3;

@@ -20,6 +20,8 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'python', group: 'coding', name: '파이썬 기초', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채우기', kind: 'python' },
   // 2026-12-18 사용자 「이거 두개는 일단 준비중으로 막아줘, 내가 나중에 확인하고 올리게」: 파이썬 활용 · 데이터분석을 준비 중으로(kind 'soon').
   // 문제 데이터 · 진도 · 정답 키는 그대로 두고 여기서만 닫는다. 다시 열 때는 두 줄의 kind를 'bank'로 되돌리면 된다
+  // PRAC-48(2027-01-03): 코드가 미리 채워진 문제(읽고 고치기, 깨진 것 고치기, 하나 덧붙이기) 시범 과목. 강사 확인 전이라 운영에서 숨긴다(draft)
+  { id: 'python-fix', group: 'coding', name: '파이썬 고쳐 보기', blurb: '읽고 고치기, 깨진 것 고치기, 하나 덧붙이기', kind: 'bank', draft: true },
   { id: 'python-more', group: 'coding', name: '파이썬 활용', blurb: 'API, 자동화, 응용 실습', kind: 'soon' },
   { id: 'java', group: 'coding', name: '자바 기초', blurb: '변수, 조건, 반복, 메서드, 클래스, Spring', kind: 'bank' },
   { id: 'sql', group: 'coding', name: 'SQL', blurb: '조회, 집계, 결합, 서브쿼리, 윈도 함수', kind: 'bank' },
@@ -84,25 +86,39 @@ export const isAllowedOrigin = (origin: string, cert: boolean) => origin === '�
 /** read = 읽고 정답 보기 · choice = 객관식 · steps = 3단계(빈칸 → 한 줄 → 전체)
  *  pick = 보기 고르기(하나 또는 여럿, 서버 채점) · fill = 프롬프트 빈칸(허용 답 여러 개, 서버 채점) — 과정 복습 문제(PRAC-10)만 쓴다 */
 // order = 순서 놓기 · match = 짝맞추기(pair)·나눠 담기(group)·OX(ox) · spot = 틀린 줄 찾기(PRAC-42, 2026-12-24 사용자 「객관식만 너무 많은거같아」)
-export type BankKind = 'read' | 'choice' | 'steps' | 'pick' | 'fill' | 'order' | 'match' | 'spot';
+// fix = 코드가 미리 채워진 문제(PRAC-48, 2027-01-03). 시작 코드를 고쳐 실행한 출력으로 채점한다(3단계의 「전체 쓰기」와 같은 비교)
+export type BankKind = 'read' | 'choice' | 'steps' | 'pick' | 'fill' | 'order' | 'match' | 'spot' | 'fix';
 export type MatchMode = 'pair' | 'group' | 'ox';
+/** edit = 읽고 고치기(도는 코드의 값이나 글자 바꾸기) / bug = 깨진 것 고치기(에러가 나거나 결과가 틀린 코드) / add = 하나 덧붙이기(도는 코드에 한 줄 더) */
+export type FixMode = 'edit' | 'bug' | 'add';
+export const FIX_MODES: Readonly<Record<FixMode, { name: string; sticker: string; guide: string }>> = {
+  edit: { name: '읽고 고치기', sticker: '수정형', guide: '잘 도는 코드예요. 먼저 읽어 본 뒤, 요구한 대로 값이나 글자를 바꿔 보세요.' },
+  bug: { name: '깨진 것 고치기', sticker: '버그형', guide: '에러가 나거나 결과가 틀리는 코드예요. 실행해서 원인을 찾고 고쳐 보세요.' },
+  add: { name: '하나 덧붙이기', sticker: '추가형', guide: '잘 도는 코드예요. 있는 줄은 그대로 두고, 요구한 줄을 하나 더 써 보세요.' },
+};
+export const isFixMode = (v: unknown): v is FixMode => v === 'edit' || v === 'bug' || v === 'add';
 // 2026-12-14 사용자 「3단계 및 빈칸 채우기로 구현 안된곳은 일단 준비중으로 막아놔」: 3단계 문제만 연다.
 // 데이터는 그대로 두고 여기서만 막으므로, 3단계로 바뀐 문제는 자동으로 열린다. 과목에 열린 문제가 없으면 「준비 중」.
 // pick·fill은 직접 만든 과정 복습 문제(content/practice/course.json)에만 있어 함께 연다(자료실 객관식 choice는 계속 막는다).
-export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps', 'pick', 'fill', 'order', 'match', 'spot'];
+export const BANK_OPEN_KINDS: readonly BankKind[] = ['steps', 'pick', 'fill', 'order', 'match', 'spot', 'fix'];
 /** 한 번에 채점하는 과정 복습 문제(코드 3단계가 아닌 것) */
 export const isQuizKind = (kind: string): boolean => ['pick', 'fill', 'order', 'match', 'spot'].includes(kind);
+/** 단계가 하나뿐인 문제(계정 진도를 1단계 하나로 본다): 과정 복습 문제와 코드 고치기 */
+export const isSingleKind = (kind: string): boolean => isQuizKind(kind) || kind === 'fix';
 /** 문제 종류 이름(목차 · 제목 옆 스티커, PRAC-45) */
-export const kindName = (kind: BankKind, mode?: MatchMode): string | null =>
-  kind === 'pick' || kind === 'choice' ? '객관식' : kind === 'fill' ? '단답형' : kind === 'order' ? '순서형' : kind === 'spot' ? '오류형' : kind === 'steps' ? '코드형'
+export const kindName = (kind: BankKind, mode?: MatchMode | FixMode): string | null =>
+  kind === 'fix' ? (isFixMode(mode) ? FIX_MODES[mode].sticker : '코드형')
+  : kind === 'pick' || kind === 'choice' ? '객관식' : kind === 'fill' ? '단답형' : kind === 'order' ? '순서형' : kind === 'spot' ? '오류형' : kind === 'steps' ? '코드형'
   : kind === 'match' ? (mode === 'ox' ? 'OX형' : mode === 'group' ? '분류형' : '연결형') : null;
 export const isOpenBankKind = (kind: string): boolean => (BANK_OPEN_KINDS as readonly string[]).includes(kind);
 
 /** 3단계 문제가 화면에 받는 것(빈칸 답·한 줄 답·정답 코드는 빠진다) */
+/** 코드 고치기 문제가 화면에 받는 것(정답 코드와 해설은 빠진다) */
+export interface BankFix { starter: string; expected: string }
 export interface BankSteps { blankCode: string; blankCount: number; lineCode: string; starter: string; expected: string; files: string[]; note?: string }
 /** pick: multi면 여러 개 고르기(정답 수 pickCount) · fill: [[n]] 빈칸이 든 프롬프트 글 */
 export interface BankItem { id: string; origin: string; subject: string; unit: string; kind: BankKind; title: string; problem: string; options?: string[]; steps?: BankSteps; pickCount?: number; fill?: string; level?: number; blankLabels?: string[]; sections?: ProblemSections;
-  cards?: string[]; mode?: MatchMode; left?: string[]; right?: string[]; lines?: string[] }
+  cards?: string[]; mode?: MatchMode | FixMode; left?: string[]; right?: string[]; lines?: string[]; fix?: BankFix }
 /** 문제 본문 구역(과정 복습 문제만). image는 이야기 삽화(로그인 회원 전용 경로) */
 export interface ProblemSections { story: string; concept: string; question: string; task?: string; howto?: string; help?: string; image?: { src: string; alt: string } }
 export type BankListItem = Pick<BankItem, 'id' | 'unit' | 'kind' | 'title' | 'mode'>;
