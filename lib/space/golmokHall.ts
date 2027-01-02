@@ -13,20 +13,21 @@ export interface Lights {
   shops: Record<GolmokShopId | 'cats', number>; /** 지난 7일, 오늘이 맨 뒤 */ week: { day: string; n: number }[];
 }
 /** board: 받은 도장판 수(예전 DB에는 없다). item, won: 방금 받은 물건과 발자국 */
-export interface ShopStamps { n: number; today: boolean; got: boolean; board?: number }
+/** item: 이번 판에서 받을 물건(아직 안 받은 선물 중 첫째, 다 받았으면 null). 선물 목록은 DB golmok_stamp_items에 있다(GAME-361b) */
+export interface ShopStamps { n: number; today: boolean; got: boolean; board?: number; item?: string | null }
 export interface Stamps { need: number; steps?: number; title?: number; shops: Record<GolmokShopId, ShopStamps>; shop?: GolmokShopId; item?: string | null; won?: number }
 
 /** 지금 도장판: 몇 번째 판인지, 칸이 몇 개 찼는지, 다 차면 무엇을 받는지(GAME-361: 첫 판 모자, 둘째 판 꼬리와 발자국, 그 뒤로 발자국) */
 export function boardOf(shop: GolmokShopId, s: ShopStamps, need: number): { no: number; filled: number; ready: boolean; item: string | null; steps: boolean } {
   const done = s.board ?? (s.got ? 1 : 0), left = Math.max(0, s.n - done * need);
-  return { no: done + 1, filled: Math.min(need, left), ready: left >= need, item: done === 0 ? STAMP_GIFTS[shop] : done === 1 ? STAMP_TAILS[shop] : null, steps: done >= 1 };
+  return { no: done + 1, filled: Math.min(need, left), ready: left >= need, item: s.item !== undefined ? s.item : done === 0 ? STAMP_GIFTS[shop] : done === 1 ? STAMP_TAILS[shop] : null, steps: done >= 1 };
 }
 
-/** 첫 도장판의 물건(꾸미기 id와 이름은 lib/space/decoList.ts, DB golmok_stamp_deco와 같다) */
+/** 첫 도장판의 물건(꾸미기 id와 이름은 lib/space/decoList.ts). 화면은 DB가 준 item을 먼저 쓴다 */
 export const STAMP_GIFTS: Record<GolmokShopId, string> = {
   bakery: 'gm-baker', cafe: 'gm-beret', flower: 'gm-wreath', book: 'gm-book', food: 'gm-pot', garage: 'gm-goggles', detective: 'gm-sleuth', puzzle: 'gm-jigsaw',
 };
-/** 두 번째 도장판의 꼬리. DB golmok_stamp_tail과 같다 */
+/** 두 번째 도장판의 꼬리 */
 export const STAMP_TAILS: Record<GolmokShopId, string> = {
   bakery: 'gm-tail-cat', cafe: 'gm-tail-shiba', flower: 'gm-tail-bunny', book: 'gm-tail-fox', food: 'gm-tail-raccoon', garage: 'gm-tail-dino', detective: 'gm-tail-squirrel', puzzle: 'gm-tail-dragon',
 };
