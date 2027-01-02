@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { BLOCK_KINDS, DAY_KINDS, dayPath, periodText, seoulToday, splitDays } from '@/lib/course/days';
 import { ROLE_LABEL, getViewableCourse, listTeam, type CourseRole } from '@/lib/course/team';
 import CourseParticipation from '@/components/ops/CourseParticipation';
+import WeekRanking from '@/components/course/WeekRanking';
 import CourseChatArchive from '@/components/course/CourseChatArchive';
 import { AddMemberForm } from '../TeamForm';
 import { removeTeamMember } from '../teamActions';
@@ -25,9 +26,9 @@ export const metadata: Metadata = { title: '수업 관리 — ClassFlow', robots
 
 // 강사 수업(과정) 페이지 (CLS-02·03·05·08·10). 노션 「학생 공유자료」를 강사가 고치는 곳.
 // CLS-102: 보조강사 · 운영매니저(팀원)도 이 페이지를 본다 — 고치는 폼은 주강사 · 관리자(canManage)에게만 나온다. 실제 쓰기는 DB RLS가 막는다.
-export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string; tab?: string; chatDay?: string }> }) {
+export default async function MyCoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ block?: string | string[]; new?: string; tab?: string; chatDay?: string; week?: string }> }) {
   const { slug } = await params;
-  const { block: openBlock, new: justMade, tab: tabParam, chatDay } = await searchParams;
+  const { block: openBlock, new: justMade, tab: tabParam, chatDay, week } = await searchParams;
   const teacher = await requireTeacherPage(`/me/courses/${slug}`);
   const client = await createUserClient({ readOnly: true });
   const viewable = await getViewableCourse(client, slug);
@@ -221,6 +222,17 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
         </section>
       )}
 
+      {/* 주차별 개인, 팀 참여 랭킹 (CLS-147) */}
+      {tab === 'week' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="border-b border-line px-5 py-3">
+            <h2 className="text-sm font-bold text-ink">주간 참여 랭킹</h2>
+            <p className="mt-0.5 text-xs text-mute">그 주 실시간 수업의 참여 점수(퀴즈, 설문, 실습 체크, 결과물)를 모두 더해요. 같은 날 수업을 다시 열었으면 두 번 모두 더해요.</p>
+          </div>
+          <WeekRanking client={client} course={course} days={days} roster={roster} chosen={typeof week === 'string' ? week : null} />
+        </section>
+      )}
+
       {tab === 'participation' && (
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           <div className="border-b border-line px-5 py-3">
@@ -275,12 +287,13 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
   );
 }
 
-type Tab = 'days' | 'blocks' | 'info' | 'students' | 'participation' | 'chat' | 'team';
+type Tab = 'days' | 'blocks' | 'info' | 'students' | 'week' | 'participation' | 'chat' | 'team';
 const TABS: { id: Tab; label: string; private?: boolean }[] = [
   { id: 'days', label: '차시' },
   { id: 'blocks', label: '수업 홈 칸' },
   { id: 'info', label: '수업 정보', private: true },
   { id: 'students', label: '학생 정보', private: true },
+  { id: 'week', label: '주간 랭킹', private: true },
   { id: 'participation', label: '참여 현황', private: true },
   { id: 'chat', label: '수업 채팅 기록', private: true },
   { id: 'team', label: '운영자', private: true },
