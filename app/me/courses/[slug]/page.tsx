@@ -6,6 +6,9 @@ import { notFound } from 'next/navigation';
 import { BLOCK_KINDS, DAY_KINDS, dayPath, periodText, seoulToday, splitDays } from '@/lib/course/days';
 import { ROLE_LABEL, getViewableCourse, listTeam, type CourseRole } from '@/lib/course/team';
 import CourseParticipation from '@/components/ops/CourseParticipation';
+import { listManagedProjects } from '@/lib/course/teamPages';
+import { TEAM_STAGES } from '@/lib/course/teamTemplates';
+import ProjectsPanel from '../ProjectsPanel';
 import WeekRanking from '@/components/course/WeekRanking';
 import CourseChatArchive from '@/components/course/CourseChatArchive';
 import { AddMemberForm } from '../TeamForm';
@@ -39,6 +42,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
   const { course, role, canManage } = viewable;
   const [days, blocks, info, roster, team] = await Promise.all([listDays(client, course.id), listBlocks(client, course.id), getNote(client, course.id, null), getRoster(client, course.id), listTeam(client, course.id)]);
   const tab: Tab = openBlock ? 'blocks' : TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : 'days';
+  const projects = tab === 'projects' || tab === 'week' ? await listManagedProjects(client, course.id) : null;
   const assistants = team.filter((m) => m.role === 'assistant').length;
   const managers = team.filter((m) => m.role === 'manager').length;
   const today = seoulToday(clock());
@@ -196,6 +200,17 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
       </section>
       )}
 
+      {/* 팀 프로젝트 기간과 팀 페이지 (CLS-21) */}
+      {tab === 'projects' && (
+        <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
+          <div className="border-b border-line px-5 py-3">
+            <h2 className="text-sm font-bold text-ink">팀 프로젝트</h2>
+            <p className="mt-0.5 text-xs text-mute">기간을 열면 학생이 그 기간의 팀을 만들고 팀 페이지를 같이 써요. 기간마다 팀을 새로 정할 수 있어요. 팀 글은 그 팀과 강사, 이 수업 운영자만 봐요.</p>
+          </div>
+          {projects ? <ProjectsPanel slug={course.slug} projects={projects} canManage={canManage} docCount={TEAM_STAGES.reduce((n, s) => n + s.docs.length, 0)} /> : <p role="alert" className="px-5 py-5 text-sm text-ink-soft">팀 프로젝트를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
+        </section>
+      )}
+
       {tab === 'info' && (
         <section className="mt-4 overflow-hidden rounded-2xl border border-line-strong bg-paper">
           {!canManage ? <ReadPanel heading="수업 정보" body={info} /> : <PencilPanel
@@ -229,7 +244,7 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
             <h2 className="text-sm font-bold text-ink">주간 참여 랭킹</h2>
             <p className="mt-0.5 text-xs text-mute">그 주 실시간 수업의 참여 점수(퀴즈, 설문, 실습 체크, 결과물)를 모두 더해요. 같은 날 수업을 다시 열었으면 두 번 모두 더해요.</p>
           </div>
-          <WeekRanking client={client} course={course} days={days} roster={roster} chosen={typeof week === 'string' ? week : null} />
+          <WeekRanking client={client} course={course} days={days} roster={roster} projects={projects ?? []} chosen={typeof week === 'string' ? week : null} />
         </section>
       )}
 
@@ -287,10 +302,11 @@ export default async function MyCoursePage({ params, searchParams }: { params: P
   );
 }
 
-type Tab = 'days' | 'blocks' | 'info' | 'students' | 'week' | 'participation' | 'chat' | 'team';
+type Tab = 'days' | 'blocks' | 'projects' | 'info' | 'students' | 'week' | 'participation' | 'chat' | 'team';
 const TABS: { id: Tab; label: string; private?: boolean }[] = [
   { id: 'days', label: '차시' },
   { id: 'blocks', label: '수업 홈 칸' },
+  { id: 'projects', label: '팀 프로젝트' },
   { id: 'info', label: '수업 정보', private: true },
   { id: 'students', label: '학생 정보', private: true },
   { id: 'week', label: '주간 랭킹', private: true },

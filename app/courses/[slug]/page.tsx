@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DAY_KINDS, dayPath, scheduleDate, seoulToday, splitDays, TOP_BLOCK_KINDS, type ClassDay } from '@/lib/course/days';
 import { blocksForViewer, daysForViewer } from '@/lib/course/dayStore';
+import { periodLabel, projectsForViewer, teamIconSrc, teamPath } from '@/lib/course/teamPages';
 import { CHANNELS, coursePath } from '@/lib/course/model';
 import { namesItself } from '@/lib/course/guideParts';
 import { lessonPostCounts } from '@/lib/gallery/store';
@@ -48,10 +49,11 @@ export default async function CoursePage({ params, searchParams }: Props) {
   if (!data) notFound();
   const { course, lessons, key } = data;
   const client = await createUserClient({ readOnly: true });
-  const [counts, days, blocks] = await Promise.all([
+  const [counts, days, blocks, projects] = await Promise.all([
     lessonPostCounts(client, course.slug, key).catch(() => new Map<number, number>()),
     daysForViewer(client, course.slug, key),
     blocksForViewer(client, course.slug, key),
+    projectsForViewer(client, course.slug, key),
   ]);
   const cards = course.slug === PROMPT_COURSE ? await promptCards() : null; // GAL-13 유코의 아지트와 같은 순서와 그림
   // 노션 「이전 수업자료」처럼: 오늘(또는 가장 가까운 다음) 수업을 맨 위에, 지난 수업은 접는다 (CLS-07)
@@ -59,6 +61,9 @@ export default async function CoursePage({ params, searchParams }: Props) {
   const { focus, upcoming, past } = splitDays(days, today);
   const focusGate = focus ? await dayGate(client, { day: focus.id }) : null;
   const focusOpen = focus?.day === today && !!focusGate?.deck.open && !focus.live_code; // 실시간 수업 중에는 들어가는 버튼만 둔다(CLS-130). // CLS-117 잠긴 교안은 끼워 넣지 않는다
+  // CLS-21 진행 중인 팀 프로젝트가 먼저, 없으면 가장 최근에 연 것
+  const project = projects.find((p) => p.starts_on <= today && today <= p.ends_on) ?? projects[0];
+  const myTeam = project?.teams.find((t) => t.id === project.mine);
   const focusLabel = focus ? (focus.day === today ? '오늘 수업' : focus.day > today ? '다음 수업' : '최근 수업') : '';
   const dayLink = (d: ClassDay) => dayPath(course.slug, key, d.day);
 
@@ -118,6 +123,14 @@ export default async function CoursePage({ params, searchParams }: Props) {
           </details>
           </div>
         </details>
+      )}
+
+      {project && (
+        <Link href={teamPath(course.slug, key, project.mine ?? undefined)} className="mt-3 flex items-center gap-3 rounded-2xl border border-line-strong bg-paper px-4 py-3 hover:border-mocha">
+          <img src={myTeam ? teamIconSrc(myTeam) : '/ui/team/members.webp'} alt="" width={160} height={160} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+          <span className="min-w-0 flex-1"><b className="block text-[15px] text-ink">{project.mine ? `우리 팀 페이지: ${myTeam?.name ?? ''}` : '팀 프로젝트: 우리 팀 만들기'}</b><span className="text-sm text-ink-soft">{project.title}, {periodLabel(project)}</span></span>
+          <span aria-hidden className="text-mute">›</span>
+        </Link>
       )}
 
       {focus && (

@@ -13,7 +13,8 @@ export const TERMS_VERSION = '2026-12-31b-draft';
 // 2026-12-30 판: 야시장 입점과 예약(LEGAL-52, GAME-309)
 // 2026-12-31 판: 오피스 팀 통화(LEGAL-54, GAME-357)
 // 2026-12-31b 판: 수업 방송(CLS-144), 룸메이트(GAME-287, 358), 서비스 발사대(LEGAL-53, GAL-18)
-export const PRIVACY_VERSION = '2026-12-31b-draft';
+// 2027-01-03 판: 과정 안 팀 페이지(LEGAL-55, CLS-21). 1월 3일에 알리고 1월 10일부터 적용
+export const PRIVACY_VERSION = '2027-01-03-draft';
 // 운영자는 유코스토어와 같은 사업자, 주소는 적지 않는다(2026-11-29 사용자 결정. 주소 표기 필요 여부는 전문가 검토 때 확인).
 export const OPERATOR = { company: '유니크코딩', owner: '최유라', businessNo: '401-60-01088', email: 'rkdldk37@gmail.com' } as const;
 export const MIN_SIGNUP_AGE = 14; // 클래스플로우는 만 14세 이상만 가입(2026-11-20 결정)

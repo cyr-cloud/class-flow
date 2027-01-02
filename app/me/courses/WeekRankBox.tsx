@@ -8,13 +8,14 @@ import { drawHref } from './DayRewardBox';
 interface Props {
   board: string; title: string; week: string;
   people: PersonRow[]; teams: TeamRow[]; unmatched: string[];
-  hasRoster: boolean; rosterHref: string;
+  /** 팀을 어디서 가져왔나: 「중간 프로젝트」 팀 또는 학생 정보 표 */
+  teamSource: string; hasRoster: boolean; rosterHref: string;
 }
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 const pill = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-medium ${on ? 'border-ink bg-ink text-white' : 'border-line-strong text-ink'}`;
 
-export default function WeekRankBox({ board, title, week, people, teams, unmatched, hasRoster, rosterHref }: Props) {
+export default function WeekRankBox({ board, title, week, people, teams, unmatched, teamSource, hasRoster, rosterHref }: Props) {
   const [by, setBy] = useState<'person' | 'team'>('person');
   const [top, setTop] = useState(3);
   const [copied, setCopied] = useState(false);
@@ -32,7 +33,7 @@ export default function WeekRankBox({ board, title, week, people, teams, unmatch
       </div>
 
       {by === 'team' && !hasRoster ? (
-        <p className="mt-4 rounded-2xl bg-gardenia px-5 py-4 text-sm leading-relaxed text-ink">팀 랭킹은 「학생 정보」 표의 조를 보고 만들어요. 첫 줄에 「조」와 「이름」 칸이 있는 표를 적어 주세요. <Link href={rosterHref} className="font-semibold text-mocha underline underline-offset-2">학생 정보 적으러 가기</Link></p>
+        <p className="mt-4 rounded-2xl bg-gardenia px-5 py-4 text-sm leading-relaxed text-ink">팀 랭킹은 그 주에 열린 팀 프로젝트의 팀으로 만들어요. 팀 프로젝트가 없으면 「학생 정보」 표의 조를 봐요. 표에는 첫 줄에 「조」와 「이름」 칸을 적어 주세요. <Link href={rosterHref} className="font-semibold text-mocha underline underline-offset-2">학생 정보 적으러 가기</Link></p>
       ) : rows.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">이 주에는 점수가 있는 {by === 'person' ? '학생' : '팀'}이 아직 없어요.</p>
       ) : (
@@ -69,8 +70,8 @@ export default function WeekRankBox({ board, title, week, people, teams, unmatch
               </tbody>
             </table>
           </div>
-          {by === 'team' && <p className="mt-2 text-xs text-mute">조마다 인원이 달라서 합계를 명단 인원으로 나눈 평균으로 순위를 정해요.</p>}
-          {unmatched.length > 0 && <p className="mt-2 break-keep text-sm text-ink-soft">학생 정보 표에서 찾지 못한 이름: <b className="text-ink">{unmatched.join(', ')}</b>. 팀 점수에는 들어가지 않아요.</p>}
+          {by === 'team' && <p className="mt-2 text-xs text-mute">{teamSource}을 기준으로, 팀마다 인원이 달라서 합계를 팀 인원으로 나눈 평균으로 순위를 정해요.</p>}
+          {unmatched.length > 0 && <p className="mt-2 break-keep text-sm text-ink-soft">{teamSource}에서 찾지 못한 이름: <b className="text-ink">{unmatched.join(', ')}</b>. 팀 점수에는 들어가지 않아요.</p>}
 
           <section aria-labelledby="week-gift" className="mt-5 rounded-2xl border border-line-strong px-5 py-4">
             <h3 id="week-gift" className="font-bold text-ink">🎁 선물 줄 {by === 'person' ? '사람' : '팀'}</h3>
