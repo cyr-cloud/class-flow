@@ -5,13 +5,14 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { practiceCategory, practicePath, pyTheoryPath, PY_THEORY_SUBJECT, type PracticeCategoryId, type PracticeSource, type PyTheoryRef, type StageDone } from "@/lib/practice/categories";
+import { practiceCategory, practicePath, pyTheoryPath, PY_THEORY_SUBJECT, type PracticeCategoryId, type PracticeFixMode, type PracticeSource, type PyTheoryRef, type StageDone } from "@/lib/practice/categories";
 import { theoryKey, useTheoryRead } from "@/lib/practice/theoryRead";
 import { StageDots, useDone } from "@/components/practice/PracticeBrowse";
 import { NavHead, UnitSummary } from "@/components/practice/BankNav";
 import { RewardLeft } from "@/components/practice/BankFootprints";
+import KindSticker from "@/components/practice/KindSticker";
 
-export interface PracticeNavItem { id: string; title: string; source: PracticeSource; chapter?: string | null; locked: boolean }
+export interface PracticeNavItem { id: string; title: string; source: PracticeSource; chapter?: string | null; locked: boolean; /** 코드 고치기 문제의 유형(스티커) */ mode?: PracticeFixMode }
 
 interface Props {
   category: PracticeCategoryId;
@@ -28,12 +29,12 @@ interface Props {
 export default function PracticeNav({ category, items, current, userId, trainDone, rewards = {}, theory = [] }: Props) {
   const doneOf = useDone(userId, trainDone);
   const read = useTheoryRead(userId);
-  const theoryOf = (g: { items: PracticeNavItem[] }) => (g.items[0]?.source === "train" ? theory.find((t) => t.chapter === g.items[0].chapter) : undefined);
+  const theoryOf = (g: { items: PracticeNavItem[] }) => (g.items[0] && g.items[0].source !== "library" ? theory.find((t) => t.chapter === g.items[0].chapter) : undefined);
   const active = useRef<HTMLAnchorElement>(null);
   const groups = useMemo(() => {
     const out: { name: string; items: PracticeNavItem[] }[] = [];
     for (const x of items) {
-      const name = x.source === "train" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습";
+      const name = x.source !== "library" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습"; // 코드 고치기(fix)는 같은 장 묶음에 들어간다
       if (out.at(-1)?.name !== name) out.push({ name, items: [] });
       out.at(-1)!.items.push(x);
     }
@@ -77,8 +78,8 @@ export default function PracticeNav({ category, items, current, userId, trainDon
                   <Link ref={x.id === current && !onPick ? active : undefined} href={practicePath(category, x.id)} onClick={onPick} aria-current={x.id === current ? "page" : undefined}
                     title={`${i + 1}. ${x.title}`}
                     className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] ${x.id === current ? "bg-mocha-tint font-bold text-ink" : "text-ink-soft hover:bg-cream hover:text-ink"}`}>
-                    <span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title}</span>
-                    <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><StageDots done={doneOf(x)} /></span>
+                    <span className="flex min-w-0 items-center gap-1.5">{x.source === "fix" && x.mode && <KindSticker kind="fix" mode={x.mode} />}<span className="truncate"><span className="tabular-nums text-mute">{i + 1}.</span> {x.title}</span></span>
+                    <span className="flex shrink-0 items-center gap-1.5"><RewardLeft v={rewards[x.id]} /><StageDots done={doneOf(x)} single={x.source === "fix"} /></span>
                   </Link>
                 )}
               </li>

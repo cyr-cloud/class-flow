@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import GuideMarkdown from "@/components/lecture/GuideMarkdown";
 import { ConceptBox, HelpBox, QuestionBox, StoryBox } from "./ProblemSections";
-import { bankPath, type BankItem } from "@/lib/practice/tree";
+import { bankPath, isFixMode, type BankItem } from "@/lib/practice/tree";
 import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgress";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { gainedText, RewardBox, type Fp, type FpResult } from "./BankFootprints";
@@ -149,7 +149,7 @@ export default function BankQuiz({ item, subjectName, userId, prev, next, footpr
       )}
 
       {item.kind === "order" && item.cards && <OrderBoard cards={item.cards} value={placed} onChange={(v) => { setNote(null); setPlaced(v); }} done={done} busy={busy} />}
-      {item.kind === "match" && item.left && item.right && <MatchBoard mode={item.mode ?? "pair"} left={item.left} right={item.right} value={placed} onChange={(v) => { setNote(null); setPlaced(v); }} done={done} busy={busy} />}
+      {item.kind === "match" && item.left && item.right && <MatchBoard mode={!item.mode || isFixMode(item.mode) ? "pair" : item.mode} left={item.left} right={item.right} value={placed} onChange={(v) => { setNote(null); setPlaced(v); }} done={done} busy={busy} />}
       {item.kind === "spot" && item.lines && <SpotBoard lines={item.lines} picks={picks} right={rightPicks} onToggle={toggle} done={done} busy={busy} />}
 
       {item.kind === "fill" && item.fill && (

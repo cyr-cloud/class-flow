@@ -38,6 +38,10 @@ export function practiceKeys() {
   }
   const steps = [...Object.entries(read('steps.json').items), ...course.filter((i) => i.step).map((i) => [i.id, i.step])];
   for (const [id, s] of steps) rows.push([id, 1, 'blanks', s.blanks], [id, 2, 'output', s.expected], [id, 3, 'output', s.expected]);
+  // 코드 고치기(PRAC-48): 단계가 하나라 1단계 output 키 하나(train_reward(1) = 2개). 공개 플래그(fix.json open)가 꺼져 있으면 키도 넣지 않는다
+  // 「1단계가 output」인 키는 코드 고치기뿐이다. 2배 SQL(docs/sql/20270103_practice_fix_bonus.sql)이 이 모양으로 코드 고치기를 알아본다
+  const fix = read('fix.json');
+  if (fix.open === true) for (const it of fix.items.filter((i) => !SKIP.has(i.subject))) rows.push([it.id, 1, 'output', it.fix.expected]);
   for (const p of read('python-basics.json').problems.filter((x) => !x.locked)) rows.push([p.id, 1, 'blanks', p.blanks], [p.id, 2, 'output', p.expected], [p.id, 3, 'output', p.expected]);
   return rows;
 }

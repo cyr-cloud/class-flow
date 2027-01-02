@@ -3,6 +3,7 @@ import data from '@/content/practice/bank.json';
 import cert from '@/content/practice/cert.json';
 import stepsData from '@/content/practice/steps.json';
 import course from '@/content/practice/course.json';
+import fixData from '@/content/practice/fix.json';
 import certTheory from '@/content/practice/cert-theory.json';
 import { outputMatches, wrongBlanks } from './grade';
 import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, isSoonSubject, type BankItem, type BankListItem, type BankTheoryRef } from './tree';
@@ -11,7 +12,9 @@ import { isAllowedOrigin, isCertSubject, isDraftSubject, isOpenBankKind, isSoonS
 // 정답·해설은 여기서만 쓴다: 객관식은 고르면 서버가 채점하고, 읽기 문제는 「정답 보기」를 눌러야 보낸다.
 
 interface StepRow { problem?: string; blankCode: string; blanks: string[]; lineCode: string; lineAnswer: string; starter: string; solution: string; expected: string; files: string[]; note?: string }
-interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections'> { sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[]; words?: string[] }
+/** 코드 고치기(PRAC-48, scripts/build-practice-fix.mjs → fix.json). answer = 해설 */
+interface FixRow { starter: string; solution: string; expected: string }
+interface Row extends Omit<BankItem, 'steps' | 'blankLabels' | 'sections' | 'fix'> { fix?: FixRow; sections?: BankItem['sections']; answer: string; correct?: number | number[]; step?: StepRow; blanks?: string[][]; why?: (string | null)[]; hint?: string; label?: string[]; blankHint?: string[]; words?: string[] }
 
 // 3단계로 바꾼 문제(scripts/build-practice-steps.mjs → steps.json). 있으면 kind가 steps가 되어 열린다
 const STEPS = (stepsData as unknown as { items: Record<string, StepRow> }).items;
@@ -25,7 +28,14 @@ const withSteps = (r: Row): Row => {
 // 과정 복습 문제(PRAC-10, scripts/build-practice-course.mjs → course.json)는 3단계 문제가 step을 이미 갖고 있다
 // 검토 중 과목(draft)은 개발 서버에서만. 운영 빌드에서는 PRACTICE_SHOW_DRAFTS=1일 때만 싣는다
 const showDrafts = process.env.NODE_ENV !== 'production' || process.env.PRACTICE_SHOW_DRAFTS === '1';
-const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items]
+// 파이썬 기초에 붙는 코드 고치기 문제(PRAC-48). 공개 플래그(open)가 꺼져 있으면 검토 중 과목처럼 개발 서버에서만 싣는다
+// → 운영에서는 목록, 주소, 채점, 정답 보기, 발자국 모두 없다. 플래그는 scripts/practice-fix/python-first.mjs의 COURSE에서 바꾸고 빌드를 다시 돌린다
+const FIX = fixData as unknown as { open?: boolean; bonus?: boolean; items: Row[] };
+export const PY_FIX_SUBJECT = 'python';
+export const PY_FIX_OPEN = FIX.open === true || showDrafts;
+/** 중세 캐릭터 2배 SQL(docs/sql/20270103_practice_fix_bonus.sql)을 DB에 적용했는가. 화면 숫자는 이 값만 본다(적용 전에는 1배로 표시) */
+export const PY_FIX_BONUS = FIX.bonus === true;
+const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items, ...(PY_FIX_OPEN ? FIX.items : FIX.items.filter((r) => r.subject !== PY_FIX_SUBJECT))]
   .map(withSteps)
   .filter((r) => isAllowedOrigin(r.origin, isCertSubject(r.subject)) && isOpenBankKind(r.kind) && (showDrafts || !isDraftSubject(r.subject)) && !isSoonSubject(r.subject));
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
@@ -46,31 +56,38 @@ export const isOpenBankData = (name: string): boolean => OPEN_DATA.has(name);
 
 export function bankIdsBySubject(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  for (const r of ROWS) (out[r.subject] ??= []).push(r.id);
+  for (const r of ROWS) if (r.subject !== PY_FIX_SUBJECT) (out[r.subject] ??= []).push(r.id);
   return out;
 }
 
 export const listBank = (subject: string): BankListItem[] =>
   ROWS.filter((r) => r.subject === subject).map(({ id, unit, kind, title, mode }) => ({ id, unit, kind, title, ...(mode ? { mode } : {}) }));
 
+/** 파이썬 기초에 붙는 코드 고치기 문제(정답 코드와 해설 없음). unit = 훈련장 장 이름 */
+export interface PyFixItem { id: string; chapter: string; title: string; mode: 'edit' | 'bug' | 'add'; level?: number; origin: string; problem: string; starter: string; expected: string }
+export const listPyFix = (): PyFixItem[] => ROWS.filter((r) => r.subject === PY_FIX_SUBJECT && r.kind === 'fix' && r.fix && (r.mode === 'edit' || r.mode === 'bug' || r.mode === 'add'))
+  .map((r) => ({ id: r.id, chapter: r.unit, title: r.title, mode: r.mode as PyFixItem['mode'], ...(r.level ? { level: r.level } : {}), origin: r.origin, problem: r.problem, starter: r.fix!.starter, expected: r.fix!.expected }));
+
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);
   if (!r) return null;
-  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections, cards, mode, left, right, lines } = r;
+  const { id: rid, origin, subject, unit, kind, title, problem, options, step, fill, level, label, sections, cards, mode, left, right, lines, fix } = r;
   return {
     id: rid, origin, subject, unit, kind, title, problem, ...(options ? { options } : {}), ...(level ? { level } : {}), ...(sections ? { sections } : {}),
     ...(kind === 'order' ? { cards } : kind === 'match' ? { mode, left, right } : kind === 'spot' ? { lines } : {}),
     ...((kind === 'pick' || kind === 'spot') && Array.isArray(r.correct) ? { pickCount: r.correct.length } : {}),
     ...(kind === 'fill' && fill ? { fill, ...(label ? { blankLabels: label } : {}) } : {}),
+    ...(kind === 'fix' && fix ? { mode, fix: { starter: fix.starter, expected: fix.expected } } : {}),
     ...(step ? { steps: { blankCode: step.blankCode, blankCount: step.blanks.length, lineCode: step.lineCode, starter: step.starter, expected: step.expected, files: step.files, ...(step.note ? { note: step.note } : {}) } } : {}),
   };
 }
 
-export type BankReveal = { answer: string; correct?: number | number[]; blanks?: string[] };
+export type BankReveal = { answer: string; correct?: number | number[]; blanks?: string[]; code?: string };
 
 export function revealBank(id: string): BankReveal | null {
   const r = BY_ID.get(id);
   if (!r || r.kind === 'steps') return null;
+  if (r.kind === 'fix') return r.fix ? { answer: r.answer, code: r.fix.solution } : null;
   return { answer: r.answer, ...(r.kind !== 'fill' && r.kind !== 'read' ? { correct: r.correct } : {}), ...(r.kind === 'fill' && r.blanks ? { blanks: r.blanks.map((b) => b[0]) } : {}) };
 }
 
@@ -109,6 +126,16 @@ export function gradeFill(id: string, answers: unknown): { correct: boolean; wro
   if (!Array.isArray(answers) || answers.length !== r.blanks.length || answers.some((a) => typeof a !== 'string' || a.length > 200)) return null;
   const wrong = r.blanks.flatMap((ok, i) => (ok.some((o) => loose(o) === loose(answers[i] as string)) ? [] : [i + 1]));
   return wrong.length ? { correct: false, wrong, ...(r.blankHint ? { hints: wrong.map((n) => r.blankHint![n - 1]) } : {}), ...(r.words ? { words: r.words } : {}) } : { correct: true, wrong, answer: r.answer };
+}
+
+/** 코드 고치기(PRAC-48): 브라우저에서 돌린 출력을 정답 코드의 출력과 비교한다(3단계의 「전체 쓰기」와 같은 규칙). 맞혔을 때만 해설을 보낸다 */
+export function gradeFix(id: string, answer: unknown): { correct: boolean; answer?: string } | null {
+  const r = BY_ID.get(id);
+  if (!r || r.kind !== 'fix' || !r.fix) return null;
+  const out = (answer as { output?: unknown } | null)?.output;
+  if (typeof out !== 'string' || out.length > 20000) return null;
+  const correct = outputMatches(out, r.fix.expected);
+  return correct ? { correct, answer: r.answer } : { correct };
 }
 
 export type StepStage = 1 | 2 | 3;

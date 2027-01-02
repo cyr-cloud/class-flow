@@ -28,8 +28,8 @@ export default function PracticeResume({ category, items, userId, trainDone, the
   const target = last ?? open.find((x) => doneOf(x).length < 3) ?? open[0];
   // 장 이론 쪽(PRAC-38): 그 장을 아직 시작 안 했고(한 단계도 안 풂 · 마을 훈련장 기록 포함) 이론 쪽을 안 읽었으면 이론 쪽부터
   const read = useTheoryRead(userId);
-  const t = target?.source === "train" ? theory.find((y) => y.chapter === target.chapter) : undefined;
-  const started = !!t && open.some((x) => x.source === "train" && x.chapter === t.chapter && doneOf(x).length > 0);
+  const t = target && target.source !== "library" ? theory.find((y) => y.chapter === target.chapter) : undefined;
+  const started = !!t && open.some((x) => x.source !== "library" && x.chapter === t.chapter && doneOf(x).length > 0);
   const href = !target ? "" : t && !started && !read.has(theoryKey(PY_THEORY_SUBJECT, t.n)) ? pyTheoryPath(category, t.n) : practicePath(category, target.id);
   useEffect(() => {
     if (ready && href) router.replace(href);

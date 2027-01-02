@@ -3,9 +3,10 @@ import { notFound } from 'next/navigation';
 import { PyTrail } from '@/components/practice/Trail';
 import PracticeNav from '@/components/practice/PracticeNav';
 import PracticeSolver from '@/components/practice/PracticeSolver';
+import BankFix from '@/components/practice/BankFix';
 import PracticeLayout from '@/components/practice/PracticeLayout';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
-import { isPracticeCategory, practiceCategory } from '@/lib/practice/categories';
+import { isPracticeCategory, practiceCategory, practicePath } from '@/lib/practice/categories';
 import { loadPractice } from '@/lib/practice/load';
 import { listPyTheory } from '@/lib/practice/pyTheory';
 import { bankStatus } from '@/lib/practice/bankAward';
@@ -35,21 +36,30 @@ export default async function PracticeProblemPage({ params }: Props) {
   // 문제마다 받을 발자국(PRAC-18): 훈련장은 train_progress, 자료실은 practice_bank_status.earn
   const earn = earnMap(status, data.trainDone);
   const fpAll = rewardFp(status, data.footprints);
-  const rewards = Object.fromEntries(list.map((x) => [x.id, x.locked ? null : leftOf('steps', earn[x.id], fpAll, x.source === 'train')]));
+  const rewards = Object.fromEntries(list.map((x) => [x.id, x.locked ? null : x.source === 'fix' ? leftOf('write', earn[x.id], fpAll, data.fixBonus) : leftOf('steps', earn[x.id], fpAll, x.source === 'train')]));
+  // 코드 고치기(PRAC-48)는 단계가 하나라 계정 진도를 「푼 문제」 칸에 얹는다
+  const fixIds = list.filter((x) => x.source === 'fix').map((x) => x.id);
+  const link = (x: (typeof list)[number] | undefined) => (x ? { href: practicePath(category, x.id), title: x.title } : undefined);
   const near = (x: (typeof list)[number] | undefined) => (x ? { id: x.id, title: x.title } : undefined);
   // 왼쪽 목차(2026-12-14 사용자 「기존 훈련장처럼 사이드바에」): 같은 카테고리 문제를 장마다 묶어 보여 준다. 정답은 넣지 않는다
-  const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked }));
+  const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked, ...(x.fix ? { mode: x.fix.mode } : {}) }));
   return (
     <PracticeLayout
       trail={<PyTrail category={category} items={nav} userId={data.userId} trainDone={data.trainDone} />}
       nav={<>
-        {status && item.source !== 'train' && <AccountProgressSync userId={data.userId} done={status.done} />}
+        {status && (item.source !== 'train' || fixIds.length > 0) && <AccountProgressSync userId={data.userId} done={status.done} single={fixIds} />}
         <PracticeNav category={category} items={nav} current={item.id} userId={data.userId} trainDone={data.trainDone} rewards={rewards} theory={listPyTheory(category)} />
       </>}
       crumbs={<PracticeCrumbs group="코딩" subject={{ name: '파이썬 기초', href: '/practice' }} unit={practiceCategory(category).name} />}>
+      {item.source === 'fix' && item.fix ? (
+        <BankFix key={`${data.userId}:${item.id}`} userId={data.userId} subjectName="파이썬 기초" remember={category} double={data.fixBonus}
+          item={{ id: item.id, origin: item.fix.origin, subject: 'python', unit: item.chapter ?? '', kind: 'fix', mode: item.fix.mode, title: item.title, problem: item.fix.problem, ...(item.fix.level ? { level: item.fix.level } : {}), fix: { starter: item.starter, expected: item.expected } }}
+          footprints={status && { today: status.today, cap: status.cap, bonus: status.bonus }} earn={earn[item.id]} prev={link(list[index - 1])} next={link(list[index + 1])} />
+      ) : (
       <PracticeSolver key={`${data.userId}:${item.id}`} item={item} userId={data.userId} trainDone={data.trainDone[item.id] ?? []} earn={earn[item.id]}
       footprints={item.source === 'train' ? data.footprints : status && { today: status.today, cap: status.cap, bonus: status.bonus }}
       prev={near(list[index - 1])} next={near(list[index + 1])} />
+      )}
     </PracticeLayout>
   );
 }

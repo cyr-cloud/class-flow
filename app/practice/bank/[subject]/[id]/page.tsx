@@ -6,11 +6,12 @@ import BankQuiz from '@/components/practice/BankQuiz';
 import BankSolver from '@/components/practice/BankSolver';
 import PracticeLayout from '@/components/practice/PracticeLayout';
 import BankSteps from '@/components/practice/BankSteps';
+import BankFix from '@/components/practice/BankFix';
 import { bankItem, listBank, listTheory } from '@/lib/practice/bank';
 import { bankUser } from '@/lib/practice/bankLoad';
 import { bankStatus } from '@/lib/practice/bankAward';
 import { AccountProgressSync } from '@/components/practice/BankFootprints';
-import { isQuizKind, bankPath, bankSubject, groupName, isBankId, MOVED_SUBJECTS, unitsOf } from '@/lib/practice/tree';
+import { isQuizKind, isSingleKind, bankPath, bankSubject, groupName, isBankId, MOVED_SUBJECTS, unitsOf } from '@/lib/practice/tree';
 import PracticeCrumbs from '@/components/practice/PracticeCrumbs';
 import { bankEarn, leftOf, rewardKind } from '@/lib/practice/reward';
 import { loadSet, setPart } from '@/lib/practice/sets';
@@ -56,11 +57,13 @@ export default async function BankProblemPage({ params, searchParams }: Props) {
     <PracticeLayout
       trail={<BankTrail subject={subject} units={unitsOf(list)} userId={userId} theory={theory} />}
       nav={<>
-        {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => isQuizKind(x.kind)).map((x) => x.id)} />}
+        {status && <AccountProgressSync userId={userId} done={status.done} single={list.filter((x) => isSingleKind(x.kind)).map((x) => x.id)} />}
         <BankNav subject={subject} subjectName={s.name} groupName={groupName(s.group)} items={list} current={id} userId={userId} rewards={rewards} theory={theory} set={inSet ? { id: set!.id, title: set!.title, others: set!.subjects.filter((x) => x.id !== subject), units: new Set(set!.items.map((x) => `${x.subject}|${x.unit}`)).size, count: set!.items.length } : undefined} />
       </>}
       crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />}>
-      {item.steps
+      {item.kind === 'fix' && item.fix
+        ? <BankFix key={`${userId}:${id}`} item={{ ...item, fix: item.fix }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear && { href: bankPath(subject, prevNear.id), title: prevNear.title }} next={nextNear && { href: bankPath(subject, nextNear.id), title: nextNear.title }} />
+        : item.steps
         ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
         : isQuizKind(item.kind)
         ? <BankQuiz key={`${userId}:${id}`} item={item} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />

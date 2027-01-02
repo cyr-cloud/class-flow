@@ -8,8 +8,8 @@ import { checkSets } from '../lib/practice/setsModel.ts';
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../content/practice/${p}`, import.meta.url), 'utf8'));
 const steps = new Set(Object.keys(read('steps.json').items));
-const OPEN = ['steps', 'pick', 'fill', 'order', 'match', 'spot'];
-export const setRowsAll = () => [...read('bank.json').items, ...read('cert.json').items, ...read('course.json').items]
+const OPEN = ['steps', 'pick', 'fill', 'order', 'match', 'spot', 'fix'];
+export const setRowsAll = () => [...read('bank.json').items, ...read('cert.json').items, ...read('course.json').items, ...read('fix.json').items]
   .filter((r) => OPEN.includes(r.kind) || steps.has(r.id))
   .map(({ id, subject, unit }) => ({ id, subject, unit }));
 export const subjectState = (id) => {

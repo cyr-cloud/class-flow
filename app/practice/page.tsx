@@ -20,7 +20,7 @@ export default async function PracticePage() {
   const data = await loadPractice('/practice');
   const [rows, status] = await Promise.all([rowsP, statusP]);
   // 과목·카테고리마다 남은 발자국(PRAC-18)
-  const rewards = rewardSummary(data.items, earnMap(status, data.trainDone), rewardFp(status, data.footprints));
+  const rewards = rewardSummary(data.items, earnMap(status, data.trainDone), rewardFp(status, data.footprints), data.fixBonus);
   const mistakes = rows ? buildMistakeNote(rows, data.items).openCount : null;
   const items = data.items.map(({ id, source, category, chapter, title, locked }) => ({ id, source, category, chapter, title, locked }));
   const bankIds = bankIdsBySubject();

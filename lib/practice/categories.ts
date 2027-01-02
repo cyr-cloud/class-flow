@@ -33,7 +33,9 @@ export function categoryOfChapter(chapter: string | null | undefined): PracticeC
   return 'modules';
 }
 
-export type PracticeSource = 'train' | 'library';
+/** fix = 코드 고치기(PRAC-48). 훈련장 장 아래, 따라 치기 문제 다음에 붙는다 */
+export type PracticeSource = 'train' | 'library' | 'fix';
+export type PracticeFixMode = 'edit' | 'bug' | 'add';
 export type PracticeStage = 1 | 2 | 3;
 
 /** 화면으로 보내는 문제(정답·빈칸 답 없음). 출력 예시(expected)는 훈련장처럼 문제의 일부로 보여 준다 */
@@ -51,6 +53,20 @@ export interface PracticeItem {
   starter: string;
   expected: string;
   locked: boolean;
+  /** 코드 고치기 문제만: 유형, 문제 글, 난이도, 출처. 처음 코드는 starter, 출력 예시는 expected에 둔다. 정답 코드와 해설은 없다 */
+  fix?: { mode: PracticeFixMode; problem: string; level?: number; origin: string };
+}
+
+/** 코드 고치기 문제(PRAC-48)를 같은 장의 따라 치기 문제 바로 뒤에 끼운다. 그 장의 훈련 문제가 없으면 훈련 문제 뒤에 장 순서대로 붙인다 */
+export function weaveFix<T extends { id: string; chapter?: string | null }>(train: T[], fix: T[]): T[] {
+  if (!fix.length) return train;
+  const out: T[] = [];
+  const used = new Set<string>();
+  train.forEach((x, i) => {
+    out.push(x);
+    if (x.chapter && train[i + 1]?.chapter !== x.chapter) for (const f of fix) if (f.chapter === x.chapter && !used.has(f.id)) { out.push(f); used.add(f.id); }
+  });
+  return [...out, ...fix.filter((f) => !used.has(f.id))];
 }
 
 export interface StageDone { stage: PracticeStage; revealed: boolean }

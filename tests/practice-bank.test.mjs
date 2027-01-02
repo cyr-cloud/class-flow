@@ -117,7 +117,7 @@ test('과정 복습(프롬프트 설계 기초): 고르기·빈칸·3단계 문�
   }
   assert.ok(!/새싹|주차/.test(readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8').match(/id: 'prompt-design'[^\n]*/)[0]));
   const tree = readFileSync(new URL('../lib/practice/tree.ts', import.meta.url), 'utf8');
-  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps', 'pick', 'fill', 'order', 'match', 'spot'\]/);
+  assert.match(tree, /BANK_OPEN_KINDS: readonly BankKind\[\] = \['steps', 'pick', 'fill', 'order', 'match', 'spot', 'fix'\]/);
   const bankTs = readFileSync(new URL('../lib/practice/bank.ts', import.meta.url), 'utf8');
   const sent = bankTs.slice(bankTs.indexOf('export function bankItem'), bankTs.indexOf('export type BankReveal'));
   assert.ok(!/r\.blanks|correct: r\.correct/.test(sent), '화면으로 보내는 문항에 고르기 정답·빈칸 답이 들어가면 안 된다');

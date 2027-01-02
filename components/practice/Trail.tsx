@@ -161,7 +161,7 @@ export function pyUnits(category: PracticeCategoryId, items: PyTrailItem[], done
   const out: TrailUnitIn[] = [];
   for (const x of items) {
     if (x.locked) continue;
-    const name = x.source === "train" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습";
+    const name = x.source !== "library" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습"; // 코드 고치기(fix)는 같은 장 묶음에 들어간다
     if (out.at(-1)?.name !== name) out.push({ name, items: [] });
     out.at(-1)!.items.push({ id: x.id, title: x.title, href: practicePath(category, x.id), done: doneOf(x).length / 3 });
   }
