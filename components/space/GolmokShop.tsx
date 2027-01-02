@@ -11,6 +11,7 @@ import { footprintsChanged } from "@/lib/footprints/changed";
 import { GOLMOK_SHOPS, type GolmokShopId } from "@/lib/space/golmok";
 import { KIDS, kidPosition } from "@/lib/space/kids";
 import DataChart from "./DataChart";
+import { ShopStamp } from "./GolmokHall";
 import { Detective, Puzzle } from "./GolmokSql";
 import { Join, Tidy } from "./GolmokTidy";
 import { call, go, label, pill, Table, type Cell, type Filter, type Item, type Shop } from "./golmokShopKit";
@@ -176,6 +177,7 @@ export default function GolmokShop({ shop, onClose }: { shop: GolmokShopId; onCl
             {done && open !== -1 && <button type="button" className={go} onClick={() => setAt(open)}>다음 문제</button>}
           </> : <p className="mt-4 text-sm text-mute">준비된 문제가 없어요.</p>}
           {open === -1 && today.length === 3 && (!prac || prac.pick !== undefined) && <button type="button" disabled={busy} onClick={more} className="mt-4 rounded-full border border-mocha px-3 py-1.5 text-xs font-bold text-mocha-deep hover:bg-mocha-tint">연습 문제 하나 더 (발자국 없음)</button>}
+          <ShopStamp shop={shop} ver={today.filter((i) => i.pick !== undefined).length} />
           {error && <p className="mt-3 text-sm text-mocha-deep" role="alert">{error}</p>}
         </div>
       )}

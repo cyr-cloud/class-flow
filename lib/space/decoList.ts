@@ -43,10 +43,15 @@ export const DECO_ITEMS: readonly DecoItem[] = [
   head('hat-crown', '왕관', -175, 150), head('hat-tiara', '티아라', -170, 180), head('hat-party', '고깔모자', -200, 110), head('hat-frog', '개구리 모자', -140, 250),
   head('hat-chick', '병아리 모자', -140, 250), head('hat-flower', '화관', -150, 240), head('hat-top', '실크햇', -190, 150), head('hat-cap', '야구모자', -135, 250),
   head('hat-bow', '리본', -175, 150), head('mask-fox', '여우 가면', -105, 150, 92), head('pin-lantern', '청사초롱 머리 장식', -52, 92, 108), head('hat-candy', '솜사탕 모자', -132, 262), head('hat-crown-doodle', '낙서 왕관', -175, 170),
+  // 골목 가게 단골 도장으로만 받는다(GAME-360). DB golmok_stamp_deco와 같다
+  head('gm-baker', '제빵사 모자', -175, 215), head('gm-beret', '라떼 베레모', -138, 255), head('gm-wreath', '꽃집 화관', -125, 275), head('gm-book', '책 지붕 모자', -165, 235),
+  head('gm-pot', '뚝배기 모자', -195, 200), head('gm-goggles', '정비 고글', -85, 265), head('gm-sleuth', '탐정 모자', -120, 285), head('gm-jigsaw', '퍼즐 머리띠', -150, 235),
   ear('ear-cat', '고양이 귀'), ear('ear-puppy', '강아지 귀', 'front', -60, 320), ear('ear-puppy-spot', '점박이 강아지 귀', 'front', -60, 320), ear('ear-bear', '곰 귀'),
   ear('ear-fox', '여우 귀'), ear('ear-bunny', '토끼 귀', 'back', -190, 230), ear('ear-mouse', '쥐 귀'), ear('ear-panda', '판다 귀'),
   ear('ear-tiger', '호랑이 귀'), ear('ear-tabby', '줄무늬 고양이 귀'),
 ];
+/** 팔지 않고 골목 도장으로만 받는 것 */
+export const isStampDeco = (id: string) => id.startsWith('gm-');
 /** 팔지 않는 것: 전설 스킬에 걸렸을 때만 잠깐 보인다(GAME-326) */
 const FX_ITEMS: readonly DecoItem[] = [prop('fx-x', 'X 눈', 0, 0, 80), prop('fx-soot', '검댕', 0, 26, 190), head('fx-burnt', '탄 머리', -150, 225), head('fx-propeller', '프로펠러 모자', -150, 210)];
 const BY_ID = new Map([...DECO_ITEMS, ...FX_ITEMS].map((d) => [d.id, d]));
@@ -67,7 +72,7 @@ export const FRIEND_BUCKET = 'deco-user';
 export const decoImage = (id: string) => (isFriendDeco(id) ? `${SUPABASE}/storage/v1/object/public/${FRIEND_BUCKET}/${id}.webp` : `/space/deco/${id}.webp`);
 /** 뒷모습(2026-12-29 사용자 「뒷모습은 있음 좋을거같아 귀나 모자 같은거」, GAME-305): 귀와 모자만 보인다.
  *  귓속 · 얼굴 · 챙처럼 앞에서만 보이는 부분이 있는 것은 뒷면 그림을 따로 쓰고, 나머지는 같은 그림을 뒤집는다. 뒤에서 안 보이는 것은 null */
-export const DECO_BACK_DRAWN: readonly string[] = ['ear-cat', 'ear-bear', 'ear-fox', 'ear-bunny', 'ear-mouse', 'ear-tiger', 'ear-tabby', 'hat-frog', 'hat-chick', 'hat-cap', 'hat-crown'];
+export const DECO_BACK_DRAWN: readonly string[] = ['ear-cat', 'ear-bear', 'ear-fox', 'ear-bunny', 'ear-mouse', 'ear-tiger', 'ear-tabby', 'hat-frog', 'hat-chick', 'hat-cap', 'hat-crown', 'gm-baker', 'gm-goggles'];
 export const decoBackImage = (id: string): string | null => {
   const g = BY_ID.get(id)?.group;
   return g !== 'head' && g !== 'ear' ? null : DECO_BACK_DRAWN.includes(id) ? `/space/deco/back/${id}.webp` : decoImage(id);
@@ -104,7 +109,7 @@ export function decodeDeco(text: unknown): DecoPlaced[] {
 /** 머리 윗선의 가운데 값(캐릭터 · 의상 201장). 이만큼 높은 머리에서는 목록에 적힌 자리 그대로 붙는다 */
 const HEAD_MID = { ear: 108, head: 142 } as const;
 /** 푹 눌러쓰는 모자는 이마를 따라야 해서 머리 높이를 조금만 따른다 */
-const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap', 'hat-candy', 'mask-fox', 'pin-lantern', 'fx-burnt', 'fx-propeller'];
+const SNUG: readonly string[] = ['hat-frog', 'hat-chick', 'hat-cap', 'hat-candy', 'mask-fox', 'pin-lantern', 'fx-burnt', 'fx-propeller', 'gm-beret', 'gm-goggles', 'gm-sleuth'];
 /** 귀 · 모자를 그 캐릭터의 머리 윗선에 맞춰 올리고 내리는 양(눈 사이 = 100, 아래가 +). GAME-310 */
 export function headLift(id: string, top: { ear?: number; head?: number }): number {
   const g = BY_ID.get(id)?.group;

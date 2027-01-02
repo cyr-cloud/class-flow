@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { NIGHT_DECOS, nightGoodsOpen } from "@/lib/space/vehicles";
-import { DECO_GROUPS, DECO_ITEMS, DECO_LIMIT, DECO_MAX, decodeDeco, decoImage, decoItem, encodeDeco, isFriendDeco, placeNew, registerFriendDecos, type DecoGroup, type DecoItem, type DecoPlaced } from "@/lib/space/decoList";
+import { DECO_GROUPS, DECO_ITEMS, DECO_LIMIT, DECO_MAX, decodeDeco, decoImage, decoItem, isStampDeco, encodeDeco, isFriendDeco, placeNew, registerFriendDecos, type DecoGroup, type DecoItem, type DecoPlaced } from "@/lib/space/decoList";
 import { eyesFor } from "@/lib/space/decoEyes";
 import { decoStyle, useStandEyes } from "./DecoLayer";
 import { joinPayload } from "@/lib/space/petTest";
@@ -157,7 +157,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
   const items: DecoItem[] = group === "friend"
     ? (shop ? state.market.filter((f) => f.status === "on" || f.mine).map((f) => f.id) : Object.keys(state.counts).filter((id) => isFriendDeco(id) && friendOf.get(id)?.status !== "down"))
         .flatMap((id) => decoItem(id) ?? [])
-    : DECO_ITEMS.filter((d) => d.group === group && (count(d.id) > 0 || (shop && (nightGoodsOpen() || !NIGHT_DECOS.includes(d.id)))));
+    : DECO_ITEMS.filter((d) => d.group === group && (count(d.id) > 0 || (shop && !isStampDeco(d.id) && (nightGoodsOpen() || !NIGHT_DECOS.includes(d.id)))));
   const picked = sel !== null ? shown[sel] : null;
   const pickedTrial = sel !== null && sel >= list.length;
   const set = (i: number, d: DecoPlaced) => { if (i >= list.length) setTrials((t) => t.map((x, k) => (k === i - list.length ? d : x))); else setList((l) => l.map((x, k) => (k === i ? d : x))); };
@@ -168,7 +168,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
     if (!d || friendOf.get(id)?.status === "down") return;
     setMessage("");
     if (count(id) > used(id) && !full) { setList((l) => [...l, placeNew(d)]); setSel(list.length); return; }
-    if (!shop) return;
+    if (!shop || isStampDeco(id)) return;
     if (full) { setMessage(`꾸미기는 ${DECO_MAX}개까지 붙일 수 있어요. 하나를 떼거나 빼고 붙여 주세요.`); return; }
     if (friendOf.get(id)?.mine) return;
     if (count(id) + trials.filter((t) => t.id === id).length >= 8) { setMessage("같은 꾸미기는 8개까지 가질 수 있어요."); return; }
@@ -298,7 +298,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
                   <img src={decoImage(d.id)} alt="" draggable={false} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /><span>{d.name}</span>
                 </button>
                 {have > 0 && <span className={styles.have}>{on} / {have}개 붙임</span>}
-                {f ? friendCell(f, have) : shop && (state.shop
+                {f ? friendCell(f, have) : isStampDeco(d.id) ? (shop && <span className={styles.have}>골목 단골 도장</span>) : shop && (state.shop
                   ? <button type="button" className={styles.buy} disabled={busy || state.balance < d.price || have >= 8} onClick={() => void buy(d.id)}>{have ? `👣 ${d.price}, 하나 더` : `👣 ${d.price}`}</button>
                   : <span className={styles.have}>👣 {d.price}</span>)}
               </div>

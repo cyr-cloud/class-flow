@@ -1,0 +1,3 @@
+.glow { position: absolute; width: 360px; height: 360px; margin: -180px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #fffdf0 0 7%, #ffe28af2 13%, #ffc343b8 30%, #ffb02e66 55%, #ffb02e00); animation: lamp 3.6s ease-in-out infinite; }
+@keyframes lamp { 50% { opacity: 0.84; } }
+@media (prefers-reduced-motion: reduce) { .glow { animation: none; } }

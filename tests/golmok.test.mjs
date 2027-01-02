@@ -81,7 +81,7 @@ test('문을 연 가게 앞에 설 수 있고, 가게끼리 · 앉는 자리와 
 test('할 거리: 골목 가게마다 문 앞 자리 · 오늘 미션과 이어지고, 공개 가이드에도 나온다', async () => {
   const guide = await import('../lib/space/guide.ts'), t = await import('../lib/space/todayProgress.ts');
   const shops = guide.GUIDE.golmok.filter((i) => i.room && i.room !== 'golmokCats');
-  assert.ok(shops.length === guide.GUIDE.golmok.length - 2 && t.TODAY_KEYS.includes('golmokCats'));
+  assert.ok(shops.length === guide.GUIDE.golmok.length - 3 && t.TODAY_KEYS.includes('golmokCats'));
   assert.deepEqual(shops.map((i) => i.room), Object.keys(g.GOLMOK_SHOPS));
   for (const i of shops) { assert.ok(t.TODAY_KEYS.includes(i.room)); assert.equal(g.golmokShopAt(i.spot), i.room); }
   assert.ok(guide.GUIDE_ZONES.some((z) => z.id === 'golmok'), '2026-12-25에 열린 존은 공개 가이드에도 있다');
