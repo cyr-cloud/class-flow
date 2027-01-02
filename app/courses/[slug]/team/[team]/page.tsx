@@ -12,7 +12,8 @@ import { createUserClient, currentUser } from '@/lib/supabase/server';
 import { leaveTeam } from '../actions';
 import StagePath from './StagePath';
 import TeamIcon from './TeamIcon';
-import { CopyCode, DailyReports, LiveRefresh, TeamDocCard, TeamName } from './TeamDocs';
+import DailyReports from './DailyReports';
+import { CopyCode, LiveRefresh, TeamDocCard, TeamName } from './TeamDocs';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '팀 페이지 — ClassFlow', robots: { index: false } };
@@ -28,7 +29,7 @@ export default async function TeamPageView({ params, searchParams }: { params: P
   const canEdit = team.access !== 'view', member = team.access === 'member';
   const doc = (k: string) => team.docs[k] ?? null;
   const card = { team: team.id, canEdit };
-  const dailies = Object.keys(team.docs).filter((k) => k.startsWith('daily:')).sort().reverse();
+  const dated = [...new Set(Object.keys(team.docs).filter((k) => /^(daily|feedback):/.test(k)).map((k) => k.split(':')[1]))];
   const written = (k: string) => (team.docs[k]?.version ?? 0) > 0;
   const stages = TEAM_STAGES.map((s, i) => ({
     title: s.title, art: `/ui/team/stage-${i + 1}.webp`, done: s.docs.filter((d) => written(`doc:${d.slug}`)).length, total: s.docs.length,
@@ -77,8 +78,8 @@ export default async function TeamPageView({ params, searchParams }: { params: P
       </div>
 
       <section aria-labelledby="daily" className="mt-12">
-        {heading('daily', 'daily', '일일 보고서', '데일리 스크럼이 끝나면 팀원이 돌아가며 하루에 한 장 써요. 강사는 「도움이 필요한 부분」부터 봐요.')}
-        <DailyReports {...card} today={seoulToday(clock())} days={dailies.map((k) => ({ day: k.slice(6), doc: team.docs[k] }))} template={DAILY_TEMPLATE} />
+        {heading('daily', 'daily', '일일 보고서와 강사 피드백', '데일리 스크럼이 끝나면 팀원이 돌아가며 하루에 한 장 써요. 날짜를 누르면 그날 보고서와 피드백이 나와요.')}
+        <DailyReports {...card} canFeedback={team.access === 'manage'} today={seoulToday(clock())} from={team.project.starts_on} to={team.project.ends_on} days={dated.map((day) => ({ day, report: doc(`daily:${day}`), feedback: doc(`feedback:${day}`) }))} template={DAILY_TEMPLATE} />
       </section>
 
       <section aria-labelledby="docs" className="mt-12">

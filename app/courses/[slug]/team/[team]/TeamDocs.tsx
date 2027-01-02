@@ -130,26 +130,3 @@ export function TeamDocCard({ team, docKey, title, art, what, optional, doc, tem
     </article>
   );
 }
-
-const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
-const dayTitle = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()]})`;
-
-export function DailyReports({ team, canEdit, today, days, template }: { team: string; canEdit: boolean; today: string; days: { day: string; doc: TeamDocState }[]; template: string }) {
-  const [pick, setPick] = useState(today);
-  const [added, setAdded] = useState<string[]>([]);
-  const extra = added.filter((d) => !days.some((x) => x.day === d));
-  const all = [...extra.map((day) => ({ day, doc: null as TeamDocState | null })), ...days].sort((a, b) => b.day.localeCompare(a.day));
-  const has = all.some((x) => x.day === pick);
-  return (
-    <div className="mt-4 grid gap-2">
-      {canEdit && (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <input type="date" aria-label="보고서 날짜" value={pick} onChange={(e) => setPick(e.target.value)} className="rounded-xl border border-line-strong bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-mocha" />
-          <button type="button" disabled={!pick || has} onClick={() => setAdded((v) => [...v, pick])} className={main}>{has ? '이 날 보고서가 있어요' : pick === today ? '오늘 보고서 쓰기' : '이 날 보고서 쓰기'}</button>
-        </div>
-      )}
-      {all.length === 0 && <div className="flex items-center gap-4 rounded-2xl border border-dashed border-line-strong bg-paper px-5 py-4"><img src="/ui/team/empty.webp" alt="" width={160} height={160} className="h-16 w-16 object-contain" /><p className="text-sm text-ink-soft">아직 쓴 보고서가 없어요. 오늘 한 일부터 적어 볼까요?</p></div>}
-      {all.map(({ day, doc }) => <TeamDocCard key={day} team={team} canEdit={canEdit} docKey={`daily:${day}`} title={dayTitle(day)} doc={doc} template={template} startEdit={added.includes(day)} />)}
-    </div>
-  );
-}

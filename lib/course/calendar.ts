@@ -31,6 +31,20 @@ export function calendarIcon(d: Pick<ClassDay, 'summary' | 'kind'>): string {
   return isSelfStudy(d) ? SELF_STUDY_ICON : KIND_ICON[d.kind];
 }
 
+/** 한 달(YYYY-MM)의 달력 칸. 일요일부터 일곱 칸씩, 빈칸은 null, 날짜는 YYYY-MM-DD */
+export function monthCells(ym: string): (string | null)[] {
+  const [y, m] = ym.split('-').map(Number);
+  const cells: (string | null)[] = Array(new Date(Date.UTC(y, m - 1, 1)).getUTCDay()).fill(null);
+  for (let n = 1, end = new Date(Date.UTC(y, m, 0)).getUTCDate(); n <= end; n += 1) cells.push(`${ym}-${String(n).padStart(2, '0')}`);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+/** 앞뒤 달. shiftMonth('2027-01', -1) → '2026-12' */
+export function shiftMonth(ym: string, by: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
+}
+
 /** 일정이 걸친 달들(YYYY-MM)을 처음부터 끝까지 빠짐없이 */
 export function monthsBetween(days: string[]): string[] {
   if (days.length === 0) return [];

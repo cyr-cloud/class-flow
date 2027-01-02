@@ -34,9 +34,10 @@ export function teamIconSrc(team: { id: string; icon?: string }): string {
 }
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DOC_SLUGS = new Set(TEAM_STAGES.flatMap((s) => s.docs.map((d) => `doc:${d.slug}`)));
-export const isDocKey = (key: string) => ['members', 'rules', 'links'].includes(key) || DOC_SLUGS.has(key) || /^daily:\d{4}-\d{2}-\d{2}$/.test(key);
+export const isDocKey = (key: string) => ['members', 'rules', 'links'].includes(key) || DOC_SLUGS.has(key) || /^(daily|feedback):\d{4}-\d{2}-\d{2}$/.test(key);
 
 export const RULES_TEMPLATE = '- 서로 둥글게 말하기\n- 못 오는 날은 미리 말해 주기\n- 팀 회의 시간은 매일 [10시]\n- 데일리 스크럼이 끝나면 일일 보고서 쓰기\n';
+export const FEEDBACK_TEMPLATE = '- 잘하고 있는 점: \n- 고치면 좋을 점: \n- 질문에 대한 답: \n- 다음에 할 일: \n';
 export const LINKS_TEMPLATE = '- 팀 저장소(GitHub): [주소]\n- 디자인(Figma): [주소]\n- 배포 주소: [주소]\n';
 export const membersTemplate = (names: string[]) =>
   `| 이름 | 역할 | MBTI | 한마디 | GitHub 또는 노션 주소 |\n|---|---|---|---|---|\n${names.map((n) => `| ${n.replace(/\|/g, '')} | [팀장, 발표, 개발, 문서] | | | |`).join('\n')}\n`;

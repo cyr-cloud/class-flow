@@ -43,7 +43,7 @@ create table public.project_team_members (
 
 create table public.project_team_docs (
   team_id uuid not null references public.project_teams(id) on delete cascade,
-  key text not null check (key ~ '^(members|rules|links|(doc|daily):[a-z0-9-]{2,30})$'),
+  key text not null check (key ~ '^(members|rules|links|(doc|daily|feedback):[a-z0-9-]{2,30})$'),
   body_md text not null default '' check (char_length(body_md) <= 30000),
   version integer not null default 0,
   updated_by text not null default '',
@@ -165,6 +165,12 @@ exception when unique_violation then return 'taken';
 end;
 $$;
 
+-- 강사 피드백(feedback:날짜) 칸은 그 수업의 주강사와 관리자만 쓴다
+create function public.team_key_open(p_team uuid, p_key text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select p_key not like 'feedback:%' or exists (select 1 from public.project_teams t join public.course_projects p on p.id = t.project_id where t.id = p_team and public.can_manage_course(p.course_id));
+$$;
+
 create function public.team_set_icon(p_team uuid, p_icon text) returns text
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -180,7 +186,7 @@ create function public.team_doc_touch(p_team uuid, p_key text, p_on boolean) ret
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); who text; access text := public.team_access(p_team);
 begin
-  if coalesce(access, '') not in ('member', 'manage') then return false; end if;
+  if coalesce(access, '') not in ('member', 'manage') or not public.team_key_open(p_team, p_key) then return false; end if;
   select m.name into who from public.project_team_members m where m.team_id = p_team and m.user_id = uid;
   if p_on then
     if (select count(*) from public.project_team_docs d where d.team_id = p_team) >= 300 then return false; end if;
@@ -199,7 +205,7 @@ create function public.team_doc_save(p_team uuid, p_key text, p_body text, p_ver
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); who text; access text := public.team_access(p_team); d public.project_team_docs;
 begin
-  if coalesce(access, '') not in ('member', 'manage') then return jsonb_build_object('error', 'denied'); end if;
+  if coalesce(access, '') not in ('member', 'manage') or not public.team_key_open(p_team, p_key) then return jsonb_build_object('error', 'denied'); end if;
   if p_body is null or char_length(p_body) > 30000 then return jsonb_build_object('error', 'long'); end if;
   select m.name into who from public.project_team_members m where m.team_id = p_team and m.user_id = uid;
   perform 1 from public.project_teams where id = p_team for update;
@@ -216,7 +222,7 @@ begin
 end;
 $$;
 
-revoke all on function public.team_access(uuid), public.course_projects_for_viewer(text, text), public.team_enter(text, text, uuid, text, text, text), public.team_leave(uuid),
+revoke all on function public.team_access(uuid), public.team_key_open(uuid, text), public.course_projects_for_viewer(text, text), public.team_enter(text, text, uuid, text, text, text), public.team_leave(uuid),
   public.team_page(uuid), public.team_rename(uuid, text), public.team_set_icon(uuid, text), public.team_doc_touch(uuid, text, boolean), public.team_doc_save(uuid, text, text, integer) from public, anon, authenticated;
 grant execute on function public.course_projects_for_viewer(text, text) to anon, authenticated;
 grant execute on function public.team_enter(text, text, uuid, text, text, text), public.team_leave(uuid), public.team_page(uuid), public.team_rename(uuid, text), public.team_set_icon(uuid, text),
