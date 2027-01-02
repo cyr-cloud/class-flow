@@ -179,6 +179,11 @@
 .tools input { width: 260px; min-width: 0; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--color-line-strong); background: var(--color-paper); font-size: 15px; user-select: text; }
 .tools input:disabled { background: var(--color-gardenia); }
 .reacts { display: flex; }
+/* 야시장 버튼, 스킬 8번, 내리기가 한꺼번에 있으면 글이 두 줄로 접히고 숫자가 아래로 밀렸다(2027-01-02 사용자 「밑에 바가 뭔가 이상해졌는데」). 버튼은 접지 않고, 모자라면 글 쓰는 칸부터 줄인다 */
+.tools > button, .tools > .reacts, .tools > .music { flex: none; white-space: nowrap; } .reacts button { white-space: nowrap; }
+@media (min-width: 1241px) { .tools form { flex: 0 1 auto; min-width: 225px; } .tools form input { flex: 0 1 260px; width: 260px; min-width: 110px; } }
+@media (min-width: 1241px) and (max-width: 1620px) { .tools { gap: 3px; } .tools > button { padding: 9px 8px; } .reacts button { padding: 6px 3px; } .tools:has([data-market]) .music input, .tools:has([data-market]) > button[title="스페이스"] kbd { display: none; } .tools form { min-width: 200px; } .tools form input { min-width: 90px; padding: 9px 10px; } }
+@media (min-width: 1241px) and (max-width: 1420px) { .tools > button .key, .tools > .lookOpen span { display: none; } .tools > button { padding: 9px 7px; font-size: 14px; } .reacts button { padding: 6px 1px; } }
 .reacts button { padding: 6px 7px; font-size: 19px; border-radius: 10px; }
 .reacts button:hover { background: var(--color-gardenia); }
 /* 아래 버튼 단축키 표시(2026-12-10 사용자 「여기에 단축키 몇번인지도 간단히 붙여주면 좋을거같아」). 터치 화면에선 숨긴다 */
@@ -853,7 +858,7 @@
 .person[data-ride="true"]:not([data-rest="true"]) .body .rider { display: block !important; width: 100%; transform: translate(var(--rx, 0px), var(--ry, calc(var(--rw, var(--pw)) * -0.34))); }
 /* 탄 그림에 붙은 꾸미기 · 얼굴 낙서(2026-12-28). 서기 · 걷기 층은 탈 때 숨긴다 */
 .person[data-ride="true"]:not([data-rest="true"]) .body .rider img { display: block !important; }
-.person[data-ride="true"]:not([data-rest="true"]) .body > span:is(.stand, .front, .sitting, .onFloor, .backward, .backStand) { display: none; }
+.person[data-ride="true"]:not([data-rest="true"]) .body > span:is(.stand, .walk, .front, .sitting, .onFloor, .backward, .backStand) { display: none; }
 .person[data-ride="true"][data-left="true"]:not([data-rest="true"]) .body .rider { transform: translate(calc(var(--rx, 0px) * -1), var(--ry, calc(var(--rw, var(--pw)) * -0.34))) scaleX(-1); }
 /* 안장 단 사선 그림(2026-12-04): 탈 때는 위·아래로 가도 이 그림만. 서 있으면 ridestand, 걸으면 ride. 왼쪽이면 뒤집는다 */
 .pet img[data-m="ride"], .pet img[data-m="rides"] { display: none; }

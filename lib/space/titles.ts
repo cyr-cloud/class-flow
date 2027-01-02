@@ -15,7 +15,7 @@ export function gradeAt(i: number, n: number): TitleGrade {
 /** DB가 세어 주는 것 + 앱이 아는 것(lv 레벨 · admin 관리자) */
 export type TitleMetric = 'casepm03' | 'casepm14' | 'casepm06' | 'casepm13' | 'casepm22' | 'casepm07' | 'casepm11' | 'casepm16' | 'casepm08' | 'casepm15' | 'casepm20' | 'casepm90' | 'casewk01' | 'caseax04' | 'caseax03' | 'caseax02' | 'caseax01' | 'admin' | 'lv' | 'quiz' | 'duel' | 'teamduel' | 'post' | 'visit' | 'month' | 'quest' | 'focus' | 'class' | 'chars' | 'egg' | 'adult' | 'guardian' | 'catch' | 'race' | 'cave' | 'gift' | 'house' | 'lord' | 'keeper' | 'mvp' | 'xmas' | 'sheep' | 'path'
   | 'setw' | 'setp' | 'setc' | 'setf' | 'setm' | 'sets' | 'setk' | 'setj' | 'setr' | 'setall'
-  | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
+  | 'quizday' | 'train' | 'strike' | 'duelplay' | 'streak7' | 'focus50' | 'focusday' | 'owl' | 'lark' | 'costume' | 'wing' | 'ox' | 'oxking' | 'bet' | 'jackpot' | 'photo' | 'gsbakery' | 'gscafe' | 'gsflower' | 'gsbook' | 'gsfood' | 'gsgarage' | 'gsdetective' | 'gspuzzle' | 'gsall' | 'aientry' | 'aiwin' | 'subs' | 'spirit' | 'share' | 'feed' | 'seek' | 'hid' | 'earned' | 'spent' | 'giftgot' | 'voted' | 'feedback' | 'kinds' | 'classjoin' | 'comment' | 'liked' | 'houses' | 'rent' | 'team' | 'guide';
 export type TitleStats = Partial<Record<TitleMetric, number>>;
 export interface Title { id: string; label: string; icon: string; grade: TitleGrade; group: string; metric: TitleMetric; need: number; /** 조건 글(「강아지 퀴즈 정답」) */ cond: string; unit: string; /** 한 달만 · 한정 같은 덧말 */ note?: string }
 
@@ -79,6 +79,10 @@ export const TITLE_LIST: readonly Title[] = [
   ...line('마을 놀이', 'photo', '마을 사진 올리기', '장', [[1, '첫 사진', '📷'], [5, '마을 사진사', '📸'], [10, '풍경 수집가', '🏞️'], [30, '기록하는 사람', '🎞️'], [50, '마을의 눈', '👁️'], [100, '사진 장인', '🖼️']]),
   // AI 갤러리 주제전(GAME-233, 2026-12-19 사용자 「1인 3표 · 1~3등 발자국 + 칭호」): 출품한 주 수 · 1등 한 주 수(DB my_gallery_titles)
   // 2026-12-22 월별로 바뀌어 출품한 달 수로 센다
+  // 골목 가게 단골(GAME-361, 2027-01-02 질문지 「새 도장판과 단골 칭호 둘 다」): 한 가게 도장 스무 개. DB my_golmok_titles가 센다
+  ...([['gsbakery', '소라 빵집', '🥐'], ['gscafe', '리키 카페', '☕'], ['gsflower', '단비 꽃집', '💐'], ['gsbook', '테리 서점', '📚'], ['gsfood', '하린 식당', '🍲'], ['gsgarage', '재이 정비소', '🔩'], ['gsdetective', '도윤 탐정 사무소', '🕵️'], ['gspuzzle', '제로 퍼즐 카페', '🧩']] as const)
+    .map(([m, shop, icon]) => one(`${m}20`, `${shop} 단골`, icon, '영웅', '골목 마을', m, 20, `${shop} 단골 도장`, '개')),
+  one('gsall8', '골목 단골왕', '🏮', '신화', '골목 마을', 'gsall', 8, '도장 스무 개를 채운 골목 가게', '곳'),
   ...line('AI 갤러리', 'aientry', 'AI 갤러리 주제전 출품', '달', [[1, '첫 출품', '🖼️'], [3, '석 달 개근 작가', '🎨'], [6, '주제전 단골', '🪄'], [12, '일 년의 전시가', '🌟']]),
   // 사건 파일(GAME-292): 사건마다 하나. 열쇠는 case + 사건 번호이고 이름은 DB case_files.doc.badge 와 같게 둔다. 등급은 난이도대로: 쉬움 고급, 보통 희귀, 어려움 영웅, 최고 난이도 전설(2026-12-29 사용자 「난이도대로 나눠」). 못 얻은 것은 사건 제목이 새지 않게 한 줄 안내로 묶는다(shelfOf)
   one('casewk01', '되묻는 사람', '💌', '희귀', '사건 파일', 'casewk01', 1, '사건 「AI가 다 됐다고 했는데요」 해결'),

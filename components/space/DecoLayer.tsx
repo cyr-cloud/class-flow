@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { decodeDeco, decoBackImage, decoImage, decoItem, headLift, type DecoLayer as Layer, type DecoPlaced } from "@/lib/space/decoList";
-import { EYES_FALLBACK, eyesFor, eyesFound, eyesOf, MOTION_SHIFT, type DecoMotion, type Eyes } from "@/lib/space/decoEyes";
+import { BODY_EYES, EYES_FALLBACK, eyesFor, eyesFound, eyesOf, MOTION_SHIFT, type DecoMotion, type Eyes } from "@/lib/space/decoEyes";
 import styles from "./DecoLayer.module.css";
 
 /** 서 있는 그림에서 두 눈을 잰다. 재는 동안은 평균 자리 */
@@ -32,11 +32,13 @@ function useFoundEyes(src: string | undefined): Eyes | null {
 
 /** 붙인 꾸미기 한 장. 위치 단위는 lib/space/decoList.ts 머리말. exact: eyes가 이 동작 그림에서 직접 잰 값 */
 export function decoStyle(d: DecoPlaced, eyes: Eyes, motion: DecoMotion, exact = false): React.CSSProperties {
-  const e = exact ? eyes : eyesFor(eyes, motion), h = MOTION_SHIFT[motion].h;
-  const back = motion === "back", x = back ? -d.x : d.x; // 뒤에서 보면 좌우가 바뀐다
+  const tail = decoItem(d.id)?.group === "tail";
+  const e = tail ? eyesFor(BODY_EYES, motion) : exact ? eyes : eyesFor(eyes, motion), h = MOTION_SHIFT[motion].h;
+  // 뒤에서 보면 좌우가 바뀐다. 꼬리는 뒷모습에서 뿌리가 등 가운데로, 옆모습(오른쪽을 봄)에서 엉덩이 쪽으로 온다. 뒷모습과 바닥에 앉은 모습에서는 조금 올린다(2027-01-02 사용자 「뒷모습에서 꼬리 위치 위로」)
+  const side = motion === "side", back = motion === "back" || side, x = side ? 12 - d.x : back ? (tail ? 62 - d.x : -d.x) : d.x, y = d.y - (tail ? (motion === "back" ? 28 : motion === "floor" ? 16 : 0) : 0);
   return {
     left: `${(e.cx + (x / 100) * e.d) * 100}%`,
-    top: `${((e.cy + ((d.y + headLift(d.id, e)) / 100) * e.d) / h) * 100}%`,
+    top: `${((e.cy + ((y + headLift(d.id, e)) / 100) * e.d) / h) * 100}%`,
     width: `${(d.s / 100) * e.d * 100}%`,
     transform: back ? `translate(-50%, -50%) rotate(${-d.r}deg) scaleX(-1)` : `translate(-50%, -50%) rotate(${d.r}deg)`,
   };
@@ -47,7 +49,7 @@ export function decoStyle(d: DecoPlaced, eyes: Eyes, motion: DecoMotion, exact =
  * 마을의 보이기 · 숨기기 규칙(걷기 · 앉기 · 뒷모습)을 그대로 따른다.
  */
 export default function DecoLayer({ list, eyes, motion, layer, className, exact = false }: { list: readonly DecoPlaced[]; eyes: Eyes; motion: DecoMotion; layer: "back" | "front"; className?: string; exact?: boolean }) {
-  const shown = list.filter((d) => { if (motion === "back" && !decoBackImage(d.id)) return false; const l: Layer | undefined = decoItem(d.id)?.layer; return layer === "back" ? l === "back" : l === "front" || l === "blend"; });
+  const shown = list.filter((d) => { if (motion === "back" && !decoBackImage(d.id)) return false; const it = decoItem(d.id); if (motion === "side" && it?.group !== "tail") return false; const l: Layer | undefined = motion === "back" && it?.group === "tail" ? "front" : it?.layer; return layer === "back" ? l === "back" : l === "front" || l === "blend"; });
   if (!shown.length) return null;
   return (
     <span className={`${styles.layer} ${className ?? ""}`} style={{ aspectRatio: `1 / ${MOTION_SHIFT[motion].h}` }} aria-hidden="true">
@@ -61,7 +63,7 @@ export default function DecoLayer({ list, eyes, motion, layer, className, exact 
 
 /** 마을의 한 사람: 서기 · 앞으로 걷기 · 앉기 · 바닥에 앉기 그림마다 같은 동작 클래스로 꾸미기 층을 하나씩 둔다.
  * hasRide: 다 자란 펫 등에 앉은 그림(rider)에도 앉기 층을 하나 더 둔다(2026-12-28 사용자 「이상태에서는 꾸미기가 안보이네?」) */
-export function PersonDeco({ deco, stand, hasFront, hasSit, hasFloor, hasRide = false, hasBack = false, hasBackStand = false, layer, classes, sit, floor }: { /** 뒤로 걷기 · 멈춘 뒷모습 그림이 있다(GAME-305: 귀 · 모자만) */ hasBack?: boolean; hasBackStand?: boolean; hasRide?: boolean; sit?: string; floor?: string; deco: string | undefined; stand: string | undefined; hasFront: boolean; hasSit: boolean; hasFloor: boolean; layer: "back" | "front"; classes: { stand: string; front: string; sit: string; floor: string; ride?: string; back?: string; backStand?: string } }) {
+export function PersonDeco({ deco, stand, hasFront, hasSit, hasFloor, hasRide = false, hasBack = false, hasBackStand = false, layer, classes, sit, floor }: { /** 뒤로 걷기 · 멈춘 뒷모습 그림이 있다(GAME-305: 귀 · 모자만) */ hasBack?: boolean; hasBackStand?: boolean; hasRide?: boolean; sit?: string; floor?: string; deco: string | undefined; stand: string | undefined; hasFront: boolean; hasSit: boolean; hasFloor: boolean; layer: "back" | "front"; classes: { stand: string; front: string; sit: string; floor: string; ride?: string; back?: string; backStand?: string; /** 옆으로 걷기: 꼬리만 */ walk?: string } }) {
   const list = decodeDeco(deco);
   const eyes = useStandEyes(list.length ? stand : undefined);
   const sitEyes = useFoundEyes(list.length && (hasSit || hasRide) ? sit : undefined), floorEyes = useFoundEyes(list.length && hasFloor ? floor : undefined);
@@ -71,6 +73,7 @@ export function PersonDeco({ deco, stand, hasFront, hasSit, hasFloor, hasRide = 
     {hasFront && <DecoLayer list={list} eyes={eyes} motion="front" layer={layer} className={classes.front} />}
     {hasBack && classes.back && <DecoLayer list={list} eyes={eyes} motion="back" layer={layer} className={classes.back} />}
     {hasBackStand && classes.backStand && <DecoLayer list={list} eyes={eyes} motion="back" layer={layer} className={classes.backStand} />}
+    {classes.walk && layer === "back" && list.some((d) => decoItem(d.id)?.group === "tail") && <DecoLayer list={list} eyes={eyes} motion="side" layer={layer} className={classes.walk} />}
     {hasSit && <DecoLayer list={list} eyes={sitEyes ?? eyes} exact={!!sitEyes} motion="sit" layer={layer} className={classes.sit} />}
     {hasRide && <DecoLayer list={list} eyes={sitEyes ?? eyes} exact={!!sitEyes} motion="sit" layer={layer} className={classes.ride} />}
     {hasFloor && <DecoLayer list={list} eyes={floorEyes ?? eyes} exact={!!floorEyes} motion="floor" layer={layer} className={classes.floor} />}

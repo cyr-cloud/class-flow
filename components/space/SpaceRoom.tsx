@@ -179,7 +179,7 @@ import { playMove } from "./skillMoves";
 import { Bend, RoseTrail, SkillOver, SkillUnder, type Fx } from "./SkillFx";
 /** 남의 전설 스킬 효과 끄기(GAME-326). 이 기기에만 기억한다 */
 const SKILL_OFF = "classflow-skill-off";
-const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor, ride: styles.rider, back: styles.backward, backStand: styles.backStand };
+const DECO_CLASSES = { stand: styles.stand, front: styles.front, sit: styles.sitting, floor: styles.onFloor, ride: styles.rider, back: styles.backward, backStand: styles.backStand, walk: styles.walk };
 /** 날개로 날 때(wingFlightPose)의 꾸미기 층. 서기 층만 쓴다 */
 const WING_DECO_CLASSES = { stand: styles.wingFlightDeco, front: styles.wingFlightDeco, sit: styles.wingFlightDeco, floor: styles.wingFlightDeco, backStand: styles.wingFlightBackDeco };
 const CardChannel = dynamic(() => import("./CardChannel"), { ssr: false });
@@ -3711,7 +3711,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           const rideB = canRide && !canFly && <button type="button" aria-pressed={rideNow} title={vehicleNow ? (rideNow ? `Z: ${vehicleNow.name}에서 내려요` : `Z: ${vehicleNow.name}에 타요`) : rideNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 성인 드래곤에 올라타요"} onClick={toggleRide}>{vehicleNow?.icon ?? "🐉"} {rideNow ? "내리기" : "타기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
           const flyB = canFly && <button type="button" aria-pressed={flyNow} title={flyNow ? "Z: 드래곤에서 내려 옆에 데리고 다녀요" : "Z: 드래곤을 타고 날아올라 무엇이든 넘어 가요"}
             onClick={toggleRide}>{flyNow ? "🐉 내리기" : "🪽 날기"}<kbd className={styles.key} aria-hidden="true">Z</kbd></button>;
-          const marketB = gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" title="금, 토, 일 저녁 6시~자정, 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>;
+          const marketB = gmNight && goodsOpen() && where !== "golmok" && !mine?.focus && <button type="button" data-market="" title="금, 토, 일 저녁 6시~자정, 누구나 갈 수 있어요" onClick={() => void goMarket()}>🏮 야시장 가기</button>;
           const focusB = mine?.focus
             ? <button type="button" className={styles.main} onClick={() => socket.current?.emit("focus", null)}>{phone ? "⏹️ 집중 끝내기" : `집중 끝내기 (${left(mine.focus)})`}</button>
             : <button type="button" className={styles.main} title="X: 지난번 집중을 바로 다시 시작" onClick={() => setFocusOpen(true)}>📖 집중하기<kbd className={styles.key} aria-hidden="true">X</kbd></button>;

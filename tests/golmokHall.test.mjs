@@ -26,3 +26,12 @@ test('단골 물건은 가게마다 하나, 그림이 있고 DB와 같다', () =
   const sql = new URL('../../yuco-store/server/supabase/migrations/202701021000_golmok_lights.sql', import.meta.url);
   if (existsSync(sql)) { const s = readFileSync(sql, 'utf8'); for (const [k, v] of Object.entries(h.STAMP_GIFTS)) assert.match(s, new RegExp(`'${k}' then '${v}'`)); }
 });
+test('도장판: 첫 판 모자, 둘째 판 꼬리와 발자국, 그 뒤로 발자국', () => {
+  const b = (n, board, got = board > 0) => h.boardOf('bakery', { n, today: false, got, board }, 5);
+  assert.deepEqual(b(4, 0), { no: 1, filled: 4, ready: false, item: 'gm-baker', steps: false });
+  assert.deepEqual(b(7, 1), { no: 2, filled: 2, ready: false, item: 'gm-tail-cat', steps: true });
+  assert.deepEqual(b(22, 1), { no: 2, filled: 5, ready: true, item: 'gm-tail-cat', steps: true });
+  assert.deepEqual(b(22, 4), { no: 5, filled: 2, ready: false, item: null, steps: true });
+  assert.equal(h.boardOf('bakery', { n: 6, today: false, got: true }, 5).no, 2, '예전 DB');
+  for (const id of Object.values(h.STAMP_TAILS)) { assert.equal(d.decoItem(id)?.group, 'tail'); assert.ok(existsSync(`public/space/deco/${id}.webp`)); assert.equal(d.decoBackImage(id), d.decoImage(id)); }
+});

@@ -3,13 +3,17 @@
 // 윙크처럼 눈을 못 찾으면 101명의 평균 자리를 쓴다(2026-12-22 시험: 98명 찾음, 3명 윙크).
 
 export interface Eyes { /** 두 눈 가운데, 그림 폭 대비 0~1 */ cx: number; cy: number; /** 두 눈 사이, 그림 폭 대비 */ d: number; /** 머리 윗선: 두 눈 가운데에서 위로 얼마나 높은지(눈 사이 = 100). ear는 귀가 놓이는 양옆, head는 가운데 */ ear?: number; head?: number }
-export type DecoMotion = 'stand' | 'front' | 'sit' | 'floor' | 'back';
+export type DecoMotion = 'stand' | 'front' | 'sit' | 'floor' | 'back' | 'side';
 
+/** 꼬리처럼 몸에 다는 것의 기준. 캐릭터마다 발 자리와 키가 같아서 눈이 아니라 이 값으로 잰다(GAME-361) */
+export const BODY_EYES: Eyes = { cx: 0.5, cy: 0.4, d: 0.22 };
 export const EYES_FALLBACK: Eyes = { cx: 0.497, cy: 0.399, d: 0.219 };
 /** 서 있는 그림 기준으로 동작 그림에서 눈이 옮겨 간 양(눈 사이 거리 단위)과 크기 비. h는 그림 높이 / 폭 */
 export const MOTION_SHIFT: Record<DecoMotion, { dx: number; dy: number; k: number; h: number }> = {
   stand: { dx: 0, dy: 0, k: 1, h: 1 },
   front: { dx: 0.081, dy: 0.366, k: 1.056, h: 384 / 360 },
+  // 옆으로 걷기(오른쪽을 본다): 꼬리만 단다(GAME-361)
+  side: { dx: 0, dy: 0.366, k: 1.056, h: 384 / 360 },
   sit: { dx: 0, dy: 0.147, k: 1, h: 1 },
   floor: { dx: 0, dy: 0.427, k: 1, h: 1 },
   // 뒷모습은 앞으로 걷기와 머리 자리가 같다(98명: 위 3px, 가운데 0px 차이). 좌우만 뒤집힌다

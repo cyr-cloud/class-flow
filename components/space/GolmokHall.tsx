@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { footprintsChanged } from "@/lib/footprints/changed";
 import { decoImage, decoItem } from "@/lib/space/decoList";
 import { GOLMOK_SHOPS, type GolmokShopId } from "@/lib/space/golmok";
-import { readBoard, SHOP_IDS, shopRows, STAMP_GIFTS, toNext, type Lights, type Stamps } from "@/lib/space/golmokHall";
+import { boardOf, readBoard, SHOP_IDS, shopRows, toNext, type Lights, type Stamps } from "@/lib/space/golmokHall";
 
 export async function askHall<T>(body: Record<string, unknown>): Promise<T> {
   const r = await fetch("/api/space/golmokhall", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -16,26 +16,31 @@ export async function askHall<T>(body: Record<string, unknown>): Promise<T> {
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const dayName = (d: string) => WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()];
 
-/** 도장 다섯 칸과 받을 물건 한 줄. 가게 창과 시장실이 같이 쓴다 */
+/** 방금 받은 것 한 줄 */
+const gotText = (s: Stamps) => `${[s.item && decoItem(s.item)?.name, s.won ? `발자국 ${s.won}개` : ""].filter(Boolean).join(", ")}, 받았어요!${s.item ? " 「내 모습」의 꾸미기에서 쓸 수 있어요." : ""}`;
+
+/** 도장 다섯 칸과 이번 판에서 받을 것 한 줄. 가게 창과 시장실이 같이 쓴다 */
 export function StampRow({ shop, stamps, onStamps, compact }: { shop: GolmokShopId; stamps: Stamps; onStamps: (s: Stamps) => void; compact?: boolean }) {
-  const s = stamps.shops[shop], item = decoItem(STAMP_GIFTS[shop]), n = Math.min(stamps.need, s.n), ready = !s.got && s.n >= stamps.need;
+  const s = stamps.shops[shop], b = boardOf(shop, s, stamps.need), gift = [b.item && decoItem(b.item)?.name, b.steps && `발자국 ${stamps.steps ?? 10}개`].filter(Boolean).join(", "), title = stamps.title ?? 20;
   const [busy, setBusy] = useState(false), [bad, setBad] = useState("");
   async function take() {
     setBusy(true); setBad("");
-    try { onStamps((await askHall<{ stamps: Stamps }>({ do: "gift", shop })).stamps); } catch (e) { setBad((e as Error).message); } finally { setBusy(false); }
+    try { const d = await askHall<{ stamps: Stamps }>({ do: "gift", shop }); onStamps(d.stamps); if (d.stamps.won) footprintsChanged(); } catch (e) { setBad((e as Error).message); } finally { setBusy(false); }
   }
   return (
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 ${ready ? "bg-[#fff1cc]" : "bg-cream"}`}>
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 ${b.ready ? "bg-[#fff1cc]" : "bg-cream"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={decoImage(STAMP_GIFTS[shop])} alt="" draggable={false} className={`h-12 w-14 shrink-0 object-contain ${s.got || ready ? "" : "opacity-60"}`} />
+      {b.item ? <img src={decoImage(b.item)} alt="" draggable={false} className={`h-13 w-14 shrink-0 object-contain ${b.ready ? "" : "opacity-60"}`} /> : <span aria-hidden="true" className="grid h-13 w-14 shrink-0 place-items-center text-3xl">🐾</span>}
       <div className="min-w-0 flex-1 basis-40">
-        <p className="text-sm font-bold">{compact ? "단골 도장" : GOLMOK_SHOPS[shop].label}<span className="ml-2 font-normal text-ink-soft">{item?.name}</span></p>
-        <p className="mt-1 flex items-center gap-1" role="img" aria-label={`도장 ${stamps.need}개 중 ${n}개`}>
-          {Array.from({ length: stamps.need }, (_, i) => <span key={i} className={`grid h-5.5 w-5.5 place-items-center rounded-full border text-xs ${i < n ? "border-[#b3402f] bg-[#b3402f] text-paper" : "border-dashed border-mute bg-paper text-transparent"}`}>★</span>)}
-          <span className="ml-1 whitespace-nowrap text-xs text-ink-soft">{s.got ? "받았어요" : s.today ? "오늘 찍음" : ""}</span>
+        <p className="text-sm font-bold">{compact ? "단골 도장" : GOLMOK_SHOPS[shop].label}{b.no > 1 && <span className="ml-1.5 rounded-full bg-mocha-tint px-2 py-0.5 text-xs text-mocha-deep">{b.no}번째 판</span>}</p>
+        <p className="text-xs text-ink-soft">다 채우면 {gift}</p>
+        <p className="mt-1 flex items-center gap-1" role="img" aria-label={`도장 ${stamps.need}칸 중 ${b.filled}칸`}>
+          {Array.from({ length: stamps.need }, (_, i) => <span key={i} className={`grid h-5.5 w-5.5 place-items-center rounded-full border text-xs ${i < b.filled ? "border-[#b3402f] bg-[#b3402f] text-paper" : "border-dashed border-mute bg-paper text-transparent"}`}>★</span>)}
+          {s.today && <span className="ml-1 whitespace-nowrap text-xs text-ink-soft">오늘 찍음</span>}
         </p>
+        <p className="mt-1 text-xs text-mute">{s.n >= title ? "🏅 단골 칭호를 얻었어요" : `단골 칭호까지 도장 ${title - s.n}개`}</p>
       </div>
-      {ready && <button type="button" disabled={busy} onClick={() => void take()} className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-paper disabled:opacity-40">{busy ? "받는 중…" : "물건 받기"}</button>}
+      {b.ready && <button type="button" disabled={busy} onClick={() => void take()} className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-paper disabled:opacity-40">{busy ? "받는 중…" : "선물 받기"}</button>}
       {bad && <p role="alert" className="basis-full text-sm text-mocha-deep">{bad}</p>}
     </div>
   );
@@ -47,7 +52,7 @@ export function ShopStamp({ shop, ver }: { shop: GolmokShopId; ver: number }) {
   useEffect(() => { let on = true; askHall<{ stamps: Stamps }>({ do: "stamps" }).then((d) => { if (on) setStamps(d.stamps); }).catch(() => { /* 도장을 못 읽어도 문제는 풀 수 있다 */ }); return () => { on = false; }; }, [ver]);
   if (!stamps) return null;
   return <div className="mt-4"><StampRow shop={shop} stamps={stamps} onStamps={setStamps} compact />
-    <p className="mt-1.5 px-1 text-xs text-mute">{stamps.item === STAMP_GIFTS[shop] ? `${decoItem(stamps.item)?.name}, 받았어요! 「내 모습」의 꾸미기에서 쓸 수 있어요.` : "세 문제 중 두 문제 이상 맞힌 날에 도장을 하나 찍어 줘요."}</p></div>;
+    <p className="mt-1.5 px-1 text-xs text-mute">{stamps.item || stamps.won ? gotText(stamps) : "세 문제 중 두 문제 이상 맞힌 날에 도장을 하나 찍어 줘요."}</p></div>;
 }
 
 export default function GolmokHall({ onClose, onLights }: { onClose: () => void; onLights: (l: Lights) => void }) {
@@ -67,7 +72,7 @@ export default function GolmokHall({ onClose, onLights }: { onClose: () => void;
     try { const d = await askHall<{ lights: Lights }>({ do: "take" }); setLights(d.lights); tellUp.current(d.lights); if (d.lights.won) footprintsChanged(); } catch (e) { setBad((e as Error).message); } finally { setBusy(false); }
   }
   const rows = lights ? shopRows(lights.shops) : [], most = Math.max(1, ...rows.map((r) => r.n)), high = Math.max(1, ...(lights?.week ?? []).map((d) => d.n));
-  const all = !!lights && lights.lit >= lights.lamps, ready = stamps ? SHOP_IDS.filter((k) => !stamps.shops[k].got && stamps.shops[k].n >= stamps.need).length : 0;
+  const all = !!lights && lights.lit >= lights.lamps, ready = stamps ? SHOP_IDS.filter((k) => boardOf(k, stamps.shops[k], stamps.need).ready).length : 0;
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="hall-title"
       className="m-auto max-h-[88dvh] w-[min(720px,calc(100vw-24px))] overflow-auto rounded-3xl border-0 bg-paper p-0 text-ink shadow-xl [word-break:keep-all] backdrop:bg-ink/50">
@@ -103,8 +108,8 @@ export default function GolmokHall({ onClose, onLights }: { onClose: () => void;
           </div>
           <p className="mt-4 text-xs text-mute">가게 문제와 길고양이 퀴즈를 더해요. 연습 문제는 세지 않아요. 가로등은 밤 12시에 꺼지고, 골목에 오는 사람이 늘면 필요한 문제 수도 늘어나요.</p>
         </>) : (!stamps ? <p className="py-6 text-sm text-ink-soft">{badStamp || "도장판을 꺼내는 중…"}</p> : <>
-          <p className="text-sm text-ink-soft">가게에서 하루 세 문제 중 <b className="text-ink">두 문제 이상</b> 맞히면 도장을 하나 찍어 줘요. <b className="text-ink">{stamps.need}개</b>를 모으면 그 가게의 물건을 받아요. 팔지 않는 물건이에요.</p>
-          {stamps.item && <p role="status" className="mt-3 rounded-2xl bg-[#fff1cc] px-4 py-3 text-sm font-bold">🎁 {decoItem(stamps.item)?.name}, 받았어요! 「내 모습」의 꾸미기에서 쓸 수 있어요.</p>}
+          <p className="text-sm text-ink-soft">가게에서 하루 세 문제 중 <b className="text-ink">두 문제 이상</b> 맞히면 도장을 하나 찍어 줘요. <b className="text-ink">{stamps.need}칸</b>을 채울 때마다 선물을 받고 새 도장판이 시작돼요. 모두 {stamps.title ?? 20}개를 모으면 그 가게의 단골 칭호를 얻어요.</p>
+          {(stamps.item || stamps.won) && <p role="status" className="mt-3 rounded-2xl bg-[#fff1cc] px-4 py-3 text-sm font-bold">🎁 {gotText(stamps)}</p>}
           <div className="mt-3 grid gap-2 sm:grid-cols-2">{SHOP_IDS.map((k) => <StampRow key={k} shop={k} stamps={stamps} onStamps={setStamps} />)}</div>
         </>)}
       </div>

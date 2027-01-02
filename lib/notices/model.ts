@@ -145,6 +145,8 @@ export function personal(key: string): Pick<Notice, 'icon' | 'title' | 'body' | 
   if (s) return { icon: '🎪', title: STALL[s][0], body: STALL[s][1], letter: false, href: s === 'new' ? '/admin/stalls' : '/space' };
   const l = /^launch-(new|go|review|helped|report)-(\d+)(?:-\d+)?$/.exec(key);
   if (l) { const [icon, title, body] = LAUNCH_NOTE[l[1]]; return { icon, title, body, letter: false, href: l[1] === 'report' ? '/admin/launch' : `/launch/${l[2]}` }; }
+  // 골목 단골 도장 꼬리 여덟 개를 다 모은 학생이 나오면 관리자에게(GAME-361)
+  if (/^golmok-full-[0-9a-f]{10}$/.test(key)) return { icon: '🏮', title: '골목 꼬리를 모두 모은 사람이 나왔어요', body: '단골 도장의 새 물건을 준비할 때예요. 지금은 도장 다섯 개마다 발자국 10개를 받아요.', letter: false };
   const r = /^mate-([a-z]+)-\d+$/.exec(key)?.[1];
   if (r && MATE[r]) return { icon: '🤝', title: MATE[r][0], body: MATE[r][1], letter: false };
   // GAME-126 · 2026-12-08 사용자 「각 부문별 1등 100, 2등 50, 3등 30」 — 2·3위는 'mvp-YYYY-MM-부문-2' · '-3'

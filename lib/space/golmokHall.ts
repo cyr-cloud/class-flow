@@ -12,11 +12,23 @@ export interface Lights {
   /** 내가 맞힌 수 */ mine: number; bonus: number; got: boolean; won?: number;
   shops: Record<GolmokShopId | 'cats', number>; /** 지난 7일, 오늘이 맨 뒤 */ week: { day: string; n: number }[];
 }
-export interface Stamps { need: number; shops: Record<GolmokShopId, { n: number; today: boolean; got: boolean }>; item?: string }
+/** board: 받은 도장판 수(예전 DB에는 없다). item, won: 방금 받은 물건과 발자국 */
+export interface ShopStamps { n: number; today: boolean; got: boolean; board?: number }
+export interface Stamps { need: number; steps?: number; title?: number; shops: Record<GolmokShopId, ShopStamps>; shop?: GolmokShopId; item?: string | null; won?: number }
 
-/** 도장을 다 모으면 받는 물건(꾸미기 id와 이름은 lib/space/decoList.ts, DB golmok_stamp_deco와 같다) */
+/** 지금 도장판: 몇 번째 판인지, 칸이 몇 개 찼는지, 다 차면 무엇을 받는지(GAME-361: 첫 판 모자, 둘째 판 꼬리와 발자국, 그 뒤로 발자국) */
+export function boardOf(shop: GolmokShopId, s: ShopStamps, need: number): { no: number; filled: number; ready: boolean; item: string | null; steps: boolean } {
+  const done = s.board ?? (s.got ? 1 : 0), left = Math.max(0, s.n - done * need);
+  return { no: done + 1, filled: Math.min(need, left), ready: left >= need, item: done === 0 ? STAMP_GIFTS[shop] : done === 1 ? STAMP_TAILS[shop] : null, steps: done >= 1 };
+}
+
+/** 첫 도장판의 물건(꾸미기 id와 이름은 lib/space/decoList.ts, DB golmok_stamp_deco와 같다) */
 export const STAMP_GIFTS: Record<GolmokShopId, string> = {
   bakery: 'gm-baker', cafe: 'gm-beret', flower: 'gm-wreath', book: 'gm-book', food: 'gm-pot', garage: 'gm-goggles', detective: 'gm-sleuth', puzzle: 'gm-jigsaw',
+};
+/** 두 번째 도장판의 꼬리. DB golmok_stamp_tail과 같다 */
+export const STAMP_TAILS: Record<GolmokShopId, string> = {
+  bakery: 'gm-tail-cat', cafe: 'gm-tail-shiba', flower: 'gm-tail-bunny', book: 'gm-tail-fox', food: 'gm-tail-raccoon', garage: 'gm-tail-dino', detective: 'gm-tail-squirrel', puzzle: 'gm-tail-dragon',
 };
 export const SHOP_IDS = Object.keys(GOLMOK_SHOPS) as GolmokShopId[];
 

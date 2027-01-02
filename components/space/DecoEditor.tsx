@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NIGHT_DECOS, nightGoodsOpen } from "@/lib/space/vehicles";
 import { DECO_GROUPS, DECO_ITEMS, DECO_LIMIT, DECO_MAX, decodeDeco, decoImage, decoItem, isStampDeco, encodeDeco, isFriendDeco, placeNew, registerFriendDecos, type DecoGroup, type DecoItem, type DecoPlaced } from "@/lib/space/decoList";
-import { eyesFor } from "@/lib/space/decoEyes";
+import { BODY_EYES, eyesFor } from "@/lib/space/decoEyes";
 import { decoStyle, useStandEyes } from "./DecoLayer";
 import { joinPayload } from "@/lib/space/petTest";
 import StickerMaker from "./StickerMaker";
@@ -62,7 +62,7 @@ export function DecoStage({ stand, list, selected, onSelect, onMove, alt, zoom =
       onPointerMove={onMove ? (ev) => {
         const g = drag.current, w = box.current?.clientWidth;
         if (!g || g.i !== i || !w) return;
-        const unit = (eyes.d * w * z) / 100;
+        const unit = ((decoItem(d.id)?.group === "tail" ? BODY_EYES : eyes).d * w * z) / 100;
         onMove(i, { ...g.start, x: Math.round(clamp(g.start.x + (ev.clientX - g.x) / unit, -DECO_LIMIT.x, DECO_LIMIT.x)), y: Math.round(clamp(g.start.y + (ev.clientY - g.y) / unit, -DECO_LIMIT.y, DECO_LIMIT.y)) });
       } : undefined}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />
@@ -167,6 +167,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
     const d = decoItem(id);
     if (!d || friendOf.get(id)?.status === "down") return;
     setMessage("");
+    if (d.group === "tail") setZoom(false); // 얼굴 크게 보기에서는 꼬리가 안 보인다
     if (count(id) > used(id) && !full) { setList((l) => [...l, placeNew(d)]); setSel(list.length); return; }
     if (!shop || isStampDeco(id)) return;
     if (full) { setMessage(`꾸미기는 ${DECO_MAX}개까지 붙일 수 있어요. 하나를 떼거나 빼고 붙여 주세요.`); return; }
@@ -260,7 +261,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
       <div className={styles.actions}>
         <button type="button" aria-pressed={zoom} onClick={() => setZoom((v) => !v)}>{zoom ? "🧍 전체 보기" : "🔍 얼굴 크게"}</button>
       </div>
-      <p className={styles.note}>끌어서 옮기고, 누르면 생기는 네모의 귀퉁이 점을 끌어 크기를, 귀퉁이 점 조금 바깥을 끌어 기울기를 바꿔요. 앞모습에서 보이고, 뒷모습에서는 귀와 모자만 보여요. 옆모습과 춤출 때는 숨겨져요. 귀와 모자는 캐릭터를 바꿔도 머리 높이에 맞춰 붙어요.</p>
+      <p className={styles.note}>끌어서 옮기고, 누르면 생기는 네모의 귀퉁이 점을 끌어 크기를, 귀퉁이 점 조금 바깥을 끌어 기울기를 바꿔요. 앞모습에서 보이고, 뒷모습에서는 귀, 모자, 꼬리만 보여요. 옆모습에서는 꼬리만 보이고, 춤출 때는 모두 숨겨져요. 귀와 모자는 캐릭터를 바꿔도 머리 높이에 맞춰 붙어요.</p>
       {picked && sel !== null && (
         <div className={styles.tools} role="group" aria-label={`${decoItem(picked.id)?.name} 고치기`}>
           <label>크기<input type="range" min={DECO_LIMIT.sMin} max={DECO_LIMIT.sMax} value={picked.s} onChange={(e) => set(sel, { ...picked, s: Number(e.target.value) })} /></label>
@@ -285,7 +286,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
             <span className={styles.small}>팔릴 때마다 값의 절반이 내 발자국으로</span>
           </div>)}
       <div className={styles.groups} role="group" aria-label="꾸미기 종류">
-        {DECO_GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.name}</button>)}
+        {DECO_GROUPS.filter((g) => !shop || g.id !== "tail").map((g) => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.name}</button>)}
       </div>
       {items.length ? (
         <div className={styles.grid}>
@@ -307,6 +308,7 @@ export default function DecoEditor({ stand, name, onSaved, onList, shop = false 
         </div>
       ) : <p className={styles.note}>{group === "friend"
           ? (shop ? "아직 친구가 올린 스티커가 없어요. 첫 스티커를 그려 올려 보세요!" : "아직 가진 친구 스티커가 없어요. 크리에이터 스튜디오 💄 분장실에서 살 수 있어요.")
+          : group === "tail" ? "아직 가진 꼬리가 없어요. 골목 가게에서 단골 도장을 모으면 두 번째 도장판에서 받아요."
           : "이 종류는 아직 가진 게 없어요. 크리에이터 스튜디오 💄 분장실에서 발자국으로 살 수 있어요."}</p>}
       <p className={styles.note}>{list.length} / {DECO_MAX}개 붙임{trials.length ? `, 미리 붙여 본 ${trials.length}개는 사야 남아요` : ""}</p>
       {shop && state.shop && trials.length > 0 && (
