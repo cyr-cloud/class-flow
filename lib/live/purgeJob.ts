@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { ConversionQueue } from '@/lib/conversion/queue';
 import { retentionPurge, type PurgeFiles } from './retention';
 import { kv } from './storage';
+import { purgePlays } from '@/lib/play/store';
 
 // 보관 기간 지우기 (LEGAL-10b, 2026-12-02). Vercel Cron이 하루 한 번 부른다(app/api/cron/retention).
 // 1) 실시간 수업: 1년 동안 안 쓴 수업과 그 백업·이미지·PDF·PPT 원본 (lib/live/retention.ts)
@@ -45,6 +46,9 @@ export async function runRetentionPurge() {
     console.error('[retention] live', error);
     failures.push('실시간 수업: ' + (error instanceof Error ? error.message : '실패'));
   }
+
+  // 레크레이션: 하루 지난 판과 남은 이름, 답 (CLS-148)
+  await purgePlays().catch((error) => { console.error('[retention] play', error); failures.push('레크레이션: 실패'); });
 
   let records = null;
   try {
