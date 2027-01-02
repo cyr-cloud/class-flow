@@ -841,7 +841,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   }
   if (action === 'golmokshop') {
     const shop = body.shop;
-    if (typeof shop !== 'string' || !Object.hasOwn(GOLMOK_SHOPS, shop)) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
+    if (typeof shop !== 'string' || (shop !== 'blank' && !Object.hasOwn(GOLMOK_SHOPS, shop))) return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const client = await createUserClient();
     const fail = (error: { code?: string; message: string }, text: string) => Response.json({ message: error.code === '22023' ? error.message : error.code === '42501' ? '아직 열리지 않은 존이에요.' : text }, { status: error.code === '22023' ? 400 : error.code === '42501' ? 403 : 503 });
     if (body.do === 'answer') {
@@ -857,6 +857,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (body.do !== 'today') return Response.json({ message: '잘못된 요청입니다.' }, { status: 400 });
     const [{ data, error }, files] = await Promise.all([client.rpc('my_golmok_shop', { p_shop: shop }), characterFiles()]);
     if (error) return fail(error, '가게를 열지 못했어요. 잠시 뒤 다시 해 주세요.');
+    if (shop === 'blank') return Response.json({ shop: data }, { headers }); // 뽑기(SQL 빈칸)는 주인이 없다
     const id = GOLMOK_SHOPS[shop as GolmokShopId].char;
     return Response.json({ shop: { ...(data as object), who: { name: files?.roster.find((r) => r.id === id)?.name ?? '', image: files?.url.get(imagePath(id)) ?? '' } } }, { headers });
   }

@@ -13,7 +13,7 @@ interface Props {
 const DRAW_URL = 'https://www.yuniq-coding.shop/draw';
 
 /** 칭찬 뽑기판(yuniq-coding.shop/draw)을 그날 명단으로 연다. 이름은 # 뒤에 실어 서버로 나가지 않는다. 판은 k마다(차시, 받을 사람) 따로 저장된다 */
-function drawHref(board: string, title: string, names: string[]) {
+export function drawHref(board: string, title: string, names: string[]) {
   const bytes = new TextEncoder().encode(JSON.stringify({ k: board, t: title, n: names }));
   return `${DRAW_URL}#r=${btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }

@@ -12,7 +12,7 @@ interface Base { bg: string; need?: Cond; /** 끝나면 갈 장면 */ next?: str
 export interface StageDoc { title: string; lines: (TalkLine & { press: Beat[]; ok?: string[]; hit?: Beat[] })[]; after: Beat[] }
 /** 말로 물어보기: 칸마다 하나씩 골라 요청을 만들면 sql 의 {0} {1} …에 조각이 들어간다. no 는 그 말로는 답할 수 없는 까닭. 맞는 조합은 표시하지 않는다 */
 export interface AskTalk { slots: { before: string; options: [string, string][] }[]; tail: string; sql: string; no?: [number, number, string][] }
-interface Ask { talk?: AskTalk; ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; title: string; hints: string[]; miss: string; give: string[] }
+interface Ask { talk?: AskTalk; ok: string; /** nums: 정렬해 쉼표로 · pairs: '상품,수'를 정렬해 |로 */ answer: string; type: 'nums' | 'pairs'; label: string; /** 답 칸에 흐리게 보일 예 */ ex?: string; title: string; hints: string[]; miss: string; give: string[] }
 /** 분석 도구 화면의 줄. more 는 눌렀을 때 펼쳐지는 자세한 값 */
 export interface DeskRow { id: string; cells: (string | number)[]; more?: [string, string][] }
 export interface DeskPage { id: string; group: string; icon: string; name: string; note?: string; cards?: [name: string, value: string, diff?: string][]; line?: { labels: string[]; series: [name: string, values: number[]][] }; /** 둘 이상이면 위에서 고르는 「측정기준」이 된다. bar 는 막대로도 보일 칸 */ tables: { name: string; heads: string[]; bar?: number; rows: DeskRow[] }[] }
@@ -21,7 +21,7 @@ interface DeskAsk { ok: string; title: string; text?: string; rows?: string[]; n
 interface Claim { id: string; question: string; options: string[]; need: number; a: number; ev: string[]; /** 답은 맞고 증거만 틀렸을 때 보여 줄 도움말. 화면에 미리 보내지 않는다 */ tip?: string }
 export type SceneDoc = Base & (
   | { kind: 'story'; who: string; role: string; beats: Beat[] }
-  | { kind: 'talk'; who: string; role: string; intro: Beat[]; wrong: string; stages: StageDoc[] }
+  | { kind: 'talk'; who: string; role: string; intro: Beat[]; wrong: string; /** 증거마다 다른 대답 */ no?: Record<string, string>; /** 뒤에 둘러선 사람들(faces 의 이름) */ crowd?: string[]; stages: StageDoc[] }
   | { kind: 'sudoku'; title: string; help: string; puzzle: number[][]; icons: string[]; names: string[]; boxW: number; boxH: number; mark: [number, number][] }
   | { kind: 'push'; title: string; help: string; map: string[] }
   | { kind: 'pieces'; title: string; help: string; img: string; cols: number; rows: number; seed: number }
@@ -50,16 +50,16 @@ export type SceneDoc = Base & (
   | { kind: 'links'; title: string; help: string; seed: number; groups: { name: string; words: string[] }[] }
   /** 암호판. 몇 칸 밀었는지는 보내지 않는다 */
   | { kind: 'cipher'; title: string; help: string; items: { word: string; by: number; tip: string }[] }
-  | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string }
+  | { kind: 'room'; map: CaseRoomMap; leave: { need: string[]; text: string }; looks: Record<string, Partial<Record<string, Reply[]>>>; plain: string; /** 어제 찍은 같은 방의 그림. 있으면 「어제 사진」 도구가 생긴다 */ before?: string; /** 달라지지 않은 물건을 비교했을 때의 말 */ same?: string; /** 자리별로 자세히 그린 그림 */ fine?: Record<string, string>; /** 가루 붓을 쓸 수 있는 조건 */ brush?: Cond }
   | { kind: 'count'; title: string; help: string; heads: string[]; rows: { id: string; name: string; seen: number[] }[]; real: number[]; almost?: { vals: number[]; text: string }; says: string[]; sayOk: number[] }
-  | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give: string }[] }
+  | { kind: 'tape'; title: string; help: string; from: number; to: number; frames: { at: number; img: string; give?: string; /** 증거가 아닌 장면을 골랐을 때의 말 */ no?: string }[] }
   | { kind: 'sql'; title: string; db: string; tables: [string, string][]; items: [string, string][]; /** 표 칸의 우리말 이름 */ cols?: Record<string, string>; help?: string; asks: Ask[] }
   /** GA4 · 태그 관리자 · 결제 관리자 같은 화면을 실제처럼 돌아다니며 증거를 찾는다(2026-12-28 사용자 「실제 ga4 화면이나 이런걸 이용해서 풀수있음 더 좋을듯」) */
   | { kind: 'desk'; title: string; help: string; app: string; /** 나가면 돌아갈 방. 없으면 마을로 */ back?: string; skin: 'analytics' | 'tags' | 'pay' | 'data'; period: string; pages: DeskPage[]; asks: DeskAsk[] }
   | { kind: 'sort'; title: string; /** 무엇을 보고 무엇을 고르는지 */ help?: string; /** 풀 때 필요한 자료 */ info?: string[]; /** 줄마다 비교할 때 두 칸의 이름 */ heads?: [string, string]; cards: { id: string; text: string; bin: string; /** [항목, 왼쪽, 오른쪽] */ rows?: [string, string, string][]; /** 한 번 틀리면 어디를 볼지 */ hint?: string; /** 두 번 틀리면 이유 */ why?: string }[]; bins: { id: string; name: string; desc: string }[] }
   | { kind: 'number'; title: string; text: string; question: string; unit: string; answer: number; miss: string }
   | { kind: 'board'; claims: Claim[] }
-  | { kind: 'form'; title: string; help: string; rows: { name: string; a: number; list: string[] }[]; miss: string }
+  | { kind: 'form'; title: string; help: string; rows: { name: string; a: number; list: string[]; /** 고를 것마다의 그림 */ pics?: string[] }[]; miss: string }
   | { kind: 'report'; recap: string[]; tail: string; stars: [number, number] });
 export interface SpotDoc { id: string; zone: string; x: number; y: number; name: string; /** 캐릭터 번호 */ char?: number; /** 문 · 물건 그림 */ img?: string; w?: number; label?: string; when?: Cond; go: { if?: Cond; scene: string; /** 끝낸 장면이어도 할 일이 있다고 알린다 */ hot?: boolean }[]; /** 갈 곳이 없을 때의 말 */ idle: string }
 export interface CaseDoc {
@@ -128,7 +128,7 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'story': return { ...b, kind: c.kind, who: c.who, role: c.role, beats: c.beats, faces: facesFor(doc, c.who, c.beats) };
     case 'talk': {
       const t = s.talk[id] ?? { stage: 0, hit: [], lamps: lampsOf(doc) }, st = c.stages[t.stage];
-      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, coach: doc.stars === 1 && !t.stage && !t.hit.length, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: lampsOf(doc) }, intro: t.stage || t.hit.length ? [] : c.intro, faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
+      return { ...b, kind: c.kind, who: c.who, role: c.role, stage: t.stage, coach: doc.stars === 1 && !t.stage && !t.hit.length, title: st.title, lines: st.lines.map(({ id: k, text }) => ({ id: k, text })), lamps: { left: t.lamps, max: lampsOf(doc) }, intro: t.stage || t.hit.length ? [] : c.intro, ...(c.crowd ? { crowd: c.crowd.map((w) => doc.faces[w]?.calm).filter(Boolean) } : {}), faces: facesFor(doc, c.who, [...c.intro, ...st.after]) };
     }
     case 'sudoku': return { ...b, kind: c.kind, title: c.title, help: c.help, puzzle: c.puzzle, icons: c.icons, names: c.names, boxW: c.boxW, boxH: c.boxH, mark: c.mark };
     case 'push': return { ...b, kind: c.kind, title: c.title, help: c.help, map: c.map };
@@ -146,15 +146,15 @@ export function sceneView(id: string, doc: CaseDoc, s: CaseState): SceneView {
     case 'diff': return { ...b, kind: c.kind, title: c.title, help: c.help, names: c.names, cols: c.cols, cells: c.cells };
     case 'links': return { ...b, kind: c.kind, title: c.title, help: c.help, words: mix(c.groups.flatMap((g) => g.words), c.seed), got: c.groups.filter((_, i) => s.seen.includes(`${id}:${i}`)) };
     case 'cipher': return { ...b, kind: c.kind, title: c.title, help: c.help, items: c.items.map((x, i) => ({ code: shift(x.word, x.by), tip: x.tip, got: s.seen.includes(`${id}:${i}`) ? x.word : '' })) };
-    case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light'), full: s.done.includes(id) };
+    case 'room': return { ...b, kind: c.kind, map: c.map, seen: s.seen, light: s.done.includes('light'), brush: !!c.brush && meets(s, c.brush), before: c.before, fine: c.fine, full: s.done.includes(id) };
     case 'count': return { ...b, kind: c.kind, title: c.title, help: c.help, heads: c.heads, rows: c.rows };
-    case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: s.ev.includes(f.give) })) };
-    case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, cols: c.cols, help: c.help, ask: { talk: a.talk, id: a.ok, type: a.type, label: a.label, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
+    case 'tape': return { ...b, kind: c.kind, title: c.title, help: c.help, from: c.from, to: c.to, frames: c.frames.map((f, i) => ({ i, at: f.at, img: f.img, got: !!f.give && s.ev.includes(f.give) })) };
+    case 'sql': { const i = c.asks.findIndex((a) => !s.done.includes(a.ok)), a = c.asks[Math.max(0, i)], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, db: c.db, tables: c.tables, items: c.items, cols: c.cols, help: c.help, ask: { talk: a.talk, id: a.ok, type: a.type, label: a.label, ex: a.ex, title: a.title, hints: a.hints.slice(0, n), max: a.hints.length } }; }
     case 'desk': { const i = Math.max(0, c.asks.findIndex((a) => !s.done.includes(a.ok))), a = c.asks[i], n = s.hints[a.ok] ?? 0; return { ...b, kind: c.kind, title: c.title, help: c.help, back: c.back, app: c.app, skin: c.skin, period: c.period, pages: c.pages, step: [i + 1, c.asks.length], ask: { id: a.ok, title: a.title, text: a.text, pick: a.rows?.length ?? 0, unit: a.unit, hints: a.hints.slice(0, n), max: a.hints.length } }; }
     case 'sort': return { ...b, kind: c.kind, title: c.title, help: c.help, info: c.info, heads: c.heads, cards: c.cards.map(({ id: k, text, rows }) => ({ id: k, text, ...(rows ? { rows } : {}) })), bins: c.bins };
     case 'number': return { ...b, kind: c.kind, title: c.title, text: c.text, question: c.question, unit: c.unit };
     case 'board': return { ...b, kind: c.kind, ...(isTop(doc) ? { all: true } : {}), claims: c.claims.map((q) => ({ id: q.id, question: q.question, options: q.options, need: q.need, solved: s.claims[q.id] })) };
-    case 'form': return { ...b, kind: c.kind, title: c.title, help: c.help, rows: c.rows.map(({ name, list }) => ({ name, list })) };
+    case 'form': return { ...b, kind: c.kind, title: c.title, help: c.help, rows: c.rows.map(({ name, list, pics }) => ({ name, list, ...(pics ? { pics } : {}) })) };
     case 'report': return { ...b, kind: c.kind, recap: c.recap, tail: c.tail };
   }
 }
@@ -180,7 +180,7 @@ export function canOpen(doc: CaseDoc, s: CaseState, id: string): boolean {
   return Object.values(doc.scenes).some((x) => x.kind === 'room' && meets(s, x.need) && Object.values(x.looks).some((t) => Object.values(t).flat().some((r) => r && meets(s, r.if) && r.more?.open?.some((o) => o.scene === id))));
 }
 
-export interface ActOut { ok?: boolean; text?: string; /** 틀린 카드, 줄, 칸(최고 난이도는 알려 주지 않는다) */ wrong?: string[]; /** 같은 카드를 두 번 틀리면 맞는 곳 */ fix?: Record<string, string>; /** 틀린 카드마다 어디를 볼지, 두 번 틀리면 이유 */ notes?: Record<string, string>; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
+export interface ActOut { ok?: boolean; text?: string; /** 틀린 카드, 줄, 칸(최고 난이도는 알려 주지 않는다) */ wrong?: string[]; /** 같은 카드를 두 번 틀리면 맞는 곳 */ fix?: Record<string, string>; /** 틀린 카드마다 어디를 볼지, 두 번 틀리면 이유 */ notes?: Record<string, string>; beats?: Beat[]; look?: { text: string; good: boolean; img?: string; note?: string; noteAt?: [number, number]; more?: Reply['more'] }; hint?: string; /** 새로 얻은 증거 */ got?: string[]; /** 장면이 끝났다 */ end?: boolean; next?: string; say?: string; /** 같은 장면을 다시 그린다 */ redo?: boolean; /** 센 수가 맞은 뒤 고를 말 */ says?: string[]; /** 손전등이 있다 */ light?: boolean; /** 가루 붓이 있다 */ brush?: boolean; /** 맞힌 낱말 */ word?: string; /** 낱말을 모두 맞혔다 · 방의 증거를 다 찾았다 */ full?: boolean; /** 찾은 묶음 */ group?: { name: string; words: string[] } }
 const nums = (v: unknown, max = 40): number[] => (Array.isArray(v) ? v.slice(0, max).map(Number) : []), str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '');
 const strs = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map(str) : []);
 /** 장면 안에서 한 일을 채점하고 상태를 바꾼다. s 는 고쳐 쓴다. 이상한 요청은 null */
@@ -241,19 +241,19 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       if (left.some((x) => x.ok!.includes(str(a.evidence)))) return { beats: [{ who: '나', text: '(좋은 증거야. 그런데 이 문장이 아니라 다른 문장과 부딪히는 것 같아. 문장을 넘기면서 다시 찾아보자.)' }] };
       s.miss++; t.lamps--;
       const out = t.lamps <= 0; if (out) { t.lamps = lampsOf(doc); t.hit = []; }
-      return { text: String(t.lamps), beats: [{ who: c.who, text: c.wrong }, { who: '나', text: out ? '(등불이 다 꺼졌다… 처음부터 다시 차근차근 들어 보자.)' : '(아니야. 이 말과 부딪히는 증거여야 해.)' }] };
+      return { text: String(t.lamps), beats: [{ who: c.who, text: c.no?.[str(a.evidence)] ?? c.wrong }, { who: '나', text: out ? '(등불이 다 꺼졌다… 처음부터 다시 차근차근 들어 보자.)' : '(아니야. 이 말과 부딪히는 증거여야 해.)' }] };
     }
     case 'room': {
       if (a.do === 'leave') { const n = c.leave.need.filter((x) => !s.ev.includes(x)).length; return n ? { ok: false, text: c.leave.text.replace('{n}', String(n)) } : end(); }
       if (a.do !== 'look') return null;
       const thing = c.map.stations.flatMap((x) => x.things).find((x) => x.id === a.thing), tool = str(a.tool);
-      if (!thing || (tool === 'light' && !s.done.includes('light'))) return null;
+      if (!thing || (tool === 'light' && !s.done.includes('light')) || (tool === 'brush' && !(c.brush && meets(s, c.brush))) || (tool === 'compare' && !c.before)) return null;
       add(s.seen, thing.id);
       const r = c.looks[thing.id]?.[tool]?.find((x) => meets(s, x.if));
-      if (!r) return { look: { good: false, text: c.plain.replace('{name}', thing.name) } };
+      if (!r) return { look: { good: false, text: (tool === 'compare' ? c.same ?? '어제와 똑같아요. 다른 곳을 볼까요?' : c.plain).replace('{name}', thing.name) } };
       const fresh = (r.give ?? []).some((x) => !s.ev.includes(x)) || (!!r.flag && !s.done.includes(r.flag));
       give(r.give); if (r.flag) add(s.done, r.flag);
-      return { look: { text: r.text, good: !!r.good || fresh, img: r.img, note: r.note, noteAt: r.noteAt, more: r.more }, got, light: s.done.includes('light') };
+      return { look: { text: r.text, good: !!r.good || fresh, img: r.img, note: r.note, noteAt: r.noteAt, more: r.more }, got, light: s.done.includes('light'), brush: !!c.brush && meets(s, c.brush) };
     }
     case 'count': {
       const v = nums(a.vals);
@@ -263,7 +263,7 @@ function actIn(id: string, doc: CaseDoc, s: CaseState, a: Record<string, unknown
       if (a.do === 'vals') return { ok: true, says: c.says };
       return [...new Set(nums(a.says))].sort().join() === c.sayOk.join() ? end() : bad('고른 것 가운데 표와 안 맞거나 빠진 것이 있어요.');
     }
-    case 'tape': { const f = c.frames[Number(a.frame)]; if (a.do !== 'keep' || !f) return null; give([f.give]); if (c.frames.every((x) => s.ev.includes(x.give))) add(s.done, id); return { ok: true, got, redo: true }; }
+    case 'tape': { const f = c.frames[Number(a.frame)]; if (a.do !== 'keep' || !f) return null; if (!f.give) return bad(f.no ?? '찾는 장면이 아니에요.'); give([f.give]); if (!c.frames.every((x) => !x.give || s.ev.includes(x.give))) return { ok: true, got, redo: true }; if (!c.next) { add(s.done, id); return { ok: true, got, redo: true }; } return end(); }
     case 'sql': {
       const q = c.asks.find((x) => !s.done.includes(x.ok));
       if (!q) return null;
@@ -327,7 +327,7 @@ export function checkDoc(doc: CaseDoc): string[] {
     cond(c.need, k); if (c.next) sc(c.next, k); c.give?.forEach((x) => ev(x, k));
     if (c.kind === 'talk') c.stages.forEach((st) => { if (!st.lines.some((l) => l.ok)) bad.push(`${k}: 거짓말이 없는 증언`); st.lines.forEach((l) => { l.ok?.forEach((x) => ev(x, k)); if (l.ok && !l.hit?.length) bad.push(`${k}: ${l.id} 대답 없음`); }); });
     if (c.kind === 'room') { c.leave.need.forEach((x) => ev(x, k)); const ids = new Set(c.map.stations.flatMap((x) => x.things.map((t) => t.id))); for (const [t, tools] of Object.entries(c.looks)) { if (!ids.has(t)) bad.push(`${k}: 없는 물건 ${t}`); Object.values(tools).flat().forEach((r) => { cond(r?.if, t); r?.give?.forEach((x) => ev(x, t)); r?.more?.open?.forEach((o) => sc(o.scene, t)); }); } }
-    if (c.kind === 'tape') c.frames.forEach((f) => ev(f.give, k));
+    if (c.kind === 'tape') { c.frames.forEach((f) => { if (f.give) ev(f.give, k); }); if (!c.frames.some((f) => f.give)) bad.push(`${k}: 증거가 되는 장면이 없음`); }
     if (c.kind === 'sql') c.asks.forEach((q) => { q.give.forEach((x) => ev(x, k)); if (!answerOf(q)) bad.push(`${k}: ${q.ok} 정답 없음`); });
     if (c.kind === 'desk') { const ids = c.pages.flatMap((p) => p.tables.flatMap((t) => { t.rows.forEach((x) => { if (x.cells.length !== t.heads.length) bad.push(`${k}: ${x.id} 칸 수`); }); return t.rows.map((x) => x.id); })); if (new Set(ids).size !== ids.length) bad.push(`${k}: 같은 줄 이름`); c.asks.forEach((q) => { q.give.forEach((x) => ev(x, k)); q.rows?.forEach((x) => { if (!ids.includes(x)) bad.push(`${k}: 없는 줄 ${x}`); }); if (!q.rows?.length && q.num === undefined) bad.push(`${k}: ${q.ok} 정답 없음`); }); }
     if (c.kind === 'board') c.claims.forEach((q) => { q.ev.forEach((x) => ev(x, k)); if (q.ev.length < q.need) bad.push(`${k}: ${q.id} 증거가 모자람`); });

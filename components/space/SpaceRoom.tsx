@@ -112,7 +112,8 @@ import { WideGround, WideSky, type Wide } from "./WideFx";
 import BigCall from "./BigCall";
 import { leftLabel, type TodayKey, type TodayProgress } from "@/lib/space/todayProgress";
 import { GUIDE as ZONE_GUIDE, type GuidePlace } from "@/lib/space/guide";
-import EscapeCase, { caseSpots, loadCase, type CaseView } from "./EscapeCase";
+import GolmokToys from "./GolmokToys";
+import { GOLMOK_TOYS, nearToy, type GolmokToy } from "@/lib/space/golmokToys";
 import CaseFiles, { CaseNotebook, loadCases, type CaseCard, type CaseLater } from "./CaseFiles";
 import GuideDialog from "./GuideDialog";
 import { nearRace } from "@/lib/space/race";
@@ -209,7 +210,7 @@ const PDDESK_BACK = 140;
 const STAFF_PUNCH = "studio:punch";
 const TeamDuelWatch = dynamic(() => import("./TeamDuelDialog").then((m) => m.TeamDuelWatch));
 
-type Stand = "apply" | "rank" | "hall" | `night-${NightStallId}` | "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings" | "guardian" | "race" | CreatorStand | GolmokShopId;
+type Stand = "apply" | "rank" | "hall" | `toy-${GolmokToy}` | `night-${NightStallId}` | "spirit" | "spring" | "cave" | "board" | "shop" | "gallery" | "nest" | "feed" | "train" | "quest" | "screen" | "wings" | "guardian" | "race" | CreatorStand | GolmokShopId;
 // 루루의 날개 상점 앞(문 아래)에 서면 E로 연다(2026-12-14 사용자 「루루의 날개 상점은 E키가 안 먹는 거 같은데」)
 const WING_SHOP = FANTASY.props.find((p) => p.kind === "fshop");
 const nearWingShop = (p: Spot) => !!WING_SHOP && Math.abs(p.x - WING_SHOP.x) <= 110 && p.y >= WING_SHOP.y + 8 && p.y <= WING_SHOP.y + 150;
@@ -510,6 +511,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [marketDay, setMarketDay] = useState(false); // 금, 토, 일: 입점 신청 자리에 야시장 팻말(GAME-338)
   const [rankOpen, setRankOpen] = useState(false); // 야시장 판매 랭킹(GAME-356)
   /** 골목 시장실(GAME-360)과 오늘 켜진 가로등. 골목에 들어올 때와 문제를 풀고 창을 닫을 때만 읽는다 */
+  const [toy, setToy] = useState<GolmokToy | null>(null); // 골목의 시계탑, 뽑기, 벽화(GAME-362)
   const [hallOpen, setHallOpen] = useState(false), [lights, setLights] = useState<Lights | null>(null);
   const [applyOpen, setApplyOpen] = useState(false); // 빈 노점의 입점 신청 안내(GAME-309)
   const [nightOpen, setNightOpen] = useState<NightStallId | null>(null);
@@ -714,7 +716,6 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   /** 골목 사건 파일(방탈출, GAME-270). 골목 마을에 들어갈 수 있는 사람만(2026-12-24, DB escape_open_for_me). 2026-12-23 사용자 「마을 위쪽에 두지말고 … npc가 처음에 미션을 주게」
    *  「이미 있는 존에서 단서를 찾게」 「나무 뒤에 숨겨진걸 E키」: 사건 인물과 빛나는 숨은 단서를 실제 존에 세우고, 가까이에서 E로 연다.
    *  상태는 들어올 때 한 번, 그 뒤로는 사건 창이 바뀔 때마다 받는다(주기 호출 없음) */
-  const [caseView, setCaseView] = useState<CaseView | null>(null);
   const [caseSpot, setCaseSpot] = useState<string | null>(null);
   const [nearCase, setNearCase] = useState<string | null>(null);
   const nearCaseRef = useRef<string | null>(null);
@@ -1770,7 +1771,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           setNearRoulette(whereRef.current === "office" && !mine.focus && nearLunch(mine));
           setNearCourseBoard(whereRef.current === "office" && !mine.focus && nearCourseBoard(mine));
           setNearBox(inVillage && !mine.focus && nearGiftBox(mine));
-          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? ((nearNightStall(mine) === "clothes" || (nearNightStall(mine) && goodsOpen())) ? `night-${nearNightStall(mine)!}` as const : (nearRank(mine) ? "rank" as const : nearHall(mine) ? "hall" as const : null) ?? golmokShopAt(mine) ?? nearKid(mine)?.id ?? null) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : applyRef.current && Math.hypot(mine.x - APPLY_STAND.x, mine.y - APPLY_STAND.y) < REACH ? "apply" : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < REACH) ?? null);
+          setNearStand(mine.focus ? null : whereRef.current === "creator" ? creatorStandAt(mine) : whereRef.current === "golmok" ? ((nearNightStall(mine) === "clothes" || (nearNightStall(mine) && goodsOpen())) ? `night-${nearNightStall(mine)!}` as const : (nearRank(mine) ? "rank" as const : nearHall(mine) ? "hall" as const : nearToy(mine) ? `toy-${nearToy(mine)!}` as const : null) ?? golmokShopAt(mine) ?? nearKid(mine)?.id ?? null) : whereRef.current === "fantasy" ? (nearSpiritWorkshop(mine) ? "spirit" : nearWingShop(mine) ? "wings" : nearGuardianHouse(mine) ? "guardian" : nearQuestBoard(mine) ? "quest" : !flying.current && !mine.sit && nearCaveEntrance(mine) ? "cave" : springRef.current && nearSpring(mine) ? "spring" : null) : whereRef.current === "office" ? (zoneOf(mine)?.id.startsWith("team") && nearDesk(mine) ? "screen" : null) : whereRef.current === "medieval" ? (nearNest(mine) ? "nest" : nearFeed(mine) ? "feed" : nearRace(mine) ? "race" : nearTrain(mine) ? "train" : null) : !inVillage ? null : applyRef.current && Math.hypot(mine.x - APPLY_STAND.x, mine.y - APPLY_STAND.y) < REACH ? "apply" : (Object.keys(STANDS) as ("board" | "shop" | "gallery" | "quest")[]).find((k) => Math.hypot(mine.x - STANDS[k].x, mine.y - STANDS[k].y) < REACH) ?? null);
           setNearScreen(inVillage && Math.hypot(mine.x - SPOT.x, mine.y - SPOT.y) < NEAR - 20);
           setGateOpen(!inVillage && [...live.current.values()].some((q) => q.place === "office" && nearGate(q)));
           setNearTag(whereRef.current !== "office" || mine.focus || nearLunch(mine) ? null : OFFICE_ZONES.find((z) => z.id.startsWith("team") && mine.x >= z.left && mine.x < z.right && mine.y >= z.top && mine.y < z.bottom && Math.hypot(mine.x - tagSpot(z).x, mine.y - tagSpot(z).y) < TAG_NEAR)?.id ?? null);
@@ -2042,7 +2043,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       tell("💧 정령의 샘의 기운을 받았어요. 1시간 동안 표식을 10개까지 둘 수 있어요.");
     });
   }, [tell]);
-  const openStand = useCallback((k: Stand) => { if (k.startsWith("night-")) setNightOpen(k.slice(6) as NightStallId); else if (k === "spirit") openSpiritWorkshop(); else if (k === "spring") askSpring(); else if (k === "cave") void enterCave(); else if (k === "apply") tentRef.current(); else if (k === "rank") setRankOpen(true); else if (k === "hall") setHallOpen(true); else if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "race") setRaceOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else if (k === "wings") openWingShop(); else if (k === "guardian") setGuardianOpen(true); else if (k in GOLMOK_SHOPS) setGmShop(k as GolmokShopId); else if (k in CREATOR_STANDS) setStudioOpen(k as CreatorStand); else setShopOpen(true); }, [openSpiritWorkshop, askSpring, enterCave]);
+  const openStand = useCallback((k: Stand) => { if (k.startsWith("night-")) setNightOpen(k.slice(6) as NightStallId); else if (k === "spirit") openSpiritWorkshop(); else if (k === "spring") askSpring(); else if (k === "cave") void enterCave(); else if (k === "apply") tentRef.current(); else if (k === "rank") setRankOpen(true); else if (k === "hall") setHallOpen(true); else if (k.startsWith("toy-")) setToy(k.slice(4) as GolmokToy); else if (k === "board") setBoardOpen(true); else if (k === "gallery") setPhotosOpen(true); else if (k === "nest") setNestOpen(true); else if (k === "feed") setFeedOpen(true); else if (k === "race") setRaceOpen(true); else if (k === "train") setTrainOpen(true); else if (k === "quest") setQuestOpen(true); else if (k === "screen") shareAct.current?.(); else if (k === "wings") openWingShop(); else if (k === "guardian") setGuardianOpen(true); else if (k in GOLMOK_SHOPS) setGmShop(k as GolmokShopId); else if (k in CREATOR_STANDS) setStudioOpen(k as CreatorStand); else setShopOpen(true); }, [openSpiritWorkshop, askSpring, enterCave]);
 
   // 가까이 지나가면 강아지가 혼잣말을 한다
   useEffect(() => {
@@ -2126,10 +2127,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     target.current = whereRef.current === "fantasy" && !flying.current ? fantasyBridgeTarget(point) : point;
   }
   // 사건 상태는 골목 마을을 연 사람만(DB escape_open_for_me), 들어올 때 한 번 받는다. 관리자만 받던 것을 2026-12-24 야시장 점검에서 고침
-  useEffect(() => { if (!golmokOn) return; let on = true; loadCase().then((v) => { if (on) setCaseView(v); }).catch(() => {}); return () => { on = false; }; }, [golmokOn]);
   const caseTick = `${creatorOn}${fantasyOn}${golmokOn}${caseDone}`; // 존이 새로 열리거나 사건을 풀면 목록도 다시 받는다(다음 사건이 나타난다)
   useEffect(() => { let on = true; loadCases().then((l) => { if (on) { setCases(l.cases); setCasesLater(l.later); } }).catch(() => {}); return () => { on = false; }; }, [caseTick]);
-  const spotsHere = useMemo<CaseHere[]>(() => [...caseSpots(caseView, where), ...cases.flatMap((c) => c.spots.filter((p) => p.zone === where).map((p) => ({ id: `${c.id}:${p.id}`, name: p.name, left: p.hot ? 1 : 0, label: p.label, at: { zone: p.zone, x: p.x, y: p.y, npc: p.char, img: p.img, w: p.w } })))], [caseView, cases, where]);
+  const spotsHere = useMemo<CaseHere[]>(() => [...cases.flatMap((c) => c.spots.filter((p) => p.zone === where).map((p) => ({ id: `${c.id}:${p.id}`, name: p.name, left: p.hot ? 1 : 0, label: p.label, at: { zone: p.zone, x: p.x, y: p.y, npc: p.char, img: p.img, w: p.w } })))], [cases, where]);
   // 새로 단 문은 지나갈 수 없게 막는다(오피스에는 집이 없어 다른 막힌 칸과 겹치지 않는다)
   useEffect(() => { const m = mapOf(where), d = where === "office" ? spotsHere.filter((q) => q.at.img) : []; if (!d.length) return; m.setExtraBlocks(d.map((q) => ({ left: q.at.x - (q.at.w ?? 190) / 2, right: q.at.x + (q.at.w ?? 190) / 2, top: q.at.y - 50, bottom: q.at.y }))); return () => m.setExtraBlocks([]); }, [spotsHere, where]);
   useEffect(() => {
@@ -2388,6 +2388,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
     if (p.kind === "cr-archl" || p.kind === "gm-archl") return { title: p.kind === "cr-archl" ? "마을로 나가기" : "크리에이터 스튜디오로 나가기", go: () => goDoor("out") };
     if (STAND_PROPS[p.kind]) { const k = STAND_PROPS[p.kind]; return { title: CREATOR_STANDS[k].label, go: () => setStudioOpen(k) }; }
     if (p.kind === "gm-office") return { title: "로아의 시장실 들어가기", go: () => setHallOpen(true) };
+    const toyHere = (Object.keys(GOLMOK_TOYS) as GolmokToy[]).find((k) => GOLMOK_TOYS[k].kind === p.kind); if (toyHere) return { title: GOLMOK_TOYS[toyHere].label, go: () => setToy(toyHere) };
     if (p.kind === "gm-rank") return { title: "야시장 판매 랭킹 보기", go: () => setRankOpen(true) };
     if (p.kind.startsWith("gm-stall") && goodsOpen()) {
       const id = (Object.keys(NIGHT_STALLS) as NightStallId[]).find((k) => NIGHT_STALLS[k].kind === p.kind), shop = id ? null : stalls?.stalls.find((q) => q.slot === (STUDENT_STALLS as readonly string[]).indexOf(p.kind) + 1);
@@ -2866,6 +2867,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {/* 손수레 자리의 판매 랭킹 게시판(GAME-356) */}
         {where === "golmok" && GOLMOK.props.filter((p) => p.kind === "gm-rank").map((p) => <button key="rank-label" type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: p.x, top: p.y - p.h - 14 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setRankOpen(true); }}>🏆 야시장 판매 랭킹</button>)}
         {/* 로아의 시장실(GAME-360) */}
+        {where === "golmok" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: GOLMOK_TOYS.gacha.x, top: GOLMOK_TOYS.gacha.y - 335 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setToy("gacha"); }}>🔮 SQL 빈칸 뽑기</button>}
         {where === "golmok" && <button type="button" className={styles.mailLabel} tabIndex={-1} style={{ left: HALL_AT.x, top: HALL_AT.y - 170 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setHallOpen(true); }}>🏛️ 로아의 시장실{lights && ` 🏮 ${lights.lit}/${lights.lamps}`}</button>}
         {/* 탈것이 지나간 흔적(GAME-307) */}
         <RideTrails people={() => live.current} place={where} />
@@ -3483,7 +3485,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {sheepNear !== null && sheepGot === null && !sheepOpen && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.grab} onPointerDown={(e) => { e.stopPropagation(); catchSheep(sheepNear); }}><kbd>E</kbd> 🐑 붉은 양 잡기!</button>}
       {nearBox && !door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => setBoxOpen(true)}><kbd>E</kbd> 🎁 오늘의 선물상자 열기</button>}
       {door && !nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => openDoor.current(door)}><kbd>E</kbd> {door === "library" ? "📚 책장 열기" : door === "office" ? "🏢 오피스 들어가기" : door === "medieval" ? "🏰 중세 왕국 가기" : door === "creator" ? (admin ? "🎬 크리에이터 스튜디오 가기" : "🎬 크리에이터 스튜디오, 준비 중") : door === "fantasy" ? "🗺️ 판타지 모험대 가기" : door === "golmok" ? "🏮 골목 마을 가기" : door === "cosmos" ? "🚀 우주 연구소 가기" : door === "out" ? (roomHouse(where) ? "🚪 집 밖으로 나가기" : where === "fantasy" ? "🏰 중세 왕국으로 나가기" : where === "golmok" ? "🎬 스튜디오로 나가기" : where === "cosmos" ? "🏮 골목 마을로 나가기" : "🌳 마을로 나가기") : "📺 라이브 강의실 들어가기"}</button>}
-      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "apply" && marketDay ? (gmNight ? "🏮 야시장 가기" : "🏮 야시장 여는 때 보기") : nearStand === "apply" ? "🎪 야시장 입점 신청하기" : nearStand === "rank" ? "🏆 야시장 판매 랭킹 보기" : nearStand === "hall" ? "🏛️ 로아의 시장실 들어가기" : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myScreen ? "🖥️ 화면 공유 끝내기" : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
+      {nearStand && !nearMail && !door && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openStand(nearStand); }}><kbd>E</kbd> {nearStand.startsWith("night-") ? (gmNight ? `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].label}, 반값` : `${NIGHT_STALLS[nearStand.slice(6) as NightStallId].day}, 오픈 준비 중`) : nearStand in GOLMOK_SHOPS ? GOLMOK_SHOPS[nearStand as GolmokShopId].label : nearStand in CREATOR_STANDS ? CREATOR_STANDS[nearStand as CreatorStand].label : nearStand === "cave" ? "동굴 들어가기" : nearStand === "spirit" ? "내 정령 알아보기" : nearStand === "spring" ? "💧 샘의 기운 받기, 표식 10개까지 (1시간)" : nearStand === "apply" && marketDay ? (gmNight ? "🏮 야시장 가기" : "🏮 야시장 여는 때 보기") : nearStand === "apply" ? "🎪 야시장 입점 신청하기" : nearStand === "rank" ? "🏆 야시장 판매 랭킹 보기" : nearStand === "hall" ? "🏛️ 로아의 시장실 들어가기" : nearStand.startsWith("toy-") ? GOLMOK_TOYS[nearStand.slice(4) as GolmokToy].label : nearStand === "board" ? "📋 마을 게시판 보기" : nearStand === "gallery" ? "📷 마을 사진관 보기" : nearStand === "nest" ? "🥚 용 둥지: 드래곤 알 사기" : nearStand === "feed" ? "🧪 펫 영양제 사기" : nearStand === "race" ? "🐉 드래곤 경마장: 발자국 걸기" : nearStand === "train" ? "🗡️ 훈련장: 파이썬 훈련" : nearStand === "quest" ? "📜 오늘의 의뢰 보기" : nearStand === "wings" ? "🪽 루루의 날개 상점" : nearStand === "guardian" ? "🐉 오방신수의 집: 신수 모시기" : nearStand === "screen" ? (myScreen ? "🖥️ 화면 공유 끝내기" : "🖥️ 화면 공유하기") : "🛍️ 발자국 상점 들어가기"}</button>}
       {nearHouse && !houseOpen && !door && !nearStand && !nearBox && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && <button type="button" className={styles.sit} onClick={() => { keys.current.clear(); target.current = null; openHouse.current(nearHouse); }}><kbd>E</kbd> {houseHint(nearHouse, houseBoard)}</button>}
       {nearMail && !closeNpc && !(botOn && nearBot) && !talk && !focusOpen && !mine?.focus && <button type="button" className={styles.sit} onClick={() => setMailOpen(true)}><kbd>E</kbd> 📮 우편함에 의견과 버그 신고 넣기</button>}
       {linkAsk && <LinkDialog {...linkAsk} onClose={() => setLinkAsk(null)} />}
@@ -3752,6 +3754,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
       {cave && where === "fantasy" && <CaveBossDialog initial={cave.initial} visit={cave.visit} onClose={() => setCave(null)} onCallTeam={callCaveTeam} />}
       {spiritOpen && where === "fantasy" && <SpiritWorkshopDialog onClose={() => setSpiritOpen(false)} offer={blessing} onOffer={setBlessing} />}
       {hallOpen && where === "golmok" && <GolmokHall onLights={setLights} onClose={() => setHallOpen(false)} />}
+      {toy && where === "golmok" && <GolmokToys toy={toy} onLights={setLights} onClose={() => setToy(null)} />}
       {rankOpen && where === "golmok" && <StallRankDialog onClose={() => setRankOpen(false)} />}
       {applyOpen && <StallApplyDialog onBoard={setStalls} onClose={() => setApplyOpen(false)} />}
       {stallOpen !== null && stalls && where === "golmok" && <StallDialog key={stallOpen} id={stallOpen} board={stalls} onBoard={setStalls} onClose={() => setStallOpen(null)} />}
@@ -3777,7 +3780,6 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         </div>
       )}
       {raceOpen && <RaceDialog images={village} onBet={() => setRaceKick((k) => k + 1)} onClose={() => setRaceOpen(false)} />}
-      {caseSpot && !caseSpot.includes(":") && <EscapeCase spot={caseSpot} onView={setCaseView} onClose={() => setCaseSpot(null)} />}
       {caseSpot?.includes(":") && <CaseFiles key={caseSpot} spot={caseSpot} look={caseLook(mine ? looks[lookOf(mine)] : undefined)} onView={seeCase} onClose={(say) => { setCaseSpot(null); if (say) tell(say); }} />}
       {notebook && <CaseNotebook cases={cases} later={casesLater} where={where} onView={seeCase} onMap={() => { setNotebook(false); keys.current.clear(); setBigMap(true); }} onGo={(id, zone) => { setNotebook(false); setCaseWay(id); if (zone !== where) jumpTo(zone as Where, () => setCaseWay(null)); }} onClose={() => setNotebook(false)} />}
       {guideOpen && <GuideDialog where={todoZone(where)} creatorOn={creatorOn} golmokOn={golmokOn} onApply={stalls ? () => { setGuideOpen(false); setApplyOpen(true); } : undefined} onGo={(p) => { keys.current.clear(); goal.current = null; target.current = p; }} onClose={() => { setGuideOpen(false); setTodayVer((v) => v + 1); }} />}
