@@ -52,7 +52,7 @@ export default function Student({ code, name: known = '', team: near = null, com
     <div className={styles.card} data-compact={compact || undefined}>
       <p className={styles.top}><span>{mine !== null ? `${view.teams[mine]} ${me?.name}` : view.course}</span>{step.at === 'lobby' && <button type="button" disabled={busy} onClick={() => { if (window.confirm('이 팀에서 나갈까요?')) void act({ do: 'leave' }); }}>팀 나가기</button>}{step.at === 'ask' && !ready && <b data-hurry={left <= 5 || undefined} role="timer">{left}초</b>}</p>
       {step.at === 'lobby' && mine !== null && me && <><h2 className={styles.big}>{view.teams[mine]}에 들어왔어요! 🎉</h2><p className={styles.label} style={{ textAlign: 'center' }}>우리 팀 {me.mates.length + 1}명</p><ul className={styles.sent}>{[me.name, ...me.mates].map((n, i) => <li key={i}>{n}</li>)}</ul><Invite me={me} act={act} busy={busy} /><p className={styles.soft}>다 모이면 강사가 시작해요. 이 화면을 닫지 말고 기다려 주세요.</p></>}
-      {step.at === 'intro' && kind && view.item && <><p className={styles.kind}>{kind.icon} {kind.name}</p><h2 className={styles.big}>{view.item.title}</h2><ul className={styles.rules}>{kind.rules.map((r) => <li key={r}>{r}</li>)}</ul></>}
+      {step.at === 'intro' && kind && view.item && <><p className={styles.kind}>{kind.icon} {kind.name}</p><h2 className={styles.big}>{view.item.title}</h2><ul className={styles.rules}>{kind.rules.map((r) => <li key={r}>{r}</li>)}{view.item.kind === 'telepathy' && me && me.mates.length + 1 < view.size && <li>🤖 우리 팀은 자리가 비어서 <b>AI 팀원</b>이 함께해요. 다른 팀이 적은 단어에서 5개를 뽑아 답해요</li>}</ul></>}
       {step.at === 'ask' && view.round && (ready > 0 ? <><p className={styles.soft}>{view.item?.title} {view.round.no} / {view.item?.rounds}</p>{view.round.x > 1 && <p className={styles.chance} data-x={view.round.x}>x{view.round.x} 찬스!</p>}<p className={styles.count} aria-live="assertive">{ready}</p></> : <Ask key={`${step.item}-${step.round}`} view={view} me={saved?.me ?? ''} round={`${step.item}-${step.round}`} left={left} onLost={() => void load()} />)}
       {step.at === 'result' && view.result && <Result view={view} mine={mine} />}
       {(step.at === 'intro' || step.at === 'result') && !!me?.free.length && <Invite me={me} act={act} busy={busy} />}
@@ -169,8 +169,8 @@ function Result({ view, mine }: { view: PlayView; mine: number | null }) {
   return (
     <>
       {r.kind === 'quiz' ? <p className={styles.lead}>정답은 <b>{NUM[r.answer]} {view.round?.c?.[r.answer]}</b></p> : <p className={styles.lead}>주제 <b>{view.round?.q}</b></p>}
-      <h2 className={styles.big}>{!row ? '이번 판은 쉬었어요' : row.gained ? `우리 팀 +${row.gained}점${row.first ? ' ⚡ 가장 먼저!' : ''}` : r.kind === 'telepathy' && row.sent < 2 ? '2명 이상 내야 통해요' : '이번엔 0점, 다음 판에 역전!'}</h2>
-      {r.kind === 'telepathy' && row && <><p className={styles.lead}>텔레파시 <b>{row.match}%</b></p>{!!row.words?.length && <ul className={styles.sent}>{row.words.map((w) => <li key={w.w}>{w.w} <small>{w.n}명</small></li>)}</ul>}</>}
+      <h2 className={styles.big}>{!row ? '이번 판은 쉬었어요' : row.gained ? `우리 팀 +${row.gained}점${row.first ? ' ⚡ 가장 먼저!' : ''}` : r.kind === 'telepathy' && row.sent < 2 && !row.ai ? '2명 이상 내야 통해요' : '이번엔 0점, 다음 판에 역전!'}</h2>
+      {r.kind === 'telepathy' && row && <><p className={styles.lead}>텔레파시 <b>{row.match}%</b></p>{!!row.words?.length && <ul className={styles.sent}>{row.words.map((w) => <li key={w.w}>{w.w} <small>{w.n}명</small></li>)}</ul>}{row.ai && <p className={styles.soft}>🤖 AI 팀원이 적은 단어: {row.ai.join(', ')}</p>}</>}
       <Board view={view} mine={mine ?? undefined} />
     </>
   );

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeTeams, boardOf, cleanPlan, cleanWords, nextStep, sameKey, scoreQuiz, scoreTelepathy } from '../lib/play/model.ts';
+import { activeTeams, aiWords, boardOf, cleanPlan, cleanWords, nextStep, sameKey, scoreQuiz, scoreTelepathy, shortTeams } from '../lib/play/model.ts';
 const Q = { q: '문제', c: ['가', '나', '다', '라'], a: 2, x: 1 };
 const plan = { teams: 10, items: [{ id: 'a', kind: 'quiz', title: '강사 퀴즈', seconds: 20, questions: [Q, { ...Q, x: 4 }] }, { id: 'b', kind: 'telepathy', title: '', seconds: 60, topics: [{ t: 'AI', x: 1 }] }], guide: { title: '출석', body: '하루 한 번', href: '/space' } };
 const A = (pid, team, at, rest) => ({ pid, team, at, ...rest });
@@ -40,4 +40,24 @@ test('점수판: 같은 점수는 같은 등수, 전 등수도 준다', () => {
   assert.deepEqual(activeTeams([{ team: 3 }], { 1: 10 }, 10), [1, 3]);
   const b = boardOf([0, 1, 2], { 0: 10, 1: 40, 2: 10 }, { 0: 10, 2: 5 });
   assert.deepEqual(b.map((r) => [r.team, r.rank, r.was]), [[1, 1, 3], [0, 2, 1], [2, 2, 2]]);
+});
+test('AI 팀원: 모자란 팀에만 들어가고, 다른 팀이 적은 단어에서 뽑아 사람과 똑같이 비교한다', () => {
+  assert.deepEqual(shortTeams([{ team: 0 }, { team: 0 }, { team: 1 }, { team: -1 }], 2), [1]);
+  const full = [A('1', 0, 1, { words: ['가', '나', '다'] }), A('2', 0, 2, { words: ['가', '나', '라'] }), A('3', 1, 3, { words: ['가', '마'] })];
+  const first = () => 0;
+  assert.deepEqual(aiWords(full, 1, undefined, first), ['가', '나', '다', '라']); assert.deepEqual(aiWords(full, 1, (w) => w === '나', () => 0.999), ['라', '가', '다']);
+  const r = scoreTelepathy(1, full, undefined, [1], first).rows, one = r.find((t) => t.team === 1);
+  assert.deepEqual([one.match, one.gained, one.ai.length, r.find((t) => t.team === 0).ai], [20, 2, 4, undefined]); // 혼자 남아도 점수를 얻는다
+  assert.equal(scoreTelepathy(1, [full[2]], undefined, [1]).rows[0].ai, undefined); // 다른 팀 답이 없으면 AI도 없다
+});
+test('AI 팀원: 보통 팀원 한 명만큼만 통한다(사람 4명 팀과 3명 + AI 팀의 평균이 비슷하다)', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const person = () => { const o = new Set(); while (o.size < 5) o.add(`w${Math.floor(rnd() ** 2 * 25)}`); return [...o]; };
+  let human = 0, bot = 0; const N = 1500;
+  for (let n = 0; n < N; n++) {
+    const list = Array.from({ length: 39 }, (_, i) => A(String(i), i === 38 ? 9 : Math.floor(i / 4), i, { words: person() })).filter((a) => a.pid !== '38');
+    const rows = scoreTelepathy(1, list, undefined, [9], rnd).rows; // 36, 37번은 9팀 두 명 + AI
+    human += rows.filter((t) => t.team < 9).reduce((s, t) => s + t.match, 0) / 9; bot += rows.find((t) => t.team === 9).match;
+  }
+  assert.ok(Math.abs(human - bot) / N < 3, `${human / N} ${bot / N}`);
 });

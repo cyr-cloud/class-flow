@@ -2,7 +2,7 @@
 // 레크레이션 강사 화면 (CLS-148). 프로젝터에 띄우는 큰 화면이라 정답은 공개하기 전까지 나오지 않는다. seat면 오피스 대표 자리의 작은 창
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { KIND, type Player } from '@/lib/play/model';
+import { KIND, shortTeams, type Player } from '@/lib/play/model';
 import type { HostCommand } from '@/lib/play/store';
 import Board from './Board';
 import { playPost, usePlay } from './usePlay';
@@ -35,6 +35,7 @@ export default function Host({ code, host, joinUrl, backHref, seat = false }: { 
   const it = view.item, kind = it ? KIND[it.kind] : null, sent = Object.values(view.host?.sent ?? {}).reduce((a, b) => a + b, 0);
   const lastRound = !!it && !!view.round && view.round.no === it.rounds, lastItem = !it || it.no === it.total;
   const label = at === 'lobby' ? '시작하기' : at === 'intro' ? (it?.kind === 'quiz' ? '1번 문제 내기' : '첫 주제 내기') : at === 'ask' ? '결과 공개' : at === 'result' ? (!lastRound ? (it?.kind === 'quiz' ? '다음 문제' : '다음 주제') : !lastItem ? '다음 게임' : '마무리') : '최종 순위';
+  const helped = shortTeams(people, view.size);
   const byTeam = view.teams.map((name, i) => ({ name, i, list: people.filter((p) => p.team === i) }));
   const join = (
     <div className={styles.joinBox}>
@@ -74,7 +75,7 @@ export default function Host({ code, host, joinUrl, backHref, seat = false }: { 
             </div>
           </div>
         )}
-        {at === 'intro' && kind && it && <div className={styles.center}><p className={styles.emoji}>{kind.icon}</p><h1 className={styles.huge}>{it.title}</h1><ul className={styles.rules}>{kind.rules.map((r) => <li key={r}>{r}</li>)}</ul><p className={styles.lead}>한 {it.kind === 'quiz' ? '문제' : '판'}에 {it.seconds}초, 모두 {it.rounds}{it.kind === 'quiz' ? '문제' : '판'}</p></div>}
+        {at === 'intro' && kind && it && <div className={styles.center}><p className={styles.emoji}>{kind.icon}</p><h1 className={styles.huge}>{it.title}</h1><ul className={styles.rules}>{kind.rules.map((r) => <li key={r}>{r}</li>)}{it.kind === 'telepathy' && helped.length > 0 && <li>🤖 AI 팀원이 들어가는 팀: <b>{helped.map((t) => view.teams[t]).join(', ')}</b><br />AI는 다른 팀이 적은 단어에서 5개를 뽑아 답해요</li>}</ul><p className={styles.lead}>한 {it.kind === 'quiz' ? '문제' : '판'}에 {it.seconds}초, 모두 {it.rounds}{it.kind === 'quiz' ? '문제' : '판'}</p></div>}
         {at === 'ask' && view.round && (
           <div className={styles.center}>
             {view.round.x > 1 && <p className={styles.chance} data-x={view.round.x}>x{view.round.x} {view.round.x === 4 ? '역전 찬스!' : '찬스!'}</p>}
@@ -94,7 +95,7 @@ export default function Host({ code, host, joinUrl, backHref, seat = false }: { 
               {view.result.rows.some((r) => r.first) && <p className={styles.lead}>⚡ 가장 먼저 맞힌 팀 <b>{view.teams[view.result.rows.find((r) => r.first)!.team]}</b></p>}
             </> : <>
               <h1 className={styles.mid}>{view.round.q}</h1>
-              <ul className={styles.tele}>{view.result.rows.map((r) => <li key={r.team}><b>{view.teams[r.team]}</b><strong>{r.match}%</strong><span>{r.sent < 2 ? '2명 이상 내야 통해요' : r.words?.length ? r.words.slice(0, 3).map((w) => <i key={w.w}>{w.w}<small>{w.n}명</small></i>) : '하나도 안 통했어요'}</span></li>)}</ul>
+              <ul className={styles.tele}>{view.result.rows.map((r) => <li key={r.team}><b>{view.teams[r.team]}</b><strong>{r.match}%</strong><span>{r.ai && <em className={styles.bot} title="AI 팀원이 함께했어요">🤖</em>}{r.sent < 2 && !r.ai ? '2명 이상 내야 통해요' : r.words?.length ? r.words.slice(0, 3).map((w) => <i key={w.w}>{w.w}<small>{w.n}명</small></i>) : '하나도 안 통했어요'}</span></li>)}</ul>
             </>}
           </div>
           {!seat && <Board view={view} />}

@@ -4,7 +4,7 @@ import 'server-only';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { hasBadWord } from '@/chat-server/badwords.mjs';
 import { kv } from '@/lib/live/storage';
-import { CODE_RE, cleanWords, GRACE_MS, multOf, nextStep, READY_MS, roundsOf, scoreQuiz, scoreTelepathy, type Answer, type Player, type PlayPlan, type PlayView, type RoundResult, type Step } from './model';
+import { CODE_RE, cleanWords, GRACE_MS, multOf, nextStep, READY_MS, roundsOf, scoreQuiz, shortTeams, TEAM_SIZE, scoreTelepathy, type Answer, type Player, type PlayPlan, type PlayView, type RoundResult, type Step } from './model';
 
 interface Stored {
   code: string; owner: string; /** 진행 열쇠의 해시(큰 화면과 오피스에서 같이 쓰게 네 개까지) */ host: string[]; dayId: string; course: string; plan: PlayPlan; teams: string[]; step: Step; rev: number; at: number;
@@ -102,7 +102,7 @@ export const playerId = (code: string, secret: string) => hash(`${code}:${secret
 function view(s: Stored): PlayView {
   const step = s.step, it = 'item' in step ? s.plan.items[step.item] : null, r = 'round' in step ? step.round : -1;
   return {
-    code: s.code, rev: s.rev, now: Date.now(), course: s.course, teams: s.teams, active: s.seen, step,
+    code: s.code, rev: s.rev, now: Date.now(), course: s.course, teams: s.teams, size: s.plan.size ?? TEAM_SIZE, active: s.seen, step,
     item: it && 'item' in step ? { no: step.item + 1, total: s.plan.items.length, kind: it.kind, title: it.title, rounds: roundsOf(it), seconds: it.seconds } : null,
     // 3초를 세는 동안에는 문제를 보내지 않는다(먼저 읽는 사람이 없게)
     round: it && r >= 0 ? { no: r + 1, x: multOf(it, r), ...(step.at === 'ask' && Date.now() < s.startsAt - 300 ? { q: '' } : it.kind === 'quiz' ? { q: it.questions[r].q, c: it.questions[r].c } : { q: it.topics[r].t }) } : null,
@@ -247,7 +247,7 @@ export async function hostCommand(code: string, token: string, c: HostCommand): 
       if (st.at === 'ask') { next.startsAt = Date.now() + READY_MS; next.endsAt = next.startsAt + s.plan.items[st.item].seconds * 1000; next.before = s.scores; next.result = null; }
       if (c.do === 'next' && st.at === 'result' && s.step.at === 'ask') {
         const it = s.plan.items[st.item], answers = await readAll<Answer>(roundKey(s));
-        next.result = it.kind === 'quiz' ? scoreQuiz(it.questions[st.round], answers) : scoreTelepathy(multOf(it, st.round), answers, hasBadWord);
+        next.result = it.kind === 'quiz' ? scoreQuiz(it.questions[st.round], answers) : scoreTelepathy(multOf(it, st.round), answers, hasBadWord, shortTeams(await readAll<Player>(`playp:${code}:`), s.plan.size ?? TEAM_SIZE));
         next.before = s.scores;
         next.scores = { ...s.scores };
         for (const r of next.result.rows) next.scores[r.team] = (next.scores[r.team] ?? 0) + r.gained;

@@ -2,7 +2,7 @@
 // 레크레이션 게임 순서와 문제 적기 (CLS-148)
 import { useActionState, useState } from 'react';
 import { GUIDE, GUIDE_ZONES } from '@/lib/space/guide';
-import { KIND, MAX_ITEMS, MAX_ROUNDS, MAX_TEAMS, MULTS, roundsOf, type Mult, type PlayItem, type PlayPlan, type QuizQuestion } from '@/lib/play/model';
+import { KIND, MAX_ITEMS, MAX_ROUNDS, MAX_SIZE, MAX_TEAMS, MULTS, roundsOf, type Mult, type PlayItem, type PlayPlan, type QuizQuestion } from '@/lib/play/model';
 import { savePlayPlan, type PlayFormState } from './playActions';
 
 const box = 'w-full rounded-xl border border-line-strong bg-paper px-3 py-2 text-[15px] text-ink focus:border-mocha focus:outline-none';
@@ -33,9 +33,15 @@ export function PlayForm({ slug, day, initial }: { slug: string; day: string; in
     <form action={save} className="mt-4 grid gap-4">
       <input type="hidden" name="slug" value={slug} /><input type="hidden" name="day" value={day} />
       <input type="hidden" name="plan" value={JSON.stringify(plan)} />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
       <label className="flex items-center gap-2 text-sm font-semibold text-ink">팀 수
         <select value={plan.teams} onChange={(e) => setPlan((p) => ({ ...p, teams: Number(e.target.value) }))} className="rounded-xl border border-line-strong bg-paper px-3 py-1.5 font-normal">{Array.from({ length: MAX_TEAMS - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}팀</option>)}</select>
       </label>
+      <label className="flex items-center gap-2 text-sm font-semibold text-ink">한 팀 인원
+        <select value={plan.size} onChange={(e) => setPlan((p) => ({ ...p, size: Number(e.target.value) }))} className="rounded-xl border border-line-strong bg-paper px-3 py-1.5 font-normal">{Array.from({ length: MAX_SIZE - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}명</option>)}</select>
+      </label>
+      <p className="text-xs text-mute">인원이 모자란 팀은 텔레파시에 🤖 AI 팀원이 들어가요.</p>
+      </div>
 
       <ol className="grid gap-3">
         {plan.items.map((it, i) => (

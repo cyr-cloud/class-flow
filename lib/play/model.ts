@@ -7,14 +7,14 @@ export interface Topic { t: string; x: Mult }
 interface Base { id: string; title: string; seconds: number }
 export type PlayItem = (Base & { kind: 'quiz'; questions: QuizQuestion[] }) | (Base & { kind: 'telepathy'; topics: Topic[] });
 export interface PlayGuide { title: string; body: string; href: string }
-export interface PlayPlan { teams: number; items: PlayItem[]; guide: PlayGuide | null }
+export interface PlayPlan { teams: number; /** 한 팀 인원. 모자란 팀은 텔레파시에 AI 팀원이 들어간다 */ size: number; items: PlayItem[]; guide: PlayGuide | null }
 
 export const KIND = {
   quiz: { icon: '🙋', name: '팀 퀴즈', rules: ['보기 넷 중 하나를 골라요. 한 번 고르면 바꿀 수 없어요', '팀원 중 한 명만 맞혀도 우리 팀 10점', '가장 먼저 맞힌 팀은 5점 더'] },
   telepathy: { icon: '🔮', name: '팀 텔레파시', rules: ['주제를 보고 떠오르는 단어 5개를 적어요', '팀원과 상의하지 않기! 말도 눈빛도 안 돼요', '서로 같은 단어를 적을수록 점수가 올라요. 모두 통하면 10점'] },
 } as const;
 export const QUIZ_POINT = 10, QUIZ_FIRST = 5, TELE_POINT = 10, TELE_WORDS = 5;
-export const MAX_TEAMS = 12, MAX_ITEMS = 6, MAX_ROUNDS = 20, READY_MS = 3000, GRACE_MS = 2500;
+export const MAX_TEAMS = 12, TEAM_SIZE = 4, MAX_SIZE = 8, MAX_ITEMS = 6, MAX_ROUNDS = 20, READY_MS = 3000, GRACE_MS = 2500;
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max) : '');
 const line = (v: unknown, max: number) => text(v, max * 2).replace(/\s+/g, ' ').slice(0, max);
@@ -50,7 +50,7 @@ export function cleanPlan(v: unknown): { ok: true; plan: PlayPlan } | { ok: fals
   }
   const g = p.guide, title = line(g?.title, 60), href = line(g?.href, 300);
   if (href && !/^(https:\/\/|\/[^/])/.test(href)) return { ok: false, message: '콘텐츠 안내의 링크는 https:// 또는 / 로 시작해야 해요.' };
-  return { ok: true, plan: { teams: whole(p.teams, 2, MAX_TEAMS, 10), items, guide: title ? { title, body: text(g?.body, 600), href } : null } };
+  return { ok: true, plan: { teams: whole(p.teams, 2, MAX_TEAMS, 10), size: whole(p.size, 2, MAX_SIZE, TEAM_SIZE), items, guide: title ? { title, body: text(g?.body, 600), href } : null } };
 }
 
 export const roundsOf = (it: PlayItem) => (it.kind === 'quiz' ? it.questions.length : it.topics.length);
@@ -70,7 +70,7 @@ export function nextStep(plan: PlayPlan, s: Step): Step {
 /** team이 -1이면 아직 팀이 없다(초대를 기다리는 사람) */
 export interface Player { pid: string; name: string; team: number }
 export interface Answer { pid: string; team: number; at: number; choice?: number; words?: string[] }
-export interface TeamResult { team: number; gained: number; sent: number; /** 퀴즈: 맞힌 사람 수 */ right?: number; first?: boolean; /** 텔레파시: 통한 정도(0~100)와 겹친 단어 */ match?: number; words?: { w: string; n: number }[] }
+export interface TeamResult { team: number; gained: number; sent: number; /** 퀴즈: 맞힌 사람 수 */ right?: number; first?: boolean; /** 텔레파시: 통한 정도(0~100)와 겹친 단어 */ match?: number; words?: { w: string; n: number }[]; /** 모자란 팀에 들어간 AI 팀원이 적은 단어 */ ai?: string[] }
 export type RoundResult = { kind: 'quiz'; x: Mult; answer: number; counts: number[]; rows: TeamResult[] } | { kind: 'telepathy'; x: Mult; rows: TeamResult[] };
 
 /** 띄어쓰기, 문장부호, 대소문자만 다르면 같은 단어 */
@@ -95,18 +95,39 @@ export function scoreQuiz(q: QuizQuestion, answers: Answer[]): RoundResult {
   return { kind: 'quiz', x: q.x, answer: q.a, counts: q.c.map((_, i) => answers.filter((a) => a.choice === i).length), rows };
 }
 
-/** 낸 팀원끼리 둘씩 비교해 겹친 단어 비율을 평균 낸다. 3명인 팀과 4명인 팀이 같은 조건이 된다 */
-export function scoreTelepathy(x: Mult, answers: Answer[], hide: (w: string) => boolean = () => false): RoundResult {
+/** 인원이 모자란 팀(들어온 사람이 있는데 정한 인원보다 적은 팀) */
+export const shortTeams = (players: { team: number }[], size: number) => [...new Set(players.map((p) => p.team))].filter((t) => t >= 0 && players.filter((p) => p.team === t).length < size).sort((a, b) => a - b);
+/** AI 팀원의 답: 그 팀을 뺀 다른 팀이 적은 단어에서 무작위로 5개. 많이 나온 단어일수록 잘 뽑혀서 보통 팀원 한 명만큼 통한다.
+ *  (가장 많이 나온 5개로 답하면 사람보다 훨씬 잘 통해 유리했다. 2027-01-03 사용자 「이러면 너무 유리한거아님?」, 모의 시험으로 비교) */
+export function aiWords(answers: Answer[], team: number, hide: (w: string) => boolean = () => false, random: () => number = Math.random): string[] {
+  let pool = answers.filter((a) => a.team !== team).flatMap((a) => a.words ?? []).filter((w) => !hide(w));
+  const out: string[] = [];
+  while (out.length < TELE_WORDS && pool.length) {
+    const w = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))], k = sameKey(w);
+    out.push(w);
+    pool = pool.filter((o) => sameKey(o) !== k);
+  }
+  return out;
+}
+/** 둘씩 비교해 겹친 단어 비율의 평균(0~100) */
+function matchOf(list: string[][]): number {
+  const sets = list.map((w) => new Set(w.map(sameKey)));
+  let sum = 0, pairs = 0;
+  for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) { pairs++; sum += [...sets[i]].filter((k) => sets[j].has(k)).length / TELE_WORDS; }
+  return pairs ? Math.round((sum / pairs) * 100) : 0;
+}
+
+/** 낸 팀원끼리 둘씩 비교해 겹친 단어 비율을 평균 낸다. 3명인 팀과 4명인 팀이 같은 조건이 된다.
+ *  모자란 팀(short)에는 AI 팀원이 한 명 들어가 사람과 똑같이 비교한다(2027-01-03 사용자 「AI 팀원을 참가시켜줘」) */
+export function scoreTelepathy(x: Mult, answers: Answer[], hide: (w: string) => boolean = () => false, short: number[] = [], random: () => number = Math.random): RoundResult {
   const rows = [...byTeam(answers)].map(([team, list]) => {
-    const sets = list.map((a) => new Set((a.words ?? []).map(sameKey)));
-    let sum = 0, pairs = 0;
-    for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) { pairs++; sum += [...sets[i]].filter((k) => sets[j].has(k)).length / TELE_WORDS; }
-    const match = pairs ? Math.round((sum / pairs) * 100) : 0;
+    const people = list.map((a) => a.words ?? []), ai = short.includes(team) ? aiWords(answers, team, hide, random) : [], all = ai.length ? [...people, ai] : people;
+    const match = matchOf(all);
     const count = new Map<string, { w: string; n: number }>();
-    for (const a of list) for (const w of a.words ?? []) { const k = sameKey(w), had = count.get(k); if (had) had.n++; else count.set(k, { w, n: 1 }); }
+    for (const ws of all) for (const w of ws) { const k = sameKey(w), had = count.get(k); if (had) had.n++; else count.set(k, { w, n: 1 }); }
     const words = [...count.values()].filter((w) => w.n > 1 && !hide(w.w)).sort((a, b) => b.n - a.n || a.w.localeCompare(b.w, 'ko')).slice(0, TELE_WORDS);
     // 조금이라도 통했으면 적어도 1점
-    return { team, sent: list.length, match, words, gained: (match ? Math.max(1, Math.round((match / 100) * TELE_POINT)) : 0) * x };
+    return { team, sent: list.length, match, words, ...(ai.length ? { ai } : {}), gained: (match ? Math.max(1, Math.round((match / 100) * TELE_POINT)) : 0) * x };
   }).sort((a, b) => b.match - a.match || a.team - b.team);
   return { kind: 'telepathy', x, rows };
 }
@@ -124,7 +145,7 @@ export const activeTeams = (players: { team: number }[], scores: Record<string, 
 
 /** 화면이 받는 모습. 정답과 다음 주제는 결과가 나오기 전까지 들어 있지 않다 */
 export interface PlayView {
-  code: string; rev: number; now: number; course: string; teams: string[]; active: number[];
+  code: string; rev: number; now: number; course: string; teams: string[]; size: number; active: number[];
   step: Step; item: { no: number; total: number; kind: PlayItem['kind']; title: string; rounds: number; seconds: number } | null;
   round: { no: number; x: Mult; q: string; c?: string[] } | null;
   startsAt: number; endsAt: number; scores: Record<string, number>; before: Record<string, number>; result: RoundResult | null; guide: PlayGuide | null;

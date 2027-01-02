@@ -9,7 +9,7 @@ import { PlayForm } from './PlayForm';
 export async function DayPlay({ client, slug, day }: { client: SupabaseClient; slug: string; day: { id: string; day: string } }) {
   const [{ data, error }, live] = await Promise.all([client.from('class_day_recreations').select('plan').eq('day_id', day.id).maybeSingle(), dayPlay(day.id).catch(() => null)]);
   if (error) return null; // 표를 아직 만들지 않은 곳에서는 이 칸만 빠진다
-  const saved = data ? cleanPlan(data.plan) : null, plan: PlayPlan = saved?.ok ? saved.plan : { teams: 10, items: [], guide: null };
+  const saved = data ? cleanPlan(data.plan) : null, plan: PlayPlan = saved?.ok ? saved.plan : { teams: 10, size: 4, items: [], guide: null };
   const pill = 'rounded-full px-5 py-2.5 text-sm font-semibold';
   return (
     <section id="play" aria-labelledby="play-title" className="mt-6 rounded-2xl border border-line-strong bg-paper px-5 py-5">
