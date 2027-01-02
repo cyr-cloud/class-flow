@@ -1,19 +1,20 @@
 // 배움 오솔길 문제마다 받을 발자국(PRAC-18, 2026-12-14 사용자 「각 문제마다 몇 발자국을 주는 건지 정확히 표시해주면 좋겠어」).
 // 표시 숫자는 이 파일 하나에서만 계산한다. 규칙은 DB 함수와 같다:
 //   고르기·순서·짝맞추기 1개(고르기는 처음 한 번에 맞혔을 때만) · 단답형 2개 · 코드 단계 2/4/8(train_reward, lib/space/trainRules.ts)
-//   중세 캐릭터 2배는 파이썬 훈련 문제만(PRAC-30, 2026-12-16 사용자 「파이썬 훈련장 외에는 두 배 안 되도록」) · 정답 본 단계 0 · 마을 회원이 아니면 0 · 하루 1000을 넘으면 남은 만큼만(docs/sql/20261214_practice_bank_footprints.sql)
+//   중세 캐릭터 2배는 파이썬 훈련 문제와, 2배 SQL을 적용한 뒤에는 파이썬 기초의 코드 고치기 문제만(PRAC-30, PRAC-48, 2026-12-16 사용자 「파이썬 훈련장 외에는 두 배 안 되도록」) · 정답 본 단계 0 · 마을 회원이 아니면 0 · 하루 1000을 넘으면 남은 만큼만(docs/sql/20261214_practice_bank_footprints.sql)
 // 상태(earn)는 서버가 준다: 문제은행·자료실은 practice_bank_status의 earn, 훈련장은 train_progress(done·owed).
 
 /** write = 직접 쓰는 단답형(PRAC-45, 2026-12-24 사용자 「단답형이면 2발자국 주는게 나을듯」) */
 export type RewardKind = 'single' | 'write' | 'steps';
-// 코드 고치기(fix, PRAC-48)는 단계가 하나이고 정답 키가 1단계 output이라 DB train_reward(1) = 2개. 단답형과 같은 숫자라 write로 센다
+// 코드 고치기(fix, PRAC-48)는 단계가 하나이고 정답 키가 1단계 output이라 DB train_reward(1) = 2개. 단답형과 같은 숫자라 write로 센다(2배가 붙으면 4개)
 export const rewardKind = (kind: string): RewardKind => (kind === 'steps' ? 'steps' : kind === 'fill' || kind === 'fix' ? 'write' : 'single');
 export type EarnState = 'got' | 'revealed' | 'lost' | 'solved';
 export type StageEarn = Partial<Record<1 | 2 | 3, EarnState>>;
 export type Earn = Record<string, StageEarn>;
 export interface RewardFp { today: number; cap: number; bonus: boolean }
 
-/** 2배를 받을 수 있는 문제인가: 파이썬 훈련 문제(TR-xxx)만. 문제은행·자료실·프롬프트 과목은 1배(DB practice_bank_submit도 같다) */
+/** 2배를 받을 수 있는 문제인가: 파이썬 훈련 문제(TR-xxx)와 파이썬 기초의 코드 고치기 문제. 문제은행, 자료실, 프롬프트 과목은 1배(DB practice_bank_submit도 같다).
+ * 코드 고치기는 DB에 2배 SQL(docs/sql/20270103_practice_fix_bonus.sql)을 적용한 뒤에만 부르는 쪽이 true를 넘긴다(lib/practice/bank.ts PY_FIX_BONUS) */
 export const doubles = (train: boolean) => train;
 /** 이 문제에 2배가 붙나: 대표 캐릭터가 중세 왕국 캐릭터(fp.bonus)이고 훈련 문제일 때 */
 export const bonusFor = (fp: RewardFp | null | undefined, train: boolean) => !!fp && fp.cap > 0 && fp.bonus && doubles(train);

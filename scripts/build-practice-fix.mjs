@@ -41,14 +41,20 @@ async function run(code) {
 }
 
 const items = [];
+// 공개 플래그(open)와 2배 SQL 적용 여부(bonus)는 원본 파일의 COURSE에서 옮겨 적는다. 화면과 정답 키 적재가 이 값만 본다
+const flags = { open: false, bonus: false };
+// 파이썬 기초에 붙는 문제의 단원은 훈련장 장 이름(「1. 출력 print」 꼴)이어야 그 장 아래에 들어간다
+const CHAPTER = /^\d{1,2}\. \S/;
 const ids = new Set();
 const report = [];
 for (const name of COURSES) {
   const { COURSE, ITEMS } = await import(pathToFileURL(join(ROOT, 'scripts/practice-fix', `${name}.mjs`)).href);
+  flags.open ||= COURSE.open === true; flags.bonus ||= COURSE.bonus === true;
   for (const it of ITEMS) {
     const fail = (msg) => { throw new Error(`${it.key}: ${msg}`); };
     if (!MODES.includes(it.mode)) fail(`mode는 ${MODES.join(', ')} 가운데 하나여야 해요`);
     if (!it.unit || !it.title || !it.story?.length || !it.todo?.length) fail('단원, 제목, 이야기(story), 할 일(todo)을 적어요');
+    if (COURSE.subject === 'python' && !CHAPTER.test(it.unit)) fail('파이썬 기초 문제의 단원은 훈련장 장 이름이어야 해요(예: 1. 출력 print)');
     if (!Number.isInteger(it.level) || it.level < 1 || it.level > 5) fail('난이도(level 1~5)를 적어요');
     if (!it.explain?.length || it.explain.length > 2) fail('해설(explain)은 한두 줄로 적어요');
     const starter = it.starter.replace(/\s+$/, ''), solution = it.solution.replace(/\s+$/, '');
@@ -78,7 +84,7 @@ for (const name of COURSES) {
   }
 }
 
-const json = JSON.stringify({ version: 1, items }, null, 1) + '\n';
+const json = JSON.stringify({ version: 1, ...flags, items }, null, 1) + '\n';
 const count = items.reduce((m, i) => ({ ...m, [i.mode]: (m[i.mode] ?? 0) + 1 }), {});
 if (CHECK) {
   const same = readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === json;
@@ -87,4 +93,4 @@ if (CHECK) {
 }
 writeFileSync(OUT, json);
 console.log(report.join('\n'));
-console.log(`코드 고치기 ${items.length}문제 → content/practice/fix.json`, count);
+console.log(`코드 고치기 ${items.length}문제 → content/practice/fix.json`, count, flags.open ? '공개' : '숨김(개발 서버에서만)', flags.bonus ? '2배 표시' : '1배 표시');

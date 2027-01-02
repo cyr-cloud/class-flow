@@ -23,9 +23,9 @@ export default async function PyTheoryPage({ params }: Props) {
   if (!t || categoryOfChapter(t.chapter) !== category) notFound();
   const data = await loadPractice(pyTheoryPath(category, n));
   const list = data.items.filter((x) => x.category === category);
-  const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked }));
+  const nav = list.map((x) => ({ id: x.id, title: x.title, source: x.source, chapter: x.chapter ?? null, locked: x.locked, ...(x.fix ? { mode: x.fix.mode } : {}) }));
   const open = list.filter((x) => !x.locked);
-  const firstAt = open.findIndex((x) => x.source === 'train' && x.chapter === t.chapter);
+  const firstAt = open.findIndex((x) => x.source !== 'library' && x.chapter === t.chapter);
   const first = open[firstAt];
   const before = firstAt > 0 ? open[firstAt - 1] : undefined;
   return (

@@ -28,7 +28,14 @@ const withSteps = (r: Row): Row => {
 // 과정 복습 문제(PRAC-10, scripts/build-practice-course.mjs → course.json)는 3단계 문제가 step을 이미 갖고 있다
 // 검토 중 과목(draft)은 개발 서버에서만. 운영 빌드에서는 PRACTICE_SHOW_DRAFTS=1일 때만 싣는다
 const showDrafts = process.env.NODE_ENV !== 'production' || process.env.PRACTICE_SHOW_DRAFTS === '1';
-const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items, ...(fixData as unknown as { items: Row[] }).items]
+// 파이썬 기초에 붙는 코드 고치기 문제(PRAC-48). 공개 플래그(open)가 꺼져 있으면 검토 중 과목처럼 개발 서버에서만 싣는다
+// → 운영에서는 목록, 주소, 채점, 정답 보기, 발자국 모두 없다. 플래그는 scripts/practice-fix/python-first.mjs의 COURSE에서 바꾸고 빌드를 다시 돌린다
+const FIX = fixData as unknown as { open?: boolean; bonus?: boolean; items: Row[] };
+export const PY_FIX_SUBJECT = 'python';
+export const PY_FIX_OPEN = FIX.open === true || showDrafts;
+/** 중세 캐릭터 2배 SQL(docs/sql/20270103_practice_fix_bonus.sql)을 DB에 적용했는가. 화면 숫자는 이 값만 본다(적용 전에는 1배로 표시) */
+export const PY_FIX_BONUS = FIX.bonus === true;
+const ROWS = [...(data as unknown as { items: Row[] }).items, ...(cert as unknown as { items: Row[] }).items, ...(course as unknown as { items: Row[] }).items, ...(PY_FIX_OPEN ? FIX.items : FIX.items.filter((r) => r.subject !== PY_FIX_SUBJECT))]
   .map(withSteps)
   .filter((r) => isAllowedOrigin(r.origin, isCertSubject(r.subject)) && isOpenBankKind(r.kind) && (showDrafts || !isDraftSubject(r.subject)) && !isSoonSubject(r.subject));
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
@@ -49,12 +56,17 @@ export const isOpenBankData = (name: string): boolean => OPEN_DATA.has(name);
 
 export function bankIdsBySubject(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  for (const r of ROWS) (out[r.subject] ??= []).push(r.id);
+  for (const r of ROWS) if (r.subject !== PY_FIX_SUBJECT) (out[r.subject] ??= []).push(r.id);
   return out;
 }
 
 export const listBank = (subject: string): BankListItem[] =>
   ROWS.filter((r) => r.subject === subject).map(({ id, unit, kind, title, mode }) => ({ id, unit, kind, title, ...(mode ? { mode } : {}) }));
+
+/** 파이썬 기초에 붙는 코드 고치기 문제(정답 코드와 해설 없음). unit = 훈련장 장 이름 */
+export interface PyFixItem { id: string; chapter: string; title: string; mode: 'edit' | 'bug' | 'add'; level?: number; origin: string; problem: string; starter: string; expected: string }
+export const listPyFix = (): PyFixItem[] => ROWS.filter((r) => r.subject === PY_FIX_SUBJECT && r.kind === 'fix' && r.fix && (r.mode === 'edit' || r.mode === 'bug' || r.mode === 'add'))
+  .map((r) => ({ id: r.id, chapter: r.unit, title: r.title, mode: r.mode as PyFixItem['mode'], ...(r.level ? { level: r.level } : {}), origin: r.origin, problem: r.problem, starter: r.fix!.starter, expected: r.fix!.expected }));
 
 export function bankItem(id: string): BankItem | null {
   const r = BY_ID.get(id);

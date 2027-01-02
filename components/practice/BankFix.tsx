@@ -15,10 +15,17 @@ import { gainedText, rewardText, RewardBox, type Fp, type FpResult } from "./Ban
 import KindSticker from "./KindSticker";
 import { earnAfter, WRITE_REWARD, type StageEarn } from "@/lib/practice/reward";
 import { markBank, setBankLast, useBankProgress } from "@/lib/practice/bankProgress";
-import { bankPath, FIX_MODES, isFixMode, type BankFix as Fix, type BankItem } from "@/lib/practice/tree";
+import { rememberPractice } from "@/lib/practice/progress";
+import { FIX_MODES, isFixMode, type BankFix as Fix, type BankItem } from "@/lib/practice/tree";
 
-type Near = { id: string; title: string } | undefined;
-interface Props { item: BankItem & { fix: Fix }; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null; earn?: StageEarn }
+type Near = { href: string; title: string } | undefined;
+interface Props {
+  item: BankItem & { fix: Fix }; subjectName: string; userId: string; prev: Near; next: Near; footprints?: Fp | null; earn?: StageEarn;
+  /** 파이썬 기초 안에서 열렸을 때의 카테고리. 「이어서 풀기」를 파이썬 기초 쪽에 적는다 */
+  remember?: string;
+  /** 중세 캐릭터 2배가 붙는 문제인가(파이썬 기초의 코드 고치기, DB에 2배 SQL을 적용한 뒤에만) */
+  double?: boolean;
+}
 
 async function post<T>(body: object): Promise<T> {
   const r = await fetch("/api/practice/bank", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -32,7 +39,7 @@ const clientReady = () => true;
 const serverReady = () => false;
 const same = (a: string, b: string) => a.replace(/\s+$/gm, "").trimEnd() === b.replace(/\s+$/gm, "").trimEnd();
 
-export default function BankFix({ item, subjectName, userId, prev, next, footprints, earn: firstEarn }: Props) {
+export default function BankFix({ item, subjectName, userId, prev, next, footprints, earn: firstEarn, remember, double = false }: Props) {
   const p = item.fix;
   const mode = isFixMode(item.mode) ? item.mode : "edit";
   const label = FIX_MODES[mode];
@@ -48,7 +55,7 @@ export default function BankFix({ item, subjectName, userId, prev, next, footpri
   const py = usePython();
   const ready = useSyncExternalStore(subscribeReady, clientReady, serverReady);
   const storageKey = trainAnswerKey(userId, item.id, 1);
-  useEffect(() => { setBankLast(userId, item.subject, item.id); }, [userId, item.subject, item.id]);
+  useEffect(() => { if (remember) rememberPractice(userId, remember, item.id); else setBankLast(userId, item.subject, item.id); }, [userId, remember, item.subject, item.id]);
   const { boot } = py;
   // 화면이 열리면 파이썬을 미리 받아 둔다. 한 박자 늦게 부르는 이유: 개발 모드는 효과를 두 번 돌리는데, 그 사이 usePython이 일꾼을 멈춰 버린다
   useEffect(() => { const t = window.setTimeout(boot, 0); return () => window.clearTimeout(t); }, [boot]);
@@ -112,7 +119,7 @@ export default function BankFix({ item, subjectName, userId, prev, next, footpri
       <p className="eyebrow text-mocha-deep">{item.level ? `난이도 ${item.level}/5, ` : ""}출처 {item.origin}<span className="sr-only">, {subjectName}, {item.unit}</span></p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-bold sm:text-2xl"><span className="mr-2 inline-block align-middle leading-none"><KindSticker kind="fix" mode={mode} big /></span>{item.title}</h1>
-        <RewardBox kind="write" earn={earn} fp={fp} />
+        <RewardBox kind="write" earn={earn} fp={fp} train={double} />
       </div>
 
       {/* 유형 이름표: 문제 글 위에서 이 문제가 무엇을 하는 문제인지 먼저 알려 준다 */}
@@ -139,7 +146,7 @@ export default function BankFix({ item, subjectName, userId, prev, next, footpri
             requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 4; });
           }}
           className="mt-2 w-full rounded-xl border-0 bg-ink p-4 font-mono text-sm leading-6 text-[#f5efe8] outline-none focus:ring-2 focus:ring-mocha" />
-        <p className="mt-1 text-xs text-mute">{rewardText(fp, WRITE_REWARD) ?? "코드를 고친 뒤 실행해서 출력 예시와 같아지면 통과예요."}</p>
+        <p className="mt-1 text-xs text-mute">{rewardText(fp, WRITE_REWARD, false, double) ?? "코드를 고친 뒤 실행해서 출력 예시와 같아지면 통과예요."}</p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="min-w-0">
@@ -160,7 +167,7 @@ export default function BankFix({ item, subjectName, userId, prev, next, footpri
           <button type="button" disabled={busy || py.state === "error"} onClick={() => void runCode(false)} className="rounded-full bg-cream px-5 py-2 text-sm font-bold disabled:opacity-50">▶ 실행만</button>
           <button type="button" disabled={busy || py.state === "error"} onClick={() => void runCode(true)} className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? (py.state === "ready" ? "실행하는 중…" : "파이썬 준비 중…") : "실행하고 채점하기"}</button>
           {!state && answer === null && <button type="button" disabled={busy} onClick={() => void reveal()} className="rounded-full px-4 py-2 text-sm text-mute hover:text-ink">정답 보기</button>}
-          {(state || answer !== null) && next && <Link href={bankPath(item.subject, next.id)} className="ml-auto rounded-full bg-mocha px-5 py-2 text-sm font-bold text-white">다음 문제 →</Link>}
+          {(state || answer !== null) && next && <Link href={next.href} className="ml-auto rounded-full bg-mocha px-5 py-2 text-sm font-bold text-white">다음 문제 →</Link>}
         </div>
         <p className="mt-3 text-xs text-mute">코드는 이 브라우저 안에서만 실행돼요. 채점할 때는 실행 결과(출력)만 보내요.</p>
       </section>
@@ -173,8 +180,8 @@ export default function BankFix({ item, subjectName, userId, prev, next, footpri
       )}
 
       <nav aria-label="앞뒤 문제" className="mt-4 flex justify-between gap-3 text-sm">
-        {prev ? <Link href={bankPath(item.subject, prev.id)} className="min-w-0 truncate text-mute hover:text-mocha">← {prev.title}</Link> : <span />}
-        {next ? <Link href={bankPath(item.subject, next.id)} className="min-w-0 truncate text-right text-mute hover:text-mocha">{next.title} →</Link> : <span />}
+        {prev ? <Link href={prev.href} className="min-w-0 truncate text-mute hover:text-mocha">← {prev.title}</Link> : <span />}
+        {next ? <Link href={next.href} className="min-w-0 truncate text-right text-mute hover:text-mocha">{next.title} →</Link> : <span />}
       </nav>
     </main>
   );

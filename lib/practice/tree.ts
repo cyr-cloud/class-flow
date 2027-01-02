@@ -20,8 +20,7 @@ export const PRACTICE_SUBJECTS: readonly PracticeSubject[] = [
   { id: 'python', group: 'coding', name: '파이썬 기초', blurb: '빈칸 → 한 줄 → 전부, 세 단계로 채우기', kind: 'python' },
   // 2026-12-18 사용자 「이거 두개는 일단 준비중으로 막아줘, 내가 나중에 확인하고 올리게」: 파이썬 활용 · 데이터분석을 준비 중으로(kind 'soon').
   // 문제 데이터 · 진도 · 정답 키는 그대로 두고 여기서만 닫는다. 다시 열 때는 두 줄의 kind를 'bank'로 되돌리면 된다
-  // PRAC-48(2027-01-03): 코드가 미리 채워진 문제(읽고 고치기, 깨진 것 고치기, 하나 덧붙이기) 시범 과목. 강사 확인 전이라 운영에서 숨긴다(draft)
-  { id: 'python-fix', group: 'coding', name: '파이썬 고쳐 보기', blurb: '읽고 고치기, 깨진 것 고치기, 하나 덧붙이기', kind: 'bank', draft: true },
+  // PRAC-48(2027-01-03): 코드 고치기 문제(읽고 고치기, 깨진 것 고치기, 하나 덧붙이기)는 과목을 따로 두지 않고 파이썬 기초의 훈련장 장 아래에 붙는다(lib/practice/load.ts)
   { id: 'python-more', group: 'coding', name: '파이썬 활용', blurb: 'API, 자동화, 응용 실습', kind: 'soon' },
   { id: 'java', group: 'coding', name: '자바 기초', blurb: '변수, 조건, 반복, 메서드, 클래스, Spring', kind: 'bank' },
   { id: 'sql', group: 'coding', name: 'SQL', blurb: '조회, 집계, 결합, 서브쿼리, 윈도 함수', kind: 'bank' },

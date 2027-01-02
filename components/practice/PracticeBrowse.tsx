@@ -14,14 +14,27 @@ import { useBankProgress } from "@/lib/practice/bankProgress";
 
 export type BrowseItem = Pick<PracticeItem, "id" | "source" | "category" | "chapter" | "title" | "locked">;
 
+const NOT_DONE: StageDone[] = [];
+const FIX_DONE: StageDone[][] = [false, true].map((revealed) => ([1, 2, 3] as PracticeStage[]).map((stage) => ({ stage, revealed })));
+
 export function useDone(userId: string, trainDone: Record<string, StageDone[]>) {
   const local = usePracticeProgress(userId);
   const live = useTrainLive();
-  return (item: Pick<PracticeItem, "id" | "source">): StageDone[] => (item.source === "train" ? mergeDone(trainDone[item.id], live[item.id]) : local[item.id]) ?? [];
+  const bank = useBankProgress(userId);
+  // 코드 고치기(fix, PRAC-48)는 단계가 하나다. 풀었으면 세 칸을 모두 채운 것으로 돌려줘 「끝까지 푼 문제」 수와 오솔길 칸이 다른 문제와 같은 식으로 세어진다
+  return (item: Pick<PracticeItem, "id" | "source">): StageDone[] => {
+    if (item.source === "fix") { const b = bank[item.id]; return b ? FIX_DONE[b.ok ? 0 : 1] : NOT_DONE; }
+    return (item.source === "train" ? mergeDone(trainDone[item.id], live[item.id]) : local[item.id]) ?? [];
+  };
 }
 
-export function StageDots({ done }: { done: StageDone[] }) {
+/** single = 단계가 하나뿐인 문제(코드 고치기): 점 하나만 그린다 */
+export function StageDots({ done, single = false }: { done: StageDone[]; single?: boolean }) {
   const n = done.length;
+  if (single) {
+    const d = done[0];
+    return <span aria-label={d ? (d.revealed ? "정답을 봤어요" : "풀었어요") : "아직 안 풀었어요"} className="flex shrink-0"><i className={`block h-2 w-2 rounded-full ${d ? (d.revealed ? "bg-line-strong" : "bg-tendril") : "bg-gardenia"}`} /></span>;
+  }
   return (
     <span aria-label={n ? `${n}단계까지 풀었어요` : "아직 안 풀었어요"} className="flex shrink-0 gap-0.5">
       {([1, 2, 3] as PracticeStage[]).map((s) => {
@@ -189,7 +202,7 @@ export function PracticeList({ category, items, userId, trainDone, trainOpen }: 
   const groups = useMemo(() => {
     const out: { name: string; items: BrowseItem[] }[] = [];
     for (const x of items) {
-      const name = x.source === "train" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습";
+      const name = x.source !== "library" ? `훈련장: ${x.chapter || "훈련 문제"}` : "실습"; // 코드 고치기(fix)는 같은 장 묶음에 들어간다
       if (out.at(-1)?.name !== name) out.push({ name, items: [] });
       out.at(-1)!.items.push(x);
     }

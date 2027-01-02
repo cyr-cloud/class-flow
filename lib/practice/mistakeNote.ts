@@ -18,7 +18,7 @@ export interface NoteGroup { id: PracticeGroupId; name: string; subjects: NoteSu
 const GROUP_ORDER: PracticeGroupId[] = ['coding', 'prompt', 'domain', 'cert'];
 
 function where(problem: string, items: PracticeItem[]) {
-  const b = bankItem(problem);
+  const b = items.some((x) => x.id === problem) ? null : bankItem(problem); // 파이썬 기초에 붙은 코드 고치기 문제는 아래 파이썬 쪽 주소로
   if (b) {
     const s = PRACTICE_SUBJECTS.find((x) => x.id === b.subject);
     if (!s) return null;

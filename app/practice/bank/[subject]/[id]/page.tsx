@@ -62,7 +62,7 @@ export default async function BankProblemPage({ params, searchParams }: Props) {
       </>}
       crumbs={<PracticeCrumbs group={groupName(s.group)} subject={{ name: s.name, href: bankPath(subject) }} unit={item.unit} />}>
       {item.kind === 'fix' && item.fix
-        ? <BankFix key={`${userId}:${id}`} item={{ ...item, fix: item.fix }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
+        ? <BankFix key={`${userId}:${id}`} item={{ ...item, fix: item.fix }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear && { href: bankPath(subject, prevNear.id), title: prevNear.title }} next={nextNear && { href: bankPath(subject, nextNear.id), title: nextNear.title }} />
         : item.steps
         ? <BankSteps key={`${userId}:${id}`} item={{ ...item, steps: item.steps }} subjectName={s.name} userId={userId} footprints={fp} earn={earn[id]} prev={prevNear} next={nextNear} />
         : isQuizKind(item.kind)
