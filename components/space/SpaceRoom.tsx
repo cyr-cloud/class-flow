@@ -122,7 +122,7 @@ import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { TeamQuizHost, TeamQuizPopup, type TeamQuizCall } from "./TeamQuizPanel";
 import { TeamQuizBoard } from "./TeamQuizBoard";
-import { OfficePanel, OfficeWall, useOfficePlay } from "@/components/play/Office";
+import { OfficeCall, OfficePanel, OfficeWall, useOfficePlay } from "@/components/play/Office";
 import type { TeamQuizWire } from "@/lib/space/teamQuiz";
 import teamQuizStyles from "./TeamQuiz.module.css";
 import { OX_ZONES } from "@/lib/space/ox";
@@ -729,7 +729,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [ox, setOx] = useState<OxRound | null>(null);
   // 오피스 조별 퀴즈(GAME-284): 마을 서버가 사람마다 보내는 모습(정답은 공개 뒤에만)
   const [tquiz, setTquiz] = useState<TeamQuizWire | null>(null);
-  const playCode = useOfficePlay(where === "office"); // 오피스에 띄운 레크레이션(CLS-148)
+  const playCode = useOfficePlay(where === "office", true); // 오피스에 띄운 레크레이션(CLS-148)
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [hide, setHide] = useState<HideView | null>(null);
@@ -3774,6 +3774,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
+      {where !== "office" && mine && playCode && <OfficeCall key={playCode} onGo={() => jumpTo("office")} />}
       {where === "office" && mine && playCode && !tquiz && <OfficePanel key={playCode} code={playCode} name={mine.name} zone={/^오피스 (\d+)팀$/.exec(place)?.[1] ?? null} boss={admin && !!mine.sit && atBossSeat(mine)} teacher={admin} />}
       {/* 오피스 조별 퀴즈(GAME-284): 강사가 대표 자리에 앉으면 출제 패널, 오피스의 다른 사람에게는 문제 팝업 */}
       {where === "office" && mine && ((admin && mine.sit && atBossSeat(mine) && !playCode) || tquiz) && (

@@ -120,6 +120,7 @@
 
 /* 오피스 안 */
 .wrap { position: absolute; top: 200px; left: 50%; transform: translateX(-50%); z-index: 31; display: grid; justify-items: center; gap: 8px; width: min(560px, calc(100vw - 24px)); max-height: calc(100% - 290px); overflow-y: auto; }
+.call { display: grid; gap: 10px; padding: 16px 24px; border-radius: 22px; background: #fff; border: 3px solid #ffd75e; box-shadow: 0 8px 26px rgba(60, 40, 30, .25); text-align: center; font-size: 18px; animation: rise .4s ease-out; }
 .hint { padding: 8px 18px; border-radius: 14px; background: #ffd75e; font-size: 14px; font-weight: 700; }
 .fold { min-height: 44px; padding: 8px 20px; border-radius: 99px; background: #ffd75e; border: 2px solid #c9a227; font-size: 15px; font-weight: 700; box-shadow: 0 4px 14px rgba(60, 40, 30, .2); }
 .seat { width: 100%; display: grid; gap: 10px; padding: 16px; border-radius: 22px; background: #fff; border: 2px solid #d6cabb; box-shadow: 0 8px 26px rgba(60, 40, 30, .22); }

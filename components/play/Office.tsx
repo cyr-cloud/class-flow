@@ -8,17 +8,23 @@ import Student from './Student';
 import { usePlay } from './usePlay';
 import styles from './Play.module.css';
 
-/** 오피스에 있는 동안 6초마다 열린 판이 있는지 본다 */
-export function useOfficePlay(on: boolean): string | null {
+/** 마을에 있는 동안 열린 판이 있는지 본다. 오피스에서는 6초, 다른 곳에서는 15초마다 */
+export function useOfficePlay(near: boolean, on: boolean): string | null {
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => {
     if (!on) return;
     let alive = true;
     const look = () => { if (document.visibilityState === 'visible') fetch('/api/play/office', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d) setCode(typeof d.code === 'string' ? d.code : null); }).catch(() => {}); };
-    const first = setTimeout(look, 0), t = setInterval(look, 6000);
+    const first = setTimeout(look, 0), t = setInterval(look, near ? 6000 : 15000);
     return () => { alive = false; clearTimeout(first); clearInterval(t); };
-  }, [on]);
+  }, [near, on]);
   return on ? code : null;
+}
+/** 오피스 밖에 있는 사람에게: 누르면 바로 오피스로 간다 */
+export function OfficeCall({ onGo }: { onGo: () => void }) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  return <div className={styles.wrap}><div className={styles.call} role="status"><b>🎮 오피스에서 팀 게임이 열렸어요!</b><span className={styles.pair}><button type="button" className={styles.main} onClick={onGo}>🏢 오피스로 가기</button><button type="button" className={styles.ghost} onClick={() => setHidden(true)}>나중에</button></span></div></div>;
 }
 export function OfficeWall({ code }: { code: string }) {
   const { view } = usePlay(code);
