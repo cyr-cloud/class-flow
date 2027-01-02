@@ -63,6 +63,11 @@
 .up { color: #b03a2e; }
 .gain { color: #4d6e36; }
 
+/* 오피스 창은 낮아서 두 줄로 나눠 스크롤 없이 모두 보인다 */
+.card[data-compact] .board { --h: 40px; height: calc(var(--half) * var(--h)); }
+.card[data-compact] .board li { right: auto; width: calc(50% - 4px); padding: 0 8px; gap: 5px; font-size: 15px; transform: translate(calc(var(--c) * (100% + 8px)), calc(var(--r) * var(--h))); }
+.card[data-compact] .board .team small { display: none; }
+
 /* 강사 큰 화면 */
 .stage { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; padding: 18px 30px; gap: 14px; overflow: auto; color: #262626; background: radial-gradient(circle at 10% 0%, #fff0c2 0, transparent 42%), radial-gradient(circle at 95% 90%, #dfebd5 0, transparent 42%), #faf7f3; }
 .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 18px; color: #554d47; }
