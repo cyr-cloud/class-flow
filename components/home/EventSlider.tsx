@@ -27,6 +27,13 @@ const tagWithDate = (tag: string, date: string) => (/^(NEW|EVENT|VIDEO) /.test(t
 
 const SLIDES: Slide[] = [
   {
+    // 골목 시장실 가로등과 단골 도장(GAME-360, 2027-01-02 사용자 「공지와 메인 배너 둘 다」). 숫자는 DB golmok_lights, my_golmok_stamps 그대로. 가로등 기준은 사람 수에 따라 바뀌어 적지 않는다
+    id: "golmok-lamps", posted: "2027-01-02", tag: "NEW 골목 마을 시장실", title: "골목 가로등을 함께 켜 주세요", village: true, tone: "bg-[#fdf0cf]",
+    text: "골목 가게 문제와 길고양이 퀴즈를 맞히면 가로등이 하나씩 켜져요. 아홉 개가 모두 켜지면 로아의 시장실에서 발자국 5개를 받아요. 가게마다 단골 도장도 모을 수 있어요.",
+    chips: ["🏮 가로등 9개", "⭐ 하루 두 문제 맞히면 도장 하나", "🎁 도장 5개면 팔지 않는 물건"],
+    art: <Image src="/home/golmok-lamps.webp" alt="가로등에 불이 켜진 골목 시장실과 단골 도장으로 받는 모자들" width={880} height={478} className="h-full w-full object-cover" />,
+  },
+  {
     // 붉은 양 마을 개편(GAME-359, 2027-01-01 사용자 「공지와 메인 배너 둘 다」). 그림은 실제 마을 그림을 지도 자리대로 놓은 것. 건물은 1월에만이라 1월에만 보인다
     id: "village-renew", posted: "2027-01-02", keep: true, tag: "NEW 마을 새 단장", title: "마을이 붉은 양 마을로 바뀌었어요", village: true, tone: "bg-[#e9f5d8]", when: january2027,
     text: "도서관, 오피스, 자습관, 라이브 강의실, 무대가 양털 지붕과 금빛 뿔을 달았어요. 바닥과 나무, 벤치와 책상도 모두 새로 바뀌었어요. 건물 자리와 길은 그대로예요.",
