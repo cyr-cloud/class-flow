@@ -122,6 +122,7 @@ import { joinPayload } from "@/lib/space/petTest";
 import OxPanel, { type OxMine, type OxRound } from "./OxPanel";
 import { TeamQuizHost, TeamQuizPopup, type TeamQuizCall } from "./TeamQuizPanel";
 import { TeamQuizBoard } from "./TeamQuizBoard";
+import { OfficePanel, OfficeWall, useOfficePlay } from "@/components/play/Office";
 import type { TeamQuizWire } from "@/lib/space/teamQuiz";
 import teamQuizStyles from "./TeamQuiz.module.css";
 import { OX_ZONES } from "@/lib/space/ox";
@@ -728,6 +729,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
   const [ox, setOx] = useState<OxRound | null>(null);
   // 오피스 조별 퀴즈(GAME-284): 마을 서버가 사람마다 보내는 모습(정답은 공개 뒤에만)
   const [tquiz, setTquiz] = useState<TeamQuizWire | null>(null);
+  const playCode = useOfficePlay(where === "office"); // 오피스에 띄운 레크레이션(CLS-148)
   const [ghosts, setGhosts] = useState<Record<string, number>>({});
   const [oxMine, setOxMine] = useState<OxMine | null>(null);
   const [hide, setHide] = useState<HideView | null>(null);
@@ -2922,6 +2924,7 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
         {where === "office" && OFFICE_ZONES.filter((z) => z.id === nearTag).map((z) => <button key={`hint${z.id}`} type="button" className={styles.tagHint} style={{ left: z.left + 14, top: z.top + 64 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setRenaming(z.id)}><kbd>E</kbd> {z.name} 이름 바꾸기</button>)}
           {/* 조별 퀴즈 벽 리더보드(GAME-284): 판이 열려 있는 동안 대표 자리 오른쪽 벽에 */}
           {where === "office" && tquiz && <TeamQuizBoard quiz={tquiz} names={teams} />}
+          {where === "office" && playCode && !tquiz && <OfficeWall code={playCode} />}
           {/* 「내 과정」 게시판(GAME-285): 오른쪽 책장 위 벽 코르크판. 누르거나 가까이서 E */}
           {where === "office" && (
             <button type="button" className={courseBoardStyles.board} aria-label="내 과정 게시판 열기" style={{ left: OFFICE_COURSE_BOARD.x - OFFICE_COURSE_BOARD.width / 2, top: OFFICE_COURSE_BOARD.y - OFFICE_COURSE_BOARD.height, width: OFFICE_COURSE_BOARD.width, height: OFFICE_COURSE_BOARD.height, zIndex: OFFICE_COURSE_BOARD.y }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { keys.current.clear(); target.current = null; setCourseBoardOpen(true); }}>
@@ -3771,8 +3774,9 @@ function Village({ ticket, url, firstLooks, village: openArt, done, onDone, onLe
           kingLeft={king?.pid === meId && king.until > nowMs ? Math.ceil((king.until - nowMs) / 1000) : null}
           onAsk={askOx} onClear={() => setOxMine(null)} />
       )}
+      {where === "office" && mine && playCode && !tquiz && <OfficePanel key={playCode} code={playCode} name={mine.name} zone={/^오피스 (\d+)팀$/.exec(place)?.[1] ?? null} boss={admin && !!mine.sit && atBossSeat(mine)} teacher={admin} />}
       {/* 오피스 조별 퀴즈(GAME-284): 강사가 대표 자리에 앉으면 출제 패널, 오피스의 다른 사람에게는 문제 팝업 */}
-      {where === "office" && mine && ((admin && mine.sit && atBossSeat(mine)) || tquiz) && (
+      {where === "office" && mine && ((admin && mine.sit && atBossSeat(mine) && !playCode) || tquiz) && (
         <div className={teamQuizStyles.wrap}>
           {admin && mine.sit && atBossSeat(mine)
             ? <TeamQuizHost quiz={tquiz} names={teams} call={callTeamQuiz} />

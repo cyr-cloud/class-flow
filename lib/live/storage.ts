@@ -23,7 +23,9 @@ export interface Kv {
   compareAndSet(key: string, prev: string | null, next: string): Promise<boolean>;
   /** 앞부분이 같은 열쇠 전부. 저장소를 훑으므로 관리자 점검에서만 쓴다 */
   keys(prefix: string): Promise<string[]>;
-  /** 보관 기간이 지난 기록 지우기(LEGAL-10b)에서만 쓴다 */
+  /** 앞부분이 같은 열쇠의 값 전부(한 번에 읽는다). 레크레이션의 학생 답처럼 작은 묶음에만 쓴다 (CLS-148) */
+  many(prefix: string): Promise<string[]>;
+  /** 보관 기간이 지난 기록과 끝난 레크레이션 지우기에서만 쓴다 */
   del(keys: string[]): Promise<void>;
 }
 
@@ -46,6 +48,11 @@ const fileKv: Kv = {
       const rest = f.slice(start.length, -".json".length);
       return prefix + (prefix === "backup:" ? rest.replace(/_(\d+)$/, ":$1") : rest);
     });
+  },
+  async many(prefix) {
+    if (!existsSync(folder)) return [];
+    const start = prefix.replace(/:/g, "_");
+    return readdirSync(folder).filter((f) => f.startsWith(start) && f.endsWith(".json")).map((f) => readFileSync(path.join(folder, f), "utf8"));
   },
   async get(key) {
     const file = fileOf(key);
@@ -121,6 +128,10 @@ function upstash(): Kv | null {
       } while (cursor !== "0");
       return [...found];
     },
+    async many(prefix) {
+      const keys = await this.keys(prefix);
+      return keys.length ? ((await call(["MGET", ...keys])) as (string | null)[]).filter((v): v is string => typeof v === "string") : [];
+    },
     async get(key) {
       const result = await call(["GET", key]);
       return typeof result === "string" ? result : null;
@@ -190,6 +201,11 @@ function supabase(): Kv | null {
         found.push(...rows.map((r) => r.key));
         if (rows.length < 1000) return found;
       }
+    },
+    async many(prefix) {
+      const like = encodeURIComponent(`${prefix.replace(/[\\%_]/g, "\\$&")}*`);
+      const rows = (await rest(`live_kv?select=value&key=like.${like}&order=key&limit=1000`)) as { value: string }[];
+      return rows.map((r) => r.value);
     },
     async del(keys) {
       for (let i = 0; i < keys.length; i += 50) {

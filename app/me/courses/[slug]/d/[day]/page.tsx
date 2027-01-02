@@ -10,6 +10,7 @@ import { detachLessonFromDay, endDayLive, removeDay, startDayLive } from '../../
 import { DayForm, DayLessonForm, NoteForm } from '../../../dayUi';
 import { requireTeacherPage } from '../../../guard';
 import NotTeacher from '../../../NotTeacher';
+import { DayPlay } from '../../../DayPlay';
 import { DaySurvey } from '../../../DaySurvey';
 import { DayRewardBox } from '../../../DayRewardBox';
 import { dayRewardView } from '@/lib/live/dayReward';
@@ -76,6 +77,8 @@ export default async function MyDayPage({ params }: { params: Promise<{ slug: st
 
       {/* 참여 보상 (CLS-139): 실시간 수업을 끝낸 뒤에만 */}
       {reward && <DayRewardBox slug={course.slug} day={day.day} dayId={day.id} title={course.title} studentPath={dayPath(course.slug, course.access_key ?? null, day.day)} people={reward.people} given={reward.given} claimed={reward.claimed} />}
+
+      <DayPlay client={client} slug={course.slug} day={day} />
 
       <DaySurvey client={client} slug={course.slug} day={day} />
 
